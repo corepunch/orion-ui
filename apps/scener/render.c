@@ -721,6 +721,11 @@ static void draw_ssao_depth(Scene *s, int first, int count, int w, int h) {
     if (scissor) glEnable(GL_SCISSOR_TEST);
 }
 
+bool render_is_apple_software(void) {
+    const char *renderer = (const char *)glGetString(GL_RENDERER);
+    return renderer && strstr(renderer, "Apple Software Renderer");
+}
+
 void render_frame(Scene *s, int w, int h, mat4 proj, mat4 view,
                   vec3 camPos, vec3 camLook, int flags) {
     if (!scene_is_prefab_mode(s)) scene_rebuild_camera_gizmos(s, h > 0 ? (float)w / (float)h : 1.0f);
@@ -880,18 +885,24 @@ void render_frame(Scene *s, int w, int h, mat4 proj, mat4 view,
     draw_batches(s, fillFirst, fillCount, 0);
     if (ssao && !aoDirect) shader_set_occlusion(0, proj, view, w, h);
     shader_set_ambient(0, v3(0, 0, 0), 0, v3(0, 0, 0));
+    /* Light accumulation uses the opaque pass's depth without modifying it. */
+    glDepthMask(GL_FALSE);
+    bool light_scissor = !render_is_apple_software();
     for (int li = 0; li < s->nlights && !(flags & DBG_FLAT); li++) {
         light_work_t *wk = &s_work[li];
         if (!wk->active) continue;
         Light *L = &s->lights[li];
         shader_set_light(L);
-        glEnable(GL_SCISSOR_TEST);
+        /* A light scissor can cause seams on Apple Software Renderer where it
+           differs from the opaque pass. Unshadowed lights can use shader falloff alone. */
+        bool scissor = light_scissor || wk->castCount > 0;
+        if (scissor) glEnable(GL_SCISSOR_TEST);
+        else glDisable(GL_SCISSOR_TEST);
         if (wk->castCount > 0) {
             set_scissor(wk->scissor);
             glClear(GL_STENCIL_BUFFER_BIT);
             shader_unbind();
             glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
-            glDepthMask(GL_FALSE);
             glEnable(GL_STENCIL_TEST);
             glStencilMask(0xFF);
             glStencilFunc(GL_ALWAYS, 0, 0xFF);
@@ -927,7 +938,7 @@ void render_frame(Scene *s, int w, int h, mat4 proj, mat4 view,
             glStencilFunc(GL_EQUAL, 0, 0xFF);
             glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
         }
-        set_scissor(wk->scissor);
+        if (scissor) set_scissor(wk->scissor);
         glDepthFunc(GL_LEQUAL);
         glEnable(GL_BLEND);
         glBlendFunc(GL_ONE, GL_ONE);
@@ -944,8 +955,8 @@ void render_frame(Scene *s, int w, int h, mat4 proj, mat4 view,
     glActiveTexture(GL_TEXTURE3);
     glBindTexture(GL_TEXTURE_2D, (GLuint)saved_occlusion_texture);
     glActiveTexture(GL_TEXTURE0);
-    if (flags & DBG_FLAT) return;
     glDepthMask(GL_TRUE);
+    if (flags & DBG_FLAT) return;
     draw_decals(s, decals, ndecals, viewProj);
 
     /* Overlay lines */

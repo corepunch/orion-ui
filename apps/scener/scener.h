@@ -7,26 +7,14 @@
 
 #include "build/generated/apps/scener/scener.h"
 
-#define SIDE_PANEL_WIDTH 230
-
 enum {
-  ID_CP_TAB_CREATE,
-  ID_CP_TAB_MODIFY,
-  ID_CP_TAB_HIERARCHY,
-  ID_CP_TAB_MOTION,
-  ID_CP_TAB_DISPLAY,
-  ID_CP_TAB_UTILITIES,
-
-  ID_MODIFY_TAPER,
-  ID_MODIFY_TWIST,
-  ID_MODIFY_BEND,
-  ID_MODIFY_STRETCH,
-  ID_MODIFY_SKEW,
-  ID_MODIFY_EXTRUDE,
-  ID_MODIFY_MIRROR,
-  ID_MODIFY_NOISE,
-  ID_MODIFY_SHELL,
-  ID_MODIFY_ARRAY,
+  SCENER_TAB_CREATE,
+  SCENER_TAB_MODIFY,
+  SCENER_TAB_HIERARCHY,
+  SCENER_TAB_MOTION,
+  SCENER_TAB_DISPLAY,
+  SCENER_TAB_RENDER,
+  SCENER_TAB_UTILITIES,
 };
 
 /* Private viewport requests. */
@@ -49,19 +37,22 @@ typedef struct {
   window_t       *menubar_win;
   window_t       *main_toolbar_win;
   window_t       *command_panel_win;
-  window_t       *property_browser_win;
   hinstance_t     hinstance;
   accel_table_t  *accel;
   accel_table_t  *navigation_accel;
   bool            viewport_navigating;
+  bool            snap_grid, snap_angle;
   int             debug_flags;
 } app_state_t;
 
 extern app_state_t *g_app;
 
-void scener_sync_main_toolbar(void);
+void scener_sync_command_state(void);
 void scener_sync_tool_ui(void);
 void scener_sync_viewport_camera(scene_doc_t *doc);
+void scener_frame_selection(scene_doc_t *doc);
+void scener_zoom_view(scene_doc_t *doc, bool zoom_in);
+void scener_select_by_name(scene_doc_t *doc);
 uint16_t scener_active_tool(void);
 void handle_menu_command(uint16_t id);
 bool scener_create_primitive(scene_doc_t *doc, uint16_t id, vec3 ground_pos);
@@ -69,13 +60,16 @@ accel_table_t *scener_active_accelerators(void);
 
 result_t scener_toolbar_proc(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 result_t scener_menubar_proc(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
-window_t *create_main_toolbar_window(void);
 
 window_t *create_command_panel_window(void);
-window_t *create_property_browser_window(void);
+void scener_select_panel_tab(int tab);
+void scener_inspect_selection(void);
+void scener_sync_panel_checks(void);
+void scener_visit_creation_properties(uint16_t command,
+    void (*visit)(void *, const char *, const char *), void *context);
+void property_browser_init(window_t *panel);
 void property_browser_refresh(void);
 void scener_rig_panel_refresh(void);
-result_t win_property_browser(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 window_t *create_viewport_window(window_t *parent, scene_doc_t *doc);
 
 scene_doc_t *create_document(const char *path);
