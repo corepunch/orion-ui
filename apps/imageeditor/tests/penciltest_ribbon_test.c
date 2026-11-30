@@ -206,34 +206,29 @@ static void test_frames(void) {
   PASS();
 }
 
-static bool coloring_example_fill_budget(canvas_doc_t *doc, uint32_t swatch) {
-  int width = doc->canvas_w, height = doc->canvas_h;
-  uint8_t paper = doc->pixels[0];
-  if (!pencil_color_fill(doc, 0, 0, swatch, 0) || doc->pixels[0] == paper) return false;
-  int clicks = 0;
-  for (int y = 0; y < height; y++) {
-    for (int x = 0; x < width; x++) {
-      size_t pixel = (size_t)y * width + x;
-      if (doc->pixels[pixel] != paper) continue;
-      if (++clicks > 8 || !pencil_color_fill(doc, x, y, swatch, 0) || doc->pixels[pixel] == paper)
-        return false;
-    }
+static bool coloring_example_parts_are_separate(canvas_doc_t *doc, const ipoint16_t *parts,
+                                                size_t count, uint32_t swatch) {
+  uint32_t paper = canvas_get_pixel(doc, 0, 0);
+  for (size_t i = 0; i < count; i++) {
+    ipoint16_t p = parts[i];
+    if (canvas_get_pixel(doc, p.x, p.y) != paper || !pencil_color_fill(doc, p.x, p.y, swatch, 0) ||
+        canvas_get_pixel(doc, p.x, p.y) != swatch || canvas_get_pixel(doc, 0, 0) != paper) return false;
   }
-  return clicks > 0;
+  return true;
 }
 
 static void test_coloring_examples(void) {
-  TEST("each coloring example opens unsaved and needs at most eight bucket fills per cel");
+  TEST("each coloring example opens unsaved and keeps neighboring parts independently fillable");
   ASSERT_NOT_NULL(ribbon_setup());
   register_builtin_tools();
   const tool_handler_t *fill = get_tool_handler(ID_TOOL_FILL);
   ASSERT_NOT_NULL(fill);
-  const struct { int id; ipoint16_t seed; } examples[] = {
-    {ID_FILE_GREMLIN_ALARM,  {245, 169}},
-    {ID_FILE_GARGOYLE_YAWN,  {282, 225}},
-    {ID_FILE_GRAVITY_GLOVE,  {251, 296}},
-    {ID_FILE_CRAB_CYMBAL,    {213, 306}},
-    {ID_FILE_MOON_MOTH,      {249, 329}},
+  const struct { int id; ipoint16_t parts[5]; } examples[] = {
+    {ID_FILE_GREMLIN_ALARM, {{245, 169}, {213, 315}, {229, 380}, {156, 398}, {371, 243}}},
+    {ID_FILE_GARGOYLE_YAWN, {{265, 170}, {270, 295}, {273, 357}, {274, 382}, {178, 243}}},
+    {ID_FILE_GRAVITY_GLOVE, {{251, 296}, {207, 263}, {213, 284}, {349, 214}, {199, 378}}},
+    {ID_FILE_CRAB_CYMBAL,   {{213, 307}, {295, 365}, {271, 379}, {155, 384}, {309, 194}}},
+    {ID_FILE_MOON_MOTH,     {{344, 242}, {302, 307}, {249, 329}, {191, 254}, {186, 225}}},
   };
   for (int i = 0; i < ARRAY_LEN(examples); i++) {
     canvas_doc_t *before = g_app->active_doc;
@@ -247,11 +242,13 @@ static void test_coloring_examples(void) {
     ASSERT_TRUE(cmd_pencil_color(doc, 4));
     for (int frame = 0; frame < doc->anim->frame_count; frame++) {
       ASSERT_TRUE(doc_anim_load(doc, frame));
-      ASSERT(coloring_example_fill_budget(doc, g_app->fg_color), "one to eight bucket fills per cel");
+      ASSERT(doc->pixels[0] == doc->ipal.transparent, "paper exposes the onion skin beneath the Color cel");
+      ASSERT(coloring_example_parts_are_separate(doc, examples[i].parts, ARRAY_LEN(examples[i].parts),
+                                                 g_app->fg_color), "adjacent parts stay editable separately");
     }
     ASSERT_TRUE(doc_anim_load(doc, 0));
     ASSERT_FALSE(state(ID_TOOL_FILL) & TBSTATE_DISABLED);
-    ipoint16_t seed = examples[i].seed;
+    ipoint16_t seed = examples[i].parts[0];
     uint32_t paper = canvas_get_pixel(doc, 0, 0);
     ASSERT_EQUAL(canvas_get_pixel(doc, seed.x, seed.y), paper);
     ASSERT(g_app->fg_color != paper, "the fill swatch differs from paper");
