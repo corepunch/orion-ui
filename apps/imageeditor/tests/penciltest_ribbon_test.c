@@ -1,5 +1,6 @@
 #define IMAGEEDITOR_BW 1
 #define IMAGEEDITOR_BW_RETINA
+#define SHAREDIR "../share/imageeditor"
 #include "test_framework.h"
 #include "test_env.h"
 #include "apps/imageeditor/imageeditor.h"
@@ -204,11 +205,33 @@ static void test_frames(void) {
   PASS();
 }
 
+static void test_coloring_examples(void) {
+  TEST("each coloring example opens an independent, unsaved animation on the Color layer");
+  ASSERT_NOT_NULL(ribbon_setup());
+  const int ids[] = {ID_FILE_KANGAROO_POGO, ID_FILE_PENGUIN_PUDDLE, ID_FILE_ROBOT_FLOWER, ID_FILE_UMBRELLA_POP};
+  for (int i = 0; i < ARRAY_LEN(ids); i++) {
+    canvas_doc_t *before = g_app->active_doc;
+    send_message(g_app->ribbon_win, evCommand, MAKEDWORD(ids[i], kMenuBarNotificationItemClick), NULL);
+    canvas_doc_t *doc = g_app->active_doc;
+    ASSERT(doc && doc != before, "opens a new document");
+    ASSERT_EQUAL(doc->filename[0], 0);
+    ASSERT_EQUAL(doc->layer.active, IE_LAYER_COLOR);
+    ASSERT_EQUAL(doc->anim->frame_count, 16);
+    ASSERT_TRUE(doc->anim->loop);
+    ASSERT_TRUE(doc_anim_load(doc, doc->anim->frame_count - 1));
+    ASSERT_TRUE(doc_anim_load(doc, 0));
+    close_document(doc);
+  }
+  ribbon_teardown();
+  PASS();
+}
+
 int main(void) {
   TEST_START("Pencil Test ribbon");
   test_ribbon_is_the_only_chrome();
   test_layers_and_tools();
   test_sliders();
   test_frames();
+  test_coloring_examples();
   TEST_END();
 }

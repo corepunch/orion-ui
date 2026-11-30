@@ -356,7 +356,7 @@ void window_menu_rebuild(void) {
   publish_dynamic_menus();
 }
 
-bool imageeditor_open_file_path(const char *path) {
+static bool open_document_file(const char *path, const char *document_path) {
   if (!g_app || !path || !path[0]) return false;
 
   int img_w = 0, img_h = 0;
@@ -394,7 +394,7 @@ bool imageeditor_open_file_path(const char *path) {
     return false;
   }
 
-  canvas_doc_t *ndoc = create_document_pixels(path, img_w, img_h);
+  canvas_doc_t *ndoc = create_document_pixels(document_path, img_w, img_h);
   if (!ndoc) {
     free(px);
 #if IMAGEEDITOR_INDEXED
@@ -454,7 +454,7 @@ bool imageeditor_open_file_path(const char *path) {
   if (!doc_anim_commit(ndoc)) { close_document(ndoc); return false; }
   imageeditor_sync_tool_palette();
   doc_update_title(ndoc);
-  send_message(ndoc->win, evStatusBar, 0, (void *)path);
+  if (document_path) send_message(ndoc->win, evStatusBar, 0, (void *)document_path);
   // Fit the image inside the maximized viewport; window geometry belongs to the framework.
   int retina_scale = MAX(1, g_bw_retina_scale);
   // Fitting can hide scrollbars and enlarge the viewport. Fit once more against
@@ -472,6 +472,24 @@ bool imageeditor_open_file_path(const char *path) {
   timeline_win_refresh();
   return true;
 }
+
+bool imageeditor_open_file_path(const char *path) {
+  return open_document_file(path, path);
+}
+
+#if IMAGEEDITOR_BW
+static void open_coloring_example(const char *filename) {
+#ifdef SHAREDIR
+  char path[MAX_FILENAME];
+  const char *dir = ui_get_exe_dir();
+  int n = snprintf(path, sizeof(path), "%s/" SHAREDIR "/penciltest/examples/%s", dir, filename);
+  if (dir[0] && n > 0 && (size_t)n < sizeof(path) && open_document_file(path, NULL)) return;
+#else
+  (void)filename;
+#endif
+  message_box(g_app->menubar_win, ui_tr("Could not open the coloring example."), ui_tr("Open failed"), MB_OK);
+}
+#endif
 
 static bool save_document_file(canvas_doc_t *doc, const char *path) {
   anim_stop_playback(doc);
@@ -513,6 +531,13 @@ void handle_menu_command(uint16_t id) {
       }
       break;
     }
+
+#if IMAGEEDITOR_BW
+    case ID_FILE_KANGAROO_POGO:   open_coloring_example("kangaroo-pogo.ptf");   break;
+    case ID_FILE_PENGUIN_PUDDLE:  open_coloring_example("penguin-puddle.ptf");  break;
+    case ID_FILE_ROBOT_FLOWER:    open_coloring_example("robot-flower.ptf");    break;
+    case ID_FILE_UMBRELLA_POP:    open_coloring_example("umbrella-pop.ptf");    break;
+#endif
 
     case ID_FILE_SAVE:
       if (!doc) break;
