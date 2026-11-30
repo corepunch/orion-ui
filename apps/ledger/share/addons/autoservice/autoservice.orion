@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Car service work order (Заказ-наряд): records labor and parts for a vehicle,
+     then posts a sales document with parts as document lines and labor as a
+     manual journal entry. Business logic is in autoservice.lua. -->
+<orion>
+  <databases>
+    <database name="autoservice" class="db_schema_xml">
+      <!-- Labor (service) lines for the work order; rebuilt on every add/remove. -->
+      <table name="services" transient="true">
+        <field name="id"          type="integer" key="YES" />
+        <field name="description" type="string"  length="160" />
+        <field name="hours"       type="double"  precision="1" />
+        <field name="rate"        type="double" />
+        <field name="amount"      type="double" />
+      </table>
+      <!-- Spare parts / consumables lines for the work order. -->
+      <table name="parts" transient="true">
+        <field name="id"       type="integer" key="YES" />
+        <field name="item_id"  type="integer" relation="ib.items.id" />
+        <field name="quantity" type="double"  precision="3" />
+        <field name="price"    type="double" />
+        <field name="amount"   type="double" />
+      </table>
+    </database>
+  </databases>
+  <forms>
+    <form name="autoservice" title="Work Order" width="700" height="620" spacing="6" padding="8">
+
+      <!-- === Vehicle and customer header === -->
+      <GridView name="header" spacing="4">
+        <Column name="hdr_labels" width="auto">
+          <Label name="lbl_date"         text="Date:" />
+          <Label name="lbl_counterparty" text="Customer:" />
+          <Label name="lbl_plate"        text="Reg. plate:" />
+          <Label name="lbl_vin"          text="VIN:" />
+          <Label name="lbl_vehicle"      text="Vehicle:" />
+          <Label name="lbl_mileage"      text="Mileage:" />
+        </Column>
+        <Column name="hdr_inputs">
+          <TextBox  name="date"         type="date" />
+          <ComboBox name="counterparty" source="ib.counterparties" display="name" value="id" />
+          <TextBox  name="plate" />
+          <TextBox  name="vin" />
+          <TextBox  name="vehicle" />
+          <TextBox  name="mileage"      type="integer" />
+        </Column>
+      </GridView>
+
+      <!-- === Two-tab view: Services (labor) and Parts === -->
+      <TabView name="work_tabs" flags="flexspace">
+
+        <!-- Tab 1: Labor / services -->
+        <StackView name="services_tab" text="Services" orientation="vertical" spacing="4" padding="4">
+          <GridView name="svc_input" spacing="4">
+            <Column name="svc_labels" width="auto">
+              <Label name="lbl_svc_desc"  text="Description:" />
+              <Label name="lbl_svc_hours" text="Hours:" />
+              <Label name="lbl_svc_rate"  text="Rate:" />
+            </Column>
+            <Column name="svc_values">
+              <TextBox name="svc_description" />
+              <TextBox name="svc_hours" type="number" decimals="1" />
+              <TextBox name="svc_rate"  type="number" decimals="2" />
+            </Column>
+          </GridView>
+          <StackView name="svc_buttons" orientation="horizontal" spacing="6">
+            <Button name="add_service"    text="Add Service"    action="add_service" />
+            <Button name="remove_service" text="Remove Service" action="remove_service" />
+            <Space name="svc_gap" />
+          </StackView>
+          <TableView name="services" source="autoservice.services" zeros="blank" flags="flexspace,vscroll">
+            <Column field="description" title="Description" width="0" min-width="200" />
+            <Column field="hours"       title="Hours"       width="64" />
+            <Column field="rate"        title="Rate"        width="80" />
+            <Column field="amount"      title="Amount"      width="90" total="sum" />
+          </TableView>
+        </StackView>
+
+        <!-- Tab 2: Spare parts / consumables -->
+        <StackView name="parts_tab" text="Parts" orientation="vertical" spacing="4" padding="4">
+          <GridView name="parts_input" spacing="4">
+            <Column name="parts_labels" width="auto">
+              <Label name="lbl_part_item"  text="Item:" />
+              <Label name="lbl_part_qty"   text="Quantity:" />
+              <Label name="lbl_part_price" text="Price:" />
+            </Column>
+            <Column name="parts_values">
+              <ComboBox name="part_item"  source="ib.items" display="name" value="id" />
+              <TextBox  name="part_qty"   type="number" decimals="3" />
+              <TextBox  name="part_price" type="number" decimals="2" />
+            </Column>
+          </GridView>
+          <StackView name="parts_buttons" orientation="horizontal" spacing="6">
+            <Button name="add_part"    text="Add Part"    action="add_part" />
+            <Button name="remove_part" text="Remove Part" action="remove_part" />
+            <Space name="parts_gap" />
+          </StackView>
+          <TableView name="parts" source="autoservice.parts" zeros="blank" flags="flexspace,vscroll">
+            <Column field="item.name" title="Item"   width="0" min-width="160" />
+            <Column field="quantity"  title="Qty"    width="64" />
+            <Column field="price"     title="Price"  width="80" />
+            <Column field="amount"    title="Amount" width="90" total="sum" />
+          </TableView>
+        </StackView>
+
+      </TabView>
+
+      <!-- === Totals row === -->
+      <GridView name="totals_grid" spacing="4">
+        <Column name="total_labels" width="auto">
+          <Label name="lbl_labor_total" text="Labor total:" />
+          <Label name="lbl_parts_total" text="Parts total:" />
+          <Label name="lbl_grand_total" text="Grand total:" />
+        </Column>
+        <Column name="total_values">
+          <Label name="labor_total" />
+          <Label name="parts_total" />
+          <Label name="grand_total" />
+        </Column>
+      </GridView>
+
+      <Label name="error" />
+      <Separator name="sep" />
+      <StackView name="actions" orientation="horizontal" spacing="6">
+        <Button name="calculate" text="Calculate"      action="calculate" />
+        <Space name="flex" />
+        <Button name="post"   text="Post Work Order" action="post"   flags="BUTTON_DEFAULT" />
+        <Button name="cancel" text="Close" />
+      </StackView>
+
+    </form>
+  </forms>
+</orion>
