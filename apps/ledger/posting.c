@@ -6,6 +6,7 @@
 #include <ctype.h>
 #include <float.h>
 #include <math.h>
+#include <stddef.h>
 #include <orion/user/money.h>
 
 static double round2(double v) { return v < 0 ? -floor(-v * 100.0 + 0.5) / 100.0 : floor(v * 100.0 + 0.5) / 100.0; }
@@ -67,6 +68,17 @@ const char *ledger_subconto_table(database_t *cfg, int account_id) { return ledg
 // account is analysed by.
 typedef ledger_subjects_t subjects_t;
 
+// Maps each catalog table name to its field in subjects_t.  To add a new
+// analytics kind (e.g. "projects") append one entry here — no other code change needed.
+static const struct { const char *table; size_t offset; } subconto_dispatch[] = {
+  { "counterparties", offsetof(subjects_t, counterparty) },
+  { "items",          offsetof(subjects_t, item)         },
+  { "employees",      offsetof(subjects_t, employee)     },
+  { "assets",         offsetof(subjects_t, asset)        },
+  { "warehouses",     offsetof(subjects_t, warehouse)    },
+  { "contracts",      offsetof(subjects_t, contract)     },
+};
+
 static int subconto_slot_for(database_t *cfg, int account_id, int slot, bool is_debit, const subjects_t *s) {
   if (!s) return 0;
   if (slot == 2 &&  is_debit && s->debit_subconto2)  return s->debit_subconto2;
@@ -75,24 +87,18 @@ static int subconto_slot_for(database_t *cfg, int account_id, int slot, bool is_
   if (slot == 3 && !is_debit && s->credit_subconto3) return s->credit_subconto3;
   const char *table = ledger_subconto_slot_table(cfg, account_id, slot);
   if (!table || !table[0]) return 0;
-  if (!strcmp(table, "counterparties")) return s->counterparty;
-  if (!strcmp(table, "items"))          return s->item;
-  if (!strcmp(table, "employees"))      return s->employee;
-  if (!strcmp(table, "assets"))         return s->asset;
-  if (!strcmp(table, "warehouses"))     return s->warehouse;
-  if (!strcmp(table, "contracts"))      return s->contract;
+  for (size_t i = 0; i < ARRAY_LEN(subconto_dispatch); i++)
+    if (!strcmp(table, subconto_dispatch[i].table))
+      return *(int *)((char *)s + subconto_dispatch[i].offset);
   return 0;
 }
 
 static subjects_t subjects_of(database_t *cfg, int account_id, int subconto_id) {
   subjects_t s = {0};
   const char *table = ledger_subconto_slot_table(cfg, account_id, 1);
-  if (!strcmp(table, "counterparties")) s.counterparty = subconto_id;
-  if (!strcmp(table, "items"))          s.item = subconto_id;
-  if (!strcmp(table, "employees"))      s.employee = subconto_id;
-  if (!strcmp(table, "assets"))         s.asset = subconto_id;
-  if (!strcmp(table, "warehouses"))     s.warehouse = subconto_id;
-  if (!strcmp(table, "contracts"))      s.contract = subconto_id;
+  for (size_t i = 0; i < ARRAY_LEN(subconto_dispatch); i++)
+    if (!strcmp(table, subconto_dispatch[i].table))
+      { *(int *)((char *)&s + subconto_dispatch[i].offset) = subconto_id; break; }
   return s;
 }
 
