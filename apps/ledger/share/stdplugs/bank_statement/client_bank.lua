@@ -65,9 +65,9 @@ local function parse(raw)
   assert(not raw:find("[%z\1-\8\11\12\14-\31]"), "invalid control character in statement")
   local header, accounts, sheets, docs = {}, {}, {}, {}
   local section, ended, started, line_no = nil, false, false, 0
-  for line in (decode(raw) .. "\n"):gmatch("([^\n]*)\n") do
+  for raw_line in (decode(raw) .. "\n"):gmatch("([^\n]*)\n") do
     line_no = line_no + 1
-    line = trim(line)
+    local line = trim(raw_line)
     assert(#line <= 16384, "line too long at " .. line_no)
     if line ~= "" then
       if not started then
