@@ -378,23 +378,29 @@ static int cli_export(void){
 #endif
 
 static void create_app_windows(hinstance_t hinstance) {
+#if !defined(BUILD_AS_GEM) && !defined(ORION_THEME)
+  set_theme(THEME_METRO);
+#endif
+  ui_set_instance_stylesheet(hinstance, scener_command_panel_form.stylesheet,
+                             scener_command_panel_form.stylesheet_origin);
+#ifndef BUILD_AS_GEM
+  theme_css_apply_palette();
+#endif
 #ifdef BUILD_AS_GEM
   g_app->menubar_win = set_app_menu(scener_menubar_proc, kMenus, kNumMenus,
                                     handle_menu_command, hinstance);
-  create_main_toolbar_window();
+  g_app->chrome_win = create_application_chrome("SimpleSketch3D Chrome", NULL, NULL, 0,
+      scener_toolbar_proc, &scener_application_toolbar, hinstance);
 #else
-  g_app->chrome_win = create_application_chrome("SimpleSketch3D Chrome",
-                                        scener_menubar_proc,
-                                        kMenus, kNumMenus,
-                                        scener_toolbar_proc,
-                                        &scener_application_toolbar, hinstance);
-  g_app->menubar_win      = app_chrome_menubar(g_app->chrome_win);
-  g_app->main_toolbar_win = app_chrome_toolbar(g_app->chrome_win);
-  scener_sync_main_toolbar();
+  g_app->chrome_win = create_application_chrome("SimpleSketch3D Chrome", scener_menubar_proc,
+      kMenus, kNumMenus, scener_toolbar_proc, &scener_application_toolbar, hinstance);
+  g_app->menubar_win = app_chrome_menubar(g_app->chrome_win);
 #endif
 
+  g_app->main_toolbar_win = app_chrome_toolbar(g_app->chrome_win);
   g_app->command_panel_win = create_command_panel_window();
-  g_app->property_browser_win = create_property_browser_window();
+  property_browser_refresh();
+  scener_sync_command_state();
 }
 
 static const char *scener_file_types[] = { ".blks", NULL };
@@ -511,7 +517,7 @@ static bool cli_check_render_backend(void) {
 	const char *version=(const char*)glGetString(GL_VERSION);
 	fprintf(stderr,"[scener] OpenGL vendor=%s renderer=%s version=%s\n",vendor?vendor:"unknown",renderer?renderer:"unknown",version?version:"unknown");
 	bool shadows=g_cli.screenshot_mode&&!g_cli.layout&&!(g_cli.debug_flags&(DBG_NO_SHADOWS|DBG_WIREFRAME));
-	if(shadows&&renderer&&strstr(renderer,"Apple Software Renderer")){
+	if(shadows&&render_is_apple_software()){
 		fprintf(stderr,"[scener] shadow export rejected: Apple Software Renderer produces invalid stencil shadows. Run Scener with GPU access (outside the restricted sandbox). Use -no-shadows only for diagnostic exports. No image was written.\n");
 		return false;
 	}
@@ -563,7 +569,10 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
                                         !g_cli.screenshot_mode);
   if (!doc) return false;
 
-  if(g_cli.camera_name[0]&&!cli_select_camera(&doc->scene,g_cli.camera_name))return false;
+  if (g_cli.camera_name[0]) {
+    if (!cli_select_camera(&doc->scene, g_cli.camera_name)) return false;
+    if (doc->viewport_win) scener_sync_viewport_camera(doc);
+  }
   if(g_cli.time!=0)scene_set_time(&doc->scene,g_cli.time);
   if(g_cli.screenshot_mode){
     if(g_cli.batch||g_cli.layout){
@@ -613,16 +622,14 @@ void gem_shutdown(void) {
     destroy_window(g_app->command_panel_win);
   g_app->command_panel_win = NULL;
 
-  if (g_app->property_browser_win && is_window(g_app->property_browser_win))
-    destroy_window(g_app->property_browser_win);
-  g_app->property_browser_win = NULL;
-
   if (g_app->chrome_win && is_window(g_app->chrome_win))
     destroy_window(g_app->chrome_win);
   g_app->chrome_win = g_app->menubar_win = g_app->main_toolbar_win = NULL;
 
   while (g_app->docs)
     close_document(g_app->docs);
+
+  if (!g_cli.screenshot_mode) ui_set_instance_stylesheet(g_app->hinstance, NULL, NULL);
 
   render_deinit();
   shader_deinit();
@@ -659,7 +666,9 @@ int main(int argc, char *argv[]) {
     scene_print_joints(&scene,stdout);
     scene_free(&scene);return 0;
   }
+  bool capture_ui = g_cli.ui_shot_path[0] != '\0';
   int flags = g_cli.screenshot_mode ? UI_INIT_HIDDEN : UI_INIT_DESKTOP;
+  if (capture_ui) flags |= UI_INIT_HIDDEN;
   int sample=g_cli.screenshot_mode?g_cli.supersample:1;
   if(g_cli.width>CLI_MAX_SIZE/sample||g_cli.height>CLI_MAX_SIZE/sample){fprintf(stderr,"supersampled dimensions exceed %d\n",CLI_MAX_SIZE);return 2;}
   // The platform drawable and screenshot target must share the working raster size.
@@ -669,10 +678,15 @@ int main(int argc, char *argv[]) {
     return 1;
   }
   if (!g_cli.screenshot_mode) {
-    if (g_cli.ui_shot_path[0]) ui_request_screenshot(g_cli.ui_shot_path, 92, true);
+    if (capture_ui && !ui_request_screenshot(g_cli.ui_shot_path, 92, true)) {
+      fprintf(stderr, "Invalid editor screenshot path: %s\n", g_cli.ui_shot_path);
+      gem_shutdown();
+      ui_shutdown_graphics();
+      return 2;
+    }
     while (ui_is_running()) {
       ui_event_t e;
-      while (get_message(&e)) {
+      while (!capture_ui && get_message(&e)) {
         if (!translate_accelerator(g_app ? g_app->menubar_win : NULL, &e, scener_active_accelerators()))
           dispatch_message(&e);
       }
