@@ -23,11 +23,6 @@ local ACCOUNTS = {
     ["de-2026"] = {revenue = "8400",                 receivable = "1400"},
 }
 
-local function accountId(code)
-    local account = code and ledger.account(code)
-    return account and account.id
-end
-
 local AutoService = {form = "autoservice", title = orion.tr("Work Order")}
 
 -- ── Lifecycle ──────────────────────────────────────────────────────────────
