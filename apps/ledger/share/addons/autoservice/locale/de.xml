@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<strings language="de">
+  <!-- Form title and window heading -->
+  <string source="Work Order"                     where="autoservice">Arbeitsauftrag</string>
+
+  <!-- Header labels -->
+  <string source="Date:"                          where="autoservice">Datum:</string>
+  <string source="Customer:"                      where="autoservice">Kunde:</string>
+  <string source="Reg. plate:"                    where="autoservice">Kennzeichen:</string>
+  <string source="VIN:"                           where="autoservice">FIN:</string>
+  <string source="Vehicle:"                       where="autoservice">Fahrzeug:</string>
+  <string source="Mileage:"                       where="autoservice">Kilometerstand:</string>
+
+  <!-- Services tab -->
+  <string source="Services"                       where="autoservice">Arbeiten</string>
+  <string source="Description:"                   where="autoservice">Leistungsbeschreibung:</string>
+  <string source="Hours:"                         where="autoservice">Stunden:</string>
+  <string source="Rate:"                          where="autoservice">Stundensatz:</string>
+  <string source="Add Service"                    where="autoservice">Arbeit hinzufügen</string>
+  <string source="Remove Service"                 where="autoservice">Arbeit entfernen</string>
+
+  <!-- Services table columns -->
+  <string source="Description"                    where="autoservice">Leistung</string>
+  <string source="Hours"                          where="autoservice">Stunden</string>
+  <string source="Amount"                         where="autoservice">Betrag</string>
+
+  <!-- Parts tab -->
+  <string source="Parts"                          where="autoservice">Teile</string>
+  <string source="Item:"                          where="autoservice">Artikel:</string>
+  <string source="Quantity:"                      where="autoservice">Menge:</string>
+  <string source="Price:"                         where="autoservice">Preis:</string>
+  <string source="Add Part"                       where="autoservice">Teil hinzufügen</string>
+  <string source="Remove Part"                    where="autoservice">Teil entfernen</string>
+
+  <!-- Parts table columns -->
+  <string source="Item"                           where="autoservice">Artikel</string>
+  <string source="Qty"                            where="autoservice">Menge</string>
+  <string source="Price"                          where="autoservice">Preis</string>
+
+  <!-- Totals row labels -->
+  <string source="Labor total:"                   where="autoservice">Lohn gesamt:</string>
+  <string source="Parts total:"                   where="autoservice">Teile gesamt:</string>
+  <string source="Grand total:"                   where="autoservice">Gesamtbetrag:</string>
+
+  <!-- Action buttons -->
+  <string source="Calculate"                      where="autoservice">Berechnen</string>
+  <string source="Post Work Order"                where="autoservice">Arbeitsauftrag buchen</string>
+  <string source="Close"                          where="autoservice">Schließen</string>
+
+  <!-- Validation messages (from Lua code) -->
+  <string source="Enter a service description."   where="code">Geben Sie eine Leistungsbeschreibung ein.</string>
+  <string source="Enter the number of hours."     where="code">Geben Sie die Stundenanzahl ein.</string>
+  <string source="Enter the hourly rate."         where="code">Geben Sie den Stundensatz ein.</string>
+  <string source="There are no services to remove." where="code">Keine Leistungen zum Entfernen vorhanden.</string>
+  <string source="Choose an item from the catalog." where="code">Wählen Sie einen Artikel aus dem Katalog.</string>
+  <string source="Enter the quantity."            where="code">Geben Sie die Menge ein.</string>
+  <string source="Enter the item price."          where="code">Geben Sie den Artikelpreis ein.</string>
+  <string source="There are no parts to remove."  where="code">Keine Teile zum Entfernen vorhanden.</string>
+  <string source="Enter the date."                where="code">Geben Sie das Datum ein.</string>
+  <string source="Choose a customer."             where="code">Wählen Sie einen Kunden.</string>
+  <string source="Add at least one service or part." where="code">Fügen Sie mindestens eine Leistung oder ein Teil hinzu.</string>
+  <string source="This work order is already posted as %s." where="code">Dieser Arbeitsauftrag ist bereits als Beleg %s gebucht.</string>
+  <string source="No sale document type found in the configuration." where="code">In der Konfiguration wurde kein Verkaufsbeleg-Typ gefunden.</string>
+  <string source="No receivables account configured." where="code">Kein Forderungskonto konfiguriert.</string>
+  <string source="No revenue account configured." where="code">Kein Erlöskonto konfiguriert.</string>
+
+  <!-- Journal entry content and document comment templates -->
+  <string source="Work order: %s, %s"             where="code">Arbeitsauftrag: %s, %s</string>
+  <string source="Work order: %s"                 where="code">Arbeitsauftrag: %s</string>
+  <string source="Labor, %s"                      where="code">Arbeiten, %s</string>
+  <string source="Labor charges"                  where="code">Lohnleistungen</string>
+</strings>
