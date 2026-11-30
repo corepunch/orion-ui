@@ -5,6 +5,7 @@
 
 #include "imageeditor.h"
 #include <orion/gem.h>
+#include <orion/user/font_cache.h>
 #include <orion/user/svg_icon_loader.h>
 
 // Global application state
@@ -87,6 +88,9 @@ static int open_startup_documents(int argc, char *argv[]) {
   for (int i = 1; i < argc; i++) {
     const char *path = argv[i];
     if (!path || !path[0]) continue;
+#if IMAGEEDITOR_BW && !defined(BUILD_AS_GEM)
+    if (!strcmp(path, "--lang") && i + 1 < argc) { i++; continue; }
+#endif
     // In gem mode argv[0] is the gem itself and argv[1..] are payload files.
     // In standalone mode argv[0] is the executable, but callers may still
     // pass image paths on the command line. Skip any .gem module paths.
@@ -97,9 +101,33 @@ static int open_startup_documents(int argc, char *argv[]) {
   return opened;
 }
 
+#if IMAGEEDITOR_BW && !defined(BUILD_AS_GEM)
+static void load_penciltest_language(int argc, char *argv[]) {
+  char language[32] = {0};
+  ui_system_language(language, sizeof(language));
+  for (int i = 1; i + 1 < argc; i++)
+    if (!strcmp(argv[i], "--lang")) snprintf(language, sizeof(language), "%s", argv[++i]);
+  if (language[0]) ui_set_language(language);
+  char path[4096];
+  int n = snprintf(path, sizeof(path), "%s/" SHAREDIR "/penciltest/locale", ui_get_exe_dir());
+  if (n > 0 && (size_t)n < sizeof(path)) ui_add_string_catalog_dir(path);
+  ui_add_string_catalog_dir("apps/imageeditor/penciltest/share/locale");
+  const char *font = !strncmp(language, "zh-Hans", 7) ? "NotoSansCJKsc-Regular.otf"
+                   : !strncmp(language, "ja", 2) ? "NotoSansCJKjp-Regular.otf"
+                   : !strncmp(language, "ko", 2) ? "NotoSansCJKkr-Regular.otf" : NULL;
+  if (font) {
+    n = snprintf(path, sizeof(path), "%s/" SHAREDIR "/penciltest/fonts/%s", ui_get_exe_dir(), font);
+    if (n > 0 && (size_t)n < sizeof(path)) font_cache_set_fallback_path(path);
+  }
+}
+#endif
+
 bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   g_app = calloc(1, sizeof(app_state_t));
   if (!g_app) return false;
+#if IMAGEEDITOR_BW && !defined(BUILD_AS_GEM)
+  load_penciltest_language(argc, argv);
+#endif
   memcpy(g_app->palette, pencil_default_colors(), sizeof(g_app->palette));
 
   {

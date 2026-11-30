@@ -17,8 +17,10 @@
 
 struct font_cache_s {
   FT_Library library;
-  FT_Face font;
+  FT_Face font, fallback;
   float scale;
+  float em_size;
+  bool fallback_checked;
   float raster_scale;
   float bitmap_scale;
   int baseline;
@@ -31,6 +33,12 @@ struct font_cache_s {
   font_cache_glyph_t glyphs[FONT_ATLAS_CAPACITY];
 };
 
+static char font_fallback_path[4096];
+
+void font_cache_set_fallback_path(const char *path) {
+  snprintf(font_fallback_path, sizeof(font_fallback_path), "%s", path ? path : "");
+}
+
 font_cache_t *font_cache_create(const char *path, float em_size) {
   if (!path || em_size <= 0.0f) {
     fprintf(stderr, "[font] invalid path=%s size=%g\n", path ? path : "(null)", em_size); fflush(stderr); return NULL;
@@ -42,6 +50,7 @@ font_cache_t *font_cache_create(const char *path, float em_size) {
     font_cache_destroy(cache); return NULL;
   }
   cache->bitmap_scale = axGetScaling();
+  cache->em_size = em_size;
   if (cache->bitmap_scale < 1.0f) cache->bitmap_scale = 1.0f;
   cache->scale = em_size / cache->font->units_per_EM;
   cache->raster_scale = cache->scale * cache->bitmap_scale;
@@ -97,24 +106,41 @@ font_cache_t *font_cache_create(const char *path, float em_size) {
 void font_cache_destroy(font_cache_t *cache) {
   if (!cache) return;
   R_DeleteTexture(cache->texture);
+  if (cache->fallback) FT_Done_Face(cache->fallback);
   if (cache->font) FT_Done_Face(cache->font);
   if (cache->library) FT_Done_FreeType(cache->library);
   free(cache);
 }
 
-static uint32_t supported_codepoint(font_cache_t *cache, uint32_t codepoint) {
-  if (codepoint >= FONT_CODEPOINT_LIMIT ||
-      FT_Get_Char_Index(cache->font, codepoint) == 0) {
-    if (FT_Get_Char_Index(cache->font, 0xFFFD) != 0) return 0xFFFD;
-    return '?';
+static FT_Face fallback_face(font_cache_t *cache) {
+  if (!cache->fallback_checked && font_fallback_path[0]) {
+    cache->fallback_checked = true;
+    if (FT_New_Face(cache->library, font_fallback_path, 0, &cache->fallback) ||
+        !cache->fallback->units_per_EM ||
+        FT_Set_Char_Size(cache->fallback, 0, (FT_F26Dot6)lroundf(cache->em_size * cache->bitmap_scale * 64), 72, 72)) {
+      fprintf(stderr, "[font] failed to load fallback %s\n", font_fallback_path); fflush(stderr);
+      if (cache->fallback) FT_Done_Face(cache->fallback);
+      cache->fallback = NULL;
+    }
   }
-  return codepoint;
+  return cache->fallback;
 }
 
 const font_cache_glyph_t *font_cache_get_glyph(font_cache_t *cache,
                                                 uint32_t codepoint) {
   if (!cache) return NULL;
-  codepoint = supported_codepoint(cache, codepoint);
+  if (codepoint < FONT_CODEPOINT_LIMIT && cache->slots[codepoint])
+    return &cache->glyphs[cache->slots[codepoint] - 1];
+  FT_Face face = cache->font;
+  FT_UInt index = codepoint < FONT_CODEPOINT_LIMIT ? FT_Get_Char_Index(face, codepoint) : 0;
+  if (!index && codepoint < FONT_CODEPOINT_LIMIT) {
+    FT_Face fallback = fallback_face(cache);
+    if (fallback && (index = FT_Get_Char_Index(fallback, codepoint))) face = fallback;
+  }
+  if (!index) {
+    codepoint = FT_Get_Char_Index(face, 0xFFFD) ? 0xFFFD : '?';
+    index = FT_Get_Char_Index(face, codepoint);
+  }
   uint16_t mapped = cache->slots[codepoint];
   if (mapped) return &cache->glyphs[mapped - 1];
   if (cache->next_slot >= cache->capacity) {
@@ -127,16 +153,16 @@ const font_cache_glyph_t *font_cache_get_glyph(font_cache_t *cache,
   font_cache_glyph_t *glyph = &cache->glyphs[slot];
   glyph->atlas_x = (slot % cache->columns) * cache->cell_w;
   glyph->atlas_y = (slot / cache->columns) * cache->cell_h;
-  FT_UInt index = FT_Get_Char_Index(cache->font, codepoint);
-  if (FT_Load_Glyph(cache->font, index, FT_LOAD_NO_SCALE)) {
+  if (FT_Load_Glyph(face, index, FT_LOAD_NO_SCALE)) {
     fprintf(stderr, "[font] failed to load metrics U+%04X\n", codepoint); fflush(stderr); return NULL;
   }
-  glyph->advance = (int16_t)lroundf(cache->font->glyph->advance.x * cache->scale);
-  glyph->advance64 = (int32_t)lroundf(cache->font->glyph->advance.x * cache->scale * 64.0f);
-  if (FT_Load_Glyph(cache->font, index, FT_LOAD_DEFAULT | FT_LOAD_NO_BITMAP | FT_LOAD_RENDER)) {
+  float scale = cache->em_size / face->units_per_EM;
+  glyph->advance = (int16_t)lroundf(face->glyph->advance.x * scale);
+  glyph->advance64 = (int32_t)lroundf(face->glyph->advance.x * scale * 64.0f);
+  if (FT_Load_Glyph(face, index, FT_LOAD_DEFAULT | FT_LOAD_NO_BITMAP | FT_LOAD_RENDER)) {
     fprintf(stderr, "[font] failed to render U+%04X\n", codepoint); fflush(stderr); return NULL;
   }
-  FT_GlyphSlot image = cache->font->glyph;
+  FT_GlyphSlot image = face->glyph;
   glyph->x_offset = (int16_t)image->bitmap_left;
   glyph->y_offset = (int16_t)(cache->baseline - image->bitmap_top);
   glyph->width = (uint16_t)image->bitmap.width;

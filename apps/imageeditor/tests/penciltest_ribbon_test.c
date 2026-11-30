@@ -4,6 +4,7 @@
 #include "test_framework.h"
 #include "test_env.h"
 #include "apps/imageeditor/imageeditor.h"
+#include "apps/imageeditor/tools/tools.h"
 
 // Pencil Test as its own application: the ribbon is all the chrome there is.
 
@@ -205,21 +206,59 @@ static void test_frames(void) {
   PASS();
 }
 
+static bool coloring_example_fill_budget(canvas_doc_t *doc, uint32_t swatch) {
+  int width = doc->canvas_w, height = doc->canvas_h;
+  uint8_t paper = doc->pixels[0];
+  if (!pencil_color_fill(doc, 0, 0, swatch, 0) || doc->pixels[0] == paper) return false;
+  int clicks = 0;
+  for (int y = 0; y < height; y++) {
+    for (int x = 0; x < width; x++) {
+      size_t pixel = (size_t)y * width + x;
+      if (doc->pixels[pixel] != paper) continue;
+      if (++clicks > 8 || !pencil_color_fill(doc, x, y, swatch, 0) || doc->pixels[pixel] == paper)
+        return false;
+    }
+  }
+  return clicks > 0;
+}
+
 static void test_coloring_examples(void) {
-  TEST("each coloring example opens an independent, unsaved animation on the Color layer");
+  TEST("each coloring example opens unsaved and needs at most eight bucket fills per cel");
   ASSERT_NOT_NULL(ribbon_setup());
-  const int ids[] = {ID_FILE_KANGAROO_POGO, ID_FILE_PENGUIN_PUDDLE, ID_FILE_ROBOT_FLOWER, ID_FILE_UMBRELLA_POP};
-  for (int i = 0; i < ARRAY_LEN(ids); i++) {
+  register_builtin_tools();
+  const tool_handler_t *fill = get_tool_handler(ID_TOOL_FILL);
+  ASSERT_NOT_NULL(fill);
+  const struct { int id; ipoint16_t seed; } examples[] = {
+    {ID_FILE_GREMLIN_ALARM,  {245, 169}},
+    {ID_FILE_GARGOYLE_YAWN,  {282, 225}},
+    {ID_FILE_GRAVITY_GLOVE,  {251, 296}},
+    {ID_FILE_CRAB_CYMBAL,    {213, 306}},
+    {ID_FILE_MOON_MOTH,      {249, 329}},
+  };
+  for (int i = 0; i < ARRAY_LEN(examples); i++) {
     canvas_doc_t *before = g_app->active_doc;
-    send_message(g_app->ribbon_win, evCommand, MAKEDWORD(ids[i], kMenuBarNotificationItemClick), NULL);
+    send_message(g_app->ribbon_win, evCommand, MAKEDWORD(examples[i].id, kMenuBarNotificationItemClick), NULL);
     canvas_doc_t *doc = g_app->active_doc;
     ASSERT(doc && doc != before, "opens a new document");
     ASSERT_EQUAL(doc->filename[0], 0);
     ASSERT_EQUAL(doc->layer.active, IE_LAYER_COLOR);
-    ASSERT_EQUAL(doc->anim->frame_count, 16);
+    ASSERT_EQUAL(doc->anim->frame_count, 24);
     ASSERT_TRUE(doc->anim->loop);
-    ASSERT_TRUE(doc_anim_load(doc, doc->anim->frame_count - 1));
+    ASSERT_TRUE(cmd_pencil_color(doc, 4));
+    for (int frame = 0; frame < doc->anim->frame_count; frame++) {
+      ASSERT_TRUE(doc_anim_load(doc, frame));
+      ASSERT(coloring_example_fill_budget(doc, g_app->fg_color), "one to eight bucket fills per cel");
+    }
     ASSERT_TRUE(doc_anim_load(doc, 0));
+    ASSERT_FALSE(state(ID_TOOL_FILL) & TBSTATE_DISABLED);
+    ipoint16_t seed = examples[i].seed;
+    uint32_t paper = canvas_get_pixel(doc, 0, 0);
+    ASSERT_EQUAL(canvas_get_pixel(doc, seed.x, seed.y), paper);
+    ASSERT(g_app->fg_color != paper, "the fill swatch differs from paper");
+    g_app->fill.gap = 0;
+    fill->begin(doc, NULL, seed);
+    ASSERT_EQUAL(canvas_get_pixel(doc, seed.x, seed.y), g_app->fg_color);
+    ASSERT_EQUAL(canvas_get_pixel(doc, 0, 0), paper);
     close_document(doc);
   }
   ribbon_teardown();
