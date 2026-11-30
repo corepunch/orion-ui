@@ -460,6 +460,7 @@
         <!-- A function of the configuration's rules.lua that posts the document instead of the form's built-in posting. -->
         <field name="script" type="string" length="32" />
         <field name="description" type="string" length="512" />
+        <field name="exact_money" type="integer" default="0" />
       </table>
       <!-- Payroll taxes on accrued pay, in id order: withheld ones reduce the
            employee's net pay (Dt debit / Kt credit), the others are the
