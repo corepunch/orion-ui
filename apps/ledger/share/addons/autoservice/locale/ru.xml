@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<strings language="ru">
+  <!-- Form title and window heading -->
+  <string source="Work Order"                     where="autoservice">Заказ-наряд</string>
+
+  <!-- Header labels -->
+  <string source="Date:"                          where="autoservice">Дата:</string>
+  <string source="Customer:"                      where="autoservice">Клиент:</string>
+  <string source="Reg. plate:"                    where="autoservice">Гос. номер:</string>
+  <string source="VIN:"                           where="autoservice">VIN:</string>
+  <string source="Vehicle:"                       where="autoservice">Автомобиль:</string>
+  <string source="Mileage:"                       where="autoservice">Пробег, км:</string>
+
+  <!-- Services tab -->
+  <string source="Services"                       where="autoservice">Работы</string>
+  <string source="Description:"                   where="autoservice">Наименование работы:</string>
+  <string source="Hours:"                         where="autoservice">Часы:</string>
+  <string source="Rate:"                          where="autoservice">Ставка:</string>
+  <string source="Add Service"                    where="autoservice">Добавить работу</string>
+  <string source="Remove Service"                 where="autoservice">Удалить работу</string>
+
+  <!-- Services table columns -->
+  <string source="Description"                    where="autoservice">Наименование</string>
+  <string source="Hours"                          where="autoservice">Часы</string>
+  <string source="Amount"                         where="autoservice">Сумма</string>
+
+  <!-- Parts tab -->
+  <string source="Parts"                          where="autoservice">Запчасти</string>
+  <string source="Item:"                          where="autoservice">Товар:</string>
+  <string source="Quantity:"                      where="autoservice">Количество:</string>
+  <string source="Price:"                         where="autoservice">Цена:</string>
+  <string source="Add Part"                       where="autoservice">Добавить запчасть</string>
+  <string source="Remove Part"                    where="autoservice">Удалить запчасть</string>
+
+  <!-- Parts table columns -->
+  <string source="Item"                           where="autoservice">Наименование</string>
+  <string source="Qty"                            where="autoservice">Кол-во</string>
+  <string source="Price"                          where="autoservice">Цена</string>
+
+  <!-- Totals row labels -->
+  <string source="Labor total:"                   where="autoservice">Итого работы:</string>
+  <string source="Parts total:"                   where="autoservice">Итого запчасти:</string>
+  <string source="Grand total:"                   where="autoservice">Всего:</string>
+
+  <!-- Action buttons -->
+  <string source="Calculate"                      where="autoservice">Пересчитать</string>
+  <string source="Post Work Order"                where="autoservice">Провести заказ-наряд</string>
+  <string source="Close"                          where="autoservice">Закрыть</string>
+
+  <!-- Validation messages (from Lua code) -->
+  <string source="Enter a service description."   where="code">Укажите наименование работы.</string>
+  <string source="Enter the number of hours."     where="code">Укажите количество часов.</string>
+  <string source="Enter the hourly rate."         where="code">Укажите тарифную ставку.</string>
+  <string source="There are no services to remove." where="code">Нет работ для удаления.</string>
+  <string source="Choose an item from the catalog." where="code">Выберите товар из каталога.</string>
+  <string source="Enter the quantity."            where="code">Укажите количество.</string>
+  <string source="Enter the item price."          where="code">Укажите цену товара.</string>
+  <string source="There are no parts to remove."  where="code">Нет запчастей для удаления.</string>
+  <string source="Enter the date."                where="code">Укажите дату.</string>
+  <string source="Choose a customer."             where="code">Выберите клиента.</string>
+  <string source="Add at least one service or part." where="code">Добавьте хотя бы одну работу или запчасть.</string>
+  <string source="This work order is already posted as %s." where="code">Этот заказ-наряд уже проведён документом %s.</string>
+  <string source="No sale document type found in the configuration." where="code">В конфигурации не найден тип документа реализации.</string>
+  <string source="No receivables account configured." where="code">Счёт расчётов с покупателями не настроен.</string>
+  <string source="No revenue account configured." where="code">Счёт выручки не настроен.</string>
+
+  <!-- Journal entry content and document comment templates -->
+  <string source="Work order: %s, %s"             where="code">Заказ-наряд: %s, %s</string>
+  <string source="Work order: %s"                 where="code">Заказ-наряд: %s</string>
+  <string source="Labor, %s"                      where="code">Работы, %s</string>
+  <string source="Labor charges"                  where="code">Оказание услуг</string>
+</strings>
