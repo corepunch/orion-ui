@@ -10,6 +10,7 @@ APP ?= imageeditor
 SDK ?= iphoneos
 ARCH ?= $(if $(filter iphoneos,$(SDK)),arm64,$(shell uname -m))
 IOS_MIN ?= 16.0
+IOS_BUILD_NUMBER ?= 1
 BUNDLE_ID ?= com.orion.$(APP)
 TEAM ?=
 PROFILE ?=
@@ -41,6 +42,7 @@ APP_SOURCE := $(if $(filter penciltest,$(APP)),imageeditor,$(APP))
 APP_DIR := apps/$(APP_SOURCE)
 APP_FLAGS := $(if $(filter penciltest,$(APP)),-DIMAGEEDITOR_BW=1 -DIMAGEEDITOR_BW_RETINA) $(APP_THEME_FLAGS) -I$(APP_DIR) -I$(APP_DIR)/components -DSHAREDIR='"../share/$(APP_SOURCE)"'
 APP_FLAGS += $(if $(filter 1,$(GROOVE_USE_SHINE)),-DGROOVE_USE_SHINE)
+APP_LINK_FLAGS := $(if $(filter penciltest,$(APP)),-Xlinker -dead_strip)
 USER_SRCS := $(filter-out orion/user/dialog.c orion/user/component_registry.c,$(wildcard orion/user/*.c))
 KERNEL_SRCS := $(wildcard orion/kernel/*.c)
 COMMCTL_SRCS := $(filter-out orion/commctl/tray.c,$(wildcard orion/commctl/*.c))
@@ -131,10 +133,10 @@ $(APP_ROOT)/app.o: $(APP_SRCS) $(APP_HEADERS) $(GENERATED) $(APP_ROOT)/settings 
 	$(Q)$(COMPILER) $(FLAGS) $(APP_FLAGS) -c "$(APP_ROOT)/app.c" -o "$@"
 $(APP_ROOT)/$(APP): $(OBJECTS) $(APP_ROOT)/app.o $(PLATFORM_LIB) $(DEP_OBJECTS)
 	@echo "LD      $(APP)"
-	$(Q)$(COMPILER) -isysroot "$(SDK_PATH)" -arch $(ARCH) $(MIN_FLAG) $(OBJECTS) "$(APP_ROOT)/app.o" $(PLATFORM_LIB) $(DEP_OBJECTS) $(LIBS) -o "$@"
+	$(Q)$(COMPILER) -isysroot "$(SDK_PATH)" -arch $(ARCH) $(MIN_FLAG) $(APP_LINK_FLAGS) $(OBJECTS) "$(APP_ROOT)/app.o" $(PLATFORM_LIB) $(DEP_OBJECTS) $(LIBS) -o "$@"
 app: $(APP_ROOT)/$(APP)
 	@echo "BUNDLE  $(APP).app"
-	$(Q)python3 tools/ipad/bundle.py --root "$(CURDIR)" --target "$(BUNDLE)" --binary "$<" --app $(APP) --bundle-id "$(BUNDLE_ID)" --sdk $(SDK) --sdk-version $(SDK_VERSION) --minimum $(IOS_MIN) --family $(FAMILY)
+	$(Q)python3 tools/ipad/bundle.py --root "$(CURDIR)" --target "$(BUNDLE)" --binary "$<" --app $(APP) --bundle-id "$(BUNDLE_ID)" --sdk $(SDK) --sdk-version $(SDK_VERSION) --minimum $(IOS_MIN) --family $(FAMILY) --build-number $(IOS_BUILD_NUMBER)
 ifeq ($(SDK),iphonesimulator)
 	$(Q)codesign --force --sign - "$(BUNDLE)"
 endif

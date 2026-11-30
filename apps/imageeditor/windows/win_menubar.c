@@ -533,10 +533,11 @@ void handle_menu_command(uint16_t id) {
     }
 
 #if IMAGEEDITOR_BW
-    case ID_FILE_KANGAROO_POGO:   open_coloring_example("kangaroo-pogo.ptf");   break;
-    case ID_FILE_PENGUIN_PUDDLE:  open_coloring_example("penguin-puddle.ptf");  break;
-    case ID_FILE_ROBOT_FLOWER:    open_coloring_example("robot-flower.ptf");    break;
-    case ID_FILE_UMBRELLA_POP:    open_coloring_example("umbrella-pop.ptf");    break;
+    case ID_FILE_GREMLIN_ALARM:  open_coloring_example("gremlin-alarm.ptf");  break;
+    case ID_FILE_GARGOYLE_YAWN: open_coloring_example("gargoyle-yawn.ptf"); break;
+    case ID_FILE_GRAVITY_GLOVE: open_coloring_example("gravity-glove.ptf"); break;
+    case ID_FILE_CRAB_CYMBAL:   open_coloring_example("crab-cymbal.ptf");   break;
+    case ID_FILE_MOON_MOTH:     open_coloring_example("moon-moth.ptf");     break;
 #endif
 
     case ID_FILE_SAVE:

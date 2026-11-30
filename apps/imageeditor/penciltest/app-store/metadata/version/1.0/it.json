@@ -1,0 +1,6 @@
+{
+  "description": "Trasforma uno schizzo in una scena in movimento. Disegna una posa, aggiungi un fotogramma e avvia la riproduzione per vedere la tua animazione prendere forma.\n\nCon la funzione onion skin regolabile puoi vedere i fotogrammi precedenti e successivi. Regola i tempi nella timeline o nel foglio di esposizione e riutilizza un disegno per mantenere una posa.\n\nComincia da una tela vuota o apri uno dei cinque esempi modificabili. Colora i disegni, aggiungi uno sfondo e condividi l’animazione come GIF, APNG o foglio di sprite. Disegna con Apple Pencil o con un dito.",
+  "keywords": "disegno,schizzo,fumetto,velina,timeline,gif,sprite,matita,sequenza,lucido",
+  "promotionalText": "Trasforma uno schizzo in una scena in movimento. Disegna una posa, aggiungi un fotogramma e avvia la riproduzione per vedere la tua animazione prendere forma.",
+  "supportUrl": "https://corepunch.github.io/orion-ui/penciltest/support/"
+}

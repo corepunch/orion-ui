@@ -1,0 +1,6 @@
+{
+  "description": "让草图动起来。画一个姿势，添加一帧，再点按播放，看看你的动画如何成形。\n\n用可调节的洋葱皮查看当前画面的前后帧。通过时间轴或曝光表调整节奏，重复使用同一张画来延长一个姿势。\n\n从空白画布开始，或打开五个可编辑的示例之一。给作品上色、添加自己的背景，再导出为 GIF、APNG 或精灵图。支持 Apple Pencil 和手指绘画。",
+  "keywords": "动画,绘画,手绘,翻页动画,洋葱皮,时间轴,曝光表,帧,精灵图,GIF",
+  "promotionalText": "让草图动起来。画一个姿势，添加一帧，再点按播放，看看你的动画如何成形。",
+  "supportUrl": "https://corepunch.github.io/orion-ui/penciltest/support/"
+}

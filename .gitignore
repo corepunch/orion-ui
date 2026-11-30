@@ -97,6 +97,7 @@ apps/groove/third_party/*
 !apps/groove/third_party/TSF-LICENSE
 fonts/
 !share/fonts/
+!apps/imageeditor/penciltest/share/fonts/
 
 # Local reference WAVs. See AGENTS.md "Sample reference".
 /apps/groove/ejay-samples/

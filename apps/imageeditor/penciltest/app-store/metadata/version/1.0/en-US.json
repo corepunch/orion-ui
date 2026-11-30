@@ -1,0 +1,6 @@
+{
+  "description": "Turn a sketch into a moving scene. Draw a pose, add a frame, and press Play to see your animation take shape.\n\nSee the frames before and after your current drawing with adjustable onion skin. Fine-tune your timing in the timeline or exposure sheet, and repeat a cel to hold a pose without redrawing it.\n\nStart with a blank canvas or open one of five editable examples. Color the artwork, add your own background, and share your finished animation as a GIF, APNG, or sprite sheet. Draw with Apple Pencil or your finger.",
+  "keywords": "drawing,cartoon,onion skin,cel,pencil,sketch,fps,timeline,gif,sprite,light table",
+  "promotionalText": "Turn a sketch into a moving scene. Draw a pose, add a frame, and press Play to see your animation take shape.",
+  "supportUrl": "https://corepunch.github.io/orion-ui/penciltest/support/"
+}
