@@ -1,0 +1,6 @@
+{
+  "description": "Convierte un boceto en una escena en movimiento. Dibuja una pose, añade un fotograma y pulsa Reproducir para ver cómo cobra vida.\n\nLa piel de cebolla ajustable te permite ver los fotogramas anteriores y posteriores. Afina el ritmo en la línea de tiempo o la hoja de exposición y reutiliza un dibujo para mantener una pose.\n\nEmpieza en un lienzo en blanco o abre uno de los cinco ejemplos editables. Colorea los dibujos, añade tu propio fondo y exporta tu animación como GIF, APNG u hoja de sprites. Dibuja con el Apple Pencil o con el dedo.",
+  "keywords": "dibujo,animacion,folioscopio,boceto,viñeta,cebolla,fotogramas,linea de tiempo,gif,sprites",
+  "promotionalText": "Convierte un boceto en una escena en movimiento. Dibuja una pose, añade un fotograma y pulsa Reproducir para ver cómo cobra vida.",
+  "supportUrl": "https://corepunch.github.io/orion-ui/penciltest/support/"
+}

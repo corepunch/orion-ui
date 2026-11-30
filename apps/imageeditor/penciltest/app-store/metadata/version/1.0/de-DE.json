@@ -1,0 +1,6 @@
+{
+  "description": "Mach aus einer Skizze eine bewegte Szene. Zeichne eine Pose, füge ein Einzelbild hinzu und sieh dir deine Animation an.\n\nBlende mit der Zwiebelschalenansicht die vorherigen und nächsten Bilder ein. Passe das Timing in der Zeitleiste oder der X-Sheet-Ansicht an und verwende eine Zeichnung mehrfach, um eine Pose zu halten.\n\nBeginne auf einer leeren Leinwand oder öffne eines von fünf bearbeitbaren Beispielen. Koloriere die Zeichnungen, füge einen Hintergrund hinzu und exportiere deine Animation als GIF, APNG oder Sprite-Sheet. Zeichne mit dem Apple Pencil oder deinem Finger.",
+  "keywords": "trickfilm,daumenkino,zeichnen,comic,skizze,zwiebelschale,einzelbilder,bildrate,zeitachse,gif",
+  "promotionalText": "Mach aus einer Skizze eine bewegte Szene. Zeichne eine Pose, füge ein Einzelbild hinzu und sieh dir deine Animation an.",
+  "supportUrl": "https://corepunch.github.io/orion-ui/penciltest/support/"
+}
