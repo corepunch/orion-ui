@@ -21,7 +21,7 @@ local Assistant={form='assistant',title=tr('Ledger — Assistant')}
 local function settlement_account(book)
   local account
   for _,t in ipairs(DocumentTypes:all()) do
-    if t.form=='document' and t.vat_book==book then
+    if t.form=='document' and t.vat_book==book and not t.settlement_reversal then
       local configured=ledger.account(book==1 and t.debit_id or t.credit_id)
       if configured and configured.analytics=='counterparties' then
         -- Read the chart at runtime, including the configured account's group.

@@ -387,6 +387,7 @@ Generated from `apps/ledger/ledger.orion`. Read methods return these fields as L
 | `script` | `string` |  |
 | `description` | `string` |  |
 | `exact_money` | `integer` |  |
+| `settlement_reversal` | `boolean` |  |
 
 ## `cfg.payroll_taxes`
 
