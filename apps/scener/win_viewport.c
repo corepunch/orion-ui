@@ -43,30 +43,12 @@ typedef struct {
 
 typedef struct {
 	render_texture_t target;
-	uint32_t present_program;
 	float cam_yaw, cam_pitch;
 	vec3 world_up;
 	int last_mouse_x, last_mouse_y, orbiting, left_down;
 	uint32_t navigation_timer, playback_timer;
 	longTime_t last_move_time, last_play_time;
 } viewport_state_t;
-
-static const char *vp_present_vs =
-	"#version 150 core\n"
-	"in vec2 position; in vec2 texcoord; in vec4 color;\n"
-	"out vec2 tex; out vec4 col;\n"
-	"uniform mat4 projection; uniform vec2 offset,scale,uv_offset,uv_scale;\n"
-	"void main(){ col=color; tex=texcoord*uv_scale+uv_offset; gl_Position=projection*vec4(position*scale+offset,0,1); }\n";
-static const char *vp_present_fs =
-	"#version 150 core\n"
-	"in vec2 tex; in vec4 col; out vec4 outColor; uniform sampler2D tex0; uniform vec4 tint; uniform float alpha;\n"
-	"void main(){ outColor=texture(tex0,vec2(tex.x,1.0-tex.y))*col*tint; outColor.a*=alpha; }\n";
-
-static GLuint vp_create_present_program(void) {
-	uint32_t program = 0;
-	ui_load_program_from_source(vp_present_vs, vp_present_fs, "position", "texcoord", "color", &program);
-	return program;
-}
 
 static vec3 vp_camera_dir(const viewport_state_t *vp) {
 	float yaw = vp->cam_yaw * M_PIf / 180.0f, pitch = vp->cam_pitch * M_PIf / 180.0f;
@@ -88,6 +70,16 @@ static vec3 vp_ground_point(const Scene *scene, vec3 ray) {
 		if (t > 0.0f) return vadd(scene->camPos, vscale(ray, t));
 	}
 	return vadd(scene->camPos, vscale(ray, CREATE_FALLBACK_DEPTH));
+}
+
+static vec3 vp_snap_ground_point(vec3 point, vec3 up) {
+	up = vnorm(up);
+	vec3 reference = fabsf(up.x) < 0.9f ? v3(1, 0, 0) : v3(0, 1, 0);
+	vec3 right = vnorm(vcross(reference, up));
+	vec3 forward = vnorm(vcross(up, right));
+	float x = floorf(vdot(point, right) / 0.1f + 0.5f) * 0.1f;
+	float z = floorf(vdot(point, forward) / 0.1f + 0.5f) * 0.1f;
+	return vadd(vadd(vscale(right, x), vscale(forward, z)), vscale(up, vdot(point, up)));
 }
 
 static void vp_stop_navigation(window_t *win, viewport_state_t *vp, bool restore_focus) {
@@ -288,7 +280,6 @@ result_t win_viewport(window_t *win, uint32_t msg, uint32_t wparam, void *lparam
 			if (!vp) return false;
 			win->userdata = vp;
 			win->userdata2 = lparam;
-			vp->present_program = vp_create_present_program();
 			doc = (scene_doc_t *)lparam;
 			if (doc) vp_init_camera(vp, &doc->scene);
 			return true;
@@ -301,8 +292,8 @@ result_t win_viewport(window_t *win, uint32_t msg, uint32_t wparam, void *lparam
 			bool ready = render_texture_resize(&vp->target, cr.w, cr.h);
 			if (ready) vp_render(vp, doc);
 			vp_restore_gl(&state);
-			if (ready && vp->present_program)
-				draw_rect_program((int)vp->target.color,0,0,cr.w,cr.h,vp->present_program,0);
+			if (ready)
+				draw_sprite_region((int)vp->target.color, cr, UV_RECT(0, 1, 1, 0), 0xffffffff, 0);
 			else fill_rect(get_sys_color(brWorkspaceBg), cr);
 			return true;
 		}
@@ -317,6 +308,7 @@ result_t win_viewport(window_t *win, uint32_t msg, uint32_t wparam, void *lparam
 					vp->left_down = 1;
 					if (doc->scene.createMode) {
 						vec3 point = vp_ground_point(&doc->scene, ray);
+						if (g_app && g_app->snap_grid) point = vp_snap_ground_point(point, doc->scene.worldUp);
 						scener_create_primitive(doc, (uint16_t)doc->scene.createMode, point);
 						vp->left_down = 0;
 						set_capture(NULL);
@@ -327,6 +319,7 @@ result_t win_viewport(window_t *win, uint32_t msg, uint32_t wparam, void *lparam
 						doc->scene.draggingHandle = GIZMO_NONE;
 						float distance = 0;
 						doc->scene.selectedObj = scene_pick_object(&doc->scene, doc->scene.camPos, ray, &distance);
+						if (doc->scene.selectedObj >= 0) scener_inspect_selection();
 						property_browser_refresh();
 						VP_LOG("pick mouse=(%d,%d) size=(%d,%d) cam=(%.3f,%.3f,%.3f) ray=(%.3f,%.3f,%.3f) hit=%d distance=%.3f objects=%d\n",
 							vp->last_mouse_x, vp->last_mouse_y, cr.w, cr.h,
@@ -404,7 +397,8 @@ result_t win_viewport(window_t *win, uint32_t msg, uint32_t wparam, void *lparam
 				vec3 fwd = vp_camera_dir(vp), right = vnorm(vcross(fwd, vp->world_up)), up = vnorm(vcross(right, fwd));
 				vec3 ray = vp_mouse_ray(vp, &doc->scene, mx, my, cr.w, cr.h);
 				if (vp->left_down && doc->scene.draggingHandle != GIZMO_NONE) {
-					gizmo_apply_drag(&doc->scene, mx, my, cr.w, cr.h, doc->scene.camPos, right, up, fwd, doc->scene.camFov);
+					gizmo_apply_drag_snap(&doc->scene, mx, my, cr.w, cr.h, doc->scene.camPos, right, up, fwd, doc->scene.camFov,
+						g_app && g_app->snap_grid, g_app && g_app->snap_angle);
 					if(!doc->modified){ doc->modified=true; doc_update_title(doc); }
 					property_browser_refresh();
 				} else {
@@ -448,7 +442,6 @@ result_t win_viewport(window_t *win, uint32_t msg, uint32_t wparam, void *lparam
 				if (vp->playback_timer) axCancelTimer(vp->playback_timer);
 				if (doc) doc->playing = false;
 				render_texture_free(&vp->target);
-				if(vp->present_program) glDeleteProgram(vp->present_program);
 				free(vp);
 				win->userdata = NULL;
 			}

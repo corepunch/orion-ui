@@ -404,6 +404,7 @@ const char *scene_node_attr(const void *node,const char *name);
 int scene_node_attr_count(const void *node);
 const char *scene_node_attr_name(const void *node,int index);
 const char *scene_node_attr_value(const void *node,int index);
+void scene_visit_node_modifiers(const void *node, void (*visit)(void *, const void *), void *context);
 int scene_rig_joint_count(Scene *s,void *instance);
 void *scene_rig_joint_at(Scene *s,void *instance,int index,int *depth);
 int scene_rig_select_joint(Scene *s,void *instance,void *joint);
@@ -428,6 +429,9 @@ void gizmo_draw(Scene *s,vec3 camPos,vec3 camLook,float camFov,int vpW,int vpH);
 void gizmo_begin_drag(Scene *s,int handle,int mouseX,int mouseY);
 void gizmo_apply_drag(Scene *s, int mX, int mY, int W, int H,
 	vec3 camPos, vec3 camRight, vec3 camUp, vec3 camLook, float camFov);
+void gizmo_apply_drag_snap(Scene *s, int mX, int mY, int W, int H,
+	vec3 camPos, vec3 camRight, vec3 camUp, vec3 camLook, float camFov,
+	bool snap_grid, bool snap_angle);
 
 
 void shadow_volume_release(ShadowVolume *sv);
@@ -449,6 +453,7 @@ void scene_rebuild_node_shadow_volumes(Scene *s,void *editNode);
 #define DBG_SSAO            (1 << 9)
 
 void render_frame(Scene *s,int w,int h,mat4 proj,mat4 view,vec3 camPos,vec3 camLook,int debugFlags);
+bool render_is_apple_software(void);
 void render_deinit(void);
 
 #endif
