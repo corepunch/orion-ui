@@ -439,6 +439,7 @@
              closing   month-end closing by the configuration's closing rules.
            base is "net" (amount without tax) or "total" for documents.
            vat_book: 1 lists the document in the sales book, 2 in the purchase book.
+           settlement_reversal: a return does not identify the ordinary trade settlement account.
            auto_accounts: each line's tax rate may replace the revenue or
            expense account and the tax account with its own (vat_rates). -->
       <table name="doc_types">
@@ -461,6 +462,7 @@
         <field name="script" type="string" length="32" />
         <field name="description" type="string" length="512" />
         <field name="exact_money" type="integer" default="0" />
+        <field name="settlement_reversal" type="boolean" />
       </table>
       <!-- Payroll taxes on accrued pay, in id order: withheld ones reduce the
            employee's net pay (Dt debit / Kt credit), the others are the
