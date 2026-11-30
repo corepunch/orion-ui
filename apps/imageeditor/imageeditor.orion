@@ -15,10 +15,11 @@
         <item name="new" label="New" shortcut="Ctrl+N" />
         <item name="open" label="Open..." shortcut="Ctrl+O" />
         <submenu name="examples" label="Coloring Examples" if="IMAGEEDITOR_BW">
-          <item name="kangaroo_pogo" label="Kangaroo Pogo" />
-          <item name="penguin_puddle" label="Penguin Puddle" />
-          <item name="robot_flower" label="Robot Flower" />
-          <item name="umbrella_pop" label="Umbrella Pop" />
+          <item name="gremlin_alarm" label="Gremlin on Duty" />
+          <item name="gargoyle_yawn" label="Gargoyle Yawn" />
+          <item name="gravity_glove" label="Gravity Glove" />
+          <item name="crab_cymbal" label="Cymbal Crab" />
+          <item name="moon_moth" label="Moon Moth" />
         </submenu>
         <Separator />
         <item name="save" label="Save" shortcut="Ctrl+S" />

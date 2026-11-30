@@ -4,9 +4,27 @@ import argparse
 import json
 from pathlib import Path
 import plistlib
+import re
 import shutil
 import subprocess
 import sys
+
+
+def toolchain_metadata(sdk):
+    version, build = subprocess.check_output(['xcodebuild', '-version'], text=True).splitlines()
+    match = re.fullmatch(r'Xcode (\d+)\.(\d+)(?:\.(\d+))?', version)
+    if not match or not build.startswith('Build version '):
+        raise SystemExit(f'Could not read the Xcode version and build: {version}, {build}')
+    major, minor, patch = (int(value or 0) for value in match.groups())
+    sdk_build = subprocess.check_output(['xcrun', '--sdk', sdk, '--show-sdk-build-version'], text=True).strip()
+    return {
+        'BuildMachineOSBuild': subprocess.check_output(['sw_vers', '-buildVersion'], text=True).strip(),
+        'DTCompiler': 'com.apple.compilers.llvm.clang.1_0',
+        'DTPlatformBuild': sdk_build,
+        'DTSDKBuild': sdk_build,
+        'DTXcode': str(major * 100 + minor * 10 + patch),
+        'DTXcodeBuild': build.removeprefix('Build version '),
+    }
 
 
 def main():
@@ -18,6 +36,7 @@ def main():
     parser.add_argument('--sdk', choices=('iphoneos', 'iphonesimulator'), required=True)
     parser.add_argument('--sdk-version', required=True)
     parser.add_argument('--minimum', required=True)
+    parser.add_argument('--build-number', default='1')
     parser.add_argument('--family', choices=('ipad', 'iphone'), default='ipad')
     args = parser.parse_args()
     root, target = args.root.resolve(), args.target.resolve()
@@ -63,16 +82,17 @@ def main():
         sys.stderr.write(actool.stdout + actool.stderr)
         sys.exit(actool.returncode)
     info = plistlib.loads(partial.read_bytes())
+    info.update(toolchain_metadata(args.sdk))
     info.update({
         'CFBundleIdentifier': args.bundle_id,
         'CFBundleExecutable': args.app,
         'CFBundleName': args.app,
-        'CFBundleDisplayName': {'penciltest': 'Pencil Test', 'imageeditor': 'Image Editor', 'groove': 'Jamsheet', 'winamp': 'Winamp', 'ledger': 'Ledger', 'comics': 'Comics'}[args.app],
+        'CFBundleDisplayName': {'penciltest': 'PencilTest', 'imageeditor': 'Image Editor', 'groove': 'Jamsheet', 'winamp': 'Winamp', 'ledger': 'Ledger', 'comics': 'Comics'}[args.app],
         'CFBundleDevelopmentRegion': 'en',
         'CFBundleInfoDictionaryVersion': '6.0',
         'CFBundlePackageType': 'APPL',
         'CFBundleShortVersionString': '1.0',
-        'CFBundleVersion': '1',
+        'CFBundleVersion': args.build_number,
         'UIDeviceFamily': [1] if phone else [2],
         'MinimumOSVersion': args.minimum,
         'CFBundleSupportedPlatforms': ['iPhoneOS' if args.sdk == 'iphoneos' else 'iPhoneSimulator'],
@@ -80,7 +100,7 @@ def main():
         'DTPlatformVersion': args.sdk_version,
         'DTSDKName': args.sdk + args.sdk_version,
         'LSRequiresIPhoneOS': True,
-        'UIRequiredDeviceCapabilities': ['opengles-3'],
+        'UIRequiredDeviceCapabilities': ['arm64', 'opengles-3'],
         'UIFileSharingEnabled': True,
         'LSSupportsOpeningDocumentsInPlace': True,
         'UILaunchScreen': {},
@@ -89,9 +109,15 @@ def main():
                                             ['UIInterfaceOrientationLandscapeLeft', 'UIInterfaceOrientationLandscapeRight'],
         'UIApplicationSceneManifest': {'UIApplicationSupportsMultipleScenes': False, 'UISceneConfigurations': {'UIWindowSceneSessionRoleApplication': [{'UISceneConfigurationName': 'Orion', 'UISceneDelegateClassName': 'AXSceneDelegate'}]}},
     })
-    if args.app in ('groove', 'comics'):
-        locales = target / 'share' / source / 'locale'
+    if args.app in ('groove', 'comics', 'penciltest'):
+        locales = target / 'share' / source
+        if source != args.app:
+            locales /= args.app
+        locales /= 'locale'
         info['CFBundleLocalizations'] = ['en'] + sorted(p.stem for p in locales.glob('*.xml') if p.stem != 'en')
+    if args.app == 'penciltest':
+        info['ITSAppUsesNonExemptEncryption'] = False
+        shutil.copy2(root / 'packaging/ipad/PencilTestPrivacy.xcprivacy', target / 'PrivacyInfo.xcprivacy')
     if args.app == 'groove':
         for localization in (target / 'share/groove/locale').glob('*.lproj'):
             shutil.copytree(localization, target / localization.name)
