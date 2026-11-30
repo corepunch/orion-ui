@@ -380,6 +380,7 @@ Generated from `apps/ledger/ledger.orion`. Read methods return these fields as L
 | `auto_accounts` | `boolean` |  |
 | `script` | `string` |  |
 | `description` | `string` |  |
+| `exact_money` | `integer` |  |
 
 ## `cfg.payroll_taxes`
 
