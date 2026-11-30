@@ -21,11 +21,8 @@ static int g_recalculating;  // the rules write through this proc too
 static database_t *cfg(void) { return get_database_by_name("cfg"); }
 
 static bool exact_trade_type(int id) {
-  const db_setting_t *settings = cfg() ? (const void *)send_db_message(cfg(), dbFind, TABLE_SETTINGS, (void *)(intptr_t)1) : NULL;
-  if (!settings || (strcmp(settings->code, "ru-2026") && strcmp(settings->code, "de-2026"))) return false;
   const db_doc_type_t *type = cfg() ? (const void *)send_db_message(cfg(), dbFind, TABLE_DOC_TYPES, (void *)(intptr_t)id) : NULL;
-  return type && !strcmp(type->form, "document") && (!strcmp(type->code, "receipt") || !strcmp(type->code, "sale") ||
-    !strcmp(type->code, "incoming_invoice") || !strcmp(type->code, "outgoing_invoice"));
+  return type && type->exact_money;
 }
 
 static bool exact_line_inputs(db_doc_line_t *line) {
