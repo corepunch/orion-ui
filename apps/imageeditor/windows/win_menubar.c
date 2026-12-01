@@ -533,6 +533,7 @@ void handle_menu_command(uint16_t id) {
     }
 
 #if IMAGEEDITOR_BW
+    case ID_FILE_BOUNCING_BALL:  open_coloring_example("bouncing-ball.ptf");  break;
     case ID_FILE_GREMLIN_ALARM:  open_coloring_example("gremlin-alarm.ptf");  break;
     case ID_FILE_GARGOYLE_YAWN: open_coloring_example("gargoyle-yawn.ptf"); break;
     case ID_FILE_GRAVITY_GLOVE: open_coloring_example("gravity-glove.ptf"); break;
