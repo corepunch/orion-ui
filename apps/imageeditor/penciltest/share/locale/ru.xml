@@ -4,6 +4,7 @@
   <string source="New">Создать</string>
   <string source="Open...">Открыть...</string>
   <string source="Coloring Examples">Примеры для раскраски</string>
+  <string source="Bouncing Ball" where="menu">Прыгающий мяч</string>
   <string source="Gremlin on Duty" where="menu">Гремлин на дежурстве</string>
   <string source="Gargoyle Yawn" where="menu">Горгулья зевает</string>
   <string source="Gravity Glove" where="menu">Гравитационная перчатка</string>

@@ -4,6 +4,7 @@
   <string source="New">新建</string>
   <string source="Open...">打开…</string>
   <string source="Coloring Examples">上色示例</string>
+  <string source="Bouncing Ball" where="menu">弹跳的球</string>
   <string source="Gremlin on Duty" where="menu">值班小怪</string>
   <string source="Gargoyle Yawn" where="menu">石像鬼打哈欠</string>
   <string source="Gravity Glove" where="menu">重力手套</string>
