@@ -4,6 +4,7 @@
   <string source="New">Nuevo</string>
   <string source="Open...">Abrir...</string>
   <string source="Coloring Examples">Ejemplos para colorear</string>
+  <string source="Bouncing Ball" where="menu">Pelota saltarina</string>
   <string source="Gremlin on Duty" where="menu">Gremlin de guardia</string>
   <string source="Gargoyle Yawn" where="menu">Bostezo de gárgola</string>
   <string source="Gravity Glove" where="menu">Guante gravitatorio</string>

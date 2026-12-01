@@ -262,6 +262,35 @@ static void test_coloring_examples(void) {
   PASS();
 }
 
+static void test_bouncing_ball_example(void) {
+  TEST("the bouncing ball opens as an editable loop with independently fillable panels");
+  canvas_doc_t *before = ribbon_setup();
+  ASSERT_NOT_NULL(before);
+  send_message(g_app->ribbon_win, evCommand, MAKEDWORD(ID_FILE_BOUNCING_BALL, kMenuBarNotificationItemClick), NULL);
+  canvas_doc_t *doc = g_app->active_doc;
+  ASSERT(doc && doc != before, "opens a new document");
+  ASSERT_EQUAL(doc->filename[0], 0);
+  ASSERT_EQUAL(doc->layer.active, IE_LAYER_COLOR);
+  ASSERT_EQUAL(doc->anim->frame_count, 24);
+  ASSERT_EQUAL(doc->anim->fps, 12);
+  ASSERT_TRUE(doc->anim->loop);
+  ASSERT_TRUE(cmd_pencil_color(doc, 4));
+  const struct { int frame; ipoint16_t panels[3]; } poses[] = {
+    { 0, {{272,  75}, {302, 131}, {221, 131}}},
+    {10, {{278, 188}, {304, 265}, {233, 265}}},
+    {11, {{275, 305}, {314, 347}, {205, 347}}},
+    {13, {{269, 188}, {295, 265}, {224, 265}}},
+  };
+  for (int i = 0; i < ARRAY_LEN(poses); i++) {
+    ASSERT_TRUE(doc_anim_load(doc, poses[i].frame));
+    ASSERT_EQUAL(doc->pixels[0], doc->ipal.transparent);
+    ASSERT(coloring_example_parts_are_separate(doc, poses[i].panels, ARRAY_LEN(poses[i].panels),
+                                               g_app->fg_color), "ball panels stay editable separately");
+  }
+  ribbon_teardown();
+  PASS();
+}
+
 int main(void) {
   TEST_START("Pencil Test ribbon");
   test_ribbon_is_the_only_chrome();
@@ -269,5 +298,6 @@ int main(void) {
   test_sliders();
   test_frames();
   test_coloring_examples();
+  test_bouncing_ball_example();
   TEST_END();
 }

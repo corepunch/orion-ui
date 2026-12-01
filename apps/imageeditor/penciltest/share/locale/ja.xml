@@ -4,6 +4,7 @@
   <string source="New">新規</string>
   <string source="Open...">開く…</string>
   <string source="Coloring Examples">ぬり絵サンプル</string>
+  <string source="Bouncing Ball" where="menu">跳ねるボール</string>
   <string source="Gremlin on Duty" where="menu">当直のグレムリン</string>
   <string source="Gargoyle Yawn" where="menu">ガーゴイルのあくび</string>
   <string source="Gravity Glove" where="menu">重力グローブ</string>

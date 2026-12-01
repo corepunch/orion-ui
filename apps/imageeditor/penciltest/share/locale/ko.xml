@@ -4,6 +4,7 @@
   <string source="New">새로 만들기</string>
   <string source="Open...">열기…</string>
   <string source="Coloring Examples">색칠 예제</string>
+  <string source="Bouncing Ball" where="menu">통통 튀는 공</string>
   <string source="Gremlin on Duty" where="menu">당직 그렘린</string>
   <string source="Gargoyle Yawn" where="menu">가고일의 하품</string>
   <string source="Gravity Glove" where="menu">중력 장갑</string>

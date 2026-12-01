@@ -15,6 +15,7 @@
         <item name="new" label="New" shortcut="Ctrl+N" />
         <item name="open" label="Open..." shortcut="Ctrl+O" />
         <submenu name="examples" label="Coloring Examples" if="IMAGEEDITOR_BW">
+          <item name="bouncing_ball" label="Bouncing Ball" />
           <item name="gremlin_alarm" label="Gremlin on Duty" />
           <item name="gargoyle_yawn" label="Gargoyle Yawn" />
           <item name="gravity_glove" label="Gravity Glove" />
