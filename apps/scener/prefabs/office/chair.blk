@@ -1,0 +1,43 @@
+<prefab up="z" front="-y">
+  <group pos="0 0 0" rot="0 0 0">
+    <cylinder pos="0.0 14.0 9.0" radius="2.3" height="28.63564" rot="-12.09476 0 0.0" sides="16" unlit="0" castShadow="1" shininess="0" color="0.15686 0.14118 0.2549" />
+    <cylinder pos="0.0 28.0 3.5" radius="3.5" height="4.0" rot="0.0 0 -90.0" sides="16" unlit="0" castShadow="1" shininess="0" color="0.15686 0.14118 0.2549" />
+  </group>
+  <group pos="0 0 0" rot="0 0 72">
+    <cylinder pos="0.0 14.0 9.0" radius="2.3" height="28.63564" rot="-12.09476 0 0.0" sides="16" unlit="0" castShadow="1" shininess="0" color="0.15686 0.14118 0.2549" />
+    <cylinder pos="0.0 28.0 3.5" radius="3.5" height="4.0" rot="0.0 0 -90.0" sides="16" unlit="0" castShadow="1" shininess="0" color="0.15686 0.14118 0.2549" />
+  </group>
+  <group pos="0 0 0" rot="0 0 144">
+    <cylinder pos="0.0 14.0 9.0" radius="2.3" height="28.63564" rot="-12.09476 0 0.0" sides="16" unlit="0" castShadow="1" shininess="0" color="0.15686 0.14118 0.2549" />
+    <cylinder pos="0.0 28.0 3.5" radius="3.5" height="4.0" rot="0.0 0 -90.0" sides="16" unlit="0" castShadow="1" shininess="0" color="0.15686 0.14118 0.2549" />
+  </group>
+  <group pos="0 0 0" rot="0 0 216">
+    <cylinder pos="0.0 14.0 9.0" radius="2.3" height="28.63564" rot="-12.09476 0 0.0" sides="16" unlit="0" castShadow="1" shininess="0" color="0.15686 0.14118 0.2549" />
+    <cylinder pos="0.0 28.0 3.5" radius="3.5" height="4.0" rot="0.0 0 -90.0" sides="16" unlit="0" castShadow="1" shininess="0" color="0.15686 0.14118 0.2549" />
+  </group>
+  <group pos="0 0 0" rot="0 0 288">
+    <cylinder pos="0.0 14.0 9.0" radius="2.3" height="28.63564" rot="-12.09476 0 0.0" sides="16" unlit="0" castShadow="1" shininess="0" color="0.15686 0.14118 0.2549" />
+    <cylinder pos="0.0 28.0 3.5" radius="3.5" height="4.0" rot="0.0 0 -90.0" sides="16" unlit="0" castShadow="1" shininess="0" color="0.15686 0.14118 0.2549" />
+  </group>
+  <cylinder pos="0.0 0.0 24.0" radius="4" height="32.0" rot="90.0 0 0.0" sides="16" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+  <rect pos="0 0 36" size="48 7" rot="90 0 0" unlit="0" castShadow="1" shininess="0" color="0.65098 0.27843 0.3451">
+    <fillet radius="4" segments="5" />
+    <extrude amount="42" />
+  </rect>
+  <rect pos="0 0 42" size="49 5" rot="90 0 0" unlit="0" castShadow="1" shininess="0" color="0.96078 0.51373 0.36471">
+    <fillet radius="3.3" segments="5" />
+    <extrude amount="43" />
+  </rect>
+  <rect pos="0 25 60" size="8 50" rot="90 0 0" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235">
+    <fillet radius="1" segments="5" />
+    <extrude amount="4" />
+  </rect>
+  <rect pos="0 23 80" size="48 45" rot="90 0 0" unlit="0" castShadow="1" shininess="0" color="0.83529 0.37647 0.32549">
+    <fillet radius="10" segments="5" />
+    <extrude amount="11" />
+  </rect>
+  <rect pos="0 18 80" size="46 42" rot="90 0 0" unlit="0" castShadow="1" shininess="0" color="1.0 0.58431 0.43922">
+    <fillet radius="9" segments="5" />
+    <extrude amount="4" />
+  </rect>
+</prefab>

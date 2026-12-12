@@ -1,0 +1,7 @@
+<reel width="1920" height="900" fps="24" duration="11" supersample="2" poster=".65">
+  <shot src="office.blks" camera="Aisle" duration="2.5" time="t" />
+  <shot src="office.blks" camera="Keys" duration="1.5" time="t" />
+  <shot src="office.blks" camera="Pitch" duration="2.5" time="t" />
+  <shot src="office.blks" camera="Reply" duration="2.5" time="t" />
+  <shot src="office.blks" camera="Review" duration="2" time="t" />
+</reel>

@@ -1,0 +1,86 @@
+<prefab up="z" front="-y">
+  <include src="../characters/rivals/face.xml" />
+  <material id="director_ink" color="0.1294 0.1216 0.2157" />
+  <material id="director_cream" color="1 0.9451 0.8078" />
+  <material id="director_gold" color="0.95686 0.25098 0.21569" />
+  <material id="director_skin" color="1.0 0.67451 0.43922" />
+  <material id="director_blush" color="0.87451 0.38039 0.25098" />
+  <material id="director_hair" color="0.56078 0.21961 0.12157" />
+  <material id="director_curl" color="0.70196 0.29412 0.16078" />
+  <material id="director_pants" color="0.18824 0.18039 0.31765" />
+  <material id="director_cloth" color="0.15294 0.21569 0.40784" />
+  <material id="director_sleeve" color="0.09412 0.15294 0.31373" />
+  <attach name="ground" pos="0 0 0" />
+  <let name="midfoot_radius" value="2.84" />
+  <hub name="pelvis" volume="0" aim="0 90" length="11" radius="17.5 12" overlap="7">
+    <ellipsoid pos="-0.1139241 0.2683194 8.211768" rot="-87.1875 -0 180" radii="15.5 15.03797 12.38" material="director_pants" unlit="1" rings="18" slices="32" />
+    <ellipsoid pos="-3.421053 1.230901 6.340169" rot="67.5 -0 180" radii="12.10526 13.42105 10.26316" material="director_pants" unlit="1" rings="18" slices="32" />
+    <ellipsoid pos="4.473684 1.230901 6.340169" rot="67.5 -0 180" radii="12.10526 13.42105 10.26316" material="director_pants" unlit="1" rings="18" slices="32" />
+    <ellipsoid pos="-0.1139241 -1.10 11.8" rot="-113.55 -0 180" radii="16.58 3.7 14.2" material="director_ink" unlit="1" rings="18" slices="32" />
+    <limb name="left_leg" type="leg" at="0.25" from="90 0" sink="5.93" mirror="1">
+      <bone name="left_thigh" aim="0 -90" length="45" radius="9.4 10" taper="0.79" overlap="8" material="director_pants" unlit="1" rings="18" slices="28">
+        <bone name="left_calf" aim="0 -90" length="49" radius="8 9" taper="0.76" overlap="4.2" material="director_pants" unlit="1" rings="18" slices="28">
+          <ellipsoid on="0 0" at="0" radii="7 6.7 7.5" sink="3" material="director_pants" unlit="1" rings="18" slices="28" />
+          <ankle name="left_foot" aim="0 -10" length="19" radius="5.6 {midfoot_radius}" overlap="2.2" foot="0" material="director_ink" unlit="1" rings="18" slices="32">
+            <bone name="left_heel" at="0" from="180 -80" sink="{midfoot_radius*sqrt(1-(8.4/10.6)^2)-3.1/cos(rad(10))}" aim="0 0" length="10" overlap="6.1" radius="5.8 4.1" foot="1" material="director_ink" unlit="1" rings="18" slices="32" />
+            <digit name="left_toe" at="1" from="0 -90" sink="{19*sin(rad(10))-3.95}" aim="0 0" length="8.5" overlap="18" radius="6.3 3.25" foot="1" material="director_ink" unlit="1" rings="18" slices="32" />
+          </ankle>
+        </bone>
+      </bone>
+    </limb>
+    <spine name="spine" links="3" aim="0 90" aimEnd="0 90" length="18" radius="15 12" taper="1.1" volume="0">
+      <ellipsoid at="0" pos="-0.1139241 -4.09 9.5" rot="-77.34375 -0 180" radii="16.27 15.65 14.08" material="director_cloth" unlit="1" rings="18" slices="32" />
+      <hub name="ribcage" aim="0 90" length="20" radius="18 13.5" material="director_cloth" overlap="6.5" unlit="1" rings="18" slices="28">
+        <ellipsoid on="180 0" at="1" sink="10.6" radii="19.6 9.5 8.3" material="director_cloth" unlit="1" rings="18" slices="32" />
+        <limb name="left_arm" type="arm" at=".98" from="99 0" mirror="1" sink="2.4">
+          <collarbone name="left_collarbone" aim="90 -15" length="4.6" radius="5.1" material="director_cloth" unlit="1" rings="18" slices="28">
+            <bone name="left_upperarm" aim="104 -75" length="28" radius="7.3 7.6" taper="0.78" overlap="5" material="director_sleeve" unlit="1" rings="18" slices="28">
+              <ellipsoid on="90 0" at=".14" radii="6.7 7.5 9.2" sink="7.1" material="director_sleeve" unlit="1" rings="18" slices="28" />
+              <sphere on="180 0" at="1.02" sink="3.87" radius="5.05" material="director_sleeve" unlit="1" rings="18" slices="28" />
+              <bone name="left_forearm" aim="0 -82" length="26" radius="5.9 6.2" taper="0.75" material="director_sleeve" overlap="5" unlit="1" rings="18" slices="28">
+                <palm name="left_palm" aim="0 -90" length="11" radius="4.3 5" overlap="3.4" material="director_skin" unlit="1" rings="18" slices="28" />
+              </bone>
+            </bone>
+          </collarbone>
+        </limb>
+        <spine name="neck" aim="0 74" aimEnd="0 74" length="11" radius="6.6" material="director_blush" unlit="1" rings="18" slices="28">
+          <hub name="head" aim="0 90" length="30" radius="14.4 14" volume="0" overlap="2">
+            <sphere name="forehead" pos="0 .25 18.5" radius="14.3" material="director_skin" unlit="1" rings="24" slices="36" />
+            <lower-face pos="0 -2.15 10.5" palette="director" radius="12.65" drop="4.45" />
+            <ellipsoid on="180 0" at="0.66" sink="9" radii="15.3 13.5 15.6" material="director_hair" unlit="1" rings="18" slices="28" />
+            <ellipsoid on="-53 0" at="0.91" sink="2" radii="11 11 8.8" material="director_curl" unlit="1" rings="18" slices="28" />
+            <ellipsoid on="48 0" at="0.86" sink="3" radii="10 9 7.3" material="director_hair" unlit="1" rings="18" slices="28" />
+            <ellipsoid on="-18 0" at="0.9" sink="1" radii="10 8 6.4" material="director_curl" unlit="1" rings="18" slices="28" />
+            <ear name="right_ear" palette="director" side="-1" />
+            <ellipsoid on="-76 0" at="0.686" sink="0.35" radii="3 4 5.6" material="director_hair" unlit="1" rings="18" slices="28" />
+            <group name="right_eye" on="-27 0" at="0.49" sink="-.38">
+              <ellipsoid radii="1.22 1.08 2.16" material="director_ink" unlit="1" rings="18" slices="28" />
+            </group>
+            <group name="right_brow" on="-27 0" at="0.64" sink=".05">
+              <ellipsoid radii="3.05 1.28 .93" material="director_hair" unlit="1" rings="18" slices="28" />
+            </group>
+            <ellipsoid on="-44 0" at="0.36" sink=".08" radii="1.95 1 1.06" material="director_blush" unlit="1" rings="18" slices="28" />
+            <ear name="left_ear" palette="director" side="1" />
+            <ellipsoid on="76 0" at="0.686" sink="0.35" radii="3 4 5.6" material="director_hair" unlit="1" rings="18" slices="28" />
+            <group name="left_eye" on="27 0" at="0.49" sink="-.38">
+              <ellipsoid radii="1.22 1.08 2.16" material="director_ink" unlit="1" rings="18" slices="28" />
+            </group>
+            <group name="left_brow" on="27 0" at="0.64" sink=".05">
+              <ellipsoid radii="3.05 1.28 .93" material="director_hair" unlit="1" rings="18" slices="28" />
+            </group>
+            <ellipsoid on="44 0" at="0.36" sink=".08" radii="1.95 1 1.06" material="director_blush" unlit="1" rings="18" slices="28" />
+            <ellipsoid on="-13 0" at="0.299" sink="-1.15" radii="4.8 2.45 2.35" material="director_hair" unlit="1" rings="18" slices="28" />
+            <ellipsoid on="13 0" at="0.299" sink="-1.15" radii="4.8 2.45 2.35" material="director_hair" unlit="1" rings="18" slices="28" />
+            <ellipsoid name="nose_bridge" on="0 0" at=".49" sink=".13" rot="-25.3 0 0" radii="1.65 1.8 5.45" material="director_blush" unlit="1" rings="18" slices="28" />
+            <ellipsoid name="nostrils" on="0 0" at=".375" sink="-1.15" radii="3.05 1.55 1.38" material="director_blush" unlit="1" rings="18" slices="28" />
+            <ellipsoid name="nose_tip" on="0 0" at=".382" sink="-2.45" radii="2.3 2.45 2.27" material="director_blush" unlit="1" rings="18" slices="28" />
+          </hub>
+          <ellipsoid on="0 0" at="0.43" sink="6.6" radii="10.9 10 3.8" material="director_cream" unlit="1" rings="18" slices="28" />
+        </spine>
+        <ellipsoid on="0 0" at="0.99" sink="1" radii="7 3.8 5.6" material="director_cream" unlit="1" />
+        <ellipsoid on="0 0" at="0.58" sink="-0.6" radii="2.25 2 10" material="director_gold" unlit="1" />
+        <ellipsoid on="0 0" at="0.96" sink="-2" radii="3.4 2.4 3.3" material="director_gold" unlit="1" />
+      </hub>
+    </spine>
+  </hub>
+</prefab>

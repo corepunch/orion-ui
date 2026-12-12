@@ -1,0 +1,16 @@
+<prefab up="z" front="-y">
+  <rect pos="0 0 18" size="53 36" rot="90 0 0" unlit="0" castShadow="1" shininess="0" color="0.70196 0.48627 0.41176">
+    <fillet radius="2" segments="5" />
+    <extrude amount="43" />
+  </rect>
+  <rect pos="0 0 36" size="55 6" rot="90 0 0" unlit="0" castShadow="1" shininess="0" color="0.90196 0.64314 0.43529">
+    <fillet radius="1" segments="5" />
+    <extrude amount="45" />
+  </rect>
+  <rect pos="0 -21.6 20" size="20 11" rot="90 0 0" unlit="0" castShadow="1" shininess="0" color="1.0 0.9451 0.83922">
+    <fillet radius="0.8" segments="5" />
+    <extrude amount="0.6" />
+  </rect>
+  <box pos="0 -22.1 22" size="13 0.4 1" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+  <box pos="-2 -22.1 19" size="9 0.4 1" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+</prefab>
