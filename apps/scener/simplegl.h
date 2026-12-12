@@ -2,6 +2,7 @@
 #define SIMPLEGL_H
 
 #include <math.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -89,6 +90,8 @@ void gait_body(const gait_params_t *p,float phase,float total,gait_body_t *out);
 typedef struct { char name[64]; int parent; vec3 offset; int nchannels, firstChannel; int channels[BVH_MAX_CHANNELS]; } bvh_joint_t;
 typedef struct { bvh_joint_t *joints; int njoints, cjoints; int nchannels, nframes; float frameTime; float *data; } bvh_clip_t;
 bvh_clip_t *bvh_load(const char *path);
+bvh_clip_t *mixamo_load_fbx(const char *path, double fps, double units_per_meter);
+int mixamo_convert(const char *src, const char *dst, double fps, double units_per_meter);
 void bvh_free(bvh_clip_t *c);
 int bvh_find(const bvh_clip_t *c,const char *name);
 float bvh_duration(const bvh_clip_t *c);

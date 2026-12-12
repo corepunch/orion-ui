@@ -1301,7 +1301,7 @@ straight leg's reach, which produces the dip at double support.
 
 | Attribute | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `pose` / `clip` / `mocap` | name / path | — | What to play; scene entries win over the character's; `mocap` is a BVH path from the asset root |
+| `pose` / `clip` / `mocap` | name / path | — | What to play; scene entries win over the character's; `mocap` is a BVH or Mixamo FBX path from the asset root |
 | `start`, `end` | seconds | 0, forever | Active span; a clip's local time starts at `start` |
 | `fadeIn`, `fadeOut` | seconds | 0 | Weight ramps (fade-out needs `end`) |
 | `weight` | 0–1 | 1 | Peak weight |
@@ -1313,7 +1313,7 @@ straight leg's reach, which produces the dip at double support.
 | `from`, `to`, `loop` | seconds, 0/1 | profile first frame, end, 0 | Mocap range within the file and looping |
 | `inPlace` | 0/1 | 0 | Mocap: drop horizontal travel |
 | `legs` | `ik` / `fk` | `ik` | Source-pole leg IK with support cleanup, or transferred rotations |
-| `profile` | name / XML path | `bvh` | Capture calibration; `cmu` opts into leading-reference-frame conventions |
+| `profile` | name / XML path | `mixamo` for .fbx, otherwise `bvh` | Capture calibration; `cmu` opts into leading-reference-frame conventions |
 | `rootMotion` | accumulate / repeat / inPlace | accumulate | Loop translation and heading accumulation, reset, or horizontal root removal |
 | `loopBlend` | seconds | 0.12 | Blend into next cycle at the seam; 0 disables |
 | `contacts` | auto / none | auto | Detect low, slow supports; authored contacts still apply with none |
@@ -1336,8 +1336,10 @@ A profile is a scene/prefab child, or the root of an external XML file named by
 `layer.profile` (asset-root-relative or absolute). Built-in `bvh` uses OFFSET
 rest transforms with `referenceFrame="-1" firstFrame="0"`; `cmu` uses
 `referenceFrame="0" firstFrame="1"`. Both are Y-up. Built-in `mixamo` is `bvh`
-with `up="z"`, matching clips written by `tools/mixamo_fbx_to_bvh.py`; Mixamo's
-`mixamorig:` joint names map to every role without `<map>` entries.
+with `up="z"`. Scener reads a Mixamo FBX directly, converting the first
+skeletal take to Z-up centimetres in memory. An exported Mixamo BVH needs
+`profile="mixamo"` explicitly. Standard `mixamorig:` joint names map
+automatically. See the [examples](../../../docs/character-authoring.md#mixamo-clips).
 
 | Profile attribute | Default | Meaning |
 |---|---|---|
