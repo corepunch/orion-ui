@@ -1,0 +1,36 @@
+<library>
+  <define name="lower-face" doc="The cheek sphere forms the jawline. Only the black mouth moves.">
+    <param name="palette"/>
+    <param name="radius" doc="Cheek sphere radius"/>
+    <param name="drop" doc="Mouth centre below the cheek centre"/>
+    <group>
+      <sphere name="cheeks" radius="${radius}" material="${palette}_skin" unlit="1" rings="48" slices="72"/>
+      <group rot="{deg(asin(${drop}/${radius}))} 0 0">
+        <group name="mouth">
+          <ellipsoid pos="0 {3.85-${radius}} 0" radii="6 4 1.5" color="0 0 0" unlit="1" rings="36" slices="64"/>
+        </group>
+      </group>
+    </group>
+  </define>
+  <define name="ear" doc="Oval rim with a recessed centre and a closed skin-coloured back.">
+    <param name="palette" doc="Character material prefix"/>
+    <param name="side" doc="1 for left, -1 for right"/>
+    <group on="{99*${side}} 0" at=".43" sink="-.7" rot="0 0 {79*${side}}" scale="1 1 1.34">
+      <torus majorRadius="2.38" minorRadius=".82" majorSegments="36" minorSegments="16" scale="1 1.85 1" material="${palette}_skin" unlit="1"/>
+      <ellipsoid pos="0 1.3 0" radii="2.62 1.38 2.62" material="${palette}_skin" unlit="1" rings="16" slices="28"/>
+      <ellipsoid pos="0 -.32 0" radii="1.85 .45 1.85" material="${palette}_blush" unlit="1" rings="12" slices="28"/>
+    </group>
+  </define>
+  <define name="round-glasses" doc="Open frames, bridge and temples carried by the head.">
+    <param name="frame" doc="Frame material"/>
+    <group on="0 0" at=".48" sink="-.85">
+      <torus pos="-6.4 0 0" rot="0 0 -14" scale="1.12 1 .89" majorRadius="3.75" minorRadius=".45" majorSegments="40" material="${frame}" unlit="1"/>
+      <torus pos="6.4 0 0" rot="0 0 14" scale="1.12 1 .89" majorRadius="3.75" minorRadius=".45" majorSegments="40" material="${frame}" unlit="1"/>
+      <capsule pos="0 -1 .55" rot="0 0 90" height="4.8" radius=".41" material="${frame}" unlit="1"/>
+      <capsule pos="-12.15 3.7 1" rot="3.5 0 33" height="6.45" radius=".43" material="${frame}" unlit="1"/>
+      <capsule pos="12.15 3.7 1" rot="3.5 0 -33" height="6.45" radius=".43" material="${frame}" unlit="1"/>
+      <capsule pos="-14.3 11.6 1.6" rot="4.5 0 4" height="10.5" radius=".38" material="${frame}" unlit="1"/>
+      <capsule pos="14.3 11.6 1.6" rot="4.5 0 -4" height="10.5" radius=".38" material="${frame}" unlit="1"/>
+    </group>
+  </define>
+</library>

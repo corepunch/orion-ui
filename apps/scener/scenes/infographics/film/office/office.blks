@@ -1,0 +1,2195 @@
+<scene up="z" duration="11" ambient=".57 .57 .72" background=".57 .78 .97">
+  <camera name="Aisle" pos="-47 12 76" look="0 1190 130" fov="33" size="1920 900">
+    <key t="2.5" pos="23 258 109" look="0 1190 126" />
+  </camera>
+  <camera name="Keys" pos="126 322 165" look="126 438 104" fov="40" size="1920 900">
+    <key t="2.5" />
+    <key t="4" pos="169 313 117" look="138 444 106" />
+  </camera>
+  <camera name="Pitch" pos="118 1060 134" look="-34 1216 153" fov="25" size="1920 900">
+    <key t="4" />
+    <key t="6.5" pos="105 1098 143" look="-41 1216 155" />
+  </camera>
+  <camera name="Reply" pos="-158 1142 165" look="54 1226 149" fov="28" size="1920 900">
+    <key t="6.5" />
+    <key t="9" pos="-143 1156 150" look="55 1226 149" />
+  </camera>
+  <camera name="Review" pos="-123 806 100" look="2 1220 126" fov="32" size="1920 900">
+    <key t="9" />
+    <key t="11" pos="-63 882 117" look="4 1220 132" />
+  </camera>
+  <sun dir="-.55 -.42 -1" intensity="0.77" castShadows="1" color="1 .965 .905" />
+  <light pos="0 370 208" radius="250" range="530" intensity="0.82" color="1 .91 .83" castShadows="0" />
+  <light pos="0 990 204" radius="250" range="530" intensity="0.82" color="1 .91 .83" castShadows="0" />
+  <group name="Structure">
+    <box pos="0 575 -5" size="1500 1770 10" unlit="0" castShadow="0" shininess="0" color="0.50588 0.63922 0.77255" />
+    <box pos="0 575 269" size="1500 1770 10" unlit="1" castShadow="0" shininess="0" color="0.75686 0.84706 0.93333" />
+    <box pos="-755 575 132" size="10 1770 264" unlit="0" castShadow="0" shininess="0" color="0.7098 0.81569 0.90196" />
+    <box pos="755 575 132" size="10 1770 264" unlit="0" castShadow="0" shininess="0" color="0.7098 0.81569 0.90196" />
+    <box pos="0 -315 132" size="1500 10 264" unlit="0" castShadow="0" shininess="0" color="0.63137 0.76078 0.88627" />
+    <box pos="0 1467 30.25" size="1500 14 60.5" unlit="0" castShadow="0" shininess="0" color="0.67059 0.80392 0.87451" />
+    <box pos="0 1467 242" size="1500 14 44" unlit="1" castShadow="0" shininess="0" color="0.68235 0.78431 0.87059" />
+    <box pos="0 1459 4" size="1500 2 8" unlit="0" castShadow="0" shininess="0" color="0.32157 0.39216 0.56078" />
+    <box pos="0 1459 62" size="1500 16 3" unlit="0" castShadow="0" shininess="0" color="0.90588 0.96078 1.0" />
+    <box pos="0 1459 218" size="1500 16 4" unlit="0" castShadow="0" shininess="0" color="0.9098 0.97255 1.0" />
+    <box pos="-616 1463 140" size="6 10 153" unlit="1" castShadow="0" shininess="0" color="0.87843 0.9451 0.96471" />
+    <box pos="-612.5 1459 140" size="1 2 152" unlit="1" castShadow="0" shininess="0" color="0.61961 0.77255 0.8549" />
+    <box pos="-504 1463 140" size="6 10 153" unlit="1" castShadow="0" shininess="0" color="0.87843 0.9451 0.96471" />
+    <box pos="-500.5 1459 140" size="1 2 152" unlit="1" castShadow="0" shininess="0" color="0.61961 0.77255 0.8549" />
+    <box pos="-392 1463 140" size="6 10 153" unlit="1" castShadow="0" shininess="0" color="0.87843 0.9451 0.96471" />
+    <box pos="-388.5 1459 140" size="1 2 152" unlit="1" castShadow="0" shininess="0" color="0.61961 0.77255 0.8549" />
+    <box pos="-280 1463 140" size="6 10 153" unlit="1" castShadow="0" shininess="0" color="0.87843 0.9451 0.96471" />
+    <box pos="-276.5 1459 140" size="1 2 152" unlit="1" castShadow="0" shininess="0" color="0.61961 0.77255 0.8549" />
+    <box pos="-168 1463 140" size="6 10 153" unlit="1" castShadow="0" shininess="0" color="0.87843 0.9451 0.96471" />
+    <box pos="-164.5 1459 140" size="1 2 152" unlit="1" castShadow="0" shininess="0" color="0.61961 0.77255 0.8549" />
+    <box pos="-56 1463 140" size="6 10 153" unlit="1" castShadow="0" shininess="0" color="0.87843 0.9451 0.96471" />
+    <box pos="-52.5 1459 140" size="1 2 152" unlit="1" castShadow="0" shininess="0" color="0.61961 0.77255 0.8549" />
+    <box pos="56 1463 140" size="6 10 153" unlit="1" castShadow="0" shininess="0" color="0.87843 0.9451 0.96471" />
+    <box pos="59.5 1459 140" size="1 2 152" unlit="1" castShadow="0" shininess="0" color="0.61961 0.77255 0.8549" />
+    <box pos="168 1463 140" size="6 10 153" unlit="1" castShadow="0" shininess="0" color="0.87843 0.9451 0.96471" />
+    <box pos="171.5 1459 140" size="1 2 152" unlit="1" castShadow="0" shininess="0" color="0.61961 0.77255 0.8549" />
+    <box pos="280 1463 140" size="6 10 153" unlit="1" castShadow="0" shininess="0" color="0.87843 0.9451 0.96471" />
+    <box pos="283.5 1459 140" size="1 2 152" unlit="1" castShadow="0" shininess="0" color="0.61961 0.77255 0.8549" />
+    <box pos="392 1463 140" size="6 10 153" unlit="1" castShadow="0" shininess="0" color="0.87843 0.9451 0.96471" />
+    <box pos="395.5 1459 140" size="1 2 152" unlit="1" castShadow="0" shininess="0" color="0.61961 0.77255 0.8549" />
+    <box pos="504 1463 140" size="6 10 153" unlit="1" castShadow="0" shininess="0" color="0.87843 0.9451 0.96471" />
+    <box pos="507.5 1459 140" size="1 2 152" unlit="1" castShadow="0" shininess="0" color="0.61961 0.77255 0.8549" />
+    <box pos="616 1463 140" size="6 10 153" unlit="1" castShadow="0" shininess="0" color="0.87843 0.9451 0.96471" />
+    <box pos="619.5 1459 140" size="1 2 152" unlit="1" castShadow="0" shininess="0" color="0.61961 0.77255 0.8549" />
+    <box pos="728 1463 140" size="6 10 153" unlit="1" castShadow="0" shininess="0" color="0.87843 0.9451 0.96471" />
+    <box pos="731.5 1459 140" size="1 2 152" unlit="1" castShadow="0" shininess="0" color="0.61961 0.77255 0.8549" />
+    <box pos="-595 690 263.55" size="1.1 1510 0.9" unlit="1" castShadow="0" shininess="0" color="0.70588 0.81569 0.90196" />
+    <box pos="-476 690 263.55" size="1.1 1510 0.9" unlit="1" castShadow="0" shininess="0" color="0.70588 0.81569 0.90196" />
+    <box pos="-357 690 263.55" size="1.1 1510 0.9" unlit="1" castShadow="0" shininess="0" color="0.70588 0.81569 0.90196" />
+    <box pos="-238 690 263.55" size="1.1 1510 0.9" unlit="1" castShadow="0" shininess="0" color="0.70588 0.81569 0.90196" />
+    <box pos="-119 690 263.55" size="1.1 1510 0.9" unlit="1" castShadow="0" shininess="0" color="0.70588 0.81569 0.90196" />
+    <box pos="0 690 263.55" size="1.1 1510 0.9" unlit="1" castShadow="0" shininess="0" color="0.70588 0.81569 0.90196" />
+    <box pos="119 690 263.55" size="1.1 1510 0.9" unlit="1" castShadow="0" shininess="0" color="0.70588 0.81569 0.90196" />
+    <box pos="238 690 263.55" size="1.1 1510 0.9" unlit="1" castShadow="0" shininess="0" color="0.70588 0.81569 0.90196" />
+    <box pos="357 690 263.55" size="1.1 1510 0.9" unlit="1" castShadow="0" shininess="0" color="0.70588 0.81569 0.90196" />
+    <box pos="476 690 263.55" size="1.1 1510 0.9" unlit="1" castShadow="0" shininess="0" color="0.70588 0.81569 0.90196" />
+    <box pos="595 690 263.55" size="1.1 1510 0.9" unlit="1" castShadow="0" shininess="0" color="0.70588 0.81569 0.90196" />
+    <box pos="0 520 263.41" size="1450 1.18 0.7" unlit="1" castShadow="0" shininess="0" color="0.71373 0.81176 0.8902" />
+    <box pos="0 632 263.41" size="1450 1.18 0.7" unlit="1" castShadow="0" shininess="0" color="0.71373 0.81176 0.8902" />
+    <box pos="0 744 263.41" size="1450 1.18 0.7" unlit="1" castShadow="0" shininess="0" color="0.71373 0.81176 0.8902" />
+    <box pos="0 856 263.41" size="1450 1.18 0.7" unlit="1" castShadow="0" shininess="0" color="0.71373 0.81176 0.8902" />
+    <box pos="0 968 263.41" size="1450 1.18 0.7" unlit="1" castShadow="0" shininess="0" color="0.71373 0.81176 0.8902" />
+    <box pos="0 1080 263.41" size="1450 1.18 0.7" unlit="1" castShadow="0" shininess="0" color="0.71373 0.81176 0.8902" />
+    <box pos="0 1192 263.41" size="1450 1.18 0.7" unlit="1" castShadow="0" shininess="0" color="0.71373 0.81176 0.8902" />
+    <box pos="0 1304 263.41" size="1450 1.18 0.7" unlit="1" castShadow="0" shininess="0" color="0.71373 0.81176 0.8902" />
+    <box pos="0 1416 263.41" size="1450 1.18 0.7" unlit="1" castShadow="0" shininess="0" color="0.71373 0.81176 0.8902" />
+    <box pos="-118 675 259.8" size="93 110 7" unlit="1" castShadow="0" shininess="0" color="0.53725 0.68627 0.78039" />
+    <box pos="-118 675 255.7" size="91 108 1.3" unlit="1" castShadow="0" shininess="0" color="1.0 1.0 0.97255" />
+    <box pos="-118 899 259.8" size="93 110 7" unlit="1" castShadow="0" shininess="0" color="0.53725 0.68627 0.78039" />
+    <box pos="-118 899 255.7" size="91 108 1.3" unlit="1" castShadow="0" shininess="0" color="1.0 1.0 0.97255" />
+    <box pos="-118 1123 259.8" size="93 110 7" unlit="1" castShadow="0" shininess="0" color="0.53725 0.68627 0.78039" />
+    <box pos="-118 1123 255.7" size="91 108 1.3" unlit="1" castShadow="0" shininess="0" color="1.0 1.0 0.97255" />
+    <box pos="-118 1347 259.8" size="93 110 7" unlit="1" castShadow="0" shininess="0" color="0.53725 0.68627 0.78039" />
+    <box pos="-118 1347 255.7" size="91 108 1.3" unlit="1" castShadow="0" shininess="0" color="1.0 1.0 0.97255" />
+    <box pos="118 675 259.8" size="93 110 7" unlit="1" castShadow="0" shininess="0" color="0.53725 0.68627 0.78039" />
+    <box pos="118 675 255.7" size="91 108 1.3" unlit="1" castShadow="0" shininess="0" color="1.0 1.0 0.97255" />
+    <box pos="118 899 259.8" size="93 110 7" unlit="1" castShadow="0" shininess="0" color="0.53725 0.68627 0.78039" />
+    <box pos="118 899 255.7" size="91 108 1.3" unlit="1" castShadow="0" shininess="0" color="1.0 1.0 0.97255" />
+    <box pos="118 1123 259.8" size="93 110 7" unlit="1" castShadow="0" shininess="0" color="0.53725 0.68627 0.78039" />
+    <box pos="118 1123 255.7" size="91 108 1.3" unlit="1" castShadow="0" shininess="0" color="1.0 1.0 0.97255" />
+    <box pos="118 1347 259.8" size="93 110 7" unlit="1" castShadow="0" shininess="0" color="0.53725 0.68627 0.78039" />
+    <box pos="118 1347 255.7" size="91 108 1.3" unlit="1" castShadow="0" shininess="0" color="1.0 1.0 0.97255" />
+    <box pos="-346 675 259.8" size="93 110 7" unlit="1" castShadow="0" shininess="0" color="0.53725 0.68627 0.78039" />
+    <box pos="-346 675 255.7" size="91 108 1.3" unlit="1" castShadow="0" shininess="0" color="1.0 1.0 0.97255" />
+    <box pos="-346 899 259.8" size="93 110 7" unlit="1" castShadow="0" shininess="0" color="0.53725 0.68627 0.78039" />
+    <box pos="-346 899 255.7" size="91 108 1.3" unlit="1" castShadow="0" shininess="0" color="1.0 1.0 0.97255" />
+    <box pos="-346 1123 259.8" size="93 110 7" unlit="1" castShadow="0" shininess="0" color="0.53725 0.68627 0.78039" />
+    <box pos="-346 1123 255.7" size="91 108 1.3" unlit="1" castShadow="0" shininess="0" color="1.0 1.0 0.97255" />
+    <box pos="-346 1347 259.8" size="93 110 7" unlit="1" castShadow="0" shininess="0" color="0.53725 0.68627 0.78039" />
+    <box pos="-346 1347 255.7" size="91 108 1.3" unlit="1" castShadow="0" shininess="0" color="1.0 1.0 0.97255" />
+    <box pos="346 675 259.8" size="93 110 7" unlit="1" castShadow="0" shininess="0" color="0.53725 0.68627 0.78039" />
+    <box pos="346 675 255.7" size="91 108 1.3" unlit="1" castShadow="0" shininess="0" color="1.0 1.0 0.97255" />
+    <box pos="346 899 259.8" size="93 110 7" unlit="1" castShadow="0" shininess="0" color="0.53725 0.68627 0.78039" />
+    <box pos="346 899 255.7" size="91 108 1.3" unlit="1" castShadow="0" shininess="0" color="1.0 1.0 0.97255" />
+    <box pos="346 1123 259.8" size="93 110 7" unlit="1" castShadow="0" shininess="0" color="0.53725 0.68627 0.78039" />
+    <box pos="346 1123 255.7" size="91 108 1.3" unlit="1" castShadow="0" shininess="0" color="1.0 1.0 0.97255" />
+    <box pos="346 1347 259.8" size="93 110 7" unlit="1" castShadow="0" shininess="0" color="0.53725 0.68627 0.78039" />
+    <box pos="346 1347 255.7" size="91 108 1.3" unlit="1" castShadow="0" shininess="0" color="1.0 1.0 0.97255" />
+    <box pos="-574 675 259.8" size="93 110 7" unlit="1" castShadow="0" shininess="0" color="0.53725 0.68627 0.78039" />
+    <box pos="-574 675 255.7" size="91 108 1.3" unlit="1" castShadow="0" shininess="0" color="1.0 1.0 0.97255" />
+    <box pos="-574 899 259.8" size="93 110 7" unlit="1" castShadow="0" shininess="0" color="0.53725 0.68627 0.78039" />
+    <box pos="-574 899 255.7" size="91 108 1.3" unlit="1" castShadow="0" shininess="0" color="1.0 1.0 0.97255" />
+    <box pos="-574 1123 259.8" size="93 110 7" unlit="1" castShadow="0" shininess="0" color="0.53725 0.68627 0.78039" />
+    <box pos="-574 1123 255.7" size="91 108 1.3" unlit="1" castShadow="0" shininess="0" color="1.0 1.0 0.97255" />
+    <box pos="-574 1347 259.8" size="93 110 7" unlit="1" castShadow="0" shininess="0" color="0.53725 0.68627 0.78039" />
+    <box pos="-574 1347 255.7" size="91 108 1.3" unlit="1" castShadow="0" shininess="0" color="1.0 1.0 0.97255" />
+    <box pos="574 675 259.8" size="93 110 7" unlit="1" castShadow="0" shininess="0" color="0.53725 0.68627 0.78039" />
+    <box pos="574 675 255.7" size="91 108 1.3" unlit="1" castShadow="0" shininess="0" color="1.0 1.0 0.97255" />
+    <box pos="574 899 259.8" size="93 110 7" unlit="1" castShadow="0" shininess="0" color="0.53725 0.68627 0.78039" />
+    <box pos="574 899 255.7" size="91 108 1.3" unlit="1" castShadow="0" shininess="0" color="1.0 1.0 0.97255" />
+    <box pos="574 1123 259.8" size="93 110 7" unlit="1" castShadow="0" shininess="0" color="0.53725 0.68627 0.78039" />
+    <box pos="574 1123 255.7" size="91 108 1.3" unlit="1" castShadow="0" shininess="0" color="1.0 1.0 0.97255" />
+    <box pos="574 1347 259.8" size="93 110 7" unlit="1" castShadow="0" shininess="0" color="0.53725 0.68627 0.78039" />
+    <box pos="574 1347 255.7" size="91 108 1.3" unlit="1" castShadow="0" shininess="0" color="1.0 1.0 0.97255" />
+    <box pos="-44.5 1457 255.0" size="27 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="-11.5 1457 255.0" size="31 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="23.0 1457 255.0" size="18 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="53.0 1457 255.0" size="18 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="-44.5 1457 251.2" size="27 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="-9.0 1457 251.2" size="36 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="24.0 1457 251.2" size="20 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="52.0 1457 251.2" size="20 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="-44.5 1457 247.4" size="11 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="-15.0 1457 247.4" size="10 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="5.0 1457 247.4" size="10 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="28.5 1457 247.4" size="15 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="47.5 1457 247.4" size="15 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="-44.5 1457 243.6" size="11 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="-7.0 1457 243.6" size="26 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="38.0 1457 243.6" size="34 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="-44.5 1457 239.8" size="11 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="-7.0 1457 239.8" size="26 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="26.0 1457 239.8" size="10 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="38.0 1457 239.8" size="10 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="50.0 1457 239.8" size="10 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="-44.5 1457 236.0" size="11 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="-15.0 1457 236.0" size="10 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="5.0 1457 236.0" size="10 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="26.0 1457 236.0" size="10 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="38.0 1457 236.0" size="6 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="50.0 1457 236.0" size="10 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="-44.5 1457 232.2" size="27 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="-9.0 1457 232.2" size="36 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="22.5 1457 232.2" size="17 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="38.0 1457 232.2" size="2 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="53.5 1457 232.2" size="17 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="-44.5 1457 228.4" size="27 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="-11.5 1457 228.4" size="31 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="22.5 1457 228.4" size="17 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+    <box pos="53.5 1457 228.4" size="17 2.4 2.23" unlit="1" castShadow="0" shininess="0" color="0.12941 0.35686 0.67059" />
+  </group>
+  <group name="City">
+    <box pos="0 2250 205" size="3450 0.3 645" unlit="1" castShadow="0" shininess="0" color="1 1 1" gradientFrom="0.96863 0.99608 0.98039" gradientTo="0.44314 0.81176 0.97647" gradientAxis="y" />
+    <rect pos="86 2180 239" size="166 8" rot="90 0 0" unlit="1" castShadow="0" shininess="0" color="0.81176 0.94902 1.0">
+      <fillet radius="3" segments="5" />
+      <extrude amount="0.3" />
+    </rect>
+    <rect pos="192 2178 249" size="178 8" rot="90 0 0" unlit="1" castShadow="0" shininess="0" color="0.81176 0.94902 1.0">
+      <fillet radius="3" segments="5" />
+      <extrude amount="0.3" />
+    </rect>
+    <rect pos="30 2176 183" size="120 8" rot="90 0 0" unlit="1" castShadow="0" shininess="0" color="0.81176 0.94902 1.0">
+      <fillet radius="3" segments="5" />
+      <extrude amount="0.3" />
+    </rect>
+    <rect pos="-646 2174 238" size="235 8" rot="90 0 0" unlit="1" castShadow="0" shininess="0" color="0.81176 0.94902 1.0">
+      <fillet radius="3" segments="5" />
+      <extrude amount="0.3" />
+    </rect>
+    <rect pos="-948 2172 221" size="153 8" rot="90 0 0" unlit="1" castShadow="0" shininess="0" color="0.81176 0.94902 1.0">
+      <fillet radius="3" segments="5" />
+      <extrude amount="0.3" />
+    </rect>
+    <rect pos="525 2170 226" size="136 8" rot="90 0 0" unlit="1" castShadow="0" shininess="0" color="0.81176 0.94902 1.0">
+      <fillet radius="3" segments="5" />
+      <extrude amount="0.3" />
+    </rect>
+    <rect pos="-326 2168 268" size="113 8" rot="90 0 0" unlit="1" castShadow="0" shininess="0" color="0.81176 0.94902 1.0">
+      <fillet radius="3" segments="5" />
+      <extrude amount="0.3" />
+    </rect>
+    <rect pos="285 2166 190" size="134 8" rot="90 0 0" unlit="1" castShadow="0" shininess="0" color="0.81176 0.94902 1.0">
+      <fillet radius="3" segments="5" />
+      <extrude amount="0.3" />
+    </rect>
+    <rect pos="102 2164 219" size="228 8" rot="90 0 0" unlit="1" castShadow="0" shininess="0" color="0.81176 0.94902 1.0">
+      <fillet radius="3" segments="5" />
+      <extrude amount="0.3" />
+    </rect>
+    <rect pos="194 2162 204" size="164 8" rot="90 0 0" unlit="1" castShadow="0" shininess="0" color="0.81176 0.94902 1.0">
+      <fillet radius="3" segments="5" />
+      <extrude amount="0.3" />
+    </rect>
+    <rect pos="-572 2160 230" size="139 8" rot="90 0 0" unlit="1" castShadow="0" shininess="0" color="0.81176 0.94902 1.0">
+      <fillet radius="3" segments="5" />
+      <extrude amount="0.3" />
+    </rect>
+    <rect pos="381 2158 238" size="142 8" rot="90 0 0" unlit="1" castShadow="0" shininess="0" color="0.81176 0.94902 1.0">
+      <fillet radius="3" segments="5" />
+      <extrude amount="0.3" />
+    </rect>
+    <rect pos="477 2156 238" size="84 8" rot="90 0 0" unlit="1" castShadow="0" shininess="0" color="0.81176 0.94902 1.0">
+      <fillet radius="3" segments="5" />
+      <extrude amount="0.3" />
+    </rect>
+    <rect pos="191 2154 236" size="169 8" rot="90 0 0" unlit="1" castShadow="0" shininess="0" color="0.81176 0.94902 1.0">
+      <fillet radius="3" segments="5" />
+      <extrude amount="0.3" />
+    </rect>
+    <box pos="-1240 1987 36.0" size="83 0.3 312" unlit="1" castShadow="0" shininess="0" color="0.65098 0.84706 0.95686" />
+    <box pos="-1159 1984 17.5" size="66 0.3 275" unlit="1" castShadow="0" shininess="0" color="0.7451 0.87451 0.93725" />
+    <box pos="-1093 1981 43.5" size="74 0.3 327" unlit="1" castShadow="0" shininess="0" color="0.69804 0.88627 0.95294" />
+    <box pos="-1093 1980 213" size="44.4 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.69804 0.88627 0.95294" />
+    <box pos="-1093 1979 229" size="2 0.3 20" unlit="1" castShadow="0" shininess="0" color="0.69804 0.88627 0.95294" />
+    <box pos="-1015 1978 16.0" size="94 0.3 272" unlit="1" castShadow="0" shininess="0" color="0.69804 0.88627 0.95294" />
+    <box pos="-1015 1977 158" size="56.4 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.69804 0.88627 0.95294" />
+    <box pos="-1015 1976 174" size="2 0.3 20" unlit="1" castShadow="0" shininess="0" color="0.69804 0.88627 0.95294" />
+    <box pos="-1038.5 1977.5 106" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="-1015.94 1977.5 106" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="-993.38 1977.5 106" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="-914 1975 29.0" size="95 0.3 298" unlit="1" castShadow="0" shininess="0" color="0.69804 0.88627 0.95294" />
+    <box pos="-824 1972 37.5" size="75 0.3 315" unlit="1" castShadow="0" shininess="0" color="0.7451 0.87451 0.93725" />
+    <box pos="-824 1971 201" size="45.0 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.7451 0.87451 0.93725" />
+    <box pos="-824 1970 217" size="2 0.3 20" unlit="1" castShadow="0" shininess="0" color="0.7451 0.87451 0.93725" />
+    <box pos="-753 1969 26.5" size="100 0.3 293" unlit="1" castShadow="0" shininess="0" color="0.69804 0.88627 0.95294" />
+    <box pos="-753 1968 179" size="60.0 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.69804 0.88627 0.95294" />
+    <box pos="-643 1966 36.5" size="70 0.3 313" unlit="1" castShadow="0" shininess="0" color="0.7451 0.87451 0.93725" />
+    <box pos="-578 1963 46.5" size="106 0.3 333" unlit="1" castShadow="0" shininess="0" color="0.7451 0.87451 0.93725" />
+    <box pos="-578 1962 219" size="63.6 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.7451 0.87451 0.93725" />
+    <box pos="-604.5 1962.5 167" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="-579.06 1962.5 167" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="-553.62 1962.5 167" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="-465 1960 41.5" size="78 0.3 323" unlit="1" castShadow="0" shininess="0" color="0.65098 0.84706 0.95686" />
+    <box pos="-388 1957 47.0" size="51 0.3 334" unlit="1" castShadow="0" shininess="0" color="0.69804 0.88627 0.95294" />
+    <box pos="-388 1956 220" size="30.6 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.69804 0.88627 0.95294" />
+    <box pos="-388 1955 236" size="2 0.3 20" unlit="1" castShadow="0" shininess="0" color="0.69804 0.88627 0.95294" />
+    <box pos="-334 1954 57.5" size="53 0.3 355" unlit="1" castShadow="0" shininess="0" color="0.7451 0.87451 0.93725" />
+    <box pos="-334 1953 241" size="31.8 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.7451 0.87451 0.93725" />
+    <box pos="-334 1952 257" size="2 0.3 20" unlit="1" castShadow="0" shininess="0" color="0.7451 0.87451 0.93725" />
+    <box pos="-347.25 1953.5 189" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="-334.53 1953.5 189" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="-321.81 1953.5 189" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="-284 1951 50.5" size="76 0.3 341" unlit="1" castShadow="0" shininess="0" color="0.7451 0.87451 0.93725" />
+    <box pos="-284 1950 227" size="45.6 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.7451 0.87451 0.93725" />
+    <box pos="-206 1948 35.0" size="75 0.3 310" unlit="1" castShadow="0" shininess="0" color="0.65098 0.84706 0.95686" />
+    <box pos="-206 1947 196" size="45.0 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.65098 0.84706 0.95686" />
+    <box pos="-224.75 1947.5 144" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="-206.75 1947.5 144" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="-188.75 1947.5 144" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="-127 1945 19.5" size="108 0.3 279" unlit="1" castShadow="0" shininess="0" color="0.7451 0.87451 0.93725" />
+    <box pos="-127 1944 165" size="64.8 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.7451 0.87451 0.93725" />
+    <box pos="-154.0 1944.5 113" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="-128.08 1944.5 113" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="-102.16 1944.5 113" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="-18 1942 47.0" size="78 0.3 334" unlit="1" castShadow="0" shininess="0" color="0.65098 0.84706 0.95686" />
+    <box pos="-37.5 1941.5 168" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="-18.78 1941.5 168" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="-0.06 1941.5 168" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="61 1939 60.5" size="50 0.3 361" unlit="1" castShadow="0" shininess="0" color="0.65098 0.84706 0.95686" />
+    <box pos="48.5 1938.5 195" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="60.5 1938.5 195" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="72.5 1938.5 195" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="121 1936 33.0" size="59 0.3 306" unlit="1" castShadow="0" shininess="0" color="0.65098 0.84706 0.95686" />
+    <box pos="121 1935 192" size="35.4 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.65098 0.84706 0.95686" />
+    <box pos="106.25 1935.5 140" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="120.41 1935.5 140" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="134.57 1935.5 140" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="180 1933 42.0" size="94 0.3 324" unlit="1" castShadow="0" shininess="0" color="0.7451 0.87451 0.93725" />
+    <box pos="273 1930 61.5" size="58 0.3 363" unlit="1" castShadow="0" shininess="0" color="0.7451 0.87451 0.93725" />
+    <box pos="258.5 1929.5 197" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="272.42 1929.5 197" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="286.34 1929.5 197" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="335 1927 49.0" size="85 0.3 338" unlit="1" castShadow="0" shininess="0" color="0.65098 0.84706 0.95686" />
+    <box pos="335 1926 224" size="51.0 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.65098 0.84706 0.95686" />
+    <box pos="423 1924 28.0" size="68 0.3 296" unlit="1" castShadow="0" shininess="0" color="0.69804 0.88627 0.95294" />
+    <box pos="423 1923 182" size="40.8 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.69804 0.88627 0.95294" />
+    <box pos="423 1922 198" size="2 0.3 20" unlit="1" castShadow="0" shininess="0" color="0.69804 0.88627 0.95294" />
+    <box pos="493 1921 52.0" size="105 0.3 344" unlit="1" castShadow="0" shininess="0" color="0.65098 0.84706 0.95686" />
+    <box pos="493 1920 230" size="63.0 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.65098 0.84706 0.95686" />
+    <box pos="613 1918 36.5" size="81 0.3 313" unlit="1" castShadow="0" shininess="0" color="0.69804 0.88627 0.95294" />
+    <box pos="613 1917 199" size="48.6 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.69804 0.88627 0.95294" />
+    <box pos="592.75 1917.5 147" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="612.19 1917.5 147" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="631.63 1917.5 147" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="706 1915 34.5" size="82 0.3 309" unlit="1" castShadow="0" shininess="0" color="0.7451 0.87451 0.93725" />
+    <box pos="706 1914 195" size="49.2 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.7451 0.87451 0.93725" />
+    <box pos="785 1912 61.5" size="108 0.3 363" unlit="1" castShadow="0" shininess="0" color="0.7451 0.87451 0.93725" />
+    <box pos="758.0 1911.5 197" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="783.92 1911.5 197" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="809.84 1911.5 197" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="890 1909 21.5" size="112 0.3 283" unlit="1" castShadow="0" shininess="0" color="0.7451 0.87451 0.93725" />
+    <box pos="890 1908 169" size="67.2 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.7451 0.87451 0.93725" />
+    <box pos="862.0 1908.5 117" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="888.88 1908.5 117" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="915.76 1908.5 117" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="1002 1906 55.5" size="81 0.3 351" unlit="1" castShadow="0" shininess="0" color="0.7451 0.87451 0.93725" />
+    <box pos="1002 1905 237" size="48.6 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.7451 0.87451 0.93725" />
+    <box pos="1090 1903 14.0" size="52 0.3 268" unlit="1" castShadow="0" shininess="0" color="0.69804 0.88627 0.95294" />
+    <box pos="1077.0 1902.5 102" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="1089.48 1902.5 102" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="1101.96 1902.5 102" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.75686 0.92549 0.96078" />
+    <box pos="1154 1900 42.0" size="87 0.3 324" unlit="1" castShadow="0" shininess="0" color="0.65098 0.84706 0.95686" />
+    <box pos="-1240 1717 -1.5" size="48 0.3 237" unlit="1" castShadow="0" shininess="0" color="0.75294 0.89804 0.94118" />
+    <box pos="-1240 1716 123" size="28.8 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.75294 0.89804 0.94118" />
+    <box pos="-1177 1714 6.5" size="101 0.3 253" unlit="1" castShadow="0" shininess="0" color="0.8549 0.96078 0.96471" />
+    <box pos="-1202.25 1713.5 87" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="-1178.01 1713.5 87" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="-1153.77 1713.5 87" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="-1079 1711 -12.5" size="86 0.3 215" unlit="1" castShadow="0" shininess="0" color="0.8549 0.96078 0.96471" />
+    <box pos="-979 1708 -3.5" size="81 0.3 233" unlit="1" castShadow="0" shininess="0" color="0.75294 0.89804 0.94118" />
+    <box pos="-902 1705 -17.0" size="71 0.3 206" unlit="1" castShadow="0" shininess="0" color="0.8549 0.96078 0.96471" />
+    <box pos="-902 1704 92" size="42.6 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.8549 0.96078 0.96471" />
+    <box pos="-824 1702 9.5" size="60 0.3 259" unlit="1" castShadow="0" shininess="0" color="0.82353 0.93725 0.96078" />
+    <box pos="-824 1701 145" size="36.0 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.82353 0.93725 0.96078" />
+    <box pos="-824 1700 161" size="2 0.3 20" unlit="1" castShadow="0" shininess="0" color="0.82353 0.93725 0.96078" />
+    <box pos="-839.0 1701.5 93" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="-824.6 1701.5 93" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="-810.2 1701.5 93" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="-763 1699 -18.5" size="50 0.3 203" unlit="1" castShadow="0" shininess="0" color="0.8549 0.96078 0.96471" />
+    <box pos="-763 1698 89" size="30.0 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.8549 0.96078 0.96471" />
+    <box pos="-718 1696 28.5" size="88 0.3 297" unlit="1" castShadow="0" shininess="0" color="0.8549 0.96078 0.96471" />
+    <box pos="-718 1695 183" size="52.8 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.8549 0.96078 0.96471" />
+    <box pos="-740.0 1695.5 131" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="-718.88 1695.5 131" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="-697.76 1695.5 131" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="-622 1693 -6.5" size="98 0.3 227" unlit="1" castShadow="0" shininess="0" color="0.82353 0.93725 0.96078" />
+    <box pos="-622 1692 113" size="58.8 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.82353 0.93725 0.96078" />
+    <box pos="-646.5 1692.5 61" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="-622.98 1692.5 61" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="-599.46 1692.5 61" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="-527 1690 2.0" size="66 0.3 244" unlit="1" castShadow="0" shininess="0" color="0.82353 0.93725 0.96078" />
+    <box pos="-527 1689 130" size="39.6 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.82353 0.93725 0.96078" />
+    <box pos="-527 1688 146" size="2 0.3 20" unlit="1" castShadow="0" shininess="0" color="0.82353 0.93725 0.96078" />
+    <box pos="-466 1687 30.0" size="93 0.3 300" unlit="1" castShadow="0" shininess="0" color="0.75294 0.89804 0.94118" />
+    <box pos="-372 1684 18.5" size="114 0.3 277" unlit="1" castShadow="0" shininess="0" color="0.8549 0.96078 0.96471" />
+    <box pos="-372 1683 163" size="68.4 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.8549 0.96078 0.96471" />
+    <box pos="-262 1681 5.5" size="70 0.3 251" unlit="1" castShadow="0" shininess="0" color="0.82353 0.93725 0.96078" />
+    <box pos="-262 1680 137" size="42.0 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.82353 0.93725 0.96078" />
+    <box pos="-186 1678 -6.5" size="109 0.3 227" unlit="1" castShadow="0" shininess="0" color="0.8549 0.96078 0.96471" />
+    <box pos="-186 1677 113" size="65.4 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.8549 0.96078 0.96471" />
+    <box pos="-213.25 1677.5 61" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="-187.09 1677.5 61" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="-160.93 1677.5 61" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="-64 1675 28.5" size="71 0.3 297" unlit="1" castShadow="0" shininess="0" color="0.8549 0.96078 0.96471" />
+    <box pos="-64 1674 183" size="42.6 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.8549 0.96078 0.96471" />
+    <box pos="-81.75 1674.5 131" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="-64.71 1674.5 131" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="-47.67 1674.5 131" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="9 1672 20.5" size="79 0.3 281" unlit="1" castShadow="0" shininess="0" color="0.8549 0.96078 0.96471" />
+    <box pos="9 1671 167" size="47.4 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.8549 0.96078 0.96471" />
+    <box pos="-10.75 1671.5 115" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="8.21 1671.5 115" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="27.17 1671.5 115" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="87 1669 20.0" size="55 0.3 280" unlit="1" castShadow="0" shininess="0" color="0.82353 0.93725 0.96078" />
+    <box pos="73.25 1668.5 114" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="86.45 1668.5 114" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="99.65 1668.5 114" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="157 1666 -18.5" size="97 0.3 203" unlit="1" castShadow="0" shininess="0" color="0.8549 0.96078 0.96471" />
+    <box pos="157 1665 89" size="58.2 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.8549 0.96078 0.96471" />
+    <box pos="157 1664 105" size="2 0.3 20" unlit="1" castShadow="0" shininess="0" color="0.8549 0.96078 0.96471" />
+    <box pos="132.75 1665.5 37" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="156.03 1665.5 37" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="179.31 1665.5 37" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="268 1663 -15.0" size="70 0.3 210" unlit="1" castShadow="0" shininess="0" color="0.75294 0.89804 0.94118" />
+    <box pos="268 1662 96" size="42.0 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.75294 0.89804 0.94118" />
+    <box pos="268 1661 112" size="2 0.3 20" unlit="1" castShadow="0" shininess="0" color="0.75294 0.89804 0.94118" />
+    <box pos="250.5 1662.5 44" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="267.3 1662.5 44" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="284.1 1662.5 44" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="354 1660 26.0" size="81 0.3 292" unlit="1" castShadow="0" shininess="0" color="0.75294 0.89804 0.94118" />
+    <box pos="333.75 1659.5 126" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="353.19 1659.5 126" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="372.63 1659.5 126" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="432 1657 -13.0" size="87 0.3 214" unlit="1" castShadow="0" shininess="0" color="0.8549 0.96078 0.96471" />
+    <box pos="432 1656 100" size="52.2 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.8549 0.96078 0.96471" />
+    <box pos="410.25 1656.5 48" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="431.13 1656.5 48" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="452.01 1656.5 48" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="523 1654 21.0" size="104 0.3 282" unlit="1" castShadow="0" shininess="0" color="0.8549 0.96078 0.96471" />
+    <box pos="523 1653 168" size="62.4 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.8549 0.96078 0.96471" />
+    <box pos="497.0 1653.5 116" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="521.96 1653.5 116" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="546.92 1653.5 116" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="626 1651 15.5" size="76 0.3 271" unlit="1" castShadow="0" shininess="0" color="0.8549 0.96078 0.96471" />
+    <box pos="607.0 1650.5 105" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="625.24 1650.5 105" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="643.48 1650.5 105" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="709 1648 -17.0" size="105 0.3 206" unlit="1" castShadow="0" shininess="0" color="0.8549 0.96078 0.96471" />
+    <box pos="682.75 1647.5 40" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="707.95 1647.5 40" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="733.15 1647.5 40" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="827 1645 -2.5" size="47 0.3 235" unlit="1" castShadow="0" shininess="0" color="0.8549 0.96078 0.96471" />
+    <box pos="827 1644 121" size="28.2 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.8549 0.96078 0.96471" />
+    <box pos="827 1643 137" size="2 0.3 20" unlit="1" castShadow="0" shininess="0" color="0.8549 0.96078 0.96471" />
+    <box pos="877 1642 19.5" size="49 0.3 279" unlit="1" castShadow="0" shininess="0" color="0.75294 0.89804 0.94118" />
+    <box pos="877 1641 165" size="29.4 0.3 12" unlit="1" castShadow="0" shininess="0" color="0.75294 0.89804 0.94118" />
+    <box pos="939 1639 25.5" size="111 0.3 291" unlit="1" castShadow="0" shininess="0" color="0.8549 0.96078 0.96471" />
+    <box pos="1057 1636 13.0" size="101 0.3 266" unlit="1" castShadow="0" shininess="0" color="0.8549 0.96078 0.96471" />
+    <box pos="1031.75 1635.5 100" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="1055.99 1635.5 100" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="1080.23 1635.5 100" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="1172 1633 19.5" size="93 0.3 279" unlit="1" castShadow="0" shininess="0" color="0.8549 0.96078 0.96471" />
+    <box pos="1148.75 1632.5 113" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="1171.07 1632.5 113" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+    <box pos="1193.39 1632.5 113" size="4 0.3 72" unlit="1" castShadow="0" shininess="0" color="0.87451 0.96471 1.0" />
+  </group>
+  <prefab source="office/files" name="Files-1_0" pos="-465 1290 0" rot="0 0 90" />
+  <prefab source="office/files" name="Files-1_1" pos="-465 980 0" rot="0 0 90" />
+  <prefab source="office/files" name="Files-1_2" pos="-465 670 0" rot="0 0 90" />
+  <prefab source="office/files" name="Files-1_3" pos="-465 360 0" rot="0 0 90" />
+  <prefab source="office/files" name="Files-1_4" pos="-465 50 0" rot="0 0 90" />
+  <group pos="-465 1290 0" rot="0 0 90">
+    <cylinder pos="0.0 -8.75 175.0" radius="29" height="8.5" rot="0.0 0 180.0" sides="16" unlit="0" castShadow="1" shininess="0" color="0.21961 0.27059 0.4549" />
+    <cylinder pos="0.0 -13.5 175.0" radius="26" height="1.0" rot="0.0 0 180.0" sides="16" unlit="0" castShadow="1" shininess="0" color="1.0 0.9451 0.83922" />
+    <ellipsoid pos="0.0 -14.5 197.0" radii="1.25 1 1.25" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+    <ellipsoid pos="11.0 -14.5 194.05256" radii="1.25 1 1.25" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+    <ellipsoid pos="19.05256 -14.5 186.0" radii="1.25 1 1.25" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+    <ellipsoid pos="22.0 -14.5 175.0" radii="1.25 1 1.25" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+    <ellipsoid pos="19.05256 -14.5 164.0" radii="1.25 1 1.25" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+    <ellipsoid pos="11.0 -14.5 155.94744" radii="1.25 1 1.25" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+    <ellipsoid pos="0.0 -14.5 153.0" radii="1.25 1 1.25" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+    <ellipsoid pos="-11.0 -14.5 155.94744" radii="1.25 1 1.25" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+    <ellipsoid pos="-19.05256 -14.5 164.0" radii="1.25 1 1.25" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+    <ellipsoid pos="-22.0 -14.5 175.0" radii="1.25 1 1.25" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+    <ellipsoid pos="-19.05256 -14.5 186.0" radii="1.25 1 1.25" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+    <ellipsoid pos="-11.0 -14.5 194.05256" radii="1.25 1 1.25" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+    <cylinder pos="-9.0 -16.0 175.0" radius="1.25" height="18.0" rot="0.0 0 90.0" sides="16" unlit="0" castShadow="1" shininess="0" color="0.15686 0.14118 0.2549" />
+    <cylinder pos="-5.5 -16.0 177.5" radius="1.8" height="12.08305" rot="24.44395 0 90.0" sides="16" unlit="0" castShadow="1" shininess="0" color="0.15686 0.14118 0.2549" />
+    <ellipsoid pos="0 -17 175" radii="2.4 1.2 2.4" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.92941 0.33333 0.27059" />
+  </group>
+  <prefab source="office/plant" name="Palm-1" pos="-325 1195 0" rot="0 0 35" scale="1.9 1.9 1.9" />
+  <prefab source="office/files" name="Files1_0" pos="465 1290 0" rot="0 0 -90" />
+  <prefab source="office/files" name="Files1_1" pos="465 980 0" rot="0 0 -90" />
+  <prefab source="office/files" name="Files1_2" pos="465 670 0" rot="0 0 -90" />
+  <prefab source="office/files" name="Files1_3" pos="465 360 0" rot="0 0 -90" />
+  <prefab source="office/files" name="Files1_4" pos="465 50 0" rot="0 0 -90" />
+  <group pos="465 1290 0" rot="0 0 -90">
+    <cylinder pos="0.0 -8.75 175.0" radius="29" height="8.5" rot="0.0 0 180.0" sides="16" unlit="0" castShadow="1" shininess="0" color="0.21961 0.27059 0.4549" />
+    <cylinder pos="0.0 -13.5 175.0" radius="26" height="1.0" rot="0.0 0 180.0" sides="16" unlit="0" castShadow="1" shininess="0" color="1.0 0.9451 0.83922" />
+    <ellipsoid pos="0.0 -14.5 197.0" radii="1.25 1 1.25" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+    <ellipsoid pos="11.0 -14.5 194.05256" radii="1.25 1 1.25" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+    <ellipsoid pos="19.05256 -14.5 186.0" radii="1.25 1 1.25" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+    <ellipsoid pos="22.0 -14.5 175.0" radii="1.25 1 1.25" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+    <ellipsoid pos="19.05256 -14.5 164.0" radii="1.25 1 1.25" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+    <ellipsoid pos="11.0 -14.5 155.94744" radii="1.25 1 1.25" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+    <ellipsoid pos="0.0 -14.5 153.0" radii="1.25 1 1.25" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+    <ellipsoid pos="-11.0 -14.5 155.94744" radii="1.25 1 1.25" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+    <ellipsoid pos="-19.05256 -14.5 164.0" radii="1.25 1 1.25" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+    <ellipsoid pos="-22.0 -14.5 175.0" radii="1.25 1 1.25" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+    <ellipsoid pos="-19.05256 -14.5 186.0" radii="1.25 1 1.25" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+    <ellipsoid pos="-11.0 -14.5 194.05256" radii="1.25 1 1.25" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+    <cylinder pos="-9.0 -16.0 175.0" radius="1.25" height="18.0" rot="0.0 0 90.0" sides="16" unlit="0" castShadow="1" shininess="0" color="0.15686 0.14118 0.2549" />
+    <cylinder pos="-5.5 -16.0 177.5" radius="1.8" height="12.08305" rot="24.44395 0 90.0" sides="16" unlit="0" castShadow="1" shininess="0" color="0.15686 0.14118 0.2549" />
+    <ellipsoid pos="0 -17 175" radii="2.4 1.2 2.4" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.92941 0.33333 0.27059" />
+  </group>
+  <prefab source="office/plant" name="Palm1" pos="325 1195 0" rot="0 0 35" scale="1.9 1.9 1.9" />
+  <prefab source="office/archive" name="Records" pos="97 309 0" rot="0 0 -17" />
+  <prefab source="office/archive" name="Incoming" pos="97 309 39" rot="0 0 -6" />
+  <prefab source="office/archive" name="Outbox" pos="162 275 0" rot="0 0 15" />
+  <prefab source="office/review-desk" name="ReviewDesk" pos="0 1100 0" rot="0 0 0" />
+  <prefab source="office/chair" name="Supervisor" pos="133 1170 0" rot="0 0 -32" />
+  <prefab source="office/plant" name="WindowPalm" pos="-171 1340 0" rot="0 0 10" scale="1.6 1.6 1.6" />
+  <prefab source="office/plant" name="NearPalm" pos="-128 306 0" rot="0 0 25" scale="1.05 1.05 1.05" />
+  <prefab source="office/station" name="Desk0" pos="-170 450 0" rot="0 0 67" />
+  <prefab source="office/clerk" name="Staff0" pos="-170 450 0" rot="0 0 67" scale="0.96 0.96 0.96" pose="Seat0">
+    <layer clip="Staff0Blink" />
+    <layer clip="Staff0Attention" />
+    <layer clip="Staff0Keys" mode="additive" />
+  </prefab>
+  <pose name="Seat0">
+    <joint target="pelvis" pos="0 0 -46" />
+    <joint target="spine" rot="5 0 0" />
+    <joint target="left_thigh" rot="-90 0 0" />
+    <joint target="left_calf" rot="90 0 0" />
+    <joint target="left_upperarm" rot="-30 17 0" />
+    <joint target="left_forearm" rot="-81 8 -14" />
+    <joint target="left_palm" rot="26 0 0" />
+    <joint target="right_thigh" rot="-90 0 0" />
+    <joint target="right_calf" rot="90 0 0" />
+    <joint target="right_upperarm" rot="-30 -17 0" />
+    <joint target="right_forearm" rot="-81 -8 14" />
+    <joint target="right_palm" rot="26 0 0" />
+  </pose>
+  <clip name="Staff0Blink">
+    <key t="0.7861" />
+    <key t="0.8661">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="0.9121">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="1.0361" />
+    <key t="4.8478" />
+    <key t="4.9278">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="4.9738">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="5.0978" />
+    <key t="8.5152" />
+    <key t="8.5952">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="8.6412">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="8.7652" />
+  </clip>
+  <clip name="Staff0Attention">
+    <key t="0.0414">
+      <joint target="head" rot="13 0 0" />
+    </key>
+    <key t="1.4772">
+      <joint target="head" rot="3 0 -2" />
+    </key>
+    <key t="2.5893">
+      <joint target="head" rot="2 0 3" />
+    </key>
+    <key t="3.4292">
+      <joint target="head" rot="19 0 0" />
+    </key>
+    <key t="4.3152">
+      <joint target="head" rot="6 0 0" />
+    </key>
+    <key t="5.1361">
+      <joint target="head" rot="4 0 -16" />
+    </key>
+    <key t="6.0730">
+      <joint target="head" rot="1 0 -16" />
+    </key>
+    <key t="6.7259">
+      <joint target="head" rot="4 0 0" />
+    </key>
+    <key t="8.1987">
+      <joint target="head" rot="15 0 0" />
+    </key>
+    <key t="9.2536">
+      <joint target="head" rot="2 0 -1" />
+    </key>
+    <key t="10.2613">
+      <joint target="head" rot="4 0 0" />
+    </key>
+  </clip>
+  <clip name="Staff0Keys" loop="1" length="1.868">
+    <key t="0.0000">
+      <joint target="left_forearm" rot="0 0 0" />
+      <joint target="left_palm" rot="0.0 0 0" />
+      <joint target="right_forearm" rot="0 0 0" />
+      <joint target="right_palm" rot="0.0 0 0" />
+    </key>
+    <key t="0.1168">
+      <joint target="left_forearm" rot="-3.7061 0 0" />
+      <joint target="left_palm" rot="-5.92976 0 0" />
+      <joint target="right_forearm" rot="-2.77451 0 0" />
+      <joint target="right_palm" rot="-4.43922 0 0" />
+    </key>
+    <key t="0.2335">
+      <joint target="left_forearm" rot="0.78138 0 0" />
+      <joint target="left_palm" rot="1.2502 0 0" />
+      <joint target="right_forearm" rot="1.42068 0 0" />
+      <joint target="right_palm" rot="2.27308 0 0" />
+    </key>
+    <key t="0.3503">
+      <joint target="left_forearm" rot="-4.1057 0 0" />
+      <joint target="left_palm" rot="-6.56911 0 0" />
+      <joint target="right_forearm" rot="-4.04176 0 0" />
+      <joint target="right_palm" rot="-6.46682 0 0" />
+    </key>
+    <key t="0.4670">
+      <joint target="left_forearm" rot="0.88956 0 0" />
+      <joint target="left_palm" rot="1.42329 0 0" />
+      <joint target="right_forearm" rot="0.09238 0 0" />
+      <joint target="right_palm" rot="0.14781 0 0" />
+    </key>
+    <key t="0.5837">
+      <joint target="left_forearm" rot="-2.10442 0 0" />
+      <joint target="left_palm" rot="-3.36707 0 0" />
+      <joint target="right_forearm" rot="-4.01035 0 0" />
+      <joint target="right_palm" rot="-6.41656 0 0" />
+    </key>
+    <key t="0.7005">
+      <joint target="left_forearm" rot="0.00504 0 0" />
+      <joint target="left_palm" rot="0.00806 0 0" />
+      <joint target="right_forearm" rot="1.34679 0 0" />
+      <joint target="right_palm" rot="2.15487 0 0" />
+    </key>
+    <key t="0.8173">
+      <joint target="left_forearm" rot="-3.43486 0 0" />
+      <joint target="left_palm" rot="-5.49577 0 0" />
+      <joint target="right_forearm" rot="-2.97584 0 0" />
+      <joint target="right_palm" rot="-4.76134 0 0" />
+    </key>
+    <key t="0.9340">
+      <joint target="left_forearm" rot="0.38087 0 0" />
+      <joint target="left_palm" rot="0.6094 0 0" />
+      <joint target="right_forearm" rot="1.2179 0 0" />
+      <joint target="right_palm" rot="1.94864 0 0" />
+    </key>
+    <key t="1.0508">
+      <joint target="left_forearm" rot="-3.04732 0 0" />
+      <joint target="left_palm" rot="-4.87571 0 0" />
+      <joint target="right_forearm" rot="-4.74136 0 0" />
+      <joint target="right_palm" rot="-7.58618 0 0" />
+    </key>
+    <key t="1.1675">
+      <joint target="left_forearm" rot="1.3865 0 0" />
+      <joint target="left_palm" rot="2.2184 0 0" />
+      <joint target="right_forearm" rot="0.2036 0 0" />
+      <joint target="right_palm" rot="0.32576 0 0" />
+    </key>
+    <key t="1.2843">
+      <joint target="left_forearm" rot="-2.39638 0 0" />
+      <joint target="left_palm" rot="-3.83421 0 0" />
+      <joint target="right_forearm" rot="-2.56737 0 0" />
+      <joint target="right_palm" rot="-4.1078 0 0" />
+    </key>
+    <key t="1.4010">
+      <joint target="left_forearm" rot="0.89883 0 0" />
+      <joint target="left_palm" rot="1.43813 0 0" />
+      <joint target="right_forearm" rot="0.42946 0 0" />
+      <joint target="right_palm" rot="0.68713 0 0" />
+    </key>
+    <key t="1.5178">
+      <joint target="left_forearm" rot="-1.34695 0 0" />
+      <joint target="left_palm" rot="-2.15512 0 0" />
+      <joint target="right_forearm" rot="-1.00898 0 0" />
+      <joint target="right_palm" rot="-1.61438 0 0" />
+    </key>
+    <key t="1.6345">
+      <joint target="left_forearm" rot="1.30407 0 0" />
+      <joint target="left_palm" rot="2.08652 0 0" />
+      <joint target="right_forearm" rot="1.58289 0 0" />
+      <joint target="right_palm" rot="2.53263 0 0" />
+    </key>
+    <key t="1.7513">
+      <joint target="left_forearm" rot="-3.68614 0 0" />
+      <joint target="left_palm" rot="-5.89782 0 0" />
+      <joint target="right_forearm" rot="-1.25628 0 0" />
+      <joint target="right_palm" rot="-2.01006 0 0" />
+    </key>
+    <key t="1.8680">
+      <joint target="left_forearm" rot="0 0 0" />
+      <joint target="left_palm" rot="0.0 0 0" />
+      <joint target="right_forearm" rot="0 0 0" />
+      <joint target="right_palm" rot="0.0 0 0" />
+    </key>
+  </clip>
+  <prefab source="office/station" name="Desk1" pos="164 450 0" rot="0 0 -64" />
+  <prefab source="office/analyst" name="Staff1" pos="164 450 0" rot="0 0 -64" scale="0.96 0.96 0.96" pose="Seat1">
+    <layer clip="Staff1Blink" />
+    <layer clip="Staff1Attention" />
+    <layer clip="Staff1Keys" mode="additive" />
+  </prefab>
+  <pose name="Seat1">
+    <joint target="pelvis" pos="0 0 -45" />
+    <joint target="spine" rot="5 0 0" />
+    <joint target="left_thigh" rot="-90 0 0" />
+    <joint target="left_calf" rot="90 0 0" />
+    <joint target="left_upperarm" rot="-33 17 0" />
+    <joint target="left_forearm" rot="-72 8 -14" />
+    <joint target="left_palm" rot="26 0 0" />
+    <joint target="right_thigh" rot="-90 0 0" />
+    <joint target="right_calf" rot="90 0 0" />
+    <joint target="right_upperarm" rot="-33 -17 0" />
+    <joint target="right_forearm" rot="-72 -8 14" />
+    <joint target="right_palm" rot="26 0 0" />
+  </pose>
+  <clip name="Staff1Blink">
+    <key t="1.1824" />
+    <key t="1.2624">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="1.3084">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="1.4324" />
+    <key t="4.4061" />
+    <key t="4.4861">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="4.5321">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="4.6561" />
+    <key t="8.5173" />
+    <key t="8.5973">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="8.6433">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="8.7673" />
+  </clip>
+  <clip name="Staff1Attention">
+    <key t="0.1757">
+      <joint target="head" rot="13 0 0" />
+    </key>
+    <key t="1.4288">
+      <joint target="head" rot="3 0 2" />
+    </key>
+    <key t="2.5442">
+      <joint target="head" rot="2 0 -3" />
+    </key>
+    <key t="3.3988">
+      <joint target="head" rot="19 0 0" />
+    </key>
+    <key t="4.2060">
+      <joint target="head" rot="6 0 0" />
+    </key>
+    <key t="5.3728">
+      <joint target="head" rot="4 0 16" />
+    </key>
+    <key t="5.9542">
+      <joint target="head" rot="1 0 16" />
+    </key>
+    <key t="6.6721">
+      <joint target="head" rot="4 0 0" />
+    </key>
+    <key t="8.1668">
+      <joint target="head" rot="15 0 0" />
+    </key>
+    <key t="9.2811">
+      <joint target="head" rot="2 0 1" />
+    </key>
+    <key t="10.1197">
+      <joint target="head" rot="4 0 0" />
+    </key>
+  </clip>
+  <clip name="Staff1Keys" loop="1" length="1.865">
+    <key t="0.0000">
+      <joint target="left_forearm" rot="0 0 0" />
+      <joint target="left_palm" rot="0.0 0 0" />
+      <joint target="right_forearm" rot="0 0 0" />
+      <joint target="right_palm" rot="0.0 0 0" />
+    </key>
+    <key t="0.1166">
+      <joint target="left_forearm" rot="-4.43979 0 0" />
+      <joint target="left_palm" rot="-7.10366 0 0" />
+      <joint target="right_forearm" rot="-4.46536 0 0" />
+      <joint target="right_palm" rot="-7.14458 0 0" />
+    </key>
+    <key t="0.2331">
+      <joint target="left_forearm" rot="0.12237 0 0" />
+      <joint target="left_palm" rot="0.19579 0 0" />
+      <joint target="right_forearm" rot="0.49404 0 0" />
+      <joint target="right_palm" rot="0.79047 0 0" />
+    </key>
+    <key t="0.3497">
+      <joint target="left_forearm" rot="-4.32377 0 0" />
+      <joint target="left_palm" rot="-6.91803 0 0" />
+      <joint target="right_forearm" rot="-2.1736 0 0" />
+      <joint target="right_palm" rot="-3.47776 0 0" />
+    </key>
+    <key t="0.4662">
+      <joint target="left_forearm" rot="0.17313 0 0" />
+      <joint target="left_palm" rot="0.27701 0 0" />
+      <joint target="right_forearm" rot="1.51914 0 0" />
+      <joint target="right_palm" rot="2.43063 0 0" />
+    </key>
+    <key t="0.5828">
+      <joint target="left_forearm" rot="-4.41807 0 0" />
+      <joint target="left_palm" rot="-7.06891 0 0" />
+      <joint target="right_forearm" rot="-3.57135 0 0" />
+      <joint target="right_palm" rot="-5.71416 0 0" />
+    </key>
+    <key t="0.6994">
+      <joint target="left_forearm" rot="0.18885 0 0" />
+      <joint target="left_palm" rot="0.30216 0 0" />
+      <joint target="right_forearm" rot="1.74964 0 0" />
+      <joint target="right_palm" rot="2.79943 0 0" />
+    </key>
+    <key t="0.8159">
+      <joint target="left_forearm" rot="-4.85757 0 0" />
+      <joint target="left_palm" rot="-7.77211 0 0" />
+      <joint target="right_forearm" rot="-2.17779 0 0" />
+      <joint target="right_palm" rot="-3.48447 0 0" />
+    </key>
+    <key t="0.9325">
+      <joint target="left_forearm" rot="1.29989 0 0" />
+      <joint target="left_palm" rot="2.07982 0 0" />
+      <joint target="right_forearm" rot="0.13501 0 0" />
+      <joint target="right_palm" rot="0.21601 0 0" />
+    </key>
+    <key t="1.0491">
+      <joint target="left_forearm" rot="-4.26185 0 0" />
+      <joint target="left_palm" rot="-6.81895 0 0" />
+      <joint target="right_forearm" rot="-1.14522 0 0" />
+      <joint target="right_palm" rot="-1.83235 0 0" />
+    </key>
+    <key t="1.1656">
+      <joint target="left_forearm" rot="1.31467 0 0" />
+      <joint target="left_palm" rot="2.10348 0 0" />
+      <joint target="right_forearm" rot="0.68885 0 0" />
+      <joint target="right_palm" rot="1.10215 0 0" />
+    </key>
+    <key t="1.2822">
+      <joint target="left_forearm" rot="-1.95697 0 0" />
+      <joint target="left_palm" rot="-3.13116 0 0" />
+      <joint target="right_forearm" rot="-1.24071 0 0" />
+      <joint target="right_palm" rot="-1.98514 0 0" />
+    </key>
+    <key t="1.3987">
+      <joint target="left_forearm" rot="0.8519 0 0" />
+      <joint target="left_palm" rot="1.36305 0 0" />
+      <joint target="right_forearm" rot="0.18696 0 0" />
+      <joint target="right_palm" rot="0.29914 0 0" />
+    </key>
+    <key t="1.5153">
+      <joint target="left_forearm" rot="-2.06114 0 0" />
+      <joint target="left_palm" rot="-3.29782 0 0" />
+      <joint target="right_forearm" rot="-1.48026 0 0" />
+      <joint target="right_palm" rot="-2.36841 0 0" />
+    </key>
+    <key t="1.6319">
+      <joint target="left_forearm" rot="1.67832 0 0" />
+      <joint target="left_palm" rot="2.68531 0 0" />
+      <joint target="right_forearm" rot="0.02175 0 0" />
+      <joint target="right_palm" rot="0.0348 0 0" />
+    </key>
+    <key t="1.7484">
+      <joint target="left_forearm" rot="-3.19567 0 0" />
+      <joint target="left_palm" rot="-5.11307 0 0" />
+      <joint target="right_forearm" rot="-2.47512 0 0" />
+      <joint target="right_palm" rot="-3.96018 0 0" />
+    </key>
+    <key t="1.8650">
+      <joint target="left_forearm" rot="0 0 0" />
+      <joint target="left_palm" rot="0.0 0 0" />
+      <joint target="right_forearm" rot="0 0 0" />
+      <joint target="right_palm" rot="0.0 0 0" />
+    </key>
+  </clip>
+  <prefab source="office/support" name="Desk2" pos="-207 727 0" rot="0 0 72" />
+  <prefab source="office/agent" name="Staff2" pos="-207 727 0" rot="0 0 72" scale="0.96 0.96 0.96" pose="Seat2">
+    <layer clip="Staff2Blink" />
+    <layer clip="Staff2Speech" />
+    <layer clip="Staff2Attention" />
+    <layer clip="Staff2Keys" mode="additive" />
+  </prefab>
+  <pose name="Seat2">
+    <joint target="pelvis" pos="0 0 -45" />
+    <joint target="spine" rot="5 0 0" />
+    <joint target="left_thigh" rot="-90 0 0" />
+    <joint target="left_calf" rot="90 0 0" />
+    <joint target="left_upperarm" rot="-33 17 0" />
+    <joint target="left_forearm" rot="-72 8 -14" />
+    <joint target="left_palm" rot="26 0 0" />
+    <joint target="right_thigh" rot="-90 0 0" />
+    <joint target="right_calf" rot="90 0 0" />
+    <joint target="right_upperarm" rot="-57 -20 0" />
+    <joint target="right_forearm" rot="-147 0 0" />
+    <joint target="right_palm" rot="-12 0 0" />
+  </pose>
+  <clip name="Staff2Blink">
+    <key t="0.7331" />
+    <key t="0.8131">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="0.8591">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="0.9831" />
+    <key t="4.8512" />
+    <key t="4.9312">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="4.9772">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="5.1012" />
+    <key t="7.9663" />
+    <key t="8.0463">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="8.0923">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="8.2163" />
+  </clip>
+  <clip name="Staff2Speech">
+    <key t="0.3200" />
+    <key t="0.4332">
+      <joint target="mouth" scale="0.97 1 3.00" rot="2.50 0 0" />
+    </key>
+    <key t="0.5711">
+      <joint target="mouth" scale=".95 1 1.3" rot=".38 0 0" />
+    </key>
+    <key t="0.6672">
+      <joint target="mouth" scale="0.80 1 2.51" rot="1.89 0 0" />
+    </key>
+    <key t="0.8215" />
+    <key t="0.9010">
+      <joint target="mouth" scale="0.98 1 2.29" rot="1.62 0 0" />
+    </key>
+    <key t="0.9912" />
+    <key t="1.0672">
+      <joint target="mouth" scale="1.03 1 2.99" rot="2.49 0 0" />
+    </key>
+    <key t="1.1634">
+      <joint target="mouth" scale=".95 1 1.3" rot=".38 0 0" />
+    </key>
+    <key t="1.2512">
+      <joint target="mouth" scale="0.77 1 2.31" rot="1.64 0 0" />
+    </key>
+    <key t="1.4036" />
+    <key t="1.4979">
+      <joint target="mouth" scale="0.99 1 1.79" rot="0.99 0 0" />
+    </key>
+    <key t="1.6348" />
+    <key t="1.7336">
+      <joint target="mouth" scale="1.03 1 2.23" rot="1.54 0 0" />
+    </key>
+    <key t="1.8600" />
+    <key t="2.3000" />
+    <key t="2.4295">
+      <joint target="mouth" scale="1.04 1 3.00" rot="2.50 0 0" />
+    </key>
+    <key t="2.5809">
+      <joint target="mouth" scale=".95 1 1.3" rot=".38 0 0" />
+    </key>
+    <key t="2.6972">
+      <joint target="mouth" scale="0.83 1 1.99" rot="1.23 0 0" />
+    </key>
+    <key t="2.8235" />
+    <key t="2.9267">
+      <joint target="mouth" scale="1.03 1 2.67" rot="2.09 0 0" />
+    </key>
+    <key t="3.0411" />
+    <key t="3.1694">
+      <joint target="mouth" scale="0.98 1 2.74" rot="2.17 0 0" />
+    </key>
+    <key t="3.2942">
+      <joint target="mouth" scale=".95 1 1.3" rot=".38 0 0" />
+    </key>
+    <key t="3.4034">
+      <joint target="mouth" scale="0.76 1 2.95" rot="2.44 0 0" />
+    </key>
+    <key t="3.5250" />
+    <key t="3.6459">
+      <joint target="mouth" scale="0.99 1 2.65" rot="2.06 0 0" />
+    </key>
+    <key t="3.8000" />
+    <key t="6.1000" />
+    <key t="6.1867">
+      <joint target="mouth" scale="1.01 1 3.00" rot="2.50 0 0" />
+    </key>
+    <key t="6.3002">
+      <joint target="mouth" scale=".95 1 1.3" rot=".38 0 0" />
+    </key>
+    <key t="6.4109">
+      <joint target="mouth" scale="0.77 1 2.04" rot="1.29 0 0" />
+    </key>
+    <key t="6.5382" />
+    <key t="6.6187">
+      <joint target="mouth" scale="1.03 1 1.97" rot="1.21 0 0" />
+    </key>
+    <key t="6.7394" />
+    <key t="6.8551">
+      <joint target="mouth" scale="0.97 1 2.89" rot="2.36 0 0" />
+    </key>
+    <key t="6.9692">
+      <joint target="mouth" scale=".95 1 1.3" rot=".38 0 0" />
+    </key>
+    <key t="7.0517">
+      <joint target="mouth" scale="0.79 1 2.64" rot="2.04 0 0" />
+    </key>
+    <key t="7.1577" />
+    <key t="7.2530">
+      <joint target="mouth" scale="1.00 1 2.57" rot="1.96 0 0" />
+    </key>
+    <key t="7.3920" />
+    <key t="7.5099">
+      <joint target="mouth" scale="0.99 1 2.02" rot="1.27 0 0" />
+    </key>
+    <key t="7.6277">
+      <joint target="mouth" scale=".95 1 1.3" rot=".38 0 0" />
+    </key>
+    <key t="7.7233">
+      <joint target="mouth" scale="0.75 1 2.53" rot="1.92 0 0" />
+    </key>
+    <key t="7.8255" />
+    <key t="7.9059">
+      <joint target="mouth" scale="1.03 1 2.66" rot="2.08 0 0" />
+    </key>
+    <key t="8.0324" />
+    <key t="8.1412">
+      <joint target="mouth" scale="0.95 1 2.68" rot="2.10 0 0" />
+    </key>
+    <key t="8.2700" />
+  </clip>
+  <clip name="Staff2Attention">
+    <key t="0.2196">
+      <joint target="head" rot="4.94 0 0" />
+    </key>
+    <key t="1.3979">
+      <joint target="head" rot="1.14 0 -2" />
+    </key>
+    <key t="2.4181">
+      <joint target="head" rot="0.76 0 3" />
+    </key>
+    <key t="3.1297">
+      <joint target="head" rot="7.22 0 0" />
+    </key>
+    <key t="4.0234">
+      <joint target="head" rot="2.28 0 0" />
+    </key>
+    <key t="5.2557">
+      <joint target="head" rot="1.52 0 -16" />
+    </key>
+    <key t="5.9974">
+      <joint target="head" rot="0.38 0 -16" />
+    </key>
+    <key t="6.8402">
+      <joint target="head" rot="1.52 0 0" />
+    </key>
+    <key t="8.1554">
+      <joint target="head" rot="5.7 0 0" />
+    </key>
+    <key t="9.2798">
+      <joint target="head" rot="0.76 0 -1" />
+    </key>
+    <key t="10.3434">
+      <joint target="head" rot="1.52 0 0" />
+    </key>
+  </clip>
+  <clip name="Staff2Keys" loop="1" length="1.874">
+    <key t="0.0000">
+      <joint target="left_forearm" rot="0 0 0" />
+      <joint target="left_palm" rot="0.0 0 0" />
+    </key>
+    <key t="0.1171">
+      <joint target="left_forearm" rot="-1.70937 0 0" />
+      <joint target="left_palm" rot="-2.73499 0 0" />
+    </key>
+    <key t="0.2343">
+      <joint target="left_forearm" rot="0.96259 0 0" />
+      <joint target="left_palm" rot="1.54014 0 0" />
+    </key>
+    <key t="0.3514">
+      <joint target="left_forearm" rot="-2.26356 0 0" />
+      <joint target="left_palm" rot="-3.62169 0 0" />
+    </key>
+    <key t="0.4685">
+      <joint target="left_forearm" rot="1.79865 0 0" />
+      <joint target="left_palm" rot="2.87784 0 0" />
+    </key>
+    <key t="0.5856">
+      <joint target="left_forearm" rot="-4.95258 0 0" />
+      <joint target="left_palm" rot="-7.92413 0 0" />
+    </key>
+    <key t="0.7027">
+      <joint target="left_forearm" rot="0.1345 0 0" />
+      <joint target="left_palm" rot="0.2152 0 0" />
+    </key>
+    <key t="0.8199">
+      <joint target="left_forearm" rot="-1.40868 0 0" />
+      <joint target="left_palm" rot="-2.25388 0 0" />
+    </key>
+    <key t="0.9370">
+      <joint target="left_forearm" rot="0.35982 0 0" />
+      <joint target="left_palm" rot="0.57571 0 0" />
+    </key>
+    <key t="1.0541">
+      <joint target="left_forearm" rot="-1.20963 0 0" />
+      <joint target="left_palm" rot="-1.93541 0 0" />
+    </key>
+    <key t="1.1713">
+      <joint target="left_forearm" rot="1.51008 0 0" />
+      <joint target="left_palm" rot="2.41613 0 0" />
+    </key>
+    <key t="1.2884">
+      <joint target="left_forearm" rot="-3.75676 0 0" />
+      <joint target="left_palm" rot="-6.01082 0 0" />
+    </key>
+    <key t="1.4055">
+      <joint target="left_forearm" rot="1.96935 0 0" />
+      <joint target="left_palm" rot="3.15096 0 0" />
+    </key>
+    <key t="1.5226">
+      <joint target="left_forearm" rot="-1.07586 0 0" />
+      <joint target="left_palm" rot="-1.72138 0 0" />
+    </key>
+    <key t="1.6398">
+      <joint target="left_forearm" rot="0.00533 0 0" />
+      <joint target="left_palm" rot="0.00853 0 0" />
+    </key>
+    <key t="1.7569">
+      <joint target="left_forearm" rot="-1.82713 0 0" />
+      <joint target="left_palm" rot="-2.92341 0 0" />
+    </key>
+    <key t="1.8740">
+      <joint target="left_forearm" rot="0 0 0" />
+      <joint target="left_palm" rot="0.0 0 0" />
+    </key>
+  </clip>
+  <prefab source="office/support" name="Desk3" pos="198 732 0" rot="0 0 -70" />
+  <prefab source="office/dispatch" name="Staff3" pos="198 732 0" rot="0 0 -70" scale="0.96 0.96 0.96" pose="Seat3">
+    <layer clip="Staff3Blink" />
+    <layer clip="Staff3Speech" />
+    <layer clip="Staff3Attention" />
+    <layer clip="Staff3Keys" mode="additive" />
+  </prefab>
+  <pose name="Seat3">
+    <joint target="pelvis" pos="0 0 -46" />
+    <joint target="spine" rot="5 0 0" />
+    <joint target="left_thigh" rot="-90 0 0" />
+    <joint target="left_calf" rot="90 0 0" />
+    <joint target="left_upperarm" rot="-57 20 0" />
+    <joint target="left_forearm" rot="-147 0 0" />
+    <joint target="left_palm" rot="-12 0 0" />
+    <joint target="right_thigh" rot="-90 0 0" />
+    <joint target="right_calf" rot="90 0 0" />
+    <joint target="right_upperarm" rot="-30 -17 0" />
+    <joint target="right_forearm" rot="-81 -8 14" />
+    <joint target="right_palm" rot="26 0 0" />
+  </pose>
+  <clip name="Staff3Blink">
+    <key t="0.5418" />
+    <key t="0.6218">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="0.6678">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="0.7918" />
+    <key t="5.5016" />
+    <key t="5.5816">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="5.6276">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="5.7516" />
+    <key t="8.5825" />
+    <key t="8.6625">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="8.7085">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="8.8325" />
+  </clip>
+  <clip name="Staff3Speech">
+    <key t="0.3200" />
+    <key t="0.4032">
+      <joint target="mouth" scale="1.02 1 3.00" rot="2.50 0 0" />
+    </key>
+    <key t="0.5285">
+      <joint target="mouth" scale=".95 1 1.3" rot=".38 0 0" />
+    </key>
+    <key t="0.6316">
+      <joint target="mouth" scale="0.84 1 2.05" rot="1.31 0 0" />
+    </key>
+    <key t="0.7680" />
+    <key t="0.8692">
+      <joint target="mouth" scale="0.99 1 2.80" rot="2.25 0 0" />
+    </key>
+    <key t="0.9899" />
+    <key t="1.1103">
+      <joint target="mouth" scale="1.00 1 1.95" rot="1.18 0 0" />
+    </key>
+    <key t="1.2355">
+      <joint target="mouth" scale=".95 1 1.3" rot=".38 0 0" />
+    </key>
+    <key t="1.3497">
+      <joint target="mouth" scale="0.81 1 2.41" rot="1.76 0 0" />
+    </key>
+    <key t="1.4833" />
+    <key t="1.5690">
+      <joint target="mouth" scale="1.02 1 1.84" rot="1.05 0 0" />
+    </key>
+    <key t="1.6743" />
+    <key t="1.7653">
+      <joint target="mouth" scale="0.94 1 2.13" rot="1.42 0 0" />
+    </key>
+    <key t="1.8600" />
+    <key t="2.3000" />
+    <key t="2.3977">
+      <joint target="mouth" scale="1.02 1 3.00" rot="2.50 0 0" />
+    </key>
+    <key t="2.5289">
+      <joint target="mouth" scale=".95 1 1.3" rot=".38 0 0" />
+    </key>
+    <key t="2.6239">
+      <joint target="mouth" scale="0.83 1 2.92" rot="2.40 0 0" />
+    </key>
+    <key t="2.7825" />
+    <key t="2.9185">
+      <joint target="mouth" scale="0.96 1 1.93" rot="1.16 0 0" />
+    </key>
+    <key t="3.0520" />
+    <key t="3.1545">
+      <joint target="mouth" scale="1.00 1 2.30" rot="1.63 0 0" />
+    </key>
+    <key t="3.3051">
+      <joint target="mouth" scale=".95 1 1.3" rot=".38 0 0" />
+    </key>
+    <key t="3.4180">
+      <joint target="mouth" scale="0.78 1 2.39" rot="1.74 0 0" />
+    </key>
+    <key t="3.5788" />
+    <key t="3.6884">
+      <joint target="mouth" scale="1.00 1 2.49" rot="1.86 0 0" />
+    </key>
+    <key t="3.8000" />
+    <key t="6.1000" />
+    <key t="6.1824">
+      <joint target="mouth" scale="1.01 1 3.00" rot="2.50 0 0" />
+    </key>
+    <key t="6.3105">
+      <joint target="mouth" scale=".95 1 1.3" rot=".38 0 0" />
+    </key>
+    <key t="6.4037">
+      <joint target="mouth" scale="0.80 1 2.79" rot="2.24 0 0" />
+    </key>
+    <key t="6.5418" />
+    <key t="6.6563">
+      <joint target="mouth" scale="1.03 1 1.84" rot="1.05 0 0" />
+    </key>
+    <key t="6.7670" />
+    <key t="6.8667">
+      <joint target="mouth" scale="1.02 1 1.87" rot="1.09 0 0" />
+    </key>
+    <key t="7.0035">
+      <joint target="mouth" scale=".95 1 1.3" rot=".38 0 0" />
+    </key>
+    <key t="7.1031">
+      <joint target="mouth" scale="0.77 1 1.95" rot="1.18 0 0" />
+    </key>
+    <key t="7.2131" />
+    <key t="7.2885">
+      <joint target="mouth" scale="0.94 1 2.84" rot="2.30 0 0" />
+    </key>
+    <key t="7.3799" />
+    <key t="7.4723">
+      <joint target="mouth" scale="1.01 1 1.82" rot="1.02 0 0" />
+    </key>
+    <key t="7.6055">
+      <joint target="mouth" scale=".95 1 1.3" rot=".38 0 0" />
+    </key>
+    <key t="7.7076">
+      <joint target="mouth" scale="0.84 1 2.85" rot="2.32 0 0" />
+    </key>
+    <key t="7.8398" />
+    <key t="7.9249">
+      <joint target="mouth" scale="0.97 1 3.00" rot="2.50 0 0" />
+    </key>
+    <key t="8.0690" />
+    <key t="8.1473">
+      <joint target="mouth" scale="0.94 1 2.50" rot="1.88 0 0" />
+    </key>
+    <key t="8.2700" />
+  </clip>
+  <clip name="Staff3Attention">
+    <key t="0.1395">
+      <joint target="head" rot="4.94 0 0" />
+    </key>
+    <key t="1.4610">
+      <joint target="head" rot="1.14 0 2" />
+    </key>
+    <key t="2.6176">
+      <joint target="head" rot="0.76 0 -3" />
+    </key>
+    <key t="3.3802">
+      <joint target="head" rot="7.22 0 0" />
+    </key>
+    <key t="4.3562">
+      <joint target="head" rot="2.28 0 0" />
+    </key>
+    <key t="5.1120">
+      <joint target="head" rot="1.52 0 16" />
+    </key>
+    <key t="6.0123">
+      <joint target="head" rot="0.38 0 16" />
+    </key>
+    <key t="6.5724">
+      <joint target="head" rot="1.52 0 0" />
+    </key>
+    <key t="8.0442">
+      <joint target="head" rot="5.7 0 0" />
+    </key>
+    <key t="9.1407">
+      <joint target="head" rot="0.76 0 1" />
+    </key>
+    <key t="10.3409">
+      <joint target="head" rot="1.52 0 0" />
+    </key>
+  </clip>
+  <clip name="Staff3Keys" loop="1" length="1.911">
+    <key t="0.0000">
+      <joint target="right_forearm" rot="0 0 0" />
+      <joint target="right_palm" rot="0.0 0 0" />
+    </key>
+    <key t="0.1194">
+      <joint target="right_forearm" rot="-3.73219 0 0" />
+      <joint target="right_palm" rot="-5.9715 0 0" />
+    </key>
+    <key t="0.2389">
+      <joint target="right_forearm" rot="1.94731 0 0" />
+      <joint target="right_palm" rot="3.11569 0 0" />
+    </key>
+    <key t="0.3583">
+      <joint target="right_forearm" rot="-1.72266 0 0" />
+      <joint target="right_palm" rot="-2.75626 0 0" />
+    </key>
+    <key t="0.4778">
+      <joint target="right_forearm" rot="0.78332 0 0" />
+      <joint target="right_palm" rot="1.25332 0 0" />
+    </key>
+    <key t="0.5972">
+      <joint target="right_forearm" rot="-4.86745 0 0" />
+      <joint target="right_palm" rot="-7.78792 0 0" />
+    </key>
+    <key t="0.7166">
+      <joint target="right_forearm" rot="0.94812 0 0" />
+      <joint target="right_palm" rot="1.51699 0 0" />
+    </key>
+    <key t="0.8361">
+      <joint target="right_forearm" rot="-4.18864 0 0" />
+      <joint target="right_palm" rot="-6.70182 0 0" />
+    </key>
+    <key t="0.9555">
+      <joint target="right_forearm" rot="1.39768 0 0" />
+      <joint target="right_palm" rot="2.23629 0 0" />
+    </key>
+    <key t="1.0749">
+      <joint target="right_forearm" rot="-1.65882 0 0" />
+      <joint target="right_palm" rot="-2.65411 0 0" />
+    </key>
+    <key t="1.1944">
+      <joint target="right_forearm" rot="0.919 0 0" />
+      <joint target="right_palm" rot="1.4704 0 0" />
+    </key>
+    <key t="1.3138">
+      <joint target="right_forearm" rot="-3.12826 0 0" />
+      <joint target="right_palm" rot="-5.00521 0 0" />
+    </key>
+    <key t="1.4333">
+      <joint target="right_forearm" rot="0.07292 0 0" />
+      <joint target="right_palm" rot="0.11667 0 0" />
+    </key>
+    <key t="1.5527">
+      <joint target="right_forearm" rot="-4.74811 0 0" />
+      <joint target="right_palm" rot="-7.59698 0 0" />
+    </key>
+    <key t="1.6721">
+      <joint target="right_forearm" rot="0.6623 0 0" />
+      <joint target="right_palm" rot="1.05968 0 0" />
+    </key>
+    <key t="1.7916">
+      <joint target="right_forearm" rot="-1.48639 0 0" />
+      <joint target="right_palm" rot="-2.37823 0 0" />
+    </key>
+    <key t="1.9110">
+      <joint target="right_forearm" rot="0 0 0" />
+      <joint target="right_palm" rot="0.0 0 0" />
+    </key>
+  </clip>
+  <prefab source="office/station" name="Desk4" pos="-255 965 0" rot="0 0 61" />
+  <prefab source="office/analyst" name="Staff4" pos="-255 965 0" rot="0 0 61" scale="0.96 0.96 0.96" pose="Seat4">
+    <layer clip="Staff4Blink" />
+    <layer clip="Staff4Attention" />
+    <layer clip="Staff4Keys" mode="additive" />
+  </prefab>
+  <pose name="Seat4">
+    <joint target="pelvis" pos="0 0 -45" />
+    <joint target="spine" rot="5 0 0" />
+    <joint target="left_thigh" rot="-90 0 0" />
+    <joint target="left_calf" rot="90 0 0" />
+    <joint target="left_upperarm" rot="-33 17 0" />
+    <joint target="left_forearm" rot="-72 8 -14" />
+    <joint target="left_palm" rot="26 0 0" />
+    <joint target="right_thigh" rot="-90 0 0" />
+    <joint target="right_calf" rot="90 0 0" />
+    <joint target="right_upperarm" rot="-33 -17 0" />
+    <joint target="right_forearm" rot="-72 -8 14" />
+    <joint target="right_palm" rot="26 0 0" />
+  </pose>
+  <clip name="Staff4Blink">
+    <key t="0.7472" />
+    <key t="0.8272">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="0.8732">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="0.9972" />
+    <key t="4.8614" />
+    <key t="4.9414">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="4.9874">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="5.1114" />
+    <key t="7.9458" />
+    <key t="8.0258">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="8.0718">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="8.1958" />
+  </clip>
+  <clip name="Staff4Attention">
+    <key t="0.1881">
+      <joint target="head" rot="13 0 0" />
+    </key>
+    <key t="1.2227">
+      <joint target="head" rot="3 0 -2" />
+    </key>
+    <key t="2.4912">
+      <joint target="head" rot="2 0 3" />
+    </key>
+    <key t="3.3325">
+      <joint target="head" rot="19 0 0" />
+    </key>
+    <key t="4.2291">
+      <joint target="head" rot="6 0 0" />
+    </key>
+    <key t="5.0289">
+      <joint target="head" rot="4 0 -16" />
+    </key>
+    <key t="5.8416">
+      <joint target="head" rot="1 0 -16" />
+    </key>
+    <key t="6.8408">
+      <joint target="head" rot="4 0 0" />
+    </key>
+    <key t="8.0203">
+      <joint target="head" rot="15 0 0" />
+    </key>
+    <key t="9.1686">
+      <joint target="head" rot="2 0 -1" />
+    </key>
+    <key t="10.0690">
+      <joint target="head" rot="4 0 0" />
+    </key>
+  </clip>
+  <clip name="Staff4Keys" loop="1" length="2.088">
+    <key t="0.0000">
+      <joint target="left_forearm" rot="0 0 0" />
+      <joint target="left_palm" rot="0.0 0 0" />
+      <joint target="right_forearm" rot="0 0 0" />
+      <joint target="right_palm" rot="0.0 0 0" />
+    </key>
+    <key t="0.1305">
+      <joint target="left_forearm" rot="-3.05169 0 0" />
+      <joint target="left_palm" rot="-4.8827 0 0" />
+      <joint target="right_forearm" rot="-3.77689 0 0" />
+      <joint target="right_palm" rot="-6.04302 0 0" />
+    </key>
+    <key t="0.2610">
+      <joint target="left_forearm" rot="0.40664 0 0" />
+      <joint target="left_palm" rot="0.65062 0 0" />
+      <joint target="right_forearm" rot="1.09782 0 0" />
+      <joint target="right_palm" rot="1.75652 0 0" />
+    </key>
+    <key t="0.3915">
+      <joint target="left_forearm" rot="-1.15608 0 0" />
+      <joint target="left_palm" rot="-1.84972 0 0" />
+      <joint target="right_forearm" rot="-1.33879 0 0" />
+      <joint target="right_palm" rot="-2.14207 0 0" />
+    </key>
+    <key t="0.5220">
+      <joint target="left_forearm" rot="1.35557 0 0" />
+      <joint target="left_palm" rot="2.16892 0 0" />
+      <joint target="right_forearm" rot="1.80438 0 0" />
+      <joint target="right_palm" rot="2.887 0 0" />
+    </key>
+    <key t="0.6525">
+      <joint target="left_forearm" rot="-3.37238 0 0" />
+      <joint target="left_palm" rot="-5.39581 0 0" />
+      <joint target="right_forearm" rot="-4.24272 0 0" />
+      <joint target="right_palm" rot="-6.78835 0 0" />
+    </key>
+    <key t="0.7830">
+      <joint target="left_forearm" rot="0.38743 0 0" />
+      <joint target="left_palm" rot="0.61989 0 0" />
+      <joint target="right_forearm" rot="0.4286 0 0" />
+      <joint target="right_palm" rot="0.68576 0 0" />
+    </key>
+    <key t="0.9135">
+      <joint target="left_forearm" rot="-4.36681 0 0" />
+      <joint target="left_palm" rot="-6.9869 0 0" />
+      <joint target="right_forearm" rot="-2.96161 0 0" />
+      <joint target="right_palm" rot="-4.73857 0 0" />
+    </key>
+    <key t="1.0440">
+      <joint target="left_forearm" rot="1.51912 0 0" />
+      <joint target="left_palm" rot="2.43059 0 0" />
+      <joint target="right_forearm" rot="1.58878 0 0" />
+      <joint target="right_palm" rot="2.54204 0 0" />
+    </key>
+    <key t="1.1745">
+      <joint target="left_forearm" rot="-2.40119 0 0" />
+      <joint target="left_palm" rot="-3.84191 0 0" />
+      <joint target="right_forearm" rot="-1.53513 0 0" />
+      <joint target="right_palm" rot="-2.4562 0 0" />
+    </key>
+    <key t="1.3050">
+      <joint target="left_forearm" rot="1.9118 0 0" />
+      <joint target="left_palm" rot="3.05888 0 0" />
+      <joint target="right_forearm" rot="1.74341 0 0" />
+      <joint target="right_palm" rot="2.78946 0 0" />
+    </key>
+    <key t="1.4355">
+      <joint target="left_forearm" rot="-4.44484 0 0" />
+      <joint target="left_palm" rot="-7.11175 0 0" />
+      <joint target="right_forearm" rot="-1.67053 0 0" />
+      <joint target="right_palm" rot="-2.67285 0 0" />
+    </key>
+    <key t="1.5660">
+      <joint target="left_forearm" rot="0.39243 0 0" />
+      <joint target="left_palm" rot="0.62789 0 0" />
+      <joint target="right_forearm" rot="0.34121 0 0" />
+      <joint target="right_palm" rot="0.54593 0 0" />
+    </key>
+    <key t="1.6965">
+      <joint target="left_forearm" rot="-3.22974 0 0" />
+      <joint target="left_palm" rot="-5.16759 0 0" />
+      <joint target="right_forearm" rot="-2.15948 0 0" />
+      <joint target="right_palm" rot="-3.45517 0 0" />
+    </key>
+    <key t="1.8270">
+      <joint target="left_forearm" rot="0.45672 0 0" />
+      <joint target="left_palm" rot="0.73076 0 0" />
+      <joint target="right_forearm" rot="1.9778 0 0" />
+      <joint target="right_palm" rot="3.16448 0 0" />
+    </key>
+    <key t="1.9575">
+      <joint target="left_forearm" rot="-2.45381 0 0" />
+      <joint target="left_palm" rot="-3.9261 0 0" />
+      <joint target="right_forearm" rot="-1.69728 0 0" />
+      <joint target="right_palm" rot="-2.71565 0 0" />
+    </key>
+    <key t="2.0880">
+      <joint target="left_forearm" rot="0 0 0" />
+      <joint target="left_palm" rot="0.0 0 0" />
+      <joint target="right_forearm" rot="0 0 0" />
+      <joint target="right_palm" rot="0.0 0 0" />
+    </key>
+  </clip>
+  <prefab source="office/station" name="Desk5" pos="252 967 0" rot="0 0 -67" />
+  <prefab source="office/clerk" name="Staff5" pos="252 967 0" rot="0 0 -67" scale="0.96 0.96 0.96" pose="Seat5">
+    <layer clip="Staff5Blink" />
+    <layer clip="Staff5Attention" />
+    <layer clip="Staff5Keys" mode="additive" />
+  </prefab>
+  <pose name="Seat5">
+    <joint target="pelvis" pos="0 0 -46" />
+    <joint target="spine" rot="5 0 0" />
+    <joint target="left_thigh" rot="-90 0 0" />
+    <joint target="left_calf" rot="90 0 0" />
+    <joint target="left_upperarm" rot="-30 17 0" />
+    <joint target="left_forearm" rot="-81 8 -14" />
+    <joint target="left_palm" rot="26 0 0" />
+    <joint target="right_thigh" rot="-90 0 0" />
+    <joint target="right_calf" rot="90 0 0" />
+    <joint target="right_upperarm" rot="-30 -17 0" />
+    <joint target="right_forearm" rot="-81 -8 14" />
+    <joint target="right_palm" rot="26 0 0" />
+  </pose>
+  <clip name="Staff5Blink">
+    <key t="1.8168" />
+    <key t="1.8968">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="1.9428">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="2.0668" />
+    <key t="3.8772" />
+    <key t="3.9572">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="4.0032">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="4.1272" />
+    <key t="8.3859" />
+    <key t="8.4659">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="8.5119">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="8.6359" />
+  </clip>
+  <clip name="Staff5Attention">
+    <key t="0.2508">
+      <joint target="head" rot="13 0 0" />
+    </key>
+    <key t="1.2507">
+      <joint target="head" rot="3 0 2" />
+    </key>
+    <key t="2.5804">
+      <joint target="head" rot="2 0 -3" />
+    </key>
+    <key t="3.1622">
+      <joint target="head" rot="19 0 0" />
+    </key>
+    <key t="4.3401">
+      <joint target="head" rot="6 0 0" />
+    </key>
+    <key t="5.2488">
+      <joint target="head" rot="4 0 16" />
+    </key>
+    <key t="5.8272">
+      <joint target="head" rot="1 0 16" />
+    </key>
+    <key t="6.7854">
+      <joint target="head" rot="4 0 0" />
+    </key>
+    <key t="8.1570">
+      <joint target="head" rot="15 0 0" />
+    </key>
+    <key t="9.0369">
+      <joint target="head" rot="2 0 1" />
+    </key>
+    <key t="10.1481">
+      <joint target="head" rot="4 0 0" />
+    </key>
+  </clip>
+  <clip name="Staff5Keys" loop="1" length="1.991">
+    <key t="0.0000">
+      <joint target="left_forearm" rot="0 0 0" />
+      <joint target="left_palm" rot="0.0 0 0" />
+      <joint target="right_forearm" rot="0 0 0" />
+      <joint target="right_palm" rot="0.0 0 0" />
+    </key>
+    <key t="0.1244">
+      <joint target="left_forearm" rot="-1.18807 0 0" />
+      <joint target="left_palm" rot="-1.90091 0 0" />
+      <joint target="right_forearm" rot="-4.72261 0 0" />
+      <joint target="right_palm" rot="-7.55618 0 0" />
+    </key>
+    <key t="0.2489">
+      <joint target="left_forearm" rot="0.42873 0 0" />
+      <joint target="left_palm" rot="0.68596 0 0" />
+      <joint target="right_forearm" rot="1.54876 0 0" />
+      <joint target="right_palm" rot="2.47801 0 0" />
+    </key>
+    <key t="0.3733">
+      <joint target="left_forearm" rot="-2.75395 0 0" />
+      <joint target="left_palm" rot="-4.40631 0 0" />
+      <joint target="right_forearm" rot="-4.42501 0 0" />
+      <joint target="right_palm" rot="-7.08002 0 0" />
+    </key>
+    <key t="0.4978">
+      <joint target="left_forearm" rot="0.85936 0 0" />
+      <joint target="left_palm" rot="1.37498 0 0" />
+      <joint target="right_forearm" rot="1.22451 0 0" />
+      <joint target="right_palm" rot="1.95922 0 0" />
+    </key>
+    <key t="0.6222">
+      <joint target="left_forearm" rot="-3.70463 0 0" />
+      <joint target="left_palm" rot="-5.9274 0 0" />
+      <joint target="right_forearm" rot="-1.99303 0 0" />
+      <joint target="right_palm" rot="-3.18885 0 0" />
+    </key>
+    <key t="0.7466">
+      <joint target="left_forearm" rot="0.25827 0 0" />
+      <joint target="left_palm" rot="0.41323 0 0" />
+      <joint target="right_forearm" rot="1.77612 0 0" />
+      <joint target="right_palm" rot="2.84179 0 0" />
+    </key>
+    <key t="0.8711">
+      <joint target="left_forearm" rot="-2.69664 0 0" />
+      <joint target="left_palm" rot="-4.31463 0 0" />
+      <joint target="right_forearm" rot="-4.70311 0 0" />
+      <joint target="right_palm" rot="-7.52498 0 0" />
+    </key>
+    <key t="0.9955">
+      <joint target="left_forearm" rot="1.0682 0 0" />
+      <joint target="left_palm" rot="1.70912 0 0" />
+      <joint target="right_forearm" rot="1.97403 0 0" />
+      <joint target="right_palm" rot="3.15845 0 0" />
+    </key>
+    <key t="1.1199">
+      <joint target="left_forearm" rot="-3.5455 0 0" />
+      <joint target="left_palm" rot="-5.6728 0 0" />
+      <joint target="right_forearm" rot="-4.68543 0 0" />
+      <joint target="right_palm" rot="-7.49668 0 0" />
+    </key>
+    <key t="1.2444">
+      <joint target="left_forearm" rot="0.71854 0 0" />
+      <joint target="left_palm" rot="1.14966 0 0" />
+      <joint target="right_forearm" rot="0.14785 0 0" />
+      <joint target="right_palm" rot="0.23656 0 0" />
+    </key>
+    <key t="1.3688">
+      <joint target="left_forearm" rot="-4.80238 0 0" />
+      <joint target="left_palm" rot="-7.6838 0 0" />
+      <joint target="right_forearm" rot="-1.89638 0 0" />
+      <joint target="right_palm" rot="-3.03421 0 0" />
+    </key>
+    <key t="1.4933">
+      <joint target="left_forearm" rot="1.86789 0 0" />
+      <joint target="left_palm" rot="2.98862 0 0" />
+      <joint target="right_forearm" rot="0.64962 0 0" />
+      <joint target="right_palm" rot="1.03939 0 0" />
+    </key>
+    <key t="1.6177">
+      <joint target="left_forearm" rot="-1.15572 0 0" />
+      <joint target="left_palm" rot="-1.84915 0 0" />
+      <joint target="right_forearm" rot="-3.00676 0 0" />
+      <joint target="right_palm" rot="-4.81081 0 0" />
+    </key>
+    <key t="1.7421">
+      <joint target="left_forearm" rot="0.63414 0 0" />
+      <joint target="left_palm" rot="1.01462 0 0" />
+      <joint target="right_forearm" rot="1.30018 0 0" />
+      <joint target="right_palm" rot="2.08028 0 0" />
+    </key>
+    <key t="1.8666">
+      <joint target="left_forearm" rot="-1.14318 0 0" />
+      <joint target="left_palm" rot="-1.82909 0 0" />
+      <joint target="right_forearm" rot="-2.49337 0 0" />
+      <joint target="right_palm" rot="-3.9894 0 0" />
+    </key>
+    <key t="1.9910">
+      <joint target="left_forearm" rot="0 0 0" />
+      <joint target="left_palm" rot="0.0 0 0" />
+      <joint target="right_forearm" rot="0 0 0" />
+      <joint target="right_palm" rot="0.0 0 0" />
+    </key>
+  </clip>
+  <clip name="KitLook">
+    <key t="0">
+      <joint target="head" rot="0 0 18" />
+    </key>
+    <key t="1">
+      <joint target="head" rot="0 0 16" />
+    </key>
+    <key t="2.66">
+      <joint target="head" rot="5 0 -24" />
+    </key>
+    <key t="3.5">
+      <joint target="head" rot="0 0 -5" />
+    </key>
+    <key t="4.1">
+      <joint target="head" rot="-3 0 14" />
+    </key>
+    <key t="5.5">
+      <joint target="head" rot="-4 0 12" />
+    </key>
+    <key t="6.64">
+      <joint target="head" rot="-3 0 21" />
+    </key>
+    <key t="8">
+      <joint target="head" rot="-3 0 14" />
+    </key>
+  </clip>
+  <clip name="OttoLook">
+    <key t="0">
+      <joint target="head" rot="0 0 -4" />
+    </key>
+    <key t="2">
+      <joint target="head" rot="1 1 -5" />
+    </key>
+    <key t="4">
+      <joint target="head" rot="0 0 -9" />
+    </key>
+    <key t="5.16">
+      <joint target="head" rot="-3 0 1" />
+    </key>
+    <key t="6.4">
+      <joint target="head" rot="0 1 -7" />
+    </key>
+    <key t="8">
+      <joint target="head" rot="0 0 -11" />
+    </key>
+  </clip>
+  <prefab name="Kit" source="office/lead" pos="-76.0 1216.0 1.35" rot="0 0 58">
+    <layer profile="cmu" mocap="mocap/cmu/19_08.bvh" hands="fk" speed="1" from="5.72" to="16.72" />
+    <layer mode="additive" clip="KitLook" mask="head" />
+    <layer clip="KitBlink" />
+    <layer clip="KitBrows" />
+    <layer clip="KitSpeech" />
+  </prefab>
+  <clip name="KitBlink">
+    <key t="1.1200" />
+    <key t="1.2000">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="1.2460">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="1.3700" />
+    <key t="3.8200" />
+    <key t="3.9000">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="3.9460">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="4.0700" />
+    <key t="5.6700" />
+    <key t="5.7500">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="5.7960">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="5.9200" />
+    <key t="8.4000" />
+    <key t="8.4800">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="8.5260">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="8.6500" />
+  </clip>
+  <clip name="KitBrows">
+    <key t="0.0000">
+      <joint target="left_brow" pos="0 0 0.00" rot="0 0 0" />
+      <joint target="right_brow" pos="0 0 0.00" rot="0 0 0" />
+    </key>
+    <key t="3.9000">
+      <joint target="left_brow" pos="0 0 0.20" rot="0 0 0" />
+      <joint target="right_brow" pos="0 0 0.20" rot="0 0 0" />
+    </key>
+    <key t="4.3600">
+      <joint target="left_brow" pos="0 0 1.25" rot="0 7 0" />
+      <joint target="right_brow" pos="0 0 0.75" rot="0 -7 0" />
+    </key>
+    <key t="4.9500">
+      <joint target="left_brow" pos="0 0 0.35" rot="0 -6 0" />
+      <joint target="right_brow" pos="0 0 -0.15" rot="0 6 0" />
+    </key>
+    <key t="5.5300">
+      <joint target="left_brow" pos="0 0 1.18" rot="0 6 0" />
+      <joint target="right_brow" pos="0 0 0.18" rot="0 -6 0" />
+    </key>
+    <key t="6.1000">
+      <joint target="left_brow" pos="0 0 0.00" rot="0 0 0" />
+      <joint target="right_brow" pos="0 0 0.00" rot="0 0 0" />
+    </key>
+    <key t="6.9200">
+      <joint target="left_brow" pos="0 0 0.06" rot="0 -8 0" />
+      <joint target="right_brow" pos="0 0 -0.74" rot="0 8 0" />
+    </key>
+    <key t="7.4100">
+      <joint target="left_brow" pos="0 0 1.00" rot="0 8 0" />
+      <joint target="right_brow" pos="0 0 0.68" rot="0 -8 0" />
+    </key>
+    <key t="8.2200">
+      <joint target="left_brow" pos="0 0 0.09" rot="0 -2 0" />
+      <joint target="right_brow" pos="0 0 -0.01" rot="0 2 0" />
+    </key>
+    <key t="9.3000">
+      <joint target="left_brow" pos="0 0 0.81" rot="0 7 0" />
+      <joint target="right_brow" pos="0 0 0.33" rot="0 -7 0" />
+    </key>
+    <key t="10.0000">
+      <joint target="left_brow" pos="0 0 0.00" rot="0 0 0" />
+      <joint target="right_brow" pos="0 0 0.00" rot="0 0 0" />
+    </key>
+  </clip>
+  <clip name="KitSpeech">
+    <key t="0.5000" />
+    <key t="0.5854">
+      <joint target="mouth" scale="0.99 1 3.00" rot="2.50 0 0" />
+    </key>
+    <key t="0.6928">
+      <joint target="mouth" scale=".95 1 1.3" rot=".38 0 0" />
+    </key>
+    <key t="0.7829">
+      <joint target="mouth" scale="0.80 1 2.18" rot="1.48 0 0" />
+    </key>
+    <key t="0.8747" />
+    <key t="0.9666">
+      <joint target="mouth" scale="1.00 1 1.85" rot="1.06 0 0" />
+    </key>
+    <key t="1.1047" />
+    <key t="1.1763">
+      <joint target="mouth" scale="1.00 1 2.57" rot="1.97 0 0" />
+    </key>
+    <key t="1.3000" />
+    <key t="3.6000" />
+    <key t="3.6791">
+      <joint target="mouth" scale="0.98 1 3.00" rot="2.50 0 0" />
+    </key>
+    <key t="3.7772">
+      <joint target="mouth" scale=".95 1 1.3" rot=".38 0 0" />
+    </key>
+    <key t="3.8845">
+      <joint target="mouth" scale="0.76 1 2.21" rot="1.52 0 0" />
+    </key>
+    <key t="3.9925" />
+    <key t="4.0985">
+      <joint target="mouth" scale="0.98 1 2.55" rot="1.93 0 0" />
+    </key>
+    <key t="4.2381" />
+    <key t="4.3526">
+      <joint target="mouth" scale="1.02 1 2.63" rot="2.03 0 0" />
+    </key>
+    <key t="4.4782">
+      <joint target="mouth" scale=".95 1 1.3" rot=".38 0 0" />
+    </key>
+    <key t="4.5932">
+      <joint target="mouth" scale="0.84 1 2.17" rot="1.47 0 0" />
+    </key>
+    <key t="4.7206" />
+    <key t="4.7968">
+      <joint target="mouth" scale="0.96 1 2.10" rot="1.37 0 0" />
+    </key>
+    <key t="4.9000" />
+    <key t="5.1300" />
+    <key t="5.2205">
+      <joint target="mouth" scale="1.02 1 3.00" rot="2.50 0 0" />
+    </key>
+    <key t="5.3431">
+      <joint target="mouth" scale=".95 1 1.3" rot=".38 0 0" />
+    </key>
+    <key t="5.4600">
+      <joint target="mouth" scale="0.84 1 1.92" rot="1.15 0 0" />
+    </key>
+    <key t="5.6194" />
+    <key t="5.6936">
+      <joint target="mouth" scale="0.97 1 2.97" rot="2.47 0 0" />
+    </key>
+    <key t="5.8068" />
+    <key t="5.9275">
+      <joint target="mouth" scale="0.96 1 2.45" rot="1.81 0 0" />
+    </key>
+    <key t="6.0770">
+      <joint target="mouth" scale=".95 1 1.3" rot=".38 0 0" />
+    </key>
+    <key t="6.1503">
+      <joint target="mouth" scale="0.80 1 2.64" rot="2.05 0 0" />
+    </key>
+    <key t="6.2800" />
+    <key t="9.0500" />
+    <key t="9.1675">
+      <joint target="mouth" scale="1.03 1 3.00" rot="2.50 0 0" />
+    </key>
+    <key t="9.2898">
+      <joint target="mouth" scale=".95 1 1.3" rot=".38 0 0" />
+    </key>
+    <key t="9.3849">
+      <joint target="mouth" scale="0.75 1 1.92" rot="1.15 0 0" />
+    </key>
+    <key t="9.4909" />
+    <key t="9.5911">
+      <joint target="mouth" scale="1.01 1 2.29" rot="1.62 0 0" />
+    </key>
+    <key t="9.7100" />
+  </clip>
+  <prefab name="Otto" source="office/director" pos="93.0 1226.0 2.7" rot="0 0 127">
+    <layer profile="cmu" mocap="mocap/cmu/18_08.bvh" hands="fk" speed="1" from="5.72" to="16.72" />
+    <layer mode="additive" clip="OttoLook" mask="head" />
+    <layer clip="OttoBlink" />
+    <layer clip="OttoBrows" />
+    <layer clip="OttoSpeech" />
+  </prefab>
+  <clip name="OttoBlink">
+    <key t="2.3200" />
+    <key t="2.4000">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="2.4460">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="2.5700" />
+    <key t="4.5200" />
+    <key t="4.6000">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="4.6460">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="4.7700" />
+    <key t="6.5200" />
+    <key t="6.6000">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="6.6460">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="6.7700" />
+    <key t="9.2200" />
+    <key t="9.3000">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="9.3460">
+      <joint target="left_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+      <joint target="right_eye" scale="1.42 1 .13" pos="0 0 -.36" />
+    </key>
+    <key t="9.4700" />
+  </clip>
+  <clip name="OttoBrows">
+    <key t="0.0000">
+      <joint target="left_brow" pos="0 0 0.00" rot="0 0 0" />
+      <joint target="right_brow" pos="0 0 0.00" rot="0 0 0" />
+    </key>
+    <key t="3.9000">
+      <joint target="left_brow" pos="0 0 0.20" rot="0 0 0" />
+      <joint target="right_brow" pos="0 0 0.20" rot="0 0 0" />
+    </key>
+    <key t="4.3600">
+      <joint target="left_brow" pos="0 0 1.25" rot="0 7 0" />
+      <joint target="right_brow" pos="0 0 0.75" rot="0 -7 0" />
+    </key>
+    <key t="4.9500">
+      <joint target="left_brow" pos="0 0 0.35" rot="0 -6 0" />
+      <joint target="right_brow" pos="0 0 -0.15" rot="0 6 0" />
+    </key>
+    <key t="5.5300">
+      <joint target="left_brow" pos="0 0 1.18" rot="0 6 0" />
+      <joint target="right_brow" pos="0 0 0.18" rot="0 -6 0" />
+    </key>
+    <key t="6.1000">
+      <joint target="left_brow" pos="0 0 0.00" rot="0 0 0" />
+      <joint target="right_brow" pos="0 0 0.00" rot="0 0 0" />
+    </key>
+    <key t="6.9200">
+      <joint target="left_brow" pos="0 0 0.06" rot="0 -8 0" />
+      <joint target="right_brow" pos="0 0 -0.74" rot="0 8 0" />
+    </key>
+    <key t="7.4100">
+      <joint target="left_brow" pos="0 0 1.00" rot="0 8 0" />
+      <joint target="right_brow" pos="0 0 0.68" rot="0 -8 0" />
+    </key>
+    <key t="8.2200">
+      <joint target="left_brow" pos="0 0 0.09" rot="0 -2 0" />
+      <joint target="right_brow" pos="0 0 -0.01" rot="0 2 0" />
+    </key>
+    <key t="9.3000">
+      <joint target="left_brow" pos="0 0 0.81" rot="0 7 0" />
+      <joint target="right_brow" pos="0 0 0.33" rot="0 -7 0" />
+    </key>
+    <key t="10.0000">
+      <joint target="left_brow" pos="0 0 0.00" rot="0 0 0" />
+      <joint target="right_brow" pos="0 0 0.00" rot="0 0 0" />
+    </key>
+  </clip>
+  <clip name="OttoSpeech">
+    <key t="1.5500" />
+    <key t="1.6304">
+      <joint target="mouth" scale="1.02 1 3.00" rot="2.50 0 0" />
+    </key>
+    <key t="1.7560">
+      <joint target="mouth" scale=".95 1 1.3" rot=".38 0 0" />
+    </key>
+    <key t="1.8400">
+      <joint target="mouth" scale="0.81 1 2.78" rot="2.22 0 0" />
+    </key>
+    <key t="1.9759" />
+    <key t="2.0693">
+      <joint target="mouth" scale="0.98 1 2.83" rot="2.29 0 0" />
+    </key>
+    <key t="2.1754" />
+    <key t="2.2641">
+      <joint target="mouth" scale="1.01 1 1.86" rot="1.08 0 0" />
+    </key>
+    <key t="2.4213">
+      <joint target="mouth" scale=".95 1 1.3" rot=".38 0 0" />
+    </key>
+    <key t="2.4818">
+      <joint target="mouth" scale="0.75 1 1.84" rot="1.05 0 0" />
+    </key>
+    <key t="2.5861" />
+    <key t="2.6842">
+      <joint target="mouth" scale="0.96 1 2.49" rot="1.86 0 0" />
+    </key>
+    <key t="2.8380" />
+    <key t="2.9331">
+      <joint target="mouth" scale="1.02 1 2.77" rot="2.21 0 0" />
+    </key>
+    <key t="3.0645">
+      <joint target="mouth" scale=".95 1 1.3" rot=".38 0 0" />
+    </key>
+    <key t="3.1687">
+      <joint target="mouth" scale="0.81 1 2.03" rot="1.28 0 0" />
+    </key>
+    <key t="3.3000" />
+    <key t="6.4800" />
+    <key t="6.5657">
+      <joint target="mouth" scale="0.96 1 3.00" rot="2.50 0 0" />
+    </key>
+    <key t="6.7178">
+      <joint target="mouth" scale=".95 1 1.3" rot=".38 0 0" />
+    </key>
+    <key t="6.8033">
+      <joint target="mouth" scale="0.76 1 2.34" rot="1.67 0 0" />
+    </key>
+    <key t="6.9499" />
+    <key t="7.0654">
+      <joint target="mouth" scale="1.01 1 2.11" rot="1.39 0 0" />
+    </key>
+    <key t="7.1883" />
+    <key t="7.2903">
+      <joint target="mouth" scale="1.02 1 1.80" rot="1.00 0 0" />
+    </key>
+    <key t="7.4400" />
+    <key t="7.7200" />
+    <key t="7.8248">
+      <joint target="mouth" scale="1.04 1 3.00" rot="2.50 0 0" />
+    </key>
+    <key t="7.9485">
+      <joint target="mouth" scale=".95 1 1.3" rot=".38 0 0" />
+    </key>
+    <key t="8.0406">
+      <joint target="mouth" scale="0.75 1 2.94" rot="2.42 0 0" />
+    </key>
+    <key t="8.1796" />
+    <key t="8.2548">
+      <joint target="mouth" scale="0.97 1 2.90" rot="2.38 0 0" />
+    </key>
+    <key t="8.3604" />
+    <key t="8.4454">
+      <joint target="mouth" scale="1.02 1 2.10" rot="1.37 0 0" />
+    </key>
+    <key t="8.5705">
+      <joint target="mouth" scale=".95 1 1.3" rot=".38 0 0" />
+    </key>
+    <key t="8.6720">
+      <joint target="mouth" scale="0.75 1 1.92" rot="1.15 0 0" />
+    </key>
+    <key t="8.7744" />
+    <key t="8.8464">
+      <joint target="mouth" scale="0.96 1 1.83" rot="1.04 0 0" />
+    </key>
+    <key t="8.9500" />
+  </clip>
+</scene>
