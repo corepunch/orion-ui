@@ -2374,20 +2374,33 @@ static void rig_set_rotation(Scene *s,XmlNode *node,mat4 rotation){
 
 static mat4 rig_from_to(vec3 from,vec3 to,vec3 fallback);
 
+static vec3 rig_group_scale(Scene *s,XmlNode *node,XmlNode *override){
+	vec3 unit=v3(1,1,1);
+	if(!xml_attr(override,"scale",NULL)) return unit;
+	vec3 scale=xml_attr_v3(override,"scale",v3(0,0,0));
+	if(strcmp(node->tag,"group") || !(scale.x>0 && scale.y>0 && scale.z>0) ||
+	   !isfinite(scale.x) || !isfinite(scale.y) || !isfinite(scale.z)){
+		scene_issue(s,SCENE_ISSUE_ERROR,"scale",node_file(s,override),override->line,
+			"joint '%s' needs a group target and positive finite scale factors",xml_attr(node,"name",""));
+		return unit;
+	}
+	return scale;
+}
+
 /* A pose override may re-aim a bone in its parent frame before its Euler rot. */
-static mat4 rig_override_delta(Scene *s,XmlNode *node,XmlNode *override,mat4 *turn){
+static mat4 rig_override_delta(Scene *s,XmlNode *node,XmlNode *override,mat4 *turn,vec3 *scale){
 	mat4 rotation=mat4_rot_xyz(cvt3ds(s,xml_attr_v3(override,"rot",v3(0,0,0))));
 	const char *blended=xml_attr(override,"_quat",NULL);
 	quat q;
 	if(blended && sscanf(blended,"%f %f %f %f",&q.w,&q.x,&q.y,&q.z)==4){
-		if(turn) *turn=mat4_from_quat(q);
-		return mat4_mul(mat4_translate(cvt3ds(s,xml_attr_v3_cm(override,"pos",v3(0,0,0)))),mat4_from_quat(q));
-	}
-	if(xml_is_bone(node) && xml_attr(override,"aim",NULL)){
+		rotation=mat4_from_quat(q);
+	} else if(xml_is_bone(node) && xml_attr(override,"aim",NULL)){
 		BoneGeom g=bone_geom(node);
 		rotation=mat4_mul(rig_from_to(g.dir,xml_attr_direction(override,"aim",g.dir),g.other),rotation);
 	}
 	if(turn) *turn=rotation;
+	if(scale) *scale=rig_group_scale(s,node,override);
+	else if(xml_attr(override,"scale",NULL)) rotation=mat4_mul(rotation,mat4_scale(rig_group_scale(s,node,override)));
 	return mat4_mul(mat4_translate(cvt3ds(s,xml_attr_v3_cm(override,"pos",v3(0,0,0)))),rotation);
 }
 
@@ -2397,7 +2410,7 @@ static mat4 rig_local(Scene *s,XmlNode *node){
 	if(!name) return M;
 	XmlNode *override=rig_override_in((XmlNode*)s->activeRigInstance,name);
 	if(!override) override=rig_override_in((XmlNode*)s->activeRigPose,name);
-	if(override) M=mat4_mul(M,rig_override_delta(s,node,override,NULL));
+	if(override) M=mat4_mul(M,rig_override_delta(s,node,override,NULL,NULL));
 	return mat4_mul(M,rig_rotation(s,node));
 }
 
@@ -2819,7 +2832,7 @@ static void parse_nodes(Scene *s, XmlNode *parent, mat4 parentM, mat4 parentR){
 				XmlNode *override=rig_override_in((XmlNode*)s->activeRigInstance,name);
 				if(!override) override=rig_override_in((XmlNode*)s->activeRigPose,name);
 				if(override){
-					mat4 turn; M=mat4_mul(M,rig_override_delta(s,n,override,&turn)); R=mat4_mul(R,turn);
+					mat4 turn; M=mat4_mul(M,rig_override_delta(s,n,override,&turn,NULL)); R=mat4_mul(R,turn);
 				}
 				mat4 extra=rig_rotation(s,n); M=mat4_mul(M,extra); R=mat4_mul(R,extra);
 				RigJointWorld world={s->activeRigInstance,n,M};
@@ -3160,7 +3173,7 @@ static const struct { const char *tag; const char *attrs[40]; } deferred_attribu
 	{ "limb",     { "pair", "type", "bend", "phase" } },
 	{ "use-pose", { "instance", "name" } },
 	{ "pose",     { "name", "mirror" } },
-	{ "joint",    { "target", "pos", "rot", "aim" } },
+	{ "joint",    { "target", "pos", "rot", "aim", "scale" } },
 	{ "ik",       { "root", "mid", "tip", "target", "pole", "keepOrientation", "plant", "limb", "offset", "bend", "weight" } },
 	{ "clip",     { "name", "length", "loop", "ease" } },
 	{ "key",      { "t", "pose", "ease" } },

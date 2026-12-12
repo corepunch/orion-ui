@@ -1,0 +1,15 @@
+<reel width="1920" height="1080" fps="24" supersample="2" poster="2.62" duration="8" background="#131232">
+  <style name="title" font="sans-medium" size="72" weight=".018" tracking="-.035" />
+  <style name="name" font="sans-medium" size="43" weight=".012" tracking="-.015" />
+  <text x="960" y="112" align="center" valign="middle" style="title" color="#FFF5D9">The workshop</text>
+  <text x="488" y="231" align="center" valign="middle" style="name" color="#FFAE7F">Keyframed poses</text>
+  <scene src="../studio.blks" camera="Stage" x="24" y="284" width="928" height="522" time="t" from="0" to="4" />
+  <scene src="../studio.blks" camera="Desk" x="24" y="284" width="928" height="522" time="t" from="4" to="8" />
+  <text x="1432" y="231" align="center" valign="middle" style="name" color="#53F3CA">Paired motion capture</text>
+  <scene src="continuous.blks" camera="Stage" x="968" y="284" width="928" height="522" time="t" from="0" to="4" />
+  <scene src="continuous.blks" camera="Desk" x="968" y="284" width="928" height="522" time="t" from="4" to="8" />
+  <text x="960" y="899" style="name" color="#FFF5D9" valign="middle" align="center" from="0" to="4">Kit makes her case</text>
+  <text x="960" y="899" style="name" color="#FFF5D9" valign="middle" align="center" from="4" to="8">Otto pushes back</text>
+  <rect x="266" y="984" width="1388" height="6" radius="3" color="#46436C" />
+  <rect x="266" y="984" width="1388*t/8" height="6" radius="3" color="#53F3CA" />
+</reel>
