@@ -2888,6 +2888,28 @@ static void parse_nodes(Scene *s, XmlNode *parent, mat4 parentM, mat4 parentR){
 
 typedef void (*scene_tag_parser_fn)(Scene *s, XmlNode *n);
 
+/* Sample in scene time so a seek, a reel cut and a direct render agree. */
+static void sample_camera_keys(Scene *s, XmlNode *n, Camera *cam){
+  float start=0;
+  bool first=true;
+  for(int i=0;i<n->nkids;i++){
+    XmlNode *key=n->kids[i];
+    if(strcmp(key->tag,"key")) continue;
+    float end=xml_attr_f(key,"t",-1);
+    if(!isfinite(end) || end<0 || (!first && end<=start)){
+      scene_issue(s,SCENE_ISSUE_ERROR,"camera",node_file(s,key),key->line,"camera %s needs increasing nonnegative key times, got %g after %g",cam->name,end,start);
+      continue;
+    }
+    float u=end==start ? 1 : fminf(1,fmaxf(0,(s->time-start)/(end-start)));
+    if(xml_attr_i(key,"ease",0)) u=u*u*(3-2*u);
+    if(xml_attr(key,"pos",NULL)) cam->pos=lerp(cam->pos,cvt3ds(s,xml_attr_v3_cm(key,"pos",v3(0,0,0))),u);
+    if(xml_attr(key,"look",NULL)) cam->look=lerp(cam->look,cvt3ds(s,xml_attr_v3_cm(key,"look",v3(0,0,0))),u);
+    cam->fov+=(xml_attr_f(key,"fov",cam->fov)-cam->fov)*u;
+    first=false;
+    start=end;
+  }
+}
+
 static void parse_camera_tag(Scene *s, XmlNode *n){
 	Camera cam={0}; snprintf(cam.name,sizeof(cam.name),"%s",xml_attr(n,"name","Camera1"));
 	strncpy(cam.comment, xml_attr(n,"comment",""), 63);
@@ -2897,6 +2919,7 @@ static void parse_camera_tag(Scene *s, XmlNode *n){
 	cam.ortho = xml_attr_f(n,"ortho",0.0f)*0.01f;   /* orthographic: the view's height in cm */
 	{ int w=0,h=0; const char *size=xml_attr(n,"size",NULL); if(size && sscanf(size,"%d %d",&w,&h)==2 && w>0 && h>0){ cam.width=w; cam.height=h; } }
 	snprintf(cam.follow,sizeof(cam.follow),"%s",xml_attr(n,"follow",""));
+	sample_camera_keys(s,n,&cam);
 	for(int i=0;i<n->nkids;i++) if(!strcmp(n->kids[i]->tag,"transform")){
 		CameraTransform x={0};
 		strncpy(x.target,xml_attr(n->kids[i],"target",""),31);
@@ -3135,7 +3158,7 @@ static void warn_unknown_children(Scene *s, XmlNode *parent, const char *path, i
 			(prefab ? (!strcmp(n->tag,"attach") || !strcmp(n->tag,"shape")) : has_scene_parser(n->tag)) || !strcmp(n->tag,"pose") || !strcmp(n->tag,"clip") || !strcmp(n->tag,"capture-profile") || (prefab && (!strcmp(n->tag,"material") || !strcmp(n->tag,"option")));
 		else if(!strcmp(parent->tag,"group") || xml_is_bone(parent))
 			supported=has_shape_parser(n->tag) || !strcmp(n->tag,"bool-negative-box") || !strcmp(n->tag,"bool-negative-arch") || !strcmp(n->tag,"bool-negative-cylinder") || !strcmp(n->tag,"shape");
-		else if(!strcmp(parent->tag,"camera")) supported=!strcmp(n->tag,"transform") || !strcmp(n->tag,"use-pose");
+		else if(!strcmp(parent->tag,"camera")) supported=!strcmp(n->tag,"transform") || !strcmp(n->tag,"use-pose") || !strcmp(n->tag,"key");
 		else if(!strcmp(parent->tag,"pose") || !strcmp(parent->tag,"key")) supported=!strcmp(n->tag,"joint") || !strcmp(n->tag,"ik");
 		else if(!strcmp(parent->tag,"capture-profile")) supported=!strcmp(n->tag,"map");
 		else if(!strcmp(parent->tag,"layer")) supported=!strcmp(n->tag,"contact");

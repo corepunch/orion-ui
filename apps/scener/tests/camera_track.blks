@@ -1,0 +1,5 @@
+<scene up="z" duration="2">
+  <camera name="Track" pos="-100 -300 100" look="-100 0 100" fov="45">
+    <key t="2" pos="100 -300 100" look="100 0 100"/>
+  </camera>
+</scene>
