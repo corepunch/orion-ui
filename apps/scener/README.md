@@ -69,6 +69,8 @@ primitives, groups, cutters, modifiers, attachments, validation, and rendering.
 For ellipsoid characters and camera-specific poses, use the
 [character authoring guide](docs/character-authoring.md) and
 [character population skill](skills/populate-scener-characters/SKILL.md).
+The [animation workflow](mocap/README.md) covers finding clips, applying them
+to a rig, directing two actors, adding expressions and checking a render.
 The [pose study](docs/character-pose-study.md) contains a working prefab,
 three rendered poses, and an assessment of animation and IK gaps.
 
