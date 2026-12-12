@@ -1,3 +1,7 @@
+## Fast Scener iteration
+
+For changes confined to Scener scenes, prefabs, reels, character assets or their content generators, skip tests and builds unless explicitly requested. Use the existing Scener binary to preview only the affected shot or pose. See [Scener instructions](apps/scener/AGENTS.md#scene-xml-authoring). Engine and framework changes still follow the normal test rules.
+
 ## Disk-heavy work
 
 - Before downloading dependencies or starting a job, estimate its total additional disk footprint, including environments, models, datasets, caches, intermediates and duplicate outputs. If it is expected to exceed **0.5 GB (500 MB)** and can run in the cloud, run it in the cloud instead of on the user's computer.
