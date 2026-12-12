@@ -1,0 +1,53 @@
+<prefab up="z" front="-y">
+  <cylinder pos="0.0 0.0 13.5" radius="15" height="27.0" rot="90.0 0 0.0" sides="16" unlit="0" castShadow="1" shininess="0" color="1.0 0.88627 0.72157" />
+  <cylinder pos="0.0 0.0 27.5" radius="16" height="5.0" rot="90.0 0 0.0" sides="16" unlit="0" castShadow="1" shininess="0" color="1.0 0.9451 0.83922" />
+  <cylinder pos="0.0 0.0 29.75" radius="13" height="1.5" rot="90.0 0 0.0" sides="16" unlit="0" castShadow="1" shininess="0" color="0.15686 0.14118 0.2549" />
+  <group pos="0 0 30" rot="0 0 0">
+    <cylinder pos="6.44706 0.0 15.18833" radius="0.75" height="33.0" rot="67.0 0 -90.0" sides="16" unlit="0" castShadow="1" shininess="0" color="0.07059 0.4 0.41176" />
+    <ellipsoid pos="12.89413 0 30.37666" radii="7 3.6 24.75" rot="0 23 0" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.07451 0.47451 0.47451" />
+  </group>
+  <group pos="0 0 30" rot="0 0 137">
+    <cylinder pos="6.80986 0.0 13.3651" radius="0.75" height="30.0" rot="63.0 0 -90.0" sides="16" unlit="0" castShadow="1" shininess="0" color="0.07059 0.4 0.41176" />
+    <ellipsoid pos="13.61971 0 26.7302" radii="7 3.6 22.5" rot="0 27 0" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.19216 0.69412 0.60392" />
+  </group>
+  <group pos="0 0 30" rot="0 0 274">
+    <cylinder pos="6.95301 0.0 11.57176" radius="0.75" height="27.0" rot="59.0 0 -90.0" sides="16" unlit="0" castShadow="1" shininess="0" color="0.07059 0.4 0.41176" />
+    <ellipsoid pos="13.90603 0 23.14352" radii="7 3.6 20.25" rot="0 31 0" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.41961 0.8 0.56471" />
+  </group>
+  <group pos="0 0 30" rot="0 0 411">
+    <cylinder pos="6.88292 0.0 9.82982" radius="0.75" height="24.0" rot="55.0 0 -90.0" sides="16" unlit="0" castShadow="1" shininess="0" color="0.07059 0.4 0.41176" />
+    <ellipsoid pos="13.76583 0 19.65965" radii="7 3.6 18.0" rot="0 35 0" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.07843 0.45098 0.47059" />
+  </group>
+  <group pos="0 0 30" rot="0 0 548">
+    <cylinder pos="10.38379 0.0 12.82291" radius="0.75" height="33.0" rot="51.0 0 -90.0" sides="16" unlit="0" castShadow="1" shininess="0" color="0.07059 0.4 0.41176" />
+    <ellipsoid pos="20.76757 0 25.64582" radii="7 3.6 24.75" rot="0 39 0" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.07451 0.47451 0.47451" />
+  </group>
+  <group pos="0 0 30" rot="0 0 685">
+    <cylinder pos="10.22998 0.0 10.97031" radius="0.75" height="30.0" rot="47.0 0 -90.0" sides="16" unlit="0" castShadow="1" shininess="0" color="0.07059 0.4 0.41176" />
+    <ellipsoid pos="20.45995 0 21.94061" radii="7 3.6 22.5" rot="0 43 0" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.19216 0.69412 0.60392" />
+  </group>
+  <group pos="0 0 30" rot="0 0 822">
+    <cylinder pos="9.87327 0.0 9.20698" radius="0.75" height="27.0" rot="43.0 0 -90.0" sides="16" unlit="0" castShadow="1" shininess="0" color="0.07059 0.4 0.41176" />
+    <ellipsoid pos="19.74655 0 18.41396" radii="7 3.6 20.25" rot="0 47 0" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.41961 0.8 0.56471" />
+  </group>
+  <group pos="0 0 30" rot="0 0 959">
+    <cylinder pos="9.32575 0.0 7.55184" radius="0.75" height="24.0" rot="39.0 0 -90.0" sides="16" unlit="0" castShadow="1" shininess="0" color="0.07059 0.4 0.41176" />
+    <ellipsoid pos="18.6515 0 15.10369" radii="7 3.6 18.0" rot="0 51 0" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.07843 0.45098 0.47059" />
+  </group>
+  <group pos="0 0 30" rot="0 0 1096">
+    <cylinder pos="13.51601 0.0 9.46401" radius="0.75" height="33.0" rot="35.0 0 -90.0" sides="16" unlit="0" castShadow="1" shininess="0" color="0.07059 0.4 0.41176" />
+    <ellipsoid pos="27.03202 0 18.92802" radii="7 3.6 24.75" rot="0 55 0" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.07451 0.47451 0.47451" />
+  </group>
+  <group pos="0 0 30" rot="0 0 1233">
+    <cylinder pos="12.85751 0.0 7.72557" radius="0.75" height="30.0" rot="31.0 0 -90.0" sides="16" unlit="0" castShadow="1" shininess="0" color="0.07059 0.4 0.41176" />
+    <ellipsoid pos="25.71502 0 15.45114" radii="7 3.6 22.5" rot="0 59 0" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.19216 0.69412 0.60392" />
+  </group>
+  <group pos="0 0 30" rot="0 0 1370">
+    <cylinder pos="12.02859 0.0 6.12887" radius="0.75" height="27.0" rot="27.0 0 -90.0" sides="16" unlit="0" castShadow="1" shininess="0" color="0.07059 0.4 0.41176" />
+    <ellipsoid pos="24.05718 0 12.25774" radii="7 3.6 20.25" rot="0 63 0" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.41961 0.8 0.56471" />
+  </group>
+  <group pos="0 0 30" rot="0 0 1507">
+    <cylinder pos="11.04606 0.0 4.68877" radius="0.75" height="24.0" rot="23.0 0 -90.0" sides="16" unlit="0" castShadow="1" shininess="0" color="0.07059 0.4 0.41176" />
+    <ellipsoid pos="22.09212 0 9.37755" radii="7 3.6 18.0" rot="0 67 0" rings="10" slices="16" unlit="0" castShadow="1" shininess="0" color="0.07843 0.45098 0.47059" />
+  </group>
+</prefab>

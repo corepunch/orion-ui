@@ -1,5 +1,6 @@
 <!-- Otto, CAT biped. Z up, faces -Y. Standing footprint 57 x 42 cm, feet at Z=0. -->
 <prefab up="z" front="-y">
+  <include src="face.xml"/>
   <material id="otto_ink" color="0.1294 0.1216 0.2157" />
   <material id="otto_cream" color="1 0.9451 0.8078" />
   <material id="otto_gold" color="1 0.7373 0.2157" />
@@ -48,17 +49,13 @@
         </limb>
         <spine name="neck" aim="0 74" aimEnd="0 74" length="11" radius="6.6" material="otto_blush" unlit="1" rings="18" slices="28">
           <hub name="head" aim="0 90" length="30" radius="14.4 14" volume="0" overlap="2">
-            <ellipsoid pos="0 .25 18" radii="14.4 14.3 13.9" material="otto_skin" unlit="1" rings="24" slices="36" />
-            <group name="jaw" pos="0 -3 10.4">
-              <ellipsoid radii="12.75 11.65 12.35" material="otto_skin" unlit="1" rings="24" slices="36" />
-            </group>
+            <sphere name="forehead" pos="0 .25 18.5" radius="14.3" material="otto_skin" unlit="1" rings="24" slices="36" />
+            <lower-face pos="0 -2.15 10.5" palette="otto" radius="12.65" drop="4.45"/>
             <ellipsoid on="180 0" at="0.66" sink="9" radii="15.3 13.5 15.6" material="otto_hair" unlit="1" rings="18" slices="28" />
             <ellipsoid on="-53 0" at="0.91" sink="2" radii="11 11 8.8" material="otto_curl" unlit="1" rings="18" slices="28" />
             <ellipsoid on="48 0" at="0.86" sink="3" radii="10 9 7.3" material="otto_hair" unlit="1" rings="18" slices="28" />
             <ellipsoid on="-18 0" at="0.9" sink="1" radii="10 8 6.4" material="otto_curl" unlit="1" rings="18" slices="28" />
-            <ellipsoid on="-99 0" at="0.43" sink="0.45" radii="2.8 3.2 4.3" material="otto_skin" unlit="1" rings="24" slices="36">
-              <gradient type="line" start="0 0 0" end="-2.73 -.67 .1" edge=".87" to="0.8706 0.594 0.5765"/>
-            </ellipsoid>
+            <ear name="right_ear" palette="otto" side="-1"/>
             <ellipsoid on="-76 0" at="0.686" sink="0.35" radii="3 4 5.6" material="otto_hair" unlit="1" rings="18" slices="28" />
             <group name="right_eye" on="-27 0" at="0.49" sink="-.38">
               <ellipsoid radii="1.22 1.08 2.16" material="otto_ink" unlit="1" rings="18" slices="28" />
@@ -67,9 +64,7 @@
               <ellipsoid radii="3.05 1.28 .93" material="otto_hair" unlit="1" rings="18" slices="28" />
             </group>
             <ellipsoid on="-44 0" at="0.36" sink=".08" radii="1.95 1 1.06" material="otto_blush" unlit="1" rings="18" slices="28" />
-            <ellipsoid on="99 0" at="0.43" sink="0.45" radii="2.8 3.2 4.3" material="otto_skin" unlit="1" rings="24" slices="36">
-              <gradient type="line" start="0 0 0" end="2.73 -.67 .1" edge=".87" to="0.8706 0.594 0.5765"/>
-            </ellipsoid>
+            <ear name="left_ear" palette="otto" side="1"/>
             <ellipsoid on="76 0" at="0.686" sink="0.35" radii="3 4 5.6" material="otto_hair" unlit="1" rings="18" slices="28" />
             <group name="left_eye" on="27 0" at="0.49" sink="-.38">
               <ellipsoid radii="1.22 1.08 2.16" material="otto_ink" unlit="1" rings="18" slices="28" />
@@ -78,12 +73,11 @@
               <ellipsoid radii="3.05 1.28 .93" material="otto_hair" unlit="1" rings="18" slices="28" />
             </group>
             <ellipsoid on="44 0" at="0.36" sink=".08" radii="1.95 1 1.06" material="otto_blush" unlit="1" rings="18" slices="28" />
-            <group name="mouth" pos="0 -13.95 6.05">
-              <ellipsoid radii="3.6 1.25 .85" material="otto_ink" unlit="1" rings="18" slices="28" />
-            </group>
             <ellipsoid on="-13 0" at="0.299" sink="-1.15" radii="4.8 2.45 2.35" material="otto_hair" unlit="1" rings="18" slices="28" />
             <ellipsoid on="13 0" at="0.299" sink="-1.15" radii="4.8 2.45 2.35" material="otto_hair" unlit="1" rings="18" slices="28" />
-            <ellipsoid on="0 0" at="0.396" sink="-0.65" radii="3.55 4.1 3.3" material="otto_blush" unlit="1" rings="18" slices="28" />
+            <ellipsoid name="nose_bridge" on="0 0" at=".49" sink=".13" rot="-25.3 0 0" radii="1.65 1.8 5.45" material="otto_blush" unlit="1" rings="18" slices="28" />
+            <ellipsoid name="nostrils" on="0 0" at=".375" sink="-1.15" radii="3.05 1.55 1.38" material="otto_blush" unlit="1" rings="18" slices="28" />
+            <ellipsoid name="nose_tip" on="0 0" at=".382" sink="-2.45" radii="2.3 2.45 2.27" material="otto_blush" unlit="1" rings="18" slices="28" />
           </hub>
           <ellipsoid on="0 0" at="0.43" sink="6.6" radii="10.9 10 3.8" material="otto_cream" unlit="1" rings="18" slices="28" />
         </spine>

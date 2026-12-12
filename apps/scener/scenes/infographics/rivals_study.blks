@@ -24,6 +24,10 @@
     <transform target="Kit" pos="30 0 0"/>
     <transform target="Otto" pos="-30 0 0"/>
   </camera>
+  <camera name="Profile" pos="0 -800 174" look="0 0 174" ortho="74">
+    <transform target="Kit" pos="36 0 0" rot="0 0 67.5"/>
+    <transform target="Otto" pos="-36 0 0" rot="0 0 -67.5"/>
+  </camera>
   <sun dir="0.23 0.32 -1" intensity="1" />
   <prefab source="characters/rivals/kit" name="Kit" pos="-79 0 0" rot="0 0 22.5"/>
   <prefab source="characters/rivals/otto" name="Otto" pos="79 0 0" rot="0 0 -22.5"/>

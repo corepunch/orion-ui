@@ -4,6 +4,9 @@ Kit builds a computer. Otto writes a paint program. A star that looks perfect on
 
 This is an original fictional story. The arithmetic counts connections in a simplified compatibility model. Each app needs either one interface per machine or one common interface, with one implementation of the common interface per machine. The counts say nothing about engineering hours.
 
+The [systems division office](office/README.md) is a separate animated set
+with Kit and Otto, six staff and five moving cameras.
+
 ## Edit the film
 
 Open [film.reel](film.reel) in Scener. The reel contains all graphics, type, motion and cuts. Each shot references an editable Scener set. The eight sets use the original Kit and Otto prefabs from the [character study](../rivals.md).

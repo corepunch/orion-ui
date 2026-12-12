@@ -8,7 +8,7 @@ cuts to Otto as the capture changes at 4 seconds and returns to the desk
 at 5.625 seconds. [faces.py](faces.py) layers separate blinks, brow beats
 and speech onto the two takes. Adjust the phrase start, stop and syllable
 count to change the rhythm. Each speaker has a fixed random seed so that
-the mouth and jaw repeat across camera cuts. The dialogue is silent and
+the mouth shapes repeat across camera cuts. See the [recessed mouth](../../../../docs/character-authoring.md#recessed-mouth) for the rig and its controls. The dialogue is silent and
 the mouth movement approximates speech.
 
 The main cut [pitch.reel](pitch.reel) plays eight seconds of [one conversation](continuous.blks) across both cameras. It uses Kit and Otto's original rigs and the previous workshop, including the flat character colors and cast shadows. Scener draws every frame. All the acting tests are silent.

@@ -42,17 +42,16 @@ def speak(track, seed, phrases):
         key(track, t)
         for i, length in enumerate(lengths):
             duration = (stop - start) * length / sum(lengths)
-            height = rng.uniform(1.7, 2.85) if i else 2.85
-            width = rng.uniform(.53, .78) if i % 3 == 1 else rng.uniform(.92, 1.15)
+            opening = rng.uniform(.38, 1) if i else 1
+            rounded = i % 3 == 1
+            width = rng.uniform(.74, .84) if rounded else rng.uniform(.94, 1.04)
             k = key(track, t + duration * rng.uniform(.36, .51))
-            drop = (height - 1) * .45
-            ET.SubElement(k, 'joint', target='mouth', scale=f'{width:.2f} 1 {height:.2f}',
-                          pos=f'0 0 {-drop:.2f}')
-            ET.SubElement(k, 'joint', target='jaw', pos=f'0 0 {-drop*.8:.2f}')
+            ET.SubElement(k, 'joint', target='mouth', scale=f'{width:.2f} 1 {1+2*opening:.2f}',
+                          rot=f'{2.5*opening:.2f} 0 0')
             t += duration
             k = key(track, t)
             if i + 1 < count and i % 3 == 0:
-                ET.SubElement(k, 'joint', target='mouth', scale='.87 1 1.32', pos='0 0 -.13')
+                ET.SubElement(k, 'joint', target='mouth', scale='.95 1 1.3', rot='.38 0 0')
 
 
 def take(source, name, speaker, camera, blinks, beats, phrases, seed):

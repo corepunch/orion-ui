@@ -1,0 +1,97 @@
+<prefab up="z" front="-y">
+  <rect pos="0 0 7" size="50 14" rot="90 0 0" unlit="0" castShadow="1" shininess="0" color="0.8902 0.84314 0.77255">
+    <fillet radius="1.4" segments="5" />
+    <extrude amount="42" />
+  </rect>
+  <rect pos="0 21 7" size="48 11" rot="90 0 0" unlit="0" castShadow="1" shininess="0" color="0.72941 0.68235 0.6902">
+    <fillet radius="0.8" segments="5" />
+    <extrude amount="1" />
+  </rect>
+  <box pos="4 21.6 7" size="12 1 8" unlit="0" castShadow="1" shininess="0" color="0.25882 0.23922 0.33333" />
+  <box pos="4 22.2 7" size="9 0.4 0.7" unlit="0" castShadow="1" shininess="0" color="0.15686 0.14118 0.2549" />
+  <box pos="4 22.4 6" size="1 0.6 3" unlit="0" castShadow="1" shininess="0" color="0.59608 0.57255 0.62745" />
+  <box pos="17 21.6 7" size="12 1 8" unlit="0" castShadow="1" shininess="0" color="0.25882 0.23922 0.33333" />
+  <box pos="17 22.2 7" size="9 0.4 0.7" unlit="0" castShadow="1" shininess="0" color="0.15686 0.14118 0.2549" />
+  <box pos="17 22.4 6" size="1 0.6 3" unlit="0" castShadow="1" shininess="0" color="0.59608 0.57255 0.62745" />
+  <box pos="-19 21.65 7" size="6 0.6 3" unlit="0" castShadow="1" shininess="0" color="0.2 0.36078 0.66667" />
+  <box pos="-12 21.65 7" size="1 0.5 0.7" unlit="1" castShadow="1" shininess="0" color="0.54118 1.0 0.74118" />
+  <rect pos="0 0 15" size="32 2" rot="90 0 0" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235">
+    <fillet radius="0.8" segments="5" />
+    <extrude amount="28" />
+  </rect>
+  <rect pos="0 -3 31" size="37 30" rot="90 0 0" unlit="0" castShadow="1" shininess="0" color="0.83922 0.77647 0.74118">
+    <fillet radius="3" segments="5" />
+    <extrude amount="29" />
+  </rect>
+  <rect pos="0 13 31.5" size="43 33" rot="90 0 0" unlit="0" castShadow="1" shininess="0" color="0.98039 0.91765 0.82353">
+    <fillet radius="2.4" segments="5" />
+    <extrude amount="10" />
+  </rect>
+  <rect pos="0 18 32" size="37 27" rot="90 0 0" unlit="0" castShadow="1" shininess="0" color="0.55686 0.50196 0.52549">
+    <fillet radius="2.6" segments="5" />
+    <extrude amount="1" />
+  </rect>
+  <rect pos="0 18.6 32" size="34 24" rot="90 0 0" unlit="1" castShadow="1" shininess="0" color="0.07451 0.17647 0.24706">
+    <fillet radius="3" segments="5" />
+    <extrude amount="0.5" />
+  </rect>
+  <box pos="-10.5 19 41.0" size="7 0.15 0.55" unlit="1" castShadow="1" shininess="0" color="0.40784 0.9098 0.76471" />
+  <box pos="3.5 19 41.0" size="17 0.15 0.55" unlit="1" castShadow="1" shininess="0" color="0.40784 0.9098 0.76471" />
+  <box pos="-11.0 19 39.22" size="6 0.15 0.55" unlit="1" castShadow="1" shininess="0" color="0.40784 0.9098 0.76471" />
+  <box pos="-0.5 19 39.22" size="9 0.15 0.55" unlit="1" castShadow="1" shininess="0" color="0.40784 0.9098 0.76471" />
+  <box pos="-10.5 19 37.44" size="7 0.15 0.55" unlit="1" castShadow="1" shininess="0" color="0.40784 0.9098 0.76471" />
+  <box pos="1.0 19 37.44" size="12 0.15 0.55" unlit="1" castShadow="1" shininess="0" color="0.40784 0.9098 0.76471" />
+  <box pos="-11.0 19 35.66" size="6 0.15 0.55" unlit="1" castShadow="1" shininess="0" color="0.40784 0.9098 0.76471" />
+  <box pos="0.5 19 35.66" size="11 0.15 0.55" unlit="1" castShadow="1" shininess="0" color="0.40784 0.9098 0.76471" />
+  <box pos="-12.5 19 33.88" size="3 0.15 0.55" unlit="1" castShadow="1" shininess="0" color="0.40784 0.9098 0.76471" />
+  <box pos="-2.0 19 33.88" size="6 0.15 0.55" unlit="1" castShadow="1" shininess="0" color="0.40784 0.9098 0.76471" />
+  <box pos="-12.0 19 32.1" size="4 0.15 0.55" unlit="1" castShadow="1" shininess="0" color="0.40784 0.9098 0.76471" />
+  <box pos="0.5 19 32.1" size="11 0.15 0.55" unlit="1" castShadow="1" shininess="0" color="0.40784 0.9098 0.76471" />
+  <box pos="-10.0 19 30.32" size="8 0.15 0.55" unlit="1" castShadow="1" shininess="0" color="0.40784 0.9098 0.76471" />
+  <box pos="3.0 19 30.32" size="16 0.15 0.55" unlit="1" castShadow="1" shininess="0" color="0.40784 0.9098 0.76471" />
+  <box pos="-10.5 19 28.54" size="7 0.15 0.55" unlit="1" castShadow="1" shininess="0" color="0.40784 0.9098 0.76471" />
+  <box pos="-3.0 19 28.54" size="4 0.15 0.55" unlit="1" castShadow="1" shininess="0" color="0.40784 0.9098 0.76471" />
+  <box pos="-11.5 19 26.76" size="5 0.15 0.55" unlit="1" castShadow="1" shininess="0" color="0.40784 0.9098 0.76471" />
+  <box pos="-1.0 19 26.76" size="8 0.15 0.55" unlit="1" castShadow="1" shininess="0" color="0.40784 0.9098 0.76471" />
+  <box pos="-10.0 19 24.98" size="8 0.15 0.55" unlit="1" castShadow="1" shininess="0" color="0.40784 0.9098 0.76471" />
+  <box pos="-0.5 19 24.98" size="9 0.15 0.55" unlit="1" castShadow="1" shininess="0" color="0.40784 0.9098 0.76471" />
+  <box pos="-12 19 23" size="4 0.2 0.9" unlit="1" castShadow="1" shininess="0" color="0.56078 1.0 0.78824" />
+  <box pos="0 -17.55 39.0" size="25 0.35 0.42" unlit="0" castShadow="1" shininess="0" color="0.47059 0.42745 0.48627" />
+  <box pos="0 -17.55 38.08" size="25 0.35 0.42" unlit="0" castShadow="1" shininess="0" color="0.47059 0.42745 0.48627" />
+  <box pos="0 -17.55 37.16" size="25 0.35 0.42" unlit="0" castShadow="1" shininess="0" color="0.47059 0.42745 0.48627" />
+  <box pos="0 -17.55 36.24" size="25 0.35 0.42" unlit="0" castShadow="1" shininess="0" color="0.47059 0.42745 0.48627" />
+  <box pos="0 -17.55 35.32" size="25 0.35 0.42" unlit="0" castShadow="1" shininess="0" color="0.47059 0.42745 0.48627" />
+  <box pos="0 -17.55 34.4" size="25 0.35 0.42" unlit="0" castShadow="1" shininess="0" color="0.47059 0.42745 0.48627" />
+  <box pos="0 -17.55 33.48" size="25 0.35 0.42" unlit="0" castShadow="1" shininess="0" color="0.47059 0.42745 0.48627" />
+  <box pos="0 -17.55 32.56" size="25 0.35 0.42" unlit="0" castShadow="1" shininess="0" color="0.47059 0.42745 0.48627" />
+  <box pos="0 -17.55 31.64" size="25 0.35 0.42" unlit="0" castShadow="1" shininess="0" color="0.47059 0.42745 0.48627" />
+  <box pos="-18.5 -11 36" size="0.4 0.87 10" unlit="0" castShadow="1" shininess="0" color="0.55686 0.50196 0.52549" />
+  <box pos="-18.5 -9 36" size="0.4 0.87 10" unlit="0" castShadow="1" shininess="0" color="0.55686 0.50196 0.52549" />
+  <box pos="-18.5 -7 36" size="0.4 0.87 10" unlit="0" castShadow="1" shininess="0" color="0.55686 0.50196 0.52549" />
+  <box pos="-18.5 -5 36" size="0.4 0.87 10" unlit="0" castShadow="1" shininess="0" color="0.55686 0.50196 0.52549" />
+  <box pos="-18.5 -3 36" size="0.4 0.87 10" unlit="0" castShadow="1" shininess="0" color="0.55686 0.50196 0.52549" />
+  <box pos="-18.5 -1 36" size="0.4 0.87 10" unlit="0" castShadow="1" shininess="0" color="0.55686 0.50196 0.52549" />
+  <box pos="18.5 -11 36" size="0.4 0.87 10" unlit="0" castShadow="1" shininess="0" color="0.55686 0.50196 0.52549" />
+  <box pos="18.5 -9 36" size="0.4 0.87 10" unlit="0" castShadow="1" shininess="0" color="0.55686 0.50196 0.52549" />
+  <box pos="18.5 -7 36" size="0.4 0.87 10" unlit="0" castShadow="1" shininess="0" color="0.55686 0.50196 0.52549" />
+  <box pos="18.5 -5 36" size="0.4 0.87 10" unlit="0" castShadow="1" shininess="0" color="0.55686 0.50196 0.52549" />
+  <box pos="18.5 -3 36" size="0.4 0.87 10" unlit="0" castShadow="1" shininess="0" color="0.55686 0.50196 0.52549" />
+  <box pos="18.5 -1 36" size="0.4 0.87 10" unlit="0" castShadow="1" shininess="0" color="0.55686 0.50196 0.52549" />
+  <rect pos="0 -17.6 23" size="13 4" rot="90 0 0" unlit="0" castShadow="1" shininess="0" color="0.69412 0.63529 0.65882">
+    <fillet radius="0.5" segments="5" />
+    <extrude amount="0.4" />
+  </rect>
+  <box pos="0 -17.9 23" size="7 0.2 2.4" unlit="0" castShadow="1" shininess="0" color="0.2 0.36078 0.66667" />
+  <box pos="0 -18.05 22.4" size="5 0.1 0.15" unlit="0" castShadow="1" shininess="0" color="1.0 0.9451 0.83922" />
+  <box pos="0 -18.05 22.8" size="5 0.1 0.15" unlit="0" castShadow="1" shininess="0" color="1.0 0.9451 0.83922" />
+  <box pos="0 -18.05 23.2" size="5 0.1 0.15" unlit="0" castShadow="1" shininess="0" color="1.0 0.9451 0.83922" />
+  <box pos="0 -18.05 23.6" size="5 0.1 0.15" unlit="0" castShadow="1" shininess="0" color="1.0 0.9451 0.83922" />
+  <box pos="-17 -21.1 5.0" size="9 0.4 0.6" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+  <box pos="-17 -21.1 6.3" size="9 0.4 0.6" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+  <box pos="-17 -21.1 7.6" size="9 0.4 0.6" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+  <box pos="-17 -21.1 8.9" size="9 0.4 0.6" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+  <box pos="17 -21.1 5.0" size="9 0.4 0.6" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+  <box pos="17 -21.1 6.3" size="9 0.4 0.6" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+  <box pos="17 -21.1 7.6" size="9 0.4 0.6" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+  <box pos="17 -21.1 8.9" size="9 0.4 0.6" unlit="0" castShadow="1" shininess="0" color="0.33725 0.32549 0.48235" />
+</prefab>

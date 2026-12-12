@@ -2247,61 +2247,51 @@
   <clip name="KitSpeech">
     <key t="0.2100" />
     <key t="0.3368">
-      <joint target="mouth" scale="1.00 1 2.85" pos="0 0 -0.83" />
-      <joint target="jaw" pos="0 0 -0.67" />
+      <joint target="mouth" scale="0.97 1 3.00" rot="2.50 0 0" />
     </key>
     <key t="0.5251">
-      <joint target="mouth" scale=".87 1 1.32" pos="0 0 -.13" />
+      <joint target="mouth" scale=".95 1 1.3" rot=".38 0 0" />
     </key>
     <key t="0.6544">
-      <joint target="mouth" scale="0.60 1 2.60" pos="0 0 -0.72" />
-      <joint target="jaw" pos="0 0 -0.58" />
+      <joint target="mouth" scale="0.77 1 2.73" rot="2.17 0 0" />
     </key>
     <key t="0.8098" />
     <key t="0.9520">
-      <joint target="mouth" scale="1.13 1 2.23" pos="0 0 -0.55" />
-      <joint target="jaw" pos="0 0 -0.44" />
+      <joint target="mouth" scale="1.03 1 2.33" rot="1.67 0 0" />
     </key>
     <key t="1.1900" />
     <key t="1.4300" />
     <key t="1.5290">
-      <joint target="mouth" scale="1.08 1 2.85" pos="0 0 -0.83" />
-      <joint target="jaw" pos="0 0 -0.67" />
+      <joint target="mouth" scale="1.01 1 3.00" rot="2.50 0 0" />
     </key>
     <key t="1.6943">
-      <joint target="mouth" scale=".87 1 1.32" pos="0 0 -.13" />
+      <joint target="mouth" scale=".95 1 1.3" rot=".38 0 0" />
     </key>
     <key t="1.8231">
-      <joint target="mouth" scale="0.71 1 2.36" pos="0 0 -0.61" />
-      <joint target="jaw" pos="0 0 -0.49" />
+      <joint target="mouth" scale="0.81 1 2.47" rot="1.83 0 0" />
     </key>
     <key t="2.0297" />
     <key t="2.1452">
-      <joint target="mouth" scale="1.07 1 1.96" pos="0 0 -0.43" />
-      <joint target="jaw" pos="0 0 -0.35" />
+      <joint target="mouth" scale="1.01 1 2.04" rot="1.30 0 0" />
     </key>
     <key t="2.2700" />
     <key t="2.4500" />
     <key t="2.6082">
-      <joint target="mouth" scale="1.04 1 2.85" pos="0 0 -0.83" />
-      <joint target="jaw" pos="0 0 -0.67" />
+      <joint target="mouth" scale="0.99 1 3.00" rot="2.50 0 0" />
     </key>
     <key t="2.7964">
-      <joint target="mouth" scale=".87 1 1.32" pos="0 0 -.13" />
+      <joint target="mouth" scale=".95 1 1.3" rot=".38 0 0" />
     </key>
     <key t="2.9114">
-      <joint target="mouth" scale="0.57 1 2.48" pos="0 0 -0.67" />
-      <joint target="jaw" pos="0 0 -0.53" />
+      <joint target="mouth" scale="0.76 1 2.60" rot="2.00 0 0" />
     </key>
     <key t="3.0723" />
     <key t="3.2044">
-      <joint target="mouth" scale="1.13 1 2.59" pos="0 0 -0.71" />
-      <joint target="jaw" pos="0 0 -0.57" />
+      <joint target="mouth" scale="1.03 1 2.71" rot="2.14 0 0" />
     </key>
     <key t="3.3782" />
     <key t="3.4896">
-      <joint target="mouth" scale="1.03 1 2.69" pos="0 0 -0.76" />
-      <joint target="jaw" pos="0 0 -0.61" />
+      <joint target="mouth" scale="0.99 1 2.83" rot="2.29 0 0" />
     </key>
     <key t="3.6400" />
   </clip>
