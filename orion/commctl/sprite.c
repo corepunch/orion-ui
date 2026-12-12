@@ -1,7 +1,8 @@
-// SpriteButton and SpriteSlider: controls drawn from bitmap sprites (a skin) instead of the theme.
+// SpriteButton accepts bitmap regions or a posed model. SpriteSlider uses bitmap regions.
 
 #include "commctl.h"
 #include <orion/user/gdi.h>
+#include <orion/user/skinned_sprite.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -19,7 +20,12 @@ static irect16_t sprite_scale(irect16_t r, float sx, float sy) {
 
 // ── SpriteButton ────────────────────────────────────────────────────────────
 
-typedef struct { sprite_button_t def; bool pressed, inside; } spb_t;
+typedef struct {
+  sprite_button_t def;
+  const skinned_sprite_t *model;
+  skinned_sprite_cache_t *cache;
+  bool pressed, inside;
+} spb_t;
 
 static bool spb_hit(window_t *win, uint32_t wparam) {
   int x = (int16_t)LOWORD(wparam), y = (int16_t)HIWORD(wparam);
@@ -40,8 +46,21 @@ result_t win_spritebutton(window_t *win, uint32_t msg, uint32_t wparam, void *lp
       return true;
     case spbSetSprites:
       if (!b || !lparam) { sprite_reject("spbSetSprites needs sprites", win); return false; }
+      skinned_sprite_release_cache(&b->cache);
+      b->model = NULL;
       b->def = *(const sprite_button_t *)lparam;
       invalidate_window(win);
+      return true;
+    case spbSetModel:
+      if (!b) { sprite_reject("spbSetModel before creation", win); return false; }
+      b->def = (sprite_button_t){0};
+      if (b->model != lparam) skinned_sprite_release_cache(&b->cache);
+      b->model = lparam;
+      invalidate_window(win);
+      return true;
+    case spbGetModelBounds:
+      if (!b || !b->model || !lparam) { sprite_reject("spbGetModelBounds needs model and output", win); return false; }
+      *(irect16_t *)lparam = skinned_sprite_bounds(b->model, get_client_rect(win));
       return true;
     case btnSetCheck:
       win->value = wparam ? 1 : 0;
@@ -50,6 +69,7 @@ result_t win_spritebutton(window_t *win, uint32_t msg, uint32_t wparam, void *lp
     case btnGetCheck:
       return win->value != 0;
     case evPaint: {
+      if (b && b->model) return skinned_sprite_draw(b->model, &b->cache, get_client_rect(win));
       if (!b || !b->def.bm) return true;
       bool down = b->pressed && b->inside, on = b->def.toggle && win->value;
       irect16_t src = on && b->def.on.w ? (down && b->def.on_down.w ? b->def.on_down : b->def.on) : (down ? b->def.down : b->def.up);
@@ -57,6 +77,11 @@ result_t win_spritebutton(window_t *win, uint32_t msg, uint32_t wparam, void *lp
       stretch_blt(R(0, 0, win->frame.w, win->frame.h), b->def.bm, src);
       return true;
     }
+    case evRightButtonDown:
+      if (!win->context_menu || !win->context_menu_count || window_has_state(win, WINDOW_STATE_DISABLED)) return false;
+      return show_popup_menu(get_root_window(win), win->context_menu, win->context_menu_count,
+                             window_screen_x(win) + (int16_t)LOWORD(wparam) - (int)win->hscroll.pos,
+                             window_screen_y(win) + (int16_t)HIWORD(wparam) - (int)win->vscroll.pos);
     case evQueryDrag:
       return DRAG_NOW;
     case evLeftButtonDown:
@@ -89,7 +114,7 @@ result_t win_spritebutton(window_t *win, uint32_t msg, uint32_t wparam, void *lp
       if (b && b->pressed) spb_release(win, b);
       return true;
     case evDestroy:
-      if (b) { free(b); win->userdata = NULL; }
+      if (b) { skinned_sprite_release_cache(&b->cache); free(b); win->userdata = NULL; }
       return true;
     default:
       return false;

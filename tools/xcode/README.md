@@ -17,8 +17,7 @@ method during export.
 
 The macOS target enables Hardened Runtime in both configurations. Release builds
 request a secure timestamp and omit debug entitlements. To distribute outside the
-Mac App Store, archive `groove-macos` with `GROOVE_APP_STORE=0` so the entire
-library is available without StoreKit. Then choose **Distribute App →
+Mac App Store, archive `groove-macos` in Xcode. Then choose **Distribute App →
 Developer ID → Automatically manage signing** in Organizer. Xcode can create the
 Developer ID Application certificate for an authorized team account. A development
 certificate alone cannot satisfy notarization. Upload through Organizer to notarize
@@ -30,7 +29,7 @@ For a local Developer ID export, the generator also writes
 ```sh
 xcodebuild -project apps/groove/groove.xcodeproj -scheme groove-macos \
   -configuration Release -destination 'generic/platform=macOS' \
-  -archivePath build/xcode/groove.xcarchive -allowProvisioningUpdates GROOVE_APP_STORE=0 archive
+  -archivePath build/xcode/groove.xcarchive -allowProvisioningUpdates archive
 xcodebuild -exportArchive -archivePath build/xcode/groove.xcarchive \
   -exportPath build/xcode/DeveloperID \
   -exportOptionsPlist apps/groove/groove.xcodeproj/Generated/DeveloperIDExportOptions.plist \
@@ -65,15 +64,16 @@ The navigator and Compile Sources phases reference generated unity files:
 `u_user.c`, `u_kernel.c`, `u_commctl.c`, `u_commdlg.c`, `u_groove.c`,
 `u_audio_input.m` and the target's `u_platform_macos.m` or `u_platform_ipad.m`.
 Each unity file includes the module's sources; individual implementation files
-in C and Objective-C are not listed or compiled separately. Both Apple targets
-also compile Jamsheet's Swift StoreKit bridge. The Engine, Application and Native Sources
-groups follow the same structure as Orca's Xcode projects. Generated files appear
+in C and Objective-C are not listed or compiled separately. The Engine, Application
+and Native Sources groups follow the same structure as Orca's Xcode projects. Generated files appear
 after the first build; the application form and resources remain directly accessible.
 The normal `build/generated/` headers and Makefile-built binaries/libraries are
 not used. Framework code is statically linked, using the SDK's libxml2; no
 Homebrew packages, XcodeGen or CocoaPods are required. App resources, fonts,
 shaders, demos and icons are bundled for running and debugging in Xcode.
-Both targets use `AppIcon`, generated from `apps/groove/share/icon.png` in
+The `groove-ipad` scheme builds the universal iPhone and iPad app with the same
+bundle identifier. Its scheme name also identifies the existing Xcode Cloud
+workflow. Both targets use `AppIcon`, generated from `apps/groove/share/icon.png` in
 DerivedData. Xcode compiles the asset catalog and merges its icon metadata into
 the app's Info.plist; replacing the source PNG updates both targets on the next build.
 

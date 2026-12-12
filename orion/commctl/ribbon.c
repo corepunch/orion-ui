@@ -125,16 +125,24 @@ static int rb_large_height(const window_t *win) {
 static int rb_row_height(const window_t *win, const ribbon_state_t *st) {
   const char *btn = rb_sel(win, "Ribbon::button");
   if (!rb_classic(st)) return ui_px(btn, "--single-height");
-  return MAX(ui_px(btn, "height"), (rb_large_height(win) + RB_ROWS - 1) / RB_ROWS);
+  return MAX(MAX(ui_px(btn, "height"), ui_px(btn, "--target-size")), (rb_large_height(win) + RB_ROWS - 1) / RB_ROWS);
 }
 static int rb_caption_height(const window_t *win, const ribbon_state_t *st) {
   return rb_classic(st) ? text_char_height(rb_sel(win, "Ribbon::group")) + ui_px(rb_sel(win, "Ribbon::group"), "padding-top") : 0;
 }
 static int rb_panel_height(const window_t *win, const ribbon_state_t *st) {
-  return 2 * ui_px(rb_sel(win, "Ribbon"), "padding") + rb_rows(st) * rb_row_height(win, st) + rb_caption_height(win, st);
+  const char *panel = rb_sel(win, "Ribbon");
+  return ui_px(panel, "padding-top") + ui_px(panel, "padding-bottom") +
+         rb_rows(st) * rb_row_height(win, st) + rb_caption_height(win, st);
 }
 static irect16_t rb_panel_rect(const window_t *win, const ribbon_state_t *st) {
   return st->minimized ? R(0, 0, 0, 0) : R(0, rb_tabs_height(win), win->frame.w, rb_panel_height(win, st));
+}
+static irect16_t rb_panel_content(const window_t *win, const ribbon_state_t *st) {
+  const char *panel = rb_sel(win, "Ribbon");
+  return rect_inset_edges(rb_panel_rect(win, st),
+                         R(ui_px(panel, "padding-left"), ui_px(panel, "padding-top"),
+                           ui_px(panel, "padding-right"), ui_px(panel, "padding-bottom")));
 }
 static int rb_height(const window_t *win, const ribbon_state_t *st) {
   return rb_tabs_height(win) + (st->minimized ? 0 : rb_panel_height(win, st));
@@ -142,32 +150,55 @@ static int rb_height(const window_t *win, const ribbon_state_t *st) {
 
 // The layout switch sits at the trailing end of the panel, on its last row.
 static irect16_t rb_toggle_rect(const window_t *win, const ribbon_state_t *st) {
-  int size = ui_px(rb_sel(win, "Ribbon::toggle"), "width"), pad = ui_px(rb_sel(win, "Ribbon"), "padding");
-  irect16_t panel = rect_inset(rb_panel_rect(win, st), pad);
+  const char *toggle = rb_sel(win, "Ribbon::toggle");
+  int size = MAX(ui_px(toggle, "width"), ui_px(toggle, "min-width"));
+  irect16_t panel = rb_panel_content(win, st);
   return rect_split_bottom(rect_split_right(panel, size), size);
 }
 
 // ── tab row ──────────────────────────────────────────────────────────────────
 
-// Index -1 is the application-menu button; def->tab_count is the zero-width slot where the tabs end.
-static irect16_t rb_tab_rect(const window_t *win, const ribbon_state_t *st, int index) {
-  const char *tab = rb_sel(win, "Ribbon::tab");
-  int pad = ui_px(tab, "padding-left"), h = rb_tabs_height(win);
+static int rb_tab_width(const char *sel, const char *label) {
+  return MAX(ui_px(sel, "min-width"), text_strwidth(sel, ui_tr(label)) + 2 * ui_px(sel, "padding-left"));
+}
+
+static irect16_t rb_menu_rect(const window_t *win, const ribbon_state_t *st) {
   int x = ui_px(rb_sel(win, "Ribbon::tabs"), "padding") + rb_window_controls(win).w;
-  if (!st->def) return R(x, 0, 0, h);
-  if (rb_has_menu(st)) {
-    int w = text_strwidth(tab, ui_tr(st->def->menu_label)) + 2 * pad;
-    if (index < 0) return R(x, 0, w, h);
-    x += w + ui_px(rb_sel(win, "Ribbon::tabs"), "gap");
-  } else if (index < 0) return R(x, 0, 0, h);
-  for (int i = 0; i < index && i < st->def->tab_count; i++)
-    if (rb_tab_shown(st, i)) x += text_strwidth(tab, ui_tr(st->def->tabs[i].label)) + 2 * pad;
-  bool shown = index < st->def->tab_count && rb_tab_shown(st, index);
-  return R(x, 0, shown ? text_strwidth(tab, ui_tr(st->def->tabs[index].label)) + 2 * pad : 0, h);
+  int width = rb_has_menu(st) ? rb_tab_width(rb_sel(win, "Ribbon::tab"), st->def->menu_label) : 0;
+  return R(x, 0, width, rb_tabs_height(win));
+}
+
+static int rb_tabs_left(const window_t *win, irect16_t menu) {
+  return menu.x + (menu.w ? menu.w + ui_px(rb_sel(win, "Ribbon::tabs"), "gap") : 0);
+}
+
+static int rb_tabs_width(const window_t *win, const ribbon_state_t *st, int count) {
+  const char *tab = rb_sel(win, "Ribbon::tab");
+  int width = 0;
+  for (int i = 0; st->def && i < count; i++)
+    if (rb_tab_shown(st, i)) width += rb_tab_width(tab, st->def->tabs[i].label);
+  return width;
 }
 
 static irect16_t rb_restore_rect(const window_t *win) {
   return rect_split_right(R(0, 0, win->frame.w, rb_tabs_height(win)), rb_tabs_height(win));
+}
+
+// Measure the tabs without the side controls, then constrain their position to the room left by them.
+static irect16_t rb_tab_rect(window_t *win, const ribbon_state_t *st, int index) {
+  irect16_t menu = rb_menu_rect(win, st);
+  if (index < 0) return menu;
+  const char *row = rb_sel(win, "Ribbon::tabs");
+  int left = rb_tabs_left(win, menu);
+  int right = win->frame.w - ui_px(row, "padding");
+  if (menu_row_maximized_window(win)) right = MIN(right, rb_restore_rect(win).x);
+  right = ribbon_quick_access_limit(win, right);
+  int width = rb_tabs_width(win, st, st->def->tab_count);
+  float alignment = ui_number(row, "--tab-alignment");
+  int anchor = (win->frame.w - width) * CLAMP(alignment, 0.0f, 1.0f);
+  int x = CLAMP(anchor, left, MAX(left, right - width)) + rb_tabs_width(win, st, index);
+  int tab_w = rb_tab_shown(st, index) ? rb_tab_width(rb_sel(win, "Ribbon::tab"), st->def->tabs[index].label) : 0;
+  return R(x, 0, tab_w, menu.h);
 }
 
 // ── command panel layout ─────────────────────────────────────────────────────
@@ -232,13 +263,14 @@ static int rb_item_width(const window_t *win, const ribbon_item_t *it, rb_form_t
   const char *btn = rb_sel(win, "Ribbon::button");
   const char *text = it->text ? ui_tr(it->text) : "";
   int pad = ui_px(btn, "padding-left"), gap = ui_px(btn, "gap");
+  int target = ui_px(btn, "--target-size");
   int arrow = it->type == RIBBON_ITEM_DROPDOWN ? gap + ui_px(rb_sel(win, "Ribbon::arrow"), "width") : 0;
   char badge_text[48];
   int badge = count ? gap + rb_badge_width(count, badge_text, sizeof(badge_text)) : 0;
   switch (form) {
     case RB_FORM_SEPARATOR: return ui_px(rb_sel(win, "Ribbon::separator"), "width");
-    case RB_FORM_ICON:      return ui_px(btn, "--icon-size") + 2 * pad + arrow + badge;
-    case RB_FORM_SMALL:     return (it->icon ? ui_px(btn, "--icon-size") + gap : 0) + text_strwidth(btn, text) + 2 * pad + arrow + badge;
+    case RB_FORM_ICON:      return MAX(target, ui_px(btn, "--icon-size") + 2 * pad + arrow + badge);
+    case RB_FORM_SMALL:     return MAX(target, (it->icon ? ui_px(btn, "--icon-size") + gap : 0) + text_strwidth(btn, text) + 2 * pad + arrow + badge);
     case RB_FORM_LARGE: {
       int at = rb_caption_break(btn, text);   // a one-line caption leaves the second line to the arrow
       int w = at < 0 ? text_strwidth(btn, text)
@@ -264,7 +296,7 @@ static rb_form_t rb_item_form(const ribbon_state_t *st, const ribbon_item_t *it,
 // Lays the active tab out with each group at its scale. Returns the x where the groups end.
 static int rb_layout_pass(window_t *win, ribbon_state_t *st, const int *scale) {
   const ribbon_tab_t *tab = rb_tab(st);
-  irect16_t panel = rect_inset(rb_panel_rect(win, st), ui_px(rb_sel(win, "Ribbon"), "padding"));
+  irect16_t panel = rb_panel_content(win, st);
   int gap = ui_px(rb_sel(win, "Ribbon"), "gap"), side = ui_px(rb_sel(win, "Ribbon::group"), "padding-left");
   int rows = rb_rows(st), row_h = rb_row_height(win, st), sep = ui_px(rb_sel(win, "Ribbon::separator"), "width");
   int x = panel.x, cell = 0, first_item = rb_tab_first(st, st->active);
@@ -433,13 +465,14 @@ static bool rb_select_tab(window_t *win, ribbon_state_t *st, int index) {
 // The tabs of the contexts in `mask` show. A tab whose context left gives way to the tab the
 // user came from; with `open`, the first tab this reveals becomes the active one.
 static void rb_set_contexts(window_t *win, ribbon_state_t *st, uint32_t mask, bool open) {
+  if (st->contexts == mask) return;
   uint32_t revealed = mask & ~st->contexts;
   st->contexts = mask;
   if (!st->def) return;
   if (st->active < st->def->tab_count && !rb_tab_shown(st, st->active)) st->active = st->home;
   for (int i = 0; open && i < st->def->tab_count; i++)
     if (st->def->tabs[i].context & revealed) { st->active = i; break; }
-  rb_relayout(win, st);
+  rb_resized(win, st);
 }
 
 static void rb_destroy_hosts(ribbon_state_t *st) {
@@ -656,7 +689,9 @@ static void rb_click(window_t *win, ribbon_state_t *st, rb_hit_t hit) {
   switch (hit.kind) {
     case RB_TAB:
       if (st->minimized) { st->minimized = false; rb_resized(win, st); }
-      rb_select_tab(win, st, hit.index);
+      if (st->def->tabs[hit.index].command)
+        send_message(win, evCommand, MAKEDWORD(st->def->tabs[hit.index].command, btnClicked), win);
+      else rb_select_tab(win, st, hit.index);
       break;
     case RB_TOGGLE:
       st->layout = rb_classic(st) ? RIBBON_LAYOUT_SIMPLIFIED : RIBBON_LAYOUT_CLASSIC;
@@ -778,17 +813,21 @@ result_t win_ribbon(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
     }
     // The application's whole menu goes to the operating system's menu bar where there is one;
     // the ribbon then drops its application-menu button, as Office does on a Mac.
-    case kMenuBarMessageSetMenus:
+    case kMenuBarMessageSetMenus: {
+      bool had_os_menu = st->os_menu;
       st->menus = lparam; st->menu_count = (int)wparam;
       st->os_menu = st->menus && menu_install_native(win, st->menus, st->menu_count, st->accel);
-      rb_relayout(win, st);
+      if (had_os_menu != st->os_menu) rb_resized(win, st);
+      else rb_relayout(win, st);
       return true;
+    }
     case kMenuBarMessageSetAccelerators:
       st->accel = lparam;
       if (st->os_menu) menu_install_native(win, st->menus, st->menu_count, st->accel);
       return true;
     case kMenuBarMessageGetContentWidth:
-      return (result_t)(rb_tab_rect(win, st, st->def ? st->def->tab_count : 0).x + ui_px(rb_sel(win, "Ribbon::tabs"), "padding"));
+      return rb_tabs_left(win, rb_menu_rect(win, st)) + rb_tabs_width(win, st, st->def ? st->def->tab_count : 0) +
+             ui_px(rb_sel(win, "Ribbon::tabs"), "padding");
     case rbSetRibbon:    return rb_set_ribbon(win, st, lparam);
     case rbGetActiveTab: return (result_t)st->active;
     case rbSetActiveTab: return rb_select_tab(win, st, (int)wparam);
@@ -848,7 +887,16 @@ result_t win_ribbon(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
     case rbSetMinimized:
       if (st->minimized != (wparam != 0)) { st->minimized = wparam != 0; rb_resized(win, st); }
       return true;
+    case evGetTutorialAnchor: {
+      tutorial_anchor_t *anchor = lparam;
+      return anchor && anchor->command && send_message(win, rbGetItemRect, anchor->command, &anchor->rect);
+    }
     case rbGetItemRect: {
+      for (int i = 0; lparam && wparam && st->def && i < st->def->tab_count; i++)
+        if (st->def->tabs[i].command == wparam && rb_tab_shown(st, i)) {
+          *(irect16_t *)lparam = rb_tab_rect(win, st, i);
+          return true;
+        }
       rb_layout(win, st);
       for (int i = 0; lparam && !st->minimized && i < st->cell_count; i++) {
         const ribbon_item_t *it = rb_item(st, i);

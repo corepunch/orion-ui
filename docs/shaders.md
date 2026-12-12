@@ -19,6 +19,12 @@ because the font renderer draws its own mesh after that public call.
 `draw_rect_program_common` invalidates a built-in program's cache before making
 direct uniform writes, so subsequent typed submissions restore complete state.
 
+The skinned sprite pipeline loads `model.vert.glsl` and `model.frag.glsl`
+on first use. Both passes share the same vertex body and typed `model_state_t`.
+The logical canvas and depth span define the projection. The material converts
+depth samples back to logical units so display scale does not change the shadow
+radius. Clipping is applied when the UI composites the finished surface.
+
 `ui_load_program_from_source` keeps the existing three-attribute API.
 `ui_load_program_with_attributes` accepts a longer list, used by Scener reels.
 Both route complete sources through the shared compiler. Scener PBR, images,

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the prototype's Clippy atlases from a local codex-clippy extraction.
+"""Build the historical test fixtures from a local codex-clippy extraction.
 
 Usage: python tools/import_assistant_clippy.py /path/to/codex-clippy
 Writes assets/clippy and animations.lua. No download is performed.
@@ -15,7 +15,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('source',type=Path)
     a=p.parse_args()
-    target=Path(__file__).resolve().parents[1]/'apps/ledger/share/addons/assistant'
+    target=Path(__file__).resolve().parents[1]/'apps/ledger/tests/fixtures/office_assistant'
     output=target/'assets/clippy'
     output.mkdir(parents=True,exist_ok=True)
     manifest=json.loads((a.source/'assets/animations/manifest.json').read_text())

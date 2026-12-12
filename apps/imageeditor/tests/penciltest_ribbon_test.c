@@ -34,15 +34,6 @@ static void ribbon_teardown(void) {
 static int state(int ident) { return (int)send_message(g_app->ribbon_win, rbGetState, ident, NULL); }
 static window_t *hosted(int ident) { return (window_t *)send_message(g_app->ribbon_win, rbGetControl, ident, NULL); }
 
-// Choose a segment of the Layers radio group as a tap on it does.
-static void choose_layer(int segment) {
-  window_t *layers = hosted(ID_RIBBON_LAYER);
-  send_message(layers, sgSetSelection, (uint32_t)segment, NULL);
-  send_message(g_app->ribbon_win, evCommand, MAKEDWORD(ID_RIBBON_LAYER, sgnSelChange), layers);
-}
-static int chosen_layer(void) { return (int)send_message(hosted(ID_RIBBON_LAYER), sgGetSelection, 0, NULL); }
-enum { SEG_FX, SEG_COLOR, SEG_PENCIL, SEG_BACK };
-
 static void click_item(int ident) {
   irect16_t r = {0};
   window_t *rb = g_app->ribbon_win;
@@ -84,75 +75,59 @@ static void test_ribbon_is_the_only_chrome(void) {
   PASS();
 }
 
-static void test_layers_and_tools(void) {
-  TEST("the Layers group chooses the layer; tools, sliders and swatches follow what the layer takes");
+static void test_modes_and_tools(void) {
+  TEST("named modes select the working layer and show the settings it uses");
   canvas_doc_t *doc = ribbon_setup();
   window_t *grid = hosted(ID_RIBBON_COLORS);
   ASSERT_NOT_NULL(grid);
   ASSERT_EQUAL(doc->layer.active, IE_LAYER_PENCIL);
-  window_t *layers = hosted(ID_RIBBON_LAYER);
-  ASSERT_NOT_NULL(layers);
-  ASSERT_EQUAL(send_message(layers, sgGetCount, 0, NULL), IE_LAYER_COUNT);   // one of four, always
-  ASSERT_EQUAL(chosen_layer(), SEG_PENCIL);
-  ASSERT_EQUAL(state(ID_TOOL_PENCIL), TBSTATE_CHECKED);
-  ASSERT(state(ID_TOOL_BRUSH) == TBSTATE_DISABLED && state(ID_TOOL_FILL) == TBSTATE_DISABLED && state(ID_TOOL_EYEDROPPER) == TBSTATE_DISABLED,
-         "the pencil layer takes no paint");
-  ASSERT(state(ID_RIBBON_OPACITY) == 0 && state(ID_RIBBON_GAPS) == TBSTATE_DISABLED && state(ID_RIBBON_COLORS) == TBSTATE_DISABLED,
-         "pencil has an opacity, and neither gaps to close nor colours to choose");
-  ASSERT_TRUE(window_has_state(grid, WINDOW_STATE_DISABLED));
+  ASSERT_TRUE(window_has_state(hosted(ID_RIBBON_OPACITY), WINDOW_STATE_VISIBLE));
+  ASSERT_FALSE(window_has_state(grid, WINDOW_STATE_VISIBLE));
+  ASSERT_EQUAL(g_app->current_tool, ID_TOOL_PENCIL);
 
-  // A tap on a segment, through the window system.
-  irect16_t seg = {0};
-  send_message(layers, sgGetSegmentRect, SEG_COLOR, &seg);
-  ui_event_t tap = {.message = kEventLeftButtonDown, .x = (window_screen_x(layers) + seg.x + seg.w / 2) * UI_WINDOW_SCALE,
-                    .y = (window_screen_y(layers) + seg.y + seg.h / 2) * UI_WINDOW_SCALE};
-  dispatch_message(&tap);
-  tap.message = kEventLeftButtonUp;
-  dispatch_message(&tap);
+  click_item(ID_MODE_INK);
   ASSERT_EQUAL(doc->layer.active, IE_LAYER_COLOR);
-  ASSERT_EQUAL(chosen_layer(), SEG_COLOR);
-  ASSERT(g_ui_runtime.focused != layers, "the group does not take the keyboard from the drawing");
-  ASSERT(g_app->current_tool == ID_TOOL_BRUSH && state(ID_TOOL_BRUSH) == TBSTATE_CHECKED && state(ID_TOOL_PENCIL) == TBSTATE_DISABLED,
-         "the drawing tool becomes the brush");
-  ASSERT(state(ID_RIBBON_OPACITY) == TBSTATE_DISABLED && state(ID_RIBBON_GAPS) == 0 && state(ID_RIBBON_COLORS) == 0, "paint has gaps and colours");
-  ASSERT_FALSE(window_has_state(grid, WINDOW_STATE_DISABLED));
+  ASSERT_EQUAL(g_app->current_tool, ID_TOOL_BRUSH);
+  ASSERT_FALSE(window_has_state(hosted(ID_RIBBON_OPACITY), WINDOW_STATE_VISIBLE));
+  ASSERT_TRUE(window_has_state(grid, WINDOW_STATE_VISIBLE));
   int chosen = (int)send_message(grid, swGetSel, 0, NULL);
   ASSERT(chosen >= 0 && g_app->fg_color == doc->ipal.entries[g_app->fg_palette_idx], "the grid shows the colour in hand");
-
-  click_item(ID_TOOL_ERASER);
-  ASSERT(g_app->current_tool == ID_TOOL_ERASER && state(ID_TOOL_ERASER) == TBSTATE_CHECKED && state(ID_TOOL_BRUSH) == 0, "one tool is checked");
-  click_item(ID_TOOL_PENCIL);   // disabled on this layer
-  ASSERT_EQUAL(g_app->current_tool, ID_TOOL_ERASER);
-
-  // A swatch picks the colour; picking it elsewhere (the eyedropper) moves the grid's selection.
   int other = chosen == 3 ? 4 : 3;
   send_message(grid, swSetSel, (uint32_t)other, NULL);
   send_message(g_app->ribbon_win, evCommand, MAKEDWORD(ID_RIBBON_COLORS, swnSelChange), grid);
   int picked = g_app->fg_palette_idx;
-  ASSERT(g_app->fg_color == doc->ipal.entries[picked] && doc->pencil_color_index[IE_LAYER_COLOR] == picked, "the swatch is the colour in hand");
-  ASSERT_EQUAL(send_message(grid, swGetSel, 0, NULL), other);
+  ASSERT_EQUAL(doc->pencil_color_index[IE_LAYER_COLOR], picked);
   for (int i = 0; i < doc->ipal.count; i++)
     if (i != picked && cmd_pencil_color(doc, i)) break;
   ASSERT(g_app->fg_palette_idx != picked && (int)send_message(grid, swGetSel, 0, NULL) != other, "the grid follows a colour picked elsewhere");
 
-  // The layer remembers its colour.
   int color = g_app->fg_palette_idx;
-  choose_layer(SEG_FX);
+  click_item(ID_MODE_EFFECTS);
   ASSERT_EQUAL(doc->layer.active, IE_LAYER_FX);
-  choose_layer(SEG_COLOR);
+  click_item(ID_MODE_INK);
   ASSERT_EQUAL(g_app->fg_palette_idx, color);
-  // The group follows a layer chosen elsewhere, and Background is the fourth.
   ASSERT_TRUE(cmd_pencil_layer(doc, IE_LAYER_BG));
-  ASSERT_EQUAL(chosen_layer(), SEG_BACK);
+  ASSERT_TRUE(window_has_state(hosted(ID_RIBBON_COLORS_BACKGROUND), WINDOW_STATE_VISIBLE));
+  click_item(ID_MODE_ANIMATION);
+  ASSERT_TRUE(pencil_ribbon_animation());
+  ASSERT_EQUAL(doc->layer.active, IE_LAYER_BG);
+  send_message(doc->canvas_win, evLeftButtonDown, MAKEDWORD(10, 10), NULL);
+  ASSERT_FALSE(doc->drawing);
+  click_item(ID_MODE_PENCIL);
+  ASSERT_FALSE(pencil_ribbon_animation());
+  ASSERT_EQUAL(doc->layer.active, IE_LAYER_PENCIL);
+  ASSERT_TRUE(doc->layer.stack[IE_LAYER_COLOR]->visible);
   ribbon_teardown();
   PASS();
 }
 
 static void test_sliders(void) {
-  TEST("the Brush sliders set size, opacity and gap closing");
+  TEST("size and opacity use their own mode controls and Fill Gaps stays available in Tools");
   canvas_doc_t *doc = ribbon_setup();
-  window_t *rb = g_app->ribbon_win, *size = hosted(ID_RIBBON_SIZE), *opacity = hosted(ID_RIBBON_OPACITY), *gaps = hosted(ID_RIBBON_GAPS);
-  ASSERT(size && opacity && gaps, "three sliders");
+  window_t *rb = g_app->ribbon_win, *size = hosted(ID_RIBBON_SIZE), *opacity = hosted(ID_RIBBON_OPACITY);
+  ASSERT(size && opacity, "Pencil has only size and opacity sliders");
+  ASSERT_EQUAL(size->frame.w, 168);
+  ASSERT_EQUAL(opacity->frame.w, 168);
   ASSERT_EQUAL(send_message(size, slGetPos, 0, NULL), 2);
   send_message(size, slSetPos, 0, (void *)(intptr_t)4);
   send_message(rb, evCommand, MAKEDWORD(ID_RIBBON_SIZE, sliderValueChanged), size);
@@ -161,10 +136,9 @@ static void test_sliders(void) {
   send_message(rb, evCommand, MAKEDWORD(ID_RIBBON_OPACITY, sliderValueChanged), opacity);
   ASSERT_EQUAL(pencil_opacity(), 200);
   ASSERT_TRUE(cmd_pencil_layer(doc, IE_LAYER_COLOR));
-  send_message(gaps, slSetPos, 0, (void *)(intptr_t)3);
-  send_message(rb, evCommand, MAKEDWORD(ID_RIBBON_GAPS, sliderValueChanged), gaps);
+  handle_menu_command(ID_TOOL_GAPS_LARGE);
   ASSERT_EQUAL(g_app->fill.gap, IE_FILL_GAP_LARGE);
-  ASSERT_EQUAL(send_message(size, slGetPos, 0, NULL), 4);   // the size is the brush's too
+  ASSERT_EQUAL(send_message(hosted(ID_RIBBON_SIZE_INK), slGetPos, 0, NULL), 4);
   ribbon_teardown();
   PASS();
 }
@@ -175,9 +149,13 @@ static void test_frames(void) {
   ASSERT_NOT_NULL(doc->anim);
   ASSERT(state(ID_ANIM_PREV_FRAME) == TBSTATE_DISABLED && state(ID_ANIM_NEXT_FRAME) == TBSTATE_DISABLED && state(ID_ANIM_DELETE_FRAME) == TBSTATE_DISABLED,
          "one frame: nowhere to step, nothing to delete");
-  click_item(ID_ANIM_NEW_FRAME);
+  window_t *quick_bar = g_app->main_toolbar_win;
+  ASSERT_EQUAL(send_message(quick_bar, tbGetState, ID_ANIM_NEW_FRAME, NULL), 0);
+  send_message(quick_bar, evCommand, MAKEDWORD(ID_ANIM_NEW_FRAME, btnClicked), NULL);
   ASSERT_EQUAL(doc->anim->frame_count, 2);
   ASSERT_EQUAL(doc->anim->active_frame, 1);
+  ASSERT_FALSE(pencil_ribbon_animation());
+  click_item(ID_MODE_ANIMATION);
   ASSERT(state(ID_ANIM_PREV_FRAME) == 0 && state(ID_ANIM_NEXT_FRAME) == TBSTATE_DISABLED && state(ID_ANIM_DELETE_FRAME) == 0, "the last of two frames");
   // The Quick Access Toolbar's transport is the same commands.
   toolbar_state_t *quick = window_toolbar_state(g_app->main_toolbar_win);
@@ -203,6 +181,51 @@ static void test_frames(void) {
   handle_menu_command(ID_ANIM_TRACE);
   ASSERT_EQUAL(state(ID_ANIM_TRACE), g_app->anim_trace_enabled ? TBSTATE_CHECKED : 0);
   ribbon_teardown();
+  PASS();
+}
+
+static void test_mode_tutorial(void) {
+  TEST("the tutorial follows mode tabs and finishes when a frame is added");
+  canvas_doc_t *doc = ribbon_setup();
+  ASSERT_NOT_NULL(doc);
+  tutorial_def_t tutorial = imageeditor_first_animation_tutorial;
+  tutorial.name = "orion_test.penciltest_modes";
+  ASSERT_TRUE(tutorial_start(g_app->ribbon_win, &tutorial));
+  const int targets[] = {ID_MODE_PENCIL, ID_MODE_INK, ID_MODE_EFFECTS, ID_MODE_BACKGROUND, ID_MODE_ANIMATION,
+                         ID_ANIM_NEW_FRAME};
+  for (int i = 0; i < ARRAY_LEN(targets); i++) {
+    ASSERT_EQUAL(tutorial_current_step(), i);
+    tutorial_anchor_t anchor = {.command = targets[i]};
+    ASSERT_TRUE(send_message(g_app->ribbon_win, evGetTutorialAnchor, (uint32_t)i, &anchor));
+    ASSERT(anchor.rect.w > 0 && anchor.rect.h > 0, "the current step has a visible command");
+    click_item(targets[i]);
+  }
+  ASSERT_EQUAL(doc->anim->frame_count, 2);
+  ASSERT_FALSE(tutorial_is_running(&tutorial));
+  tutorial_set_seen(tutorial.name, false);
+  ribbon_teardown();
+  PASS();
+}
+
+static void test_mode_labels_fit(void) {
+  TEST("the expanded mode labels fit a compact ribbon with the quick access toolbar");
+  ASSERT_TRUE(ui_set_language(UI_PSEUDO_LANGUAGE));
+  ASSERT_NOT_NULL(ribbon_setup());
+  ui_update_screen_size(880 * UI_WINDOW_SCALE, 680 * UI_WINDOW_SCALE);
+  window_t *rb = g_app->ribbon_win;
+  const int targets[] = {ID_MODE_PENCIL, ID_MODE_INK, ID_MODE_EFFECTS, ID_MODE_BACKGROUND, ID_MODE_ANIMATION};
+  int end = 0;
+  for (int i = 0; i < ARRAY_LEN(targets); i++) {
+    irect16_t rect;
+    ASSERT_TRUE(send_message(rb, rbGetItemRect, targets[i], &rect));
+    ASSERT(rect.x >= end && rect.w > 0, "tabs have separate hit areas");
+    end = rect.x + rect.w;
+  }
+  ASSERT(end <= rb->frame.w, "the last tab fits");
+  if (toolbar_dock_hint(g_app->main_toolbar_win) == TOOLBAR_DOCK_MENU)
+    ASSERT(end <= g_app->main_toolbar_win->frame.x, "quick access does not overlap the tabs");
+  ribbon_teardown();
+  ASSERT_TRUE(ui_set_language("en"));
   PASS();
 }
 
@@ -247,7 +270,8 @@ static void test_coloring_examples(void) {
                                                  g_app->fg_color), "adjacent parts stay editable separately");
     }
     ASSERT_TRUE(doc_anim_load(doc, 0));
-    ASSERT_FALSE(state(ID_TOOL_FILL) & TBSTATE_DISABLED);
+    handle_menu_command(ID_TOOL_FILL);
+    ASSERT_EQUAL(g_app->current_tool, ID_TOOL_FILL);
     ipoint16_t seed = examples[i].parts[0];
     uint32_t paper = canvas_get_pixel(doc, 0, 0);
     ASSERT_EQUAL(canvas_get_pixel(doc, seed.x, seed.y), paper);
@@ -294,7 +318,9 @@ static void test_bouncing_ball_example(void) {
 int main(void) {
   TEST_START("Pencil Test ribbon");
   test_ribbon_is_the_only_chrome();
-  test_layers_and_tools();
+  test_modes_and_tools();
+  test_mode_tutorial();
+  test_mode_labels_fit();
   test_sliders();
   test_frames();
   test_coloring_examples();

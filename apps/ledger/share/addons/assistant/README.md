@@ -1,14 +1,18 @@
 # Ledger local assistant — prototype
 
-Clippy appears automatically at the bottom-right of Ledger's application workspace with a greeting in
-a speech bubble. Type a command and press **Enter** or **Send**. Click Clippy
-or **Close** to fold the bubble away; click him again to continue. The
-conversation, results and unfinished input are retained while it is collapsed.
-Double-click Clippy to open the conversation and focus its input, even when the bubble is already open.
-Closing the assistant window hides the character too, preserving the conversation;
-**Help → Show Office Assistant** or
-**Ctrl+Shift+A** brings him back and focuses the input. Transparent space beside
-the character passes clicks through to Ledger.
+On first launch Tally greets you in the bottom-right corner. Right-click the
+character and choose **Choose Assistant…**, or press **Gallery…** in the balloon.
+Use **Back** and **Next** to browse Tally, Quill, Pip and Dot, following the
+[Office 97 gallery workflow](https://ftp.zx.net.nz/pub/mirror/ftp.microsoft.com/MISC/KB/en-us/155/143.HTM).
+Click the preview to play another action. **OK** saves your choice in Ledger's
+user settings across configurations. **Cancel** keeps the previous character.
+The conversation, current results and unfinished input stay in place.
+
+Type a command and press **Enter** or **Send**. Click the character or **Close** to
+fold the bubble away. Click the character again to continue, or double-click to
+focus the input. Closing the assistant window hides the character and keeps the
+conversation. **Help → Show Office Assistant** or **Ctrl+Shift+A** brings it back.
+Transparent space beside the character passes clicks through to Ledger.
 
 The greeting is the Office 97 question balloon: **What would you like to do?**,
 the command field, and **Send / Examples / Close**. The yellow bubble sizes itself
@@ -28,7 +32,7 @@ Up and Down move through the rows while typing stays in the field; Enter opens
 the selected row until something new is typed, and then Enter sends the text.
 **Help → Find a Command** (Ctrl+Shift+K) opens the balloon with the field focused.
 Saving, posting or deleting a document refreshes the suggestions; when there
-is a new one while the balloon is closed, Clippy asks for attention. Narrow
+is a new one while the balloon is closed, the assistant asks for attention. Narrow
 the request or use **open first** to open a result by typing; the full result
 context remains available.
 
@@ -77,13 +81,13 @@ matching the offset visible in the
 and the [Word 97 welcome screenshot](https://s3.amazonaws.com/s3.timetoast.com/public/uploads/photos/10436249/97.png).
 The proportion follows the character frame when the layout changes.
 
-System dictation works in the command field. Clicking Clippy opens the bubble;
+System dictation works in the command field. Clicking the character opens the bubble;
 it does not start microphone recording. Offline dictation availability depends
 on the operating system.
 
 The parser and execution run locally, with no LLM, network or API key.
 `build/bin/ledger --assistant --lang ru` also focuses the input on startup.
-`--no-assistant` starts without the companion; the menu can still show him.
+`--no-assistant` starts without the companion; the menu can still show the character.
 
 Try a contextual dialogue:
 
@@ -200,7 +204,7 @@ the character file formats; the details are in
   and `choose(index)` for a clicked balloon label.
 - `assistant.lua`: real Ledger models, receivable balances, native record opening
   and selection of character animations.
-- `animations.lua`: generated metadata for the bundled Clippy atlases.
+- `assets/*.mdl`: the four skinned meshes and their named clips.
 
 This is a new Lua parser inspired by the verb/noun/qualifier/orphan architecture
 in <https://github.com/corepunch/zilscript/tree/main/infocom/zork1>. It does not
@@ -213,30 +217,62 @@ are rejected rather than implicitly converted. Overdue filtering, bank
 reconciliation and automatic data writes are outside this prototype. Opening
 an existing record uses Ledger's normal form, where saving remains explicit.
 
-## Prototype character
+## Characters
 
-Clippy is the bundled temporary character. The pack contains 43 clips and 1,233
-timeline poses, with the original 124×93 frame canvas. The renderer scales the
-original images on high-DPI displays. No custom character artwork is included.
-Each clip uses one atlas with at most eight columns; only the active atlas is
-loaded. Timing uses an average interval per clip, with a 16 ms minimum. Original
-branching and individual frame delays are not reproduced yet.
+Each model has 48 clips at 25 fps on a 180×116 logical stage. The stage reserves
+room for props on either side and above the character. Prop actions leave the
+root transform unchanged. Both the assistant and the gallery draw the same
+skinned model with GPU depth testing and lighting.
 
-Artwork attribution and source are in `assets/clippy/NOTICE.md`. To rebuild from
-an existing local extraction (requires Pillow):
+The clips cover every name in the historical
+[Clippit catalog](../../../tests/fixtures/office_assistant/animations.lua), plus `IDLE2`, `IDLE3`
+and `IDLEHIT` from the [Office animation set](https://learn.microsoft.com/en-us/windows/win32/lwef/the-office-animation-set)
+and `BEGINSPEAKING` and `GESTURETOCHARACTER` from the
+[Office 97 index](https://www.spriters-resource.com/pc_computer/microsoftoffice97/asset/522060/).
+Each action has original choreography for the character's rig.
+
+Type `/animate GETWIZARDY` into the assistant to play a clip once while keeping
+the current answer. Use any name from [motions.lua](motions.lua), in either
+case. `HIDE` and `GOODBYE` end on a blank frame. Use `/animate SHOW` or
+`/animate GREETING` to bring the character back. Other actions start and end
+at rest. The timer stops after playback.
+
+Ledger selects reactions for conversations and commands, including searches,
+duplicate checks, budget worksheets, saving and printing. A preview only plays
+the animation. For example, `/animate PRINT` never sends a print job.
+
+The eyes, brows and mouth corners or beak
+move on their own joints. Tally has articulated wrists and a flexible receipt.
+Quill gestures with wings. Pip moves each foreleg independently of the ears and
+tail. Dot pivots at the base, elbow and shade, with a separate swinging pull cord.
+The [actions](../../../../../tools/ledger_assistant/actions.py) select
+[props](../../../../../tools/ledger_assistant/props.py) by mesh. Tools follow
+the character's posed grip. Parts such as the printer feed, mailbox flag and
+laptop hinge have their own joints. Pip's paws are free at rest.
+
+Regenerate the models from the repository root with Python 3 and its standard library.
 
 ```sh
-python tools/import_assistant_clippy.py /path/to/codex-clippy
-make share
-lua apps/ledger/tests/assistant_test.lua
+python3 -B tools/ledger_assistant/characters.py apps/ledger/share/addons/assistant/assets
+make -j4 build/bin/test_ledger_assistant_test
+build/bin/test_ledger_assistant_test
 ```
+
+Add `--check` to the Python command to verify the generated files without writing.
 
 ## Host API
 
-Lua `data()` can return `sprites = {controlName = {path, columns, rows, count,
-interval, loop, revision}}` for a `SpriteButton`. Paths are relative to the add-on.
-The host validates grids and owns bitmap/frame-timer lifetimes. Increment
-`revision` to replay a clip. `self.app.focus(name)` focuses an existing control.
+Lua selects a model and a clip through `sprites` on a `SpriteButton`.
+
+```lua
+sprites={mascot={path='assets/pip.mdl',clip='WAVE',revision=self.revision}}
+```
+
+The host loads the model relative to the add-on and reuses it across reactions.
+Increment `revision` to replay the same action. The
+[skinned sprite format](../../../../../docs/drawing.md#skinned-sprites) defines
+the view, geometry and timing. Bitmap grids still accept `columns`, `rows`,
+`count`, `interval` and `loop`. `self.app.focus(name)` focuses an existing control.
 
 Ledger's trusted add-on module adds `ledger.open(table, id)`, limited to existing
 counterparties, items and documents. The assistant queries and opens records;

@@ -247,6 +247,10 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
     imageeditor_default_canvas_size(&w, &h);
     create_document(NULL, w, h);
   }
+#if IMAGEEDITOR_RIBBON
+  if (g_app->ribbon_win && g_app->active_doc)
+    tutorial_start_once(g_app->ribbon_win, &imageeditor_first_animation_tutorial);
+#endif
 
   /* Splash screen disabled for image editor startup.
 #ifdef SHAREDIR

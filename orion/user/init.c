@@ -247,6 +247,7 @@ bool ui_init_graphics(int flags, const char *title, int width, int height) {
 
   init_console();
 
+  g_ui_runtime.use_safe_area = (flags & UI_INIT_SAFE_AREA) != 0;
   enable_desktop_window((flags & UI_INIT_DESKTOP) != 0);
   if ((flags & UI_INIT_DESKTOP) && !get_desktop_window()) {
     fprintf(stderr, "[ui] desktop window could not be created\n");

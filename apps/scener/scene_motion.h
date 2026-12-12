@@ -302,13 +302,12 @@ static void anim_gait(Scene *s,XmlNode *proot,XmlNode *gait,AnimPose *acc,vec3 *
 	if(!nlegs || !root || distance<=0){
 		fprintf(stderr,"[scener] gait needs leg limbs and a positive distance (legs=%d distance=%g)\n",nlegs,distance); fflush(stderr); return;
 	}
-	float legPhase[GAIT_MAX_LIMBS],hip=0,reach=0;
+	float legPhase[GAIT_MAX_LIMBS],hip=0;
 	for(int i=0;i<nlegs;i++){
-		XmlNode *hub=legs[i].limb->parent,*end=rig_limb_end(legs[i].limb);
+		XmlNode *hub=legs[i].limb->parent;
 		legPhase[i]=xml_attr_f(legs[i].limb,"phase",(strncmp(xml_attr(legs[i].limb,"name",""),"right_",6)?0:0.5f)+(hub!=root?GAIT_FRONT_PHASE:0));
 		vec3 top=mat4_xform_point(rig_rest_world(s,legs[i].limb,proot),v3(0,0,0));
 		hip=fmaxf(hip,top.z*CM_PER_METRE);
-		if(end) reach=fmaxf(reach,vlen(vsub(top,mat4_xform_point(rig_rest_world(s,end,proot),v3(0,0,0))))*CM_PER_METRE);
 	}
 	gait_params_t p;
 	p.stride=xml_attr_f(gait,"stride",hip*GAIT_STRIDE_PER_HIP);
@@ -335,14 +334,10 @@ static void anim_gait(Scene *s,XmlNode *proot,XmlNode *gait,AnimPose *acc,vec3 *
 	if(!spot) *travel=vadd(*travel,vscale(way,along));
 	/* Before it starts and once it ends a gait only places the body; poses and later gaits own the legs. */
 	if(elapsed<=0 || elapsed>=gait_duration(&p,total)) return;
-	/* Compass gait: the pelvis drops just enough for every foot target to stay within reach
-	   of a nearly straight leg, which gives the natural dip at double support. */
-	float usable=reach*GAIT_REACH_FRACTION,drop=0;
+	float a=gait_amplitude(&p,phase,total);
 	for(int i=0;i<nlegs;i++){
 		float forward,lift,swing;
 		gait_foot(&p,legPhase[i],phase,total,distance,&forward,&lift,&swing);
-		float ahead=fminf(fabsf(forward-along),usable);
-		drop=fmaxf(drop,reach-lift-sqrtf(usable*usable-ahead*ahead));
 		XmlNode *ik=xml_new("ik");
 		xml_set_attr(ik,"limb",xml_attr(legs[i].limb,"name",""));
 		xml_set_attr_v3(ik,"offset",vadd(vscale(way,forward-along),v3(0,0,lift)));
@@ -350,12 +345,11 @@ static void anim_gait(Scene *s,XmlNode *proot,XmlNode *gait,AnimPose *acc,vec3 *
 		(void)swing;
 	}
 	gait_body_t body; gait_body(&p,phase,total,&body);
-	drop=fmaxf(0,drop)+xml_attr_f(gait,"crouch",0)*gait_amplitude(&p,phase,total);
+	float crouch=xml_attr_f(gait,"crouch",0)*a;
 	AnimJoint *pelvis=anim_joint(acc,xml_attr(root,"name",""));
-	pelvis->pos=vadd(pelvis->pos,vscale(v3(body.sway,0,body.bob-drop),1.0f/CM_PER_METRE));
+	pelvis->pos=vadd(pelvis->pos,vscale(v3(body.sway,0,body.bob-crouch),1.0f/CM_PER_METRE));
 	anim_rotate(acc,root,mat4_mul(mat4_rot_z(body.hipTwist),mat4_rot_y(body.pelvisRoll)));
 	for(int i=0;i<root->nkids;i++) if(!strcmp(root->kids[i]->tag,"spine")){ anim_rotate(acc,root->kids[i],mat4_rot_z(body.spineTwist)); break; }
-	float a=gait_amplitude(&p,phase,total);
 	for(int i=0;i<narms;i++){
 		int right=!strncmp(xml_attr(arms[i].limb,"name",""),"right_",6);
 		float swingForward=right?-body.armSwing:body.armSwing;
@@ -379,7 +373,9 @@ static void anim_gait(Scene *s,XmlNode *proot,XmlNode *gait,AnimPose *acc,vec3 *
 		offset=vadd(offset,vscale(vsub(pivot,mat4_xform_dir(turn,pivot)),CM_PER_METRE));
 		xml_set_attr_v3(entry->ik,"offset",offset);
 	}
-	float extraDrop=0;
+	/* Use the rolled foot targets. Knee angle varies as the square root of
+	   shortening near full extension, so ramp the bend allowance quadratically. */
+	float drop=0;
 	for(int i=0;i<nlegs;i++){
 		XmlNode *end=rig_limb_end(legs[i].limb); if(!end) continue;
 		AnimIk *entry=anim_ik_find(acc,xml_attr(end,"name","")); if(!entry) continue;
@@ -387,11 +383,13 @@ static void anim_gait(Scene *s,XmlNode *proot,XmlNode *gait,AnimPose *acc,vec3 *
 		vec3 k=mat4_xform_point(capture_pose_world(s,end->parent,proot,acc),v3(0,0,0));
 		vec3 f=mat4_xform_point(capture_pose_world(s,end,proot,acc),v3(0,0,0));
 		vec3 goal=vadd(mat4_xform_point(rig_rest_world(s,end,proot),v3(0,0,0)),xml_attr_v3_cm(entry->ik,"offset",v3(0,0,0)));
-		float length=(vlen(vsub(k,h))+vlen(vsub(f,k)))*GAIT_REACH_FRACTION;
+		float length=vlen(vsub(k,h))+vlen(vsub(f,k));
+		float flex=length*GAIT_KNEE_FLEX*a*a;
 		float lateral=(goal.x-h.x)*(goal.x-h.x)+(goal.y-h.y)*(goal.y-h.y);
-		extraDrop=fmaxf(extraDrop,h.z-goal.z-sqrtf(fmaxf(0,length*length-lateral)));
+		float required=fmaxf(0,h.z-goal.z-sqrtf(fmaxf(0,length*length-lateral)));
+		drop=fmaxf(drop,hypotf(required,flex));
 	}
-	anim_joint(acc,xml_attr(root,"name",""))->pos.z-=extraDrop;
+	anim_joint(acc,xml_attr(root,"name",""))->pos.z-=drop;
 }
 
 #include "scene_capture.h"

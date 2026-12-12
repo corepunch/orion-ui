@@ -2,7 +2,6 @@
 // Edits touch the song under the audio lock; the audio callback only reads it.
 
 #include "groove.h"
-#include "store/store.h"
 
 groove_t *g_app;
 
@@ -409,7 +408,6 @@ bool app_duplicate_track(int track) {
 
 bool app_drop(const drag_t *d) {
   if (!d) return false;
-  if (d->from_clip < 0 && !groove_store_can_add(d->block)) return false;
   int block = d->from_clip >= 0 && d->from_clip < g_app->song.nclips ? g_app->song.clips[d->from_clip].block : d->block;
   if (!track_accepts_block(d->track, block, d->from_clip)) return false;
   song_t *s = &g_app->song;
@@ -450,10 +448,6 @@ static void project_file_dialog(bool exporting) {
 void app_command(uint16_t id) {
   song_t *s = &g_app->song;
   switch (id) {
-#if GROOVE_APP_STORE
-    case ID_WINDOW_PACKS:
-    case ID_LIBRARY_WINDOW_PACKS: groove_store_show(); break;
-#endif
     case ID_FILE_EXPORT_AUDIO: app_export_media(g_app->win, 0); break;
     case ID_FILE_SHARE_AUDIO: app_export_media(g_app->win, 1); break;
 #if defined(GROOVE_SHARE_LINKS) && GROOVE_SHARE_LINKS && defined(GROOVE_USE_SHINE)
@@ -471,10 +465,12 @@ void app_command(uint16_t id) {
     case ID_FORWARD:  app_seek_position(song_length_ticks(s)); break;
     case ID_LOOP:     app_lock(); s->loop = !s->loop; app_unlock(); g_app->song_dirty = true; transport_refresh(); break;
     case ID_WINDOW_LIBRARY:
+      if (dock_pages_tabbed(g_app->win)) { groove_select_page(GR_PAGE_SAMPLES); break; }
       show_window(g_app->library, true);
       dock_collapse(g_app->library, false);
       break;
     case ID_WINDOW_RESET:
+      if (dock_pages_tabbed(g_app->win)) { groove_select_page(GR_PAGE_TIMELINE); break; }
       show_window(g_app->library, true);
       dock_collapse(g_app->library, false);
       dock_set_side(g_app->library, DOCK_BOTTOM);

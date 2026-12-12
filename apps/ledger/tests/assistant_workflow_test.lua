@@ -13,8 +13,10 @@ local opened={}
 local e=E.new{rows=function(entity) return records[entity] end,
   open=function(entity,id) opened[#opened+1]={entity=entity,id=id}; return true end}
 local r=e:submit('show creditors over 100')
+check(r.animation=='SEARCHING','search reaction')
 check(r.ok and #r.rows==1 and r.rows[1].id==1,'creditors filter payable amount, not receivables')
 r=e:submit('show duplicate customers')
+check(r.animation=='CHECKINGSOMETHING','review reaction')
 check(r.ok and #r.rows==2 and r.message:find('Possible duplicates'),'duplicate candidates explained')
 check(r.duplicate_keys[1]=='de:42' and r.duplicate_keys[2]=='de:42','matching identifier accompanies candidate records')
 r=e:submit('over 5')

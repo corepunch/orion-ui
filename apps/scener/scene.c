@@ -96,7 +96,7 @@
 #define GAIT_MAX_LIMBS 16
 #define GAIT_FRONT_PHASE 0.25f
 #define GAIT_STRIDE_PER_HIP 1.2f
-#define GAIT_REACH_FRACTION 0.97f
+#define GAIT_KNEE_FLEX 0.03f
 #define GAIT_MIN_SWING 0.05f
 #define GAIT_MAX_SWING 0.5f
 #define GAIT_DEFAULT_CADENCE 0.9f
@@ -2475,6 +2475,19 @@ static int rig_ik_bend(XmlNode *ik,XmlNode *limb,vec3 *direction){
 	return 1;
 }
 
+/* Carry the starting bend onto the new limb axis, then turn toward the pole.
+   Blending the tip alone snaps the elbow to the pole on the first frame. */
+static vec3 rig_blend_bend(vec3 upper,vec3 chain,vec3 axis,vec3 bend,float weight){
+	if(weight>=1 || vlen(chain)<RIG_EPSILON) return bend;
+	vec3 start=mat4_xform_dir(rig_from_to(chain,axis,bend),upper);
+	start=vsub(start,vscale(axis,vdot(start,axis)));
+	if(vlen(start)<RIG_EPSILON) return bend;
+	start=vnorm(start);
+	vec3 tangent=vcross(axis,start);
+	float angle=weight*atan2f(vdot(bend,tangent),vdot(bend,start));
+	return vadd(vscale(start,cosf(angle)),vscale(tangent,sinf(angle)));
+}
+
 static void rig_solve_ik(Scene *s,XmlNode *ik,XmlNode *root,mat4 instanceM){
 	XmlNode *limb=rig_ik_limb(root,ik),*tip=rig_ik_tip(root,ik);
 	if(xml_attr(ik,"limb",NULL) && !limb){
@@ -2497,7 +2510,8 @@ static void rig_solve_ik(Scene *s,XmlNode *ik,XmlNode *root,mat4 instanceM){
 	vec3 rest=mat4_xform_point(instanceM,vadd(restBody,xml_attr_v3_cm(ik,"offset",v3(0,0,0))));
 	vec3 goal=xml_attr_v3_cm(ik,"target",body?rest:t),pole=xml_attr_v3(ik,"pole",v3(0,-1,0)),bendDir;
 	if(rig_ik_bend(ik,limb,&bendDir)) pole=vnorm(mat4_xform_dir(instanceM,bendDir));
-	goal=lerp(t,goal,fmaxf(0,fminf(1,xml_attr_f(ik,"weight",1))));
+	float weight=fmaxf(0,fminf(1,xml_attr_f(ik,"weight",1)));
+	goal=lerp(t,goal,weight);
 	if(!isfinite(upper) || !isfinite(lower) || upper<RIG_EPSILON || lower<RIG_EPSILON ||
 		!isfinite(goal.x) || !isfinite(goal.y) || !isfinite(goal.z) ||
 		!isfinite(pole.x) || !isfinite(pole.y) || !isfinite(pole.z)){
@@ -2511,7 +2525,7 @@ static void rig_solve_ik(Scene *s,XmlNode *ik,XmlNode *root,mat4 instanceM){
 	vec3 bend=vsub(pole,vscale(direction,vdot(pole,direction)));
 	if(vlen(bend)<RIG_EPSILON){ bend=vsub(vsub(k,h),vscale(direction,vdot(vsub(k,h),direction))); }
 	if(vlen(bend)<RIG_EPSILON) bend=vcross(direction,fabsf(direction.x)<0.9f?v3(1,0,0):v3(0,1,0));
-	bend=vnorm(bend);
+	bend=rig_blend_bend(vsub(k,h),vsub(t,h),direction,vnorm(bend),weight);
 	float along=(upper*upper-lower*lower+distance*distance)/(2*distance);
 	float height=sqrtf(fmaxf(0,upper*upper-along*along));
 	vec3 desiredK=vadd(h,vadd(vscale(direction,along),vscale(bend,height)));

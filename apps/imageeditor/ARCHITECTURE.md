@@ -180,18 +180,16 @@ Pencil Test as its own application has one piece of chrome, a ribbon
 (`<ribbon if="IMAGEEDITOR_BW">` in `imageeditor.orion`, `windows/win_pencil_ribbon.c`).
 The drawing takes everything under it. The ribbon opens in one row; its switch
 gives three captioned rows, and a double click on a tab folds it to the tab row.
-**Draw** holds the layers, the tools, the Size, Opacity and Gaps sliders, the
-palette (a `SwatchGrid`) and the frame counter; **Animation** the frame,
-playback, timing, onion-skin and export commands; **Picture** clipboard,
-selection, image and background commands; **View** zoom and grid. The Quick
-Access Toolbar repeats Save, Undo, Redo and the transport, so stepping and
-playing work from any tab and with the ribbon folded. The four layers are one
-radio group, a `SegmentedControl` hosted in the Layers group: icons in the single
-row, each icon over its name in three rows.
-`pencil_ribbon_sync()` brings checks, disabled states, sliders, swatches and
-readouts up to date; the existing sync points call it. What a layer cannot use
-is disabled, not removed: paint tools, Gaps and the palette on Pencil; the
-pencil and Opacity on the painted layers. Playback ticks on the ribbon window.
+**Pencil**, **Inks & Color**, **Effects**, and **Background** select the active
+editing layer and show the canvas from the background up to that layer.
+Pencil has Size and Opacity. Inks & Color has Size and a `SwatchGrid`.
+**Animation** previews the full composite and exposes frame, playback,
+onion-skin and export commands. Tools, image and view commands are available
+from the application menus. The Quick Access Toolbar repeats Save, Undo, Redo
+and the transport. Playback ticks on the ribbon window.
+`pencil_ribbon_sync()` follows the active layer and refreshes the controls.
+Mode changes preserve layer visibility in the document. **Help → Getting
+Started** reopens the tutorial shown at first launch.
 
 Hosted in a shell (`BUILD_AS_GEM`) there is no ribbon: the shell owns the menu
 row, and the tool strip below serves instead. The strip is also what the layout
