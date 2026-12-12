@@ -122,6 +122,28 @@ declared before it is used.
 <use template="step" num="02" title="Take a number"/>
 ```
 
+### Moving cameras
+
+Put camera keys in the scene. The camera attributes define its starting
+position, target and vertical field of view. Each key sets a destination
+at a scene time in seconds. Times must increase and may start at zero.
+An omitted attribute holds its preceding value. After the last key the
+camera holds. Use linear travel for a continuous dolly or `ease="1"`
+on the destination key for a smooth start and stop.
+
+```xml
+<camera name="Track" pos="-40 0 80" look="0 1200 125" fov="33">
+  <key t="2"/>
+  <key t="5" pos="25 260 110" look="0 1200 135" fov="30" ease="1"/>
+</camera>
+```
+
+This holds for two seconds and moves for three. Positions and targets use
+scene axes and centimetres. With `follow`, the sampled position and target
+are relative to the rig's ground position. Use `time="t"` on successive
+shots to keep the camera and actors on a common clock, as in the
+[office cut](../scenes/infographics/film/office/office.reel).
+
 ### Scene points
 
 Anchors are joints, and joints are the only thing that moves with a rig. To pin

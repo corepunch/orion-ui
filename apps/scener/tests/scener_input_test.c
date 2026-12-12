@@ -1143,6 +1143,26 @@ static void test_prefab_shapes_survive_camera_changes(void){
 	scene_free(&s); PASS();
 }
 
+static void test_camera_keys(void) {
+  TEST("camera keys interpolate, hold, and seek backwards across cuts");
+  Scene s={0};
+  ASSERT_TRUE(window_test_load(&s,"<scene up=\"z\"><camera name=\"Fixed\" pos=\"0 -200 150\"/>"
+    "<camera name=\"Move\" pos=\"0 -200 100\" look=\"0 0 100\" fov=\"40\">"
+    "<key t=\"1\"/><key t=\"3\" pos=\"200 -200 150\" look=\"100 0 150\" fov=\"30\"/>"
+    "<key t=\"4\" pos=\"300 -200 150\" ease=\"1\"/></camera></scene>"));
+  scene_set_time(&s,2);
+  scene_select_camera(&s,"Move");
+  ASSERT_TRUE(fabsf(s.camPos.x-1)<.001f && fabsf(s.camLook.x-.5f)<.001f && s.camFov==35);
+  scene_set_time(&s,5);
+  ASSERT_TRUE(s.camPos.x==3 && s.camFov==30);
+  scene_set_time(&s,3.25f);
+  ASSERT_TRUE(fabsf(s.camPos.x-2.15625f)<.001f);
+  scene_set_time(&s,.5f);
+  ASSERT_TRUE(s.camPos.x==0 && s.camFov==40);
+  scene_free(&s);
+  PASS();
+}
+
 static void test_camera_transforms_use_the_parent_frame(void){
 	TEST("camera transforms move along the parent's axes and turn about the target's pivot");
 	Scene s={0};
@@ -1866,6 +1886,7 @@ int main(void) {
   test_lofts_share_a_cross_shape();
   test_prefab_shapes_survive_camera_changes();
   test_camera_transforms_use_the_parent_frame();
+  test_camera_keys();
   test_check_reports_each_camera_view();
   test_nested_arch_emits_wall_parts_once();
   test_explicit_scene_up_axis();

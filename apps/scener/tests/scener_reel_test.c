@@ -255,6 +255,26 @@ static void test_reel_shots(void) {
 	PASS();
 }
 
+static void test_reel_camera_track(void) {
+  TEST("scener reels: a point follows camera projection on the retimed scene clock");
+  char cwd[REEL_TEST_PATH], xml[2048], path[REEL_TEST_PATH];
+  ASSERT_NOT_NULL(getcwd(cwd, sizeof(cwd)));
+  snprintf(xml, sizeof(xml),
+    "<reel width=\"320\" height=\"200\" duration=\"4\">"
+    "<scene src=\"%s/apps/scener/tests/camera_track.blks\" camera=\"Track\" time=\"t/2\"/>"
+    "<point name=\"Mark\" pos=\"0 0 100\"/><circle x=\"Mark.sx\" y=\"Mark.sy\"/></reel>", cwd);
+  reel_t *r = reel_test_write(xml, path);
+  unlink(path);
+  ASSERT_NOT_NULL(r);
+  ASSERT_TRUE(reel_test_eval(r, "Mark.sx") > 160);
+  reel_seek(r, 2);
+  ASSERT_TRUE(reel_test_near(reel_test_eval(r, "Mark.sx"), 160));
+  reel_seek(r, 3);
+  ASSERT_TRUE(reel_test_eval(r, "Mark.sx") < 160);
+  reel_free(r);
+  PASS();
+}
+
 static void test_reel_const_attribute_hint(void) {
 	TEST("scener reels: a constant attribute given a word explains itself");
 	char path[REEL_TEST_PATH];
@@ -273,6 +293,7 @@ int main(void) {
 	test_reel_joint_anchors();
 	test_reel_templates();
 	test_reel_shots();
+  test_reel_camera_track();
 	test_reel_const_attribute_hint();
 	test_reel_mp4_container();
 	TEST_END();

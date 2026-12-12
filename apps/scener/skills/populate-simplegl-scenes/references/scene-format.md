@@ -36,7 +36,7 @@ The complete supported element inventory is:
 | Wall cutters | `<bool-negative-box>`, `<bool-negative-arch>`, `<bool-negative-cylinder>` |
 | Mesh modifiers | `<taper>`, `<twist>`, `<bend>`, `<stretch>`, `<skew>`, `<array>`, `<extrude>`, `<bevel>`, `<mirror>`, `<noise>`, `<shell>` |
 | Expressions | `<let>` in `<scene>`, `<prefab>`, `<group>` and bones; `{expr}` in any attribute value |
-| Context-only children | `<gradient>` and `<map>` in any shape or `<material>`, `<shape><fillet>`, `<camera><transform>`, `<camera><use-pose>`, `<pose><joint>`, `<pose><ik>`, `<clip><key>`, `<key><joint>`, `<key><ik>`, `<prefab><joint>`, `<prefab><ik>`, `<prefab><gait>`, `<prefab><layer>`, `<shape><v>`, `<prefab><attach>` |
+| Context-only children | `<gradient>` and `<map>` in any shape or `<material>`, `<shape><fillet>`, `<camera><key>`, `<camera><transform>`, `<camera><use-pose>`, `<pose><joint>`, `<pose><ik>`, `<clip><key>`, `<key><joint>`, `<key><ik>`, `<prefab><joint>`, `<prefab><ik>`, `<prefab><gait>`, `<prefab><layer>`, `<shape><v>`, `<prefab><attach>` |
 
 Unknown elements produce an `unsupported XML element` error. Element names
 and attribute names are case-sensitive.
@@ -337,6 +337,13 @@ Defines a viewpoint. Multiple cameras are allowed; select one with
 | `follow`  | string | (none)   | Prefab instance to track: `pos` and `look` become offsets from its root joint over the ground |
 
 When no `<camera>` tag is present, a default "Camera1" is created with the defaults above.
+
+For a moving camera, add `<key t="2" pos="50 -250 140" look="0 0 120" fov="36"/>`
+inside the camera. Use increasing scene times in seconds starting at or above
+zero. The starting values come from the camera. Omitted values hold through
+that key. Each segment interpolates linearly unless its destination has
+`ease="1"` for a smooth start and stop. A following camera applies these
+offsets relative to the tracked character. Review the move with `--time`.
 
 A camera may contain additive `<transform>` overrides for named shapes, groups,
 or prefab instances. The target keeps its authored transform in every other
