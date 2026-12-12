@@ -1,5 +1,8 @@
 # Workshop acting test
 
+Start with the [animation workflow](../../../../mocap/README.md) to fetch
+just the four captures, try them on another rig or diagnose a bad pose.
+
 [Expressions](expressions.reel) starts wide, moves to Kit at 1.5 seconds,
 cuts to Otto as the capture changes at 4 seconds and returns to the desk
 at 5.625 seconds. [faces.py](faces.py) layers separate blinks, brow beats
@@ -8,7 +11,7 @@ count to change the rhythm. Each speaker has a fixed random seed so that
 the mouth and jaw repeat across camera cuts. The dialogue is silent and
 the mouth movement approximates speech.
 
-The main cut [pitch.reel](pitch.reel) plays eight seconds of [one conversation](continuous.blks) across both cameras. It uses Kit and Otto's original rigs and the previous workshop, including the flat character colors and cast shadows. Scener draws every frame. All three videos are silent.
+The main cut [pitch.reel](pitch.reel) plays eight seconds of [one conversation](continuous.blks) across both cameras. It uses Kit and Otto's original rigs and the previous workshop, including the flat character colors and cast shadows. Scener draws every frame. All the acting tests are silent.
 
 [comparison.reel](comparison.reel) shows the earlier keyframes and the new motion at the same time. Both panels use the Stage camera until four seconds and the Desk camera afterward. The camera cut preserves the source clock.
 
@@ -24,7 +27,11 @@ Use paired clips for exchanges. Keep the two source clocks together. Choose a se
 
 ## Rebuild
 
-Run from apps/scener with the project Scener binary built. The first command retrieves any missing captures into the existing ignored mocap/cmu cache, verifies their hashes and rebuilds this study's XML. Keep changes to generated scenes in [direct.py](direct.py) if you plan to regenerate them. No Blender or Mixamo account is needed.
+Run from `apps/scener` with the project Scener binary built. [direct.py](direct.py)
+fetches missing captures into `mocap/cmu`, verifies their hashes and rebuilds
+the body scenes and reels. [faces.py](faces.py) then reads those files and
+generates the dialogue shots. Both scripts replace generated XML. Keep lasting
+changes in the corresponding generator. No Blender or Mixamo account is needed.
 
 ```sh
 set -eu

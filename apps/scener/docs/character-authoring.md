@@ -391,6 +391,10 @@ children play over it, in document order, on top of the instance's pose:
 
 ## Motion capture
 
+Follow the [animation workflow](../mocap/README.md) to choose between
+CMU, Mixamo and authored motion. It includes a complete two-actor scene,
+the exact workshop takes and commands for checking playback.
+
 `<layer profile="cmu" mocap="mocap/cmu/02_01.bvh"/>` attaches a capture to a
 CAT-style rig. It shares the other layers' timing, fades, masks and mirroring.
 Use `profile="cmu"` for the supplied CMU conversion: frame 0 is calibration and
@@ -399,18 +403,23 @@ OFFSET rest pose and plays frame 0; it does not assume the first frame is a T-po
 
 ### Mixamo clips
 
-Adobe Mixamo animations arrive as FBX. Convert one with Blender, headless, then
-play it with the built-in `mixamo` profile:
+Download an animation from [Adobe Mixamo](https://www.mixamo.com/) as FBX
+without skin at 30 fps. This example uses Samba Dancing. For another clip,
+match the BVH name in the conversion command and the scene's `mocap`
+attribute. On macOS, if `blender` is missing from your path, use
+`/Applications/Blender.app/Contents/MacOS/Blender` in its place.
 
 ```sh
-blender -b -P apps/scener/tools/mixamo_fbx_to_bvh.py -- ~/Downloads/Walking.fbx apps/scener/mocap/mixamo/walking.bvh
+mkdir -p apps/scener/mocap/mixamo build/video
+blender -b --factory-startup --python-exit-code 1 -P apps/scener/tools/mixamo_fbx_to_bvh.py -- \
+  "$HOME/Downloads/Samba Dancing.fbx" apps/scener/mocap/mixamo/samba_dancing.bvh
 ./build/bin/scener --list-joints apps/scener/scenes/mixamo_study.blks --time 0.8
-./build/bin/scener --render apps/scener/scenes/mixamo_study.blks --camera Side --frames 0:4:30 --output render/walking.mp4
+./build/bin/scener --render apps/scener/scenes/mixamo_study.blks --camera Side --frames 0:4:30 --output build/video/samba.mp4
 ```
 
 ```xml
 <prefab source="characters/presets/biped" name="Adam">
-  <layer profile="mixamo" mocap="mocap/mixamo/walking.bvh"/>
+  <layer profile="mixamo" mocap="mocap/mixamo/samba_dancing.bvh"/>
 </prefab>
 ```
 
@@ -423,9 +432,8 @@ channels, stored as a delta from its OFFSET as other BVH readers expect. The `mi
 retargeter already recognises Mixamo's names (`LeftUpLeg`, `LeftForeArm`,
 `LeftToeBase`, `LeftHandMiddle1`, finger joints), so no `<map>` entries are
 needed for the standard skeleton. Pass `--output-dir apps/scener/mocap/mixamo`
-with several FBX files to batch-convert. Download clips "without skin" at 30
-fps; the folder is not tracked, and the Mixamo licence covers using the motion
-in your own work, not redistributing the clips.
+with several FBX files to batch-convert. The folder is untracked. Keep the
+source files local and share the rendered performance.
 
 A saved `<capture-profile>` in the scene, character prefab, or separate XML file
 can specify `up`, `forward`, `referenceFrame`, `firstFrame`, and `<map>` entries
