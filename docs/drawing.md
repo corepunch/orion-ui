@@ -433,6 +433,61 @@ skin scales with the window. SpriteSlider answers the Slider messages
 and `lparam = control`. It consumes the second release so it cannot also fire
 `btnClicked`. Without this flag, ordinary click behavior is unchanged.
 
+### Skinned sprites
+
+A script page can supply `{path="assets/pip.mdl", clip="WAVE", revision=1}` as
+a `SpriteButton` sprite. Orion keeps the current model, samples the selected
+clip at its authored rate and invalidates the control when the pose changes.
+A new revision restarts the action. The timer stops after the last frame unless
+the script requests `loop=true`.
+
+Use `skinned_sprite_load`, `skinned_sprite_clip` and `skinned_sprite_frame`
+from `orion/user/skinned_sprite.h` to prepare a pose. `spbSetModel` takes a
+borrowed model pointer. `spbGetModelBounds` returns the posed bounds in the
+control's client space. The control calls `skinned_sprite_draw` during
+`evPaint`. Detach with `spbSetModel` and a null pointer before calling
+`skinned_sprite_free`. A SpriteButton with a context menu opens it on right-click.
+
+A model owns its geometry and pose on the CPU. Sampling a frame transforms
+vertices by the joints and normals by their inverse transposes. Each view owns
+a separate GPU cache. Direct callers of `skinned_sprite_draw` initialize a
+`skinned_sprite_cache_t *` to null, pass its address during paint and call
+`skinned_sprite_release_cache` before changing the bound model or destroying
+the view. The standard control manages this lifetime automatically.
+
+Painting and hit-testing fit the authored canvas into the client rectangle
+with a shared aspect ratio and centered origin. Props can enlarge the posed
+bounds without moving the camera. The renderer reuses an unchanged pose at
+the same pixel size. It uses the display scale with a minimum of two samples
+per logical axis and caps the long edge at 2048 pixels.
+
+The renderer uploads each visible mesh once per rendered pose. A depth pass
+provides contact shading across meshes. The material pass has its own depth
+attachment for hardware visibility testing while sampling the first pass.
+The resulting transparent GPU surface goes through `draw_sprite_region`
+with ordinary premultiplied alpha, layer order, transforms and clipping.
+The application never reads pixels back or loads bitmap frames for a model.
+
+The writer in `tools/ledger_assistant/model.py` uses the Among the Heavens
+`MODL` version 200 layout. Each chunk has a four-byte tag and a signed
+little-endian 32-bit payload size. A negative size denotes a container.
+The root starts with `VERS`. Up to 32 vertex-coloured meshes share a skeleton
+and depth buffer. Each mesh has its own vertex, weight and triangle indices.
+
+| Chunk | Record layout |
+| --- | --- |
+| `VIEW` | Orion extension. Two unsigned 16-bit logical dimensions followed by four floats for the pivot on screen, yaw and pitch in radians. X points right, Z up and the model faces −Y. |
+| `BONE` | 32-byte name, 32-bit index and parent (−1 for a root), bind transform. Parents precede children. |
+| `FRAM` | Per frame, one local transform per bone. Ten floats encode translation, XYZW quaternion and nonnegative scale. A uniform zero scale collapses a part or a whole character for a transparent frame. |
+| `ANIM` | 32-byte name, four unsigned 32-bit fields for first frame, exclusive end, mesh visibility mask and frames per second. Frame ranges are disjoint. Bit 0 selects the first `MESH` in file order. Each clip must select at least one existing mesh. |
+| `MESH/VRTX` | Two UV floats and two unsigned 32-bit fields for the first weight and count (1–4). |
+| `MESH/WGHT` | Bone-local position and normal as six floats, unsigned 32-bit bone index and float influence. Weights sum to one per vertex. |
+| `MESH/VCOL`, `MESH/FACE` | RGB bytes per vertex and triangles of three unsigned 16-bit indices. Each triangle has one flat base colour. |
+
+The writer includes a white texture for other readers. Orion shades the vertex
+colours using depth and transformed normals. It accepts dimensions up to 512
+per side, 128 bones, 65,536 vertices per mesh, 60 frames per second and 8 MiB per file.
+
 Theme settings are grouped in inline structs by component: `scrollbar`, `caption`,
 `menubar`, `toolbar`, `control`, `button`, `window`, `card`, `thumbnail`, `plastic`, `drag`,
 `tab`, `menu`, `badge`, `field`, `slider`, and `tooltip`. Shadows live under `window.shadow`,
@@ -471,6 +526,8 @@ errors to stderr. These calls use the same GPU types and constants as the
 existing mesh API. Resource creation and destruction require a current context;
 drawing is restricted to `evPaint`. Use `R_GpuBeginScene` / `R_GpuEndScene`
 around custom scene painting to bind texture unit zero and preserve the UI
-program, vertex/buffer bindings, texture binding, viewport, blend and depth/cull
-state. Restore any additional state the scene changes before returning to UI painting. Prefer the existing mesh and
-texture helpers for ordinary drawing.
+program, vertex and buffer bindings, texture unit zero, active texture unit,
+read and draw framebuffers, renderbuffer, viewport, scissor, write masks,
+blend factors, depth range and function, face winding and culling. The pair
+also preserves stencil-test and polygon-offset enablement. Restore any
+additional state the scene changes before returning to UI painting.

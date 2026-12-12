@@ -53,6 +53,8 @@ void script_page_close(script_page_t *page);
 // The page's title: its title field, else its form's.
 void script_page_update(script_page_t *page);
 void script_page_refresh(script_page_t *page);
+// Value passed to app.close(), or zero when cancelled.
+int script_page_result(const script_page_t *page);
 int script_page_handle(const script_page_t *page);
 window_t *script_page_window(const script_page_t *page);
 const form_def_t *script_page_form(const script_page_t *page);

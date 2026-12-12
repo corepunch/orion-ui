@@ -210,6 +210,74 @@ static void test_shader_state_restore(void) {
   PASS();
 }
 
+static void test_model_composition(void) {
+  TEST("3D visibility is independent of batch order and respects 2D layers and clipping");
+  CGLPixelFormatAttribute attrs[] = {kCGLPFAOpenGLProfile,
+    (CGLPixelFormatAttribute)kCGLOGLPVersion_3_2_Core, 0};
+  CGLPixelFormatObj format = NULL;
+  CGLContextObj context = NULL;
+  GLint count = 0;
+  if (CGLChoosePixelFormat(attrs, &format, &count) != kCGLNoError || !format) { SKIP("Offscreen OpenGL unavailable"); }
+  CGLError error = CGLCreateContext(format, NULL, &context);
+  CGLDestroyPixelFormat(format);
+  if (error != kCGLNoError || !context) { SKIP("Offscreen OpenGL context unavailable"); }
+  CGLSetCurrentContext(context);
+  bool initialized = ui_init_prog(), ok = initialized;
+  uint32_t fbo = 0, surface = 0, white = 0;
+  int w = 0, h = 0;
+  R_ModelTarget target = {0};
+  if (ok) {
+    ok = R_EnsureWindowTarget(&fbo, &surface, &w, &h, 16, 16);
+    white = R_CreateTextureRGBA(1, 1, (uint8_t[]){255, 255, 255, 255}, R_FILTER_NEAREST, R_WRAP_CLAMP);
+    ok &= white != 0;
+  }
+  const uint16_t indices[] = {0, 1, 2};
+  R_ModelVertex triangles[2][3];
+  R_ModelBatch batches[2];
+  for (int i = 0; i < 2; i++) {
+    for (int j = 0; j < 3; j++) {
+      // Separate by just over one depth unit. A tolerance in the shader would let blue win.
+      triangles[i][j] = (R_ModelVertex){.x = j == 2 ? 15 : 1, .y = j == 1 ? 15 : 1,
+        .d = i ? 0 : 0.0006f, .nz = 1, .rgb = {i ? 0 : 255, 0, i ? 255 : 0}};
+    }
+    batches[i] = (R_ModelBatch){triangles[i], indices, 3, 3};
+  }
+  for (int order = 0; ok && order < 2; order++) {
+    R_BindWindowTarget(fbo);
+    R_SetViewport(0, 0, w, h);
+    set_projection(0, 0, w, h);
+    R_DisableScissor();
+    draw_sprite_region(white, R(0, 0, w, h), NULL, 0xFF00FF00, 0);
+    R_SetScissor(4, 0, 12, 16);
+    R_GpuDepthMask(GL_FALSE);
+    R_GpuSceneState before = {0}, after = {0};
+    R_GpuBeginScene(&before);
+    R_GpuEndScene(&before);
+    R_ModelBatch sequence[] = {batches[order], batches[1-order]};
+    int size = order ? 48 : 32;
+    ok = R_RenderModel(&target, size, size, w, h, sequence, 2);
+    R_GpuBeginScene(&after);
+    R_GpuEndScene(&after);
+    ok &= !memcmp(&before, &after, sizeof(before)) && R_TextureIsPremultiplied(target.color);
+    if (!ok) break;
+    draw_sprite_region(target.color, R(0, 0, w, h), NULL, 0xFFFFFFFF, 0);
+    draw_sprite_region(white, R(7, 2, 2, 2), NULL, 0xFFFF0000, 0);
+    uint8_t pixels[16][16][4];
+    ok = R_ReadTextureSRGBA8(surface, w, h, &pixels[0][0][0]);
+    if (!ok) break;
+    ok &= pixels[3][2][1] == 255 && pixels[3][5][0] > 200 && pixels[3][5][2] < 30;
+    ok &= pixels[3][7][2] == 255 && pixels[13][13][1] == 255 && pixels[13][13][3] == 255;
+  }
+  R_DestroyModelTarget(&target);
+  R_DeleteTexture(white);
+  R_DestroyWindowTarget(&fbo, &surface, &w, &h);
+  if (initialized) ui_shutdown_prog();
+  CGLSetCurrentContext(NULL);
+  CGLDestroyContext(context);
+  ASSERT_TRUE(ok);
+  PASS();
+}
+
 static void read_card_pixel(int x, int y, uint8_t pixel[4]) {
   glReadPixels(x, 32 - y - 1, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
 }
@@ -737,6 +805,7 @@ int main(void) {
   TEST_START("Renderer alpha");
 #if defined(__APPLE__) && !TARGET_OS_IOS
   test_shader_state_restore();
+  test_model_composition();
   test_page_pane_surfaces();
   test_plastic_surface();
   test_selection_gradient();

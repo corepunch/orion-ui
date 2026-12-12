@@ -256,20 +256,12 @@ static void test_touch_pan(void) {
   PASS();
 }
 
-// Advances the momentum timer in real time until the content rests or the deadline passes.
-static void run_fling(window_t *win, uint32_t timer, uint32_t ms) {
+static void run_fling(window_t *win, uint32_t ms) {
   uint32_t end = (uint32_t)axGetMilliseconds() + ms;
   while (scrollbar_is_flinging(win) && (uint32_t)axGetMilliseconds() < end) {
     axSleep(8);
-    ui_event_t tick = {.target = win, .message = kEventTimer, .wParam = timer};
-    dispatch_message(&tick);
+    repost_messages();
   }
-}
-
-static uint32_t next_timer(window_t *win) {
-  uint32_t id = axSetTimer(win, 100000, NULL, false);
-  axCancelTimer(id);
-  return id + 1;
 }
 
 static void test_touch_bounce(void) {
@@ -298,11 +290,10 @@ static void test_touch_bounce(void) {
   ASSERT_TRUE(shelf->vscroll.rubber);
   set_scroll_content(shelf, 200, 200, 0, shelf->vscroll.pos);
   ASSERT_EQUAL(shelf->vscroll.pos, -26);
-  uint32_t timer = next_timer(shelf);
   dispatch_finger(kEventLeftButtonUp, 50, 210, 2300);
   ASSERT_EQUAL(presses, 0); ASSERT_EQUAL(releases, 0);
   ASSERT_TRUE(scrollbar_is_flinging(shelf));
-  run_fling(shelf, timer, 2000);
+  run_fling(shelf, 2000);
   ASSERT_FALSE(scrollbar_is_flinging(shelf));
   ASSERT_EQUAL(shelf->vscroll.pos, 0);
   ASSERT_FALSE(shelf->vscroll.rubber);
@@ -311,19 +302,63 @@ static void test_touch_bounce(void) {
   dispatch_finger(kEventLeftButtonDown, 50, 150, 3000);
   dispatch_finger(kEventLeftButtonDragged, 50, 110, 3016);
   ASSERT_TRUE(shelf->vscroll.pos > 0);
-  timer = next_timer(shelf);
   dispatch_finger(kEventLeftButtonUp, 50, 110, 3300);
   ASSERT_TRUE(scrollbar_is_flinging(shelf));
   dispatch_finger(kEventLeftButtonDown, 50, 150, 3310);
   ASSERT_FALSE(scrollbar_is_flinging(shelf));
   int held = shelf->vscroll.pos;
   ASSERT_TRUE(held > 0);
-  timer = next_timer(shelf);
   dispatch_finger(kEventLeftButtonUp, 50, 150, 3320);
   ASSERT_EQUAL(presses, 0);
-  run_fling(shelf, timer, 2000);
+  run_fling(shelf, 2000);
   ASSERT_EQUAL(shelf->vscroll.pos, 0);
   destroy_window(shelf);
+  test_env_shutdown();
+  PASS();
+}
+
+static void test_native_touch_coast(void) {
+  TEST("native two-finger panning uses the shared touch coast and default edge bounce");
+  test_env_init();
+  set_theme(THEME_CLASSIC);
+  window_t *view = create_window("List", WINDOW_NOTITLE | WINDOW_VSCROLL, MAKERECT(0, 0, 200, 300),
+                                 NULL, container_proc, 0, NULL);
+  show_window(view, true);
+  set_scroll_content(view, 200, 900, 0, 0);
+  ui_event_t event = {.message = kEventGesture,
+    .gesture = {AX_GESTURE_BEGIN, 80 * UI_WINDOW_SCALE, 200 * UI_WINDOW_SCALE,
+                80 * UI_WINDOW_SCALE, 200 * UI_WINDOW_SCALE, 1, 0, 1000}};
+  dispatch_message(&event);
+  event.gesture.phase = AX_GESTURE_UPDATE;
+  event.gesture.y = 250 * UI_WINDOW_SCALE;
+  event.gesture.time = 1020;
+  dispatch_message(&event);
+  ASSERT_TRUE(view->vscroll.pos < 0);
+  ASSERT_TRUE(view->vscroll.rubber);
+  event.gesture.phase = AX_GESTURE_END;
+  event.gesture.time = 1030;
+  dispatch_message(&event);
+  ASSERT_TRUE(scrollbar_is_flinging(view));
+  run_fling(view, 1500);
+  ASSERT_FALSE(scrollbar_is_flinging(view));
+  ASSERT_EQUAL(view->vscroll.pos, 0);
+
+  event.gesture.phase = AX_GESTURE_BEGIN;
+  event.gesture.y = event.gesture.previous_y = 150 * UI_WINDOW_SCALE;
+  event.gesture.time = 2000;
+  dispatch_message(&event);
+  event.gesture.phase = AX_GESTURE_UPDATE;
+  event.gesture.y = 95 * UI_WINDOW_SCALE;
+  event.gesture.time = 2020;
+  dispatch_message(&event);
+  event.gesture.phase = AX_GESTURE_END;
+  event.gesture.time = 2030;
+  dispatch_message(&event);
+  ASSERT_TRUE(scrollbar_is_flinging(view));
+  run_fling(view, 200);
+  ASSERT_TRUE(view->vscroll.pos > 55);
+  scrollbar_stop_fling(view);
+  destroy_window(view);
   test_env_shutdown();
   PASS();
 }
@@ -375,6 +410,7 @@ int main(void) {
   test_pan_axis_availability();
   test_touch_pan();
   test_touch_bounce();
+  test_native_touch_coast();
   test_stationary_long_press();
   TEST_END();
 }

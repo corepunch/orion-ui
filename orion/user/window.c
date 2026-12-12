@@ -7,6 +7,7 @@
 #include <stdbool.h>
 #include <stdarg.h>
 #include <ctype.h>
+#include <math.h>
 
 #include "user.h"
 #include "dock.h"
@@ -293,6 +294,11 @@ static struct { window_t *win; bool copy; int dx, dy; } g_lift;
 
 bool window_is_lifted(const window_t *win) { return win && g_lift.win == win; }
 bool window_lift_is_copy(const window_t *win) { return window_is_lifted(win) && g_lift.copy; }
+window_t *window_lifted_child(window_t *root) {
+  window_t *win = g_lift.win;
+  return win && win->parent && get_root_window(win) == root &&
+    (window_is_visible(win) || (g_lift.copy && g_ui_runtime.captured == win)) ? win : NULL;
+}
 ipoint16_t window_lift_delta(const window_t *win) {
   return window_is_lifted(win) ? (ipoint16_t){g_lift.dx, g_lift.dy} : (ipoint16_t){0, 0};
 }
@@ -414,10 +420,34 @@ bool get_application_workspace(hinstance_t hinstance, irect16_t *area) {
   return area && registered_workspace_rect(hinstance, area);
 }
 
+static irect16_t window_safe_area_insets(void) {
+#ifdef AX_PLATFORM_IOS
+  if (g_ui_runtime.use_safe_area) {
+    float left, top, right, bottom;
+    axIOSGetSafeArea(&left, &top, &right, &bottom);
+    return R((int)ceilf(left / UI_WINDOW_SCALE), (int)ceilf(top / UI_WINDOW_SCALE),
+             (int)ceilf(right / UI_WINDOW_SCALE), (int)ceilf(bottom / UI_WINDOW_SCALE));
+  }
+#endif
+  return R(0, 0, 0, 0);
+}
+
+static bool window_extends_safe_area(const window_t *win) {
+  const flags_t styles = WINDOW_TOOLBAR | WINDOW_EXTEND_SAFE_AREA;
+  return (win->flags & styles) == styles;
+}
+
+int window_toolbar_top_inset(const window_t *win) {
+  return window_is_maximized(win) && window_extends_safe_area(win) ? window_safe_area_insets().y : 0;
+}
+
 static bool window_workspace_rect(window_t *win, irect16_t *area) {
   if (win->mdi_client) { *area = mdi_client_screen_rect(win->mdi_client); return area->w > 0 && area->h > 0; }
   *area = R(0, 0, ui_get_system_metrics(kSystemMetricScreenWidth),
                          ui_get_system_metrics(kSystemMetricScreenHeight));
+  irect16_t insets = window_safe_area_insets();
+  if (window_extends_safe_area(win)) insets.y = insets.h = 0;
+  *area = rect_inset_edges(*area, insets);
   if (!registered_workspace_rect(win->hinstance, area))
     send_message(win, evGetWorkspaceRect, 0, area);
   if (area->w > 0 && area->h > 0) return true;
@@ -1436,7 +1466,8 @@ void show_window(window_t *win, bool visible) {
   if (!visible) {
     dock_cancel_window(win);
     if (window_contains_window(win, g_ui_runtime.focused)) set_focus(NULL);
-    if (window_contains_window(win, g_ui_runtime.captured)) {
+    bool dragging_copy = win->parent && window_lift_is_copy(g_ui_runtime.captured);
+    if (!dragging_copy && window_contains_window(win, g_ui_runtime.captured)) {
       send_message(g_ui_runtime.captured, evPointerCancel, 0, NULL);
       set_capture(NULL);
     }

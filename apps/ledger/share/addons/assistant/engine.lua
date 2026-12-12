@@ -190,7 +190,8 @@ function E:execute(ast,answer_scope)
   local message=party and string.format(tr('Found: %d. Customer: %s. Amounts are in the accounting currency.'),#rows,party.row.name)
     or string.format(tr('Found: %d. Amounts are in the accounting currency.'),#rows)
   if ast.duplicates then message=string.format(tr('Possible duplicates: %d. Matching identifiers need review; no records were changed.'),#rows) end
-  return self:result(true,message,{command=ast,inferred=party and party.inferred,animation=#rows>0 and 'EXPLAIN' or 'RESTPOSE'})
+  local animation=ast.duplicates and 'CHECKINGSOMETHING' or (#rows>0 and 'SEARCHING' or 'THINKING')
+  return self:result(true,message,{command=ast,inferred=party and party.inferred,animation=animation})
 end
 
 -- ORPHAN-MERGE: a reference fills the slot the pending question asked about.

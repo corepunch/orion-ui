@@ -5,7 +5,8 @@ local ledger = require('ledger')
 local Engine = require('engine')
 local Parser = require('parser')
 local Budget = require('budget')
-local animations = require('animations')
+local motions = require('motions')
+local companions = require('companions')
 local Models = {
   counterparties=Model:extend('ib.counterparties'),
   documents=Model:extend('ib.documents'),
@@ -97,7 +98,8 @@ end
 function Assistant:init()
   self.engine=Engine.new{rows=rows,open=function(entity,id) return ledger.open(entity,id) end}
   self.catalog=Commands.new(ledger.commands())
-  self.animation='WAVE'
+  self.companion=companions.current()
+  self.animation='GREETING'
   self.expanded=true
   self.revision=1
   self.balloon={}
@@ -246,14 +248,22 @@ function Assistant:publish_results(records)
 end
 
 function Assistant:data()
-  local clip=assert(animations[self.animation])
+  local model=companions.model(self.companion)
   return {
     values={command=self.command,summary=self.balloon.text or '',more=self.balloon.more or '',budget_report=self.budget_visible and self.budget_text or ''},
     lists={palette=self.items},
     hidden={bubble=not self.expanded,palette=#self.items==0,budget_report=not self.budget_visible,budget_notice=not self.budget_visible},
     placeholders={command=self.hint},
-    sprites={mascot={path=clip.path,columns=clip.columns or 4,rows=clip.rows or 2,count=clip.count or 8,interval=clip.interval,loop=clip.loop,revision=self.revision}},
+    sprites={mascot={path=model,clip=self.animation,revision=self.revision}},
   }
+end
+
+function Assistant:switch_character(values)
+  self.command=values.command or ''
+  if self.budget_visible then self.budget_text=values.budget_report or self.budget_text end
+  self.companion=companions.current()
+  self.animation='GREETING'
+  self.revision=self.revision+1
 end
 
 function Assistant:show(result,text)
@@ -291,7 +301,11 @@ function Assistant:show(result,text)
   -- A request the grammar does not know may still name a command.
   if not result.ok and not result.clarification and text then
     local found=self.catalog:search(text)
-    if #found>0 then command_rows(items,found); message=tr('These commands match your request.') end
+    if #found>0 then
+      command_rows(items,found)
+      message=tr('These commands match your request.')
+      self.animation='SEARCHING'
+    end
   end
   self.balloon={text=message,more=more}
   self.items=items
@@ -323,11 +337,20 @@ function Assistant:budget_request(text)
         action='open',arg='documents',record_id=source.document}
     end
   end
-  return {ok=true,message=tr('Budget worksheet ready. Use план ACCOUNT MONTH AMOUNT to edit proposals and recalculate. Source documents are below.'),items=items,animation='EXPLAIN'}
+  return {ok=true,message=tr('Budget worksheet ready. Use план ACCOUNT MONTH AMOUNT to edit proposals and recalculate. Source documents are below.'),items=items,animation='WRITING'}
 end
 
 function Assistant:submit(values)
   local text=values.command or ''
+  local clip=text:upper():match('^%s*/ANIMATE%s+([A-Z0-9_]+)%s*$')
+  if motions[clip] then
+    if self.budget_visible then self.budget_text=values.budget_report or self.budget_text end
+    self.command=''
+    self.animation=clip
+    self.revision=self.revision+1
+    self.app.focus('command')
+    return
+  end
   self.budget_visible=false
   local budget_ok,budget=pcall(self.budget_request,self,text)
   if not budget_ok then budget={ok=false,message=tostring(budget),items={},animation='ALERT'} end
@@ -362,6 +385,12 @@ function Assistant:submit(values)
   self:show(result,text)
 end
 
+local command_motion={
+  ['file.save']='SAVE', ['doc.print']='PRINT', ['report.print']='PRINT',
+  ['doc.delete']='EMPTYTRASH', ['report.recalc']='PROCESSING', ['doc.post']='PROCESSING',
+  ['file.configuration']='GETTECHY', ['help.topics']='BEGINSPEAKING',
+}
+
 function Assistant:choose(values,control)
   local row=values.palette
   if control~='palette' or not row then return nil,tr('That row is not in the current list.') end
@@ -371,6 +400,8 @@ function Assistant:choose(values,control)
   if row.action=='settle' then
     local ok,err=ledger.settle(row.record_id)
     if not ok then return nil,err end
+    self.animation='PROCESSING'
+    self.revision=self.revision+1
     self.expanded=false   -- step aside for the window or the answer it brings
     return
   end
@@ -378,11 +409,16 @@ function Assistant:choose(values,control)
     local record=self.engine:live(row.arg,row.record_id)
     if not record or not ledger.open(row.arg,row.record_id) then return nil,tr('Could not open the record.') end
     self.engine:this_is_it(row.arg,record)
+    self.animation='GESTURELEFT'
+    self.revision=self.revision+1
     return
   end
   if row.action=='command' then
     local ok,err=ledger.command(row.arg)
     if not ok then return nil,err end
+    self.animation=command_motion[row.arg] or (row.arg:match('^%a+%.new') and 'WRITING')
+      or (row.arg:match('^catalog%.delete_') and 'EMPTYTRASH') or 'GESTURELEFT'
+    self.revision=self.revision+1
     self.expanded=false   -- step aside for the window the command opens
     return
   end
@@ -402,7 +438,7 @@ function Assistant:help(values)
 end
 
 -- Ledger saved, posted or deleted something: the tips follow the books, and
--- Clippy asks for attention when there is something new to suggest.
+-- the assistant asks for attention when there is something new to suggest.
 function Assistant:books_changed(values)
   self.command=values.command or ''
   local before=#(self.tips or {})
@@ -425,6 +461,8 @@ function Assistant:collapse(values)
   if self.budget_visible then self.budget_text=values.budget_report or self.budget_text end
   self.command=values.command or ''
   self.expanded=false
+  self.animation='IDLE1_1'
+  self.revision=self.revision+1
   self.app.focus('mascot')
 end
 function Assistant:greet(values)

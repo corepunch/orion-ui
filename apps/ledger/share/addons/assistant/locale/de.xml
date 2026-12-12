@@ -156,7 +156,7 @@
   <string source="Excluded internal/closing sides: %d. Mapping is limited to the reviewed demo chart." where="code">Ausgeschlossene interne/Abschlussseiten: %d. Die Zuordnung gilt nur für den geprüften Demokontenrahmen.</string>
   <string source="Budget sources" where="code">Budgetquellen</string>
   <string source="Budget worksheet ready. Use план ACCOUNT MONTH AMOUNT to edit proposals and recalculate. Source documents are below." where="code">Budget bereit. план KONTO MONAT BETRAG ändert Planwerte und berechnet Summen neu. Quellbelege stehen unten.</string>
-  <string source="Editable worksheet text; free text edits do not recalculate. Use plan commands to update amounts and totals." where="code">Arbeitsblatttext ist editierbar; freie Textänderungen berechnen nichts neu. Planbefehle aktualisieren Beträge und Summen.</string>
+  <string source="Editable worksheet text; free text edits do not recalculate. Use plan commands to update amounts and totals." where="code,assistant">Arbeitsblatttext ist editierbar; freie Textänderungen berechnen nichts neu. Planbefehle aktualisieren Beträge und Summen.</string>
   <string source="Your question names more than one accounting topic. Ask about one topic at a time." where="code">Ihre Frage nennt mehrere Buchhaltungsthemen. Fragen Sie jeweils nur nach einem Thema.</string>
   <string source="That question includes a filter or period this answer cannot apply. Remove it or use a supported list command." where="code">Diese Frage enthält einen Filter oder Zeitraum, den diese Antwort nicht anwenden kann. Entfernen Sie ihn oder verwenden Sie einen unterstützten Listenbefehl.</string>
   <string source="Budget total exceeds the safe financial range." where="code">Die Budgetsummen überschreiten den sicheren Zahlenbereich.</string>
@@ -166,4 +166,19 @@
   <string source="Duplicate checks apply only to customers and items." where="code">Duplikatprüfungen gelten nur für Kunden und Artikel.</string>
   <string source="Enter a date as YYYY-MM-DD." where="code">Geben Sie das Datum im Format JJJJ-MM-TT ein.</string>
   <string source="Possible duplicates: %d. Matching identifiers need review; no records were changed." where="code">Mögliche Duplikate: %d. Übereinstimmende Kennungen müssen geprüft werden; es wurden keine Datensätze geändert.</string>
+  <string source="Choose assistant" where="assistant">Assistent auswählen</string>
+  <string source="Gallery…" where="assistant">Galerie…</string>
+  <string source="Choose Assistant…" where="assistant">Assistent auswählen…</string>
+  <string source="Could not save your assistant choice." where="assistant">Ihre Auswahl konnte nicht gespeichert werden.</string>
+  <string source="Office Assistant" where="gallery">Office-Assistent</string>
+  <string source="Gallery" where="gallery">Galerie</string>
+  <string source="Play another animation" where="gallery">Andere Animation abspielen</string>
+  <string source="Back" where="gallery">Zurück</string>
+  <string source="Next" where="gallery">Weiter</string>
+  <string source="OK" where="gallery">OK</string>
+  <string source="Cancel" where="gallery">Abbrechen</string>
+  <string source="Every last cent counts." where="gallery">Jeder Cent zählt.</string>
+  <string source="A second pair of eyes for your books." where="gallery">Ich prüfe Ihre Bücher mit Ihnen.</string>
+  <string source="I can sniff out a missing receipt." where="gallery">Ich spüre fehlende Belege auf.</string>
+  <string source="Let me shed some light on that." where="gallery">Ich bringe Licht ins Dunkel.</string>
 </strings>

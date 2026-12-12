@@ -1,0 +1,105 @@
+<scene up="z" duration="12" background="1 0.965 0.875" ambient="0 0 0">
+  <camera name="Stage" pos="0 -800 151" look="0 0 91" fov="18.7"/>
+  <sun dir="0.23 0.32 -1" intensity="1"/>
+
+  <pose name="Listen">
+    <joint target="head" rot="-2 5 35"/>
+    <joint target="ribcage" rot="2 0 10"/>
+    <joint target="right_forearm" rot="-19 0 0"/>
+    <joint target="left_forearm" rot="-10 0 0"/>
+  </pose>
+  <pose name="Windup">
+    <joint target="spine" rot="-5 -5 -8"/>
+    <joint target="head" rot="12 6 36"/>
+    <joint target="left_upperarm" rot="12 -9 0"/>
+    <joint target="left_forearm" rot="-101 4 -14"/>
+    <joint target="right_forearm" rot="-24 0 0"/>
+  </pose>
+  <pose name="Offer">
+    <joint target="spine" rot="5 6 12"/>
+    <joint target="head" rot="-11 -3 26"/>
+    <ik limb="left_arm" offset="23 -30 51" bend="130 -66"/>
+    <joint target="left_palm" aim="45 18"/>
+    <joint target="right_upperarm" rot="11 8 0"/>
+    <joint target="right_forearm" rot="-45 0 0"/>
+  </pose>
+  <pose name="Object">
+    <joint target="spine" rot="-4 3 12"/>
+    <joint target="head" rot="-2 -8 34"/>
+    <ik limb="left_arm" offset="7 -25 67" bend="105 -67"/>
+    <joint target="left_palm" aim="5 84"/>
+    <joint target="right_forearm" rot="-18 0 0"/>
+  </pose>
+  <pose name="Shrug">
+    <joint target="spine" rot="-4 0 -12"/>
+    <joint target="head" rot="-3 -9 -7"/>
+    <joint target="left_collarbone" rot="0 -22 0"/>
+    <joint target="right_collarbone" rot="0 22 0"/>
+    <ik limb="left_arm" offset="21 -18 50" bend="120 -75"/>
+    <ik limb="right_arm" offset="-21 -18 50" bend="-120 -75"/>
+    <joint target="left_palm" aim="65 30"/>
+    <joint target="right_palm" aim="-65 30"/>
+  </pose>
+
+  <clip name="Entrance">
+    <key t="0"><joint target="head" rot="-3 0 -19"/></key>
+    <key t=".8"><joint target="head" rot="2 -2 -12"/></key>
+    <key t="1.6"><joint target="head" rot="-3 3 19"/></key>
+    <key t="2.5"><joint target="head" rot="2 0 30"/></key>
+  </clip>
+  <clip name="PitchThenDoubt">
+    <key t="0" pose="Windup"/>
+    <key t=".75" pose="Windup"/>
+    <key t="1.4" pose="Offer"/>
+    <key t="1.97" pose="Offer"><joint target="head" rot="-5 -3 1"/><ik limb="left_arm" offset="16 -24 43" bend="130 -66"/></key>
+    <key t="2.58" pose="Offer"><joint target="head" rot="-14 -3 29"/></key>
+    <key t="3.125" pose="Offer"><joint target="head" rot="-5 2 38"/></key>
+    <key t="3.875" pose="Consider"><joint target="spine" rot="-4 -4 0"/></key>
+    <key t="4.58" pose="Consider"/>
+    <key t="5.12" pose="Consider"><joint target="head" rot="14 3 18"/></key>
+    <key t="5.62" pose="Consider"><joint target="head" rot="6 0 38"/></key>
+    <key t="6.125" pose="Consider"><joint target="head" rot="4 -7 17"/></key>
+  </clip>
+  <clip name="WeighThenCounter">
+    <key t="0" pose="Listen"/>
+    <key t=".75" pose="Listen"/>
+    <key t="1.38" pose="Listen"><joint target="head" rot="12 0 18"/></key>
+    <key t="2.05" pose="Consider"/>
+    <key t="2.6" pose="Consider"><joint target="head" rot="6 0 15"/></key>
+    <key t="3.125" pose="Consider"><joint target="head" rot="0 3 36"/></key>
+    <key t="3.875" pose="Object"/>
+    <key t="4.4" pose="Object"><joint target="head" rot="9 3 13"/></key>
+    <key t="4.94" pose="Offer"><ik limb="left_arm" offset="12 -26 45" bend="110 -70"/></key>
+    <key t="5.54" pose="Offer"/>
+    <key t="6.125" pose="Offer"><joint target="head" rot="-2 3 14"/></key>
+  </clip>
+  <clip name="Truce">
+    <key t="0" pose="Listen"/>
+    <key t=".75" pose="Listen"><joint target="head" rot="2 0 -31"/></key>
+    <key t="1.25"><joint target="head" rot="11 0 -20"/><joint target="spine" rot="5 0 -3"/></key>
+    <key t="1.89" pose="Shrug"/>
+    <key t="2.39" pose="Shrug"><joint target="head" rot="0 0 35"/></key>
+    <key t="3.2" pose="Listen"/>
+  </clip>
+
+  <let name="travel" value="144"/>
+  <let name="angle" value="22.5"/>
+  <let name="x" value="79 + travel*sin(rad(angle))"/>
+  <let name="y" value="travel*cos(rad(angle))"/>
+  <prefab source="characters/rivals/kit" name="Kit" pos="{-x} {y} 0" rot="0 0 {angle}">
+    <gait distance="{travel}" stride="78" speed="83" lift="4.8" ramp="1" swing=".415"
+          armSwing="16" armBend="12" spineTwist="4" pelvisRoll="1.4" footRoll="7"/>
+    <layer clip="Entrance" end="3.25" fadeOut=".75"/>
+    <layer clip="PitchThenDoubt" start="2.5" end="9.375" fadeIn=".75" fadeOut=".75"/>
+    <layer clip="Truce" start="8.625" fadeIn=".75"/>
+  </prefab>
+  <prefab source="characters/rivals/otto" name="Otto" pos="{x} {y} 0" rot="0 0 {-angle}">
+    <gait start=".12" distance="{travel}" stride="86" speed="91" lift="4" ramp="1.1" swing=".41"
+          armSwing="13" armBend="10" sway="1.6" spineTwist="3" pelvisRoll="1.2" footRoll="6"/>
+    <layer clip="Entrance" end="3.25" fadeOut=".75" mirror="1"/>
+    <layer clip="WeighThenCounter" start="2.5" end="9.495" fadeIn=".75" fadeOut=".75" mirror="1"/>
+    <layer clip="Truce" start="8.745" fadeIn=".75" mirror="1"/>
+  </prefab>
+  <ellipse attach="Kit:ground" pos="0 -6 -0.1" size="87 81" color="0.94 0.824 0.679" unlit="1"><extrude amount="0.2"/></ellipse>
+  <ellipse attach="Otto:ground" pos="0 -6 -0.1" size="87 81" color="0.94 0.824 0.679" unlit="1"><extrude amount="0.2"/></ellipse>
+</scene>

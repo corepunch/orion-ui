@@ -57,6 +57,19 @@ typedef struct {
   GLenum draw_mode;       // Drawing mode (GL_TRIANGLES, GL_LINES, etc.)
 } R_Mesh;
 
+// Posed geometry in top-down logical coordinates. Positive depth faces the viewer.
+typedef struct { float x, y, d, nx, ny, nz; uint8_t rgb[3]; } R_ModelVertex;
+typedef struct {
+  const R_ModelVertex *points;
+  const void *indices;
+  int point_count, index_count;
+} R_ModelBatch;
+#define R_MODEL_MAX_BATCHES 32
+typedef struct { uint32_t fbo, color, depth, depth_buffer; int w, h; } R_ModelTarget;
+bool R_RenderModel(R_ModelTarget *target, int width, int height, int canvas_w, int canvas_h,
+                   const R_ModelBatch *batches, int count);
+void R_DestroyModelTarget(R_ModelTarget *target);
+
 // Texture object - encapsulates texture state
 typedef struct {
   GLuint id;              // OpenGL texture ID
@@ -173,7 +186,9 @@ void R_SetBlendMode(bool enabled);
 typedef struct {
   GLint program, vao, buffer, active_texture, texture, viewport[4];
   GLint blend_src_rgb, blend_dst_rgb, blend_src_alpha, blend_dst_alpha, cull_mode;
-  GLfloat attribute_color[4];
+  GLint draw_fbo, read_fbo, renderbuffer, scissor_box[4], depth_func, front_face;
+  GLfloat attribute_color[4], depth_range[2];
+  GLboolean scissor, stencil, polygon_offset, color_mask[4];
 #ifndef ORION_OPENGL_ES
   GLfloat point_size;
 #endif

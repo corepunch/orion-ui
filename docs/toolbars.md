@@ -131,7 +131,7 @@ Item types:
 | `TOOLBAR_ITEM_COMBOBOX` | Drop-down combobox (embedded child window) |
 | `TOOLBAR_ITEM_TEXTEDIT` | Single-line text input (embedded child window) |
 | `TOOLBAR_ITEM_SLIDER` | Slider occupying three icon slots by default; `w` sets its length along the toolbar orientation |
-| `TOOLBAR_ITEM_SEGMENTED` | `SegmentedControl` radio group (embedded child window); `text` holds the labels, `"One|Two|Three"` |
+| `TOOLBAR_ITEM_SEGMENTED` | Embedded `SegmentedControl` with pipe-separated labels in `text` and optional matching glyph lists in `icon` and `checked_icon` (`checked-icon` in .orion) |
 | `TOOLBAR_ITEM_SEPARATOR` | Narrow vertical divider |
 | `TOOLBAR_ITEM_SPACER` | Invisible gap (no interaction) |
 | `TOOLBAR_ITEM_DROPDOWN` | Split button: left fires `btnClicked`, right arrow fires `tbDropdown` |
