@@ -1,0 +1,17 @@
+<reel width="1920" height="1080" fps="24" supersample="2" poster="2.62" duration="8" background="#131232">
+  <style name="words" font="sans-medium" size="46" color="#FFF8DD" weight=".012" tracking="-.018" />
+  <shot src="proposal.blks" camera="Stage" duration="1.5" time="t" />
+  <shot src="proposal.blks" camera="KitClose" duration="2.5" time="t" />
+  <shot src="objection.blks" camera="OttoClose" duration="1.625" time="t-4" />
+  <shot src="objection.blks" camera="Desk" duration="2.375" time="t-4" />
+  <group x="960" y="969" motion="rise(0.08,19,.25) fadeIn(0.08,.2) fadeOut(3.66,.25)" from="0" to="4">
+    <rect width="1028" height="99" origin="center" radius="50" color="#121233" />
+    <circle x="-474" radius="11" color="#FF6056" />
+    <text style="words" x="14" y="-2" align="center" valign="middle">Your app ships only on my machine.</text>
+  </group>
+  <group x="960" y="969" motion="rise(4.08,19,.25) fadeIn(4.08,.2) fadeOut(7.66,.25)" from="4" to="8">
+    <rect width="835" height="99" origin="center" radius="50" color="#121233" />
+    <circle x="-377" radius="11" color="#53F3CA" />
+    <text style="words" x="14" y="-2" align="center" valign="middle">Why stop at one computer?</text>
+  </group>
+</reel>

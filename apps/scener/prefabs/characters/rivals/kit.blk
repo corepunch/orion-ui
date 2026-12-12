@@ -39,6 +39,7 @@
           <collarbone name="left_collarbone" aim="90 -15" length="4.1" radius="4.5" material="kit_cloth" unlit="1" rings="18" slices="28">
             <bone name="left_upperarm" aim="104 -77" length="27" radius="6 6.5" taper="0.78" overlap="5" material="kit_sleeve" unlit="1" rings="18" slices="28">
               <ellipsoid on="90 0" at=".14" radii="5.7 6.4 8.3" sink="5.8" material="kit_sleeve" unlit="1" rings="18" slices="28" />
+              <sphere on="180 0" at="1.02" sink="3.05" radius="4.45" material="kit_sleeve" unlit="1" rings="18" slices="28" />
               <bone name="left_forearm" aim="0 -82" length="25" radius="4.9 5.4" taper="0.75" material="kit_sleeve" overlap="5" unlit="1" rings="18" slices="28">
                 <palm name="left_palm" aim="0 -90" length="11" radius="3.8 4.7" overlap="3.4" material="kit_skin" unlit="1" rings="18" slices="28" />
               </bone>
@@ -46,29 +47,43 @@
           </collarbone>
         </limb>
         <spine name="neck" aim="0 74" aimEnd="0 74" length="11" radius="5.3" material="kit_blush" unlit="1" rings="18" slices="28">
-          <hub name="head" aim="0 90" length="28" radius="13.8 13" material="kit_skin" overlap="2" unlit="1" rings="24" slices="36">
+          <hub name="head" aim="0 90" length="28" radius="13.8 13" volume="0" overlap="2">
+            <ellipsoid pos="0 .3 16.8" radii="13.85 13.4 12.8" material="kit_skin" unlit="1" rings="24" slices="36" />
+            <group name="jaw" pos="0 -2.95 9.6">
+              <ellipsoid radii="12.35 10.85 11.6" material="kit_skin" unlit="1" rings="24" slices="36" />
+            </group>
             <ellipsoid on="180 0" at="0.66" sink="9" radii="15.3 13.5 15.6" material="kit_hair" unlit="1" rings="18" slices="28" />
             <ellipsoid on="0 0" at="1" sink="1" radii="11 11 4" material="kit_gold" unlit="1" rings="18" slices="28" />
             <ellipsoid on="180 65" at="1" sink="-7" radii="12.5 12.5 11" rings="18" slices="28" material="kit_curl" unlit="1" />
             <ellipsoid on="-63 0" at="0.85" sink="3" radii="10 8.5 7" material="kit_hair" unlit="1" rings="18" slices="28" />
             <ellipsoid on="62 0" at="0.86" sink="2" radii="9 8 7" material="kit_hair" unlit="1" rings="18" slices="28" />
             <ellipsoid on="-99 0" at="0.43" sink="0.45" radii="2.8 3.2 4.3" material="kit_skin" unlit="1" rings="24" slices="36">
-              <gradient type="line" start="0 0 0" end="-2.6 -1.15 0" edge=".88" to="0.7566 0.6354 0.863"/>
+              <gradient type="line" start="0 0 0" end="-2.73 -.67 .1" edge=".87" to="0.7566 0.6354 0.863"/>
             </ellipsoid>
             <ellipsoid on="-94 0" at="0.3" sink="-1" radii="2.25 2.4 2.3" material="kit_gold" unlit="1" rings="18" slices="28" />
             <ellipsoid on="-76 0" at="0.686" sink="0.35" radii="3 4 5.6" material="kit_hair" unlit="1" rings="18" slices="28" />
-            <ellipsoid on="-27 0" at="0.49" sink="-0.05" radii="1.22 1.08 2.16" material="kit_ink" unlit="1" rings="18" slices="28" />
-            <ellipsoid on="-27 0" at="0.64" sink="0.22" radii="3.05 1.28 .93" material="kit_hair" unlit="1" rings="18" slices="28" />
-            <ellipsoid on="-44 0" at="0.36" sink="0.48" radii="1.95 1 1.06" material="kit_blush" unlit="1" rings="18" slices="28" />
+            <group name="right_eye" on="-27 0" at="0.49" sink="-.38">
+              <ellipsoid radii="1.22 1.08 2.16" material="kit_ink" unlit="1" rings="18" slices="28" />
+            </group>
+            <group name="right_brow" on="-27 0" at="0.64" sink=".05">
+              <ellipsoid radii="3.05 1.28 .93" material="kit_hair" unlit="1" rings="18" slices="28" />
+            </group>
+            <ellipsoid on="-44 0" at="0.36" sink=".08" radii="1.95 1 1.06" material="kit_blush" unlit="1" rings="18" slices="28" />
             <ellipsoid on="99 0" at="0.43" sink="0.45" radii="2.8 3.2 4.3" material="kit_skin" unlit="1" rings="24" slices="36">
-              <gradient type="line" start="0 0 0" end="2.6 -1.15 0" edge=".88" to="0.7566 0.6354 0.863"/>
+              <gradient type="line" start="0 0 0" end="2.73 -.67 .1" edge=".87" to="0.7566 0.6354 0.863"/>
             </ellipsoid>
             <ellipsoid on="94 0" at="0.3" sink="-1" radii="2.25 2.4 2.3" material="kit_gold" unlit="1" rings="18" slices="28" />
             <ellipsoid on="76 0" at="0.686" sink="0.35" radii="3 4 5.6" material="kit_hair" unlit="1" rings="18" slices="28" />
-            <ellipsoid on="27 0" at="0.49" sink="-0.05" radii="1.22 1.08 2.16" material="kit_ink" unlit="1" rings="18" slices="28" />
-            <ellipsoid on="27 0" at="0.64" sink="0.22" radii="3.05 1.28 .93" material="kit_hair" unlit="1" rings="18" slices="28" />
-            <ellipsoid on="44 0" at="0.36" sink="0.48" radii="1.95 1 1.06" material="kit_blush" unlit="1" rings="18" slices="28" />
-            <ellipsoid on="0 0" at="0.211" sink="0.12" radii="3.6 1.25 .85" material="kit_ink" unlit="1" rings="18" slices="28" />
+            <group name="left_eye" on="27 0" at="0.49" sink="-.38">
+              <ellipsoid radii="1.22 1.08 2.16" material="kit_ink" unlit="1" rings="18" slices="28" />
+            </group>
+            <group name="left_brow" on="27 0" at="0.64" sink=".05">
+              <ellipsoid radii="3.05 1.28 .93" material="kit_hair" unlit="1" rings="18" slices="28" />
+            </group>
+            <ellipsoid on="44 0" at="0.36" sink=".08" radii="1.95 1 1.06" material="kit_blush" unlit="1" rings="18" slices="28" />
+            <group name="mouth" pos="0 -13.1 5.9">
+              <ellipsoid radii="3.6 1.25 .85" material="kit_ink" unlit="1" rings="18" slices="28" />
+            </group>
             <ellipsoid on="0 0" at="0.396" sink="-0.65" radii="2.7 3.05 2.56" material="kit_blush" unlit="1" rings="18" slices="28" />
           </hub>
           <ellipsoid on="0 0" at="0.43" sink="5.3" radii="9.6 9 3.5" material="kit_gold" unlit="1" rings="18" slices="28" />

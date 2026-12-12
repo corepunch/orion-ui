@@ -22,7 +22,7 @@
     <rect y="32" width="68" height="12" color="#008B91"/>
     <text style="title" x="90" y="41">Byte Rivals</text>
   </group>
-  <text style="small" x="1840" y="78" align="right">CHARACTER STUDY  /  04</text>
+  <text style="small" x="1840" y="78" align="right">CHARACTER STUDY  /  05</text>
 
   <template name="player" x="" label="" job="" ink="">
     <group x="$x" y="471" motion="rise(2.28,24,.38) fadeIn(2.28,.34)">

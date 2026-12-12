@@ -387,6 +387,12 @@ A `<pose name="...">` stores reusable joint offsets and IK constraints. Poses li
 
 `<joint>` uses `target` for a named group or bone, `pos` for local centimetre offset, and `rot` for local Euler degrees. On a bone, `aim="azimuth elevation"` re-points it in its parent's frame before `rot`; prefer it to Euler angles. `<ik>` names a direct parent → child → grandchild joint chain; with only `tip`, the tip's parent and grandparent form the chain. `plant="1"` without `target` pins the tip at its unposed world position, so a foot stays put while the body bends. Its `target` is a **world-space** position in centimetres; `pole` is a world-space direction indicating the preferred bend. `keepOrientation="1"` preserves the tip's original world orientation, useful for feet. The two-bone solver clamps unreachable targets without stretching bones. `limb="left_arm"` replaces `tip`/`mid`/`root` with a CAT limb: the chain is the limb's last two bones above its palm or ankle, `keepOrientation` defaults to 1, and without `target` the goal is the tip's rest position moved by `offset` (body-frame cm), so the pose works for every instance. `offset` also works with `tip`. `bend="azimuth elevation"` gives the bend direction in the body frame instead of the world `pole`; limb IK defaults to the limb's `bend`, else forward for legs and backward for arms. `weight` (0–1, default 1) blends the goal with the unsolved tip position. The Properties panel reports reachability and distance beyond reach; stderr also records unreachable targets. A fixed world target keeps a foot planted when the root or hips move. A saved pose contains the current pose's constraints and the instance's edits, and can be assigned to another camera.
 
+Named groups accept positive, finite local scale factors on a joint, for example
+`<joint target="left_eye" scale="1.42 1 .13"/>`. Scaling acts about the group
+origin before rotation. Missing scale defaults to `1 1 1`. Absolute layers
+interpolate factors and additive layers multiply by the weighted factors.
+Keep facial features in their own groups so the bones retain their lengths.
+
 Mirroring uses the explicit `pair` and reflects local rotations across the character's X plane (`S R S`, with `S = diag(-1,1,1)`). Paired joints should have reflected rest orientations. Mesh `<mirror>` only changes geometry; it does not mirror a grouped rig or pose.
 
 ### `<material>`

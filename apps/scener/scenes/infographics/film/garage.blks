@@ -1,0 +1,1578 @@
+<scene up="z" duration="8" background="0.1333 0.1255 0.3647" ambient="0.39 0.33 0.53">
+  <camera name="Stage" pos="0 -920 135" look="0 0 135" fov="10.0631" />
+  <sun dir="0.45 0.85 -1" intensity="0.93" castShadows="1" />
+  <rect pos="0.0 520 216.0" rot="90 0 0" size="490.6957 112.6957" unlit="1" castShadow="0" sanityIgnore="1" color="1 1 1" gradientAxis="y" gradientFrom="0.4745 0.2667 0.5843" gradientTo="0.1333 0.1255 0.3647">
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="0.0 515 78.8478" rot="90 0 0" size="488.9918 163.7772" unlit="1" castShadow="0" sanityIgnore="1" color="1 1 1" gradientAxis="y" gradientFrom="1.0 0.6 0.4039" gradientTo="0.4745 0.2667 0.5843">
+    <extrude amount="0.1" />
+  </rect>
+  <ellipse pos="-60.1957 500 197.2793" rot="90 0 0" size="0.463 0.463" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="17.3641 500 146.113" rot="90 0 0" size="0.6946 0.6946" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-57.8804 500 174.8217" rot="90 0 0" size="1.1576 1.1576" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-96.7761 500 159.5413" rot="90 0 0" size="1.1576 1.1576" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-37.9696 500 168.1076" rot="90 0 0" size="0.9261 0.9261" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="119.0022 500 255.8543" rot="90 0 0" size="1.1576 1.1576" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-169.7054 500 233.1652" rot="90 0 0" size="1.6207 1.6207" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-106.2685 500 188.4815" rot="90 0 0" size="0.6946 0.6946" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="182.2076 500 222.5152" rot="90 0 0" size="1.6207 1.6207" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-219.9457 500 192.6489" rot="90 0 0" size="0.6946 0.6946" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="85.4315 500 105.5967" rot="90 0 0" size="0.463 0.463" unlit="1" castShadow="0" sanityIgnore="1" color="0.5412 0.5373 0.8706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-77.0967 500 115.7837" rot="90 0 0" size="0.463 0.463" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="194.0152 500 241.037" rot="90 0 0" size="0.463 0.463" unlit="1" castShadow="0" sanityIgnore="1" color="0.5412 0.5373 0.8706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="117.3815 500 124.813" rot="90 0 0" size="0.6946 0.6946" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-77.7913 500 241.7315" rot="90 0 0" size="1.1576 1.1576" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-166.2326 500 243.1207" rot="90 0 0" size="0.6946 0.6946" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-195.1728 500 247.5196" rot="90 0 0" size="1.1576 1.1576" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-42.8315 500 192.4174" rot="90 0 0" size="1.1576 1.1576" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="131.2728 500 216.2641" rot="90 0 0" size="1.6207 1.6207" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="192.163 500 256.3174" rot="90 0 0" size="1.6207 1.6207" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="12.7337 500 236.175" rot="90 0 0" size="1.6207 1.6207" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="64.1315 500 178.063" rot="90 0 0" size="1.6207 1.6207" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-157.6663 500 222.2837" rot="90 0 0" size="1.1576 1.1576" unlit="1" castShadow="0" sanityIgnore="1" color="0.5412 0.5373 0.8706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-118.3076 500 199.8261" rot="90 0 0" size="0.463 0.463" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-16.438 500 179.9152" rot="90 0 0" size="1.6207 1.6207" unlit="1" castShadow="0" sanityIgnore="1" color="0.5412 0.5373 0.8706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="154.425 500 210.013" rot="90 0 0" size="1.6207 1.6207" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="126.1793 500 224.3674" rot="90 0 0" size="1.1576 1.1576" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="62.9739 500 147.5022" rot="90 0 0" size="0.9261 0.9261" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-114.6033 500 141.7141" rot="90 0 0" size="0.6946 0.6946" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-151.1837 500 121.8033" rot="90 0 0" size="0.6946 0.6946" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="201.6554 500 212.0967" rot="90 0 0" size="0.463 0.463" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-158.5924 500 185.2402" rot="90 0 0" size="1.1576 1.1576" unlit="1" castShadow="0" sanityIgnore="1" color="0.5412 0.5373 0.8706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-28.9402 500 229.2293" rot="90 0 0" size="1.6207 1.6207" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="17.5957 500 210.013" rot="90 0 0" size="1.1576 1.1576" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="154.425 500 191.4913" rot="90 0 0" size="1.1576 1.1576" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-185.6804 500 172.0435" rot="90 0 0" size="0.463 0.463" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-195.6359 500 215.338" rot="90 0 0" size="1.1576 1.1576" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="51.3978 500 254.2337" rot="90 0 0" size="1.1576 1.1576" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="94.6924 500 258.8641" rot="90 0 0" size="0.9261 0.9261" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-158.8239 500 206.5402" rot="90 0 0" size="1.1576 1.1576" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="172.7152 500 127.5913" rot="90 0 0" size="0.463 0.463" unlit="1" castShadow="0" sanityIgnore="1" color="0.5412 0.5373 0.8706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="56.4913 500 237.5641" rot="90 0 0" size="0.9261 0.9261" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-64.363 500 213.9489" rot="90 0 0" size="1.1576 1.1576" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-169.0109 500 245.6674" rot="90 0 0" size="0.9261 0.9261" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-4.1674 500 107.4489" rot="90 0 0" size="0.9261 0.9261" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-180.587 500 120.4141" rot="90 0 0" size="1.1576 1.1576" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="183.8283 500 181.7674" rot="90 0 0" size="0.9261 0.9261" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-21.5315 500 104.9022" rot="90 0 0" size="0.6946 0.6946" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="112.7511 500 122.9609" rot="90 0 0" size="0.6946 0.6946" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="138.6815 500 100.9663" rot="90 0 0" size="0.463 0.463" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-71.3087 500 164.8663" rot="90 0 0" size="1.6207 1.6207" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="188.2272 500 122.9609" rot="90 0 0" size="0.6946 0.6946" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="207.9065 500 154.9109" rot="90 0 0" size="1.1576 1.1576" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="108.5837 500 138.9359" rot="90 0 0" size="0.9261 0.9261" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="183.3652 500 188.0185" rot="90 0 0" size="0.463 0.463" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-24.3098 500 159.5413" rot="90 0 0" size="0.6946 0.6946" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="68.9935 500 176.9054" rot="90 0 0" size="0.9261 0.9261" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-57.4174 500 259.7902" rot="90 0 0" size="1.1576 1.1576" unlit="1" castShadow="0" sanityIgnore="1" color="0.5412 0.5373 0.8706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="178.5033 500 151.438" rot="90 0 0" size="0.9261 0.9261" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="129.8837 500 143.3348" rot="90 0 0" size="0.463 0.463" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="111.362 500 200.9837" rot="90 0 0" size="0.463 0.463" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-34.4967 500 170.1913" rot="90 0 0" size="1.6207 1.6207" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-133.8196 500 180.3783" rot="90 0 0" size="1.1576 1.1576" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-67.6043 500 189.4076" rot="90 0 0" size="1.6207 1.6207" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-130.8098 500 181.3043" rot="90 0 0" size="0.463 0.463" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="84.5054 500 138.0098" rot="90 0 0" size="1.1576 1.1576" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-205.3598 500 203.762" rot="90 0 0" size="0.463 0.463" unlit="1" castShadow="0" sanityIgnore="1" color="0.5412 0.5373 0.8706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="216.4728 500 130.8326" rot="90 0 0" size="1.6207 1.6207" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-82.4217 500 154.9109" rot="90 0 0" size="0.9261 0.9261" unlit="1" castShadow="0" sanityIgnore="1" color="0.5412 0.5373 0.8706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-40.9793 500 216.2641" rot="90 0 0" size="1.6207 1.6207" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-186.838 500 188.9446" rot="90 0 0" size="0.9261 0.9261" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-218.0935 500 190.1022" rot="90 0 0" size="1.6207 1.6207" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="137.987 500 154.9109" rot="90 0 0" size="1.6207 1.6207" unlit="1" castShadow="0" sanityIgnore="1" color="0.5412 0.5373 0.8706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-150.7207 500 195.6587" rot="90 0 0" size="0.463 0.463" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-55.7967 500 101.8924" rot="90 0 0" size="1.1576 1.1576" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-77.7913 500 217.1902" rot="90 0 0" size="1.6207 1.6207" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="85.4315 500 173.6641" rot="90 0 0" size="1.1576 1.1576" unlit="1" castShadow="0" sanityIgnore="1" color="0.5412 0.5373 0.8706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="11.8076 500 105.3652" rot="90 0 0" size="0.463 0.463" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-53.25 500 186.3978" rot="90 0 0" size="0.9261 0.9261" unlit="1" castShadow="0" sanityIgnore="1" color="0.5412 0.5373 0.8706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-218.788 500 118.7935" rot="90 0 0" size="0.9261 0.9261" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="194.7098 500 237.1011" rot="90 0 0" size="1.1576 1.1576" unlit="1" castShadow="0" sanityIgnore="1" color="0.5412 0.5373 0.8706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-45.8413 500 220.8946" rot="90 0 0" size="0.463 0.463" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-159.287 500 114.3946" rot="90 0 0" size="0.463 0.463" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="119.2337 500 120.1826" rot="90 0 0" size="0.6946 0.6946" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-156.7402 500 222.2837" rot="90 0 0" size="0.463 0.463" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="127.337 500 120.6457" rot="90 0 0" size="0.463 0.463" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-166.4641 500 125.5076" rot="90 0 0" size="0.6946 0.6946" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-1.6207 500 220.8946" rot="90 0 0" size="0.6946 0.6946" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-99.7859 500 228.5348" rot="90 0 0" size="0.6946 0.6946" unlit="1" castShadow="0" sanityIgnore="1" color="0.5412 0.5373 0.8706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="85.663 500 164.4033" rot="90 0 0" size="0.463 0.463" unlit="1" castShadow="0" sanityIgnore="1" color="0.5412 0.5373 0.8706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-135.0 460 105.075" rot="90 0 0" size="175.5 175.5" unlit="1" castShadow="0" sanityIgnore="1" color="0.4745 0.2667 0.5843">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-134.5109 455 105.1834" rot="90 0 0" size="156.481 156.481" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-134.0217 450 105.2918" rot="90 0 0" size="138.0424 138.0424" unlit="1" castShadow="0" sanityIgnore="1" color="1 1 1" gradientAxis="y" gradientFrom="1.0 0.6 0.4039" gradientTo="1.0 0.8549 0.4706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <rect pos="196.6223 435 159.7435" rot="90 0 0" size="81.3 3.5348" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.6628" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="165.7914 434 165.2442" rot="90 0 0" size="63.1376 1.9868" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.6 0.4039">
+    <fillet radius="0.6623" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="152.8743 433 119.117" rot="90 0 0" size="95.2983 3.5296" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.6618" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-111.3196 432 166.5222" rot="90 0 0" size="24.0274 2.2043" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.6 0.4039">
+    <fillet radius="0.6613" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="165.6443 431 109.2282" rot="90 0 0" size="34.8029 1.9824" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.6608" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="42.9212 430 94.5" rot="90 0 0" size="91.5652 4.1821" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.6 0.4039">
+    <fillet radius="0.6603" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-102.9346 429 146.2172" rot="90 0 0" size="27.9331 2.4194" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.6598" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="27.6926 428 107.5272" rot="90 0 0" size="67.2535 1.7583" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.6 0.4039">
+    <fillet radius="0.6593" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-167.3501 427 110.4026" rot="90 0 0" size="52.7087 2.8551" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.6589" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-118.726 426 161.7737" rot="90 0 0" size="102.9251 3.7308" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.6 0.4039">
+    <fillet radius="0.6584" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="184.2065 425 162.8503" rot="90 0 0" size="44.9552 3.9473" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.6579" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-0.8765 424 137.4104" rot="90 0 0" size="81.7357 2.6296" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.6 0.4039">
+    <fillet radius="0.6574" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <shape closed="1" pos="0 400 135" rot="90 0 0" v="-230.2826 -139.8913 -230.2826 -9.7511 -209.6217 -14.9534 -188.9609 -10.0538 -168.3 -10.2415 -147.6391 -37.3791 -126.9783 -42.7424 -106.3174 -57.8891 -85.6565 -51.9723 -64.9957 -58.9354 -44.3348 -37.8374 -23.6739 -42.0154 -3.013 -35.2894 17.6478 -47.3503 38.3087 -56.0356 58.9696 -49.5277 79.6304 -44.862 100.2913 -53.2756 120.9522 -11.3372 141.613 -37.0542 162.2739 -10.1968 182.9348 -40.6098 203.5957 -2.264 224.2565 -39.8766 238.8913 -139.8913" color="0.6784 0.2941 0.451" unlit="1" castShadow="0" sanityIgnore="1">
+    <extrude amount="0.15" />
+  </shape>
+  <shape closed="1" pos="0 360 135" rot="90 0 0" v="-223.3043 -135.6522 -223.3043 -53.073 -203.2696 -47.8916 -183.2348 -46.0622 -163.2 -29.7572 -143.1652 -42.0899 -123.1304 -41.2385 -103.0957 -35.6827 -83.0609 -56.0322 -63.0261 -40.4538 -42.9913 -62.7778 -22.9565 -44.4987 -2.9217 -50.9157 17.113 -70.9589 37.1478 -58.0941 57.1826 -71.1921 77.2174 -71.0503 97.2522 -61.6785 117.287 -76.7328 137.3217 -59.0965 157.3565 -43.4878 177.3913 -51.9009 197.4261 -56.4563 217.4609 -18.2161 231.6522 -135.6522" color="0.4078 0.2196 0.4588" unlit="1" castShadow="0" sanityIgnore="1">
+    <extrude amount="0.15" />
+  </shape>
+  <rect pos="-208.2391 320 50.2314" rot="90 0 0" size="11.5239 97.0435" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <fillet radius="0.8087" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-208.5472 315 91.2477" rot="90 0 0" size="5.5092 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-208.5472 315 87.4218" rot="90 0 0" size="5.5092 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-195.7043 320 28.0728" rot="90 0 0" size="21.8348 97.0435" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <fillet radius="0.8087" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-195.5465 319 76.6416" rot="90 0 0" size="11.9994 9.0905" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <fillet radius="0.606" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-195.3887 318 84.3589" rot="90 0 0" size="1.0092 13.1201" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <extrude amount="0.1" />
+  </rect>
+  <ellipse pos="-195.2309 317 90.8537" rot="90 0 0" size="1.8152 1.8152" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <rect pos="-197.0899 315 69.1784" rot="90 0 0" size="10.4384 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-197.0899 315 65.3526" rot="90 0 0" size="10.4384 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-197.0899 315 61.5268" rot="90 0 0" size="10.4384 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-197.0899 315 57.7009" rot="90 0 0" size="10.4384 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-172.8587 320 61.3012" rot="90 0 0" size="22.2391 97.0435" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <fillet radius="0.8087" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-172.7193 319 109.8432" rot="90 0 0" size="12.2217 9.0905" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <fillet radius="0.606" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-172.5799 318 117.5338" rot="90 0 0" size="1.0092 13.1201" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <extrude amount="0.1" />
+  </rect>
+  <ellipse pos="-172.4405 317 124.0018" rot="90 0 0" size="1.8152 1.8152" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <rect pos="-174.3766 315 102.2728" rot="90 0 0" size="10.6317 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-174.3766 315 98.447" rot="90 0 0" size="10.6317 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-174.3766 315 94.6212" rot="90 0 0" size="10.6317 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-174.3766 315 90.7954" rot="90 0 0" size="10.6317 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-149.6087 320 37.5641" rot="90 0 0" size="21.0261 97.0435" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <fillet radius="0.8087" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-151.0996 315 78.6314" rot="90 0 0" size="10.0518 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-151.0996 315 74.8056" rot="90 0 0" size="10.0518 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-151.0996 315 70.9798" rot="90 0 0" size="10.0518 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-127.5717 320 18.835" rot="90 0 0" size="22.2391 97.0435" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <fillet radius="0.8087" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-129.2723 315 59.9779" rot="90 0 0" size="10.6317 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-129.2723 315 56.1521" rot="90 0 0" size="10.6317 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-129.2723 315 52.3263" rot="90 0 0" size="10.6317 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-104.3217 320 22.0937" rot="90 0 0" size="12.9391 97.0435" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <fillet radius="0.8087" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-105.1898 315 63.2234" rot="90 0 0" size="6.1857 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-105.1898 315 59.3976" rot="90 0 0" size="6.1857 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-90.3717 320 28.8061" rot="90 0 0" size="20.6217 97.0435" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <fillet radius="0.8087" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-90.2989 319 77.3743" rot="90 0 0" size="11.3328 9.0905" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <fillet radius="0.606" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-90.226 318 85.091" rot="90 0 0" size="1.0092 13.1201" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <extrude amount="0.1" />
+  </rect>
+  <ellipse pos="-90.1531 317 91.5853" rot="90 0 0" size="1.8152 1.8152" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <rect pos="-92.0612 315 69.9087" rot="90 0 0" size="9.8585 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-68.7391 320 21.5436" rot="90 0 0" size="21.8348 97.0435" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <fillet radius="0.8087" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-70.6366 315 62.6755" rot="90 0 0" size="10.4384 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-70.6366 315 58.8497" rot="90 0 0" size="10.4384 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-70.6366 315 55.0239" rot="90 0 0" size="10.4384 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-45.8935 320 7.5892" rot="90 0 0" size="16.3761 97.0435" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <fillet radius="0.8087" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-47.3394 315 48.7774" rot="90 0 0" size="7.8288 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-47.3394 315 44.9516" rot="90 0 0" size="7.8288 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-47.3394 315 41.1258" rot="90 0 0" size="7.8288 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-47.3394 315 37.3" rot="90 0 0" size="7.8288 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-47.3394 315 33.4742" rot="90 0 0" size="7.8288 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-28.5065 320 33.1553" rot="90 0 0" size="14.7587 97.0435" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <fillet radius="0.8087" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-29.8615 315 74.2404" rot="90 0 0" size="7.0556 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-29.8615 315 70.4146" rot="90 0 0" size="7.0556 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-29.8615 315 66.5888" rot="90 0 0" size="7.0556 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-29.8615 315 62.763" rot="90 0 0" size="7.0556 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-12.737 320 41.2825" rot="90 0 0" size="10.9174 97.0435" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <fillet radius="0.8087" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-12.7267 319 89.8407" rot="90 0 0" size="5.9997 9.0905" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <fillet radius="0.606" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-12.7164 318 97.5474" rot="90 0 0" size="1.0092 13.1201" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <extrude amount="0.1" />
+  </rect>
+  <ellipse pos="-12.7061 317 104.0315" rot="90 0 0" size="1.8152 1.8152" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <rect pos="-13.7729 315 82.3349" rot="90 0 0" size="5.2192 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-13.7729 315 78.5091" rot="90 0 0" size="5.2192 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-13.7729 315 74.6832" rot="90 0 0" size="5.2192 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-13.7729 315 70.8574" rot="90 0 0" size="5.2192 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-0.8087 320 26.433" rot="90 0 0" size="10.7152 97.0435" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <fillet radius="0.8087" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-0.808 319 75.0031" rot="90 0 0" size="5.8886 9.0905" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <fillet radius="0.606" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-0.8074 318 82.7218" rot="90 0 0" size="1.0092 13.1201" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <extrude amount="0.1" />
+  </rect>
+  <ellipse pos="-0.8067 317 89.2179" rot="90 0 0" size="1.8152 1.8152" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <rect pos="-1.8726 315 67.5452" rot="90 0 0" size="5.1226 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-1.8726 315 63.7194" rot="90 0 0" size="5.1226 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="10.9174 320 41.8649" rot="90 0 0" size="26.0804 97.0435" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <fillet radius="0.8087" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="8.2758 315 82.9149" rot="90 0 0" size="12.4681 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="8.2758 315 79.089" rot="90 0 0" size="12.4681 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="8.2758 315 75.2632" rot="90 0 0" size="12.4681 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="8.2758 315 71.4374" rot="90 0 0" size="12.4681 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="38.0087 320 17.9393" rot="90 0 0" size="23.8565 97.0435" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <fillet radius="0.8087" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="35.4794 315 59.0858" rot="90 0 0" size="11.405 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="62.8761 320 33.26" rot="90 0 0" size="13.7478 97.0435" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <fillet radius="0.8087" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="61.2533 315 74.3447" rot="90 0 0" size="6.5723 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="61.2533 315 70.5189" rot="90 0 0" size="6.5723 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="61.2533 315 66.6931" rot="90 0 0" size="6.5723 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="77.6348 320 29.1081" rot="90 0 0" size="19.0043 97.0435" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <fillet radius="0.8087" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="77.5722 319 77.6761" rot="90 0 0" size="10.444 9.0905" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <fillet radius="0.606" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="77.5096 318 85.3926" rot="90 0 0" size="1.0092 13.1201" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <extrude amount="0.1" />
+  </rect>
+  <ellipse pos="77.447 317 91.8866" rot="90 0 0" size="1.8152 1.8152" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <rect pos="75.429 315 70.2095" rot="90 0 0" size="9.0853 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="75.429 315 66.3837" rot="90 0 0" size="9.0853 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="75.429 315 62.5579" rot="90 0 0" size="9.0853 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="75.429 315 58.7321" rot="90 0 0" size="9.0853 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="75.429 315 54.9063" rot="90 0 0" size="9.0853 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="97.65 320 48.5083" rot="90 0 0" size="17.1848 97.0435" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <fillet radius="0.8087" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="97.5712 319 97.0607" rot="90 0 0" size="9.444 9.0905" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <fillet radius="0.606" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="97.4925 318 104.7615" rot="90 0 0" size="1.0092 13.1201" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <extrude amount="0.1" />
+  </rect>
+  <ellipse pos="97.4137 317 111.2399" rot="90 0 0" size="1.8152 1.8152" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <rect pos="95.5447 315 89.5315" rot="90 0 0" size="8.2154 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="95.5447 315 85.7057" rot="90 0 0" size="8.2154 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="95.5447 315 81.8799" rot="90 0 0" size="8.2154 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="115.8457 320 42.7483" rot="90 0 0" size="15.9717 97.0435" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <fillet radius="0.8087" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="113.7878 315 83.7947" rot="90 0 0" size="7.6355 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="132.8283 320 25.1314" rot="90 0 0" size="19.813 97.0435" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <fillet radius="0.8087" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="132.7211 319 73.7026" rot="90 0 0" size="10.8884 9.0905" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <fillet radius="0.606" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="132.614 318 81.4223" rot="90 0 0" size="1.0092 13.1201" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <extrude amount="0.1" />
+  </rect>
+  <ellipse pos="132.5069 317 87.9195" rot="90 0 0" size="1.8152 1.8152" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <rect pos="130.3193 315 66.2488" rot="90 0 0" size="9.4719 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="130.3193 315 62.423" rot="90 0 0" size="9.4719 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="130.3193 315 58.5972" rot="90 0 0" size="9.4719 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="130.3193 315 54.7714" rot="90 0 0" size="9.4719 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="130.3193 315 50.9456" rot="90 0 0" size="9.4719 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="153.6522 320 35.0609" rot="90 0 0" size="21.4304 97.0435" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <fillet radius="0.8087" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="153.5283 319 83.6241" rot="90 0 0" size="11.7772 9.0905" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <fillet radius="0.606" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="153.4043 318 91.3358" rot="90 0 0" size="1.0092 13.1201" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <extrude amount="0.1" />
+  </rect>
+  <ellipse pos="153.2804 317 97.825" rot="90 0 0" size="1.8152 1.8152" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <rect pos="150.8982 315 76.1384" rot="90 0 0" size="10.2451 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="176.0935 320 61.5432" rot="90 0 0" size="22.4413 97.0435" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <fillet radius="0.8087" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="175.9515 319 110.0851" rot="90 0 0" size="12.3328 9.0905" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <fillet radius="0.606" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="175.8095 318 117.7754" rot="90 0 0" size="1.0092 13.1201" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <extrude amount="0.1" />
+  </rect>
+  <ellipse pos="175.6674 317 124.2432" rot="90 0 0" size="1.8152 1.8152" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <rect pos="173.1483 315 102.5139" rot="90 0 0" size="10.7284 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="173.1483 315 98.6881" rot="90 0 0" size="10.7284 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="199.5457 320 51.8568" rot="90 0 0" size="22.6435 97.0435" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <fillet radius="0.8087" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="199.3847 319 100.4064" rot="90 0 0" size="12.4439 9.0905" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <fillet radius="0.606" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="199.2238 318 108.1046" rot="90 0 0" size="1.0092 13.1201" unlit="1" castShadow="0" sanityIgnore="1" color="0.2627 0.1608 0.3765">
+    <extrude amount="0.1" />
+  </rect>
+  <ellipse pos="199.0629 317 114.5802" rot="90 0 0" size="1.8152 1.8152" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <rect pos="196.4858 315 92.8665" rot="90 0 0" size="10.825 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="196.4858 315 89.0407" rot="90 0 0" size="10.825 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="196.4858 315 85.2149" rot="90 0 0" size="10.825 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="196.4858 315 81.389" rot="90 0 0" size="10.825 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="196.4858 315 77.5632" rot="90 0 0" size="10.825 1.2082" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.4027" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-199.8424 270 28.0386" rot="90 0 0" size="18.6261 93.1304" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <fillet radius="0.7761" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-200.8575 265 67.5157" rot="90 0 0" size="8.903 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-180.2462 270 32.4964" rot="90 0 0" size="17.2679 93.1304" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <fillet radius="0.7761" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-181.2084 265 71.9548" rot="90 0 0" size="8.2538 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-162.0082 270 37.9379" rot="90 0 0" size="25.0288 93.1304" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <fillet radius="0.7761" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-163.8198 265 77.3734" rot="90 0 0" size="11.9633 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-163.8198 265 73.7025" rot="90 0 0" size="11.9633 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-163.8198 265 70.0316" rot="90 0 0" size="11.9633 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-163.8198 265 66.3606" rot="90 0 0" size="11.9633 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-136.0092 270 28.8792" rot="90 0 0" size="24.2527 93.1304" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <fillet radius="0.7761" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-135.8949 269 75.4944" rot="90 0 0" size="13.3278 8.7236" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <fillet radius="0.5816" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-135.7807 268 82.9049" rot="90 0 0" size="0.9685 12.5902" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <extrude amount="0.1" />
+  </rect>
+  <ellipse pos="-135.6664 267 89.1418" rot="90 0 0" size="1.7418 1.7418" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <rect pos="-137.8529 265 68.3528" rot="90 0 0" size="11.5924 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-137.8529 265 64.6818" rot="90 0 0" size="11.5924 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-110.7864 270 6.6502" rot="90 0 0" size="19.4022 93.1304" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <fillet radius="0.7761" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-112.253 265 46.2172" rot="90 0 0" size="9.2739 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-112.253 265 42.5463" rot="90 0 0" size="9.2739 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-90.4141 270 17.3326" rot="90 0 0" size="13.3875 93.1304" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <fillet radius="0.7761" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-90.3382 269 63.9576" rot="90 0 0" size="7.3569 8.7236" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <fillet radius="0.5816" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-90.2622 268 71.3778" rot="90 0 0" size="0.9685 12.5902" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <extrude amount="0.1" />
+  </rect>
+  <ellipse pos="-90.1862 267 77.6244" rot="90 0 0" size="1.7418 1.7418" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <rect pos="-91.3674 265 56.8547" rot="90 0 0" size="6.399 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-91.3674 265 53.1838" rot="90 0 0" size="6.399 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-76.0565 270 24.775" rot="90 0 0" size="24.2527 93.1304" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <fillet radius="0.7761" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-78.152 265 64.2658" rot="90 0 0" size="11.5924 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-78.152 265 60.5949" rot="90 0 0" size="11.5924 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-50.8337 270 -0.0989" rot="90 0 0" size="10.4772 93.1304" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <fillet radius="0.7761" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-50.791 269 46.5407" rot="90 0 0" size="5.7576 8.7236" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <fillet radius="0.5816" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-50.7483 268 53.9755" rot="90 0 0" size="0.9685 12.5902" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <extrude amount="0.1" />
+  </rect>
+  <ellipse pos="-50.7055 267 60.2368" rot="90 0 0" size="1.7418 1.7418" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <rect pos="-51.6634 265 39.4964" rot="90 0 0" size="5.0079 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-51.6634 265 35.8255" rot="90 0 0" size="5.0079 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-51.6634 265 32.1546" rot="90 0 0" size="5.0079 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-39.3864 270 -9.6149" rot="90 0 0" size="20.5663 93.1304" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <fillet radius="0.7761" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-41.2689 265 30.0205" rot="90 0 0" size="9.8303 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-17.85 270 35.6534" rot="90 0 0" size="10.4772 93.1304" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <fillet radius="0.7761" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-18.8183 265 75.0985" rot="90 0 0" size="5.0079 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-18.8183 265 71.4276" rot="90 0 0" size="5.0079 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-18.8183 265 67.7566" rot="90 0 0" size="5.0079 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-6.4027 270 13.3724" rot="90 0 0" size="22.5065 93.1304" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <fillet radius="0.7761" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-8.617 265 52.9112" rot="90 0 0" size="10.7577 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-8.617 265 49.2402" rot="90 0 0" size="10.7577 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-8.617 265 45.5693" rot="90 0 0" size="10.7577 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-8.617 265 41.8984" rot="90 0 0" size="10.7577 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-8.617 265 38.2275" rot="90 0 0" size="10.7577 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="17.0739 270 -5.107" rot="90 0 0" size="12.9995 93.1304" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <fillet radius="0.7761" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="15.7077 265 34.5094" rot="90 0 0" size="6.2135 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="31.0435 270 -1.9995" rot="90 0 0" size="17.85 93.1304" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <fillet radius="0.7761" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="31.0174 269 44.6417" rot="90 0 0" size="9.8093 8.7236" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <fillet radius="0.5816" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="30.9913 268 52.0782" rot="90 0 0" size="0.9685 12.5902" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <extrude amount="0.1" />
+  </rect>
+  <ellipse pos="30.9652 267 58.341" rot="90 0 0" size="1.7418 1.7418" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <rect pos="29.1355 265 37.6039" rot="90 0 0" size="8.532 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="29.1355 265 33.933" rot="90 0 0" size="8.532 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="49.8636 270 11.2928" rot="90 0 0" size="23.0886 93.1304" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <fillet radius="0.7761" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="49.8217 269 57.9228" rot="90 0 0" size="12.6881 8.7236" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <fillet radius="0.5816" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="49.7798 268 65.3481" rot="90 0 0" size="0.9685 12.5902" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <extrude amount="0.1" />
+  </rect>
+  <ellipse pos="49.7379 267 71.5997" rot="90 0 0" size="1.7418 1.7418" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <rect pos="47.3549 265 50.8403" rot="90 0 0" size="11.036 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="47.3549 265 47.1693" rot="90 0 0" size="11.036 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="47.3549 265 43.4984" rot="90 0 0" size="11.036 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="47.3549 265 39.8275" rot="90 0 0" size="11.036 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="47.3549 265 36.1566" rot="90 0 0" size="11.036 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="73.9223 270 1.3169" rot="90 0 0" size="13.9696 93.1304" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <fillet radius="0.7761" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="73.8602 269 47.9553" rot="90 0 0" size="7.6768 8.7236" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <fillet radius="0.5816" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="73.798 268 55.389" rot="90 0 0" size="0.9685 12.5902" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <extrude amount="0.1" />
+  </rect>
+  <ellipse pos="73.7359 267 61.649" rot="90 0 0" size="1.7418 1.7418" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <rect pos="72.2206 265 40.9063" rot="90 0 0" size="6.6772 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="72.2206 265 37.2354" rot="90 0 0" size="6.6772 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="72.2206 265 33.5645" rot="90 0 0" size="6.6772 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="72.2206 265 29.8936" rot="90 0 0" size="6.6772 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="72.2206 265 26.2226" rot="90 0 0" size="6.6772 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="88.862 270 26.1095" rot="90 0 0" size="20.7603 93.1304" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <fillet radius="0.7761" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="88.7873 269 72.7271" rot="90 0 0" size="11.4086 8.7236" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <fillet radius="0.5816" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="88.7126 268 80.1399" rot="90 0 0" size="0.9685 12.5902" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <extrude amount="0.1" />
+  </rect>
+  <ellipse pos="88.6379 267 86.3791" rot="90 0 0" size="1.7418 1.7418" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <rect pos="86.4213 265 65.5948" rot="90 0 0" size="9.9231 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="86.4213 265 61.9238" rot="90 0 0" size="9.9231 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="86.4213 265 58.2529" rot="90 0 0" size="9.9231 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="110.5924 270 8.3747" rot="90 0 0" size="14.7457 93.1304" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <fillet radius="0.7761" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="108.6593 265 47.9345" rot="90 0 0" size="7.0482 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="108.6593 265 44.2636" rot="90 0 0" size="7.0482 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="108.6593 265 40.5926" rot="90 0 0" size="7.0482 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="108.6593 265 36.9217" rot="90 0 0" size="7.0482 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="108.6593 265 33.2508" rot="90 0 0" size="7.0482 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="126.3082 270 37.1804" rot="90 0 0" size="17.656 93.1304" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <fillet radius="0.7761" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="126.202 269 83.7887" rot="90 0 0" size="9.7026 8.7236" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <fillet radius="0.5816" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="126.0959 268 91.1922" rot="90 0 0" size="0.9685 12.5902" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <extrude amount="0.1" />
+  </rect>
+  <ellipse pos="125.9897 267 97.4221" rot="90 0 0" size="1.7418 1.7418" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <rect pos="124.0193 265 76.6191" rot="90 0 0" size="8.4393 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="124.0193 265 72.9482" rot="90 0 0" size="8.4393 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="144.9342 270 39.5358" rot="90 0 0" size="11.0592 93.1304" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <fillet radius="0.7761" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="144.8124 269 86.1422" rot="90 0 0" size="6.0775 8.7236" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <fillet radius="0.5816" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="144.6907 268 93.5437" rot="90 0 0" size="0.9685 12.5902" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <extrude amount="0.1" />
+  </rect>
+  <ellipse pos="144.5689 267 99.7716" rot="90 0 0" size="1.7418 1.7418" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <rect pos="143.224 265 78.9647" rot="90 0 0" size="5.2861 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="143.224 265 75.2937" rot="90 0 0" size="5.2861 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="143.224 265 71.6228" rot="90 0 0" size="5.2861 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="156.9636 270 6.2107" rot="90 0 0" size="23.4766 93.1304" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <fillet radius="0.7761" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="156.8317 269 52.845" rot="90 0 0" size="12.9013 8.7236" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <fillet radius="0.5816" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="156.6998 268 60.2745" rot="90 0 0" size="0.9685 12.5902" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <extrude amount="0.1" />
+  </rect>
+  <ellipse pos="156.5679 267 66.5304" rot="90 0 0" size="1.7418 1.7418" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <rect pos="153.9663 265 45.7795" rot="90 0 0" size="11.2214 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="181.4103 270 26.4495" rot="90 0 0" size="23.0886 93.1304" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <fillet radius="0.7761" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="178.3489 265 65.9333" rot="90 0 0" size="11.036 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="178.3489 265 62.2624" rot="90 0 0" size="11.036 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="178.3489 265 58.5914" rot="90 0 0" size="11.036 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="205.469 270 54.8125" rot="90 0 0" size="12.9995 93.1304" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <fillet radius="0.7761" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="205.2964 269 101.406" rot="90 0 0" size="7.1437 8.7236" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <fillet radius="0.5816" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="205.1237 268 108.7947" rot="90 0 0" size="0.9685 12.5902" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <extrude amount="0.1" />
+  </rect>
+  <ellipse pos="204.951 267 115.0098" rot="90 0 0" size="1.7418 1.7418" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <rect pos="203.3112 265 94.1772" rot="90 0 0" size="6.2135 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="203.3112 265 90.5063" rot="90 0 0" size="6.2135 1.1592" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <fillet radius="0.3864" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-175.8913 240 139.7283" rot="90 0 0" size="7.187 226.9565" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-177.6649 238 139.7201" rot="90 0 0" size="1.3216 226.5652" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-51.0652 240 139.7283" rot="90 0 0" size="7.187 226.9565" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-53.054 238 139.7201" rot="90 0 0" size="1.3216 226.5652" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="51.0652 240 139.7283" rot="90 0 0" size="7.187 226.9565" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="48.9003 238 139.7201" rot="90 0 0" size="1.3216 226.5652" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="175.8913 240 139.7283" rot="90 0 0" size="7.187 226.9565" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="173.5112 238 139.7201" rot="90 0 0" size="1.3216 226.5652" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="0.0 230 75.0" rot="90 0 0" size="386.25 86.25" unlit="1" castShadow="0" sanityIgnore="1" color="0.1373 0.1216 0.298">
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="0.0 225 117.4516" rot="90 0 0" size="384.5707 1.8668" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="-152.413 220 103.4022" rot="90 0 0" size="60.7793 16.9141" unlit="1" castShadow="0" sanityIgnore="1" color="0.0784 0.0745 0.2">
+    <fillet radius="2.2304" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <ellipse pos="-171.8133 218 103.4576" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-165.3192 218 103.4576" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-158.8252 218 103.4576" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-152.3312 218 103.4576" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-145.8372 218 103.4576" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-139.3432 218 103.4576" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-132.8491 218 103.4576" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <rect pos="-152.413 220 84.8152" rot="90 0 0" size="60.7793 16.9141" unlit="1" castShadow="0" sanityIgnore="1" color="0.0784 0.0745 0.2">
+    <fillet radius="2.2304" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <ellipse pos="-171.8133 218 84.9033" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-165.3192 218 84.9033" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-158.8252 218 84.9033" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-152.3312 218 84.9033" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-145.8372 218 84.9033" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-139.3432 218 84.9033" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-132.8491 218 84.9033" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <rect pos="-152.413 220 66.2283" rot="90 0 0" size="60.7793 16.9141" unlit="1" castShadow="0" sanityIgnore="1" color="0.0784 0.0745 0.2">
+    <fillet radius="2.2304" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <ellipse pos="-171.8133 218 66.3489" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-165.3192 218 66.3489" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-158.8252 218 66.3489" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-152.3312 218 66.3489" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-145.8372 218 66.3489" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-139.3432 218 66.3489" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-132.8491 218 66.3489" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <extrude amount="0.1" />
+  </ellipse>
+  <rect pos="144.9783 220 103.4022" rot="90 0 0" size="60.7793 16.9141" unlit="1" castShadow="0" sanityIgnore="1" color="0.0784 0.0745 0.2">
+    <fillet radius="2.2304" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <ellipse pos="125.0563 218 103.4576" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="131.5503 218 103.4576" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="138.0443 218 103.4576" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="144.5384 218 103.4576" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="151.0324 218 103.4576" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="157.5264 218 103.4576" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="164.0204 218 103.4576" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <extrude amount="0.1" />
+  </ellipse>
+  <rect pos="144.9783 220 84.8152" rot="90 0 0" size="60.7793 16.9141" unlit="1" castShadow="0" sanityIgnore="1" color="0.0784 0.0745 0.2">
+    <fillet radius="2.2304" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <ellipse pos="125.0563 218 84.9033" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="131.5503 218 84.9033" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="138.0443 218 84.9033" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="144.5384 218 84.9033" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="151.0324 218 84.9033" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="157.5264 218 84.9033" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="164.0204 218 84.9033" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <extrude amount="0.1" />
+  </ellipse>
+  <rect pos="144.9783 220 66.2283" rot="90 0 0" size="60.7793 16.9141" unlit="1" castShadow="0" sanityIgnore="1" color="0.0784 0.0745 0.2">
+    <fillet radius="2.2304" segments="5" />
+    <extrude amount="0.1" />
+  </rect>
+  <ellipse pos="125.0563 218 66.3489" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="131.5503 218 66.3489" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="138.0443 218 66.3489" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="144.5384 218 66.3489" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="151.0324 218 66.3489" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="157.5264 218 66.3489" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="1.0 0.8549 0.4706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="164.0204 218 66.3489" rot="90 0 0" size="2.9687 2.9687" unlit="1" castShadow="0" sanityIgnore="1" color="0.6784 0.2941 0.451">
+    <extrude amount="0.1" />
+  </ellipse>
+  <rect pos="0.0 190 38.1766" rot="90 0 0" size="374.625 61.5326" unlit="1" castShadow="0" sanityIgnore="1" color="0.0784 0.0745 0.2">
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="0.0 186 68.8203" rot="90 0 0" size="371.4717 1.4426" unlit="1" castShadow="0" sanityIgnore="1" color="0.4078 0.2196 0.4588">
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="0.0 180 49.8098" rot="90 0 0" size="369.4565 22.7772" unlit="1" castShadow="0" sanityIgnore="1" color="1 1 1" gradientAxis="y" gradientFrom="0.1373 0.1216 0.298" gradientTo="0.2627 0.1608 0.3765">
+    <extrude amount="0.1" />
+  </rect>
+  <pose name="Listen">
+    <joint target="head" rot="-2 5 35" />
+    <joint target="ribcage" rot="2 0 10" />
+    <joint target="right_forearm" rot="-19 0 0" />
+    <joint target="left_forearm" rot="-10 0 0" />
+  </pose>
+  <pose name="Windup">
+    <joint target="spine" rot="-5 -5 -8" />
+    <joint target="head" rot="12 6 36" />
+    <joint target="left_upperarm" rot="12 -9 0" />
+    <joint target="left_forearm" rot="-101 4 -14" />
+    <joint target="right_forearm" rot="-24 0 0" />
+  </pose>
+  <pose name="Offer">
+    <joint target="spine" rot="5 6 12" />
+    <joint target="head" rot="-11 -3 26" />
+    <ik limb="left_arm" offset="23 -30 51" bend="130 -66" />
+    <joint target="left_palm" aim="45 18" />
+    <joint target="right_upperarm" rot="11 8 0" />
+    <joint target="right_forearm" rot="-45 0 0" />
+  </pose>
+  <pose name="Object">
+    <joint target="spine" rot="-4 3 12" />
+    <joint target="head" rot="-2 -8 34" />
+    <ik limb="left_arm" offset="7 -25 67" bend="105 -67" />
+    <joint target="left_palm" aim="5 84" />
+    <joint target="right_forearm" rot="-18 0 0" />
+  </pose>
+  <pose name="Shrug">
+    <joint target="spine" rot="-4 0 -12" />
+    <joint target="head" rot="-3 -9 -7" />
+    <joint target="left_collarbone" rot="0 -22 0" />
+    <joint target="right_collarbone" rot="0 22 0" />
+    <ik limb="left_arm" offset="21 -18 50" bend="120 -75" />
+    <ik limb="right_arm" offset="-21 -18 50" bend="-120 -75" />
+    <joint target="left_palm" aim="65 30" />
+    <joint target="right_palm" aim="-65 30" />
+  </pose>
+  <clip name="Entrance">
+    <key t="0">
+      <joint target="head" rot="-3 0 -19" />
+    </key>
+    <key t=".8">
+      <joint target="head" rot="2 -2 -12" />
+    </key>
+    <key t="1.6">
+      <joint target="head" rot="-3 3 19" />
+    </key>
+    <key t="2.5">
+      <joint target="head" rot="2 0 30" />
+    </key>
+  </clip>
+  <clip name="PitchThenDoubt">
+    <key t="0" pose="Windup" />
+    <key t=".75" pose="Windup" />
+    <key t="1.4" pose="Offer" />
+    <key t="1.97" pose="Offer">
+      <joint target="head" rot="-5 -3 1" />
+      <ik limb="left_arm" offset="16 -24 43" bend="130 -66" />
+    </key>
+    <key t="2.58" pose="Offer">
+      <joint target="head" rot="-14 -3 29" />
+    </key>
+    <key t="3.125" pose="Offer">
+      <joint target="head" rot="-5 2 38" />
+    </key>
+    <key t="3.875" pose="Consider">
+      <joint target="spine" rot="-4 -4 0" />
+    </key>
+    <key t="4.58" pose="Consider" />
+    <key t="5.12" pose="Consider">
+      <joint target="head" rot="14 3 18" />
+    </key>
+    <key t="5.62" pose="Consider">
+      <joint target="head" rot="6 0 38" />
+    </key>
+    <key t="6.125" pose="Consider">
+      <joint target="head" rot="4 -7 17" />
+    </key>
+  </clip>
+  <clip name="WeighThenCounter">
+    <key t="0" pose="Listen" />
+    <key t=".75" pose="Listen" />
+    <key t="1.38" pose="Listen">
+      <joint target="head" rot="12 0 18" />
+    </key>
+    <key t="2.05" pose="Consider" />
+    <key t="2.6" pose="Consider">
+      <joint target="head" rot="6 0 15" />
+    </key>
+    <key t="3.125" pose="Consider">
+      <joint target="head" rot="0 3 36" />
+    </key>
+    <key t="3.875" pose="Object" />
+    <key t="4.4" pose="Object">
+      <joint target="head" rot="9 3 13" />
+    </key>
+    <key t="4.94" pose="Offer">
+      <ik limb="left_arm" offset="12 -26 45" bend="110 -70" />
+    </key>
+    <key t="5.54" pose="Offer" />
+    <key t="6.125" pose="Offer">
+      <joint target="head" rot="-2 3 14" />
+    </key>
+  </clip>
+  <clip name="Truce">
+    <key t="0" pose="Listen" />
+    <key t=".75" pose="Listen">
+      <joint target="head" rot="2 0 -31" />
+    </key>
+    <key t="1.25">
+      <joint target="head" rot="11 0 -20" />
+      <joint target="spine" rot="5 0 -3" />
+    </key>
+    <key t="1.89" pose="Shrug" />
+    <key t="2.39" pose="Shrug">
+      <joint target="head" rot="0 0 35" />
+    </key>
+    <key t="3.2" pose="Listen" />
+  </clip>
+  <prefab name="Kit" source="characters/rivals/kit" pos="-86.55 0 0" rot="0 0 23">
+    <layer clip="PitchThenDoubt" end="6.4" fadeOut="0.8" mirror="0" />
+    <layer clip="Truce" start="5.6" fadeIn="0.8" mirror="0" />
+  </prefab>
+  <box pos="0 0 -3" size="620 340 6" color="0.4 0.3608 0.6667" shininess="0" />
+  <box pos="0 64 75.5" size="590 12 151" color="0.3922 0.3412 0.6314" shininess="0" />
+  <box pos="0 64 152.5" size="591 14 3" color="0.5725 0.5412 0.8627" shininess="0" />
+  <box pos="0 56.5 4" size="590 3 8" color="0.1882 0.1608 0.3255" shininess="0" />
+  <box pos="-225 57 102" size="41 2 61" color="0.3255 0.2863 0.5255" shininess="0" />
+  <box pos="-225 55 123" size="15 2 2" color="0.6549 0.6275 0.8941" shininess="0" />
+  <box pos="-180 57 102" size="41 2 61" color="0.3255 0.2863 0.5255" shininess="0" />
+  <box pos="-180 55 123" size="15 2 2" color="0.6549 0.6275 0.8941" shininess="0" />
+  <box pos="-135 57 102" size="41 2 61" color="0.3255 0.2863 0.5255" shininess="0" />
+  <box pos="-135 55 123" size="15 2 2" color="0.6549 0.6275 0.8941" shininess="0" />
+  <box pos="-90 57 102" size="41 2 61" color="0.3255 0.2863 0.5255" shininess="0" />
+  <box pos="-90 55 123" size="15 2 2" color="0.6549 0.6275 0.8941" shininess="0" />
+  <box pos="-45 57 102" size="41 2 61" color="0.3255 0.2863 0.5255" shininess="0" />
+  <box pos="-45 55 123" size="15 2 2" color="0.6549 0.6275 0.8941" shininess="0" />
+  <box pos="0 57 102" size="41 2 61" color="0.3255 0.2863 0.5255" shininess="0" />
+  <box pos="0 55 123" size="15 2 2" color="0.6549 0.6275 0.8941" shininess="0" />
+  <box pos="45 57 102" size="41 2 61" color="0.3255 0.2863 0.5255" shininess="0" />
+  <box pos="45 55 123" size="15 2 2" color="0.6549 0.6275 0.8941" shininess="0" />
+  <box pos="90 57 102" size="41 2 61" color="0.3255 0.2863 0.5255" shininess="0" />
+  <box pos="90 55 123" size="15 2 2" color="0.6549 0.6275 0.8941" shininess="0" />
+  <box pos="135 57 102" size="41 2 61" color="0.3255 0.2863 0.5255" shininess="0" />
+  <box pos="135 55 123" size="15 2 2" color="0.6549 0.6275 0.8941" shininess="0" />
+  <box pos="180 57 102" size="41 2 61" color="0.3255 0.2863 0.5255" shininess="0" />
+  <box pos="180 55 123" size="15 2 2" color="0.6549 0.6275 0.8941" shininess="0" />
+  <box pos="225 57 102" size="41 2 61" color="0.3255 0.2863 0.5255" shininess="0" />
+  <box pos="225 55 123" size="15 2 2" color="0.6549 0.6275 0.8941" shininess="0" />
+</scene>

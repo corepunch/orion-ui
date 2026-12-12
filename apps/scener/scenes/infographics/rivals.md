@@ -35,7 +35,7 @@ The proportions use the [calibrated Ecstatica II measurements](../../../../tools
 
 The pelvis parts use the local calibrated controls from [Joe](../../characters/joe/recipe.json) and [the round-bellied villager](../../characters/villager-belly/recipe.json). For each source, subtract the midpoint of the thigh pivots from the part centre, scale by the ratio of target to source chest half-width (15 / 11.799 for Kit and 18 / 16.353 for Otto), and add the target hip height relative to the parent joint. The rotations retain the source tilt, with the belt fitted to the revised waist.
 
-Kit uses Joe’s body, seat and belt. Otto shares Kit’s seat parts 33 and 34, thigh radii, taper and 18 cm hip spacing. His torso uses the villager’s part 77, with the extra width and forward reach reduced by half relative to Kit. The waist half-width is 16.27 cm, between 13.4 and 19.14. Both characters have single-color ears, sloping upper backs and plain sleeves. Each shoe consists of a heel, sloping midfoot and elongated toe. The midfoot is 5.68 cm thick perpendicular to its slope. The heel attachment uses the same `midfoot_radius` so edits preserve its position. Both end volumes contact the floor 7.2 cm below the ankle.
+Kit uses Joe’s body, seat and belt. Otto shares Kit’s seat parts 33 and 34, thigh radii, taper and 18 cm hip spacing. His torso uses the villager’s part 77, with the extra width and forward reach reduced by half relative to Kit. The waist half-width is 16.27 cm, between 13.4 and 19.14. Both characters have sloping upper backs and plain sleeves. Each ear has a dark oval flush with its surface. A hard colour step on the ear ellipsoid uses the character’s blush tone and follows head turns without changing the silhouette. Each shoe consists of a heel, sloping midfoot and elongated toe. The midfoot is 5.68 cm thick perpendicular to its slope. The heel attachment uses the same `midfoot_radius` so edits preserve its position. Both end volumes contact the floor 7.2 cm below the ankle.
 
 Scener eases knee flex as the character accelerates and stops. It evaluates leg reach after rolling the feet. This avoids applying the entire knee bend at the first moving frame. During an arm fade, the elbow gradually turns toward the bend direction as the wrist approaches its goal. The reel checks vertical travel against each resting pelvis as well as both foot plants.
 
@@ -46,13 +46,13 @@ The local Ecstatica II action records for `vilwalk2` (958) and `vilwalk3` (960) 
 Use a GPU-enabled session with Scener on the path. The reel checks both entrances, foot placement after the walk, wrist heights and projected hand spacing at every frame boundary.
 
 ```sh
-mkdir -p build/video/byte-rivals-v4
-scener --reel apps/scener/scenes/infographics/rivals_reference.reel --time 0 --output build/video/byte-rivals-v4/comparison.png
+mkdir -p build/video/byte-rivals-v5
+scener --reel apps/scener/scenes/infographics/rivals_reference.reel --time 0 --output build/video/byte-rivals-v5/comparison.png
 scener --reel apps/scener/scenes/infographics/rivals.reel --check
 scener --reel apps/scener/scenes/infographics/rivals.reel \
-  --output build/video/byte-rivals-v4/byte-rivals.mp4 \
-  --poster build/video/byte-rivals-v4/byte-rivals.png \
-  --sheet build/video/byte-rivals-v4/motion-sheet.png --columns 3 \
+  --output build/video/byte-rivals-v5/byte-rivals.mp4 \
+  --poster build/video/byte-rivals-v5/byte-rivals.png \
+  --sheet build/video/byte-rivals-v5/motion-sheet.png --columns 3 \
   --sheet-times .76,2.1,3.8,5.22,6.6,7.88,9.5,10.36,11.8
 ```
 
@@ -61,5 +61,5 @@ For a clean shot without graphics, render the Stage camera directly. Scener incl
 ```sh
 scener --render apps/scener/scenes/infographics/rivals.blks \
   --camera Stage --size 1920x1080 --frames 0:11.958333:24 \
-  --output build/video/byte-rivals-v4/stage.mp4
+  --output build/video/byte-rivals-v5/stage.mp4
 ```

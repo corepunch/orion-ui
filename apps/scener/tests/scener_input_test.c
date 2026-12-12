@@ -1709,6 +1709,21 @@ static void test_cat_rig_preset(void){
 	PASS();
 }
 
+static void test_group_scale_layers(void){
+	TEST("group scale: blend through identity, multiply additive scale, isolate instances");
+	Scene s={0};
+	ASSERT_TRUE(load_scene("apps/scener/scenes/test_rig_scale.blks",&s));
+	ASSERT_EQUAL(s.ignoredAttributes,0);
+	const float tip_z[]={0,0.6f,1.2f,0.6f,0};
+	for(int i=0;i<5;i++){
+		scene_set_time(&s,i*0.5f);
+		ASSERT_TRUE(fabsf(rig_test_center(&s,2).z-tip_z[i])<0.002f);
+		ASSERT_TRUE(fabsf(rig_test_center(&s,5).z)<0.002f);
+	}
+	scene_free(&s);
+	PASS();
+}
+
 #define GAIT_ASSERT(c) do { if(!(c)) fprintf(stderr,"gait assertion line %d: %s\n",__LINE__,#c); ASSERT_TRUE(c); } while(0)
 static void test_timeline_gait_and_layers(void){
 	TEST("timeline: gait plants feet without sliding, travels its distance, layers fade and clips add");
@@ -1818,6 +1833,7 @@ int main(void) {
   test_rig_mirror_and_pose_reuse();
   test_bone_skeleton();
   test_cat_rig_preset();
+  test_group_scale_layers();
   test_timeline_gait_and_layers();
   test_mocap_retarget();
   test_capture_mixamo_profile();

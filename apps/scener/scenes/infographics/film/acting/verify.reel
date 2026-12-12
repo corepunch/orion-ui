@@ -1,0 +1,11 @@
+<reel width="1920" height="1080" fps="24" supersample="2" poster="2.62" duration="8" background="#131232">
+  <scene src="continuous.blks" camera="Stage" />
+  <check name="Kit shifts weight" over="max" min="2" value="dist(Kit.pelvis,Kit.pelvis@0)" />
+  <check name="Kit gestures" over="max" min="25" value="max(dist(Kit.left_palm,Kit.left_palm@0),dist(Kit.right_palm,Kit.right_palm@0))" />
+  <check name="Kit clears desk" min="0" value="min(Kit.left_palm.z,Kit.right_palm.z) - 89.5" />
+  <check name="Kit head in frame" min="90" max="1830" value="Kit.head.sx" />
+  <check name="Otto shifts weight" over="max" min="2" value="dist(Otto.pelvis,Otto.pelvis@0)" />
+  <check name="Otto gestures" over="max" min="25" value="max(dist(Otto.left_palm,Otto.left_palm@0),dist(Otto.right_palm,Otto.right_palm@0))" />
+  <check name="Otto clears desk" min="0" value="min(Otto.left_palm.z,Otto.right_palm.z) - 89.5" />
+  <check name="Otto head in frame" min="90" max="1830" value="Otto.head.sx" />
+</reel>

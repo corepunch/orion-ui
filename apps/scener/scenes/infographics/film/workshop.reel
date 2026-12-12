@@ -1,0 +1,5 @@
+<reel width="1920" height="1080" fps="24" supersample="2" poster="2.25">
+  <shot src="studio.blks" camera="Stage" duration="4" time="t" />
+  <shot src="studio.blks" camera="Desk" duration="4" time="t" />
+  <shot src="studio.blks" camera="Shelf" duration="2" time="0" />
+</reel>

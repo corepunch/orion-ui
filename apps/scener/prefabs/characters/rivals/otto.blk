@@ -39,6 +39,7 @@
           <collarbone name="left_collarbone" aim="90 -15" length="4.6" radius="5.1" material="otto_cloth" unlit="1" rings="18" slices="28">
             <bone name="left_upperarm" aim="104 -75" length="28" radius="7.3 7.6" taper="0.78" overlap="5" material="otto_sleeve" unlit="1" rings="18" slices="28">
               <ellipsoid on="90 0" at=".14" radii="6.7 7.5 9.2" sink="7.1" material="otto_sleeve" unlit="1" rings="18" slices="28" />
+              <sphere on="180 0" at="1.02" sink="3.87" radius="5.05" material="otto_sleeve" unlit="1" rings="18" slices="28" />
               <bone name="left_forearm" aim="0 -82" length="26" radius="5.9 6.2" taper="0.75" material="otto_sleeve" overlap="5" unlit="1" rings="18" slices="28">
                 <palm name="left_palm" aim="0 -90" length="11" radius="4.3 5" overlap="3.4" material="otto_skin" unlit="1" rings="18" slices="28" />
               </bone>
@@ -46,28 +47,42 @@
           </collarbone>
         </limb>
         <spine name="neck" aim="0 74" aimEnd="0 74" length="11" radius="6.6" material="otto_blush" unlit="1" rings="18" slices="28">
-          <hub name="head" aim="0 90" length="30" radius="14.4 14" material="otto_skin" overlap="2" unlit="1" rings="24" slices="36">
+          <hub name="head" aim="0 90" length="30" radius="14.4 14" volume="0" overlap="2">
+            <ellipsoid pos="0 .25 18" radii="14.4 14.3 13.9" material="otto_skin" unlit="1" rings="24" slices="36" />
+            <group name="jaw" pos="0 -3 10.4">
+              <ellipsoid radii="12.75 11.65 12.35" material="otto_skin" unlit="1" rings="24" slices="36" />
+            </group>
             <ellipsoid on="180 0" at="0.66" sink="9" radii="15.3 13.5 15.6" material="otto_hair" unlit="1" rings="18" slices="28" />
             <ellipsoid on="-53 0" at="0.91" sink="2" radii="11 11 8.8" material="otto_curl" unlit="1" rings="18" slices="28" />
             <ellipsoid on="48 0" at="0.86" sink="3" radii="10 9 7.3" material="otto_hair" unlit="1" rings="18" slices="28" />
             <ellipsoid on="-18 0" at="0.9" sink="1" radii="10 8 6.4" material="otto_curl" unlit="1" rings="18" slices="28" />
             <ellipsoid on="-99 0" at="0.43" sink="0.45" radii="2.8 3.2 4.3" material="otto_skin" unlit="1" rings="24" slices="36">
-              <gradient type="line" start="0 0 0" end="-2.6 -1.15 0" edge=".88" to="0.8706 0.594 0.5765"/>
+              <gradient type="line" start="0 0 0" end="-2.73 -.67 .1" edge=".87" to="0.8706 0.594 0.5765"/>
             </ellipsoid>
             <ellipsoid on="-76 0" at="0.686" sink="0.35" radii="3 4 5.6" material="otto_hair" unlit="1" rings="18" slices="28" />
-            <ellipsoid on="-27 0" at="0.49" sink="-0.05" radii="1.22 1.08 2.16" material="otto_ink" unlit="1" rings="18" slices="28" />
-            <ellipsoid on="-27 0" at="0.64" sink="0.22" radii="3.05 1.28 .93" material="otto_hair" unlit="1" rings="18" slices="28" />
-            <ellipsoid on="-44 0" at="0.36" sink="0.48" radii="1.95 1 1.06" material="otto_blush" unlit="1" rings="18" slices="28" />
+            <group name="right_eye" on="-27 0" at="0.49" sink="-.38">
+              <ellipsoid radii="1.22 1.08 2.16" material="otto_ink" unlit="1" rings="18" slices="28" />
+            </group>
+            <group name="right_brow" on="-27 0" at="0.64" sink=".05">
+              <ellipsoid radii="3.05 1.28 .93" material="otto_hair" unlit="1" rings="18" slices="28" />
+            </group>
+            <ellipsoid on="-44 0" at="0.36" sink=".08" radii="1.95 1 1.06" material="otto_blush" unlit="1" rings="18" slices="28" />
             <ellipsoid on="99 0" at="0.43" sink="0.45" radii="2.8 3.2 4.3" material="otto_skin" unlit="1" rings="24" slices="36">
-              <gradient type="line" start="0 0 0" end="2.6 -1.15 0" edge=".88" to="0.8706 0.594 0.5765"/>
+              <gradient type="line" start="0 0 0" end="2.73 -.67 .1" edge=".87" to="0.8706 0.594 0.5765"/>
             </ellipsoid>
             <ellipsoid on="76 0" at="0.686" sink="0.35" radii="3 4 5.6" material="otto_hair" unlit="1" rings="18" slices="28" />
-            <ellipsoid on="27 0" at="0.49" sink="-0.05" radii="1.22 1.08 2.16" material="otto_ink" unlit="1" rings="18" slices="28" />
-            <ellipsoid on="27 0" at="0.64" sink="0.22" radii="3.05 1.28 .93" material="otto_hair" unlit="1" rings="18" slices="28" />
-            <ellipsoid on="44 0" at="0.36" sink="0.48" radii="1.95 1 1.06" material="otto_blush" unlit="1" rings="18" slices="28" />
-            <ellipsoid on="0 0" at="0.211" sink="0.12" radii="3.6 1.25 .85" material="otto_ink" unlit="1" rings="18" slices="28" />
-            <ellipsoid on="-13 0" at="0.299" sink="-0.65" radii="4.8 2.45 2.35" material="otto_hair" unlit="1" rings="18" slices="28" />
-            <ellipsoid on="13 0" at="0.299" sink="-0.65" radii="4.8 2.45 2.35" material="otto_hair" unlit="1" rings="18" slices="28" />
+            <group name="left_eye" on="27 0" at="0.49" sink="-.38">
+              <ellipsoid radii="1.22 1.08 2.16" material="otto_ink" unlit="1" rings="18" slices="28" />
+            </group>
+            <group name="left_brow" on="27 0" at="0.64" sink=".05">
+              <ellipsoid radii="3.05 1.28 .93" material="otto_hair" unlit="1" rings="18" slices="28" />
+            </group>
+            <ellipsoid on="44 0" at="0.36" sink=".08" radii="1.95 1 1.06" material="otto_blush" unlit="1" rings="18" slices="28" />
+            <group name="mouth" pos="0 -13.95 6.05">
+              <ellipsoid radii="3.6 1.25 .85" material="otto_ink" unlit="1" rings="18" slices="28" />
+            </group>
+            <ellipsoid on="-13 0" at="0.299" sink="-1.15" radii="4.8 2.45 2.35" material="otto_hair" unlit="1" rings="18" slices="28" />
+            <ellipsoid on="13 0" at="0.299" sink="-1.15" radii="4.8 2.45 2.35" material="otto_hair" unlit="1" rings="18" slices="28" />
             <ellipsoid on="0 0" at="0.396" sink="-0.65" radii="3.55 4.1 3.3" material="otto_blush" unlit="1" rings="18" slices="28" />
           </hub>
           <ellipsoid on="0 0" at="0.43" sink="6.6" radii="10.9 10 3.8" material="otto_cream" unlit="1" rings="18" slices="28" />

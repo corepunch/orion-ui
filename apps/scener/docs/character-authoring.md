@@ -92,12 +92,23 @@ source. Attach new costume and face details with `on`, `at` and `sink`.
 | Front | Mark the upper-arm pivots. Follow the slope from the neck across the trapezius into the sleeve. Check the hip spacing separately from thigh width and taper. |
 | Side with arms raised | Check belly projection, the curve of the back and the lower edge of the belt. A second trouser volume below the band can form a shelf. |
 | Rear and three-quarter | Check how the paired seat volumes meet the thighs, then lower the arms and check that sleeve overlaps cover bent elbows. |
-| Portrait | Turn the head both ways. A single skin-coloured ear keeps a dark inner detail from appearing beyond the far cheek. |
+| Portrait | Turn the head both ways. For a flattened inner ear, apply a hard-edged colour patch to the ear ellipsoid. Check that the far ear stays inside the silhouette. |
 | Feet | Check heel and toe contact in profile and on a passing step. Kit and Otto use three overlapping ellipsoids in one colour per foot. |
 
 Give each character its own material IDs and use `unlit="1"` on visible
 volumes for the infographic treatment. Check the flat silhouette at video
 size. Keep the reference palette and shading in the comparison scene.
+
+Kit and Otto use a small sleeve-coloured sphere on the rear surface of
+each upper arm. Place it with `on="180 0"` just past the tip at `at="1.02"`.
+Tune `sink` with the arm hanging, then flex the elbow past 90 degrees and
+check the outside contour. The forearm pivot stays fixed.
+
+The local Ecstatica II Joe reference separates the head (2), jaw (39),
+cheeks (46), mouth (44) and lips (54 and 55). Kit and Otto simplify these
+to a forehead and a movable lower face inside the existing head hub.
+Center the inner-ear colour on the exposed outer side of the ear. Review
+the profile and three-quarter views together.
 
 ### 4. Check the motion
 
