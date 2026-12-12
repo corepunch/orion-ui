@@ -22,6 +22,11 @@ Open [film.reel](film.reel) in Scener. The reel contains all graphics, type, mot
 
 ## Stage direction
 
+The [workshop acting tests](acting/README.md) are separate from the
+two-minute cut. To use captured movement in another shot, follow the
+[animation workflow](../../../mocap/README.md) for sources, clip timing,
+face layers and camera cuts.
+
 Keep the actors' materials unlit. Leave shadow casting on so a moving arm or head can interrupt the key light on a nearby object. The skyline, mountains and windows use layered graphic scenery. The physical floor, cabinets, rail, shelves, desk and computer housing receive light and shadows. The screen emits a flat graphic.
 
 [studio.blks](studio.blks) uses the Stage and Desk cameras for the film and Shelf for inspection. The labels are single sheets without extrusion. Each label uses its folder's front surface and sits 0.18 mm above it to prevent depth flicker. The center is 76 mm above the shelf with up to 4.5 mm of vertical variation and 2.2 degrees of rotation. The label height stays fixed. A seeded layout keeps the arrangement identical across views and frames.

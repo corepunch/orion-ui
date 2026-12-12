@@ -10,8 +10,9 @@ Gmax 1.2
 /apps/groove/promo/**/*.png
 /apps/groove/promo/**/*.svg
 
-# Local Xcode workspaces (app projects and shared schemes are committed)
+# Local Xcode workspaces and caches (app projects and shared schemes are committed)
 *.xcworkspace/
+/apps/groove/com.apple.DeveloperTools/
 
 # Prerequisites
 *.d
