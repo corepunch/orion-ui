@@ -1,0 +1,9 @@
+<reel width="1920" height="900" fps="24" duration="11">
+  <scene src="office.blks" camera="Aisle" />
+  <check name="Kit gestures" over="max" min="24" value="max(dist(Kit.left_palm,Kit.left_palm@0),dist(Kit.right_palm,Kit.right_palm@0))" />
+  <check name="Kit stays in the aisle frame" min="520" max="1400" value="Kit.head.sx" />
+  <check name="Otto gestures" over="max" min="24" value="max(dist(Otto.left_palm,Otto.left_palm@0),dist(Otto.right_palm,Otto.right_palm@0))" />
+  <check name="Otto stays in the aisle frame" min="520" max="1400" value="Otto.head.sx" />
+  <check name="Camera passes the near desk" over="min" max="130" value="Staff0.head.sx" />
+  <check name="Clerk raises wrist" over="max" min="1.5" value="dist(Staff0.left_palm,Staff0.left_palm@0)" />
+</reel>

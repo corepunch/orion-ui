@@ -92,7 +92,7 @@ source. Attach new costume and face details with `on`, `at` and `sink`.
 | Front | Mark the upper-arm pivots. Follow the slope from the neck across the trapezius into the sleeve. Check the hip spacing separately from thigh width and taper. |
 | Side with arms raised | Check belly projection, the curve of the back and the lower edge of the belt. A second trouser volume below the band can form a shelf. |
 | Rear and three-quarter | Check how the paired seat volumes meet the thighs, then lower the arms and check that sleeve overlaps cover bent elbows. |
-| Portrait | Turn the head both ways. For a flattened inner ear, apply a hard-edged colour patch to the ear ellipsoid. Check that the far ear stays inside the silhouette. |
+| Portrait | Turn the head both ways. Check that the rim hides the inner ear in front and rear views. Check the fit of glasses at the nose and ears in profile. |
 | Feet | Check heel and toe contact in profile and on a passing step. Kit and Otto use three overlapping ellipsoids in one colour per foot. |
 
 Give each character its own material IDs and use `unlit="1"` on visible
@@ -104,11 +104,54 @@ each upper arm. Place it with `on="180 0"` just past the tip at `at="1.02"`.
 Tune `sink` with the arm hanging, then flex the elbow past 90 degrees and
 check the outside contour. The forearm pivot stays fixed.
 
-The local Ecstatica II Joe reference separates the head (2), jaw (39),
-cheeks (46), mouth (44) and lips (54 and 55). Kit and Otto simplify these
-to a forehead and a movable lower face inside the existing head hub.
-Center the inner-ear colour on the exposed outer side of the ear. Review
-the profile and three-quarter views together.
+[Kit and Otto](../scenes/infographics/rivals.md#faces) use overlapping
+forehead and cheek spheres. Both stay fixed to the head along with the
+sloping nose bridge (38), nostrils (51) and tip (52). The cheeks form the chin.
+The [shared face library](../prefabs/characters/rivals/face.xml) gives each ear
+an oval torus rim, a recessed centre and a closed back. Use its
+`<round-glasses frame="analyst_ink"/>` with the wearer's frame material
+inside the head hub. Check the eyes, brow clearance and temples in motion.
+
+#### Recessed mouth
+
+For Byte Rivals, include [face.xml](../prefabs/characters/rivals/face.xml)
+at the prefab root. Place the cheek sphere inside the head hub using the
+character’s skin palette. Kit uses these dimensions in centimetres.
+
+```xml
+<lower-face pos="0 -2.25 9.6" palette="kit" radius="11.6" drop="3.7"/>
+```
+
+The cheek sphere forms the entire lower face. Set `drop` to the distance
+below its centre. Rotate the mouth around that centre so its front follows
+the curve. Sink a single black ellipsoid 3.85 cm into the skin along the
+surface normal. Only 0.15 cm of its 4 cm depth radius remains visible at
+the centre. Omit separate chin, lip, shadow and teeth shapes.
+
+[Speech keys](../scenes/infographics/film/acting/faces.py) scale the mouth
+along X and Z and rotate it down by up to 2.5° about X. Keep depth scale
+at 1. Check the resting and open profiles for a smooth cheek outline.
+
+#### Five-part mouth
+
+[Joe’s Ecstatica II hierarchy](../imports/examples/ecstatica2/prefabs/source.blk)
+is a reference for articulated faces. His lips frame the dark interior
+as the jaw opens.
+
+![Joe’s head, the mouth assembly in place and the five parts separated vertically](images/joe-mouth.png)
+
+The Scener render uses [Joe’s calibrated volumes](../characters/joe/prefabs/source-reference.blk).
+The middle view hides the rest of the head. The right view separates the parts
+in the order below. The half-axes come from the [decoded actor](../../../tools/characters/references/joe.json)
+in local source units.
+
+| Part | Joe ID | Parent | Half-axes | Role |
+|---|---:|---|---|---|
+| Upper lip | 54 | Head | 24, 18, 28 | Shapes the upper edge and carries the interior and teeth |
+| Teeth | 53 | Upper lip | 10, 2, 5 | Thin ivory strip tucked behind the upper lip |
+| Mouth interior | 44 | Upper lip | 13, 3, 15 | Dark ellipsoid visible through the opening |
+| Lower lip | 55 | Jaw | 18, 6, 17 | Follows the jaw through its entire arc |
+| Jaw | 39 | Head | 28, 26, 37 | Pivots independently of the cheeks and nose |
 
 ### 4. Check the motion
 
