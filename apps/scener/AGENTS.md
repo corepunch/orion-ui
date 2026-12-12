@@ -88,7 +88,7 @@ by Scener (`scener --reel`); read [docs/reels.md](docs/reels.md). Do not add
 external overlay compositors, Swift/Python renderers or per-example image
 pipelines: extend the reel elements, expression functions or renderer in C
 instead, document the addition in docs/reels.md and cover it in
-`tests/scener_reel_test.c`. Validate motion with `<check>` rules and
+`tests/scener_reel_test.c`. For reel engine changes, validate motion with `<check>` rules and
 `scener --reel FILE --check`. Keep the per-frame path allocation-light: a
 reel should render a 1080p frame in tens of milliseconds.
 
@@ -103,16 +103,12 @@ for placement, composition, lighting, camera, and rendered-review requirements.
 For character geometry or posing, also follow
 [`skills/populate-scener-characters/SKILL.md`](skills/populate-scener-characters/SKILL.md).
 
-After editing a scene or referenced prefab:
-
-```sh
-xmllint --noout apps/scener/scenes/sample_room.blks
-make scener
-./build/bin/scener --check apps/scener/scenes/sample_room.blks --json
-./build/bin/scener --check apps/scener/scenes/sample_room.blks --all-cameras --strict
-./build/bin/scener --query apps/scener/scenes/sample_room.blks --camera Cam2
-./build/bin/scener --render apps/scener/scenes/sample_room.blks --output-dir render
-```
+For scene-only work (including prefabs, character assets, reels and content
+generators), use the existing Scener binary and review only the affected
+camera or animation frames. Do not run tests, build, deploy, run validation
+sweeps or encode full videos unless the user asks. Regenerate only the
+affected content. If no binary exists, build just Scener for the preview.
+The build and test workflow above applies to engine changes.
 
 ## Code conventions
 
@@ -127,8 +123,7 @@ make scener
 ## Scene file dispatch
 
 Use `skills/populate-simplegl-scenes/SKILL.md` for any task that creates,
-populates, edits, or validates scene or prefab files. Follow its CLI validation
-requirements.
+populates, edits, or validates scene or prefab files. Follow its scene-only preview rule.
 
 Scene loading is in `scene.c`. Three dispatch tables:
 

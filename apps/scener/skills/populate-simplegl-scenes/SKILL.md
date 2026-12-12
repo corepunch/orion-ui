@@ -8,7 +8,7 @@ description: Implement, populate, edit, compose, or validate SimpleGL XML scenes
 For ellipsoid character geometry and posing, also use
 [populate-scener-characters](../populate-scener-characters/SKILL.md).
 
-Build scenes in stable local coordinate frames and verify them with CLI checks and tests. Author lengths in centimetres, rotations in degrees and scales as unitless values. New scenes declare `<scene up="z">`; primitive local axes remain unchanged.
+Build scenes in stable local coordinate frames. Follow the [scene-only preview rule](../../AGENTS.md#scene-xml-authoring) for content changes. Author lengths in centimetres, rotations in degrees and scales as unitless values. New scenes declare `<scene up="z">`; primitive local axes remain unchanged.
 
 ## Read the relevant references
 
@@ -33,9 +33,9 @@ Build scenes in stable local coordinate frames and verify them with CLI checks a
 9. Populate every density pass named by the visual design while preserving its intentional rest areas and text zones. Fill visible drawers, cubbies, shelves, bins, racks, and under-furniture storage with plausible contents unless emptiness is deliberate and narratively legible. Do not use raw object count as proof that a room is sufficiently authored.
 10. Audit every visible contact: joined assembly parts terminate cleanly against their supports, while unrelated objects retain deliberate negative space without accidental overlap or tangency.
 11. Audit coverage: every `CANON` element and required initial state is represented, every hero/secondary design element reads in at least one intended camera, and any deliberate omission is documented. For story cameras, audit the actor/action/target as well as the environment: place one camera-scoped character dummy for each character who must appear, choose a readable pose aimed toward the interaction target, and never rely on a camera merely pointing at an empty object to imply the action.
-12. Validate XML, build the project, and run the tests.
-13. Load the scene through the CLI and check its declared cameras.
-14. When composition, lighting, or references are part of the request, render the affected cameras with `scener --render scenes/scene.blks --camera CameraName --size 1536x1024 --format jpg --output-dir /tmp/scene-review`, then inspect the image before accepting the edit. Review the result as an art-direction problem: identify generic hero silhouettes, empty functional volumes, weak upper-space occupation, flat front-on staging, repetitive prop rhythm, implausible scale, missing reference motifs, blocked actions, tangencies, and false grouping. Correct the scene and render again. Batch renders hide editor overlays by default. For every camera requiring a character, also render a blocking review with `-d 8`, which hides camera/lamp helpers but keeps character gizmos visible; confirm the correct actor appears once, at the correct support height, with a readable pose and gesture toward the focal target. Screenshot review complements, but does not replace, CLI validation.
+12. For scene-only edits, use the existing binary to preview the affected view. Skip builds, tests and validation sweeps unless requested.
+13. Run the CLI validation below for engine changes or explicit validation requests.
+14. Review the rendered result for silhouette, composition, lighting and unintended overlaps. For character blocking, use `-d 8` when needed.
 15. For every interior room, place at least one motivated practical or window light that casts readable shadows. Match visible lamp geometry to its light position, establish a clear key direction, and use weaker fill only where needed to keep important actions legible.
 16. Correct every invariant violation found through brief coverage, coordinate calculations, XML validation, scene loading, screenshot review, or tests.
 
@@ -148,9 +148,9 @@ for the complete attribute classification and renderer data flow.
 - When the camera must view a closed room from the outside, mark the camera-facing wall `renderable="0" castShadow="1"`. It remains invisible while preserving correct interior shadow and light-blocking behavior.
 - Build character routes from furniture and objects the resident would own (chair, drawer, trunk, curtain), never from props arranged as a staircase. Verify every traversal step, including a real ladder or lift when the room owns one, is positioned adjacent to its destination platform. The base should sit near the lower platform and the top should reach near the upper platform so a single shot can capture both ends of the traversal.
 
-## Required CLI validation
+## CLI validation for engine changes or explicit requests
 
-For scene/prefab authoring, use the deployed Scener CLI from the consuming
+For this validation, use the deployed Scener CLI from the consuming
 project's working directory (replace paths/camera names with the actual target):
 
 ```sh
@@ -206,4 +206,4 @@ unchanged engine. Do not rerender unrelated artwork to verify instructions.
 
 ## Completion standard
 
-Do not report a scene as complete until its source/design coverage is audited, its XML validates, the project builds, relevant tests pass, and the scene loads through the CLI. For an interior, also verify that every density pass in the approved design is represented, the shell includes its intended ceiling or roof, visible practicals own aligned prefab-local lights, emitter geometry is unlit and shadow-free, and every story camera has a readable focal subject with deliberate cast shadows. Report unimplemented state variants and any limitation that CLI validation cannot establish.
+For scene-only edits, review the changed view against the requested design. For an interior, also verify that every density pass in the approved design is represented, the shell includes its intended ceiling or roof, visible practicals own aligned prefab-local lights, emitter geometry is unlit and shadow-free, and every story camera has a readable focal subject with deliberate cast shadows. Report unimplemented state variants and any limitation that CLI validation cannot establish.
