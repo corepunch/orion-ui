@@ -53,6 +53,7 @@
           <Button name="submit" text="Send" action="submit" flags="BUTTON_DEFAULT" />
           <Button name="help" text="Examples" action="help" />
           <Space name="actions_flex" />
+          <Button name="companion" text="Gallery…" tooltip="Choose assistant" />
           <Button name="collapse" text="Close" action="collapse" />
         </StackView>
         <Label name="keys" text="Up and Down choose · Enter opens · Ctrl+Shift+K finds a command" color="info-text" font="smallest" />
@@ -60,7 +61,7 @@
       </SpeechBubble>
       <StackView name="character" orientation="horizontal" spacing="0" margin="0,0,18,0">
         <Space name="character_flex" />
-        <SpriteButton name="mascot" width="124" height="93" action="greet" flags="SPRITE_BUTTON_DOUBLECLICK" />
+        <SpriteButton name="mascot" width="180" height="116" action="greet" flags="SPRITE_BUTTON_DOUBLECLICK" />
       </StackView>
     </form>
   </forms>

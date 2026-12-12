@@ -403,7 +403,7 @@ static void canvas_draw_onion_slot(canvas_win_state_t *state, canvas_doc_t *doc,
     const layer_t *lay = doc->layer.stack[layer];
     if (lay && lay->visible && lay->opacity)
       canvas_draw_onion_layer(state, doc, slot * 3 + layer - 1, layer, frame, tint, alpha, canvas_rect);
-    if (layer == doc->layer.active) break;
+    if (!pencil_ribbon_animation() && layer == doc->layer.active) break;
   }
 }
 
@@ -413,7 +413,7 @@ static void canvas_draw_animation_trace(window_t *win,
                                         irect16_t canvas_rect) {
   if (!win || !state || !doc || !doc->anim || !g_app || !g_app->anim_trace_enabled)
     return;
-  if ((pencil_has_layers(doc) && doc->layer.active == IE_LAYER_BG) ||
+  if ((pencil_has_layers(doc) && doc->layer.active == IE_LAYER_BG && !pencil_ribbon_animation()) ||
       doc->layer.mask_only_view || doc->anim->playing || doc->anim->frame_count <= 1)
     return;
 
@@ -545,7 +545,8 @@ result_t win_canvas_proc(window_t *win, uint32_t msg,
         if (!pencil_has_layers(doc)) canvas_draw_animation_trace(win, state, doc, canvas_rect);
         static const int pencil_order[] = {IE_LAYER_BG, IE_LAYER_PENCIL, IE_LAYER_COLOR, IE_LAYER_FX};
         int layer_count = doc->layer.count;
-        if (pencil_has_layers(doc)) {
+        if (pencil_has_layers(doc) && !pencil_ribbon_animation() &&
+            !(g_app && g_app->ribbon_win && doc->anim && doc->anim->playing)) {
           for (int i = 0; i < IE_LAYER_COUNT; i++) {
             if (pencil_order[i] != doc->layer.active) continue;
             layer_count = i + 1;
@@ -746,6 +747,8 @@ result_t win_canvas_proc(window_t *win, uint32_t msg,
         return true;
       }
 
+      if (pencil_ribbon_animation()) return true;
+
       // Eyedropper (left click): pick foreground color from canvas pixel
       if (g_app->current_tool == ID_TOOL_EYEDROPPER) {
         int px = doc_pt.x;
@@ -938,6 +941,7 @@ result_t win_canvas_proc(window_t *win, uint32_t msg,
     case evRightButtonDown: {
       // Right-click while polygon is active: commit the polygon
       if (!doc || !g_app) return true;
+      if (pencil_ribbon_animation()) return true;
 
       // Eyedropper (right click): pick background color from canvas pixel
       if (state && g_app->current_tool == ID_TOOL_EYEDROPPER) {

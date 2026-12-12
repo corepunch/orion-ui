@@ -156,7 +156,7 @@
   <string source="Excluded internal/closing sides: %d. Mapping is limited to the reviewed demo chart." where="code">Исключено сторон внутренних проводок и закрытия: %d. Схема ограничена проверенным демопланом счетов.</string>
   <string source="Budget sources" where="code">Источники бюджета</string>
   <string source="Budget worksheet ready. Use план ACCOUNT MONTH AMOUNT to edit proposals and recalculate. Source documents are below." where="code">Бюджет готов. Команда план СЧЕТ МЕСЯЦ СУММА меняет план и пересчитывает итоги. Ниже — исходные документы.</string>
-  <string source="Editable worksheet text; free text edits do not recalculate. Use plan commands to update amounts and totals." where="code">Текст можно редактировать; свободные правки не пересчитывают итоги. Для сумм и итогов используйте команду план.</string>
+  <string source="Editable worksheet text; free text edits do not recalculate. Use plan commands to update amounts and totals." where="code,assistant">Текст можно редактировать; свободные правки не пересчитывают итоги. Для сумм и итогов используйте команду план.</string>
   <string source="Your question names more than one accounting topic. Ask about one topic at a time." where="code">В вопросе указано несколько тем учета. Задавайте по одной теме за раз.</string>
   <string source="That question includes a filter or period this answer cannot apply. Remove it or use a supported list command." where="code">В вопросе есть фильтр или период, который этот ответ не умеет применять. Уберите его или используйте поддерживаемую команду списка.</string>
   <string source="Budget total exceeds the safe financial range." where="code">Итог бюджета превышает безопасный числовой диапазон.</string>
@@ -166,4 +166,19 @@
   <string source="Duplicate checks apply only to customers and items." where="code">Поиск дубликатов доступен только для контрагентов и товаров.</string>
   <string source="Enter a date as YYYY-MM-DD." where="code">Введите дату в формате ГГГГ-ММ-ДД.</string>
   <string source="Possible duplicates: %d. Matching identifiers need review; no records were changed." where="code">Возможные дубликаты: %d. Совпадающие идентификаторы требуют проверки; записи не изменены.</string>
+  <string source="Choose assistant" where="assistant">Выбрать помощника</string>
+  <string source="Gallery…" where="assistant">Галерея…</string>
+  <string source="Choose Assistant…" where="assistant">Выбрать помощника…</string>
+  <string source="Could not save your assistant choice." where="assistant">Не удалось сохранить выбор помощника.</string>
+  <string source="Office Assistant" where="gallery">Помощник Office</string>
+  <string source="Gallery" where="gallery">Галерея</string>
+  <string source="Play another animation" where="gallery">Показать другую анимацию</string>
+  <string source="Back" where="gallery">Назад</string>
+  <string source="Next" where="gallery">Далее</string>
+  <string source="OK" where="gallery">ОК</string>
+  <string source="Cancel" where="gallery">Отмена</string>
+  <string source="Every last cent counts." where="gallery">Каждая копейка на счету.</string>
+  <string source="A second pair of eyes for your books." where="gallery">Вместе проверим ваши книги.</string>
+  <string source="I can sniff out a missing receipt." where="gallery">Чую, где пропала квитанция.</string>
+  <string source="Let me shed some light on that." where="gallery">Давайте прольём на это свет.</string>
 </strings>

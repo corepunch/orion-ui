@@ -491,8 +491,13 @@ static void menu_base(char *out, size_t cap, const char *parent, xmlNodePtr n) {
   free(name);
 }
 
-static void emit_menu_items(FILE *f, xmlNodePtr menu, const char *base, const char *scope) {
-  EACH_ELEMENT(it, menu) if (elem(it, "submenu")) { char b[256]; menu_base(b, sizeof(b), base, it); emit_menu_items(f, it, b, scope); }
+static xmlNodePtr find_menu(xmlNodePtr menus, const char *name) {
+  EACH_ELEMENT(m, menus) if (elem(m, "menu")) { char *n = attr(m, "name"); bool hit = eq(n, name); free(n); if (hit) return m; }
+  return NULL;
+}
+
+static void emit_menu_items(FILE *f, xmlNodePtr menu, const char *base, const char *scope, xmlNodePtr refs, xmlNodePtr menus) {
+  EACH_ELEMENT(it, menu) if (elem(it, "submenu")) { char b[256]; menu_base(b, sizeof(b), base, it); emit_menu_items(f, it, b, scope, NULL, NULL); }
   if (!count_menu_items(menu)) return;
   OUT("static const menu_item_t %s_ITEMS[] = {\n", base);
   EACH_ELEMENT(it, menu) {
@@ -514,12 +519,21 @@ static void emit_menu_items(FILE *f, xmlNodePtr menu, const char *base, const ch
     }
     emit_if(f, it, true);
   }
+  if (refs) LINE("  { NULL, 0, NULL, 0 },\n");
+  EACH_ELEMENT(ref, refs) if (elem(ref, "menu")) {
+    char *name = attr(ref, "menu"), reference[128], label[ORIONC_STRING_SIZE];
+    char *raw = attr(find_menu(menus, name), "label");
+    ident(reference, sizeof(reference), name, true);
+    cstr(label, sizeof(label), raw);
+    OUT("  { %s, 0, MENU_%s_ITEMS, ARRAY_LEN(MENU_%s_ITEMS) },\n", label, reference, reference);
+    free(name); free(raw);
+  }
   LINE("};\n\n");
 }
 
 static void emit_menus(FILE *f, xmlNodePtr menus) {
   if (!menus) return;
-  EACH_ELEMENT(m, menus) if (elem(m, "menu")) { char *name = attr(m, "name"), scope[128], base[256]; ident(scope, sizeof(scope), name, true); snprintf(base, sizeof(base), "MENU_%s", scope); emit_if(f, m, false); emit_menu_items(f, m, base, scope); emit_if(f, m, true); free(name); }
+  EACH_ELEMENT(m, menus) if (elem(m, "menu")) { char *name = attr(m, "name"), scope[128], base[256]; ident(scope, sizeof(scope), name, true); snprintf(base, sizeof(base), "MENU_%s", scope); emit_if(f, m, false); emit_menu_items(f, m, base, scope, NULL, NULL); emit_if(f, m, true); free(name); }
   char *var = attrs_first(menus, "var", NULL), *count = attrs_first(menus, "count", NULL);
   OUT("static menu_def_t %s[] = {\n", nz(var, "kMenus"));
   EACH_ELEMENT(m, menus) if (elem(m, "menu")) {
@@ -619,11 +633,6 @@ static void emit_activitybars(FILE *f, xmlNodePtr parent, const char *form) {
 // each takes its ID from name=, as ID_RIBBON_<NAME>. title= is the hosted
 // window's title (a SegmentedControl's "One|Two|Three").
 
-static xmlNodePtr find_menu(xmlNodePtr menus, const char *name) {
-  EACH_ELEMENT(m, menus) if (elem(m, "menu")) { char *n = attr(m, "name"); bool hit = eq(n, name); free(n); if (hit) return m; }
-  return NULL;
-}
-
 static const action_meta_t *find_action(const action_meta_list_t *meta, const char *name) {
   for (int i = 0; name && i < meta->n; i++) if (eq(meta->v[i].name, name)) return &meta->v[i];
   return NULL;
@@ -667,6 +676,12 @@ static int validate_ribbon(xmlNodePtr ribbon, xmlNodePtr menus, const action_met
       char *menu = attr(n, "menu");
       if (++app_menus > 1 || !find_menu(menus, menu)) errors += ribbon_error("one <ApplicationMenu menu=\"...\"> naming a declared menu is allowed; got", menu);
       for (int i = 0; i < meta->n; i++) if (eq(meta->v[i].category, menu)) reached[i] = true;
+      EACH_ELEMENT(ref, n) {
+        char *name = attr(ref, "menu");
+        if (!elem(ref, "menu") || !find_menu(menus, name)) errors += ribbon_error("an <ApplicationMenu> child must name a declared menu", name);
+        for (int i = 0; i < meta->n; i++) if (eq(meta->v[i].category, name)) reached[i] = true;
+        free(name);
+      }
       free(menu);
     } else if (elem(n, "quickaccesstoolbar")) {
       if (++quick > 1) errors += ribbon_error("declares more than one <QuickAccessToolbar>", NULL);
@@ -675,6 +690,10 @@ static int validate_ribbon(xmlNodePtr ribbon, xmlNodePtr menus, const action_met
       char *label = attr(n, "label"), *context = attr(n, "context"); int groups = 0;
       if (!label || !*label) errors += ribbon_error("a <Tab> needs a label", NULL);
       if (context && (!ident_expr(context) || ++contexts > 32)) errors += ribbon_error("a <Tab> context is an identifier, and a ribbon has at most 32; got", context);
+      char *tab_command = attr(n, "command");
+      if (tab_command && !find_action(meta, tab_command)) errors += ribbon_error("a <Tab> command must name a declared command", tab_command);
+      for (int i = 0; i < meta->n; i++) if (eq(meta->v[i].name, tab_command)) reached[i] = true;
+      free(tab_command);
       free(context);
       EACH_ELEMENT(group, n) {
         if (!elem(group, "group")) { errors += ribbon_error("a <Tab> holds <Group> elements, not", (const char *)group->name); continue; }
@@ -782,18 +801,32 @@ static void emit_ribbon(FILE *f, xmlNodePtr ribbon, xmlNodePtr menus, const char
   OUT("static const ribbon_tab_t %s_ribbon_tabs[] = {\n", pre);
   tab_index = 0;
   EACH_ELEMENT(tab, ribbon) if (elem(tab, "tab")) {
-    char *raw = attr(tab, "label"), *context = attr(tab, "context"), label[ORIONC_STRING_SIZE], bit[300] = "0"; cstr(label, sizeof(label), raw);
+    char *raw = attr(tab, "label"), *context = attr(tab, "context"), *command = attr(tab, "command");
+    char label[ORIONC_STRING_SIZE], bit[300] = "0", id[256] = "0";
+    cstr(label, sizeof(label), raw);
     if (context) { char name[128]; ident(name, sizeof(name), context, true); snprintf(bit, sizeof(bit), "%s_RIBBON_CONTEXT_%s", upper, name); }
-    OUT("  { %s, %s_ribbon_tab%d_groups, ARRAY_LEN(%s_ribbon_tab%d_groups), %s },\n", label, pre, tab_index, pre, tab_index, bit);
-    tab_index++; free(raw); free(context);
+    if (command) resolve_action(id, sizeof(id), command, NULL, NULL, NULL, NULL);
+    OUT("  { %s, %s_ribbon_tab%d_groups, ARRAY_LEN(%s_ribbon_tab%d_groups), %s, %s },\n", label, pre, tab_index, pre, tab_index, bit, id);
+    tab_index++; free(raw); free(context); free(command);
   }
   LINE("};\n");
+  char menu_scope[256] = "";
+  if (app_menu) {
+    char *menu = attr(app_menu, "menu"), scope[128];
+    ident(scope, sizeof(scope), menu, true);
+    snprintf(menu_scope, sizeof(menu_scope), "MENU_%s", scope);
+    if (child(app_menu, "menu")) {
+      snprintf(menu_scope, sizeof(menu_scope), "%s_ribbon_app_menu", pre);
+      emit_menu_items(f, find_menu(menus, menu), menu_scope, scope, app_menu, menus);
+    }
+    free(menu);
+  }
   OUT("static const ribbon_def_t %s_ribbon = { .tabs = %s_ribbon_tabs, .tab_count = ARRAY_LEN(%s_ribbon_tabs)", pre, pre, pre);
   if (app_menu) {
-    char *menu = attr(app_menu, "menu"), *override = attr(app_menu, "label"), scope[128], label[ORIONC_STRING_SIZE];
+    char *menu = attr(app_menu, "menu"), *override = attr(app_menu, "label"), label[ORIONC_STRING_SIZE];
     char *raw = override && *override ? strdup(override) : attr(find_menu(menus, menu), "label");
-    ident(scope, sizeof(scope), menu, true); cstr(label, sizeof(label), raw);
-    OUT(", .menu_label = %s, .menu_items = MENU_%s_ITEMS, .menu_count = ARRAY_LEN(MENU_%s_ITEMS)", label, scope, scope);
+    cstr(label, sizeof(label), raw);
+    OUT(", .menu_label = %s, .menu_items = %s_ITEMS, .menu_count = ARRAY_LEN(%s_ITEMS)", label, menu_scope, menu_scope);
     free(menu); free(override); free(raw);
   }
   if (quick) OUT(", .quick_access = &%s_ribbon_quick_access", pre);

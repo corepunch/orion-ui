@@ -29,24 +29,25 @@ This is the WinAPI equivalent of creating a window with `WS_HSCROLL` /
 A one-finger swipe over overflowing content starts a pan after the framework's
 touch threshold. Release continues with UIKit's normal `0.998` velocity retention
 per millisecond. Coasting integrates the exponential curve over elapsed time,
-so delayed timer delivery does not shorten the scroll. The release threshold is
+so delayed frame delivery does not shorten the scroll. The release threshold is
 50 points/second; a running fling retains its slow tail down to 5 points/second.
 Touching moving content stops its momentum. Cancellation never starts a fling.
-Positions clamp at the normal scroll limits, and updates send the same
-`evHScroll` / `evVScroll` notifications as other scrolling input.
+Single-finger and two-finger touch pans use the same timed scroll engine.
+Updates send the same `evHScroll` / `evVScroll` notifications as other
+scrolling input.
 
 ### Rubber-band bouncing
 
-`set_scroll_bounce(win, SB_VERT, true)` is UIKit's `alwaysBounceVertical`: a
-finger swipe pans the axis even when its content fits, so the swipe never
-reaches the items under it as a click. Past either end the content follows the
+Overflowing touch scroll views rubber-band at both ends by default.
+`set_scroll_bounce(win, SB_VERT, true)` also lets the view pan when the
+content fits, like UIKit's `alwaysBounceVertical`. Use `false` to clamp
+that axis. Past either end the content follows the
 finger with UIKit's resistance, `(1 - 1 / (x * 0.55 / page + 1)) * page`, and
 on release it springs back on a critically damped curve. Momentum that reaches
 an end carries past it and springs back the same way; catching the content
 mid-spring holds it under the finger. While stretched, the scroll position lies
 outside its range (`win_sb_t::rubber`), so layout, painting and hit-testing
-share the one offset; a wheel ends the stretch at once. Without bounce an axis
-pans only when it overflows and clamps at its ends.
+share the one offset. A wheel ends the stretch at once.
 
 ### Two-finger panning
 
@@ -58,8 +59,8 @@ begin to the deepest accepting window and retains it through end or cancel.
 
 The scrollbar layer uses centroid movement directly: a finger movement of one
 logical point pans the content by one point, preserving fractional samples.
-Only enabled axes with overflowing content move; positions clamp at their
-normal scroll limits. Pinch and rotation leave the scroll layout unchanged.
+Timed direct-touch gestures release into the same coast and spring as a
+one-finger swipe. Pinch and rotation leave the scroll layout unchanged.
 Updates use the same `evHScroll` / `evVScroll`, invalidation and theme-owned
 overlay scrollbar behavior as other scrolling input. Applications need no
 touch recognition or gesture-to-wheel conversion. A canvas that handles

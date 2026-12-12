@@ -102,4 +102,21 @@
   <string source="Open failed">打开失败</string>
   <string source="Could not open the coloring example.">无法打开上色示例。</string>
   <string source="FX|Color|Pencil|Background">特效|颜色|铅笔|背景</string>
+  <string source="Mode" where="menu">模式</string>
+  <string source="Inks &amp; Color" where="menu">描线与上色</string>
+  <string source="Effects" where="menu">效果</string>
+  <string source="Getting Started..." where="menu">入门…</string>
+  <string source="Fill Gaps" where="menu">填充间隙</string>
+  <string source="More">更多</string>
+  <string source="Your first animation">你的第一部动画</string>
+  <string source="Edit" where="menu">编辑</string>
+  <string source="Skip" where="code">跳过</string>
+  <string source="Done" where="code">完成</string>
+  <string source="Step %d of %d" where="code">第 %d 步，共 %d 步</string>
+  <string source="Choose Pencil to sketch the poses. This mode hides inks, colors, and effects so you can see your sketch.">选择“铅笔”绘制动作草图。此模式会隐藏描线、颜色和效果，让草图更清楚。</string>
+  <string source="Choose Inks &amp; Color to draw clean lines and add color over the pencil sketch.">选择“描线与上色”，在铅笔草图上勾勒清晰的线条并上色。</string>
+  <string source="Choose Effects to paint highlights and shadows over the ink and color.">选择“效果”，在描线和颜色上添加高光与阴影。</string>
+  <string source="Choose Background to paint or add a picture behind every frame.">选择“背景”，为所有帧绘制或添加同一张背景图。</string>
+  <string source="Choose Animation to see all the artwork together and preview the film.">选择“动画”，查看合成后的画面并预览影片。</string>
+  <string source="Add a frame here, then return to Pencil to draw another pose. Use Play to see the sequence in motion.">在这里添加一帧，然后返回“铅笔”绘制另一个动作。点按“播放”查看动画。</string>
 </strings>

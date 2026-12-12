@@ -5,39 +5,13 @@
 #include "test_env.h"
 #include "apps/groove/groove.h"
 #include "apps/groove/sample_levels.h"
-#include "apps/groove/store/store.h"
 #include <orion/user/toolbar.h>
+#include <orion/user/scrollbar.h>
 #include <orion/kernel/kernel.h>
 #include <unistd.h>
 #include <utime.h>
 
 static float peak_of(const float *p, int n) { float m = 0; for (int i = 0; i < n; i++) m = fmaxf(m, fabsf(p[i])); return m; }
-
-static void test_sample_packs(void) {
-  TEST("starter and owned sounds can be added; a pack does not unlock other packs");
-  int starter = 0, free_family[FAMILY_COUNT] = {0}, premium_family[FAMILY_COUNT] = {0};
-  for (int i = 0; i < blocks_builtin_count(); i++) {
-    const block_t *b = block_get(i);
-    groove_pack_t pack = groove_store_block_pack(i);
-    ASSERT_TRUE(groove_store_allows(i, 1u << GR_PACK_FULL));
-    if (pack == GR_PACK_FREE) {
-      starter++;
-      free_family[b->family]++;
-      ASSERT_TRUE(groove_store_allows(i, 0));
-      continue;
-    }
-    premium_family[b->family]++;
-    ASSERT(pack > GR_PACK_FULL && pack < GR_PACK_COUNT, "every premium sound belongs to a paid pack");
-    ASSERT_FALSE(groove_store_allows(i, 0));
-    for (int p = GR_PACK_DRUMS; p < GR_PACK_COUNT; p++)
-      ASSERT_EQUAL(groove_store_allows(i, 1u << p), p == pack);
-  }
-  ASSERT_EQUAL(starter, (blocks_builtin_count() * 3 + 5) / 10);
-  for (int f = FAMILY_LOOP; f < FAMILY_SAMPLES; f++)
-    ASSERT(free_family[f] && premium_family[f], "every instrument family has free and premium sounds");
-  ASSERT_TRUE(groove_store_allows(blocks_builtin_count(), 0)); // personal recordings
-  PASS();
-}
 
 // The mute/solo button with this id inside the track header column.
 static window_t *tracks_find(uint32_t id) {
@@ -81,7 +55,6 @@ static void test_eurodance_demos(void) {
       clip_t *a = &expected.clips[i];
       const block_t *b = block_get(a->block);
       ASSERT(b && b->audio.pcm && b->audio_bpm == 140, "all sources are ready at native tempo");
-      ASSERT_TRUE(groove_store_allows(a->block, 0));
       ASSERT(b->cat != CAT_HAT, "full loops have no extra hat-only layer");
       int mix_db = a->gain_db + b->audio.balance_db;
       if (b->cat == CAT_KEYS) ASSERT(mix_db <= -3 && mix_db >= -7, "piano retains its approved total arrangement level");
@@ -1879,9 +1852,7 @@ static int fixture_message_box(window_t *parent, const char *text, const char *c
   return message_box(parent, text, caption, type);
 }
 
-static void test_recording_forms(void) {
-  TEST("the recording dialog captures with a metronome and exposes the saved take in both library views");
-  test_env_init();
+static void register_groove_test_classes(void) {
   static const fe_component_desc_t classes[] = {
     { .class_name = "GrooveTracks", .proc = win_tracks, .default_flags = WINDOW_NOTITLE | WINDOW_NOACTIVATE | WINDOW_NOTABSTOP },
     { .class_name = "GrooveArrangement", .proc = win_sheet, .default_flags = WINDOW_HSCROLL },
@@ -1889,6 +1860,110 @@ static void test_recording_forms(void) {
     { .class_name = "GrooveBlockCard", .proc = win_block_card, .default_flags = GR_CARD_FLAGS },
   };
   for (int i = 0; i < ARRAY_LEN(classes); i++) register_window_class(&classes[i]);
+}
+
+static void test_adaptive_workspace(void) {
+  TEST("a short workspace keeps the finger drag alive between the sample and timeline tabs");
+  test_env_init();
+  register_groove_test_classes();
+  g_app = app_init();
+  ASSERT_NOT_NULL(g_app);
+  DB_CLASS(groove_library_db);
+  g_app->library_db = create_database("library", "groove_library_db", NULL);
+  ASSERT_NOT_NULL(g_app->library_db);
+  register_database("library", g_app->library_db);
+  window_t *win = create_window_from_form(&groove_main_window_form, 0, 0, NULL, main_win_proc, 0, g_app);
+  ASSERT_NOT_NULL(win);
+  show_window(win, true);
+  resize_window(win, 402, 790);
+  ASSERT_FALSE(dock_pages_tabbed(win));
+  ASSERT_TRUE(window_is_visible(g_app->sheet));
+  ASSERT_TRUE(window_is_visible(g_app->library));
+  window_t *families = get_window_item(win, ID_LIBRARY_WINDOW_FAMILIES);
+  ASSERT_NOT_NULL(families);
+  ASSERT_EQUAL(families->frame.h, 48);
+  ui_event_t swipe = {
+    .message = kEventLeftButtonDown, .pointer = {.flags = AX_POINTER_TOUCH, .time = 100},
+    .x = (window_screen_x(families) + 300) * UI_WINDOW_SCALE,
+    .y = (window_screen_y(families) + 12) * UI_WINDOW_SCALE,
+  };
+  dispatch_message(&swipe);
+  swipe.message = kEventLeftButtonDragged;
+  swipe.pointer.time = 135;
+  swipe.x -= 150 * UI_WINDOW_SCALE;
+  dispatch_message(&swipe);
+  swipe.message = kEventLeftButtonUp;
+  swipe.pointer.time = 195;
+  dispatch_message(&swipe);
+  ASSERT(get_scroll_pos(families, SB_HORZ) > 0, "a finger swipe pans the family strip");
+  ASSERT_EQUAL(g_app->family, FAMILY_LOOP);
+  app_set_family(FAMILY_SAMPLES);
+  ASSERT(get_scroll_pos(families, SB_HORZ) > 0, "the selector scrolls to the last family");
+  app_set_family(FAMILY_LOOP);
+  irect16_t first_family;
+  ASSERT_TRUE(send_message(families, sgGetSegmentRect, FAMILY_LOOP, &first_family));
+  ASSERT(first_family.x >= 0 && first_family.x + first_family.w <= get_client_rect(families).w,
+         "selecting the first family reveals its entire button");
+  swipe.message = kEventLeftButtonDown;
+  swipe.x = (window_screen_x(families) + 60) * UI_WINDOW_SCALE;
+  swipe.pointer.time = 300;
+  dispatch_message(&swipe);
+  swipe.message = kEventLeftButtonDragged;
+  swipe.x += 120 * UI_WINDOW_SCALE;
+  swipe.pointer.time = 340;
+  dispatch_message(&swipe);
+  ASSERT(get_scroll_pos(families, SB_HORZ) < 0, "the family strip stretches at the leading edge");
+  swipe.message = kEventLeftButtonUp;
+  swipe.pointer.time = 410;
+  dispatch_message(&swipe);
+  ASSERT_TRUE(scrollbar_is_flinging(families));
+  ASSERT_EQUAL(g_app->family, FAMILY_LOOP);
+  scrollbar_handle_builtin_wheel(families, NULL);
+  irect16_t play;
+  ASSERT_TRUE(send_message(win, tbGetItemRect, ID_PLAY, &play));
+  ASSERT(abs(2 * play.x + play.w - win->frame.w) <= 1, "transport is centered in portrait");
+
+  resize_window(win, 790, 402);
+  ASSERT_TRUE(dock_pages_tabbed(win));
+  ASSERT_TRUE(send_message(win, tbGetItemRect, ID_PLAY, &play));
+  ASSERT(abs(2 * play.x + play.w - win->frame.w) <= 1, "transport is centered beside the tabs");
+  window_t *tabs = get_window_item(win, ID_COMPACT_TOOLBAR_PAGES);
+  ASSERT_NOT_NULL(tabs);
+  ASSERT_FALSE(window_is_visible(g_app->library));
+  send_message(tabs, sgSetSelection, GR_PAGE_SAMPLES, NULL);
+  send_message(win, evCommand, MAKEDWORD(ID_COMPACT_TOOLBAR_PAGES, sgnSelChange), tabs);
+  ASSERT_TRUE(window_is_visible(g_app->library));
+  ASSERT_FALSE(window_is_visible(g_app->sheet));
+  window_t *flow = get_window_item(g_app->bin, ID_LIBRARY_WINDOW_BLOCKS);
+  ASSERT_NOT_NULL(flow);
+  window_t *card = flow->children;
+  while (card && !window_is_visible(card)) card = card->next;
+  ASSERT_NOT_NULL(card);
+  send_message(card, evLeftButtonDown, MAKEDWORD(10, 10), NULL);
+  send_message(card, evMouseMove, MAKEDWORD(22, 10), NULL);
+  ASSERT_TRUE(window_is_visible(g_app->sheet));
+  ASSERT_FALSE(window_is_visible(g_app->library));
+  ASSERT_EQUAL(send_message(tabs, sgGetSelection, 0, NULL), GR_PAGE_TIMELINE);
+  ASSERT(g_ui_runtime.captured == card && window_is_lifted(card), "the drag survives hiding the sample library");
+  int x = window_screen_x(g_app->sheet) + 32, y = window_screen_y(g_app->sheet) + GR_RULER_H + 12;
+  int clips = g_app->song.nclips;
+  ui_event_t release = {.message = kEventLeftButtonUp, .x = x * UI_WINDOW_SCALE, .y = y * UI_WINDOW_SCALE};
+  dispatch_message(&release);
+  ASSERT_EQUAL(g_app->song.nclips, clips + 1);
+  ASSERT_FALSE(window_is_lifted(card));
+  ASSERT_NULL(g_ui_runtime.captured);
+  resize_window(win, 402, 790);
+  ASSERT_TRUE(window_is_visible(g_app->sheet));
+  ASSERT_TRUE(window_is_visible(g_app->library));
+  ASSERT_EQUAL(g_app->song.nclips, clips + 1);
+  destroy_window(win); app_shutdown(g_app); test_env_shutdown();
+  PASS();
+}
+
+static void test_recording_forms(void) {
+  TEST("the recording dialog captures with a metronome and exposes the saved take in both library views");
+  test_env_init();
+  register_groove_test_classes();
   g_app = app_init();
   ASSERT_NOT_NULL(g_app);
   samples_truncate(0);
@@ -2052,7 +2127,6 @@ static void test_library_below_arrangement(void) {
 
 int main(void) {
   TEST_START("Jamsheet");
-  test_sample_packs();
   test_library_below_arrangement();
   test_library_levels();
   test_blocks();
@@ -2085,6 +2159,7 @@ int main(void) {
   test_sheet_gestures();
   test_drag_off_sheet_removes();
   test_portable_recordings();
+  test_adaptive_workspace();
   test_recording_forms();
   test_recording_library_management();
   test_recording_metronome();

@@ -147,14 +147,17 @@ responsibility.
 
 ## Look and feel
 
-Clippy appears by default in the application's bottom-right corner, with a speech bubble for
-commands such as `show debtors` or `покажи должников`, and for questions about
+Tally appears in the bottom-right corner on first launch. Right-click the assistant
+and select **Choose Assistant…** or click **Gallery…** in the balloon. Use **Back**
+and **Next** to preview Tally, Quill, Pip and Dot. **OK** saves your choice for
+future sessions and **Cancel** keeps the current character. The speech bubble accepts
+commands such as `show debtors` or `покажи должников`, and questions about
 the books in plain words: `проверь учет`, `кому мы должны`, `сколько денег`,
-`закрыт ли месяц`, `акт сверки с Альфой`. His suggestions are the Home page's
+`закрыт ли месяц`, `акт сверки с Альфой`. The suggestions are the Home page's
 checks, and choosing one settles it. Click the character to
 collapse or reopen the bubble; **Help > Show Office Assistant** (Ctrl+Shift+A) restores it
 after closing or hiding. Dialogue context and unfinished input survive both.
-Use `--no-assistant` to start without him, or `--assistant` to focus his input
+Use `--no-assistant` to start without the character, or `--assistant` to focus the input
 immediately. See the [assistant guide](share/addons/assistant/README.md).
 
 Ledger is built for people who keep books in 1C all day, so its layout is the
@@ -763,7 +766,7 @@ out. Anlagenzugang posts the net cost; input tax on assets is an Umbuchung.
 Document editors use the Office 97 / Excel 2003 MDI model: multiple modeless
 documents inside one frame, with independent Save/Cancel state. The Window menu
 cycles, arranges and closes them; Ctrl+S saves the active document without closing
-it. Clippy starts in an owned tool window with a conversation bubble. See
+it. The assistant starts in an owned tool window with a conversation bubble. See
 [the window architecture](../../docs/ledger-office-windows.md) for lifecycle,
 modality and editing-context details.
 

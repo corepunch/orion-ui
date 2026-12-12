@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<orion>
+  <forms>
+    <form name="gallery" title="Office Assistant" width="392" height="0" padding="12" spacing="10" flags="WINDOW_NORESIZE">
+      <Label name="heading" text="Gallery" font="heading" />
+      <Card name="stage" spacing="6" padding="10">
+        <StackView name="preview_row" orientation="horizontal" spacing="0">
+          <Space name="preview_left" />
+          <SpriteButton name="preview" width="270" height="174" action="play" tooltip="Play another animation" />
+          <Space name="preview_right" />
+        </StackView>
+        <Label name="character" font="title" h-align="center" />
+        <Label name="description" h-align="center" />
+      </Card>
+      <StackView name="browse" orientation="horizontal" spacing="8">
+        <Button name="back" text="Back" action="back" />
+        <Space name="browse_flex" />
+        <Button name="next" text="Next" action="next" />
+      </StackView>
+      <StackView name="actions" orientation="horizontal" spacing="8">
+        <Space name="actions_flex" />
+        <Button name="accept" text="OK" action="accept" flags="BUTTON_DEFAULT" />
+        <Button name="cancel" text="Cancel" />
+      </StackView>
+    </form>
+  </forms>
+</orion>

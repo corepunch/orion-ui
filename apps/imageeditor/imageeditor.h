@@ -1046,8 +1046,11 @@ void imageeditor_sync_tool_palette(void);
 window_t *create_pencil_ribbon(hinstance_t hinstance);   // the application chrome with the ribbon as its top row
 result_t pencil_ribbon_proc(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 void pencil_ribbon_sync(void);   // brings the ribbon up to date with the document; nothing without a ribbon
+bool pencil_ribbon_animation(void);
+bool pencil_ribbon_select_mode(canvas_doc_t *doc, uint16_t command);
 #else
 static inline void pencil_ribbon_sync(void) {}
+static inline bool pencil_ribbon_animation(void) { return false; }
 #endif
 #if IMAGEEDITOR_BW
 void imageeditor_sync_frame_controls(void);

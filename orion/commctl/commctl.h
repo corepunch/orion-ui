@@ -250,7 +250,8 @@ typedef struct {
 typedef struct { const char *label; const ribbon_item_t *items; int count; } ribbon_group_t;
 // context: 0 for a tab that always shows; otherwise one bit, and the tab shows while rbSetContexts
 // includes it (≈ a contextual tab: the commands of what is selected or open).
-typedef struct { const char *label; const ribbon_group_t *groups; int count; uint32_t context; } ribbon_tab_t;
+// A tab with a command asks the application to select it with rbSetActiveTab.
+typedef struct { const char *label; const ribbon_group_t *groups; int count; uint32_t context; uint16_t command; } ribbon_tab_t;
 
 typedef struct {
   const ribbon_tab_t          *tabs;
@@ -478,6 +479,7 @@ typedef struct {
   combobox_string_t *texts;  // Display strings
   int *values;               // Value field data (e.g., IDs) for foreign keys
   int selection;
+  char tooltip[256];
 } combobox_state_t;
 
 result_t win_combobox(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
@@ -695,6 +697,7 @@ typedef struct {
   const char *part;   // in: the step's part
   window_t   *window; // out: a descendant of the target to point at, or NULL
   irect16_t   rect;   // in/out: the area to point at in the target's client coordinates
+  uint32_t    command; // in: a step command the owner can locate when it has no child window
 } tutorial_anchor_t;
 
 bool tutorial_start(window_t *owner, const tutorial_def_t *def);      // replaces a running tutorial

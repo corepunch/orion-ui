@@ -347,6 +347,7 @@ enum {
 #define WINDOW_DRAWS_DISABLED  (1ull << 41)  // window procedure paints its own disabled state
 #define WINDOW_MAXIMIZEBOX     (1ull << 35)  // ≈ WS_MAXIMIZEBOX: caption exposes a restore/maximize command
 #define WINDOW_NOFOCUS         (1ull << 36)  // ≈ WS_EX_NOACTIVATE: a click never moves keyboard focus here; skipped by Tab
+#define WINDOW_EXTEND_SAFE_AREA (1ull << 43) // maximized toolbar window: extend top chrome and bottom client through the vertical safe area
 
 // Auto-layout alignment values used by layout_measure_t / layout_arrange_t.
 // 0 = stretch (default), matching WPF/SwiftUI "fill available space".
@@ -412,9 +413,13 @@ typedef struct {
 #ifdef AX_PLATFORM_TOUCH
 #define TOOLBAR_HEIGHT    42
 #define BUTTON_HEIGHT     40
+#define TOOLBAR_ACTION_ICON_SIZE  28
+#define SEGMENTED_ICON_SIZE       22
 #else
 #define TOOLBAR_HEIGHT    38
 #define BUTTON_HEIGHT     25
+#define TOOLBAR_ACTION_ICON_SIZE  0  // use the ordinary sysicon size
+#define SEGMENTED_ICON_SIZE       16
 #endif
 #define STATUSBAR_HEIGHT  SCROLLBAR_WIDTH
 #define CONTROL_HEIGHT_MINI     13
@@ -489,6 +494,7 @@ enum {
 // Slim row: a custom item half a cell tall and a whole cell wide in a single-column vertical
 // toolbar, for a one-word choice or a readout. Four of them take the height of two buttons.
 #define TOOLBAR_ITEM_FLAG_SLIM       (1u << 6)
+#define TOOLBAR_ITEM_FLAG_CENTER     (1u << 8) // anchor an item at the toolbar center between two flexible spaces
 #define TOOLBAR_STYLE_GRIP           (1u << 1) // draggable grip on a floating toolbar
 #define TOOLBAR_STYLE_COMPACT        (1u << 2) // menu-bar background, icon-only items
 #define TOOLBAR_STYLE_TRANSPARENT    (1u << 3) // retain the parent's surface behind toolbar items (TBSTYLE_TRANSPARENT)
@@ -658,11 +664,13 @@ enum {
 // exactly like Slider; SpriteButton toggles with btnSetCheck / btnGetCheck and notifies btnClicked.
 // SPRITE_BUTTON_DOUBLECLICK enables btnDoubleClicked and consumes the second release.
 enum {
-  spbSetSprites = evUser + 500,   // lparam = sprite_button_t* (copied; the bitmap stays caller-owned)
+  spbSetSprites = evUser + 500,   // lparam = sprite_button_t* (copied, assets stay caller-owned)
   spsSetSprites,                  // lparam = sprite_slider_t* (copied; the bitmap stays caller-owned)
   spsSetThumbVisible,             // wparam = 0 hides the thumb (e.g. no track loaded), nonzero shows it
   spsIsDragging,                  // returns nonzero while the thumb is held
   spsnReleased,                   // slider -> parent (evCommand): LOWORD = control id, lparam = slider; the thumb was let go
+  spbSetModel,                    // lparam = borrowed skinned_sprite_t*, NULL clears
+  spbGetModelBounds,              // lparam = irect16_t*, posed geometry in client space
 };
 // A segment's named icon, drawn in the segment's own colour; checked_icon (or NULL) shows while it is selected.
 typedef struct { const char *icon, *checked_icon; } segment_glyph_t;

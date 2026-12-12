@@ -2,8 +2,8 @@
 <strings language="es" decimal="," group="." date="dd/MM/yyyy">
   <string source="File" where="menu">Archivo</string>
   <string source="New Song" where="menu,main_window,new_song_card">Nueva canción</string>
-  <string source="Open Song..." where="menu,main_window">Abrir canción...</string>
-  <string source="Save Song" where="menu,main_window,save_song">Guardar canción</string>
+  <string source="Open Song..." where="menu,main_window,compact_toolbar">Abrir canción...</string>
+  <string source="Save Song" where="menu,main_window,compact_toolbar,save_song">Guardar canción</string>
   <string source="Save Song As..." where="menu">Guardar canción como...</string>
   <string source="Record Sample..." where="menu,main_window">Grabar muestra...</string>
   <string source="Demo: Neon Skyline" where="menu">Demo: Neon Skyline</string>
@@ -22,7 +22,7 @@
   <string source="Show Library" where="menu">Mostrar biblioteca</string>
   <string source="Reset Workspace" where="menu">Restablecer espacio de trabajo</string>
   <string source="Delete" where="manage_samples,song_browser">Eliminar</string>
-  <string source="Remove selected block (Delete)" where="main_window">Eliminar el bloque seleccionado (Supr)</string>
+  <string source="Remove selected block (Delete)" where="main_window,compact_toolbar">Eliminar el bloque seleccionado (Supr)</string>
   <string source="Loop (L)" where="main_window">Bucle (L)</string>
   <string source="Record Sample" where="record_sample">Grabar muestra</string>
   <string source="Name:" where="record_sample,manage_samples,save_song">Nombre:</string>
@@ -35,17 +35,17 @@
   <string source="Cancel" where="record_sample,song_browser,save_song">Cancelar</string>
   <string source="Jamsheet" where="main_window">Jamsheet</string>
   <string source="Library" where="library_window">Biblioteca</string>
-  <string source="Rewind (Home)" where="main_window">Ir al inicio (Inicio)</string>
-  <string source="Play / pause (Space)" where="main_window">Reproducir / Pausar (Espacio)</string>
-  <string source="Go to end (End)" where="main_window">Ir al final (Fin)</string>
+  <string source="Rewind (Home)" where="main_window,compact_toolbar">Ir al inicio (Inicio)</string>
+  <string source="Play / pause (Space)" where="main_window,compact_toolbar">Reproducir / Pausar (Espacio)</string>
+  <string source="Go to end (End)" where="main_window,compact_toolbar">Ir al final (Fin)</string>
   <string source="Drum Loops" where="code">Bucles de batería</string>
   <string source="Drum Fills" where="code">Redobles de batería</string>
-  <string source="Bass" where="sample_store">Bajo</string>
-  <string source="Guitar" where="sample_store">Guitarra</string>
+  <string source="Bass" obsolete="true">Bajo</string>
+  <string source="Guitar" obsolete="true">Guitarra</string>
   <string source="Synth" where="code">Sintetizador</string>
   <string source="Pads" where="code">Capas</string>
   <string source="Stabs" where="code">Acentos</string>
-  <string source="Vocals" where="sample_store">Voces</string>
+  <string source="Vocals" obsolete="true">Voces</string>
   <string source="Scratch" where="code">Scratch</string>
   <string source="Effects" where="code">Efectos</string>
   <string source="My Samples" where="code">Mis muestras</string>
@@ -80,7 +80,7 @@
   <string source="Ready to export." where="export_media">Listo para exportar.</string>
   <string source="Save File..." where="export_media">Guardar archivo...</string>
   <string source="Share..." where="export_media">Compartir...</string>
-  <string source="Close" where="sample_store,export_media,share_song,manage_song_link,manage_samples">Cerrar</string>
+  <string source="Close" where="export_media,share_song,manage_song_link,manage_samples">Cerrar</string>
   <string source="Cancel Export" where="code">Cancelar exportación</string>
   <string source="Could not create the export folder. Try Save File." where="code">No se pudo crear la carpeta de exportación. Prueba con Guardar archivo.</string>
   <string source="Use the filename extension matching the selected format." where="code">Usa la extensión de archivo que corresponde al formato seleccionado.</string>
@@ -151,34 +151,9 @@
   <string source="Empty track" where="code">Pista vacía</string>
   <string source="Add Same Instrument Track" obsolete="true">Añadir pista del mismo instrumento</string>
   <string source="All 8 tracks are in use" where="menu">Las 8 pistas están ocupadas</string>
-  <string source="More actions" where="main_window">Más acciones</string>
+  <string source="More actions" where="main_window,compact_toolbar">Más acciones</string>
   <string source="Add Track" where="menu">Añadir pista</string>
   <string source="Track %d" where="code">Pista %d</string>
-  <string source="Sample Packs..." where="menu,library_window">Packs de sonidos…</string>
-  <string source="Sample Packs" where="sample_store">Packs de sonidos</string>
-  <string source="Expand your sound library" where="sample_store">Amplía tu biblioteca de sonidos</string>
-  <string source="The starter bank is free. Buy a pack or unlock the full library." where="sample_store">El pack inicial es gratis. Compra un pack o desbloquea todos los sonidos.</string>
-  <string source="Unlock Full Version (all six packs)" where="sample_store">Versión completa (los seis packs)</string>
-  <string source="Drums &amp; Fills" where="sample_store">Batería y redobles</string>
-  <string source="Synths, Pads &amp; Stabs" where="sample_store">Sintetizadores, pads y stabs</string>
-  <string source="Scratch &amp; FX" where="sample_store">Scratch y efectos</string>
-  <string source="Unavailable" where="sample_store">No disponible</string>
-  <string source="Each purchase is a one-time payment." where="sample_store">Cada compra es un pago único.</string>
-  <string source="Restore Purchases" where="sample_store">Restaurar compras</string>
-  <string source="Listen to any sound. Unlock packs to use preview sounds in your songs." where="library_window">Escucha cualquier sonido. Desbloquea packs para usarlos en tus canciones.</string>
-  <string source="Preview" where="code">Escucha</string>
-  <string source="Unlocked" where="code">Desbloqueado</string>
-  <string source="Buy for %s" where="code">Comprar por %s</string>
-  <string source="Loading prices from the App Store…" where="code">Cargando precios del App Store…</string>
-  <string source="Some prices are unavailable. Reopen Sample Packs to retry." where="code">Faltan precios. Vuelve a abrir Packs de sonidos.</string>
-  <string source="Waiting for the App Store…" where="code">Esperando al App Store…</string>
-  <string source="Purchase pending. The pack unlocks when Apple approves it." where="code">Compra pendiente. El pack se desbloqueará cuando Apple la apruebe.</string>
-  <string source="Purchase complete. Your new sounds are ready to use." where="code">Compra completada. Ya puedes usar tus sonidos nuevos.</string>
-  <string source="The purchase could not be completed. Please try again." where="code">No se pudo completar la compra. Inténtalo de nuevo.</string>
-  <string source="Restoring your purchases…" where="code">Restaurando tus compras…</string>
-  <string source="Your purchases are up to date." where="code">Tus compras están al día.</string>
-  <string source="No previous purchases were found." where="code">No se encontraron compras anteriores.</string>
-  <string source="Purchases could not be restored. Please try again." where="code">No se pudieron restaurar las compras. Inténtalo de nuevo.</string>
   <string source="Share Song..." where="menu,main_window">Compartir canción…</string>
   <string source="Share Song" where="share_song">Compartir canción</string>
   <string source="Anyone with the link can listen to this song." where="share_song">Cualquiera que tenga el enlace puede escuchar esta canción.</string>
@@ -222,4 +197,5 @@
   <string source="Tap the trash button to remove the selected block from the song.">Toca la papelera para quitar el bloque seleccionado de la canción.</string>
   <string source="You can also drag a block off the tracks and let go, or right-click it, to remove it.">También puedes arrastrar un bloque fuera de las pistas y soltarlo, o hacer clic derecho en él, para quitarlo.</string>
   <string source="You can also hold a block, drag it off the tracks and let go to remove it.">También puedes mantener pulsado un bloque, arrastrarlo fuera de las pistas y soltarlo para quitarlo.</string>
+  <string source="Timeline|Samples" where="compact_toolbar">Cronología|Muestras</string>
 </strings>

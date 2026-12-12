@@ -102,4 +102,21 @@
   <string source="Open failed">Ошибка открытия</string>
   <string source="Could not open the coloring example.">Не удалось открыть пример для раскраски.</string>
   <string source="FX|Color|Pencil|Background">Эфф.|Цвет|Карандаш|Фон</string>
+  <string source="Mode" where="menu">Режим</string>
+  <string source="Inks &amp; Color" where="menu">Контуры и цвет</string>
+  <string source="Effects" where="menu">Эффекты</string>
+  <string source="Getting Started..." where="menu">Первые шаги...</string>
+  <string source="Fill Gaps" where="menu">Разрывы при заливке</string>
+  <string source="More">Ещё</string>
+  <string source="Your first animation">Ваша первая анимация</string>
+  <string source="Edit" where="menu">Правка</string>
+  <string source="Skip" where="code">Пропустить</string>
+  <string source="Done" where="code">Готово</string>
+  <string source="Step %d of %d" where="code">Шаг %d из %d</string>
+  <string source="Choose Pencil to sketch the poses. This mode hides inks, colors, and effects so you can see your sketch.">Выберите «Карандаш», чтобы набросать позы. В этом режиме контуры, цвет и эффекты скрыты, поэтому набросок хорошо виден.</string>
+  <string source="Choose Inks &amp; Color to draw clean lines and add color over the pencil sketch.">Выберите «Контуры и цвет», чтобы обвести и раскрасить карандашный набросок.</string>
+  <string source="Choose Effects to paint highlights and shadows over the ink and color.">Выберите «Эффекты», чтобы добавить блики и тени поверх контуров и цвета.</string>
+  <string source="Choose Background to paint or add a picture behind every frame.">Выберите «Фон», чтобы нарисовать или добавить изображение позади всех кадров.</string>
+  <string source="Choose Animation to see all the artwork together and preview the film.">Выберите «Анимация», чтобы увидеть рисунок целиком и просмотреть ролик.</string>
+  <string source="Add a frame here, then return to Pencil to draw another pose. Use Play to see the sequence in motion.">Добавьте здесь кадр, затем вернитесь к карандашу, чтобы нарисовать следующую позу. Нажмите «Воспроизвести», чтобы увидеть движение.</string>
 </strings>

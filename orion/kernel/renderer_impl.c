@@ -142,6 +142,17 @@ void R_GpuBeginScene(R_GpuSceneState *s) {
   glActiveTexture(GL_TEXTURE0);
   glGetIntegerv(GL_TEXTURE_BINDING_2D, &s->texture);
   glGetIntegerv(GL_VIEWPORT, s->viewport);
+  glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &s->draw_fbo);
+  glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &s->read_fbo);
+  glGetIntegerv(GL_RENDERBUFFER_BINDING, &s->renderbuffer);
+  glGetIntegerv(GL_SCISSOR_BOX, s->scissor_box);
+  glGetIntegerv(GL_DEPTH_FUNC, &s->depth_func);
+  glGetFloatv(GL_DEPTH_RANGE, s->depth_range);
+  glGetIntegerv(GL_FRONT_FACE, &s->front_face);
+  glGetBooleanv(GL_COLOR_WRITEMASK, s->color_mask);
+  s->scissor = glIsEnabled(GL_SCISSOR_TEST);
+  s->stencil = glIsEnabled(GL_STENCIL_TEST);
+  s->polygon_offset = glIsEnabled(GL_POLYGON_OFFSET_FILL);
   glGetIntegerv(GL_BLEND_SRC_RGB, &s->blend_src_rgb);
   glGetIntegerv(GL_BLEND_DST_RGB, &s->blend_dst_rgb);
   glGetIntegerv(GL_BLEND_SRC_ALPHA, &s->blend_src_alpha);
@@ -161,6 +172,21 @@ void R_GpuBeginScene(R_GpuSceneState *s) {
 }
 
 void R_GpuEndScene(const R_GpuSceneState *s) {
+  glBindFramebuffer(GL_DRAW_FRAMEBUFFER, s->draw_fbo);
+  glBindFramebuffer(GL_READ_FRAMEBUFFER, s->read_fbo);
+  glBindRenderbuffer(GL_RENDERBUFFER, s->renderbuffer);
+  glScissor(s->scissor_box[0], s->scissor_box[1], s->scissor_box[2], s->scissor_box[3]);
+  if (s->scissor) glEnable(GL_SCISSOR_TEST); else glDisable(GL_SCISSOR_TEST);
+  if (s->stencil) glEnable(GL_STENCIL_TEST); else glDisable(GL_STENCIL_TEST);
+  if (s->polygon_offset) glEnable(GL_POLYGON_OFFSET_FILL); else glDisable(GL_POLYGON_OFFSET_FILL);
+  glColorMask(s->color_mask[0], s->color_mask[1], s->color_mask[2], s->color_mask[3]);
+  glFrontFace(s->front_face);
+  glDepthFunc(s->depth_func);
+#ifdef ORION_OPENGL_ES
+  glDepthRangef(s->depth_range[0], s->depth_range[1]);
+#else
+  glDepthRange(s->depth_range[0], s->depth_range[1]);
+#endif
   glUseProgram(s->program);
   glBindVertexArray(s->vao);
   glBindBuffer(GL_ARRAY_BUFFER, s->buffer);

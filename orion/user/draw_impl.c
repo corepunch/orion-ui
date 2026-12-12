@@ -136,7 +136,7 @@ caption_layout_t caption_layout(irect16_t caption, bool closable, bool maximizab
 int titlebar_height(window_t const *win) {
   int t = caption_extent(win->flags);
   if (win->flags & WINDOW_TOOLBAR) {
-    t += toolbar_effective_item_height(win) + 2 * toolbar_effective_padding(win);
+    t = toolbar_content_offset(win) + toolbar_effective_item_height(win) + 2 * toolbar_effective_padding(win);
   }
   return t;
 }

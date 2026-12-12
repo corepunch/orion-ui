@@ -28,7 +28,7 @@ bool toolbar_merged_title(const window_t *win) {
 }
 
 int toolbar_content_offset(const window_t *win) {
-  return caption_extent(win->flags);
+  return caption_extent(win->flags) + window_toolbar_top_inset(win);
 }
 
 static int toolbar_item_at(const toolbar_state_t *tb, int tx, int ty, bool include_disabled) {
@@ -57,7 +57,9 @@ bool toolbar_hit_action(const toolbar_state_t *tb, int x, int y) {
 }
 
 static int toolbar_state_bsz(const toolbar_state_t *tb) {
-  return (tb && tb->btn_size > 0) ? tb->btn_size : ui_px(tb_sel(tb, "Toolbar::button"), "height");
+  if (tb && tb->btn_size > 0) return tb->btn_size;
+  const char *button = tb_sel(tb, "Toolbar::button");
+  return MAX(ui_px(button, "height"), ui_px(button, "min-height"));
 }
 
 // Caption band under the icon of a TOOLBAR_STYLE_SHOW_LABELS button.
@@ -141,6 +143,7 @@ static void compute_toolbar_item_rects_for_size(window_t *parent, toolbar_state_
     return;
   }
   int bsz = toolbar_state_bsz(tb);
+  int button_width = MAX(bsz, ui_px(tb_sel(tb, "Toolbar::button"), "min-width"));
   int item_h = toolbar_state_item_height(tb);
   int padding = toolbar_effective_padding(parent);
   int spacing = (tb->style & TOOLBAR_STYLE_COMPACT) ? ui_px(tb_sel(tb, "Toolbar.compact"), "gap") : ui_px(tb_sel(tb, "Toolbar"), "gap");
@@ -165,7 +168,7 @@ static void compute_toolbar_item_rects_for_size(window_t *parent, toolbar_state_
       case TOOLBAR_ITEM_CUSTOM:
       case TOOLBAR_ITEM_BUTTON:
       case TOOLBAR_ITEM_DROPDOWN: {
-        w = item->w > 0 ? item->w : bsz;
+        w = item->w > 0 ? item->w : button_width;
         if (!item->w && toolbar_lists_text(tb, item))
           w = bsz + text_strwidth(tb_sel(tb, "Toolbar"), item->text) + TOOLBAR_LIST_TEXT_PAD;
         else if (!item->w && (tb->style & TOOLBAR_STYLE_SHOW_LABELS) && item->text)
@@ -279,15 +282,26 @@ static void compute_toolbar_item_rects_for_size(window_t *parent, toolbar_state_
   // A vertical toolbar flexes only while its items fit one column.
   if (!ideal && tb->item_rects && (!vertical || (tb->columns <= 1 && x == padding + grip_w))) {
     int flex_count = 0, offset = 0;
-    for (int i = 0; i < tb->item_count; i++)
-      if (toolbar_item_flexes(&tb->items[i])) flex_count++;
+    int first_flex = -1, last_flex = -1, anchor = -1;
+    for (int i = 0; i < tb->item_count; i++) {
+      if (toolbar_item_flexes(&tb->items[i])) {
+        if (!flex_count++) first_flex = i;
+        last_flex = i;
+      }
+      if (tb->items[i].style & TOOLBAR_ITEM_FLAG_CENTER) anchor = i;
+    }
     int extra = MAX(0, vertical ? parent->frame.h - padding - (cursor - vertical_spacing)
                                 : parent->frame.w - padding - (x - spacing));
+    int anchor_shift = -1;
+    if (!vertical && flex_count == 2 && first_flex < anchor && anchor < last_flex) {
+      irect16_t item = tb->item_rects[anchor];
+      anchor_shift = CLAMP((parent->frame.w - item.w) / 2 - item.x, 0, extra);
+    }
     for (int i = 0; i < tb->item_count; i++) {
       if (vertical) tb->item_rects[i].y += offset;
       else          tb->item_rects[i].x += offset;
       if (!toolbar_item_flexes(&tb->items[i])) continue;
-      int share = extra / flex_count;
+      int share = i == first_flex && anchor_shift >= 0 ? anchor_shift : extra / flex_count;
       if (vertical) tb->item_rects[i].h += share;
       else          tb->item_rects[i].w += share;
       offset += share;
@@ -363,6 +377,10 @@ static void compute_toolbar_item_rects(window_t *parent, toolbar_state_t *tb) {
 static void draw_toolbar_icon_in_rect(window_t *win, toolbar_state_t *tb, const char *icon_name, irect16_t r, int offset, bool disabled, uint32_t color) {
   sysicon_resolved_t res = {0};
   bool from_strip = icon_name && strncmp(icon_name, "strip:", 6) == 0;
+  bool compact = tb && (tb->style & TOOLBAR_STYLE_COMPACT);
+  int ideal = compact ? ui_px(tb_sel(tb, "Toolbar.compact"), "--icon-size")
+                      : ui_px(tb_sel(tb, "Toolbar::button"), "--action-icon-size");
+  int size = MAX(1, ideal > 0 ? MIN(ideal, MIN(r.w, r.h)) : MIN(r.w, r.h) - 4);
   if (from_strip) {
     char *end;
     long index = strtol(icon_name + 6, &end, 10);
@@ -379,11 +397,9 @@ static void draw_toolbar_icon_in_rect(window_t *win, toolbar_state_t *tb, const 
     res = (sysicon_resolved_t){ .tex = strip->tex, .w = region.w, .h = region.h,
       .u0 = (float)region.x / strip->sheet_w, .v0 = (float)region.y / strip->sheet_h,
       .u1 = (float)(region.x + region.w) / strip->sheet_w, .v1 = (float)(region.y + region.h) / strip->sheet_h };
-  } else if (!sysicon_resolve(icon_name ? icon_name : "missing", &res)) return;
-  bool compact = tb && (tb->style & TOOLBAR_STYLE_COMPACT);
+  } else if (!sysicon_resolve_size(icon_name ? icon_name : "missing", ideal > 0 ? size : SYSICON_SIZE, &res)) return;
   int w = res.w, h = res.h;
   if (w > 0 && h > 0) {
-    int size = MAX(1, compact ? MIN(ui_px(tb_sel(tb, "Toolbar.compact"), "--icon-size"), MIN(r.w, r.h)) : MIN(r.w, r.h) - 4);
     size = MIN(size, MAX(w, h));
     int extent = MAX(w, h);
     w = MAX(1, w * size / extent);
@@ -788,6 +804,7 @@ void toolbar_draw_non_client(window_t *win) {
   window_lift_offset(win, &lift_x, &lift_y);
   root_x += lift_x; root_y += lift_y;
   irect16_t tb_rect = rect_offset(band, root_x, root_y);
+  irect16_t background = rect_inset_edges(tb_rect, R(0, -window_toolbar_top_inset(win), 0, 0));
 
   set_viewport_for_fbo(root);
   set_scissor_fbo(root, R(0, 0, root->frame.w, root->frame.h));
@@ -795,13 +812,13 @@ void toolbar_draw_non_client(window_t *win) {
   int sidebar_w = MIN(toolbar_sidebar_width(win), tb_rect.w);
   if (sidebar_w > 0) {
     // The sidebar column runs up through the title row; the rest of the row is the title bar.
-    theme_draw_in(tb_win(tb), THEME_PART_SIDEBAR, rect_split_left(tb_rect, sidebar_w), CTRL_NORMAL);
-    theme_draw_in(tb_win(tb), THEME_PART_TITLE_TOOLBAR, rect_trim_left(tb_rect, sidebar_w), CTRL_NORMAL);
+    theme_draw_in(tb_win(tb), THEME_PART_SIDEBAR, rect_split_left(background, sidebar_w), CTRL_NORMAL);
+    theme_draw_in(tb_win(tb), THEME_PART_TITLE_TOOLBAR, rect_trim_left(background, sidebar_w), CTRL_NORMAL);
   } else if (!tb || !(tb->style & TOOLBAR_STYLE_TRANSPARENT))
     theme_draw_in(tb_win(tb), tb && (tb->style & TOOLBAR_STYLE_COMPACT) ? THEME_PART_MENU_BAR :
                tb && (tb->style & TOOLBAR_STYLE_SIDEBAR) ? THEME_PART_SIDEBAR :
                toolbar_merged_title(win) ? THEME_PART_TITLE_TOOLBAR : THEME_PART_TOOLBAR,
-               tb_rect, CTRL_NORMAL);
+               background, CTRL_NORMAL);
 
   if (tb && (tb->style & TOOLBAR_STYLE_GRIP)) {
     irect16_t grip = tb->orientation == TOOLBAR_VERTICAL
@@ -831,6 +848,33 @@ void toolbar_draw_non_client(window_t *win) {
 static bool toolbar_item_embeds_control(const toolbar_item_t *item) {
   return item->type == TOOLBAR_ITEM_COMBOBOX || item->type == TOOLBAR_ITEM_TEXTEDIT ||
          item->type == TOOLBAR_ITEM_SLIDER || item->type == TOOLBAR_ITEM_SEGMENTED;
+}
+
+static const char *toolbar_segment_icon(window_t *control, const char **list, char *name, size_t cap) {
+  if (!*list) return NULL;
+  const char *start = *list;
+  size_t len = strcspn(start, "|");
+  *list = start[len] ? start + len + 1 : NULL;
+  if (!len) return NULL;
+  if (len >= cap) {
+    fprintf(stderr, "[tb] segment icon rejected win=%u length=%zu maximum=%zu\n", control->id, len, cap - 1);
+    fflush(stderr);
+    return NULL;
+  }
+  memcpy(name, start, len);
+  name[len] = '\0';
+  return name;
+}
+
+static void toolbar_set_segment_icons(window_t *control, const toolbar_item_t *item) {
+  const char *icons = item->icon, *checked = item->checked_icon;
+  int count = (int)send_message(control, sgGetCount, 0, NULL);
+  for (int i = 0; i < count && (icons || checked); i++) {
+    char name[64], selected[64];
+    segment_glyph_t glyph = {toolbar_segment_icon(control, &icons, name, sizeof(name)),
+                             toolbar_segment_icon(control, &checked, selected, sizeof(selected))};
+    if (glyph.icon) send_message(control, sgSetSegmentGlyph, (uint32_t)i, &glyph);
+  }
 }
 
 // TBSTYLE_CHECKGROUP buttons form a radio run: consecutive items that carry the style.
@@ -1220,10 +1264,13 @@ bool toolbar_handle_message(window_t *win, uint32_t msg, uint32_t wparam, void *
           tc->frame = r;
           if (item->type == TOOLBAR_ITEM_TEXTEDIT && item->icon)
             send_message(tc, edSetLeadingIcon, 0, (void *)item->icon);
-          if (item->type == TOOLBAR_ITEM_SEGMENTED && item->w <= 0) {
-            layout_measure_t measure = {0};
-            send_message(tc, evMeasure, 0, &measure);
-            if (measure.desired_w > 0) { item->w = measure.desired_w; refit = true; }
+          if (item->type == TOOLBAR_ITEM_SEGMENTED) {
+            toolbar_set_segment_icons(tc, &((const toolbar_item_t *)lparam)[i]);
+            if (item->w <= 0) {
+              layout_measure_t measure = {0};
+              send_message(tc, evMeasure, 0, &measure);
+              if (measure.desired_w > 0) { item->w = measure.desired_w; refit = true; }
+            }
           }
 
           window_t *prev = NULL;
