@@ -1,0 +1,115 @@
+; FBX 7.4.0 project file
+; Synthetic Y-up legs. Hips travel 10 cm along +Z and turn 90 degrees about Y.
+FBXHeaderExtension: {
+  FBXVersion: 7400
+}
+GlobalSettings: {
+  Properties70: {
+    P: "UpAxis", "int", "Integer", "", 1
+    P: "UpAxisSign", "int", "Integer", "", 1
+    P: "FrontAxis", "int", "Integer", "", 2
+    P: "FrontAxisSign", "int", "Integer", "", 1
+    P: "CoordAxis", "int", "Integer", "", 0
+    P: "CoordAxisSign", "int", "Integer", "", 1
+    P: "UnitScaleFactor", "double", "Number", "", 1
+    P: "TimeMode", "enum", "", "", 6
+  }
+}
+Objects: {
+  NodeAttribute: 21, "NodeAttribute::Joint1", "LimbNode" { TypeFlags: "Skeleton" }
+  NodeAttribute: 22, "NodeAttribute::Joint2", "LimbNode" { TypeFlags: "Skeleton" }
+  NodeAttribute: 23, "NodeAttribute::Joint3", "LimbNode" { TypeFlags: "Skeleton" }
+  NodeAttribute: 24, "NodeAttribute::Joint4", "LimbNode" { TypeFlags: "Skeleton" }
+  NodeAttribute: 25, "NodeAttribute::Joint5", "LimbNode" { TypeFlags: "Skeleton" }
+  NodeAttribute: 26, "NodeAttribute::Joint6", "LimbNode" { TypeFlags: "Skeleton" }
+  NodeAttribute: 27, "NodeAttribute::Joint7", "LimbNode" { TypeFlags: "Skeleton" }
+  Model: 1, "Model::mixamorig:Hips", "LimbNode" {
+    Properties70: {
+      P: "Lcl Translation", "Lcl Translation", "", "A", 0,90,3
+    }
+  }
+  Model: 2, "Model::mixamorig:LeftUpLeg", "LimbNode" {
+    Properties70: {
+      P: "Lcl Translation", "Lcl Translation", "", "A", 10,0,0
+    }
+  }
+  Model: 3, "Model::mixamorig:LeftLeg", "LimbNode" {
+    Properties70: {
+      P: "Lcl Translation", "Lcl Translation", "", "A", 0,-40,0
+    }
+  }
+  Model: 4, "Model::mixamorig:LeftFoot", "LimbNode" {
+    Properties70: {
+      P: "Lcl Translation", "Lcl Translation", "", "A", 0,-40,0
+    }
+  }
+  Model: 5, "Model::mixamorig:RightUpLeg", "LimbNode" {
+    Properties70: {
+      P: "Lcl Translation", "Lcl Translation", "", "A", -10,0,0
+    }
+  }
+  Model: 6, "Model::mixamorig:RightLeg", "LimbNode" {
+    Properties70: {
+      P: "Lcl Translation", "Lcl Translation", "", "A", 0,-40,0
+    }
+  }
+  Model: 7, "Model::mixamorig:RightFoot", "LimbNode" {
+    Properties70: {
+      P: "Lcl Translation", "Lcl Translation", "", "A", 0,-40,0
+    }
+  }
+  AnimationStack: 10, "AnimStack::Empty", "" {}
+  AnimationStack: 11, "AnimStack::Step", "" {}
+  AnimationLayer: 12, "AnimLayer::Layer", "" {}
+  AnimationCurveNode: 13, "AnimCurveNode::T", "" {
+    Properties70: {
+      P: "d|X", "Number", "", "A", 0
+      P: "d|Y", "Number", "", "A", 90
+      P: "d|Z", "Number", "", "A", 3
+    }
+  }
+  AnimationCurveNode: 14, "AnimCurveNode::R", "" {
+    Properties70: {
+      P: "d|X", "Number", "", "A", 0
+      P: "d|Y", "Number", "", "A", 0
+      P: "d|Z", "Number", "", "A", 0
+    }
+  }
+  AnimationCurve: 15, "AnimCurve::Travel", "" {
+    KeyTime: *2 { a: 46186158000,49265235200 }
+    KeyValueFloat: *2 { a: 3,13 }
+    KeyAttrFlags: *1 { a: 4 }
+    KeyAttrDataFloat: *4 { a: 0,0,0,0 }
+    KeyAttrRefCount: *1 { a: 2 }
+  }
+  AnimationCurve: 16, "AnimCurve::Turn", "" {
+    KeyTime: *2 { a: 46186158000,49265235200 }
+    KeyValueFloat: *2 { a: 0,90 }
+    KeyAttrFlags: *1 { a: 4 }
+    KeyAttrDataFloat: *4 { a: 0,0,0,0 }
+    KeyAttrRefCount: *1 { a: 2 }
+  }
+}
+Connections: {
+  C: "OO",21,1
+  C: "OO",22,2
+  C: "OO",23,3
+  C: "OO",24,4
+  C: "OO",25,5
+  C: "OO",26,6
+  C: "OO",27,7
+  C: "OO",1,0
+  C: "OO",2,1
+  C: "OO",3,2
+  C: "OO",4,3
+  C: "OO",5,1
+  C: "OO",6,5
+  C: "OO",7,6
+  C: "OO",12,11
+  C: "OO",13,12
+  C: "OO",14,12
+  C: "OP",13,1,"Lcl Translation"
+  C: "OP",14,1,"Lcl Rotation"
+  C: "OP",15,13,"d|Z"
+  C: "OP",16,14,"d|Y"
+}
