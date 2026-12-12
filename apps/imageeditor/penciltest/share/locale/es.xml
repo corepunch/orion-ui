@@ -102,4 +102,21 @@
   <string source="Open failed">Error al abrir</string>
   <string source="Could not open the coloring example.">No se pudo abrir el ejemplo para colorear.</string>
   <string source="FX|Color|Pencil|Background">FX|Color|Lápiz|Fondo</string>
+  <string source="Mode" where="menu">Modo</string>
+  <string source="Inks &amp; Color" where="menu">Tinta y color</string>
+  <string source="Effects" where="menu">Efectos</string>
+  <string source="Getting Started..." where="menu">Primeros pasos...</string>
+  <string source="Fill Gaps" where="menu">Huecos al rellenar</string>
+  <string source="More">Más</string>
+  <string source="Your first animation">Tu primera animación</string>
+  <string source="Edit" where="menu">Editar</string>
+  <string source="Skip" where="code">Omitir</string>
+  <string source="Done" where="code">Listo</string>
+  <string source="Step %d of %d" where="code">Paso %d de %d</string>
+  <string source="Choose Pencil to sketch the poses. This mode hides inks, colors, and effects so you can see your sketch.">Elige Lápiz para esbozar las poses. Este modo oculta la tinta, el color y los efectos para que veas el boceto.</string>
+  <string source="Choose Inks &amp; Color to draw clean lines and add color over the pencil sketch.">Elige Tinta y color para perfilar y colorear el boceto a lápiz.</string>
+  <string source="Choose Effects to paint highlights and shadows over the ink and color.">Elige Efectos para pintar luces y sombras encima de la tinta y el color.</string>
+  <string source="Choose Background to paint or add a picture behind every frame.">Elige Fondo para pintar o añadir una imagen detrás de todos los fotogramas.</string>
+  <string source="Choose Animation to see all the artwork together and preview the film.">Elige Animación para ver el dibujo completo y previsualizar la película.</string>
+  <string source="Add a frame here, then return to Pencil to draw another pose. Use Play to see the sequence in motion.">Añade un fotograma aquí y vuelve a Lápiz para dibujar otra pose. Pulsa Reproducir para ver la secuencia en movimiento.</string>
 </strings>

@@ -42,18 +42,12 @@ void paint_lift_shadow(window_t *root, window_t *win) {
                    ui_shadow("Window", "--drag-shadow").offset, ui_shadow("Window", "--drag-shadow").color);
 }
 
-// Lifted windows were omitted from the in-place walk. Paint them above the root.
-static void paint_lifted(window_t *win) {
-  for (window_t *c = win->children; c; c = c->next) {
-    if (!window_has_state(c, WINDOW_STATE_VISIBLE)) continue;
-    if (window_is_lifted(c)) send_message(c, evPaint, 0, NULL);
-    paint_lifted(c);
-  }
-}
-
 void paint_drag_visuals(window_t *win) {
+  extern window_t *window_lifted_child(window_t *root);
+  window_t *lifted = window_lifted_child(win);
+  if (!lifted) return;
   g_lift_pass = true;
-  paint_lifted(win);
+  send_message(lifted, evPaint, 0, NULL);
   g_lift_pass = false;
 }
 

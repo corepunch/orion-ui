@@ -55,6 +55,18 @@ engraved text.
 | Status bar | `evStatusBar` text | Facts in words ("31 files changed"), not symbols. |
 | Document windows | `MDIClient`, `db_form_open` | Documents open as their own windows, or as tabs when maximized. |
 
+For a dock with two complementary panes, `dock_set_adaptive_pages` sets the
+minimum client height at which both fit. In a shorter window, use one toolbar
+`SegmentedControl` for the two panes. Get the mode with `dock_pages_tabbed` and
+select a pane with `dock_select_page`. The two windows retain their state when the
+window grows or the selected pane changes.
+
+Give a long `SegmentedControl` the `WINDOW_HSCROLL` flag so it keeps the natural
+width of its segments and pans when they overflow. An explicit `height` gives
+each segment a taller touch target. In a toolbar, an item marked
+`TOOLBAR_ITEM_FLAG_CENTER` between two flexible spaces stays centered as far as
+the other items allow.
+
 ## Components
 
 ### Status badge
@@ -147,7 +159,7 @@ Center: cards on the window face, each a caption over its rows.
   that settles it: documents not posted, a finished month not closed, a
   closing that later changes made stale, cash or stock below zero, input tax
   not deducted, a debt and an advance left unoffset, and the assistant's tip.
-  The list and Clippy's suggestions are the same rows.
+  The list and the assistant’s suggestions are the same rows.
 - **Money** and **Settlements** show balances as of the period's end, one
   figure in the display face.
 - **Create** offers the most used document types; **Latest documents** opens
@@ -173,8 +185,11 @@ parts:
 The arrows move through the rows and Enter opens one. Commands come from the
 `.orion` menu tree (`ledger.commands()`), so the palette offers exactly what
 the menus do. Tips come from the books and appear when the balloon is opened;
-when there is a new one while the balloon is closed, Clippy only asks for
-attention. The empty field suggests one real command (`placeholders` in the
+when there is a new one while the balloon is closed, the character gestures
+for attention. Right-clicking the character and choosing **Choose Assistant…**
+or pressing **Gallery…** in the balloon opens the same dialog. **Back** and
+**Next** preview the characters, **OK** saves the selection and **Cancel** leaves
+it unchanged. The empty field suggests one real command (`placeholders` in the
 add-on's page data).
 
 Besides commands, the balloon answers questions about the state of the books

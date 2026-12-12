@@ -4,11 +4,9 @@
 #include <math.h>
 
 static uint32_t scroll_time;
-static longTime_t scroll_clock(void) { return scroll_time; }
-// Exercise the timer integration with a deterministic clock.
-#define axGetMilliseconds scroll_clock
+static uint32_t scroll_clock(void) { return scroll_time; }
+// Exercise the frame integration with a deterministic clock.
 #include <orion/user/scrollbar.c>
-#undef axGetMilliseconds
 
 static result_t scroll_proc(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
   return msg == evCreate || msg == evPaint || msg == evDestroy;
@@ -26,7 +24,7 @@ static void advance_scroll(window_t *win, uint32_t duration, uint32_t interval) 
   uint32_t end = scroll_time + duration;
   while (scroll_time < end && scrollbar_is_flinging(win)) {
     scroll_time += MIN(interval, end - scroll_time);
-    scrollbar_handle_builtin_timer(win, g_fling.timer_id);
+    scrollbar_animation_step(win);
   }
 }
 
@@ -73,6 +71,7 @@ static void test_tail_and_interruption(void) {
   ASSERT_FALSE(scrollbar_is_flinging(win));
   scrollbar_fling(win, 0.02f, 0);
   ASSERT_FALSE(scrollbar_is_flinging(win));
+  set_scroll_bounce(win, SB_HORZ, false);
   set_scroll_content(win, 10000, 10000, 1, 2000);
   scrollbar_fling(win, -1, 0);
   advance_scroll(win, 100, 16);
@@ -83,9 +82,35 @@ static void test_tail_and_interruption(void) {
   PASS();
 }
 
+static void test_edge_spring(void) {
+  TEST("one touch physics path bends at both edges and retains the incoming speed");
+  test_env_init();
+  set_theme(THEME_CLASSIC);
+  window_t *win = make_scroll_window();
+  scroll_time = 1000;
+  for (int direction = -1; direction <= 1; direction += 2) {
+    int edge = direction < 0 ? 0 : ui_sb_max_pos(&win->hscroll);
+    set_scroll_content(win, 10000, 10000, edge - direction * 2, 2000);
+    scrollbar_fling(win, direction, 0);
+    advance_scroll(win, 35, 35);
+    ASSERT_TRUE(scrollbar_is_flinging(win));
+    ASSERT_TRUE(win->hscroll.rubber);
+    ASSERT_TRUE((win->hscroll.pos - edge) * direction > 0);
+    advance_scroll(win, 1000, 16);
+    ASSERT_FALSE(scrollbar_is_flinging(win));
+    ASSERT_EQUAL(win->hscroll.pos, edge);
+  }
+  destroy_window(win);
+  test_env_shutdown();
+  PASS();
+}
+
 int main(void) {
   TEST_START("Touch momentum");
+  ui_animation_set_clock(scroll_clock);
   test_normal_coast();
   test_tail_and_interruption();
+  test_edge_spring();
+  ui_animation_set_clock(NULL);
   TEST_END();
 }

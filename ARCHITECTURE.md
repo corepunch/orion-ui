@@ -156,6 +156,13 @@ caption band has a single definition, `caption_extent(flags)`.
 
 ## Input And Coordinate Spaces
 
+On iOS, `UI_INIT_SAFE_AREA` limits maximized windows to the native safe area.
+The drawable still spans the screen. The platform posts a display resize when
+its insets change so Orion updates the work area, painting, and hit-testing together.
+Maximized toolbar windows with `WINDOW_EXTEND_SAFE_AREA` paint the toolbar behind
+the top inset and extend their client down to the screen edge. Toolbar items and
+input start below the top inset, and the window keeps the lateral safe bounds.
+
 The window system owns parent-to-child routing and conversion. A window
 procedure receives pointer coordinates in its own content space, including the
 window's built-in scroll offset. Views must not compensate a second time.
@@ -181,7 +188,8 @@ transform, and retains the accepting window until end/cancel. Unhandled gestures
 fall back to two-finger scrolling.
 Windows with built-in scrollbars accept unhandled `evGesture` in the default
 message handler. The scrollbar layer pans eligible axes by the centroid delta
-in logical points, retaining fractional movement and clamping at content bounds.
+in logical points, retaining fractional movement. Direct-touch samples carry
+a timestamp so both finger routes use the scrollbar layer's coast and edge spring.
 The router retains that window throughout the gesture, including when the
 centroid leaves its viewport. Applications only maintain their scroll ranges
 and respond to `evHScroll` / `evVScroll`; they do not translate touches or
@@ -209,8 +217,8 @@ lifetime, and unhandled requests never fall back to scrolling.
 One finger scrolls too. Finger samples carry `AX_POINTER_TOUCH` and a
 timestamp; `touch_filter()` in `event.c` holds back a press over content whose
 built-in scrollbars can move. A tap delivers the press and release together;
-travelling past `TOUCH_SLOP` drives the same `evGesture` pan and, on release,
-`scrollbar_fling()` momentum; resting for `TOUCH_HOLD_MS` delivers the press.
+travelling past `TOUCH_SLOP` drives the same `evGesture` pan. Resting for
+`TOUCH_HOLD_MS` delivers the press.
 Before holding a press back, the router asks the window under the finger and its
 ancestors `evQueryDrag`: `DRAG_NOW` (painting canvases, sliders)
 takes the press at once, `DRAG_AFTER_HOLD` (library cards, sheet clips) is picked up after

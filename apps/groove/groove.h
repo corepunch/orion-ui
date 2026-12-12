@@ -14,9 +14,6 @@
 #include <orion/commctl/commctl.h>
 #include <orion/user/accel.h>
 #include <orion/user/rect.h>
-#ifndef GROOVE_APP_STORE
-#define GROOVE_APP_STORE 0
-#endif
 #include "build/generated/apps/groove/groove.h"
 
 #define SCREEN_W        1180
@@ -35,6 +32,10 @@
 #define GR_TRACK_BUTTON_MARGIN 2
 #define GR_SHEET_HEADER_W (GR_TRACK_GUTTER + GR_MAX_ROW / 2 + GR_TRACK_BUTTON_MARGIN)
 #define GR_SHEET_MAX_H  (GR_RULER_H + GR_TRACKS * GR_MAX_ROW) // ruler plus every lane at full height; the library takes the rest
+#define GR_SPLIT_MIN_H  (GR_RULER_H + GR_TRACKS * 40 + 176)
+#define GR_WIDE_TOOLBAR_MIN_W 600
+#define GR_NARROW_TOOLBAR_MIN_W 340
+#define GR_TABBED_TOOLBAR_MIN_W 550
 #define GR_BARS         128
 #define GR_MAX_BLOCKS   1024
 #define GR_MAX_CLIPS    256
@@ -197,6 +198,9 @@ typedef struct {
 } drag_t;
 
 typedef enum { GR_DROP_ANCHOR_SAMPLE, GR_DROP_ANCHOR_POINTER } groove_drop_anchor_t;
+typedef enum { GR_TOOLBAR_WIDE, GR_TOOLBAR_NARROW, GR_TOOLBAR_TABBED,
+               GR_TOOLBAR_NARROW_MIN, GR_TOOLBAR_TABBED_MIN } groove_toolbar_mode_t;
+typedef enum { GR_PAGE_TIMELINE, GR_PAGE_SAMPLES } groove_page_t;
 
 typedef struct {
   uint32_t texture;
@@ -208,6 +212,7 @@ typedef struct {
 
 typedef struct {
   window_t     *win, *toolbar, *sheet, *tracks, *library, *bin;
+  groove_toolbar_mode_t toolbar_mode;
   database_t   *library_db, *songs_db;
   accel_table_t *accel;
   hinstance_t   hinstance;
@@ -250,7 +255,6 @@ enum {
   grCardSetBlock,              // wparam = block id
   grCardSetState,              // wparam = ctrl_state_t
   grPreviewSetSong,            // lparam = path of a .groove file; NULL clears
-  grStoreChanged,              // refresh the price and ownership display
 };
 
 #define ID_PLAY      ID_TRANSPORT_PLAY
@@ -321,6 +325,7 @@ extern result_t win_block_card(window_t *win, uint32_t msg, uint32_t wparam, voi
 extern result_t win_transport(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 extern result_t win_song_preview(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 void transport_refresh(void);
+void groove_select_page(groove_page_t page);
 ipoint16_t clip_cell_size(window_t *sheet, const block_t *b);
 // Shared logical-pixel alpha masks; audio revision and geometry determine reuse.
 uint32_t waveform_texture(groove_t *app, int block, ipoint16_t size, int radius, int period, int offset);

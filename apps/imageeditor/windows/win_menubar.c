@@ -515,6 +515,22 @@ void handle_menu_command(uint16_t id) {
     return;
   }
   switch (id) {
+#if IMAGEEDITOR_RIBBON
+    case ID_MODE_PENCIL:
+    case ID_MODE_INK:
+    case ID_MODE_EFFECTS:
+    case ID_MODE_BACKGROUND:
+    case ID_MODE_ANIMATION:
+      if (pencil_ribbon_select_mode(doc, id)) tutorial_command(id);
+      break;
+    case ID_HELP_TUTORIAL:
+      if (g_app->ribbon_win) tutorial_start(g_app->ribbon_win, &imageeditor_first_animation_tutorial);
+      break;
+    case ID_TOOL_GAPS_OFF:    g_app->fill.gap = IE_FILL_GAP_OFF;    break;
+    case ID_TOOL_GAPS_SMALL:  g_app->fill.gap = IE_FILL_GAP_SMALL;  break;
+    case ID_TOOL_GAPS_MEDIUM: g_app->fill.gap = IE_FILL_GAP_MEDIUM; break;
+    case ID_TOOL_GAPS_LARGE:  g_app->fill.gap = IE_FILL_GAP_LARGE;  break;
+#endif
     case ID_FILE_NEW: {
       int w, h;
       imageeditor_default_canvas_size(&w, &h);
@@ -993,7 +1009,12 @@ void handle_menu_command(uint16_t id) {
       break;
     case ID_ANIM_MAKE_UNIQUE: cmd_frame_unique(doc); break;
 #endif
-    case ID_ANIM_NEW_FRAME:       cmd_frame_add(doc, false); break;
+    case ID_ANIM_NEW_FRAME: {
+      int count = doc && doc->anim ? doc->anim->frame_count : 0;
+      cmd_frame_add(doc, false);
+      if (doc && doc->anim && doc->anim->frame_count > count) tutorial_command(id);
+      break;
+    }
     case ID_ANIM_DUPLICATE_FRAME: cmd_frame_add(doc, true);  break;
     case ID_ANIM_DELETE_FRAME:    cmd_frame_delete(doc);     break;
 

@@ -193,6 +193,11 @@ static int ledger_addon_settle(lua_State *L, int id) {
   return 1;
 }
 
+static int ledger_addon_assistant_index(lua_State *L) {
+  lua_pushinteger(L, g_ledger->assistant_index);
+  return 1;
+}
+
 static void ledger_addon_constants(lua_State *L) {
   lua_pushstring(L, g_ledger->configuration);
   lua_setfield(L, -2, "configuration");
@@ -203,6 +208,28 @@ static void ledger_addon_constants(lua_State *L) {
 void ledger_addons_init(void) { script_register_module("ledger", luaopen_ledger_addons); }
 
 static script_page_t *assistant_page;
+
+static void ledger_choose_assistant(window_t *owner) {
+  char path[LEDGER_PATH_MAX + 64], error[1024] = "";
+  snprintf(path, sizeof(path), "%s/addons/assistant/gallery.orion", g_ledger->share_dir);
+  script_page_t *gallery = script_page_open_in(g_ledger->runtime, path, error, sizeof(error));
+  if (!gallery) {
+    message_box(owner, error, ui_tr("Assistant"), MB_OK);
+    return;
+  }
+  script_page_run(gallery, owner);
+  int result = script_page_result(gallery);
+  script_page_close(gallery);
+  if (!assistant_page || result <= 0 || result > UINT8_MAX || result == g_ledger->assistant_index) return;
+  uint8_t previous = g_ledger->assistant_index;
+  g_ledger->assistant_index = (uint8_t)result;
+  if (!script_page_perform(assistant_page, "switch_character")) {
+    g_ledger->assistant_index = previous;
+    return;
+  }
+  if (!axSettingsSave("ledger_assistant", &g_ledger->assistant_index, sizeof(g_ledger->assistant_index)))
+    message_box(owner, ui_trc("assistant", "Could not save your assistant choice."), ui_tr("Assistant"), MB_OK);
+}
 
 static void ledger_hide_assistant(window_t *win) {
   show_window(win, false);
@@ -223,13 +250,24 @@ void ledger_position_assistant(void) {
   int y = MAX(0, MIN(area.y + area.h - win->frame.h, sh - win->frame.h));
   move_window(win, x, y);
   window_t *bubble = script_page_control(assistant_page, "bubble");
-  // Office 97 points at the character's left shoulder, about 30% across its frame.
+  // Aim the tail just left of the character's centre.
   if (bubble) send_message(bubble, bbSetTailOffset,
-    window_screen_x(mascot) + mascot->frame.w * 3 / 10 - window_screen_x(bubble), NULL);
+    window_screen_x(mascot) + mascot->frame.w * 2 / 5 - window_screen_x(bubble), NULL);
 }
 
 static result_t ledger_assistant_hook(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
   switch (msg) {
+    case evCreate: {
+      static menu_item_t choose;
+      window_t *mascot = script_page_control(assistant_page, "mascot");
+      window_t *button = script_page_control(assistant_page, "companion");
+      if (mascot && button) {
+        choose = (menu_item_t){.label=ui_trc("assistant", "Choose Assistant…"), .id=button->id};
+        mascot->context_menu = &choose;
+        mascot->context_menu_count = 1;
+      }
+      return true;
+    }
     case evHitTest: {
       if (!lparam) return false;
       ipoint16_t point = {win->frame.x + (int16_t)LOWORD(wparam), win->frame.y + (int16_t)HIWORD(wparam)};
@@ -239,6 +277,7 @@ static result_t ledger_assistant_hook(window_t *win, uint32_t msg, uint32_t wpar
         if (!part || !window_has_state(part, WINDOW_STATE_VISIBLE)) continue;
         irect16_t r = R(0, 0, part->frame.w, part->frame.h);
         if (i == 1) r = speech_bubble_body_rect(r, TOOLTIP_TAIL_BOTTOM);
+        else if (send_message(part, spbGetModelBounds, 0, &r)) r = rect_intersect(get_client_rect(part), r);
         if (rect_contains_point(rect_offset(r, window_screen_x(part), window_screen_y(part)), point)) return false;
       }
       *(window_t **)lparam = NULL;
@@ -252,6 +291,12 @@ static result_t ledger_assistant_hook(window_t *win, uint32_t msg, uint32_t wpar
       ledger_hide_assistant(win);
       return true;
     case evCommand: {
+      window_t *choose = script_page_control(assistant_page, "companion");
+      if (choose && LOWORD(wparam) == choose->id &&
+          (HIWORD(wparam) == btnClicked || HIWORD(wparam) == kMenuBarNotificationItemClick)) {
+        ledger_choose_assistant(win);
+        return true;
+      }
       if (HIWORD(wparam) == btnDoubleClicked) {
         window_t *mascot = script_page_control(assistant_page, "mascot");
         if (!mascot || LOWORD(wparam) != mascot->id) return false;

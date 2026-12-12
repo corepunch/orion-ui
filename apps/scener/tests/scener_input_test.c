@@ -1719,9 +1719,18 @@ static void test_timeline_gait_and_layers(void){
 	vec3 start=cat_test_joint(&s,"left_foot");
 	const char *feet[2]={"left_foot","right_foot"};
 	float plantedY[2]={NAN,NAN}; int lifted[2]={0,0},steps[2]={0,0};
+	vec3 hip=cat_test_joint(&s,"pelvis"),knee=cat_test_joint(&s,"left_calf");
+	int walking=0,transitions=0;
 	for(float t=0.5f;t<5.0f;t+=0.04f){
 		scene_set_time(&s,t);
 		for(int i=0;i<s.nrigTargets;i++) GAIT_ASSERT(s.rigTargets[i].reachable);
+		vec3 nextHip=cat_test_joint(&s,"pelvis"),nextKnee=cat_test_joint(&s,"left_calf");
+		if(walking!=(s.nrigTargets>0)){
+			GAIT_ASSERT(fabsf(nextHip.z-hip.z)<0.2f);
+			GAIT_ASSERT(vlen(vsub(nextKnee,knee))<1.5f);
+			transitions++;
+		}
+		walking=s.nrigTargets>0; hip=nextHip; knee=nextKnee;
 		for(int f=0;f<2;f++){
 			vec3 p=cat_test_joint(&s,feet[f]);
 			for(int j=0;j<s.nrigJointWorlds;j++) if(!strcmp(scene_node_attr(s.rigJointWorlds[j].joint,"name"),feet[f])){
@@ -1735,11 +1744,15 @@ static void test_timeline_gait_and_layers(void){
 			plantedY[f]=p.y; lifted[f]=0;
 		}
 	}
+	GAIT_ASSERT(transitions==2);
 	GAIT_ASSERT(steps[0]>=2 && steps[1]>=2);
 	scene_set_time(&s,5.1f);
 	GAIT_ASSERT(fabsf(cat_test_joint(&s,"pelvis").y+300)<0.01f);
 	vec3 nodStart=cat_test_up(&s,"head");
+	vec3 elbow=cat_test_joint(&s,"right_forearm");
 	GAIT_ASSERT(cat_test_joint(&s,"right_palm").z<100);
+	scene_set_time(&s,5.201f);
+	GAIT_ASSERT(vlen(vsub(cat_test_joint(&s,"right_forearm"),elbow))<0.1f);
 	scene_set_time(&s,6.0f);
 	GAIT_ASSERT(cat_test_joint(&s,"right_palm").z>150);
 	GAIT_ASSERT(fabsf(cat_test_joint(&s,"left_foot").y+300)<0.01f && fabsf(cat_test_joint(&s,"right_foot").y+300)<0.01f);

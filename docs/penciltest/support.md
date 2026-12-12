@@ -6,11 +6,16 @@ nav_exclude: true
 
 # PencilTest Support
 
-PencilTest is a frame-by-frame drawing and animation app for iPad. To try an
-editable animation, open **File → Coloring Examples** and choose a project.
-Use the arrows to step through drawings. Under **Animation**, turn on
-**Onion Skin** and open **Settings** to adjust how strongly nearby frames appear.
-You can share an animation as a GIF, APNG, or sprite sheet.
+PencilTest is a frame-by-frame drawing and animation app for iPad. Use
+**Pencil** to sketch, **Inks & Color** to clean up and color your drawings,
+**Effects** for highlights and shadows, and **Background** for a shared backdrop.
+Open **File → Coloring Examples** to try an editable project or
+**File → Help → Getting Started** to take the guided tour.
+
+Use the arrows to step through drawings. **Animation** shows the full composite.
+Turn on **Onion Skin** and open **Settings** to adjust how strongly nearby
+frames appear. You can export a GIF from the ribbon, or choose APNG or
+Sprite Sheet under **More**.
 
 For questions or bug reports, [open a PencilTest support issue][issues]. Include
 your iPad model, iPadOS version, and the steps that led to the problem.

@@ -22,6 +22,7 @@ def app_icon(root, output):
     images = []
     for idiom, sizes in (
         ('mac', ((size, scale) for size in (16, 32, 128, 256, 512) for scale in (1, 2))),
+        ('iphone', ((size, scale) for size in (20, 29, 40, 60) for scale in (2, 3))),
         ('ipad', ((20, 1), (20, 2), (29, 1), (29, 2), (40, 1), (40, 2), (76, 1), (76, 2), (83.5, 2))),
         ('ios-marketing', ((1024, 1),)),
     ):

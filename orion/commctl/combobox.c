@@ -7,6 +7,7 @@
 #include <orion/user/messages.h>
 #include <orion/user/draw.h>
 #include <orion/user/theme.h>
+#include <orion/user/toolbar.h>
 #include "commctl_internal.h"
 
 // Forward declare list control procedure  
@@ -40,7 +41,7 @@ static void open_dropdown(window_t *win) {
   }
   if (is_toolbar_child) {
     window_t *parent = win->parent;
-    int parent_title_h = (parent->flags & WINDOW_NOTITLE) ? 0 : window_caption_height(parent);
+    int parent_title_h = toolbar_content_offset(parent);
     abs_x = window_screen_x(parent) + win->frame.x;
     abs_y = window_screen_y(parent) + parent_title_h + win->frame.y;
   } else {
@@ -412,9 +413,18 @@ result_t win_combobox(window_t *win, uint32_t msg, uint32_t wparam, void *lparam
     // win_button keeps its extras in userdata, which here is combobox_state_t:
     // never let it read or write them.
     case evGetTooltipText:
+      if (!state || !state->tooltip[0] || !lparam) return false;
+      snprintf(lparam, 256, "%s", state->tooltip);
+      return true;
+    case btnSetTooltip:
+      if (state) {
+        snprintf(state->tooltip, sizeof(state->tooltip), "%s", lparam ? (const char *)lparam : "");
+        return true;
+      }
+      fprintf(stderr, "[combobox] tooltip unavailable win=%u: missing state\n", win->id);
+      fflush(stderr);
       return false;
     case btnSetIconName:
-    case btnSetTooltip:
       fprintf(stderr, "[combobox] button message rejected win=%u msg=%u: combobox has no button extras\n", win->id, msg);
       fflush(stderr);
       return false;

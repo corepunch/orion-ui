@@ -2,8 +2,8 @@
 <strings language="ru" decimal="," group=" " date="dd.MM.yyyy">
   <string source="File" where="menu">Файл</string>
   <string source="New Song" where="menu,main_window,new_song_card">Новая песня</string>
-  <string source="Open Song..." where="menu,main_window">Открыть песню...</string>
-  <string source="Save Song" where="menu,main_window,save_song">Сохранить песню</string>
+  <string source="Open Song..." where="menu,main_window,compact_toolbar">Открыть песню...</string>
+  <string source="Save Song" where="menu,main_window,compact_toolbar,save_song">Сохранить песню</string>
   <string source="Save Song As..." where="menu">Сохранить песню как...</string>
   <string source="Record Sample..." where="menu,main_window">Записать сэмпл...</string>
   <string source="Demo: Neon Skyline" where="menu">Демо: Neon Skyline</string>
@@ -22,7 +22,7 @@
   <string source="Show Library" where="menu">Показать библиотеку</string>
   <string source="Reset Workspace" where="menu">Сбросить расположение окон</string>
   <string source="Delete" where="manage_samples,song_browser">Удалить</string>
-  <string source="Remove selected block (Delete)" where="main_window">Удалить выделенный блок (Delete)</string>
+  <string source="Remove selected block (Delete)" where="main_window,compact_toolbar">Удалить выделенный блок (Delete)</string>
   <string source="Loop (L)" where="main_window">Повтор (L)</string>
   <string source="Record Sample" where="record_sample">Запись сэмпла</string>
   <string source="Name:" where="record_sample,manage_samples,save_song">Название:</string>
@@ -35,17 +35,17 @@
   <string source="Cancel" where="record_sample,song_browser,save_song">Отмена</string>
   <string source="Jamsheet" where="main_window">Jamsheet</string>
   <string source="Library" where="library_window">Библиотека</string>
-  <string source="Rewind (Home)" where="main_window">В начало (Home)</string>
-  <string source="Play / pause (Space)" where="main_window">Пуск / Пауза (Пробел)</string>
-  <string source="Go to end (End)" where="main_window">В конец (End)</string>
+  <string source="Rewind (Home)" where="main_window,compact_toolbar">В начало (Home)</string>
+  <string source="Play / pause (Space)" where="main_window,compact_toolbar">Пуск / Пауза (Пробел)</string>
+  <string source="Go to end (End)" where="main_window,compact_toolbar">В конец (End)</string>
   <string source="Drum Loops" where="code">Ритмы</string>
   <string source="Drum Fills" where="code">Сбивки</string>
-  <string source="Bass" where="sample_store">Бас</string>
-  <string source="Guitar" where="sample_store">Гитара</string>
+  <string source="Bass" obsolete="true">Бас</string>
+  <string source="Guitar" obsolete="true">Гитара</string>
   <string source="Synth" where="code">Синтезатор</string>
   <string source="Pads" where="code">Пэды</string>
   <string source="Stabs" where="code">Акценты</string>
-  <string source="Vocals" where="sample_store">Вокал</string>
+  <string source="Vocals" obsolete="true">Вокал</string>
   <string source="Scratch" where="code">Скрэтч</string>
   <string source="Effects" where="code">Эффекты</string>
   <string source="My Samples" where="code">Мои сэмплы</string>
@@ -80,7 +80,7 @@
   <string source="Ready to export." where="export_media">Всё готово к экспорту.</string>
   <string source="Save File..." where="export_media">Сохранить файл...</string>
   <string source="Share..." where="export_media">Поделиться...</string>
-  <string source="Close" where="sample_store,export_media,share_song,manage_song_link,manage_samples">Закрыть</string>
+  <string source="Close" where="export_media,share_song,manage_song_link,manage_samples">Закрыть</string>
   <string source="Cancel Export" where="code">Отменить экспорт</string>
   <string source="Could not create the export folder. Try Save File." where="code">Не удалось создать папку экспорта. Используйте «Сохранить файл».</string>
   <string source="Use the filename extension matching the selected format." where="code">Расширение файла должно соответствовать выбранному формату.</string>
@@ -151,34 +151,9 @@
   <string source="Empty track" where="code">Пустая дорожка</string>
   <string source="Add Same Instrument Track" obsolete="true">Добавить дорожку с тем же инструментом</string>
   <string source="All 8 tracks are in use" where="menu">Все 8 дорожек заняты</string>
-  <string source="More actions" where="main_window">Другие действия</string>
+  <string source="More actions" where="main_window,compact_toolbar">Другие действия</string>
   <string source="Add Track" where="menu">Добавить дорожку</string>
   <string source="Track %d" where="code">Дорожка %d</string>
-  <string source="Sample Packs..." where="menu,library_window">Наборы сэмплов…</string>
-  <string source="Sample Packs" where="sample_store">Наборы сэмплов</string>
-  <string source="Expand your sound library" where="sample_store">Расширьте библиотеку звуков</string>
-  <string source="The starter bank is free. Buy a pack or unlock the full library." where="sample_store">Стартовый набор бесплатный. Купите набор или откройте все звуки.</string>
-  <string source="Unlock Full Version (all six packs)" where="sample_store">Полная версия (все шесть наборов)</string>
-  <string source="Drums &amp; Fills" where="sample_store">Ударные и сбивки</string>
-  <string source="Synths, Pads &amp; Stabs" where="sample_store">Синтезаторы, пэды и стабы</string>
-  <string source="Scratch &amp; FX" where="sample_store">Скрэтчи и эффекты</string>
-  <string source="Unavailable" where="sample_store">Недоступно</string>
-  <string source="Each purchase is a one-time payment." where="sample_store">Каждая покупка оплачивается один раз.</string>
-  <string source="Restore Purchases" where="sample_store">Восстановить покупки</string>
-  <string source="Listen to any sound. Unlock packs to use preview sounds in your songs." where="library_window">Слушайте любые звуки. Откройте наборы, чтобы использовать эти звуки в песнях.</string>
-  <string source="Preview" where="code">Прослушать</string>
-  <string source="Unlocked" where="code">Открыто</string>
-  <string source="Buy for %s" where="code">Купить за %s</string>
-  <string source="Loading prices from the App Store…" where="code">Загружаем цены из App Store…</string>
-  <string source="Some prices are unavailable. Reopen Sample Packs to retry." where="code">Некоторые цены недоступны. Снова откройте наборы сэмплов.</string>
-  <string source="Waiting for the App Store…" where="code">Ожидаем ответа App Store…</string>
-  <string source="Purchase pending. The pack unlocks when Apple approves it." where="code">Покупка ожидает подтверждения Apple. После этого набор откроется.</string>
-  <string source="Purchase complete. Your new sounds are ready to use." where="code">Покупка завершена. Новые звуки доступны.</string>
-  <string source="The purchase could not be completed. Please try again." where="code">Не удалось совершить покупку. Попробуйте ещё раз.</string>
-  <string source="Restoring your purchases…" where="code">Восстанавливаем покупки…</string>
-  <string source="Your purchases are up to date." where="code">Ваши покупки уже доступны.</string>
-  <string source="No previous purchases were found." where="code">Предыдущие покупки не найдены.</string>
-  <string source="Purchases could not be restored. Please try again." where="code">Не удалось восстановить покупки. Попробуйте ещё раз.</string>
   <string source="Share Song..." where="menu,main_window">Поделиться песней…</string>
   <string source="Share Song" where="share_song">Поделиться песней</string>
   <string source="Anyone with the link can listen to this song." where="share_song">Любой, у кого есть ссылка, может прослушать эту песню.</string>
@@ -222,4 +197,5 @@
   <string source="Tap the trash button to remove the selected block from the song.">Коснитесь кнопки с корзиной, чтобы удалить выделенный блок из песни.</string>
   <string source="You can also drag a block off the tracks and let go, or right-click it, to remove it.">Ещё можно перетащить блок за пределы дорожек и отпустить или щёлкнуть его правой кнопкой мыши.</string>
   <string source="You can also hold a block, drag it off the tracks and let go to remove it.">Ещё можно удержать блок, перетащить его за пределы дорожек и отпустить.</string>
+  <string source="Timeline|Samples" where="compact_toolbar">Таймлайн|Сэмплы</string>
 </strings>

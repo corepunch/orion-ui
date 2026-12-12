@@ -1,0 +1,31 @@
+<scene up="z" ambient=".36 .36 .36" background="1 0.965 0.875">
+  <light pos="-150 -330 310" color="1 .94 .85" intensity="1.6" radius="900" castShadows="0" />
+  <light pos="240 -180 170" color=".8 .87 1" intensity=".65" radius="900" castShadows="0" />
+  <camera name="Lineup" pos="0 -800 90" look="0 0 90" ortho="225"/>
+  <camera name="Shoulders" pos="0 -800 137" look="0 0 137" ortho="112.5" fov="8.044"/>
+  <pose name="WaistStudy">
+    <joint target="left_upperarm" rot="0 -88 0"/>
+    <joint target="right_upperarm" rot="0 88 0"/>
+  </pose>
+  <camera name="Waists" pos="0 -800 101" look="0 0 101" ortho="56" fov="4.009">
+    <transform target="Joe" pos="57 0 5.3" rot="0 0 -90" scale=".9113 .9113 .9113"/>
+    <transform target="Kit" pos="20 0 .8" rot="0 0 -90"/>
+    <transform target="Otto" pos="-17 0 -.3" rot="0 0 -90"/>
+    <transform target="Villager" pos="-60 0 36.6" rot="0 0 -90" scale=".6762 .6762 .6762"/>
+    <use-pose instance="Joe" name="WaistStudy"/>
+    <use-pose instance="Kit" name="WaistStudy"/>
+    <use-pose instance="Otto" name="WaistStudy"/>
+    <use-pose instance="Villager" name="WaistStudy"/>
+  </camera>
+  <camera name="Feet" pos="0 -800 11" look="0 0 11" ortho="41.6" fov="2.979">
+    <transform target="Joe" pos="70 0 0" rot="0 0 90"/>
+    <transform target="Kit" pos="15 0 0" rot="0 0 90"/>
+    <transform target="Otto" pos="-33 0 0" rot="0 0 90"/>
+    <transform target="Villager" pos="-66 0 0" rot="0 0 90"/>
+  </camera>
+  <!-- All four are scaled to 180 cm including hair. The reference actors are confined to this still study. -->
+  <prefab name="Joe" source="../characters/joe/prefabs/character" pos="-150 0 0" scale="1.2532 1.2532 1.2532"/>
+  <prefab name="Kit" source="characters/rivals/kit" pos="-50 0 0" scale=".89834 .89834 .89834"/>
+  <prefab name="Otto" source="characters/rivals/otto" pos="50 0 0" scale=".92726 .92726 .92726"/>
+  <prefab name="Villager" source="../characters/villager-belly/prefabs/character" pos="150 0 0" scale="1.50943 1.50943 1.50943"/>
+</scene>

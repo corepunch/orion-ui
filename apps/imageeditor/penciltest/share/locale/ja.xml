@@ -102,4 +102,21 @@
   <string source="Open failed">開けませんでした</string>
   <string source="Could not open the coloring example.">ぬり絵サンプルを開けませんでした。</string>
   <string source="FX|Color|Pencil|Background">FX|色|鉛筆|背景</string>
+  <string source="Mode" where="menu">モード</string>
+  <string source="Inks &amp; Color" where="menu">ペン入れと彩色</string>
+  <string source="Effects" where="menu">効果</string>
+  <string source="Getting Started..." where="menu">はじめに...</string>
+  <string source="Fill Gaps" where="menu">塗りつぶしの隙間</string>
+  <string source="More">その他</string>
+  <string source="Your first animation">はじめてのアニメーション</string>
+  <string source="Edit" where="menu">編集</string>
+  <string source="Skip" where="code">スキップ</string>
+  <string source="Done" where="code">完了</string>
+  <string source="Step %d of %d" where="code">ステップ %d / %d</string>
+  <string source="Choose Pencil to sketch the poses. This mode hides inks, colors, and effects so you can see your sketch.">「鉛筆」を選んでポーズを下描きします。このモードではペン入れ、色、効果が隠れ、下描きが見やすくなります。</string>
+  <string source="Choose Inks &amp; Color to draw clean lines and add color over the pencil sketch.">「ペン入れと彩色」を選ぶと、下描きの上に線を整えて色を付けられます。</string>
+  <string source="Choose Effects to paint highlights and shadows over the ink and color.">「効果」を選ぶと、線と色の上にハイライトや影を描けます。</string>
+  <string source="Choose Background to paint or add a picture behind every frame.">「背景」を選ぶと、すべてのフレームの背後に絵を描いたり画像を追加したりできます。</string>
+  <string source="Choose Animation to see all the artwork together and preview the film.">「アニメーション」を選ぶと、すべての絵を重ねて動画をプレビューできます。</string>
+  <string source="Add a frame here, then return to Pencil to draw another pose. Use Play to see the sequence in motion.">ここでフレームを追加し、「鉛筆」に戻って次のポーズを描きます。「再生」で動きを確認できます。</string>
 </strings>

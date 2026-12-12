@@ -93,6 +93,39 @@ bool dock_set_maximum(window_t *win, int width, int height) {
   return true;
 }
 
+bool dock_set_adaptive_pages(window_t *primary, window_t *secondary, int split_height) {
+  if (!primary || !secondary || primary == secondary || !primary->dock || !secondary->dock ||
+      primary->parent != secondary->parent || primary->dock->side != DOCK_FILL ||
+      secondary->dock->side <= DOCK_FLOAT || secondary->dock->side >= DOCK_FILL || split_height <= 0)
+    return dock_error(primary, "invalid adaptive pages", split_height);
+  window_t *host = primary->parent;
+  dock_host_t *state = host->dock_host;
+  if (!state || state->split_height) return dock_error(host, "adaptive layout unavailable", split_height);
+  state->pages[0] = primary;
+  state->pages[1] = secondary;
+  state->split_height = split_height;
+  dock_refresh(host);
+  return true;
+}
+
+bool dock_pages_tabbed(const window_t *host) { return host && host->dock_host && host->dock_host->tabbed; }
+int dock_selected_page(const window_t *host) { return host && host->dock_host ? host->dock_host->selected_page : 0; }
+
+bool dock_select_page(window_t *host, int page) {
+  if (!host || !host->dock_host || !host->dock_host->split_height || page < 0 || page > 1)
+    return dock_error(host, "invalid adaptive page selection", page);
+  if (host->dock_host->selected_page != page) {
+    host->dock_host->selected_page = page;
+    dock_refresh(host);
+  }
+  return true;
+}
+
+static dock_side_t dock_layout_side(const window_t *pane) {
+  const dock_host_t *state = pane->parent->dock_host;
+  return state->tabbed && (pane == state->pages[0] || pane == state->pages[1]) ? DOCK_FILL : pane->dock->side;
+}
+
 bool dock_float(window_t *win, irect16_t frame) {
   if (!win || !win->dock || (win->dock->flags & DOCK_NOFLOAT) || win->dock->side == DOCK_FILL || frame.w <= 0 || frame.h <= 0)
     return dock_error(win, "floating unavailable", 0);
@@ -210,14 +243,15 @@ static irect16_t dock_arrange(window_t *host, irect16_t area, window_t *grow[2],
     dock_state_t *d = pane->dock;
     order = dock_order(pane);
     if (place) d->splitter = R(0, 0, 0, 0);
-    if (!window_has_state(pane, WINDOW_STATE_VISIBLE) || d->side == DOCK_FILL || d->side == DOCK_FLOAT ||
+    dock_side_t side = dock_layout_side(pane);
+    if (!window_has_state(pane, WINDOW_STATE_VISIBLE) || side == DOCK_FILL || side == DOCK_FLOAT ||
         ((d->flags & DOCK_TOOLBAR) && toolbar_dock_hint(pane) == TOOLBAR_DOCK_MENU)) continue;
     irect16_t old = pane->frame;
     int available = dock_vertical(d->side) ? area.w : area.h;
     int gap = (d->flags & DOCK_RESIZABLE) && !(d->flags & DOCK_OVERLAY_SPLITTER) ? MIN(DOCK_SPLITTER, available) : 0;
     int reserve = 0;
     for (window_t *c = host->children; c; c = c->next)
-      if (c->dock && c->dock->side == DOCK_FILL && window_has_state(c, WINDOW_STATE_VISIBLE)) reserve = MAX(reserve, c->dock->minimum);
+      if (c->dock && dock_layout_side(c) == DOCK_FILL && window_has_state(c, WINDOW_STATE_VISIBLE)) reserve = MAX(reserve, c->dock->minimum);
     reserve = MIN(reserve, MAX(0, available - gap - titlebar_height(pane)));
     int axis = dock_vertical(d->side);
     if (!place && (d->flags & DOCK_RESIZABLE) && !d->collapsed) grow[axis] = pane;
@@ -254,7 +288,7 @@ static void dock_fill_surplus(window_t *host, irect16_t rest, window_t *grow[2],
   int spare[2] = {rest.h, rest.w};
   bool fill = false;
   for (window_t *c = host->children; c; c = c->next) {
-    if (!c->dock || c->dock->side != DOCK_FILL || !window_has_state(c, WINDOW_STATE_VISIBLE)) continue;
+    if (!c->dock || dock_layout_side(c) != DOCK_FILL || !window_has_state(c, WINDOW_STATE_VISIBLE)) continue;
     irect16_t old = c->frame;
     c->frame = rest;
     irect16_t client = get_client_rect(c);
@@ -276,6 +310,15 @@ irect16_t dock_layout(window_t *host, irect16_t area) {
   if (host->dock_host->busy) return host->dock_host->content;
   host->dock_host->busy = true;
   area.w = MAX(0, area.w); area.h = MAX(0, area.h);
+  dock_host_t *state = host->dock_host;
+  if (state->split_height) {
+    state->tabbed = area.h < state->split_height;
+    for (int i = 0; i < 2; i++) {
+      bool visible = !state->tabbed || state->selected_page == i;
+      window_t *page = state->pages[i];
+      if (!!(page->flags & WINDOW_STATE_VISIBLE) != visible) show_window(page, visible);
+    }
+  }
   window_t *grow[2] = {NULL, NULL};
   int extra[2] = {0, 0};
   dock_fill_surplus(host, dock_arrange(host, area, grow, extra, false), grow, extra);
@@ -283,7 +326,7 @@ irect16_t dock_layout(window_t *host, irect16_t area) {
   host->dock_host->content = area;
   for (window_t *c = host->children; c; c = c->next)
     if (c->dock && window_has_state(c, WINDOW_STATE_VISIBLE)) {
-      if (c->dock->side == DOCK_FILL) dock_place(c, area);
+      if (dock_layout_side(c) == DOCK_FILL) dock_place(c, area);
       else if (c->dock->side == DOCK_FLOAT &&
                !((c->dock->flags & DOCK_TOOLBAR) && toolbar_dock_hint(c) == TOOLBAR_DOCK_MENU)) dock_place_float(c, area);
     }
@@ -437,6 +480,14 @@ bool dock_handle_event(ui_event_t *event) {
 
 void dock_forget_window(window_t *win) {
   if (dock_drag.win == win) memset(&dock_drag, 0, sizeof(dock_drag));
+  dock_host_t *state = win->parent ? win->parent->dock_host : NULL;
+  if (state && (win == state->pages[0] || win == state->pages[1])) {
+    window_t *other = state->pages[win == state->pages[0]];
+    state->pages[0] = state->pages[1] = NULL;
+    state->split_height = state->selected_page = 0;
+    state->tabbed = false;
+    if (!(other->flags & WINDOW_STATE_VISIBLE)) show_window(other, true);
+  }
   free(win->dock);
   win->dock = NULL;
   free(win->dock_host);

@@ -5,6 +5,10 @@
 <module name="ledger" namespace="ledger" prefix="ledger_addon_" luaopen="luaopen_ledger_addons" after-luaopen="ledger_addon_constants">
   <summary>The chart of accounts' hierarchy, posted turnovers and posting, for add-ons. ledger.configuration is the open configuration's code ("ru-2026").</summary>
   <functions>
+    <function name="assistant_index" lua="true">
+      <summary>The selected character in Ledger's assistant gallery.</summary>
+      <returns type="nresults">One-based index of the selected assistant</returns>
+    </function>
     <function name="open" lua="true">
       <summary>Opens an existing document, counterparty or item in its native Ledger form. Returns false if unavailable. Saving is an explicit action in the form.</summary>
       <arg name="table" type="string">documents, counterparties or items</arg>

@@ -17,6 +17,7 @@
 #include <orion/commdlg/commdlg.h>
 #include <orion/user/i18n.h>
 #include <orion/user/gdi.h>
+#include <orion/user/skinned_sprite.h>
 #include <platform/platform.h>
 #include <orion/user/display_group.h>
 
@@ -26,6 +27,8 @@
 typedef struct {
   uint32_t control, timer;
   bitmap_t *bitmap;
+  skinned_sprite_t *model;
+  int first;
   char path[1024];
   int columns, rows, count, frame, interval, revision;
   bool loop;
@@ -275,13 +278,19 @@ static void apply_placeholder(script_page_t *page, const form_ctrl_def_t *d, win
   send_message(ctrl, edSetPlaceholder, 0, (void *)luaL_checkstring(L, idx));
 }
 
-// Lua selects the clip; the host owns bitmap lifetimes and frame timers.
+// Lua selects the clip; the host owns model and bitmap lifetimes and frame timers.
 static void sprite_draw(script_page_t *page, page_sprite_t *s) {
   window_t *ctrl = page->win ? get_window_item(page->win, s->control) : NULL;
-  if (!ctrl || !s->bitmap) return;
+  if (!ctrl) return;
+  if (s->model) {
+    send_message(ctrl, spbSetModel, 0, s->model);
+    return;
+  }
+  if (!s->bitmap) return;
   isize16_t size = bitmap_size(s->bitmap);
   int w = size.w / s->columns, h = size.h / s->rows;
-  irect16_t src = R((s->frame % s->columns) * w, (s->frame / s->columns) * h, w, h);
+  int cell = s->frame;
+  irect16_t src = R((cell % s->columns) * w, (cell / s->columns) * h, w, h);
   sprite_button_t def = {.bm = s->bitmap, .up = src, .down = src};
   send_message(ctrl, spbSetSprites, 0, &def);
 }
@@ -291,8 +300,8 @@ static void sprite_clear(script_page_t *page) {
     page_sprite_t *s = &page->sprites[i];
     if (s->timer) axCancelTimer(s->timer);
     window_t *ctrl = page->win && s->control ? get_window_item(page->win, s->control) : NULL;
-    if (ctrl) { sprite_button_t empty = {0}; send_message(ctrl, spbSetSprites, 0, &empty); }
-    bitmap_free(s->bitmap);
+    if (ctrl) send_message(ctrl, spbSetModel, 0, NULL);
+    if (s->model) skinned_sprite_free(s->model); else bitmap_free(s->bitmap);
     memset(s, 0, sizeof(*s));
   }
 }
@@ -306,7 +315,6 @@ static int sprite_integer(lua_State *L, int idx, const char *key, int fallback, 
 }
 
 static void set_sprite(script_page_t *page, const form_ctrl_def_t *d, window_t *ctrl, lua_State *L, int idx) {
-  (void)ctrl;
   if (!class_is(d, "SpriteButton")) { luaL_error(L, "sprites need a SpriteButton"); return; }
   luaL_checktype(L, idx, LUA_TTABLE);
   lua_getfield(L, idx, "path");
@@ -331,19 +339,47 @@ static void set_sprite(script_page_t *page, const form_ctrl_def_t *d, window_t *
   if (!s) for (int i = 0; i < SCRIPT_MAX_SPRITES; i++)
     if (!page->sprites[i].control) { s = &page->sprites[i]; break; }
   if (!s) { luaL_error(L, "too many animated controls"); return; }
-  if (!strcmp(s->path, full) && s->columns == columns && s->rows == rows && s->count == count && s->interval == interval && s->loop == loop && s->revision == revision) return;
-  bitmap_t *bitmap = bitmap_load(full);
-  if (!bitmap) { luaL_error(L, "cannot load sprite %s", full); return; }
-  isize16_t size = bitmap_size(bitmap);
-  if (size.w <= 0 || size.h <= 0 || size.w % columns || size.h % rows) {
-    bitmap_free(bitmap); luaL_error(L, "sprite dimensions do not match grid"); return;
+  lua_getfield(L, idx, "clip");
+  const char *name = lua_isnil(L, -1) ? NULL : luaL_checkstring(L, -1);
+  lua_pop(L, 1);
+  bool same = !strcmp(s->path, full);
+  skinned_sprite_t *model = NULL;
+  bitmap_t *bitmap = NULL;
+  int first = 0;
+  if (name) {
+    model = same && s->model ? s->model : skinned_sprite_load(full);
+    sprite_clip_t clip;
+    if (!model || !skinned_sprite_clip(model, name, &clip)) {
+      if (model != s->model) skinned_sprite_free(model);
+      luaL_error(L, "win=%d cannot load model %s clip %s", (int)ctrl->id, full, name); return;
+    }
+    columns = rows = 1;
+    first = clip.first; count = clip.count; interval = clip.interval;
+  }
+  if (same && model == s->model && first == s->first && s->columns == columns && s->rows == rows &&
+      s->count == count && s->interval == interval && s->loop == loop && s->revision == revision) return;
+  if (model) {
+    if (!skinned_sprite_frame(model, first)) {
+      if (model != s->model) skinned_sprite_free(model);
+      luaL_error(L, "win=%d cannot pose %s clip %s", (int)ctrl->id, full, name); return;
+    }
+  } else {
+    bitmap = bitmap_load(full);
+    if (!bitmap) { luaL_error(L, "cannot load sprite %s", full); return; }
+    isize16_t size = bitmap_size(bitmap);
+    if (size.w <= 0 || size.h <= 0 || size.w % columns || size.h % rows) {
+      bitmap_free(bitmap); luaL_error(L, "sprite dimensions do not match grid"); return;
+    }
   }
   if (s->timer) axCancelTimer(s->timer);
-  bitmap_free(s->bitmap);
-  *s = (page_sprite_t){.control=d->id, .bitmap=bitmap, .columns=columns, .rows=rows,
+  skinned_sprite_t *old_model = s->model;
+  bitmap_t *old_bitmap = s->bitmap;
+  *s = (page_sprite_t){.control=d->id, .bitmap=bitmap, .model=model, .first=first, .columns=columns, .rows=rows,
                        .count=count, .interval=interval, .loop=loop, .revision=revision};
   snprintf(s->path, sizeof(s->path), "%s", full);
   sprite_draw(page, s);
+  if (old_bitmap != bitmap) bitmap_free(old_bitmap);
+  if (old_model != model) skinned_sprite_free(old_model);
   if (count > 1) s->timer = axSetTimer(page->win, (uint32_t)interval, NULL, true);
 }
 
@@ -722,6 +758,13 @@ result_t script_page_window_proc(window_t *win, uint32_t msg, uint32_t wparam, v
         perform(page, action, list->name);
         return true;
       }
+      if (page && HIWORD(wparam) == cbSelectionChange && lparam) {
+        const form_ctrl_def_t *combo = form_library_control(page->lib, page->form, ((window_t *)lparam)->id);
+        const char *action = class_is(combo, "ComboBox") && !combo->target ? control_attr(page, combo->id, "action") : NULL;
+        if (!action || strchr(action, '.')) return false;
+        perform(page, action, combo->name);
+        return true;
+      }
       if (!page || HIWORD(wparam) != btnClicked) return false;
       if (lparam && form_dispatch_target_action(win, page->form, (window_t *)lparam)) {
         render(page); return true;
@@ -751,8 +794,15 @@ result_t script_page_window_proc(window_t *win, uint32_t msg, uint32_t wparam, v
         if (!s->timer || s->timer != wparam) continue;
         if (s->frame + 1 < s->count) s->frame++;
         else if (s->loop) s->frame = 0;
-        else { axCancelTimer(s->timer); s->timer = 0; }
-        sprite_draw(page, s);
+        else { axCancelTimer(s->timer); s->timer = 0; return true; }
+        if (s->model && !skinned_sprite_frame(s->model, s->first+s->frame)) {
+          axCancelTimer(s->timer); s->timer = 0;
+          page_log(page, "model frame unavailable", s->path);
+          return true;
+        }
+        if (s->model) invalidate_window(get_window_item(page->win, s->control));
+        else sprite_draw(page, s);
+        if (!s->loop && s->frame+1 == s->count) { axCancelTimer(s->timer); s->timer = 0; }
         return true;
       }
       return false;
@@ -794,6 +844,7 @@ void script_page_run_hook(script_page_t *page, window_t *parent, winproc_t hook)
   if (!page) return;
   page->hook = hook;
   page->modal = true;
+  page->result = 0;
   page->closing = false;
   show_dialog_from_form(page->form, script_page_title(page), parent, script_page_window_proc, page);
   page->win = NULL;
@@ -979,6 +1030,7 @@ window_t *script_page_control(const script_page_t *page, const char *name) {
   return id ? get_window_item(page->win, id) : NULL;
 }
 
+int script_page_result(const script_page_t *page) { return page ? page->result : 0; }
 int script_page_handle(const script_page_t *page) { return page ? page->handle : 0; }
 window_t *script_page_window(const script_page_t *page) { return page ? page->win : NULL; }
 const form_def_t *script_page_form(const script_page_t *page) { return page ? page->form : NULL; }

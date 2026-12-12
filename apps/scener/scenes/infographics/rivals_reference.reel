@@ -1,0 +1,26 @@
+<reel width="1600" height="1516" fps="24" duration="1" supersample="2" background="#FFF6DF">
+  <style name="heading" font="sans-medium" size="42" weight=".025" tracking="-.03" color="#211F37"/>
+  <style name="caption" font="mono" size="22" tracking=".035" color="#514767"/>
+  <scene src="rivals_reference.blks" camera="Shoulders" width="1600" height="450" y="126"/>
+  <template name="label" x="" label="" source="">
+    <text x="$x" y="62" style="heading" align="center">$label</text>
+    <text x="$x" y="103" style="caption" align="center">$source</text>
+  </template>
+  <use template="label" x="200" label="Joe" source="ECSTATICA II"/>
+  <use template="label" x="600" label="Kit" source="BYTE RIVALS"/>
+  <use template="label" x="1000" label="Otto" source="BYTE RIVALS"/>
+  <use template="label" x="1400" label="Villager" source="ECSTATICA II"/>
+  <template name="span" actor="">
+    <polyline anchors="$actor.right_upperarm $actor.left_upperarm" width="5" color="#211F37" dots="10" dotFill="#211F37"/>
+    <polyline anchors="$actor.right_upperarm $actor.left_upperarm" width="2.5" color="#FFF6DF" dots="6" dotFill="#FFBC37"/>
+  </template>
+  <use template="span" actor="Joe"/>
+  <use template="span" actor="Kit"/>
+  <use template="span" actor="Otto"/>
+  <use template="span" actor="Villager"/>
+  <text style="caption" x="800" y="621" align="center">SHOULDER PIVOTS    /    ALL FOUR AT THE SAME STANDING HEIGHT</text>
+  <scene src="rivals_reference.blks" camera="Waists" width="1600" height="374" y="660"/>
+  <text style="caption" x="800" y="1079" align="center">WAIST AND PELVIS    /    HIP JOINTS ALIGNED IN PROFILE</text>
+  <scene src="rivals_reference.blks" camera="Feet" width="1600" height="320" y="1124"/>
+  <text style="caption" x="800" y="1480" align="center">SIDE VIEW    /    KIT AND OTTO USE THREE ELLIPSOIDS PER FOOT</text>
+</reel>

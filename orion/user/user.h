@@ -520,7 +520,7 @@ typedef struct {
   bool visible;            // bar is currently drawn (auto show/hide via set_scroll_info)
   bool enabled;            // bar accepts mouse interaction (enable_scroll_bar)
   int8_t visible_mode;     // SB_VIS_AUTO / SB_VIS_HIDE / SB_VIS_SHOW (see user/messages.h)
-  bool bounce;             // touch pans rubber-band past the ends, even when the content fits
+  int8_t bounce_mode;      // default: bounce on touch overflow; positive: always; negative: never
   bool rubber;             // pos is stretched past the range by a pan or its spring-back
   bool dragging;           // thumb drag in progress
   int  drag_start_mouse;   // axis coord (window-local) when drag began
@@ -700,6 +700,7 @@ static inline toolbar_state_t *window_toolbar_state(window_t *win) {
 // Returns the combined height of the non-client title bar and (if WINDOW_TOOLBAR
 // is set) the toolbar band.  Used by event routing and layout.
 int titlebar_height(window_t const *win);
+int window_toolbar_top_inset(window_t const *win);
 int window_caption_height(window_t const *win);
 // The single definition of the caption band: its height for a window with these flags, 0 when it has no
 // caption row (WINDOW_NOTITLE, or WINDOW_TOOLBAR | WINDOW_TITLETOOLBAR merging the caption into the toolbar).
@@ -801,6 +802,7 @@ void resize_window(window_t *win, int new_w, int new_h);
 void window_set_drag_visual(window_t *win, int dx, int dy);
 // Same, but the window keeps painting on its frame too: the pointer carries a
 // copy and the original stays put (dragging out of a palette).
+// A captured drag copy survives hiding a child pane; hiding the root cancels it.
 void window_set_drag_copy(window_t *win, int dx, int dy);
 void window_clear_drag_visual(window_t *win);
 bool       window_is_lifted(const window_t *win);      // true while win is the active lifted drag visual
@@ -869,6 +871,7 @@ void adjust_window_rect(irect16_t *r, flags_t flags);
 // Global runtime state shared across UI subsystems.
 typedef struct {
   bool      running;
+  bool      use_safe_area;
   window_t *windows;
   window_t *focused;
   window_t *tracked;
@@ -1003,8 +1006,8 @@ void set_scroll_info(window_t *win, int bar, scroll_info_t const *info, bool red
 void get_scroll_info(window_t *win, int bar, scroll_info_t *info);
 int  get_scroll_pos(window_t *win, int bar);
 void enable_scroll_bar(window_t *win, int bar, bool enable);
-// UIKit's alwaysBounceVertical/Horizontal: a touch pan stretches past either end
-// with rubber-band resistance, even when the content fits, and springs back.
+// Touch scrolls bounce on overflowing axes by default. true also bounces when
+// the content fits, like UIKit's alwaysBounceVertical/Horizontal. false clamps.
 void set_scroll_bounce(window_t *win, int bar, bool bounce);
 // Publish pixel content extent and position; resolve both gutters and relayout.
 void set_scroll_content(window_t *win, int width, int height, int x, int y);

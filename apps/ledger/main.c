@@ -108,6 +108,8 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   const char *data_dir = NULL, *language = NULL;
   bool show_assistant = true, open_assistant = false, restore_backup = false;
   size_t loaded = 0;
+  if (!axSettingsLoad("ledger_assistant", &g_ledger->assistant_index, sizeof(g_ledger->assistant_index), &loaded) ||
+      loaded != sizeof(g_ledger->assistant_index)) g_ledger->assistant_index = 1;
   if (!axSettingsLoad("ledger_configuration", g_ledger->configuration, sizeof(g_ledger->configuration) - 1, &loaded) || !loaded)
     snprintf(g_ledger->configuration, sizeof(g_ledger->configuration), "%s", LEDGER_DEFAULT_CONFIGURATION);
   for (int i = 1; i < argc; i++) {

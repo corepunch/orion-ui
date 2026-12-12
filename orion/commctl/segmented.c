@@ -77,6 +77,18 @@ static int sg_desired_width(const window_t *win, const segmented_state_t *s, int
   return w;
 }
 
+static void sg_layout_changed(window_t *win, const segmented_state_t *s) {
+  if (win->flags & WINDOW_HSCROLL)
+    window_set_scroll_content(win, sg_desired_width(win, s, 0), 0, R(0, 0, 0, 0), R(0, 0, 0, 0));
+  invalidate_window(win);
+}
+
+static irect16_t sg_track_rect(const window_t *win) {
+  irect16_t track = get_client_rect(win);
+  track.w = MAX(track.w, win->scroll_content.width);
+  return track;
+}
+
 static void sg_draw_glyph(const segmented_state_t *s, int i, bool selected, irect16_t r, int size, uint32_t ink) {
   sysicon_resolved_t icon;
   const char *name = selected && s->glyph[i][1][0] ? s->glyph[i][1] : s->glyph[i][0];
@@ -86,7 +98,7 @@ static void sg_draw_glyph(const segmented_state_t *s, int i, bool selected, irec
 
 // Segments keep their natural proportions; spare or missing width is shared.
 static irect16_t sg_segment_rect(const window_t *win, const segmented_state_t *s, int index) {
-  irect16_t track = rect_inset(R(0, 0, win->frame.w, win->frame.h), SEGMENTED_INSET);
+  irect16_t track = rect_inset(sg_track_rect(win), SEGMENTED_INSET);
   int natural = MAX(1, sg_desired_width(win, s, 0) - 2 * SEGMENTED_INSET), acc = 0, x0 = 0, x1 = 0;
   for (int i = 0; i <= index; i++) {
     x0 = x1;
@@ -110,6 +122,8 @@ static bool sg_select(window_t *win, segmented_state_t *s, int index, bool notif
   }
   if (index == s->selected) return true;
   s->selected = index;
+  if (index >= 0 && win->scroll_content.enabled)
+    window_ensure_rect_visible(win, sg_segment_rect(win, s, index), SB_HORZ);
   invalidate_window(win);
   if (notify && win->parent)
     send_message(win->parent, evCommand, MAKEDWORD((uint16_t)win->id, sgnSelChange), win);
@@ -143,7 +157,7 @@ static void sg_set_segments(window_t *win, segmented_state_t *s, const char *lab
   }
   s->selected = s->count ? CLAMP(s->selected, 0, s->count - 1) : -1;
   s->pressed = s->hot = -1;
-  invalidate_window(win);
+  sg_layout_changed(win, s);
 }
 
 result_t win_segmented(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
@@ -159,25 +173,40 @@ result_t win_segmented(window_t *win, uint32_t msg, uint32_t wparam, void *lpara
       sg_set_segments(win, s, win->title);
       if (win->frame.w <= 1) win->frame.w = sg_desired_width(win, s, 0);
       if (win->frame.h <= 1) control_apply_predefined_height(win, "segmented");
+#ifdef AX_PLATFORM_TOUCH
+      if (win->flags & WINDOW_HSCROLL) {
+        show_scroll_bar(win, SB_HORZ, false);
+        enable_scroll_bar(win, SB_HORZ, true);
+      }
+#endif
       return true;
     case evMeasure: {
       layout_measure_t *m = lparam;
       if (!m) return true;
       // Offered a height that fits the tall form, the control takes it; otherwise it is one row.
       bool tall = m->avail_h > 0 && sg_tall(win, s, m->avail_h);
-      m->desired_h = tall ? m->avail_h : control_predefined_height(win->flags);
-      m->desired_w = sg_desired_width(win, s, tall ? m->avail_h : m->avail_h > 0 ? m->desired_h : 0);
+      int fixed_h = win->layout.layout_fixed_h;
+      m->desired_h = fixed_h > 0 ? fixed_h : tall ? m->avail_h : control_predefined_height(win->flags);
+      m->desired_w = sg_desired_width(win, s, fixed_h > 0 || m->avail_h > 0 ? m->desired_h : 0);
       return true;
     }
-    case evArrange:
-      if (lparam) control_arrange_predefined_height(win, lparam);
+    case evArrange: {
+      const layout_arrange_t *arrange = lparam;
+      if (arrange && win->layout.layout_fixed_h > 0) win->frame = arrange->rect;
+      else if (arrange) control_arrange_predefined_height(win, arrange);
+      sg_layout_changed(win, s);
       return true;
+    }
+    case evResize:
+    case evThemeChanged:
+      sg_layout_changed(win, s);
+      return false;
     case evPaint: {
       bool disabled = window_is_disabled(win);
       ctrl_state_t base = disabled ? CTRL_DISABLED : g_ui_runtime.focused == win ? CTRL_FOCUSED : CTRL_NORMAL;
-      theme_draw_in(win, THEME_PART_SEGMENTED_TRACK, R(0, 0, win->frame.w, win->frame.h), base);
+      theme_draw_in(win, THEME_PART_SEGMENTED_TRACK, window_scroll_rect_to_client(win, sg_track_rect(win)), base);
       for (int i = 0; i < s->count; i++) {
-        irect16_t r = sg_segment_rect(win, s, i);
+        irect16_t r = window_scroll_rect_to_client(win, sg_segment_rect(win, s, i));
         ctrl_state_t state = (disabled ? CTRL_DISABLED : CTRL_NORMAL) | (i == s->selected ? CTRL_SELECTED : 0);
         if (!disabled && i == s->pressed) state |= CTRL_PRESSED;
         if (!disabled && i == s->hot)     state |= CTRL_HOVER;
@@ -225,7 +254,7 @@ result_t win_segmented(window_t *win, uint32_t msg, uint32_t wparam, void *lpara
     case evGetTooltipRect: {
       int hit = sg_hit(win, s, (int16_t)LOWORD(wparam), (int16_t)HIWORD(wparam));
       if (hit < 0 || !lparam) return false;
-      *(irect16_t *)lparam = sg_segment_rect(win, s, hit);
+      *(irect16_t *)lparam = window_scroll_rect_to_client(win, sg_segment_rect(win, s, hit));
       return true;
     }
     case evGetTooltipText: {
@@ -285,7 +314,7 @@ result_t win_segmented(window_t *win, uint32_t msg, uint32_t wparam, void *lpara
       int index = sg_add(win, s, label, strlen(label));
       if (index < 0) return (result_t)-1;
       if (s->selected < 0) s->selected = 0;
-      invalidate_window(win);
+      sg_layout_changed(win, s);
       return (result_t)index;
     }
     case sgGetCount:     return (result_t)s->count;
@@ -297,7 +326,7 @@ result_t win_segmented(window_t *win, uint32_t msg, uint32_t wparam, void *lpara
         fflush(stderr);
         return false;
       }
-      *(irect16_t *)lparam = sg_segment_rect(win, s, (int)wparam);
+      *(irect16_t *)lparam = window_scroll_rect_to_client(win, sg_segment_rect(win, s, (int)wparam));
       return true;
     case sgSetImageStrip:
       if (!lparam) {
@@ -306,7 +335,7 @@ result_t win_segmented(window_t *win, uint32_t msg, uint32_t wparam, void *lpara
         return false;
       }
       s->strip = *(const bitmap_strip_t *)lparam;
-      invalidate_window(win);
+      sg_layout_changed(win, s);
       return true;
     case sgSetSegmentIcon: {
       int index = (int)wparam, icon = (int)(intptr_t)lparam;
@@ -316,7 +345,7 @@ result_t win_segmented(window_t *win, uint32_t msg, uint32_t wparam, void *lpara
         return false;
       }
       s->icon[index] = icon;
-      invalidate_window(win);
+      sg_layout_changed(win, s);
       return true;
     }
     case sgSetSegmentGlyph: {
@@ -330,7 +359,7 @@ result_t win_segmented(window_t *win, uint32_t msg, uint32_t wparam, void *lpara
       }
       snprintf(s->glyph[index][0], SEGMENTED_GLYPH_MAX, "%s", glyph ? glyph->icon : "");
       snprintf(s->glyph[index][1], SEGMENTED_GLYPH_MAX, "%s", glyph && glyph->checked_icon ? glyph->checked_icon : "");
-      invalidate_window(win);
+      sg_layout_changed(win, s);
       return true;
     }
     case sgSetSegmentColor: {
@@ -341,7 +370,7 @@ result_t win_segmented(window_t *win, uint32_t msg, uint32_t wparam, void *lpara
         return false;
       }
       s->dot[index] = (uint32_t)(uintptr_t)lparam;
-      invalidate_window(win);
+      sg_layout_changed(win, s);
       return true;
     }
     case sgSetStyle:
@@ -351,7 +380,7 @@ result_t win_segmented(window_t *win, uint32_t msg, uint32_t wparam, void *lpara
         return false;
       }
       s->style = wparam;
-      invalidate_window(win);
+      sg_layout_changed(win, s);
       return true;
     case evDestroy:
       if (s && s->pressed >= 0 && g_ui_runtime.captured == win) set_capture(NULL);

@@ -102,4 +102,21 @@
   <string source="Open failed">Falha ao abrir</string>
   <string source="Could not open the coloring example.">Não foi possível abrir o exemplo para colorir.</string>
   <string source="FX|Color|Pencil|Background">FX|Cor|Lápis|Fundo</string>
+  <string source="Mode" where="menu">Modo</string>
+  <string source="Inks &amp; Color" where="menu">Arte-final e cor</string>
+  <string source="Effects" where="menu">Efeitos</string>
+  <string source="Getting Started..." where="menu">Primeiros passos...</string>
+  <string source="Fill Gaps" where="menu">Lacunas no preenchimento</string>
+  <string source="More">Mais</string>
+  <string source="Your first animation">Sua primeira animação</string>
+  <string source="Edit" where="menu">Editar</string>
+  <string source="Skip" where="code">Pular</string>
+  <string source="Done" where="code">Concluir</string>
+  <string source="Step %d of %d" where="code">Etapa %d de %d</string>
+  <string source="Choose Pencil to sketch the poses. This mode hides inks, colors, and effects so you can see your sketch.">Escolha Lápis para esboçar as poses. Este modo oculta a arte-final, as cores e os efeitos para mostrar o esboço.</string>
+  <string source="Choose Inks &amp; Color to draw clean lines and add color over the pencil sketch.">Escolha Arte-final e cor para traçar linhas limpas e colorir o esboço a lápis.</string>
+  <string source="Choose Effects to paint highlights and shadows over the ink and color.">Escolha Efeitos para pintar luzes e sombras sobre a arte-final e as cores.</string>
+  <string source="Choose Background to paint or add a picture behind every frame.">Escolha Plano de fundo para pintar ou adicionar uma imagem atrás de todos os quadros.</string>
+  <string source="Choose Animation to see all the artwork together and preview the film.">Escolha Animação para ver o desenho completo e pré-visualizar o filme.</string>
+  <string source="Add a frame here, then return to Pencil to draw another pose. Use Play to see the sequence in motion.">Adicione um quadro aqui e volte a Lápis para desenhar outra pose. Use Reproduzir para ver a sequência em movimento.</string>
 </strings>

@@ -21,8 +21,6 @@
 enum { TU_ID_BUBBLE = 1, TU_ID_TITLE, TU_ID_TEXT, TU_ID_STEP, TU_ID_SKIP, TU_ID_NEXT };
 
 static const form_ctrl_def_t kTutorialActions[] = {
-  { .class_name = "Label",  .id = TU_ID_STEP, .name = "step", .text = "", .color = brInfoText, .color_set = true,
-    .h_align = LAYOUT_ALIGN_START, .v_align = LAYOUT_ALIGN_CENTER },
   { .class_name = "Space",  .name = "flex", .h_align = LAYOUT_ALIGN_STRETCH },
   { .class_name = "Button", .id = TU_ID_SKIP, .name = "skip", .text = "Skip", .h_align = LAYOUT_ALIGN_START },
   { .class_name = "Button", .id = TU_ID_NEXT, .name = "next", .text = "Next", .flags = BUTTON_DEFAULT,
@@ -34,6 +32,8 @@ static const form_ctrl_def_t kTutorialBubble[] = {
     .color = brInfoText, .color_set = true, .flags = LABEL_COLLAPSE_EMPTY, .v_align = LAYOUT_ALIGN_START },
   { .class_name = "Label", .id = TU_ID_TEXT, .name = "text", .text = "", .color = brInfoText, .color_set = true,
     .v_align = LAYOUT_ALIGN_START },
+  { .class_name = "Label", .id = TU_ID_STEP, .name = "step", .text = "", .color = brInfoText, .color_set = true,
+    .flags = LABEL_COLLAPSE_EMPTY, .v_align = LAYOUT_ALIGN_START },
   { .class_name = "StackView", .name = "actions", .flags = WINDOW_STACK_HORIZONTAL, .layout_spacing = 6,
     .v_align = LAYOUT_ALIGN_START, .children = kTutorialActions, .child_count = ARRAY_LEN(kTutorialActions) },
 };
@@ -162,6 +162,10 @@ static irect16_t step_target(const tutorial_step_t *step) {
   irect16_t item = {0};
   if (step->target && toolbar_has_item(owner, step->target) && send_message(owner, tbGetItemRect, step->target, &item))
     return rect_offset(item, window_screen_x(owner), window_screen_y(owner) + toolbar_content_offset(owner));
+  tutorial_anchor_t anchor = {.part = step->part, .command = step->target};
+  if (step->target && send_message(owner, evGetTutorialAnchor, (uint32_t)g_tu.step, &anchor) &&
+      anchor.rect.w > 0 && anchor.rect.h > 0)
+    return rect_offset(anchor.rect, window_screen_x(owner), window_screen_y(owner) + titlebar_height(owner));
   return window_screen_frame(get_root_window(owner));
 }
 

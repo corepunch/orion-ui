@@ -30,6 +30,9 @@ typedef struct dock_state_s {
 typedef struct dock_host_s {
   bool busy;           // re-entrancy guard while panes are being placed
   irect16_t content;   // area left over for non-docked content
+  window_t *pages[2];
+  int split_height, selected_page;
+  bool tabbed;
 } dock_host_t;
 
 bool dock_window(window_t *win, dock_side_t side, uint32_t allowed, uint32_t flags, int extent, int minimum);
@@ -37,6 +40,12 @@ bool dock_set_side(window_t *win, dock_side_t side);
 // A fill pane's largest useful client size; 0 leaves that axis unlimited. Space beyond it
 // goes to the resizable pane docked nearest the fill pane on that axis.
 bool dock_set_maximum(window_t *win, int width, int height);
+// Below split_height in client points, the selected pane fills the dock. A toolbar
+// or tab selector can read the mode and select either of the same live windows.
+bool dock_set_adaptive_pages(window_t *primary, window_t *secondary, int split_height);
+bool dock_pages_tabbed(const window_t *host);
+int dock_selected_page(const window_t *host);
+bool dock_select_page(window_t *host, int page);
 bool dock_float(window_t *win, irect16_t frame);
 bool dock_float_aligned(window_t *win, dock_align_t horizontal, dock_align_t vertical);
 bool dock_resize_float(window_t *win, int width, int height);

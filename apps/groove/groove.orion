@@ -47,7 +47,6 @@
       <menu name="window" label="Window">
         <item name="library" label="Show Library" />
         <item name="reset" label="Reset Workspace" />
-        <item name="packs" label="Sample Packs..." shortcut="Ctrl+Shift+P" if="GROOVE_APP_STORE" />
       </menu>
       <menu name="help" label="Help">
         <item name="remove_blocks" label="How to Remove Blocks" />
@@ -72,10 +71,32 @@
         <item command="file.demo" label="Demo: Neon Skyline" />
         <item command="file.demo_afterglow" label="Demo: Afterglow Avenue" />
         <item command="file.demo_victory" label="Demo: Victory Lights" />
-        <item command="window.packs" label="Sample Packs..." if="GROOVE_APP_STORE" />
         <item command="window.reset" label="Reset Workspace" />
         <item command="help.remove_blocks" label="How to Remove Blocks" />
         <item command="file.quit" label="Quit" if="!defined(AX_PLATFORM_IOS)" />
+      </contextmenu>
+      <contextmenu name="compact_more">
+        <item command="file.new" label="New Song" />
+        <item command="file.open" label="Open Song..." />
+        <item command="file.save" label="Save Song" />
+        <item command="file.saveas" label="Save Song As..." />
+        <item command="file.import_project" label="Import Song..." />
+        <item command="file.export_project" label="Export Song..." />
+        <Separator />
+        <item command="edit.delete" label="Delete Block" />
+        <item command="transport.loop" label="Loop" />
+        <Separator />
+        <item command="file.record" label="Record Sample..." />
+        <item command="file.manage_samples" label="Manage Recordings..." />
+        <item command="file.export_audio" label="Export Audio..." />
+        <item command="file.share_audio" label="Share Audio..." />
+        <item command="file.share_song" label="Share Song..." if="GROOVE_SHARE_LINKS &amp;&amp; defined(GROOVE_USE_SHINE)" />
+        <item command="file.export_video" label="Export Timeline Video..." />
+        <Separator />
+        <item command="file.demo" label="Demo: Neon Skyline" />
+        <item command="file.demo_afterglow" label="Demo: Afterglow Avenue" />
+        <item command="file.demo_victory" label="Demo: Victory Lights" />
+        <item command="help.remove_blocks" label="How to Remove Blocks" />
       </contextmenu>
     </contextmenus>
 
@@ -123,47 +144,6 @@
     </databases>
 
     <forms>
-      <form name="sample_store" title="Sample Packs" width="540" height="498" spacing="8" padding="14"
-            flags="WINDOW_AUTO_LAYOUT | WINDOW_NORESIZE | WINDOW_NOCOLLAPSE">
-        <Label name="heading" text="Expand your sound library" font="title" />
-        <Label name="intro" text="The starter bank is free. Buy a pack or unlock the full library." color="text-secondary" />
-        <GridView name="products" spacing="4">
-          <Column name="icons" width="24">
-            <ImageView name="icon_full"   icon="phosphor-sparkle"      height="24" v-align="center" flags="WINDOW_NOFILL" />
-            <ImageView name="icon_drums"  icon="phosphor-waveform"     height="24" v-align="center" flags="WINDOW_NOFILL" />
-            <ImageView name="icon_bass"   icon="phosphor-music-note"   height="24" v-align="center" flags="WINDOW_NOFILL" />
-            <ImageView name="icon_guitar" icon="phosphor-guitar"       height="24" v-align="center" flags="WINDOW_NOFILL" />
-            <ImageView name="icon_synths" icon="phosphor-piano-keys"   height="24" v-align="center" flags="WINDOW_NOFILL" />
-            <ImageView name="icon_vocals" icon="phosphor-microphone"   height="24" v-align="center" flags="WINDOW_NOFILL" />
-            <ImageView name="icon_fx"     icon="phosphor-vinyl-record" height="24" v-align="center" flags="WINDOW_NOFILL" />
-          </Column>
-          <Column name="packs">
-            <Label name="lbl_full" text="Unlock Full Version (all six packs)" v-align="center" font="heading" />
-            <Label name="lbl_drums" text="Drums &amp; Fills" v-align="center" />
-            <Label name="lbl_bass" text="Bass" v-align="center" />
-            <Label name="lbl_guitar" text="Guitar" v-align="center" />
-            <Label name="lbl_synths" text="Synths, Pads &amp; Stabs" v-align="center" />
-            <Label name="lbl_vocals" text="Vocals" v-align="center" />
-            <Label name="lbl_fx" text="Scratch &amp; FX" v-align="center" />
-          </Column>
-          <Column name="actions" width="auto">
-            <Button name="full" text="Unavailable" width="156" />
-            <Button name="drums" text="Unavailable" width="156" />
-            <Button name="bass" text="Unavailable" width="156" />
-            <Button name="guitar" text="Unavailable" width="156" />
-            <Button name="synths" text="Unavailable" width="156" />
-            <Button name="vocals" text="Unavailable" width="156" />
-            <Button name="fx" text="Unavailable" width="156" />
-          </Column>
-        </GridView>
-        <Label name="status" text="Each purchase is a one-time payment." height="36" color="text-secondary" />
-        <StackView name="footer" orientation="horizontal" spacing="6">
-          <Button name="restore" text="Restore Purchases" />
-          <Space name="flex" />
-          <Button name="close" text="Close" flags="BUTTON_DEFAULT" />
-        </StackView>
-      </form>
-
       <form name="export_media" title="Export" width="520" spacing="8" padding="12">
         <GridView name="fields" spacing="6">
           <Column name="labels" width="auto">
@@ -260,7 +240,7 @@
       </form>
 
       <form name="main_window" title="Jamsheet" width="1180" height="760"
-            flags="WINDOW_AUTO_LAYOUT | WINDOW_TOOLBAR | WINDOW_TITLETOOLBAR | WINDOW_NORESIZE | WINDOW_NOCLOSE | WINDOW_NOCOLLAPSE" spacing="0" padding="0">
+            flags="WINDOW_AUTO_LAYOUT | WINDOW_TOOLBAR | WINDOW_TITLETOOLBAR | WINDOW_NORESIZE | WINDOW_NOCLOSE | WINDOW_NOCOLLAPSE | WINDOW_EXTEND_SAFE_AREA" spacing="0" padding="0">
         <Toolbar>
           <Button command="file.new" icon="phosphor-file-plus" tooltip="New Song" />
           <Button command="file.open" icon="phosphor-folder-open" tooltip="Open Song..." />
@@ -277,18 +257,33 @@
           <Button command="file.export_audio" icon="phosphor-arrow-square-out" tooltip="Export Audio..." if="!GROOVE_SHARE_LINKS || !defined(GROOVE_USE_SHINE)" />
           <Button name="more" icon="phosphor-dots-three" tooltip="More actions" />
         </Toolbar>
-        <GrooveTracks name="tracks" width="40" />
-        <GrooveArrangement name="arrangement" flags="WINDOW_FLEXSPACE" />
+        <StackView name="timeline" orientation="horizontal" spacing="0" padding="0" flags="WINDOW_FLEXSPACE">
+          <GrooveTracks name="tracks" width="40" />
+          <GrooveArrangement name="arrangement" flags="WINDOW_FLEXSPACE" />
+        </StackView>
+      </form>
+
+      <form name="compact_toolbar" width="360">
+        <Toolbar>
+          <Button command="file.open" icon="phosphor-folder-open" tooltip="Open Song..." />
+          <Button command="file.save" icon="phosphor-floppy-disk" tooltip="Save Song" />
+          <SegmentedControl name="pages" text="Timeline|Samples" icon="phosphor-waveform|phosphor-squares-four"
+                            checked-icon="phosphor-waveform-fill|phosphor-squares-four-fill" />
+          <Spacer flags="TOOLBAR_ITEM_FLAG_FLEXSPACE" />
+          <Button command="transport.rewind" icon="phosphor-rewind-fill" tooltip="Rewind (Home)" />
+          <Button command="transport.play" icon="phosphor-play-fill" checked-icon="phosphor-pause-fill" flags="TOOLBAR_ITEM_FLAG_CENTER" tooltip="Play / pause (Space)" />
+          <Button command="transport.forward" icon="phosphor-fast-forward-fill" tooltip="Go to end (End)" />
+          <Spacer flags="TOOLBAR_ITEM_FLAG_FLEXSPACE" />
+          <Button command="edit.delete" icon="phosphor-trash" tooltip="Remove selected block (Delete)" />
+          <Button name="more" icon="phosphor-dots-three" tooltip="More actions" />
+        </Toolbar>
       </form>
 
       <form name="library_window" title="Library" width="800" height="320"
             flags="WINDOW_AUTO_LAYOUT | WINDOW_NOTITLE | WINDOW_NORESIZE | WINDOW_NOCLOSE | WINDOW_NOCOLLAPSE"
             spacing="4" padding="4">
-        <SegmentedControl name="families" text="Drums|Fills|Bass|Guitar|Synth|Pads|Stabs|Vocals|Scratch|FX|My Samples" flags="CONTROL_SIZE_LARGE | WINDOW_NOFOCUS" />
-        <StackView name="store_row" orientation="horizontal" spacing="6" flags="WINDOW_HIDDEN">
-          <Label name="store_hint" text="Listen to any sound. Unlock packs to use preview sounds in your songs." color="text-secondary" flags="WINDOW_FLEXSPACE" v-align="center" />
-          <Button name="packs" text="Sample Packs..." />
-        </StackView>
+        <SegmentedControl name="families" text="Drums|Fills|Bass|Guitar|Synth|Pads|Stabs|Vocals|Scratch|FX|My Samples"
+                          height="48" flags="WINDOW_NOFOCUS | WINDOW_HSCROLL" />
         <GrooveBlockBin name="bin" source="library.blocks" flags="WINDOW_FLEXSPACE">
           <FlowView name="blocks" spacing="0" padding="0" flags="WINDOW_FLEXSPACE">
             <GrooveBlockCard name="record_audio" text="Add Recording" width="176" height="44" flags="WINDOW_HIDDEN" />

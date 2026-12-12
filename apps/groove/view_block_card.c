@@ -1,5 +1,4 @@
 #include "groove.h"
-#include "store/store.h"
 
 #define CARD_SLOP 5
 #define CARD_LABEL_PADDING 4
@@ -53,7 +52,7 @@ static bool card_on_screen(const window_t *win) {
   return frame.x < view.w && frame.x + frame.w > 0 && frame.y < view.h && frame.y + frame.h > 0;
 }
 
-static void paint_card_title(const block_t *b, irect16_t title, int visible_right, int radius, uint32_t ink, bool locked, bool selected) {
+static void paint_card_title(const block_t *b, irect16_t title, int visible_right, int radius, uint32_t ink, bool selected) {
   title.w = MIN(title.w, visible_right - title.x);
   irect16_t label = rect_inset_xy(title, MAX(radius, CARD_LABEL_PADDING), 0);
   int text_h = text_char_height(CARD_LABEL_FONT);
@@ -64,19 +63,14 @@ static void paint_card_title(const block_t *b, irect16_t title, int visible_righ
   irect16_t icon = rect_center(rect_split_left(label, icon_size), icon_size, icon_size);
   draw_sysicon(kClipIcons[category][selected], icon.x, icon.y, icon_size, ink);
   label = rect_trim_left(label, icon_size + CARD_LABEL_PADDING);
-  if (locked || b->variant) {
+  if (b->variant) {
     char variant[8];
     snprintf(variant, sizeof(variant), "%u", b->variant);
-    const char *tag = locked ? ui_tr("Preview") : variant;
-    int tag_w = MAX(text_h, text_strwidth(CARD_LABEL_FONT, tag) + 2 * CARD_LABEL_PADDING);
+    int tag_w = MAX(text_h, text_strwidth(CARD_LABEL_FONT, variant) + 2 * CARD_LABEL_PADDING);
     if (label.w >= tag_w + 3 * text_h) {
       irect16_t badge = rect_center(rect_split_right(label, tag_w), tag_w, text_h);
-      draw_badge_ex(CARD_LABEL_FONT, tag, badge, ink, get_sys_color(brPanelDark));
+      draw_badge_ex(CARD_LABEL_FONT, variant, badge, ink, get_sys_color(brPanelDark));
       label = rect_trim_right(label, tag_w + CARD_LABEL_PADDING);
-    } else if (locked && label.w >= 2 * icon_size + CARD_LABEL_PADDING) {
-      irect16_t lock = rect_center(rect_split_right(label, icon_size), icon_size, icon_size);
-      draw_sysicon("phosphor-lock-simple", lock.x, lock.y, icon_size, ink);
-      label = rect_trim_right(label, icon_size + CARD_LABEL_PADDING);
     }
   }
   label = rect_center(label, label.w, text_h);
@@ -91,7 +85,7 @@ static int sheet_card_index(window_t *win) {
 }
 
 // period > 0 draws the source waveform at its own scale, repeating when the clip is longer.
-static void paint_block_card(window_t *win, int block, const block_t *b, irect16_t r, int visible_width, uint32_t color, ctrl_state_t state, int period, bool locked) {
+static void paint_block_card(window_t *win, int block, const block_t *b, irect16_t r, int visible_width, uint32_t color, ctrl_state_t state, int period) {
   uint32_t panel = groove_color(win, "--groove-clip-base", brButtonInner);
   uint32_t body = color_mix(panel, color, 48);
   uint32_t header = color_mix(panel, color, 116);
@@ -105,7 +99,7 @@ static void paint_block_card(window_t *win, int block, const block_t *b, irect16
   int radius = MAX(0, ui_radius("Card") - ui_px("Card", "--ring-width"));
   irect16_t title = rect_split_top(r, MIN(r.h, text_char_height(CARD_LABEL_FONT) + 5));
   fill_gradient_rounded_top_rect(header, header, title, radius);
-  paint_card_title(b, title, source_x + visible_width, radius, label_ink, locked, (state & CTRL_SELECTED) != 0);
+  paint_card_title(b, title, source_x + visible_width, radius, label_ink, (state & CTRL_SELECTED) != 0);
 
   irect16_t wave = rect_inset_xy(rect_trim_top(r, title.h), 0, 1);
   uint32_t ink = color_mix(label_ink, color, 65);
@@ -190,8 +184,7 @@ result_t win_block_card(window_t *win, uint32_t msg, uint32_t wparam, void *lpar
         } else r.w = natural_w; // an overlap crops the full card; the window clips the tail
       }
       if (win->parent && card_on_screen(win)) app_block_peaks(st->block); // a stale overview stays up until the new one is ready
-      bool locked = win->parent != g_app->sheet && !groove_store_can_add(st->block);
-      paint_block_card(win, st->block, b, r, visible_width, category_color(b->cat), state, period, locked);
+      paint_block_card(win, st->block, b, r, visible_width, category_color(b->cat), state, period);
       return true;
     }
     case grCardSetBlock:
@@ -220,13 +213,14 @@ result_t win_block_card(window_t *win, uint32_t msg, uint32_t wparam, void *lpar
       bool inside = rect_contains_point(get_client_rect(win), (ipoint16_t){ (int16_t)mx, (int16_t)my });
       if (inside != st->hover) { st->hover = inside; invalidate_window(win); }
       track_mouse(win);
-      if (!st->down || (!window_is_lifted(win) && !groove_store_can_add(st->block))) return true;
+      if (!st->down) return true;
       int sx, sy;
       card_screen(win, mx, my, &sx, &sy);
       if (!window_is_lifted(win) && abs(mx - st->press.x) + abs(my - st->press.y) > CARD_SLOP) {
         g_app->drag = (drag_t){ .active = true, .block = st->block, .from_clip = -1, .grab = st->press, .track = -1 };
         window_set_drag_copy(win, mx - st->press.x, my - st->press.y);
         app_preview_stop();
+        groove_select_page(GR_PAGE_TIMELINE);
       }
       if (window_is_lifted(win)) {
         window_set_drag_copy(win, mx - st->press.x, my - st->press.y);
@@ -238,7 +232,7 @@ result_t win_block_card(window_t *win, uint32_t msg, uint32_t wparam, void *lpar
       if (win->parent == g_app->sheet) return false;
       if (st->hover) { st->hover = false; invalidate_window(win); }
       return true;
-    case evQueryDrag: return win->parent == g_app->sheet || !groove_store_can_add(st->block) ? DRAG_NONE : DRAG_AFTER_HOLD;
+    case evQueryDrag: return win->parent == g_app->sheet ? DRAG_NONE : DRAG_AFTER_HOLD;
     case evLeftButtonDown:
       if (win->parent == g_app->sheet) return false;
       st->down = true;

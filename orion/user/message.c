@@ -288,6 +288,7 @@ static intptr_t send_message_impl(window_t *win, uint32_t msg, uint32_t wparam, 
   if (page_handle_message(win, msg, wparam, lparam, &value)) return value;
   if (msg == evAnimate) {
     bool stepped = window_animation_step(win);
+    if (is_window(win)) stepped |= scrollbar_animation_step(win);
     if (!is_window(win)) return stepped;
     value = win->proc(win, msg, wparam, lparam);
     return value || stepped;

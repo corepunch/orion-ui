@@ -89,11 +89,23 @@ typedef struct {
   sprite_state_t state;
 } sprite_program_t;
 
+typedef struct { float canvas[2], depth_span; int depths; } model_state_t;
+
+typedef struct {
+  shaderProg_t depth, material;
+  shader_desc_t depth_desc, material_desc;
+  model_state_t state;
+  R_Mesh streams[R_MODEL_MAX_BATCHES];
+} model_pipeline_t;
+
+static void destroy_model_pipeline(model_pipeline_t *pipeline);
+
 typedef struct {
   sprite_program_t copy_sprite, present_sprite, indexed_sprite;
   GLuint indexed_palette;
   sprite_program_t gradient_sprite, plastic_sprite, rounded_rect_sprite;
   R_Mesh mesh;
+  model_pipeline_t model;
   fmat16_t projection;
 } renderer_system_t;
 
@@ -391,6 +403,7 @@ void ui_shutdown_prog(void) {
   delete_sprite_program(&g_ref.rounded_rect_sprite);
   g_renderer_ready = false;
   R_MeshDestroy(&g_ref.mesh);
+  destroy_model_pipeline(&g_ref.model);
 }
 
 static void prepare_sprite_args(int tex, int x, int y, int w, int h, float alpha) {
@@ -1945,4 +1958,160 @@ void R_Composite(const R_CompositeLayer *layers, int count, uint32_t clear_color
     axBindFramebuffer();
     R_PresentScreenComposition(screen_w, screen_h);
   }
+}
+
+static void destroy_model_pipeline(model_pipeline_t *p) {
+  for (int i = 0; i < R_MODEL_MAX_BATCHES; i++) R_MeshDestroy(&p->streams[i]);
+  gs_delete(&p->depth);
+  gs_delete(&p->material);
+  free((void *)p->material_desc.VertexBody);
+  free((void *)p->material_desc.FragmentBody);
+  memset(p, 0, sizeof(*p));
+}
+
+static bool load_model_pipeline(model_pipeline_t *p) {
+  if (p->material.progid) return true;
+  p->material_desc = (shader_desc_t){
+    .Name = "model",
+    .Attributes = {{"position", 0, UT_FLOAT_VEC3}, {"normal", 1, UT_FLOAT_VEC3}, {"color", 2, UT_FLOAT_VEC3}},
+    .Shared = {{"n", UT_FLOAT_VEC3}, {"base", UT_FLOAT_VEC3}},
+    .Uniforms = {{offsetof(model_state_t, canvas), "canvas", UT_FLOAT_VEC2, PRECISION_DEFAULT},
+                 {offsetof(model_state_t, depth_span), "depth_span", UT_FLOAT, PRECISION_DEFAULT},
+                 {offsetof(model_state_t, depths), "depths", UT_SAMPLER_2D, PRECISION_HIGH}},
+    .VertexBody = read_shader_file("model.vert.glsl"), .FragmentBody = read_shader_file("model.frag.glsl")
+  };
+  p->depth_desc = p->material_desc;
+  p->depth_desc.Name = "model depth";
+  p->depth_desc.FragmentBody = "vec4 frag() { return vec4(0.0); }";
+  gs_options_t options = renderer_shader_options();
+#ifdef ORION_OPENGL_ES
+  options.defines = "precision highp sampler2D;\n";
+#endif
+  p->state.depth_span = 8192.0f;
+  if (!p->material_desc.VertexBody || !p->material_desc.FragmentBody ||
+      !gs_load(&p->depth, &p->depth_desc, &p->state, sizeof(p->state), &options) ||
+      !gs_load(&p->material, &p->material_desc, &p->state, sizeof(p->state), &options)) {
+    destroy_model_pipeline(p);
+    return false;
+  }
+  return true;
+}
+
+static bool upload_model_batch(R_Mesh *mesh, const R_ModelBatch *batch) {
+  static const R_VertexAttrib attributes[] = {
+    {0, 3, GL_FLOAT, GL_FALSE, offsetof(R_ModelVertex, x)},
+    {1, 3, GL_FLOAT, GL_FALSE, offsetof(R_ModelVertex, nx)},
+    {2, 3, GL_UNSIGNED_BYTE, GL_TRUE, offsetof(R_ModelVertex, rgb)}
+  };
+  if (!mesh->vao) {
+    R_MeshInit(mesh, attributes, ARRAY_LEN(attributes), sizeof(R_ModelVertex), GL_TRIANGLES);
+    glGenBuffers(1, &mesh->ibo);
+    if (!mesh->vao || !mesh->vbo || !mesh->ibo) { R_MeshDestroy(mesh); return false; }
+  }
+  glBindVertexArray(mesh->vao);
+  R_MeshUpload(mesh, batch->points, batch->point_count);
+  glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mesh->ibo);
+  glBufferData(GL_ELEMENT_ARRAY_BUFFER, batch->index_count*sizeof(uint16_t), batch->indices, GL_STREAM_DRAW);
+  return true;
+}
+
+void R_DestroyModelTarget(R_ModelTarget *target) {
+  SAFE_DELETE_N(target->depth, glDeleteTextures);
+  SAFE_DELETE_N(target->depth_buffer, glDeleteRenderbuffers);
+  R_DestroyWindowTarget(&target->fbo, &target->color, &target->w, &target->h);
+}
+
+static bool ensure_model_target(R_ModelTarget *target, int w, int h) {
+  if (target->fbo) return true;
+  if (!R_EnsureWindowTarget(&target->fbo, &target->color, &target->w, &target->h, w, h)) return false;
+  glGenTextures(1, &target->depth);
+  glBindTexture(GL_TEXTURE_2D, target->depth);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+  glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, w, h, 0, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, NULL);
+  glGenRenderbuffers(1, &target->depth_buffer);
+  glBindRenderbuffer(GL_RENDERBUFFER, target->depth_buffer);
+  glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, w, h);
+  return target->depth && target->depth_buffer;
+}
+
+bool R_RenderModel(R_ModelTarget *target, int width, int height, int canvas_w, int canvas_h,
+                   const R_ModelBatch *batches, int count) {
+  if (!g_renderer_ready || !target || !batches || count < 1 || count > R_MODEL_MAX_BATCHES ||
+      width <= 0 || height <= 0 || canvas_w <= 0 || canvas_h <= 0) {
+    fprintf(stderr, "[renderer] invalid model ready=%d size=%dx%d canvas=%dx%d batches=%d\n",
+            g_renderer_ready, width, height, canvas_w, canvas_h, count);
+    fflush(stderr);
+    return false;
+  }
+  for (int i = 0; i < count; i++) {
+    const R_ModelBatch *b = batches+i;
+    if (!b->points || !b->indices || b->point_count < 3 || b->index_count <= 0 || b->index_count % 3) {
+      fprintf(stderr, "[renderer] invalid model batch=%d points=%d indices=%d\n", i, b->point_count, b->index_count);
+      fflush(stderr);
+      return false;
+    }
+  }
+  // Release obsolete attachments before capturing bindings. The last sprite
+  // drawn by the UI may still have the old colour texture bound.
+  if (target->w != width || target->h != height) R_DestroyModelTarget(target);
+  R_GpuSceneState saved;
+  R_GpuBeginScene(&saved);
+  model_pipeline_t *p = &g_ref.model;
+  bool ok = false;
+  GLenum status = 0, error;
+  if (!load_model_pipeline(p) || !ensure_model_target(target, width, height)) goto done;
+  for (int i = 0; i < count; i++)
+    if (!upload_model_batch(&p->streams[i], batches+i)) goto done;
+  sprite_vec2(p->state.canvas, canvas_w, canvas_h);
+  glBindFramebuffer(GL_FRAMEBUFFER, target->fbo);
+  glViewport(0, 0, width, height);
+  glDisable(GL_SCISSOR_TEST);
+  glDisable(GL_STENCIL_TEST);
+  glDisable(GL_POLYGON_OFFSET_FILL);
+  glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+  glDepthMask(GL_TRUE);
+  glEnable(GL_DEPTH_TEST);
+  glDepthFunc(GL_LESS);
+#ifdef ORION_OPENGL_ES
+  glDepthRangef(0, 1);
+#else
+  glDepthRange(0, 1);
+#endif
+  glEnable(GL_CULL_FACE);
+  glFrontFace(GL_CW); // The canvas and texture both start at the top left.
+  glCullFace(GL_BACK);
+  const GLfloat clear[] = {0, 0, 0, 0}, far_depth = 1;
+  for (int pass = 0; pass < 2; pass++) {
+    // The material samples the completed depth texture for shadows. A separate
+    // depth attachment keeps visibility in hardware and avoids texture feedback.
+    if (!pass) {
+      glBindTexture(GL_TEXTURE_2D, 0);
+      glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, target->depth, 0);
+    } else {
+      glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, target->depth_buffer);
+      glBindTexture(GL_TEXTURE_2D, target->depth);
+    }
+    status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
+    if (status != GL_FRAMEBUFFER_COMPLETE || !gs_apply(pass ? &p->material : &p->depth, &p->state)) goto done;
+    if (!pass) glClearBufferfv(GL_COLOR, 0, clear);
+    glColorMask(pass, pass, pass, pass);
+    glClearBufferfv(GL_DEPTH, 0, &far_depth);
+    for (int k = 0; k < count; k++) {
+      glBindVertexArray(p->streams[k].vao);
+      glDrawElements(GL_TRIANGLES, batches[k].index_count, GL_UNSIGNED_SHORT, NULL);
+    }
+  }
+  ok = true;
+done:
+  error = glGetError();
+  R_GpuEndScene(&saved);
+  if (!ok || error != GL_NO_ERROR) {
+    fprintf(stderr, "[renderer] model rendering failed size=%dx%d batches=%d framebuffer=0x%x error=0x%x\n",
+            width, height, count, status, error);
+    fflush(stderr);
+    R_DestroyModelTarget(target);
+    return false;
+  }
+  return true;
 }

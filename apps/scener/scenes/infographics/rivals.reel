@@ -1,0 +1,86 @@
+<reel width="1920" height="1080" fps="24" duration="12" poster="5.22" supersample="2" background="#FFF6DF">
+  <style name="title" font="sans-medium" size="52" weight=".026" tracking="-.04" color="#211F37"/>
+  <style name="small" font="mono" size="24" tracking=".06" color="#514767"/>
+  <style name="name" font="sans-medium" size="66" weight=".024" tracking="-.04" color="#211F37"/>
+  <style name="beat" font="mono" size="27" tracking=".05"/>
+  <style name="mark" font="sans-medium" size="98" weight=".036" tracking="-.06" color="#211F37"/>
+
+  <check name="Kit walks in" value="dist(Kit.pelvis,Kit.pelvis@0)" over="max" min="143" max="145"/>
+  <check name="Otto walks in" value="dist(Otto.pelvis,Otto.pelvis@0)" over="max" min="143" max="145"/>
+  <check name="Kit walking height" value="abs(Kit.pelvis.z-Kit.pelvis@0.z)" max="4"/>
+  <check name="Otto walking height" value="abs(Otto.pelvis.z-Otto.pelvis@0.z)" max="4.5"/>
+  <check name="Kit holds stance" value="t &lt; 3 ? 0 : max(dist(Kit.left_foot,Kit.left_foot@3), dist(Kit.right_foot,Kit.right_foot@3))" max=".01"/>
+  <check name="Otto holds stance" value="t &lt; 3 ? 0 : max(dist(Otto.left_foot,Otto.left_foot@3), dist(Otto.right_foot,Otto.right_foot@3))" max=".01"/>
+  <check name="Kit presents" value="t >= 3 &amp;&amp; t &lt; 6 ? Kit.left_palm.z : 0" over="max" min="131"/>
+  <check name="Otto objects" value="Otto.right_palm.z" over="max" min="150"/>
+  <check name="Room between gestures" value="Otto.right_palm.sx - Kit.left_palm.sx" min="100"/>
+
+  <scene src="rivals.blks" camera="Stage"/>
+  <group x="80" y="46">
+    <rect width="68" height="12" color="#F54833"/>
+    <rect y="16" width="68" height="12" color="#FFB927"/>
+    <rect y="32" width="68" height="12" color="#008B91"/>
+    <text style="title" x="90" y="41">Byte Rivals</text>
+  </group>
+  <text style="small" x="1840" y="78" align="right">CHARACTER STUDY  /  04</text>
+
+  <template name="player" x="" label="" job="" ink="">
+    <group x="$x" y="471" motion="rise(2.28,24,.38) fadeIn(2.28,.34)">
+      <text style="name" align="center">$label</text>
+      <text style="small" y="49" align="center" color="$ink">$job</text>
+    </group>
+  </template>
+  <use template="player" x="250" label="Kit" job="HARDWARE" ink="#B43127"/>
+  <use template="player" x="1670" label="Otto" job="SOFTWARE" ink="#006B7A"/>
+  <group x="960" y="485" to="2.96" motion="pop(0.05,.46,.66) leave(2.5,.4,0,-36)">
+    <text style="mark" x="4" y="6" align="center" color="#FFBC37">VS</text>
+    <text style="mark" align="center">VS</text>
+  </group>
+
+  <template name="computer">
+    <rect x="-77" y="-80" width="154" height="144" radius="14" color="#211F37"/>
+    <rect x="-70" y="-73" width="140" height="130" radius="8" color="#FFBC37"/>
+    <rect x="-58" y="-61" width="116" height="83" radius="12" color="#211F37"/>
+    <polyline width="7" color="#FFF6DF"><pt x="-33" y="-35"/><pt x="-17" y="-20"/><pt x="-33" y="-5"/></polyline>
+    <rect x="-4" y="-9" width="29" height="7" color="#FFF6DF" alpha="fract(t*2) &lt; .7"/>
+    <circle x="-49" y="39" radius="6" color="#F54833"/>
+    <rect x="4" y="35" width="54" height="8" radius="4" color="#211F37"/>
+    <rect x="-65" y="60" width="130" height="17" radius="5" color="#211F37"/>
+  </template>
+  <template name="disk">
+    <rect x="-75" y="-75" width="150" height="150" radius="11" color="#211F37"/>
+    <rect x="-68" y="-68" width="136" height="136" radius="5" color="#008B91"/>
+    <rect x="-47" y="-69" width="94" height="53" radius="5" color="#211F37"/>
+    <rect x="-26" y="-69" width="67" height="47" radius="4" color="#FFBC37"/>
+    <rect x="13" y="-61" width="15" height="31" color="#211F37"/>
+    <rect x="-47" y="-3" width="94" height="71" radius="4" color="#FFF6DF"/>
+    <rect x="-47" y="51" width="94" height="17" color="#F54833"/>
+    <rect x="-33" y="12" width="66" height="5" color="#211F37"/>
+    <rect x="-33" y="28" width="42" height="5" color="#211F37"/>
+  </template>
+  <group x="940" y="227" from="3.58" to="5.94" motion="pop(3.58,.44,.67) punch(4.95,.1) fadeOut(5.68,.26)">
+    <use template="computer"/>
+  </group>
+  <group x="960" y="212" from="6.39" to="8.97" motion="pop(6.39,.42,.71) punch(7.59,.12) fadeOut(8.7,.27)">
+    <use template="disk"/>
+  </group>
+  <group x="960" y="231" from="10.02" motion="pop(10.02,.52,.7)">
+    <group x="-106" scale=".73"><use template="computer"/></group>
+    <rect x="-22" y="-5" width="44" height="10" color="#211F37"/>
+    <rect x="-5" y="-22" width="10" height="44" color="#211F37"/>
+    <group x="106" scale=".73"><use template="disk"/></group>
+  </group>
+
+  <template name="chapter" x="" time="" label="" ink="">
+    <group x="$x" y="974">
+      <rect width="422" height="8" color="#E5D6BC"/>
+      <rect width="422*clamp((t-$time)/3,0,1)" height="8" color="$ink"/>
+      <text style="beat" y="53" color="#807160">$label</text>
+      <text style="beat" y="53" color="#211F37" alpha="t >= $time &amp;&amp; t &lt; $time+3" >$label</text>
+    </group>
+  </template>
+  <use template="chapter" x="80" time="0" label="01  WALK IN" ink="#211F37"/>
+  <use template="chapter" x="526" time="3" label="02  THE PITCH" ink="#F54833"/>
+  <use template="chapter" x="972" time="6" label="03  THE COUNTER" ink="#008B91"/>
+  <use template="chapter" x="1418" time="9" label="04  THE SHRUG" ink="#FFB927"/>
+</reel>

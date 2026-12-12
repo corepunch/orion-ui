@@ -9,6 +9,9 @@
 #include <orion/user/rect.h>
 #include <string.h>
 
+// Trailing edge available to the tabs when Quick Access shares the row.
+int ribbon_quick_access_limit(const window_t *ribbon, int right);
+
 // ---------------------------------------------------------------------------
 // columnview_internal.h
 // ---------------------------------------------------------------------------

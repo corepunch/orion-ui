@@ -370,6 +370,55 @@ static void test_chrome(void) {
   PASS();
 }
 
+static void test_touch_tabs(void) {
+  TEST("touch tabs center across the window and shift to clear Quick Access as it docks");
+  test_env_init();
+  ui_update_screen_size(1024 * UI_WINDOW_SCALE, 768 * UI_WINDOW_SCALE);
+  static const toolbar_item_t quick_items[] = {
+    { TOOLBAR_ITEM_BUTTON, ID_NEW,  "page-plus",   0, 0, NULL, "New" },
+    { TOOLBAR_ITEM_BUTTON, ID_OPEN, "folder",      0, 0, NULL, "Open" },
+    { TOOLBAR_ITEM_BUTTON, ID_SAVE, "floppy-disk", 0, 0, NULL, "Save" },
+    { TOOLBAR_ITEM_BUTTON, ID_FIND, "search",      0, 0, NULL, "Find" },
+  };
+  static const application_toolbar_t quick = { quick_items, ARRAY_LEN(quick_items), TOOLBAR_PRESENTATION_COMPACT };
+  ribbon_def_t def = kRibbon;
+  def.tabs = kContextTabs; def.tab_count = ARRAY_LEN(kContextTabs);
+  def.quick_access = &quick;
+  window_t *chrome = create_ribbon_chrome("Chrome", ribbon_proc, &def, quick_proc, 0);
+  ASSERT_NOT_NULL(chrome);
+  window_t *ribbon = app_chrome_ribbon(chrome), *bar = app_chrome_toolbar(chrome);
+  ASSERT_NOT_NULL(ribbon);
+  ASSERT_NOT_NULL(bar);
+  irect16_t file, home, view;
+  ASSERT_TRUE(send_message(ribbon, rbGetTabRect, (uint32_t)-1, &file));
+  ASSERT_TRUE(send_message(ribbon, rbGetTabRect, 0, &home));
+  ASSERT_EQUAL(home.x, file.x + file.w + ui_px("Ribbon::tabs", "gap"));
+
+  window_set_style(ribbon, NULL, "touch");
+  window_set_style(bar, NULL, "ribbon touch");
+  send_message(chrome, evDockChanged, 0, NULL);
+  ASSERT_TRUE(send_message(ribbon, rbGetTabRect, 0, &home));
+  ASSERT_TRUE(send_message(ribbon, rbGetTabRect, 1, &view));
+  ASSERT(abs(home.x + view.x + view.w - ribbon->frame.w) <= 1, "the group centers across the whole row");
+  click_rect(ribbon, view);
+  ASSERT_EQUAL(send_message(ribbon, rbGetActiveTab, 0, NULL), 1);
+
+  int gap = ui_px("Toolbar.compact", "margin-left");
+  int reserved = chrome->frame.w - bar->frame.x + gap;
+  int natural = send_message(ribbon, kMenuBarMessageGetContentWidth, 0, NULL);
+  resize_window(chrome, natural + reserved + 8, chrome->frame.h);
+  ASSERT_EQUAL(toolbar_dock_hint(bar), TOOLBAR_DOCK_MENU);
+  ASSERT_TRUE(send_message(ribbon, rbGetTabRect, 1, &view));
+  ASSERT_EQUAL(view.x + view.w + gap, bar->frame.x);
+  send_message(ribbon, rbSetContexts, CONTEXT_TABLE, NULL);
+  ASSERT_EQUAL(toolbar_dock_hint(bar), TOOLBAR_DOCK_TOP);
+  send_message(ribbon, rbSetContexts, 0, NULL);
+  ASSERT_EQUAL(toolbar_dock_hint(bar), TOOLBAR_DOCK_MENU);
+  destroy_window(chrome);
+  test_env_shutdown();
+  PASS();
+}
+
 int main(void) {
   TEST_START("Ribbon");
   test_tabs_and_state();
@@ -380,5 +429,6 @@ int main(void) {
   test_contextual_tabs();
   test_hosted_controls();
   test_chrome();
+  test_touch_tabs();
   TEST_END();
 }

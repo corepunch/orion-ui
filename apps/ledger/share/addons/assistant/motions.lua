@@ -1,0 +1,12 @@
+-- Clip names accepted by /animate. Every character supports the same actions.
+return {
+  RESTPOSE=true, SHOW=true, HIDE=true, GREETING=true, GOODBYE=true, WAVE=true,
+  ALERT=true, GETATTENTION=true, CONGRATULATE=true, BEGINSPEAKING=true, EXPLAIN=true, HEARING_1=true,
+  GESTURETOCHARACTER=true, GESTURELEFT=true, GESTURERIGHT=true, GESTUREUP=true, GESTUREDOWN=true,
+  LOOKLEFT=true, LOOKRIGHT=true, LOOKUP=true, LOOKDOWN=true,
+  LOOKUPLEFT=true, LOOKUPRIGHT=true, LOOKDOWNLEFT=true, LOOKDOWNRIGHT=true,
+  CHECKINGSOMETHING=true, WRITING=true, THINKING=true, SEARCHING=true, PROCESSING=true,
+  SAVE=true, PRINT=true, SENDMAIL=true, EMPTYTRASH=true, GETARTSY=true, GETTECHY=true, GETWIZARDY=true,
+  IDLE1_1=true, IDLEFINGERTAP=true, IDLESIDETOSIDE=true, IDLEEYEBROWRAISE=true, IDLEHEADSCRATCH=true,
+  IDLEATOM=true, IDLEROPEPILE=true, IDLESNOOZE=true, IDLE2=true, IDLE3=true, IDLEHIT=true,
+}

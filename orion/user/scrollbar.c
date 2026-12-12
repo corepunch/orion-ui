@@ -5,6 +5,7 @@
 #include "messages.h"
 #include "draw.h"
 #include "theme.h"
+#include "animation.h"
 #include <platform/platform.h>
 
 
@@ -249,8 +250,8 @@ void set_scroll_bounce(window_t *win, int bar, bool bounce) {
     fflush(stderr);
     return;
   }
-  if (bar == SB_HORZ || bar == SB_BOTH) win->hscroll.bounce = bounce;
-  if (bar == SB_VERT || bar == SB_BOTH) win->vscroll.bounce = bounce;
+  if (bar == SB_HORZ || bar == SB_BOTH) win->hscroll.bounce_mode = bounce ? 1 : -1;
+  if (bar == SB_VERT || bar == SB_BOTH) win->vscroll.bounce_mode = bounce ? 1 : -1;
 }
 
 void show_scroll_bar(window_t *win, int bar, bool show) {
@@ -602,7 +603,7 @@ static bool sb_available(window_t *win, win_sb_t *sb, uint32_t flag) {
 
 // A touch pan moves the axis: it has room to scroll, or it rubber-bands.
 static bool sb_pannable(window_t *win, win_sb_t *sb, uint32_t flag) {
-  return sb_available(win, sb, flag) || ((win->flags & flag) && sb->bounce);
+  return sb_available(win, sb, flag) || ((win->flags & flag) && sb->bounce_mode > 0);
 }
 
 bool scrollbar_can_scroll(window_t *win) {
@@ -629,20 +630,24 @@ static float sb_unrubber(float shown, float page) {
 // An axis either coasts (velocity) or springs back to an end (spring), where its
 // offset from the end follows (from + (speed + k * from) * t) * e^(-k * t).
 static struct {
-  uint32_t win_id, timer_id, time;
+  window_t *win;
+  uint32_t win_id, time;
   float pos[2], velocity[2];
   bool spring[2];
   float edge[2], from[2], speed[2], elapsed[2];
 } g_fling;
-static struct { uint32_t win_id; bool active[2]; float finger[2]; } g_pan;
+static struct {
+  uint32_t win_id, time, velocity_time;
+  bool active[2];
+  float finger[2], velocity[2], travel[2];
+} g_pan;
 
 static void fling_cancel(void) {
-  if (g_fling.timer_id) axCancelTimer(g_fling.timer_id);
   memset(&g_fling, 0, sizeof(g_fling));
 }
 
 bool scrollbar_is_flinging(const window_t *win) {
-  return win && g_fling.timer_id && g_fling.win_id == win->id;
+  return win && g_fling.win == win && g_fling.win_id == win->id;
 }
 
 bool scrollbar_stop_fling(window_t *win) {
@@ -651,10 +656,19 @@ bool scrollbar_stop_fling(window_t *win) {
   return true;
 }
 
-static void fling_spring(int axis, win_sb_t *sb, float pos, float speed) {
+static void fling_finish(void) {
+  window_t *win = g_fling.win;
+  uint32_t id = g_fling.win_id;
+  fling_cancel();
+  if (!win || !is_window(win) || win->id != id) return;
+  if (win->hscroll.rubber) sb_try_scroll(win, &win->hscroll, evHScroll, win->hscroll.pos);
+  if (win->vscroll.rubber) sb_try_scroll(win, &win->vscroll, evVScroll, win->vscroll.pos);
+}
+
+static void fling_spring(int axis, float edge, float pos, float speed) {
   g_fling.spring[axis] = true;
-  g_fling.edge[axis] = pos < sb->min_val ? (float)sb->min_val : (float)ui_sb_max_pos(sb);
-  g_fling.from[axis] = pos - g_fling.edge[axis];
+  g_fling.edge[axis] = edge;
+  g_fling.from[axis] = pos - edge;
   g_fling.speed[axis] = speed;
   g_fling.elapsed[axis] = 0;
 }
@@ -665,10 +679,8 @@ void scrollbar_fling(window_t *win, float vx, float vy) {
     fflush(stderr);
     return;
   }
-  // A new fling on the same window restarts the motion on its running timer.
-  uint32_t timer = g_fling.win_id == win->id ? g_fling.timer_id : 0;
-  if (timer) memset(&g_fling, 0, sizeof(g_fling));
-  else fling_cancel();
+  if (scrollbar_is_flinging(win)) fling_cancel();
+  else fling_finish();
   win_sb_t *axes[] = {&win->hscroll, &win->vscroll};
   const uint32_t flags[] = {WINDOW_HSCROLL, WINDOW_VSCROLL};
   const float velocity[] = {vx, vy};
@@ -676,23 +688,17 @@ void scrollbar_fling(window_t *win, float vx, float vy) {
   for (int axis = 0; axis < 2; axis++) {
     win_sb_t *sb = axes[axis];
     if (!sb_pannable(win, sb, flags[axis])) continue;
-    if (sb->rubber) fling_spring(axis, sb, (float)sb->pos, velocity[axis]);
+    if (sb->rubber) fling_spring(axis, (float)ui_sb_clamp_range(sb, sb->pos), (float)sb->pos, velocity[axis]);
     else if (fabsf(velocity[axis]) >= FLING_START_SPEED) g_fling.velocity[axis] = velocity[axis];
     else continue;
     g_fling.pos[axis] = (float)sb->pos;
     any = true;
   }
-  if (!any) { if (timer) axCancelTimer(timer); return; }
+  if (!any) return;
+  g_fling.win = win;
   g_fling.win_id = win->id;
-  g_fling.time = (uint32_t)axGetMilliseconds();
-  g_fling.timer_id = timer ? timer : axSetTimer(win, 16, NULL, true);
-  if (!g_fling.timer_id) {
-    fprintf(stderr, "[sb] fling timer unavailable win=%u\n", win->id);
-    fflush(stderr);
-    memset(&g_fling, 0, sizeof(g_fling));
-    for (int axis = 0; axis < 2; axis++)
-      if (axes[axis]->rubber) sb_try_scroll(win, axes[axis], axis ? evVScroll : evHScroll, axes[axis]->pos);
-  }
+  g_fling.time = ui_animation_time();
+  request_animate(win);
 }
 
 // Advances a spring by dt; returns false once it rests at its end.
@@ -704,8 +710,9 @@ static bool fling_spring_step(int axis, float dt) {
   return fabsf(offset) >= 0.5f || fabsf(speed) >= FLING_MIN_SPEED;
 }
 
-static void sb_fling_step(window_t *win) {
-  uint32_t now = (uint32_t)axGetMilliseconds();
+bool scrollbar_animation_step(window_t *win) {
+  if (!scrollbar_is_flinging(win)) return false;
+  uint32_t now = ui_animation_time();
   float dt = (float)(now - g_fling.time);
   g_fling.time = now;
   float rate = logf(FLING_DECAY), decay = expf(rate * dt);
@@ -717,23 +724,28 @@ static void sb_fling_step(window_t *win) {
   for (int axis = 0; axis < 2; axis++) {
     win_sb_t *sb = axes[axis];
     if (g_fling.velocity[axis] == 0 && !g_fling.spring[axis]) continue;
-    if (!sb_pannable(win, sb, flags[axis])) { g_fling.velocity[axis] = 0; g_fling.spring[axis] = false; continue; }
+    if (!sb_pannable(win, sb, flags[axis])) {
+      g_fling.velocity[axis] = 0;
+      g_fling.spring[axis] = false;
+      if (sb->rubber) sb_try_scroll(win, sb, messages[axis], sb->pos);
+      continue;
+    }
     if (g_fling.spring[axis]) {
       if (fling_spring_step(axis, dt)) { sb_move(win, sb, messages[axis], (int)lroundf(g_fling.pos[axis])); live = true; }
       else { g_fling.spring[axis] = false; sb_try_scroll(win, sb, messages[axis], (int)g_fling.edge[axis]); }
       continue;
     }
     float lo = (float)sb->min_val, hi = (float)ui_sb_max_pos(sb);
-    float pos = g_fling.pos[axis] + g_fling.velocity[axis] * travel;
+    float speed = g_fling.velocity[axis];
+    float pos = g_fling.pos[axis] + speed * travel;
     g_fling.velocity[axis] *= decay;
-    if ((pos < lo || pos > hi) && sb->bounce) {
-      // Momentum that reaches an end carries past it and springs back.
-      fling_spring(axis, sb, pos < lo ? lo - 0.5f : hi + 0.5f, g_fling.velocity[axis]);
-      g_fling.from[axis] = 0;
+    if ((pos < lo || pos > hi) && sb->bounce_mode >= 0) {
+      float edge = CLAMP(pos, lo, hi);
+      float hit = log1pf((edge - g_fling.pos[axis]) * rate / speed) / rate;
+      fling_spring(axis, edge, edge, speed * expf(rate * hit));
       g_fling.velocity[axis] = 0;
-      g_fling.pos[axis] = g_fling.edge[axis];
-      sb_try_scroll(win, sb, messages[axis], (int)g_fling.edge[axis]);
-      live = true;
+      live |= fling_spring_step(axis, MAX(0, dt - hit));
+      sb_move(win, sb, messages[axis], (int)lroundf(g_fling.pos[axis]));
       continue;
     }
     g_fling.pos[axis] = CLAMP(pos, lo, hi);
@@ -741,12 +753,13 @@ static void sb_fling_step(window_t *win) {
     if (g_fling.pos[axis] != pos || fabsf(g_fling.velocity[axis]) < FLING_MIN_SPEED) g_fling.velocity[axis] = 0;
     else live = true;
   }
-  if (!live) fling_cancel();
+  if (live) request_animate(win);
+  else fling_cancel();
+  return true;
 }
 
 void scrollbar_handle_builtin_timer(window_t *win, uint32_t timer_id) {
   if (!timer_id) return;
-  if (g_fling.timer_id == timer_id && g_fling.win_id == win->id) { sb_fling_step(win); return; }
   if ((win->flags & WINDOW_HSCROLL) && win->hscroll.hide_timer_id == timer_id) {
     sb_overlay_hide(win, &win->hscroll);
     return;
@@ -787,32 +800,51 @@ bool scrollbar_handle_builtin_gesture(window_t *win, const ax_gesture_t *gesture
   const uint32_t flags[] = {WINDOW_HSCROLL, WINDOW_VSCROLL};
   const uint32_t messages[] = {evHScroll, evVScroll};
   const float deltas[] = {gesture->previous_x - gesture->x, gesture->previous_y - gesture->y};
+  if (gesture->phase == AX_GESTURE_BEGIN) {
+    if (!scrollbar_can_pan(win)) return false;
+    if (!scrollbar_stop_fling(win)) fling_finish();
+    memset(&g_pan, 0, sizeof(g_pan));
+    g_pan.win_id = win->id;
+    g_pan.time = g_pan.velocity_time = gesture->time;
+  }
+  if (g_pan.win_id != win->id) return false;
   bool handled = false, settle = false;
+  float dt = gesture->time ? (float)(gesture->time - g_pan.velocity_time) : 0;
   for (int axis = 0; axis < 2; axis++) {
     win_sb_t *sb = axes[axis];
     bool available = sb_pannable(win, sb, flags[axis]);
     float lo = (float)sb->min_val, hi = (float)ui_sb_max_pos(sb);
     if (gesture->phase == AX_GESTURE_BEGIN) {
-      if (axis == 0) { scrollbar_stop_fling(win); memset(&g_pan, 0, sizeof(g_pan)); g_pan.win_id = win->id; }
       g_pan.active[axis] = available;
       // The finger picks up a stretched band where it shows the content.
       float edge = CLAMP((float)sb->pos, lo, hi);
       g_pan.finger[axis] = edge + sb_unrubber((float)sb->pos - edge, (float)sb->page);
     }
-    if (g_pan.win_id != win->id || !g_pan.active[axis]) continue;
+    if (!g_pan.active[axis]) continue;
     handled = true;
     if (gesture->phase == AX_GESTURE_UPDATE && available) {
       float finger = g_pan.finger[axis] + deltas[axis];
-      if (!sb->bounce) finger = CLAMP(finger, lo, hi);
+      bool elastic = sb->bounce_mode > 0 || (sb->bounce_mode == 0 && gesture->time);
+      if (!elastic) finger = CLAMP(finger, lo, hi);
       g_pan.finger[axis] = finger;
       float edge = CLAMP(finger, lo, hi);
       sb_move(win, sb, messages[axis], (int)lroundf(edge + sb_rubber(finger - edge, (float)sb->page)));
+      g_pan.travel[axis] += deltas[axis];
+      if (dt >= 8) {
+        g_pan.velocity[axis] += (g_pan.travel[axis] / dt - g_pan.velocity[axis]) * MIN(dt / 50, 1);
+        g_pan.travel[axis] = 0;
+      }
     } else if (gesture->phase == AX_GESTURE_END || gesture->phase == AX_GESTURE_CANCEL) {
       g_pan.active[axis] = false;
       settle |= sb->rubber;
     }
   }
-  if (settle) scrollbar_fling(win, 0, 0);
+  if (gesture->phase == AX_GESTURE_UPDATE && gesture->time) {
+    g_pan.time = gesture->time;
+    if (dt >= 8) g_pan.velocity_time = gesture->time;
+  }
+  bool coast = handled && gesture->phase == AX_GESTURE_END && gesture->time && gesture->time - g_pan.time < 50;
+  if (settle || coast) scrollbar_fling(win, coast ? g_pan.velocity[0] : 0, coast ? g_pan.velocity[1] : 0);
   return handled;
 }
 

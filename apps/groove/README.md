@@ -32,39 +32,20 @@ Shine's upstream revision, license, and local changes are documented in
 host configured, it can also create an unlisted browser listening link
 and optionally include the editable project. See [hosting and verification](docs/share-links.md).
 
-## Sample packs
+## Sound library
 
-Jamsheet's App Store builds include a permanent starter bank: 175 of the 583
-built-in sounds, including all sounds used in the three demos. Every sound can
-be auditioned. Sounds marked **Preview** require a pack before they can be
-dragged from the library into a song. Recordings and clips already in a song
-continue to work, including playback and export of imported projects.
-
-**Sample Packs…** in the library opens the store. Drums & Fills, Bass, Guitar,
-Synths, Pads & Stabs, Vocals, and Scratch & FX are each one-time purchases at
-$0.99 in the U.S. or €0.99 in Germany. **Unlock Full Version** includes all six
-at $4.99 or €4.99. StoreKit supplies the actual price for the player's storefront
-and restores purchases from the same Apple Account.
-
-Both shared Xcode schemes use [the local StoreKit catalog](store/Groove.storekit)
-when run from Xcode. Use the StoreKit transaction manager to test an individual
-pack, the full unlock, and refunds without charges. On a fresh test account,
-audition and try to drag a Preview card; buy its pack and drag the same card
-again. Verify that other packs still require a purchase, then verify the full
-unlock, relaunch, and Restore Purchases. Use a signed TestFlight build to verify
-the App Store Connect catalog and the sandbox purchase sheet and restore flow.
-
-The seven products belong to [Jamsheet in App Store Connect](https://appstoreconnect.apple.com/apps/6821380428/distribution).
-Attach a screenshot of **Sample Packs…** with the purchase buttons visible to
-each product's App Review information. Submit the first purchases with the new
-app build that contains the store. A free download price is required for the
-intended free-to-try release.
+All built-in sounds are free to audition and use in songs. Drag any sound
+from the library onto a compatible track.
 
 ## Apple release checks
 
-Use the `groove-macos` and `groove-ipad` schemes from the linked Xcode
+Use the `groove-macos` and universal iOS `groove-ipad` schemes from the linked Xcode
 instructions. Test the exact signed builds that will be uploaded.
 
+- On iPhone, check that the toolbar sits inside the safe area in both orientations.
+  In portrait, verify that the timeline and sample library share the screen.
+  In landscape, select Samples, hold a card, and drag it onto a track after the
+  Timeline tab opens. Rotate back and verify the clip and sample filter.
 - On iPad, save a named song, reopen it from My Songs, and verify that Save
   updates the same song. Export a project copy to Files, import it, and save
   it to My Songs. Test with the onscreen keyboard in both orientations.

@@ -1,0 +1,32 @@
+<scene up="z" background="1 0.965 0.875" ambient="0 0 0">
+  <camera name="Standing" pos="0 -800 155" look="0 0 95" ortho="264"/>
+  <camera name="Front" pos="0 -800 100" look="0 0 100" ortho="222">
+    <transform target="Kit" rot="0 0 -22.5"/>
+    <transform target="Otto" rot="0 0 22.5"/>
+  </camera>
+  <camera name="Side" pos="0 -800 100" look="0 0 100" ortho="222">
+    <transform target="Kit" rot="0 0 67.5"/>
+    <transform target="Otto" rot="0 0 -67.5"/>
+  </camera>
+  <camera name="BackQuarter" pos="0 -800 100" look="0 0 100" ortho="222">
+    <transform target="Kit" rot="0 0 107.5"/>
+    <transform target="Otto" rot="0 0 -107.5"/>
+  </camera>
+  <camera name="Rear" pos="0 -800 100" look="0 0 100" ortho="222">
+    <transform target="Kit" rot="0 0 157.5"/>
+    <transform target="Otto" rot="0 0 -157.5"/>
+  </camera>
+  <camera name="Shoes" pos="0 -800 14" look="0 0 14" ortho="64">
+    <transform target="Kit" pos="34 0 0" rot="0 0 67.5"/>
+    <transform target="Otto" pos="-34 0 0" rot="0 0 -67.5"/>
+  </camera>
+  <camera name="Portrait" pos="0 -800 171" look="0 0 171" ortho="93">
+    <transform target="Kit" pos="30 0 0"/>
+    <transform target="Otto" pos="-30 0 0"/>
+  </camera>
+  <sun dir="0.23 0.32 -1" intensity="1" />
+  <prefab source="characters/rivals/kit" name="Kit" pos="-79 0 0" rot="0 0 22.5"/>
+  <prefab source="characters/rivals/otto" name="Otto" pos="79 0 0" rot="0 0 -22.5"/>
+  <ellipse attach="Kit:ground" pos="0 -4 -0.1" size="76 72" color="0.94 0.824 0.679" unlit="1"><extrude amount="0.2"/></ellipse>
+  <ellipse attach="Otto:ground" pos="0 -4 -0.1" size="76 72" color="0.94 0.824 0.679" unlit="1"><extrude amount="0.2"/></ellipse>
+</scene>

@@ -8,6 +8,7 @@
 #include <orion/script/script_internal.h>
 #include <lauxlib.h>
 #include <orion/kernel/renderer.h>
+#include <orion/user/skinned_sprite.h>
 #define SHARE "build/share/ledger"
 #define ASSISTANT_SHARE SHARE "/addons/assistant"
 static ledger_t state;
@@ -205,6 +206,74 @@ static void test_document_relation(script_page_t *page) {
   ASSERT_TRUE(script_page_perform(page, "submit"));
   ASSERT_EQUAL(count_rows("assistant", 0), expected);
 }
+static void test_assistant_models(void) {
+  TEST("Assistant models expose every action, put props away and support transparent exits");
+  const char *names[] = {"tally", "quill", "pip", "dot"};
+  const char *samples[] = {"RESTPOSE", "WAVE", "GETWIZARDY", "HIDE", "SHOW"};
+  lua_State *L = script_state_new(ASSISTANT_SHARE, "assistant-motions");
+  ASSERT_NOT_NULL(L);
+  char error[256] = "";
+  ASSERT_EQUAL(luaL_loadfilex(L, ASSISTANT_SHARE "/motions.lua", "t"), LUA_OK);
+  ASSERT(script_call(L, 0, 1, error, sizeof(error), NULL), error);
+  ASSERT_EQUAL(luaL_loadfilex(L, "apps/ledger/tests/fixtures/office_assistant/animations.lua", "t"), LUA_OK);
+  ASSERT(script_call(L, 0, 1, error, sizeof(error), NULL), error);
+  lua_pushnil(L);
+  while (lua_next(L, -2)) {
+    const char *name = lua_tostring(L, -2);
+    lua_getfield(L, -4, name);
+    ASSERT(lua_toboolean(L, -1), name);
+    lua_pop(L, 2);
+  }
+  lua_pop(L, 1);
+  for (size_t i = 0; i < ARRAY_LEN(names); i++) {
+    char path[256];
+    snprintf(path, sizeof(path), ASSISTANT_SHARE "/assets/%s.mdl", names[i]);
+    skinned_sprite_t *model = skinned_sprite_load(path);
+    ASSERT_NOT_NULL(model);
+    sprite_clip_t clip;
+    int count = 0;
+    lua_pushnil(L);
+    while (lua_next(L, -2)) {
+      const char *name = lua_tostring(L, -2);
+      ASSERT_TRUE(skinned_sprite_clip(model, name, &clip));
+      ASSERT_EQUAL(clip.interval, 40);
+      ASSERT(!strcmp(name, "RESTPOSE") ? clip.count == 1 : clip.count > 1, "valid clip timing");
+      count++;
+      lua_pop(L, 1);
+    }
+    ASSERT_EQUAL(count, 48);
+    irect16_t rest = {0}, stage = R(0, 0, 180, 116);
+    for (size_t k = 0; k < ARRAY_LEN(samples); k++) {
+      ASSERT_TRUE(skinned_sprite_clip(model, samples[k], &clip));
+      int frames[] = {clip.first, clip.first + clip.count/2, clip.first + clip.count - 1};
+      for (int j = 0; j < (k ? 3 : 1); j++) {
+        ASSERT_TRUE(skinned_sprite_frame(model, frames[j]));
+        irect16_t bounds = skinned_sprite_bounds(model, stage);
+        bool blank = (j == 0 && !strcmp(samples[k], "SHOW")) || (j == 2 && !strcmp(samples[k], "HIDE"));
+        if (!k) {
+          rest = bounds;
+          irect16_t wide = skinned_sprite_bounds(model, R(7, 11, 280, 116));
+          ASSERT_EQUAL(wide.x, rest.x + 57);
+          ASSERT_EQUAL(wide.y, rest.y + 11);
+          ASSERT_EQUAL(wide.w, rest.w);
+          ASSERT_EQUAL(wide.h, rest.h);
+        }
+        if (blank) { ASSERT_EQUAL(bounds.w, 0); continue; }
+        ASSERT(bounds.w > 0 && bounds.h > 0, "pose contains geometry");
+        ASSERT(bounds.x >= 0 && bounds.y >= 0 && bounds.x+bounds.w <= stage.w &&
+               bounds.y+bounds.h <= stage.h, "pose fits its stage");
+        if (j != 1) { ASSERT_EQUAL(memcmp(&rest, &bounds, sizeof(rest)), 0); }
+        else if (!strcmp(samples[k], "GETWIZARDY")) {
+          ASSERT(bounds.y < rest.y && bounds.h > rest.h, "the hat extends above the character");
+        }
+      }
+    }
+    skinned_sprite_free(model);
+  }
+  script_state_close(L);
+  PASS();
+}
+
 static void test_assistant(void) {
   TEST("assistant: Lua grammar and contextual commands, then actual six-country datasource queries");
   char error[2048] = "";
@@ -259,10 +328,60 @@ static void test_assistant(void) {
     ASSERT_EQUAL((int)send_message(palette, RVM_GETSELECTION, 0, NULL), 0);
     int answer_height = get_root_window(summary)->frame.h;
     ASSERT(answer_height > greeting_height, "the bubble grows for a real answer");
+    if (!i) {
+      set_text(page, "command", "/animate getwizardy");
+      ASSERT_TRUE(script_page_perform(page, "submit"));
+      ASSERT_STR_EQUAL(script_page_message(page), "");
+      ASSERT_STR_EQUAL(command->title, "");
+      ASSERT_EQUAL(count_rows("assistant", 0), count);
+      ASSERT_EQUAL(get_root_window(summary)->frame.h, answer_height);
+    }
     // Choosing a record row is the same as typing its row number.
     char typed[sizeof(command->title)];
     snprintf(typed, sizeof(typed), "unsent text");
     set_text(page, "command", typed);
+    if (!i) {
+      window_t *picker = script_page_control(page, "companion");
+      ASSERT_NOT_NULL(picker);
+      ASSERT_STR_EQUAL(picker->title, "Gallery…");
+      char tooltip[256];
+      ASSERT_TRUE(send_message(picker, evGetTooltipText, 0, tooltip));
+      ASSERT_STR_EQUAL(tooltip, "Choose assistant");
+      script_page_t *gallery = script_page_open(ASSISTANT_SHARE "/gallery", error, sizeof(error));
+      ASSERT(gallery != NULL, error);
+      ASSERT_NOT_NULL(script_page_create(gallery, NULL));
+      window_t *name = script_page_control(gallery, "character");
+      ASSERT_STR_EQUAL(name->title, "Tally");
+      ASSERT_TRUE(script_page_perform(gallery, "back"));
+      ASSERT_STR_EQUAL(name->title, "Dot");
+      const char *choices[] = {"Tally", "Quill", "Pip", "Dot"};
+      for (size_t j = 0; j < ARRAY_LEN(choices); j++) {
+        ASSERT_TRUE(script_page_perform(gallery, "next"));
+        ASSERT_STR_EQUAL(name->title, choices[j]);
+        ASSERT_TRUE(script_page_perform(gallery, "play"));
+        ASSERT_EQUAL(script_page_result(gallery), 0);
+        ASSERT_EQUAL(g_ledger->assistant_index, 1);
+      }
+      ASSERT_TRUE(script_page_perform(gallery, "accept"));
+      ASSERT_EQUAL(script_page_result(gallery), 4);
+      g_ledger->assistant_index = script_page_result(gallery);
+      script_page_close(gallery);
+      ASSERT_TRUE(script_page_perform(page, "switch_character"));
+      ASSERT_STR_EQUAL(command->title, typed);
+      ASSERT_EQUAL(count_rows("assistant", 0), count);
+      gallery = script_page_open(ASSISTANT_SHARE "/gallery", error, sizeof(error));
+      ASSERT(gallery != NULL, error);
+      window_t *dialog = script_page_create(gallery, NULL);
+      ASSERT_NOT_NULL(dialog);
+      ASSERT_STR_EQUAL(script_page_control(gallery, "character")->title, "Dot");
+      ASSERT_TRUE(script_page_perform(gallery, "next"));
+      window_t *cancel = script_page_control(gallery, "cancel");
+      send_message(dialog, evCommand, MAKEDWORD(cancel->id, btnClicked), cancel);
+      ASSERT_EQUAL(script_page_result(gallery), 0);
+      ASSERT_EQUAL(g_ledger->assistant_index, 4);
+      script_page_close(gallery);
+      g_ledger->assistant_index = 1;
+    }
     // No Ledger main window here, so the row reaches the open request and the
     // host declines it; the companion test below opens a record for real.
     ASSERT_TRUE(script_page_perform_from(page, "choose", "palette"));
@@ -336,6 +455,23 @@ static void test_assistant(void) {
     ASSERT_NULL(get_database_by_name("assistant"));
   }
   open_configuration("de-2026");
+  const char *languages[] = {"de", "ru", UI_PSEUDO_LANGUAGE};
+  for (size_t i = 0; i < ARRAY_LEN(languages); i++) {
+    ui_set_language(languages[i]);
+    script_page_t *page = script_page_open(ASSISTANT_SHARE "/assistant", error, sizeof(error));
+    ASSERT(page != NULL, error);
+    ASSERT_NOT_NULL(script_page_create(page, NULL));
+    window_t *help = script_page_control(page, "help");
+    window_t *picker = script_page_control(page, "companion");
+    window_t *close = script_page_control(page, "collapse");
+    ASSERT_NOT_NULL(picker);
+    ASSERT(picker->title[0] != 0, "translated gallery command");
+    ASSERT(help->frame.x+help->frame.w <= picker->frame.x && picker->frame.x+picker->frame.w <= close->frame.x,
+           "localized buttons leave room for the character selector");
+    ASSERT(close->frame.x+close->frame.w <= close->parent->frame.w, "the action row fits the bubble");
+    script_page_close(page);
+  }
+  ui_set_language("en");
   ledger_open_assistant();
   database_t *assistant = get_database_by_name("assistant");
   ASSERT_NOT_NULL(assistant);
@@ -372,7 +508,7 @@ static window_t *control_with_prefix(window_t *win, const char *prefix) {
 
 
 static void test_assistant_companion(void) {
-  TEST("Clippy: greeting without focus theft, click-through, conversation and window lifecycle");
+  TEST("Assistant: greeting without focus theft, click-through, conversation and window lifecycle");
   ui_update_screen_size(1280, 800);
   window_t *main = create_window_from_form(&ledger_main_window_form, 20, 40, NULL, ledger_main_proc, 0, NULL);
   ASSERT_NOT_NULL(main);
@@ -442,6 +578,9 @@ static void test_assistant_companion(void) {
   window_t *mascot = find_window(companion->frame.x + companion->frame.w - 70,
                                  companion->frame.y + companion->frame.h - 45);
   ASSERT_NOT_NULL(mascot);
+  ASSERT_EQUAL(mascot->context_menu_count, 1);
+  ASSERT_STR_EQUAL(mascot->context_menu[0].label, "Choose Assistant…");
+  ASSERT_EQUAL(mascot->context_menu[0].id, control_with_text(companion, "Gallery…")->id);
   ASSERT(get_root_window(mascot) == companion, "the mascot remains clickable");
   send_message(command, edSetText, 0, "over fifty thousand");
   ipoint16_t bubble_point = {window_screen_x(bubble) + 50, window_screen_y(bubble) + 80};
@@ -803,8 +942,10 @@ int main(void) {
   TEST_START("Ledger assistant"); test_env_init();
   DB_CLASS(db_schema_xml); DB_CLASS(ledger_ib);
   memset(&state,0,sizeof(state)); g_ledger=&state;
+  state.assistant_index = 1;
   snprintf(state.share_dir,sizeof(state.share_dir),SHARE);
   ledger_addons_init();
+  test_assistant_models();
   test_assistant();
   test_imported_1cd_assistant();
   test_quarter_budget();

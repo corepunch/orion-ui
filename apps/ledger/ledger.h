@@ -31,6 +31,7 @@ typedef struct {
   window_t      *menubar_win;
   window_t      *chrome_win;
   accel_table_t *accel;
+  uint8_t assistant_index;              // user preference, independent of the books
   char configuration[32];               // active configuration code
   char config_dir[LEDGER_PATH_MAX];     // share/configurations/<code>
   char data_dir[LEDGER_PATH_MAX];       // settings/ledger/<code>

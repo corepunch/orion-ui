@@ -1673,6 +1673,27 @@ static void test_sidebar_label_tooltips(void) {
   PASS();
 }
 
+static void test_toolbar_segment_glyphs(void) {
+  TEST("toolbar segment icons are fitted alongside their labels");
+  test_env_init();
+  window_t *win = create_window("Toolbar", WINDOW_NOTITLE | WINDOW_TOOLBAR, MAKERECT(0, 0, 450, 160),
+                                NULL, noop_proc, 0, NULL);
+  toolbar_item_t item = { .type = TOOLBAR_ITEM_SEGMENTED, .ident = 77, .text = "Timeline|Samples" };
+  send_message(win, tbSetItems, 1, &item);
+  irect16_t plain, decorated;
+  ASSERT_TRUE(send_message(win, tbGetItemRect, 77, &plain));
+  item.icon = "phosphor-waveform|phosphor-squares-four";
+  item.checked_icon = "phosphor-waveform-fill|phosphor-squares-four-fill";
+  send_message(win, tbSetItems, 1, &item);
+  ASSERT_TRUE(send_message(win, tbGetItemRect, 77, &decorated));
+  ASSERT(decorated.w > plain.w, "automatic width includes the glyphs");
+  ASSERT_EQUAL(decorated.h, plain.h);
+  ASSERT_EQUAL(send_message(find_toolbar_child(win, 77), sgGetCount, 0, NULL), 2);
+  destroy_window(win);
+  test_env_shutdown();
+  PASS();
+}
+
 int main(int argc, char *argv[]) {
     (void)argc;
     (void)argv;
@@ -1682,6 +1703,7 @@ int main(int argc, char *argv[]) {
     test_toolbar_check_button();
     test_toolbar_flexible_spacers();
     test_toolbar_set_item_icon();
+    test_toolbar_segment_glyphs();
     test_vertical_grid_columns();
     test_vertical_ideal_size();
     test_vertical_column_alignment();

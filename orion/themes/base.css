@@ -28,7 +28,7 @@ Window::titlebar { height: var(--titlebar-height); }
 MenuBar          { height: var(--menubar-height); padding: 2px; }
 Scrollbar        { width: var(--scrollbar-width); }
 Toolbar          { padding: 3px; }
-Toolbar::button  { height: var(--toolbar-height); }
+Toolbar::button  { height: var(--toolbar-height); min-width: 0; min-height: 0; --action-icon-size: var(--toolbar-action-icon-size); }
 TabView          { --desired-width: 200px; --desired-height: 200px; }
 TabView::tab     { height: var(--titlebar-height); min-width: 80px; padding-left: 16px; padding-right: 16px; gap: 3px;
                    --icon-only-pad: 8px; --icon-margin: 4px; --rest-offset: 2px; }
@@ -58,24 +58,31 @@ Badge {
 Window              { --drag-shadow: 0 8px 6px #000000E0; }
 Scrollbar           { --overlay: 0; }
 Toolbar.compact     { padding: 2px; gap: 2px; --restore-gap: 4px; --icon-size: var(--compact-icon-size); margin-left: 8px; }
+Toolbar.compact.ribbon.touch { --icon-size: 22px; }
+Toolbar.ribbon.touch::button { min-width: 40px; min-height: 44px; --action-icon-size: 22px; }
 Toolbar::grip       { width: 12px; }
 Toolbar::split-arrow { width: 12px; }
 TabView::bar        { padding-left: 0; padding-top: 1px; }
 /* A ribbon: the tab row is as tall as a menu bar; a group is three button rows over its caption. */
 Ribbon              { padding: 4px; gap: 2px; }
-Ribbon::tabs        { height: var(--menubar-height); padding: 2px; gap: 4px; }
-Ribbon::tab         { padding-left: 12px; }
+Ribbon::tabs        { height: var(--menubar-height); padding: 2px; gap: 4px; --tab-alignment: 0%; }
+Ribbon::tab         { padding-left: 12px; min-width: 0; }
 /* The single row is a little taller than one of the three rows: an icon with room to press, not a toolbar band. */
 Ribbon::button      { height: calc(var(--font-size) + 11px); --single-height: calc(var(--font-size) + 15px); min-width: 44px;
-                      padding-left: 5px; padding-top: 2px; gap: 4px; --caption-gap: 2px; --icon-size: 16px; --large-icon-size: 32px;
-                      --control-height: 18px; }
+                      --target-size: 0; padding-left: 5px; padding-top: 2px; gap: 4px;
+                      --caption-gap: 2px; --icon-size: 16px; --large-icon-size: 32px; --control-height: 18px; }
 Slider.ribbon::trough { --inset: 2px; }
 Slider.ribbon::knob   { --inset: 2px; --length: 10px; }
 Ribbon::group       { padding-left: 6px; padding-top: 2px; }
 Ribbon::separator   { width: 1px; }
 Ribbon::arrow       { width: 9px; }
-Ribbon::toggle      { width: 16px; }
-SegmentedControl::segment { --icon-size: 16px; --large-icon-size: 32px; --caption-gap: 2px; }
+Ribbon::toggle      { width: 16px; min-width: 0; }
+Ribbon.touch         { padding: 1px 4px; }
+Ribbon.touch::tabs   { height: 35px; --tab-alignment: 50%; }
+Ribbon.touch::tab    { min-width: 44px; padding-left: 9px; }
+Ribbon.touch::button { --single-height: 44px; --target-size: 46px; --icon-size: 24px; --control-height: 32px; }
+Ribbon.touch::toggle { min-width: 44px; }
+SegmentedControl::segment { --icon-size: var(--segment-icon-size); --large-icon-size: 32px; --caption-gap: 2px; }
 SwatchGrid          { gap: 2px; --max-columns: 16; }
 SwatchGrid::swatch  { width: 12px; height: 12px; border-radius: 2px; --checked-inset: 3px; }
 SwatchGrid::pager   { width: 12px; }
@@ -211,6 +218,7 @@ Ribbon::tab.menu:hover, Ribbon::tab.menu:checked { background: color-mix(in srgb
 Ribbon::button    { color: var(--toolbar-foreground); border-radius: var(--toolbar-radius); }
 Ribbon::button:hover { background: var(--button-hover); }
 Ribbon::button:checked, Ribbon::button:active { background: var(--selection); color: var(--accent-text); }
+Ribbon.touch::button:checked, Ribbon.touch::button:active { margin: 3px 0; }
 Ribbon::button:disabled { background: none !important; color: var(--text-disabled); }
 Ribbon::group     { color: var(--text-secondary); }
 Ribbon::separator { background: color-mix(in srgb, var(--text-normal) 22%, transparent); margin: 2px 0; }

@@ -1,0 +1,91 @@
+<!-- Kit, CAT biped. Z up, faces -Y. Standing footprint 49 x 41 cm, feet at Z=0. -->
+<prefab up="z" front="-y">
+  <material id="kit_ink" color="0.1294 0.1216 0.2157" />
+  <material id="kit_cream" color="1 0.9451 0.8078" />
+  <material id="kit_gold" color="1 0.7373 0.2157" />
+  <material id="kit_skin" color="0.7412 0.3765 0.2275" />
+  <material id="kit_blush" color="0.5608 0.2392 0.1961" />
+  <material id="kit_hair" color="0.1451 0.1098 0.2078" />
+  <material id="kit_curl" color="0.2392 0.1529 0.2471" />
+  <material id="kit_pants" color="0.2157 0.1922 0.3529" />
+  <material id="kit_cloth" color="0.9608 0.2824 0.2" />
+  <material id="kit_sleeve" color="0.8588 0.1961 0.2039" />
+  <attach name="ground" pos="0 0 0" />
+  <let name="midfoot_radius" value="2.84"/>
+  <hub name="pelvis" volume="0" aim="0 90" length="11" radius="15 10" overlap="7">
+    <!-- joe pelvis, source parts 0, 33, 34, 56, 37. -->
+    <ellipsoid pos="0 -1.207258 7.330415" rot="-104.7656 -0 180" radii="13.68421 15.78947 11.31579" material="kit_pants" unlit="1" rings="18" slices="32" />
+    <ellipsoid pos="-3.421053 1.230901 6.340169" rot="67.5 -0 180" radii="12.10526 13.42105 10.26316" material="kit_pants" unlit="1" rings="18" slices="32" />
+    <ellipsoid pos="4.473684 1.230901 6.340169" rot="67.5 -0 180" radii="12.10526 13.42105 10.26316" material="kit_pants" unlit="1" rings="18" slices="32" />
+    <ellipsoid pos="0 -2.599924 6.41906" rot="-68.20313 -0 180" radii="9.210526 16.05263 9.736842" material="kit_pants" unlit="1" rings="18" slices="32" />
+    <ellipsoid pos="0 -2.469765 16.25059" rot="-110.3906 -0 180" radii="15.26316 6.842105 12.10526" material="kit_ink" unlit="1" rings="18" slices="32" />
+    <limb name="left_leg" type="leg" at="0.25" from="90 0" sink="2.7" mirror="1">
+      <bone name="left_thigh" aim="0 -90" length="46" radius="9.4 10" taper="0.79" overlap="8" material="kit_pants" unlit="1" rings="18" slices="28">
+        <bone name="left_calf" aim="0 -90" length="50" radius="7 8.1" taper="0.76" overlap="4.2" material="kit_pants" unlit="1" rings="18" slices="28">
+          <ellipsoid on="0 0" at="0" radii="6 6 7" sink="3" material="kit_pants" unlit="1" rings="18" slices="28" />
+          <ankle name="left_foot" aim="0 -10" length="19" radius="5.6 {midfoot_radius}" overlap="2.2" foot="0" material="kit_sleeve" unlit="1" rings="18" slices="32">
+            <!-- The sloping midfoot bridges two flattened contacts 7.2 cm below the pivot. -->
+            <bone name="left_heel" at="0" from="180 -80" sink="{midfoot_radius*sqrt(1-(8.4/10.6)^2)-3.1/cos(rad(10))}" aim="0 0" length="10" overlap="6.1" radius="5.8 4.1" foot="1" material="kit_sleeve" unlit="1" rings="18" slices="32" />
+            <digit name="left_toe" at="1" from="0 -90" sink="{19*sin(rad(10))-3.95}" aim="0 0" length="8.5" overlap="18" radius="6.3 3.25" foot="1" material="kit_sleeve" unlit="1" rings="18" slices="32" />
+          </ankle>
+        </bone>
+      </bone>
+    </limb>
+    <spine name="spine" links="3" aim="0 90" aimEnd="0 90" length="15" radius="12 9" taper="1.1" volume="0">
+      <ellipsoid on="0 0" at="0.57" radii="13.4 10.4 11" sink="7.15" material="kit_cloth" unlit="1" rings="18" slices="28" />
+      <hub name="ribcage" aim="0 90" length="18" radius="15 11" material="kit_cloth" overlap="6.5" unlit="1" rings="18" slices="28">
+        <ellipsoid on="180 0" at="1" sink="8.5" radii="16.7 8.1 7.7" material="kit_cloth" unlit="1" rings="18" slices="32" />
+        <limb name="left_arm" type="arm" at=".98" from="99 0" mirror="1" sink="2.1">
+          <collarbone name="left_collarbone" aim="90 -15" length="4.1" radius="4.5" material="kit_cloth" unlit="1" rings="18" slices="28">
+            <bone name="left_upperarm" aim="104 -77" length="27" radius="6 6.5" taper="0.78" overlap="5" material="kit_sleeve" unlit="1" rings="18" slices="28">
+              <ellipsoid on="90 0" at=".14" radii="5.7 6.4 8.3" sink="5.8" material="kit_sleeve" unlit="1" rings="18" slices="28" />
+              <bone name="left_forearm" aim="0 -82" length="25" radius="4.9 5.4" taper="0.75" material="kit_sleeve" overlap="5" unlit="1" rings="18" slices="28">
+                <palm name="left_palm" aim="0 -90" length="11" radius="3.8 4.7" overlap="3.4" material="kit_skin" unlit="1" rings="18" slices="28" />
+              </bone>
+            </bone>
+          </collarbone>
+        </limb>
+        <spine name="neck" aim="0 74" aimEnd="0 74" length="11" radius="5.3" material="kit_blush" unlit="1" rings="18" slices="28">
+          <hub name="head" aim="0 90" length="28" radius="13.8 13" material="kit_skin" overlap="2" unlit="1" rings="24" slices="36">
+            <ellipsoid on="180 0" at="0.66" sink="9" radii="15.3 13.5 15.6" material="kit_hair" unlit="1" rings="18" slices="28" />
+            <ellipsoid on="0 0" at="1" sink="1" radii="11 11 4" material="kit_gold" unlit="1" rings="18" slices="28" />
+            <ellipsoid on="180 65" at="1" sink="-7" radii="12.5 12.5 11" rings="18" slices="28" material="kit_curl" unlit="1" />
+            <ellipsoid on="-63 0" at="0.85" sink="3" radii="10 8.5 7" material="kit_hair" unlit="1" rings="18" slices="28" />
+            <ellipsoid on="62 0" at="0.86" sink="2" radii="9 8 7" material="kit_hair" unlit="1" rings="18" slices="28" />
+            <ellipsoid on="-99 0" at="0.43" sink="0.45" radii="2.8 3.2 4.3" material="kit_skin" unlit="1" rings="24" slices="36">
+              <gradient type="line" start="0 0 0" end="-2.6 -1.15 0" edge=".88" to="0.7566 0.6354 0.863"/>
+            </ellipsoid>
+            <ellipsoid on="-94 0" at="0.3" sink="-1" radii="2.25 2.4 2.3" material="kit_gold" unlit="1" rings="18" slices="28" />
+            <ellipsoid on="-76 0" at="0.686" sink="0.35" radii="3 4 5.6" material="kit_hair" unlit="1" rings="18" slices="28" />
+            <ellipsoid on="-27 0" at="0.49" sink="-0.05" radii="1.22 1.08 2.16" material="kit_ink" unlit="1" rings="18" slices="28" />
+            <ellipsoid on="-27 0" at="0.64" sink="0.22" radii="3.05 1.28 .93" material="kit_hair" unlit="1" rings="18" slices="28" />
+            <ellipsoid on="-44 0" at="0.36" sink="0.48" radii="1.95 1 1.06" material="kit_blush" unlit="1" rings="18" slices="28" />
+            <ellipsoid on="99 0" at="0.43" sink="0.45" radii="2.8 3.2 4.3" material="kit_skin" unlit="1" rings="24" slices="36">
+              <gradient type="line" start="0 0 0" end="2.6 -1.15 0" edge=".88" to="0.7566 0.6354 0.863"/>
+            </ellipsoid>
+            <ellipsoid on="94 0" at="0.3" sink="-1" radii="2.25 2.4 2.3" material="kit_gold" unlit="1" rings="18" slices="28" />
+            <ellipsoid on="76 0" at="0.686" sink="0.35" radii="3 4 5.6" material="kit_hair" unlit="1" rings="18" slices="28" />
+            <ellipsoid on="27 0" at="0.49" sink="-0.05" radii="1.22 1.08 2.16" material="kit_ink" unlit="1" rings="18" slices="28" />
+            <ellipsoid on="27 0" at="0.64" sink="0.22" radii="3.05 1.28 .93" material="kit_hair" unlit="1" rings="18" slices="28" />
+            <ellipsoid on="44 0" at="0.36" sink="0.48" radii="1.95 1 1.06" material="kit_blush" unlit="1" rings="18" slices="28" />
+            <ellipsoid on="0 0" at="0.211" sink="0.12" radii="3.6 1.25 .85" material="kit_ink" unlit="1" rings="18" slices="28" />
+            <ellipsoid on="0 0" at="0.396" sink="-0.65" radii="2.7 3.05 2.56" material="kit_blush" unlit="1" rings="18" slices="28" />
+          </hub>
+          <ellipsoid on="0 0" at="0.43" sink="5.3" radii="9.6 9 3.5" material="kit_gold" unlit="1" rings="18" slices="28" />
+        </spine>
+        <ellipsoid on="0 0" at="0.51" sink="-0.1" radii=".92 1.1 8.7" material="kit_cream" unlit="1" rings="18" slices="28" />
+        <ellipsoid on="0 0" at="0.76" sink="-1" radii="1.45 1.5 2.45" material="kit_gold" unlit="1" rings="18" slices="28" />
+        <ellipsoid on="37 0" at="0.58" sink="1.1" radii="3.7 1.95 3.7" material="kit_cream" unlit="1" rings="18" slices="28" />
+        <ellipsoid on="37 0" at="0.58" sink="-0.38" radii="2.3 1.3 2.3" material="kit_gold" unlit="1" rings="18" slices="28" />
+      </hub>
+    </spine>
+  </hub>
+  <pose name="Consider">
+    <joint target="spine" rot="5 0 6" />
+    <joint target="head" rot="10 9 25" />
+    <ik limb="left_arm" offset="-14 -17 57" bend="70 -74" />
+    <joint target="left_palm" aim="-10 69" />
+    <joint target="right_upperarm" rot="-15 0 0" />
+    <joint target="right_forearm" rot="-63 -24 40" />
+  </pose>
+</prefab>

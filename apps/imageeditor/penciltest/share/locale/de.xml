@@ -102,4 +102,21 @@
   <string source="Open failed">Öffnen fehlgeschlagen</string>
   <string source="Could not open the coloring example.">Die Malvorlage konnte nicht geöffnet werden.</string>
   <string source="FX|Color|Pencil|Background">FX|Farbe|Stift|Hintergrund</string>
+  <string source="Mode" where="menu">Modus</string>
+  <string source="Inks &amp; Color" where="menu">Tusche &amp; Farbe</string>
+  <string source="Effects" where="menu">Effekte</string>
+  <string source="Getting Started..." where="menu">Erste Schritte...</string>
+  <string source="Fill Gaps" where="menu">Lücken beim Füllen</string>
+  <string source="More">Mehr</string>
+  <string source="Your first animation">Deine erste Animation</string>
+  <string source="Edit" where="menu">Bearbeiten</string>
+  <string source="Skip" where="code">Überspringen</string>
+  <string source="Done" where="code">Fertig</string>
+  <string source="Step %d of %d" where="code">Schritt %d von %d</string>
+  <string source="Choose Pencil to sketch the poses. This mode hides inks, colors, and effects so you can see your sketch.">Wähle Stift, um die Posen zu skizzieren. Dieser Modus blendet Tusche, Farben und Effekte aus.</string>
+  <string source="Choose Inks &amp; Color to draw clean lines and add color over the pencil sketch.">Wähle Tusche &amp; Farbe, um saubere Linien über die Skizze zu zeichnen und Farbe hinzuzufügen.</string>
+  <string source="Choose Effects to paint highlights and shadows over the ink and color.">Wähle Effekte, um Lichter und Schatten über Tusche und Farbe zu malen.</string>
+  <string source="Choose Background to paint or add a picture behind every frame.">Wähle Hintergrund, um ein Bild hinter allen Einzelbildern zu malen oder hinzuzufügen.</string>
+  <string source="Choose Animation to see all the artwork together and preview the film.">Wähle Animation, um die gesamte Zeichnung zu sehen und den Film abzuspielen.</string>
+  <string source="Add a frame here, then return to Pencil to draw another pose. Use Play to see the sequence in motion.">Füge hier ein Einzelbild hinzu. Wechsle dann zurück zu Stift, um eine weitere Pose zu zeichnen. Mit Abspielen siehst du die Bewegung.</string>
 </strings>

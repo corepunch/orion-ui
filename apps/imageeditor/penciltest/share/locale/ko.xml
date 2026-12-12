@@ -102,4 +102,21 @@
   <string source="Open failed">열기 실패</string>
   <string source="Could not open the coloring example.">색칠 예제를 열 수 없습니다.</string>
   <string source="FX|Color|Pencil|Background">효과|색상|연필|배경</string>
+  <string source="Mode" where="menu">모드</string>
+  <string source="Inks &amp; Color" where="menu">잉크와 색상</string>
+  <string source="Effects" where="menu">효과</string>
+  <string source="Getting Started..." where="menu">시작하기...</string>
+  <string source="Fill Gaps" where="menu">채우기 틈새</string>
+  <string source="More">더 보기</string>
+  <string source="Your first animation">첫 애니메이션</string>
+  <string source="Edit" where="menu">편집</string>
+  <string source="Skip" where="code">건너뛰기</string>
+  <string source="Done" where="code">완료</string>
+  <string source="Step %d of %d" where="code">%d/%d 단계</string>
+  <string source="Choose Pencil to sketch the poses. This mode hides inks, colors, and effects so you can see your sketch.">연필을 선택해 포즈를 스케치하세요. 이 모드에서는 잉크, 색상, 효과가 숨겨져 스케치를 확인하기 쉽습니다.</string>
+  <string source="Choose Inks &amp; Color to draw clean lines and add color over the pencil sketch.">잉크와 색상을 선택해 연필 스케치 위에 깔끔한 선을 그리고 색을 칠하세요.</string>
+  <string source="Choose Effects to paint highlights and shadows over the ink and color.">효과를 선택해 잉크와 색상 위에 빛과 그림자를 그리세요.</string>
+  <string source="Choose Background to paint or add a picture behind every frame.">배경을 선택해 모든 프레임 뒤에 그림을 그리거나 이미지를 추가하세요.</string>
+  <string source="Choose Animation to see all the artwork together and preview the film.">애니메이션을 선택하면 그림을 모두 합쳐 보고 영상을 미리 볼 수 있습니다.</string>
+  <string source="Add a frame here, then return to Pencil to draw another pose. Use Play to see the sequence in motion.">여기서 프레임을 추가하고 연필로 돌아가 다른 포즈를 그리세요. 재생을 누르면 움직임을 볼 수 있습니다.</string>
 </strings>

@@ -146,6 +146,14 @@ static result_t win_app_chrome(window_t *win, uint32_t msg,
   }
 }
 
+int ribbon_quick_access_limit(const window_t *ribbon, int right) {
+  window_t *chrome = ribbon->parent;
+  if (!chrome || chrome->proc != win_app_chrome || app_chrome_ribbon(chrome) != ribbon) return right;
+  window_t *bar = app_chrome_toolbar(chrome);
+  if (!bar || toolbar_dock_hint(bar) != TOOLBAR_DOCK_MENU || !window_has_state(bar, WINDOW_STATE_VISIBLE)) return right;
+  return MIN(right, bar->frame.x - ribbon->frame.x - ui_px("Toolbar.compact", "margin-left"));
+}
+
 static window_t *app_chrome_create(const char *title, app_chrome_create_t *cfg, hinstance_t hinstance) {
   int sw = ui_get_system_metrics(kSystemMetricScreenWidth);
   int menu_h = ui_px("MenuBar", "height");

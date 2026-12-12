@@ -10,4 +10,4 @@ were repacked with `tools/import_assistant_clippy.py`; no extractor source code
 is included. The preservation repository explicitly does not grant rights to
 Microsoft artwork. This attribution is provenance, not a redistribution license.
 
-Used as the temporary character for this assistant prototype.
+Retained for the original design mockups and animation catalog tests. Ledger ships the four original skinned models.

@@ -129,7 +129,6 @@ class FileReferenceTests(unittest.TestCase):
             visit(objects[data['rootObject']]['mainGroup'], output)
             self.assertIn((generate.ROOT / 'apps/groove/groove.orion').resolve(), seen)
             self.assertIn((generate.ROOT / 'apps/groove/share').resolve(), seen)
-            self.assertIn(generate.ROOT / 'apps/groove/store/Groove.storekit', seen)
             self.assertFalse(any(path.suffix in ('.c', '.h', '.m') for path in seen))
             self.assertEqual(generated, {uid for uid, obj in objects.items() if obj.get('sourceTree') == 'DERIVED_FILE_DIR'})
             main = objects[objects[data['rootObject']]['mainGroup']]
@@ -143,9 +142,7 @@ class FileReferenceTests(unittest.TestCase):
                 self.assertEqual({ref['path'] for ref in refs if ref['sourceTree'] == 'DERIVED_FILE_DIR'},
                                  {'u_user.c', 'u_kernel.c', 'u_commctl.c', 'u_commdlg.c', 'u_groove.c',
                                   'u_audio_input.m', 'u_media_export.m', 'u_groove_share.m', 'u_platform_' + platform + '.m'})
-                native = [output / ref['path'] for ref in refs if ref['sourceTree'] == 'SOURCE_ROOT']
-                self.assertEqual([path.resolve() for path in native],
-                                 [generate.ROOT / 'apps/groove/store/StoreKitBridge.swift'])
+                self.assertTrue(all(ref['sourceTree'] == 'DERIVED_FILE_DIR' for ref in refs))
                 for uid in phase['files']:
                     build_file = objects[uid]
                     ref = objects[build_file['fileRef']]

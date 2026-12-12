@@ -51,7 +51,8 @@ class Project:
                 values.update(release_settings or {})
             uid = self.add(f'{key}/{name}', 'XCBuildConfiguration', name=name, buildSettings=values)
             for field, value in self.existing.get(uid, {}).get('buildSettings', {}).items():
-                if field.startswith(('CODE_SIGN', 'DEVELOPMENT_TEAM', 'PROVISIONING_PROFILE', 'PRODUCT_BUNDLE_IDENTIFIER')):
+                if field in ('MARKETING_VERSION', 'CURRENT_PROJECT_VERSION') or field.startswith(
+                        ('CODE_SIGN', 'DEVELOPMENT_TEAM', 'PROVISIONING_PROFILE', 'PRODUCT_BUNDLE_IDENTIFIER')):
                     values[field] = value
             configs.append(uid)
         return self.add(f'{key}/configurations', 'XCConfigurationList', buildConfigurations=configs,
@@ -81,7 +82,7 @@ def signing_settings(args, output):
     }
 
 
-def scheme(path, project_name, name, target, storekit_path):
+def scheme(path, project_name, name, target):
     root = ET.Element('Scheme', LastUpgradeVersion='1600', version='1.3')
     action = ET.SubElement(root, 'BuildAction', parallelizeBuildables='YES', buildImplicitDependencies='YES')
     entries = ET.SubElement(action, 'BuildActionEntries')
@@ -97,8 +98,6 @@ def scheme(path, project_name, name, target, storekit_path):
             action.set('selectedLauncherIdentifier', 'Xcode.IDEFoundation.Launcher.LLDB')
         runnable = ET.SubElement(action, 'BuildableProductRunnable', runnableDebuggingMode='0')
         ET.SubElement(runnable, 'BuildableReference', **reference)
-        if tag == 'LaunchAction':
-            ET.SubElement(action, 'StoreKitConfigurationFileReference', identifier='../../' + storekit_path)
     ET.SubElement(root, 'AnalyzeAction', buildConfiguration='Debug')
     ET.SubElement(root, 'ArchiveAction', buildConfiguration='Release', revealArchiveInOrganizer='YES')
     ET.indent(root)
@@ -127,17 +126,13 @@ def generate(args):
                                '$(SDKROOT)/usr/include/libxml2'],
         'GCC_PREPROCESSOR_DEFINITIONS': ['$(inherited)', 'ORION_ALLOW_HIGHDPI=1',
                                        'GL_SILENCE_DEPRECATION', 'HAVE_WINDOWING', 'GROOVE_USE_SHINE',
-                                       'GROOVE_APP_STORE=$(GROOVE_APP_STORE)',
                                        'GROOVE_SHARE_LINKS=1',
                                        'SHAREDIR=\"../share/groove\"'],
         'OTHER_CFLAGS': ['$(inherited)', '-fblocks', '-Wall', '-Wextra', '-Wno-unused-parameter',
                          '-Wno-unused-function', '-Wno-missing-field-initializers', '-Wno-deprecated-declarations'],
         'PRODUCT_NAME': args.app, 'PRODUCT_BUNDLE_IDENTIFIER': args.bundle_id,
         'MARKETING_VERSION': '1.1.1', 'CURRENT_PROJECT_VERSION': '139',
-        'GROOVE_APP_STORE': '1',
         'GROOVE_SHARE_BASE_URL': '',
-        'SWIFT_VERSION': '5.0',
-        'SWIFT_OBJC_BRIDGING_HEADER': '$(ORION_ROOT)/apps/groove/store/store_bridge.h',
     }
     root_configs = project.configurations('project', common)
     icon_ref = project.add('app-icon', 'PBXFileReference', path='Assets.xcassets',
@@ -154,21 +149,14 @@ def generate(args):
     resource_ref = project.add('app-resources', 'PBXFileReference', name='Application resources',
                                path=os.path.relpath(ROOT / 'apps' / args.app / 'share', output),
                                sourceTree='SOURCE_ROOT', lastKnownFileType='folder')
-    store_dir = ROOT / 'apps' / args.app / 'store'
-    storekit_path = os.path.relpath(store_dir / 'Groove.storekit', output)
-    storekit_ref = project.add('storekit-config', 'PBXFileReference', path=storekit_path,
-                              sourceTree='SOURCE_ROOT', lastKnownFileType='text')
-    store_bridge_ref = project.add('storekit-bridge', 'PBXFileReference',
-                                  path=os.path.relpath(store_dir / 'StoreKitBridge.swift', output),
-                                  sourceTree='SOURCE_ROOT', lastKnownFileType='sourcecode.swift')
     browse = [
         project.add('group/application', 'PBXGroup', name='Application',
-                    children=[source_refs[app_unit], form_ref, resource_ref, icon_ref, storekit_ref], sourceTree='<group>'),
+                    children=[source_refs[app_unit], form_ref, resource_ref, icon_ref], sourceTree='<group>'),
         project.add('group/engine', 'PBXGroup', name='Engine',
                     children=[ref for name, ref in source_refs.items() if name.endswith('.c') and name != app_unit],
                     sourceTree='<group>'),
         project.add('group/native', 'PBXGroup', name='Native Sources',
-                    children=[ref for name, ref in source_refs.items() if name.endswith('.m')] + [store_bridge_ref], sourceTree='<group>'),
+                    children=[ref for name, ref in source_refs.items() if name.endswith('.m')], sourceTree='<group>'),
     ]
     targets, products = [], []
     signing = signing_settings(args, bundle) if not args.unsigned else {'CODE_SIGN_STYLE': 'Automatic'}
@@ -181,7 +169,7 @@ def generate(args):
                                        '$(DERIVED_FILE_DIR)/liborion_image_deps.a', '-lxml2', '-lm'])
         if ipad:
             settings.update(signing, SDKROOT='iphoneos', SUPPORTED_PLATFORMS='iphoneos iphonesimulator',
-                            IPHONEOS_DEPLOYMENT_TARGET='16.0', TARGETED_DEVICE_FAMILY='2', SUPPORTS_MACCATALYST='NO')
+                            IPHONEOS_DEPLOYMENT_TARGET='16.0', TARGETED_DEVICE_FAMILY='1,2', SUPPORTS_MACCATALYST='NO')
             frameworks = ('UIKit', 'CoreGraphics', 'Foundation', 'CoreFoundation', 'OpenGLES', 'QuartzCore', 'Security',
                           'UniformTypeIdentifiers', 'AudioToolbox', 'AVFoundation', 'CoreMedia', 'CoreVideo', 'PhotosUI', 'ImageIO')
         else:
@@ -199,7 +187,7 @@ def generate(args):
                 'com.apple.security.network.client': True,
             }).decode())
             frameworks = ('AppKit', 'Cocoa', 'OpenGL', 'IOSurface', 'Security', 'CoreFoundation', 'AudioToolbox', 'AVFoundation', 'CoreMedia', 'CoreVideo', 'UniformTypeIdentifiers')
-        for framework in (*frameworks, 'StoreKit'):
+        for framework in frameworks:
             settings['OTHER_LDFLAGS'] += ['-framework', framework]
         configs = project.configurations(name, settings, None if ipad else {
             'OTHER_CODE_SIGN_FLAGS': ['$(inherited)', '--timestamp'],
@@ -225,7 +213,9 @@ def generate(args):
                         UIRequiredDeviceCapabilities=['opengles-3'],
                         UILaunchScreen={}, UIRequiresFullScreen=False,
                         UISupportedInterfaceOrientations=['UIInterfaceOrientation' + s for s in
-                            ('Portrait', 'PortraitUpsideDown', 'LandscapeLeft', 'LandscapeRight')],
+                            ('Portrait', 'LandscapeLeft', 'LandscapeRight')],
+                        **{'UISupportedInterfaceOrientations~ipad': ['UIInterfaceOrientation' + s for s in
+                            ('Portrait', 'PortraitUpsideDown', 'LandscapeLeft', 'LandscapeRight')]},
                         UIApplicationSceneManifest={'UIApplicationSupportsMultipleScenes': False,
                             'UISceneConfigurations': {'UIWindowSceneSessionRoleApplication': [
                                 {'UISceneConfigurationName': 'Orion', 'UISceneDelegateClassName': 'AXSceneDelegate'}]}})
@@ -241,7 +231,6 @@ def generate(args):
             if filename == 'u_platform_ipad.m':
                 fields['settings'] = {'COMPILER_FLAGS': '-fobjc-arc'}
             build_files.append(project.add(name + '/' + filename, 'PBXBuildFile', **fields))
-        build_files.append(project.add(name + '/storekit-bridge', 'PBXBuildFile', fileRef=store_bridge_ref))
         forms = project.add(name + '/forms', 'PBXShellScriptBuildPhase', buildActionMask=2147483647,
             name='Prepare Orion sources and forms', shellPath='/bin/sh',
             shellScript='set -eu\n/usr/bin/python3 "$ORION_ROOT/tools/xcode/build.py" forms\n',
@@ -272,7 +261,7 @@ def generate(args):
         targets.append(target)
         scheme_path = bundle / 'xcshareddata/xcschemes' / (name + '.xcscheme')
         if not scheme_path.exists():
-            scheme(scheme_path, bundle.name, name, target, storekit_path)
+            scheme(scheme_path, bundle.name, name, target)
     products_group = project.add('group/products', 'PBXGroup', name='Products', children=products, sourceTree='<group>')
     main_group = project.add('group/main', 'PBXGroup', children=browse + [products_group], sourceTree='<group>')
     root = project.add('project', 'PBXProject', buildConfigurationList=root_configs, compatibilityVersion='Xcode 14.0',

@@ -9,7 +9,8 @@ points, how long and thick it is, and where on its parent it grows from. Scener
 derives every joint position, joins the volumes, mirrors limbs and puts the feet
 on the ground. You never type an xyz coordinate or rotate an ellipsoid by hand.
 
-Start from a preset: [biped.blk](../prefabs/characters/presets/biped.blk) or
+For characters like Kit and Otto, [start with an Ecstatica I or II actor](#build-on-an-ecstatica-i-or-ii-actor).
+For a generic rig, use [biped.blk](../prefabs/characters/presets/biped.blk) or
 [quadruped.blk](../prefabs/characters/presets/quadruped.blk), shown in
 [biped_study.blks](../scenes/biped_study.blks),
 [quadruped_study.blks](../scenes/quadruped_study.blks) and the walking
@@ -22,6 +23,99 @@ still work; see [Legacy group rigs](#legacy-group-rigs).
 For a source-dimensioned Ecstatica example with independently bending abdomen and
 ribcage volumes, see [the articulated biped study](ecstatica-biped.md), its
 [scene](../scenes/ecstatica_biped_study.blks) and [prefab](../prefabs/characters/ecstatica_biped.blk).
+
+## Build on an Ecstatica I or II actor
+
+Start by reproducing the chosen actor in a neutral stance. Keep that view
+beside the new character while you work. The [Byte Rivals comparison](../scenes/infographics/rivals_reference.blks)
+shows how to compare shoulders, waist profiles and feet under the same camera.
+The [production notes](../scenes/infographics/rivals.md) give the exact part
+IDs, dimensions and render commands for Kit and Otto.
+
+### 1. Pick a base and establish the silhouette
+
+Browse the [two import libraries](../imports/README.md). These examples work
+from a checkout without the full local disc imports.
+
+| Starting point | Original volumes on CAT controls | Motion reference |
+| --- | --- | --- |
+| Ecstatica I protagonist | [Standing study](../imports/examples/ecstatica1/scenes/controlled.blks) | [Walk](../imports/examples/ecstatica1/scenes/animations/0024-walk-7-start.blks) |
+| Ecstatica II Joe | [Standing study](../imports/examples/ecstatica2/scenes/controlled.blks) | [Run](../imports/examples/ecstatica2/scenes/animations/0008-stherorun.blks) |
+
+Use the actor's `prefabs/controlled.blk` for the calibrated body and joints.
+`source.blk` shows the raw definition pose, which can have raised arms.
+`cat.blk` is the older neutral adaptation. For an actor without a complete
+biped chain, use its preview as a visual reference.
+
+From the repository root, render the untouched front, side and three-quarter views.
+
+```sh
+for game in ecstatica1 ecstatica2; do
+  scene="apps/scener/imports/examples/$game/scenes/controlled.blks"
+  scener --list-joints "$scene" --camera Front
+  scener --render "$scene" --size 960x720 --format png --output-dir "build/characters/$game"
+done
+```
+
+### 2. Make an editable variant
+
+Keep the import intact. Start the new actor in its own folder with the
+calibrated prefab and study scene, preserving their relative paths. For the
+five [Ecstatica II recipe bases](../characters/README.md), the builder creates
+the working rig, recipe, standing study, bend, reach and walk in one step.
+Use a fresh output directory for each build.
+
+```sh
+python3 tools/characters/build_character.py \
+  apps/scener/characters/recipes/villager-belly.json \
+  --output build/characters/villager-base
+```
+
+Render the default recipe first. Compare standing height, shoulder and hip
+spacing, belt angle, knee height and foot contact. For a whole-body change,
+edit the [recipe controls](volume-characters.md#recipe-controls) and regenerate.
+For a local change, keep the other joints and volumes fixed. Record the source
+actor, part IDs, scale and changes beside the new prefab.
+
+When adapting a region to a different rig, use the calibrated part centres,
+rotations and half-axes. Align matching joints before resizing. For the
+pelvis, measure each centre from the midpoint of the two thigh pivots.
+Scale that displacement and the radii together, then express the centre in
+the target parent joint's frame. Keep the two seat volumes on the pelvis
+and the belly on the spine. Preserve the generated bind transforms in the
+source. Attach new costume and face details with `on`, `at` and `sink`.
+
+### 3. Adapt the silhouette, then apply flat colour
+
+| View | What to check |
+| --- | --- |
+| Front | Mark the upper-arm pivots. Follow the slope from the neck across the trapezius into the sleeve. Check the hip spacing separately from thigh width and taper. |
+| Side with arms raised | Check belly projection, the curve of the back and the lower edge of the belt. A second trouser volume below the band can form a shelf. |
+| Rear and three-quarter | Check how the paired seat volumes meet the thighs, then lower the arms and check that sleeve overlaps cover bent elbows. |
+| Portrait | Turn the head both ways. A single skin-coloured ear keeps a dark inner detail from appearing beyond the far cheek. |
+| Feet | Check heel and toe contact in profile and on a passing step. Kit and Otto use three overlapping ellipsoids in one colour per foot. |
+
+Give each character its own material IDs and use `unlit="1"` on visible
+volumes for the infographic treatment. Check the flat silhouette at video
+size. Keep the reference palette and shading in the comparison scene.
+
+### 4. Check the motion
+
+Use the imported clips to study pose order and weight shifts. The conversion
+normalizes timing. Author the new stride, speed and gesture timing on the
+working rig. Review the first moving frame, a heel strike, the passing pose,
+the final plant and a bent-arm gesture. Overlap neighbouring layers by
+0.5–1 second. Byte Rivals uses 0.75 seconds.
+
+```sh
+study=apps/scener/scenes/infographics
+scener --check "$study/rivals_study.blks" --strict --all-cameras
+scener --reel "$study/rivals.reel" --check
+```
+
+For a new cast, update the reel's actor names and reach limits to match
+the measured rig. Recheck foot drift, vertical travel and hand clearance
+after any change to proportions.
 
 ## Import Ecstatica characters and toggle costume features
 
@@ -210,7 +304,9 @@ scene. Select a pose for an instance with `pose="…"`, or per camera:
   is the body direction the elbow or knee points toward; legs default to
   forward, arms to backward, and a limb's own `bend` overrides both.
   `<ik limb="left_leg"/>` with nothing else plants the foot where it stands.
-  `weight` (0–1) blends between the unposed limb and the goal.
+  `weight` (0–1) blends the tip toward its goal and turns the elbow or knee
+  from its current bend plane toward the pole. This keeps the bend continuous
+  as a pose or layer fades in.
 - **Mirror poses.** `<pose name="WaveRight" mirror="WaveLeft"/>` reflects a
   pose: `left_`/`right_` names swap, aims, bends and offsets turn to the other
   side, and rotations reflect. Saving skips the generated entries.

@@ -469,8 +469,6 @@ static struct {
   bool consumed;               // the press stopped momentum; it does not tap
   bool long_press;             // the hold picks up an item; a later swipe never cancels it
   float x, y;                  // last sample, platform points
-  float vx, vy, vel_x, vel_y;  // finger velocity (points/ms) and its sample anchor
-  uint32_t time, vel_time;
 } touch;
 static bool touch_bypass;
 
@@ -482,16 +480,16 @@ static bool touch_scroller_alive(void) {
   return touch.scroller && is_window(touch.scroller) && touch.scroller->id == touch.scroller_id;
 }
 
-static void touch_send_gesture(uint32_t phase, float x, float y) {
+static void touch_send_gesture(uint32_t phase, float x, float y, uint32_t time) {
   if (!touch_scroller_alive()) return;
   window_t *w = touch.scroller;
-  ax_gesture_t g = {phase, LOCAL_X(x, y, w), LOCAL_Y(x, y, w), LOCAL_X(touch.x, touch.y, w), LOCAL_Y(touch.x, touch.y, w), 1, 0};
+  ax_gesture_t g = {phase, LOCAL_X(x, y, w), LOCAL_Y(x, y, w), LOCAL_X(touch.x, touch.y, w), LOCAL_Y(touch.x, touch.y, w), 1, 0, time};
   send_message(w, evGesture, MAKEDWORD((int)g.x, (int)g.y), &g);
 }
 
 static void touch_reset(void) {
   if (touch.hold_timer) axCancelTimer(touch.hold_timer);
-  if (touch.phase == TOUCH_PANNING) touch_send_gesture(AX_GESTURE_CANCEL, touch.x, touch.y);
+  if (touch.phase == TOUCH_PANNING) touch_send_gesture(AX_GESTURE_CANCEL, touch.x, touch.y, 0);
   touch.phase = TOUCH_IDLE;
   touch.hold_timer = 0;
   touch.scroller = NULL;
@@ -546,18 +544,6 @@ static window_t *touch_scroller_at(int px, int py, bool *consumed, bool *long_pr
   return NULL;
 }
 
-static void touch_track(ui_event_t const *msg) {
-  uint32_t t = touch_time(msg);
-  float dt = (float)(t - touch.vel_time);
-  if (dt >= 8) {
-    float k = MIN(dt / 50.0f, 1.0f);
-    touch.vx += ((msg->x - touch.vel_x) / dt - touch.vx) * k;
-    touch.vy += ((msg->y - touch.vel_y) / dt - touch.vy) * k;
-    touch.vel_x = msg->x; touch.vel_y = msg->y; touch.vel_time = t;
-  }
-  touch.time = t;
-}
-
 // Returns true when the event was consumed by touch scrolling.
 static bool touch_filter(ui_event_t *msg) {
   if (touch_bypass) return false;
@@ -569,11 +555,10 @@ static bool touch_filter(ui_event_t *msg) {
       bool consumed, long_press;
       window_t *w = touch_scroller_at(msg->x, msg->y, &consumed, &long_press);
       if (!w) return false;
-      uint32_t t = touch_time(msg);
       touch.phase = TOUCH_PENDING; touch.press = *msg; touch.consumed = consumed; touch.long_press = long_press;
+      touch.press.pointer.time = touch_time(msg);
       touch.scroller = w; touch.scroller_id = w->id;
-      touch.x = touch.vel_x = msg->x; touch.y = touch.vel_y = msg->y;
-      touch.vx = touch.vy = 0; touch.time = touch.vel_time = t;
+      touch.x = msg->x; touch.y = msg->y;
       touch.hold_timer = consumed ? 0 : axSetTimer(w, long_press ? TOUCH_LONG_PRESS_MS : TOUCH_HOLD_MS, NULL, false);
       return true;
     }
@@ -592,9 +577,8 @@ static bool touch_filter(ui_event_t *msg) {
       if (touch_held_since_press(msg)) touch_hold();
       if (touch.phase == TOUCH_IDLE) return false;
       if (!touch_scroller_alive()) { bool held = touch.phase == TOUCH_HELD; touch_reset(); return !held; }
-      touch_track(msg);
       if (touch.phase == TOUCH_PANNING) {
-        touch_send_gesture(AX_GESTURE_UPDATE, msg->x, msg->y);
+        touch_send_gesture(AX_GESTURE_UPDATE, msg->x, msg->y, touch_time(msg));
         touch.x = msg->x; touch.y = msg->y;
         return true;
       }
@@ -614,8 +598,8 @@ static bool touch_filter(ui_event_t *msg) {
       touch.phase = TOUCH_PANNING;
       touch.x = touch.press.x + (msg->x - (float)touch.press.x) * k;
       touch.y = touch.press.y + (msg->y - (float)touch.press.y) * k;
-      touch_send_gesture(AX_GESTURE_BEGIN, touch.x, touch.y);
-      touch_send_gesture(AX_GESTURE_UPDATE, msg->x, msg->y);
+      touch_send_gesture(AX_GESTURE_BEGIN, touch.x, touch.y, touch_time(&touch.press));
+      touch_send_gesture(AX_GESTURE_UPDATE, msg->x, msg->y, touch_time(msg));
       touch.x = msg->x; touch.y = msg->y;
       return true;
     }
@@ -631,11 +615,8 @@ static bool touch_filter(ui_event_t *msg) {
       // A press that caught moving content lets a stretched band spring back.
       if (phase == TOUCH_PENDING && touch.consumed && touch_scroller_alive()) scrollbar_fling(touch.scroller, 0, 0);
       if (phase == TOUCH_PANNING) {
-        touch_send_gesture(AX_GESTURE_END, msg->x, msg->y);
+        touch_send_gesture(AX_GESTURE_END, msg->x, msg->y, touch_time(msg));
         touch.phase = TOUCH_IDLE;
-        bool moving = touch_time(msg) - touch.time < 50;
-        if (touch_scroller_alive())
-          scrollbar_fling(touch.scroller, moving ? -SCALE_POINT(touch.vx) : 0, moving ? -SCALE_POINT(touch.vy) : 0);
       }
       touch_reset();
       return phase == TOUCH_PENDING || phase == TOUCH_PANNING;

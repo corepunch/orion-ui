@@ -69,6 +69,7 @@ typedef struct bitmap_strip_s bitmap_strip_t;
 #define UI_INIT_DESKTOP 0x01000000u
 #define UI_INIT_TRAY 0x02000000u
 #define UI_INIT_HIDDEN  0x04000000u
+#define UI_INIT_SAFE_AREA 0x08000000u  // keep maximized windows inside the platform display's safe area
 
 #ifndef UI_WINDOW_SCALE
 #define UI_WINDOW_SCALE 1

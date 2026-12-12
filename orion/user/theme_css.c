@@ -74,6 +74,7 @@ static bool theme_platform_var(const char *name, char *out, size_t n, void *ctx)
     {"toolbar-height", TB_SPACING},                       {"icon-size", SYSICON_SIZE},
     {"font-size", FONT_SIZE},                             {"scrollbar-width", SCROLLBAR_WIDTH},
     {"control-padding", BUTTON_PADDING},                  {"compact-icon-size", TOOLBAR_COMPACT_ICON_SIZE},
+    {"toolbar-action-icon-size", TOOLBAR_ACTION_ICON_SIZE}, {"segment-icon-size", SEGMENTED_ICON_SIZE},
   };
   for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); i++)
     if (!strcmp(name, k[i].name)) { snprintf(out, n, "%dpx", k[i].value); return true; }
