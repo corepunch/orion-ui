@@ -301,6 +301,15 @@ unity_tu = $(call app_unity_sources,$(1)) | sed 's/.*/\#include "&"/'; if [ -f $
 app_inc  = -I. -I$(call appdir,$*) -I$(call appdir,$*)/$(COMPS) -DSHAREDIR='"../share/$(notdir $(call appdir,$*))"'
 app_libs = $(LDFLAGS) $(CORE_LDLIBS) $(PLATFORM_LDFLAGS) $(RPATH_FLAGS) $(call app_plugin,$*) $(LIBS) $(if $(findstring scener,$*),$(SCENER_LIBS))
 
+# Compile the FBX reader once for the Scener app, GEM and headless tests.
+UFBX_OBJ = $(BUILD_DIR)/ufbx/ufbx.o
+SCENER_LIBS += -x none $(UFBX_OBJ)
+$(BIN_DIR)/scener$(EXE_EXT) $(GEM_DIR)/scener.gem $(filter $(BIN_DIR)/test_scener_%,$(TEST_BINS)): $(UFBX_OBJ)
+$(UFBX_OBJ): vendor/ufbx/ufbx.c vendor/ufbx/ufbx.h Makefile
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) -fPIC -MMD -MP -c $< -o $@
+-include $(UFBX_OBJ:.o=.d)
+
 .PHONY: all install tools platform share library apps plugins gems scener exporters test clean help groove groove-demo mac-deploy $(PHONY_APP_NAMES)
 
 all: library apps tools $(if $(IS_WIN),,gems)

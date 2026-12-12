@@ -101,6 +101,17 @@ def main():
             assert (result.returncode == 0) == success, result.stdout + result.stderr
             return result
         assert 'scener' in run('--version').stdout
+        step = Path(__file__).with_name('mixamo_step.fbx').resolve()
+        converted = work / 'step.bvh'
+        run('--convert-mocap', step, '--output', converted, '--fps', '15')
+        data = converted.read_text()
+        assert data.startswith('HIERARCHY\nROOT mixamorig:Hips\n')
+        assert 'Frames: 2\n' in data
+        assert list(map(float, data.splitlines()[-1].split()[:3])) == [0, -10, 0]
+        run('--convert-mocap', step, '--output', converted, success=False)
+        assert converted.read_text() == data
+        run('--convert-mocap', step, '--output', 'bad.bvh', '--fps', '0', success=False)
+        assert not (work / 'bad.bvh').exists()
         help_text = run('--help').stdout
         assert '--render' in help_text
         assert any(line.startswith('  --ssao ') and 'off by default' in line

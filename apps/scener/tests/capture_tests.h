@@ -171,6 +171,30 @@ static int capture_test_mixamo_fixture(char *path){
 	fclose(f); return 1;
 }
 
+static void test_capture_mixamo_fbx(void) {
+  TEST("capture: Mixamo FBX skips empty takes and converts Y-up translation and rotation to Z-up");
+  Scene s = {0};
+  ASSERT_TRUE(capture_test_load(&s, "", "<layer mocap='tests/mixamo_step.fbx' contacts='none'/>"));
+  ASSERT_EQUAL(s.nmocap, 1);
+  ASSERT_TRUE(s.mocap[0].valid && !strcmp(s.mocap[0].profileName, "mixamo"));
+  bvh_clip_t *clip = s.mocap[0].clip;
+  ASSERT_EQUAL(clip->njoints, 7);
+  ASSERT_EQUAL(clip->nframes, 3);
+  ASSERT_TRUE(fabsf(bvh_duration(clip) - 2.0f/30) < 0.00001f);
+  int foot = bvh_find(clip, "mixamorig:LeftFoot");
+  ASSERT_TRUE(foot >= 0);
+  vec3 pos[7];
+  quat rot[7];
+  bvh_evaluate(clip, clip->frameTime, pos, rot);
+  ASSERT_TRUE(vlen(vsub(pos[0], v3(0, -8, 90))) < 0.001f);
+  bvh_evaluate(clip, bvh_duration(clip), pos, rot);
+  ASSERT_TRUE(vlen(vsub(pos[foot], v3(0, -3, 10))) < 0.001f);
+  scene_set_time(&s, clip->frameTime);
+  ASSERT_TRUE(s.nmocap == 1 && s.mocap[0].clip == clip);
+  scene_free(&s);
+  PASS();
+}
+
 static void test_capture_mixamo_profile(void){
 	TEST("capture: the built-in mixamo profile maps mixamorig names, Z up, OFFSET rest, and walks the clip's travel");
 	Scene s={0}; char path[WINDOW_TEST_MAX_PATH],cwd[WINDOW_TEST_MAX_PATH];
