@@ -80,6 +80,7 @@ static void cli_usage(void) {
 	     "scener SCENE --screenshot FILE [--cam NAME] [--size WIDTHxHEIGHT] [--ssao]\n"
 	     "scener SCENE --ui-shot FILE.png|FILE.jpg [--cam NAME] [--size WIDTHxHEIGHT]   the editor window, menus and panels included\n"
 	     "scener --list-joints SCENE [--camera NAME] [--time SECONDS]\n"
+	     "scener --convert-mocap INPUT.fbx --output OUTPUT.bvh [--fps RATE] [--scale UNITS_PER_METRE]\n"
 	     "scener --check SCENE [--camera NAME | --all-cameras] [--time SECONDS] [--json] [--strict]\n"
 	     "                                            load diagnostics plus floating, intersecting and z-fighting geometry in that camera's view\n"
 	     "scener --query SCENE [--camera NAME] [--time SECONDS]  JSON: cameras, lights, prefabs, every node with world bounds and attach points\n"
@@ -246,6 +247,32 @@ static bool cli_has_extension(const char *path,const char *ext){
 	const char *dot=strrchr(path,'.');
 	return dot&&!strcasecmp(dot,ext);
 }
+
+#ifndef BUILD_AS_GEM
+static int cli_convert_mocap(int argc, char **argv) {
+  double fps = 0, scale = CM_PER_METRE;
+  const char *dst = NULL;
+  if (argc < 5 || argc % 2 == 0 || !cli_has_extension(argv[2], ".fbx")) goto usage;
+  for (int i = 3; i < argc; i += 2) {
+    if (!strcmp(argv[i], "--output") && !dst) {
+      dst = argv[i+1];
+      continue;
+    }
+    char *end;
+    double value = strtod(argv[i+1], &end);
+    if (*end || !isfinite(value) || value <= 0) goto usage;
+    if (!strcmp(argv[i], "--fps")) fps = value;
+    else if (!strcmp(argv[i], "--scale")) scale = value;
+    else goto usage;
+  }
+  if (!dst || !cli_has_extension(dst, ".bvh")) goto usage;
+  return mixamo_convert(argv[2], dst, fps, scale) ? 0 : 1;
+usage:
+  fprintf(stderr, "usage: scener --convert-mocap INPUT.fbx --output OUTPUT.bvh [--fps RATE] [--scale UNITS_PER_METRE]\n");
+  fflush(stderr);
+  return 2;
+}
+#endif
 
 static bool cli_save_image(const char *path,const uint8_t *pixels,int w,int h){
 	bool ok=cli_has_extension(path,".png")?save_image_png(path,pixels,w,h):
@@ -642,6 +669,7 @@ GEM_DEFINE("SimpleSketch3D", SCENER_VERSION, gem_init, gem_shutdown, scener_file
 
 #ifndef BUILD_AS_GEM
 int main(int argc, char *argv[]) {
+  if (argc > 1 && !strcmp(argv[1], "--convert-mocap")) return cli_convert_mocap(argc, argv);
   cli_parse(argc, argv);
   if(g_cli.invalid)return 2;
   if(g_cli.help){cli_usage();return 0;}

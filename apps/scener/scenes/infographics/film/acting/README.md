@@ -31,7 +31,7 @@ Run from `apps/scener` with the project Scener binary built. [direct.py](direct.
 fetches missing captures into `mocap/cmu`, verifies their hashes and rebuilds
 the body scenes and reels. [faces.py](faces.py) then reads those files and
 generates the dialogue shots. Both scripts replace generated XML. Keep lasting
-changes in the corresponding generator. No Blender or Mixamo account is needed.
+changes in the corresponding generator. These shots use CMU files and need no Mixamo account.
 
 ```sh
 set -eu

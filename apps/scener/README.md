@@ -124,7 +124,7 @@ shininess and leaving unmarked parts unchanged.
 ```
 
 Scener supports camera-specific transforms and poses, layered character clips,
-procedural gaits, BVH retargeting, FK posing, and two-bone IK. General object
+procedural gaits, BVH and Mixamo FBX retargeting, FK posing, and two-bone IK. General object
 animation tracks, named multi-color material slots, a dedicated per-camera
 visibility/state system, general object/layer inspection, orthographic and
 aspect-safe story cameras, general material texture mapping beyond screens,

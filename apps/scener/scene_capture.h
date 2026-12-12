@@ -96,7 +96,7 @@ static XmlNode *capture_profile(Scene *s,XmlNode *proot,const char *name){
 		if(!strcmp(n->tag,"capture-profile") && !strcmp(xml_attr(n,"name",""),name)) return xml_clone(n,NULL);
 	}
 	/* Built-in profiles: bvh (OFFSET rest, Y up), cmu (frame 0 is a T-pose) and mixamo
-	   (tools/mixamo_fbx_to_bvh.py output: Blender's Z-up frame, the Mixamo rest pose as OFFSETs). */
+	   (Z-up centimetres, with the Mixamo rest pose as OFFSETs). */
 	if(!strcmp(name,"bvh") || !strcmp(name,"cmu") || !strcmp(name,"mixamo")){
 		XmlNode *n=xml_new("capture-profile");
 		xml_set_attr(n,"name",name);
@@ -228,14 +228,18 @@ static void capture_contacts(MocapSource *m){
 }
 
 static MocapSource *mocap_source(Scene *s,XmlNode *proot,XmlNode *layer){
-	const char *file=xml_attr(layer,"mocap",""),*profileName=xml_attr(layer,"profile","bvh");
+	const char *file=xml_attr(layer,"mocap",""),*ext=strrchr(file,'.');
+	int fbx=ext && !strcasecmp(ext,".fbx");
+	const char *profileName=xml_attr(layer,"profile",fbx?"mixamo":"bvh");
 	char path[MOCAP_PATH_CAPACITY];
 	snprintf(path,sizeof(path),"%s%s%s",capture_absolute_path(file)?"":s->assetRoot,capture_absolute_path(file)||!s->assetRoot[0]?"":"/",file);
 	for(int i=0;i<s->nmocap;i++) if(!strcmp(s->mocap[i].path,path) && !strcmp(s->mocap[i].profileName,profileName) && s->mocap[i].rigDefinition==proot) return s->mocap[i].valid?&s->mocap[i]:NULL;
 	MocapSource m; memset(&m,0,sizeof(m)); m.rigDefinition=proot;
 	memset(m.digits,-1,sizeof(m.digits));
 	snprintf(m.path,sizeof(m.path),"%s",path); snprintf(m.profileName,sizeof(m.profileName),"%s",profileName);
-	m.profile=capture_profile(s,proot,profileName); m.clip=m.profile?bvh_load(path):NULL; m.valid=m.clip!=NULL;
+	m.profile=capture_profile(s,proot,profileName);
+	if(m.profile) m.clip=fbx?mixamo_load_fbx(path,0,CM_PER_METRE):bvh_load(path);
+	m.valid=m.clip!=NULL;
 	if(m.clip){
 		int n=m.clip->njoints;
 		for(int i=0;i<MOCAP_ROLES;i++) m.role[i]=-1;
@@ -272,6 +276,7 @@ static MocapSource *mocap_source(Scene *s,XmlNode *proot,XmlNode *layer){
 		int fingers=0; for(int side=0;side<2;side++) for(int d=0;d<MOCAP_DIGITS;d++) for(int k=0;k<MOCAP_KNUCKLES;k++) fingers+=m.digits[side][d][k]>=0;
 		fprintf(stderr,"[mocap] %s profile=%s valid=%d joints=%d frames=%d finger_channels=%d/%d contacts=%d reference=%d first=%d\n",path,profileName,m.valid,n,m.clip->nframes,fingers,2*MOCAP_DIGITS*MOCAP_KNUCKLES,m.ncontacts,m.referenceFrame,m.firstFrame); fflush(stderr);
 	}
+	if(!m.valid) scene_issue(s,SCENE_ISSUE_ERROR,"mocap",node_file(s,layer),layer->line,"cannot use capture '%s' with profile '%s'",path,profileName);
 	DA_PUSH(s->mocap,s->nmocap,s->cmocap,m);
 	return m.valid?&s->mocap[s->nmocap-1]:NULL;
 }

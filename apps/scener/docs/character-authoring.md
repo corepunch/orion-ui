@@ -403,37 +403,54 @@ OFFSET rest pose and plays frame 0; it does not assume the first frame is a T-po
 
 ### Mixamo clips
 
-Download an animation from [Adobe Mixamo](https://www.mixamo.com/) as FBX
-without skin at 30 fps. This example uses Samba Dancing. For another clip,
-match the BVH name in the conversion command and the scene's `mocap`
-attribute. On macOS, if `blender` is missing from your path, use
-`/Applications/Blender.app/Contents/MacOS/Blender` in its place.
+Download an animation from [Adobe Mixamo](https://www.mixamo.com/) as FBX.
+Choose **Without Skin** at 30 fps for a smaller download. Save it under
+`apps/scener/mocap/mixamo/`. The [example](../scenes/mixamo_study.blks) uses
+`samba_dancing.fbx`. Point the actor at the file directly.
+
+```xml
+<prefab source="characters/presets/biped" name="Adam">
+  <layer mocap="mocap/mixamo/samba_dancing.fbx"/>
+</prefab>
+```
+
+Scener selects the Mixamo profile for `.fbx`. It reads the first take
+with skeletal keys from a single Hips skeleton, converts the axes to Z up
+and measures distances in centimetres. The body uses fixed rest offsets,
+joint rotations and hip travel. The reader skips meshes and textures.
+Scener caches the sampled motion in memory and leaves the FBX untouched.
+
+Preview the [sample scene](../scenes/mixamo_study.blks) from the repository root.
 
 ```sh
-mkdir -p apps/scener/mocap/mixamo build/video
-blender -b --factory-startup --python-exit-code 1 -P apps/scener/tools/mixamo_fbx_to_bvh.py -- \
-  "$HOME/Downloads/Samba Dancing.fbx" apps/scener/mocap/mixamo/samba_dancing.bvh
+make build/bin/scener
+mkdir -p build/video
 ./build/bin/scener --list-joints apps/scener/scenes/mixamo_study.blks --time 0.8
 ./build/bin/scener --render apps/scener/scenes/mixamo_study.blks --camera Side --frames 0:4:30 --output build/video/samba.mp4
 ```
 
-```xml
-<prefab source="characters/presets/biped" name="Adam">
-  <layer profile="mixamo" mocap="mocap/mixamo/samba_dancing.bvh"/>
-</prefab>
+**Optional BVH export.** Use a new destination. Scener preserves the source
+frame rate by default. Add `--fps 24` to resample an animation at 24 fps.
+
+```sh
+mkdir -p build/scener/mocap
+./build/bin/scener --convert-mocap apps/scener/mocap/mixamo/samba_dancing.fbx \
+  --output build/scener/mocap/samba_dancing.bvh
 ```
 
-The converter imports the FBX, applies the armature's object transform so the
-clip is in Blender's Z-up frame, and exports every frame of the action with
-Blender's BVH exporter in centimetres, keeping the `mixamorig:` joint names and
-the Mixamo rest pose as the OFFSET hierarchy; only the root carries position
-channels, stored as a delta from its OFFSET as other BVH readers expect. The `mixamo` profile is
-`up="z"` with the OFFSET rest as reference and playback from frame 0; the
-retargeter already recognises Mixamo's names (`LeftUpLeg`, `LeftForeArm`,
-`LeftToeBase`, `LeftHandMiddle1`, finger joints), so no `<map>` entries are
-needed for the standard skeleton. Pass `--output-dir apps/scener/mocap/mixamo`
-with several FBX files to batch-convert. The folder is untracked. Keep the
-source files local and share the rendered performance.
+For a folder of clips, run the batch helper instead. It calls the same
+Scener executable for each file.
+
+```sh
+python3 apps/scener/tools/mixamo_fbx_to_bvh.py --output-dir build/scener/clips apps/scener/mocap/mixamo/*.fbx
+```
+
+When using an exported file in the scene, place it under `mocap/mixamo/`
+and set `<layer profile="mixamo" mocap="mocap/mixamo/samba_dancing.bvh"/>`.
+A plain `.bvh` defaults to Y up. Keep downloaded clips and converted
+animation data local.
+
+### Custom capture profiles
 
 A saved `<capture-profile>` in the scene, character prefab, or separate XML file
 can specify `up`, `forward`, `referenceFrame`, `firstFrame`, and `<map>` entries

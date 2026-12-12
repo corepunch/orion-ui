@@ -1,7 +1,7 @@
 # Animating Scener characters
 
-Run the commands below from the repository root. Scener reads BVH motion
-files and applies the recorded joint movement to the character's own rig.
+Run the commands below from the repository root. Scener reads BVH and Mixamo FBX
+files directly and applies the recorded joint movement to the character's own rig.
 The character prefab supplies the body, costume and proportions.
 
 ## Choose a source
@@ -11,7 +11,7 @@ The character prefab supplies the body, costume and proportions.
 | A quick rig test | [Bundled CMU walk](cmu/02_01.bvh) | Put `<layer profile="cmu" mocap="mocap/cmu/02_01.bvh"/>` inside the actor's `<prefab>`. Works offline. |
 | Two people reacting to each other | [CMU two-person trials](https://mocap.cs.cmu.edu/search.php?maincat=1&subcat=1) | Pick both performers from the same trial. Follow the workshop example below. |
 | A single gesture or action | [CMU catalogue](https://mocap.cs.cmu.edu/) and the [study clip list](../tools/fetch_cmu_mocap.py) | Run `python3 apps/scener/tools/fetch_cmu_mocap.py` for the study set. Try `13_27` for waving and pointing, `13_14` for laughter or `13_01` for sitting down and getting up. |
-| An animation from [Adobe Mixamo](https://www.mixamo.com/) | Download an FBX without skin at 30 fps | [Convert it with Blender](../docs/character-authoring.md#mixamo-clips) and use `profile="mixamo"`. The [sample scene](../scenes/mixamo_study.blks) expects `samba_dancing.bvh`. |
+| An animation from [Adobe Mixamo](https://www.mixamo.com/) | Download an FBX without skin at 30 fps | Point `mocap` at the raw FBX. The [sample scene](../scenes/mixamo_study.blks) expects `mocap/mixamo/samba_dancing.fbx`. [BVH export](../docs/character-authoring.md#mixamo-clips) is optional. |
 | A walk with a precise stopping point or a timed gesture | [Kit and Otto's entrance](../scenes/infographics/rivals.blks) | Use `<gait>` for the walk and `<clip>` keys for the gesture. The [character study](../scenes/infographics/rivals.md) explains the Ecstatica I and II references and the 0.75-second blends. |
 
 The workshop uses Bruce Hahne's MotionBuilder-friendly conversion of the
