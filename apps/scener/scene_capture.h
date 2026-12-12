@@ -464,7 +464,7 @@ static mat4 capture_pose_world(Scene *s,XmlNode *node,XmlNode *root,const AnimPo
 	if(!node || node==root) return mat4_identity();
 	mat4 local=xml_node_transform(s,node);
 	AnimJoint *j=anim_joint_find(pose,xml_attr(node,"name",""));
-	if(j) local=mat4_mul(local,mat4_mul(mat4_translate(j->pos),mat4_from_quat(j->q)));
+	if(j) local=mat4_mul(local,mat4_mul(mat4_translate(j->pos),mat4_mul(mat4_from_quat(j->q),mat4_scale(j->scale))));
 	return mat4_mul(capture_pose_world(s,node->parent,root,pose),local);
 }
 

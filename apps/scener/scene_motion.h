@@ -5,7 +5,7 @@
 /* An instance's <layer> and <gait> children play over scene time. They evaluate, in
    document order on top of the instance's pose, into one generated pose per frame. */
 
-typedef struct { const char *name; quat q; vec3 pos; } AnimJoint;
+typedef struct { const char *name; quat q; vec3 pos,scale; } AnimJoint;
 typedef struct { char tip[BONE_NAME_CAPACITY]; XmlNode *ik; } AnimIk;
 typedef struct { AnimJoint *joints; int njoints,cjoints; AnimIk *iks; int niks,ciks; } AnimPose;
 typedef struct { XmlNode *limb; float phase; } GaitLeg;
@@ -23,7 +23,7 @@ static AnimJoint *anim_joint_find(const AnimPose *p,const char *name){
 static AnimJoint *anim_joint(AnimPose *p,const char *name){
 	AnimJoint *found=anim_joint_find(p,name);
 	if(found) return found;
-	AnimJoint j={name,quat_identity(),v3(0,0,0)};
+	AnimJoint j={name,quat_identity(),v3(0,0,0),v3(1,1,1)};
 	DA_PUSH(p->joints,p->njoints,p->cjoints,j);
 	return &p->joints[p->njoints-1];
 }
@@ -56,7 +56,7 @@ static void anim_pose_read(Scene *s,XmlNode *proot,XmlNode *source,int mirror,An
 			XmlNode *bone=rig_find_joint(proot,target);
 			if(!bone){ fprintf(stderr,"[scener] pose joint '%s' is not in the rig\n",target); fflush(stderr); continue; }
 			if(!rig_node_enabled(bone,rig_fingers_enabled(proot,s->activeRigInstance))) continue;
-			mat4 turn,delta=rig_override_delta(s,bone,kid,&turn);
+			vec3 scale; mat4 turn,delta=rig_override_delta(s,bone,kid,&turn,&scale);
 			quat q=quat_from_mat4(turn); vec3 pos=v3(delta.m[12],delta.m[13],delta.m[14]);
 			if(mirror){
 				XmlNode *pair=rig_find_joint(proot,rig_mirror_joint_name(xml_attr(bone,"name",""),pairName,sizeof(pairName)));
@@ -64,7 +64,7 @@ static void anim_pose_read(Scene *s,XmlNode *proot,XmlNode *source,int mirror,An
 				q=quat_mirror_x(q); pos.x=-pos.x;
 			}
 			AnimJoint *j=anim_joint(out,xml_attr(bone,"name",""));
-			j->q=q; j->pos=pos;
+			j->q=q; j->pos=pos; j->scale=scale;
 		} else if(!strcmp(kid->tag,"ik")){
 			XmlNode *copy=xml_clone(kid,NULL);
 			xml_remove_attr(copy,"generated");
@@ -141,6 +141,7 @@ static void anim_pose_apply(XmlNode *proot,AnimPose *acc,const AnimPose *layer,f
 		AnimJoint *j=anim_joint(acc,lj->name);
 		if(additive){ j->q=quat_mul(j->q,quat_slerp(quat_identity(),lj->q,w)); j->pos=vadd(j->pos,vscale(lj->pos,w)); }
 		else { j->q=quat_slerp(j->q,lj->q,w); j->pos=lerp(j->pos,lj->pos,w); }
+		j->scale=additive?vmul(j->scale,lerp(v3(1,1,1),lj->scale,w)):lerp(j->scale,lj->scale,w);
 	}
 	for(int i=0;i<layer->niks;i++){
 		const AnimIk *li=&layer->iks[i];
@@ -163,10 +164,12 @@ static void anim_pose_mix(XmlNode *proot,const AnimPose *a,const AnimPose *b,flo
 		AnimJoint *j=anim_joint(out,a->joints[i].name);
 		j->q=quat_slerp(a->joints[i].q,bj?bj->q:quat_identity(),u);
 		j->pos=lerp(a->joints[i].pos,bj?bj->pos:v3(0,0,0),u);
+		j->scale=lerp(a->joints[i].scale,bj?bj->scale:v3(1,1,1),u);
 	}
 	for(int i=0;i<b->njoints;i++) if(!anim_joint_find(a,b->joints[i].name)){
 		AnimJoint *j=anim_joint(out,b->joints[i].name);
 		j->q=quat_slerp(quat_identity(),b->joints[i].q,u); j->pos=vscale(b->joints[i].pos,u);
+		j->scale=lerp(v3(1,1,1),b->joints[i].scale,u);
 	}
 	for(int i=0;i<a->niks;i++){
 		const AnimIk *bi=anim_ik_find(b,a->iks[i].tip);
@@ -404,6 +407,8 @@ static XmlNode *anim_pose_node(Scene *s,AnimPose *p){
 		snprintf(value,sizeof(value),"%.7g %.7g %.7g %.7g",p->joints[i].q.w,p->joints[i].q.x,p->joints[i].q.y,p->joints[i].q.z);
 		xml_set_attr(joint,"_quat",value);
 		xml_set_attr_v3_cm(joint,"pos",cvt3ds_inv(s,p->joints[i].pos));
+		vec3 scale=p->joints[i].scale;
+		if(scale.x!=1 || scale.y!=1 || scale.z!=1) xml_set_attr_v3(joint,"scale",scale);
 		DA_PUSH(pose->kids,pose->nkids,pose->ckids,joint);
 	}
 	for(int i=0;i<p->niks;i++){

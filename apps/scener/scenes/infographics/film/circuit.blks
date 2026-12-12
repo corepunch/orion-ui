@@ -1,0 +1,280 @@
+<scene up="z" duration="8" background="0.0667 0.0706 0.2078" ambient="0.39 0.33 0.53">
+  <camera name="Stage" pos="0 -920 99" look="0 0 99" fov="15.1689" />
+  <sun dir="0.45 0.85 -1" intensity="0.93" castShadows="1" />
+  <rect pos="0.0 520 221.5" rot="90 0 0" size="742.1014 170.4348" unlit="1" castShadow="0" sanityIgnore="1" color="1 1 1" gradientAxis="y" gradientFrom="0.1255 0.1333 0.3255" gradientTo="0.0667 0.0706 0.2078">
+    <extrude amount="0.1" />
+  </rect>
+  <rect pos="0.0 515 14.0785" rot="90 0 0" size="739.5247 247.6877" unlit="1" castShadow="0" sanityIgnore="1" color="1 1 1" gradientAxis="y" gradientFrom="0.2118 0.2078 0.4706" gradientTo="0.1255 0.1333 0.3255">
+    <extrude amount="0.1" />
+  </rect>
+  <ellipse pos="-91.0366 500 98.2997" rot="90 0 0" size="0.7003 0.7003" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="26.2606 500 -56.4626" rot="90 0 0" size="1.0504 1.0504" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-87.5352 500 30.3724" rot="90 0 0" size="1.7507 1.7507" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-146.3589 500 -16.1964" rot="90 0 0" size="1.7507 1.7507" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-57.4231 500 9.7141" rot="90 0 0" size="1.4006 1.4006" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="179.9724 500 275.471" rot="90 0 0" size="1.7507 1.7507" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-256.6533 500 206.8434" rot="90 0 0" size="2.451 2.451" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-160.7147 500 71.689" rot="90 0 0" size="1.0504 1.0504" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="275.5609 500 174.6304" rot="90 0 0" size="2.451 2.451" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-332.6339 500 84.2941" rot="90 0 0" size="1.0504 1.0504" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="129.202 500 228.202" rot="90 0 0" size="2.451 2.451" unlit="1" castShadow="0" sanityIgnore="1" color="0.5412 0.5373 0.8706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-116.5969 500 286.3254" rot="90 0 0" size="1.4006 1.4006" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-264.0062 500 188.2859" rot="90 0 0" size="2.451 2.451" unlit="1" castShadow="0" sanityIgnore="1" color="0.5412 0.5373 0.8706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="180.6727 500 251.3113" rot="90 0 0" size="1.4006 1.4006" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="10.8544 500 -1.1403" rot="90 0 0" size="0.7003 0.7003" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-215.3367 500 246.0592" rot="90 0 0" size="0.7003 0.7003" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-46.9189 500 238.7062" rot="90 0 0" size="1.7507 1.7507" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-57.7732 500 -5.6921" rot="90 0 0" size="1.0504 1.0504" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="290.6169 500 276.5214" rot="90 0 0" size="2.451 2.451" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="19.2577 500 215.5969" rot="90 0 0" size="2.451 2.451" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="96.989 500 40.1763" rot="90 0 0" size="2.451 2.451" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-238.446 500 173.9302" rot="90 0 0" size="1.7507 1.7507" unlit="1" castShadow="0" sanityIgnore="1" color="0.5412 0.5373 0.8706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-178.922 500 106.0028" rot="90 0 0" size="0.7003 0.7003" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-24.86 500 45.4284" rot="90 0 0" size="2.451 2.451" unlit="1" castShadow="0" sanityIgnore="1" color="0.5412 0.5373 0.8706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="233.544 500 136.8152" rot="90 0 0" size="2.451 2.451" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="190.8268 500 179.8825" rot="90 0 0" size="1.7507 1.7507" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="95.2383 500 -52.2609" rot="90 0 0" size="1.4006 1.4006" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-173.3197 500 -70.1181" rot="90 0 0" size="1.0504 1.0504" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-228.642 500 143.1178" rot="90 0 0" size="1.4006 1.4006" unlit="1" castShadow="0" sanityIgnore="1" color="0.5412 0.5373 0.8706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="250.7009 500 216.9975" rot="90 0 0" size="2.451 2.451" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-239.8465 500 61.5349" rot="90 0 0" size="1.7507 1.7507" unlit="1" castShadow="0" sanityIgnore="1" color="0.5412 0.5373 0.8706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-43.7676 500 194.5885" rot="90 0 0" size="2.451 2.451" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="26.6107 500 136.4651" rot="90 0 0" size="1.7507 1.7507" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="233.544 500 80.4425" rot="90 0 0" size="1.7507 1.7507" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-280.813 500 21.969" rot="90 0 0" size="0.7003 0.7003" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-295.8691 500 152.5716" rot="90 0 0" size="1.7507 1.7507" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="77.7313 500 270.569" rot="90 0 0" size="1.7507 1.7507" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="143.2076 500 284.2245" rot="90 0 0" size="1.4006 1.4006" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-240.1967 500 125.9608" rot="90 0 0" size="1.7507 1.7507" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="261.2051 500 270.9192" rot="90 0 0" size="1.0504 1.0504" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-141.1068 500 -11.6445" rot="90 0 0" size="1.4006 1.4006" unlit="1" castShadow="0" sanityIgnore="1" color="0.5412 0.5373 0.8706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-49.72 500 -37.2048" rot="90 0 0" size="0.7003 0.7003" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-129.202 500 262.8659" rot="90 0 0" size="1.7507 1.7507" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-25.9104 500 225.0507" rot="90 0 0" size="2.451 2.451" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-9.1037 500 51.3808" rot="90 0 0" size="1.4006 1.4006" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-32.5631 500 177.0814" rot="90 0 0" size="2.451 2.451" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="170.5186 500 188.6361" rot="90 0 0" size="0.7003 0.7003" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-267.8578 500 59.7842" rot="90 0 0" size="1.7507 1.7507" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="284.6646 500 172.1794" rot="90 0 0" size="2.451 2.451" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="314.4265 500 -29.8519" rot="90 0 0" size="1.7507 1.7507" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="164.2161 500 -78.1713" rot="90 0 0" size="1.4006 1.4006" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="277.3116 500 70.2884" rot="90 0 0" size="0.7003 0.7003" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-36.7648 500 -16.1964" rot="90 0 0" size="1.0504 1.0504" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="104.342 500 36.6749" rot="90 0 0" size="1.4006 1.4006" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-86.8349 500 287.0257" rot="90 0 0" size="1.7507 1.7507" unlit="1" castShadow="0" sanityIgnore="1" color="0.5412 0.5373 0.8706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="269.9586 500 -40.7062" rot="90 0 0" size="1.4006 1.4006" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="196.429 500 -65.2161" rot="90 0 0" size="0.7003 0.7003" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="168.4178 500 109.1541" rot="90 0 0" size="0.7003 0.7003" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-52.171 500 16.0166" rot="90 0 0" size="2.451 2.451" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-202.3814 500 46.829" rot="90 0 0" size="1.7507 1.7507" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-102.2411 500 74.14" rot="90 0 0" size="2.451 2.451" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-197.8296 500 49.9803" rot="90 0 0" size="0.7003 0.7003" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="127.8014 500 -81.3226" rot="90 0 0" size="1.7507 1.7507" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-310.575 500 117.9076" rot="90 0 0" size="0.7003 0.7003" unlit="1" castShadow="0" sanityIgnore="1" color="0.5412 0.5373 0.8706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="327.3817 500 -84.1237" rot="90 0 0" size="1.4006 1.4006" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-17.8572 500 50.6806" rot="90 0 0" size="1.0504 1.0504" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-203.4319 500 207.1935" rot="90 0 0" size="0.7003 0.7003" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="314.7767 500 55.5825" rot="90 0 0" size="2.451 2.451" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-329.8327 500 76.591" rot="90 0 0" size="2.451 2.451" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="208.684 500 -30.202" rot="90 0 0" size="2.451 2.451" unlit="1" castShadow="0" sanityIgnore="1" color="0.5412 0.5373 0.8706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-227.9417 500 93.3977" rot="90 0 0" size="0.7003 0.7003" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-84.384 500 -63.4654" rot="90 0 0" size="1.7507 1.7507" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-206.233 500 34.9242" rot="90 0 0" size="1.4006 1.4006" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-238.446 500 -65.9164" rot="90 0 0" size="0.7003 0.7003" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-80.5324 500 65.3865" rot="90 0 0" size="1.4006 1.4006" unlit="1" castShadow="0" sanityIgnore="1" color="0.5412 0.5373 0.8706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-330.8832 500 35.6245" rot="90 0 0" size="0.7003 0.7003" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="202.3814 500 17.067" rot="90 0 0" size="2.451 2.451" unlit="1" castShadow="0" sanityIgnore="1" color="0.5412 0.5373 0.8706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-69.3279 500 169.7285" rot="90 0 0" size="0.7003 0.7003" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-240.8969 500 238.0059" rot="90 0 0" size="2.451 2.451" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="180.3226 500 150.1206" rot="90 0 0" size="1.4006 1.4006" unlit="1" castShadow="0" sanityIgnore="1" color="0.5412 0.5373 0.8706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="293.0679 500 173.9302" rot="90 0 0" size="0.7003 0.7003" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="192.5775 500 277.5719" rot="90 0 0" size="0.7003 0.7003" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="70.7285 500 174.9806" rot="90 0 0" size="0.7003 0.7003" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-217.4375 500 164.8265" rot="90 0 0" size="2.451 2.451" unlit="1" castShadow="0" sanityIgnore="1" color="0.9647 0.7961 0.8627">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-150.9107 500 192.4876" rot="90 0 0" size="1.0504 1.0504" unlit="1" castShadow="0" sanityIgnore="1" color="0.5412 0.5373 0.8706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="129.5521 500 -1.4904" rot="90 0 0" size="0.7003 0.7003" unlit="1" castShadow="0" sanityIgnore="1" color="0.5412 0.5373 0.8706">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="54.2718 500 -53.3113" rot="90 0 0" size="0.7003 0.7003" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-303.5722 500 26.5208" rot="90 0 0" size="1.0504 1.0504" unlit="1" castShadow="0" sanityIgnore="1" color="0.5294 0.7961 0.9294">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-10.8544 500 191.0871" rot="90 0 0" size="0.7003 0.7003" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+  <ellipse pos="-195.0285 500 -29.1516" rot="90 0 0" size="2.451 2.451" unlit="1" castShadow="0" sanityIgnore="1" color="0.5882 0.502 0.8">
+    <extrude amount="0.1" />
+  </ellipse>
+</scene>

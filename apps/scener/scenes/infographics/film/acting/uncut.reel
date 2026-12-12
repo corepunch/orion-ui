@@ -1,0 +1,5 @@
+<reel width="1920" height="1080" fps="24" supersample="2" poster="2.62" duration="8" background="#131232">
+  <style name="words" font="sans-medium" size="46" color="#FFF8DD" weight=".012" tracking="-.018" />
+  <shot src="continuous.blks" camera="Stage" duration="4" time="t" />
+  <shot src="continuous.blks" camera="Desk" duration="4" time="t" />
+</reel>

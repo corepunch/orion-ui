@@ -1,0 +1,225 @@
+<reel width="1920" height="1080" fps="24" supersample="2" poster="2.62" duration="8" background="#131232">
+  <style name="words" font="sans-medium" size="46" color="#FFF8DD" weight=".012" tracking="-.018" />
+  <shot src="continuous.blks" camera="Stage" duration="4" time="t">
+    <group x="966" y="206+6*sin(3*st+0)" scale="0.51" motion="pop(0.37,.53,.76) fadeIn(0.37,.17) fadeOut(3.62,.28)">
+      <rect x="0" y="175" width="300" height="65" radius="16" color="#100F32" origin="center" />
+      <rect x="0" y="166" width="272" height="48" radius="12" color="#52427D" origin="center" />
+      <rect x="0" y="0" width="392" height="360" radius="45" color="#100F32" origin="center" />
+      <rect x="0" y="-6" width="365" height="333" radius="36" color="#FF6056" origin="center" />
+      <rect x="0" y="-24" width="341" height="293" radius="28" color="#FFF5D9" origin="center" alpha="0.27" />
+      <rect x="0" y="-24" width="326" height="254" radius="36" color="#100F32" origin="center" />
+      <rect x="0" y="-24" width="304" height="231" radius="32" color="#1D214B" origin="center" />
+      <rect x="0" y="-24" width="283" height="210" radius="29" color="#222C5A" origin="center" />
+      <rect x="0" y="-111" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <rect x="0" y="-89" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <rect x="0" y="-67" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <rect x="0" y="-45" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <rect x="0" y="-23" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <rect x="0" y="-1" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <rect x="0" y="21" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <rect x="0" y="43" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <rect x="0" y="65" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <circle x="-130" y="128" radius="12" color="#100F32" />
+      <circle x="-130" y="128" radius="6" color="#53F3CA" alpha="fract(st*2)&gt;.14" />
+      <rect x="83" y="128" width="125" height="14" radius="7" color="#100F32" origin="center" />
+      <rect x="-87" y="128" width="5" height="18" radius="2" color="#100F32" origin="center" />
+      <rect x="-75" y="128" width="5" height="18" radius="2" color="#100F32" origin="center" />
+      <rect x="-63" y="128" width="5" height="18" radius="2" color="#100F32" origin="center" />
+      <rect x="-51" y="128" width="5" height="18" radius="2" color="#100F32" origin="center" />
+      <group x="0" y="-28+6*sin(3*st)" scale="1.05" motion="pop(0.73,.35,.76)">
+        <rect x="0" y="-60" width="12" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="-48" width="36" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="-36" width="36" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="-24" width="60" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="-12" width="156" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="0" width="132" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="12" width="108" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="24" width="84" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="36" width="108" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="48" width="108" height="12.6" radius="1" color="#FFA43C" origin="center" />
+        <rect x="0+-36" y="60" width="24" height="12.6" radius="1" color="#FFA43C" origin="center" />
+        <rect x="0+36" y="60" width="24" height="12.6" radius="1" color="#FFA43C" origin="center" />
+        <rect x="0+-42" y="72" width="12" height="12.6" radius="1" color="#FFA43C" origin="center" />
+        <rect x="0+42" y="72" width="12" height="12.6" radius="1" color="#FFA43C" origin="center" />
+        <rect x="-21" y="8" width="10" height="5+16*smoothstep(.02,.07,abs(fract(st*.39)-.55))" radius="4" color="#100F32" origin="center" />
+        <rect x="-34" y="19" width="10" height="5" radius="2" color="#FF6056" origin="center" />
+        <rect x="21" y="8" width="10" height="5+16*smoothstep(.02,.07,abs(fract(st*.39)-.55))" radius="4" color="#100F32" origin="center" />
+        <rect x="34" y="19" width="10" height="5" radius="2" color="#FF6056" origin="center" />
+        <polyline width="4" color="#100F32">
+          <pt x="-6" y="18" />
+          <pt x="0" y="22" />
+          <pt x="6" y="18" />
+        </polyline>
+      </group>
+    </group>
+    <group x="960" y="969" motion="rise(.08,19,.25) fadeIn(.08,.2) fadeOut(3.66,.25)">
+      <rect width="1028" height="99" origin="center" radius="50" color="#121233" />
+      <circle x="-474" radius="11" color="#FF6056" />
+      <text style="words" x="14" y="-2" align="center" valign="middle">Your app ships only on my machine.</text>
+    </group>
+  </shot>
+  <shot src="continuous.blks" camera="Desk" duration="4" time="t">
+    <group x="958" y="150+6*sin(3*st+0)" scale="0.39" motion="pop(0.11,.53,.76) fadeIn(0.11,.17) fadeOut(3.62,.28)">
+      <rect x="0" y="175" width="300" height="65" radius="16" color="#100F32" origin="center" />
+      <rect x="0" y="166" width="272" height="48" radius="12" color="#52427D" origin="center" />
+      <rect x="0" y="0" width="392" height="360" radius="45" color="#100F32" origin="center" />
+      <rect x="0" y="-6" width="365" height="333" radius="36" color="#FF6056" origin="center" />
+      <rect x="0" y="-24" width="341" height="293" radius="28" color="#FFF5D9" origin="center" alpha="0.27" />
+      <rect x="0" y="-24" width="326" height="254" radius="36" color="#100F32" origin="center" />
+      <rect x="0" y="-24" width="304" height="231" radius="32" color="#1D214B" origin="center" />
+      <rect x="0" y="-24" width="283" height="210" radius="29" color="#222C5A" origin="center" />
+      <rect x="0" y="-111" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <rect x="0" y="-89" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <rect x="0" y="-67" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <rect x="0" y="-45" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <rect x="0" y="-23" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <rect x="0" y="-1" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <rect x="0" y="21" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <rect x="0" y="43" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <rect x="0" y="65" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <circle x="-130" y="128" radius="12" color="#100F32" />
+      <circle x="-130" y="128" radius="6" color="#53F3CA" alpha="fract(st*2)&gt;.14" />
+      <rect x="83" y="128" width="125" height="14" radius="7" color="#100F32" origin="center" />
+      <rect x="-87" y="128" width="5" height="18" radius="2" color="#100F32" origin="center" />
+      <rect x="-75" y="128" width="5" height="18" radius="2" color="#100F32" origin="center" />
+      <rect x="-63" y="128" width="5" height="18" radius="2" color="#100F32" origin="center" />
+      <rect x="-51" y="128" width="5" height="18" radius="2" color="#100F32" origin="center" />
+      <group x="0" y="-28+6*sin(3*st)" scale="1.05" motion="pop(0.47,.35,.76)">
+        <rect x="0" y="-60" width="12" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="-48" width="36" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="-36" width="36" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="-24" width="60" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="-12" width="156" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="0" width="132" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="12" width="108" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="24" width="84" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="36" width="108" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="48" width="108" height="12.6" radius="1" color="#FFA43C" origin="center" />
+        <rect x="0+-36" y="60" width="24" height="12.6" radius="1" color="#FFA43C" origin="center" />
+        <rect x="0+36" y="60" width="24" height="12.6" radius="1" color="#FFA43C" origin="center" />
+        <rect x="0+-42" y="72" width="12" height="12.6" radius="1" color="#FFA43C" origin="center" />
+        <rect x="0+42" y="72" width="12" height="12.6" radius="1" color="#FFA43C" origin="center" />
+        <rect x="-21" y="8" width="10" height="5+16*smoothstep(.02,.07,abs(fract(st*.39)-.55))" radius="4" color="#100F32" origin="center" />
+        <rect x="-34" y="19" width="10" height="5" radius="2" color="#FF6056" origin="center" />
+        <rect x="21" y="8" width="10" height="5+16*smoothstep(.02,.07,abs(fract(st*.39)-.55))" radius="4" color="#100F32" origin="center" />
+        <rect x="34" y="19" width="10" height="5" radius="2" color="#FF6056" origin="center" />
+        <polyline width="4" color="#100F32">
+          <pt x="-6" y="18" />
+          <pt x="0" y="22" />
+          <pt x="6" y="18" />
+        </polyline>
+      </group>
+    </group>
+    <group x="770" y="150+6*sin(3*st+1)" scale="0.39" motion="pop(0.62,.53,.76) fadeIn(0.62,.17) fadeOut(3.62,.28)">
+      <rect x="0" y="175" width="300" height="65" radius="16" color="#100F32" origin="center" />
+      <rect x="0" y="166" width="272" height="48" radius="12" color="#52427D" origin="center" />
+      <rect x="0" y="0" width="392" height="360" radius="45" color="#100F32" origin="center" />
+      <rect x="0" y="-6" width="365" height="333" radius="36" color="#53F3CA" origin="center" />
+      <rect x="0" y="-24" width="341" height="293" radius="28" color="#FFF5D9" origin="center" alpha="0.27" />
+      <rect x="0" y="-24" width="326" height="254" radius="36" color="#100F32" origin="center" />
+      <rect x="0" y="-24" width="304" height="231" radius="32" color="#1D214B" origin="center" />
+      <rect x="0" y="-24" width="283" height="210" radius="29" color="#222C5A" origin="center" />
+      <rect x="0" y="-111" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <rect x="0" y="-89" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <rect x="0" y="-67" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <rect x="0" y="-45" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <rect x="0" y="-23" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <rect x="0" y="-1" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <rect x="0" y="21" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <rect x="0" y="43" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <rect x="0" y="65" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <circle x="-130" y="128" radius="12" color="#100F32" />
+      <circle x="-130" y="128" radius="6" color="#53F3CA" alpha="fract(st*2)&gt;.14" />
+      <rect x="83" y="128" width="125" height="14" radius="7" color="#100F32" origin="center" />
+      <rect x="-87" y="128" width="5" height="18" radius="2" color="#100F32" origin="center" />
+      <rect x="-75" y="128" width="5" height="18" radius="2" color="#100F32" origin="center" />
+      <rect x="-63" y="128" width="5" height="18" radius="2" color="#100F32" origin="center" />
+      <rect x="-51" y="128" width="5" height="18" radius="2" color="#100F32" origin="center" />
+      <line x1="0" y1="-175" x2="-70" y2="-230" width="9" color="#100F32" />
+      <circle x="-70" y="-230" radius="12" color="#53F3CA" />
+      <line x1="0" y1="-175" x2="70" y2="-230" width="9" color="#100F32" />
+      <circle x="70" y="-230" radius="12" color="#53F3CA" />
+      <group x="0" y="-28+6*sin(3*st)" scale="1.05" motion="pop(0.98,.35,.76)">
+        <rect x="0" y="-60" width="12" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="-48" width="36" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="-36" width="36" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="-24" width="60" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="-12" width="156" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="0" width="132" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="12" width="108" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="24" width="84" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="36" width="108" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="48" width="108" height="12.6" radius="1" color="#FFA43C" origin="center" />
+        <rect x="0+-36" y="60" width="24" height="12.6" radius="1" color="#FFA43C" origin="center" />
+        <rect x="0+36" y="60" width="24" height="12.6" radius="1" color="#FFA43C" origin="center" />
+        <rect x="0+-42" y="72" width="12" height="12.6" radius="1" color="#FFA43C" origin="center" />
+        <rect x="0+42" y="72" width="12" height="12.6" radius="1" color="#FFA43C" origin="center" />
+        <rect x="-21" y="8" width="10" height="5+16*smoothstep(.02,.07,abs(fract(st*.39)-.55))" radius="4" color="#100F32" origin="center" />
+        <rect x="-34" y="19" width="10" height="5" radius="2" color="#FF6056" origin="center" />
+        <rect x="21" y="8" width="10" height="5+16*smoothstep(.02,.07,abs(fract(st*.39)-.55))" radius="4" color="#100F32" origin="center" />
+        <rect x="34" y="19" width="10" height="5" radius="2" color="#FF6056" origin="center" />
+        <polyline width="4" color="#100F32">
+          <pt x="-6" y="18" />
+          <pt x="0" y="22" />
+          <pt x="6" y="18" />
+        </polyline>
+      </group>
+    </group>
+    <group x="1146" y="150+6*sin(3*st+2)" scale="0.39" motion="pop(0.84,.53,.76) fadeIn(0.84,.17) fadeOut(3.62,.28)">
+      <rect x="0" y="175" width="300" height="65" radius="16" color="#100F32" origin="center" />
+      <rect x="0" y="166" width="272" height="48" radius="12" color="#52427D" origin="center" />
+      <rect x="0" y="0" width="392" height="360" radius="45" color="#100F32" origin="center" />
+      <rect x="0" y="-6" width="365" height="333" radius="36" color="#FFCE4B" origin="center" />
+      <rect x="0" y="-24" width="341" height="293" radius="28" color="#FFF5D9" origin="center" alpha="0.27" />
+      <rect x="0" y="-24" width="326" height="254" radius="36" color="#100F32" origin="center" />
+      <rect x="0" y="-24" width="304" height="231" radius="32" color="#1D214B" origin="center" />
+      <rect x="0" y="-24" width="283" height="210" radius="29" color="#222C5A" origin="center" />
+      <rect x="0" y="-111" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <rect x="0" y="-89" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <rect x="0" y="-67" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <rect x="0" y="-45" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <rect x="0" y="-23" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <rect x="0" y="-1" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <rect x="0" y="21" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <rect x="0" y="43" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <rect x="0" y="65" width="260" height="2" radius="1" color="#5365AF" origin="center" alpha="0.26" />
+      <circle x="-130" y="128" radius="12" color="#100F32" />
+      <circle x="-130" y="128" radius="6" color="#53F3CA" alpha="fract(st*2)&gt;.14" />
+      <rect x="83" y="128" width="125" height="14" radius="7" color="#100F32" origin="center" />
+      <rect x="-87" y="128" width="5" height="18" radius="2" color="#100F32" origin="center" />
+      <rect x="-75" y="128" width="5" height="18" radius="2" color="#100F32" origin="center" />
+      <rect x="-63" y="128" width="5" height="18" radius="2" color="#100F32" origin="center" />
+      <rect x="-51" y="128" width="5" height="18" radius="2" color="#100F32" origin="center" />
+      <group x="0" y="-28+6*sin(3*st)" scale="1.05" motion="pop(1.2,.35,.76)">
+        <rect x="0" y="-60" width="12" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="-48" width="36" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="-36" width="36" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="-24" width="60" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="-12" width="156" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="0" width="132" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="12" width="108" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="24" width="84" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="36" width="108" height="12.6" radius="1" color="#FFCE4B" origin="center" />
+        <rect x="0" y="48" width="108" height="12.6" radius="1" color="#FFA43C" origin="center" />
+        <rect x="0+-36" y="60" width="24" height="12.6" radius="1" color="#FFA43C" origin="center" />
+        <rect x="0+36" y="60" width="24" height="12.6" radius="1" color="#FFA43C" origin="center" />
+        <rect x="0+-42" y="72" width="12" height="12.6" radius="1" color="#FFA43C" origin="center" />
+        <rect x="0+42" y="72" width="12" height="12.6" radius="1" color="#FFA43C" origin="center" />
+        <rect x="-21" y="8" width="10" height="5+16*smoothstep(.02,.07,abs(fract(st*.39)-.55))" radius="4" color="#100F32" origin="center" />
+        <rect x="-34" y="19" width="10" height="5" radius="2" color="#FF6056" origin="center" />
+        <rect x="21" y="8" width="10" height="5+16*smoothstep(.02,.07,abs(fract(st*.39)-.55))" radius="4" color="#100F32" origin="center" />
+        <rect x="34" y="19" width="10" height="5" radius="2" color="#FF6056" origin="center" />
+        <polyline width="4" color="#100F32">
+          <pt x="-6" y="18" />
+          <pt x="0" y="22" />
+          <pt x="6" y="18" />
+        </polyline>
+      </group>
+    </group>
+    <group x="960" y="969" motion="rise(.08,19,.25) fadeIn(.08,.2) fadeOut(3.66,.25)">
+      <rect width="835" height="99" origin="center" radius="50" color="#121233" />
+      <circle x="-377" radius="11" color="#53F3CA" />
+      <text style="words" x="14" y="-2" align="center" valign="middle">Why stop at one computer?</text>
+    </group>
+  </shot>
+</reel>

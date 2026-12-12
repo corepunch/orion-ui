@@ -1,0 +1,17 @@
+<scene up="z" duration="2">
+  <sun dir="-0.5 0.3 -1" intensity="1"/>
+  <camera name="Front"/>
+  <clip name="Squash">
+    <key t="0"/>
+    <key t="1"><joint target="mid" scale="1 1 .2"/></key>
+    <key t="2"/>
+  </clip>
+  <pose name="Double"><joint target="mid" scale="1 1 2"/></pose>
+  <prefab name="A" source="characters/test_two_bone" pos="-100 0 50">
+    <layer clip="Squash"/>
+    <layer mode="additive" pose="Double" weight=".5"/>
+  </prefab>
+  <prefab name="B" source="characters/test_two_bone" pos="100 0 -50">
+    <joint target="mid" scale="1 1 .5"/>
+  </prefab>
+</scene>
