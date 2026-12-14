@@ -64,19 +64,20 @@ def main():
     for name in ('scenes', 'prefabs', 'mocap'):
         shutil.copytree(app / name, bundle / 'share/scener' / name)
     shutil.copytree(app / 'share/screens', bundle / 'share/scener/share/screens')
-    exporters = bundle / 'exporters'
-    exporters.mkdir()
-    for plugin in sorted((ui / 'build/exporters').glob('*.dylib')):
-        shutil.copy2(plugin, exporters / plugin.name)
-    if not any(exporters.iterdir()):
-        parser.error('build the exporters first: make -C ' + str(ui) + ' exporters')
+    for kind in ('exporters', 'generators'):
+        directory = bundle / kind
+        directory.mkdir()
+        for plugin in sorted((ui / 'build' / kind).glob('*.dylib')):
+            shutil.copy2(plugin, directory / plugin.name)
+        if not any(directory.iterdir()):
+            parser.error(f'build the plugins first: make -C {ui} scener')
     revision = subprocess.check_output(['git', '-C', str(app), 'rev-parse', 'HEAD'], text=True).strip()
     dirty = subprocess.check_output(['git', '-C', str(app), 'status', '--short'], text=True)
     (bundle / 'BUILD.txt').write_text(f'Source: {app}\nRevision: {revision}\nBuild: make -C {ui} build/bin/scener\nWorking changes:\n{dirty}')
     launcher = args.prefix.resolve() / 'bin/scener'
     launcher.parent.mkdir(parents=True, exist_ok=True)
     temporary = launcher.with_name('scener.new')
-    temporary.write_text('#!/bin/sh\nexport DYLD_LIBRARY_PATH=' + shlex.quote(str(bundle / 'lib')) + '\nexport SCENER_EXPORTER_PATH=' + shlex.quote(str(exporters)) + '${SCENER_EXPORTER_PATH:+:$SCENER_EXPORTER_PATH}\nexec ' + shlex.quote(str(deployed)) + ' "$@"\n')
+    temporary.write_text('#!/bin/sh\nexport DYLD_LIBRARY_PATH=' + shlex.quote(str(bundle / 'lib')) + '\nexport SCENER_EXPORTER_PATH=' + shlex.quote(str(bundle / 'exporters')) + '${SCENER_EXPORTER_PATH:+:$SCENER_EXPORTER_PATH}\nexport SCENER_GENERATOR_PATH=' + shlex.quote(str(bundle / 'generators')) + '${SCENER_GENERATOR_PATH:+:$SCENER_GENERATOR_PATH}\nexec ' + shlex.quote(str(deployed)) + ' "$@"\n')
     temporary.chmod(0o755)
     temporary.replace(launcher)
     print(launcher)

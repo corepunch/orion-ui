@@ -101,6 +101,31 @@ def main():
             assert (result.returncode == 0) == success, result.stdout + result.stderr
             return result
         assert 'scener' in run('--version').stdout
+        plant = work / 'plant.blk'
+        model = work / 'plant.obj'
+        def generate(species, detail, seed):
+            params = f'plugin="foliage" species="{species}" detail="{detail}" seed="{seed}"'
+            wood = '' if species == 'bush' else f'<generator {params} name="wood" part="wood"/>'
+            plant.write_text(f'<prefab up="y">{wood}<generator {params} name="leaves" '
+                             'part="leaves" castShadow="0"/></prefab>')
+            run('--check', plant, '--strict')
+            run('--export', model, plant)
+            lines = model.read_text().splitlines()
+            normals = [line for line in lines[lines.index('o leaves'):] if line.startswith('vn ')]
+            assert len(set(normals[:4])) > 1, 'flat leaf lighting'
+            return lines, sum(line.startswith('f ') for line in lines)
+        for species in ('tree', 'palm', 'bush'):
+            near = generate(species, 'near', 7)
+            far = generate(species, 'far', 7)
+            assert near[1] > far[1] > 0
+            assert near == generate(species, 'near', 7)
+            assert near != generate(species, 'near', 8)
+        for attributes in ('plugin="missing"', 'plugin="foliage" height="nan"',
+                           'plugin="foliage" species="bush" part="wood"'):
+            plant.write_text(f'<prefab up="y"><generator {attributes}/></prefab>')
+            result = run('--check', plant, success=False)
+            assert 'generator' in result.stderr + result.stdout
+
         step = Path(__file__).with_name('mixamo_step.fbx').resolve()
         converted = work / 'step.bvh'
         run('--convert-mocap', step, '--output', converted, '--fps', '15')

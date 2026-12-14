@@ -593,7 +593,18 @@ $(SCENER_EXPORTER_DIR)/%.$(LIB_EXT): $$(wildcard $(APPS)/scener/exporters/*/%.c)
 
 exporters: $(SCENER_EXPORTER_LIBS)
 
-scener: $(BIN_DIR)/scener$(EXE_EXT) exporters
+SCENER_GENERATOR_DIR = $(BUILD_DIR)/generators
+SCENER_GENERATOR_LIBS = $(foreach s,$(wildcard $(APPS)/scener/generators/*/generate_*.c),$(SCENER_GENERATOR_DIR)/$(basename $(notdir $(s))).$(LIB_EXT))
+
+$(SCENER_GENERATOR_DIR)/%.$(LIB_EXT): $$(wildcard $(APPS)/scener/generators/*/%.c) $(APPS)/scener/generator.h
+	@mkdir -p $(@D)
+	@printf '%-8s%s\n' GENERATE "$@"
+	@$(CC) $(CFLAGS) $(LIB_FLAGS) -o $@ $< -lm
+
+.PHONY: generators
+generators: $(SCENER_GENERATOR_LIBS)
+
+scener: $(BIN_DIR)/scener$(EXE_EXT) exporters generators
 
 # Launch localized Ledger demos: make run-ledger-ru / make run-ledger-de.
 # A fresh infobase loads and posts the configuration's original demo documents.
@@ -608,7 +619,7 @@ INSTALL_BINS = $(EXAMPLE_BINS) $(PHONY_APP_BINS) $(TOOLS_BINS)
 INSTALL_RUNTIME_LIBS = $(KERNEL_LIB) $(USER_LIB) $(COMMCTL_LIB) $(COMMDLG_LIB) $(SCRIPT_LIB) $(PLATFORM_LIB)
 INSTALL_GEMS = $(if $(IS_WIN),,$(GEM_BINS) $(PHONY_APP_GEMS))
 
-install: all exporters
+install: all exporters generators
 	@echo "INSTALL $(DESTDIR)$(PREFIX)"
 	@$(INSTALL) -d "$(DESTDIR)$(PREFIX)/bin" "$(DESTDIR)$(PREFIX)/lib" \
 	    "$(DESTDIR)$(PREFIX)/include/vendor/gl_shader" "$(DESTDIR)$(PREFIX)/include/orion" "$(DESTDIR)$(PREFIX)/include/platform" \
@@ -616,6 +627,8 @@ install: all exporters
 	    "$(DESTDIR)$(PREFIX)/share/doc/orion"
 	@$(INSTALL) -m 755 $(INSTALL_BINS) "$(DESTDIR)$(PREFIX)/bin/"
 	@$(INSTALL) -m 755 $(INSTALL_RUNTIME_LIBS) $(COMPONENT_PLUGIN_BINS) "$(DESTDIR)$(PREFIX)/lib/"
+	@$(INSTALL) -d "$(DESTDIR)$(PREFIX)/lib/scener/generators"
+	@$(INSTALL) -m 755 $(SCENER_GENERATOR_LIBS) "$(DESTDIR)$(PREFIX)/lib/scener/generators/"
 	@$(INSTALL) -d "$(DESTDIR)$(PREFIX)/lib/scener/exporters"
 	@$(INSTALL) -m 755 $(SCENER_EXPORTER_LIBS) "$(DESTDIR)$(PREFIX)/lib/scener/exporters/"
 	@find orion -type f -name '*.h' | while IFS= read -r file; do \
