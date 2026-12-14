@@ -1096,6 +1096,8 @@ static void parse_mesh(Scene *s,XmlNode *n,mat4 M,mat4 R,mat4 parentM,vec3 pos,v
 	scene_add_obj(s,m,M,R,color,shin,castsShadow,renderable,unlit);
 }
 
+#include "scene_generator.h"
+
 #define SURFACE_DEFAULT_SEGMENTS 24
 #define SURFACE_MAX_SEGMENTS 512
 
@@ -2736,6 +2738,7 @@ static const struct {
 	{ "star",     parse_star },
 	{ "shape",    parse_shape_node },
 	{ "mesh",     parse_mesh },
+	{ "generator", parse_generator },
 	{ "surface",  parse_surface },
 	{ "screen",   parse_screen },
 	{ "decal",    parse_decal },
