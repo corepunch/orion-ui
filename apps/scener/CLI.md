@@ -5,7 +5,7 @@ app directory. The earlier standalone `simplegl`/`screenshot` Makefiles are not
 the active build.
 
 ```sh
-make build/bin/scener build/bin/test_scener_input_test
+make scener build/bin/test_scener_input_test
 DYLD_LIBRARY_PATH="$PWD/build/lib" ./build/bin/test_scener_input_test
 python3 apps/scener/deploy.py --prefix "$HOME/.local"
 python3 apps/scener/tests/test_cli.py "$HOME/.local/bin/scener"
@@ -46,7 +46,8 @@ scener --export /absolute/path/room.glb /absolute/path/room.blks --opt merge=1
 geometry (metres, Y up, posed at `--time`) to an exporter plugin chosen by the
 output extension, or by `--exporter ID`. Exporters are shared libraries; see
 [docs/exporters.md](docs/exporters.md) for the bundled OBJ and glB exporters,
-their options, and how to write another.
+their options, and how to write another. [Generator plugins](docs/generators.md)
+create parameterized geometry before export or preview.
 
 `--screenshot` writes the viewport alone. `--ui-shot FILE.png|FILE.jpg` captures the
 editor's first painted frame, including the main toolbar and tabbed Command Panel, then

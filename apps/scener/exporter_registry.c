@@ -12,9 +12,9 @@
 
 #define EXPORTER_MAX 32
 #ifdef _WIN32
-#  define EXPORTER_PATH_SEPARATOR ';'
+#  define PLUGIN_PATH_SEPARATOR ';'
 #else
-#  define EXPORTER_PATH_SEPARATOR ':'
+#  define PLUGIN_PATH_SEPARATOR ':'
 #endif
 
 typedef struct { void *lib; const scener_exporter_t *exporter; char path[1024]; } exporter_entry_t;
@@ -23,7 +23,7 @@ static exporter_entry_t g_exporters[EXPORTER_MAX];
 static int g_nexporters;
 static bool g_exporters_loaded;
 
-static bool exporter_has_extension(const char *name, const char *ext) {
+static bool plugin_has_extension(const char *name, const char *ext) {
   size_t n = strlen(name), e = strlen(ext);
   if (n < e) return false;
   for (size_t i = 0; i < e; i++) if (tolower((unsigned char)name[n - e + i]) != ext[i]) return false;
@@ -58,43 +58,47 @@ static void exporter_load_file(const char *path) {
   e->lib = lib; e->exporter = x; snprintf(e->path, sizeof(e->path), "%s", path);
 }
 
-typedef struct { const char *dir; } exporter_scan_t;
+typedef struct { const char *dir; void (*load)(const char *); } plugin_scan_t;
 
-static bool_t exporter_scan_entry(const AXdirent *entry, void *userdata) {
-  const exporter_scan_t *scan = userdata;
-  if (entry->is_directory || entry->is_hidden || !exporter_has_extension(entry->name, AX_DYNLIB_EXT)) return true;
+static bool_t plugin_scan_entry(const AXdirent *entry, void *userdata) {
+  const plugin_scan_t *scan = userdata;
+  if (entry->is_directory || entry->is_hidden || !plugin_has_extension(entry->name, AX_DYNLIB_EXT)) return true;
   char path[1024];
   snprintf(path, sizeof(path), "%s/%s", scan->dir, entry->name);
-  exporter_load_file(path);
+  scan->load(path);
   return true;
 }
 
-static void exporter_scan_dir(const char *dir) {
+static void plugin_scan_dir(const char *dir,void (*load)(const char *)) {
   if (!dir || !dir[0] || !axPathExists(dir)) return;
-  exporter_scan_t scan = { dir };
-  axListDir(dir, exporter_scan_entry, &scan);
+  plugin_scan_t scan = { dir,load };
+  axListDir(dir, plugin_scan_entry, &scan);
 }
 
-/* Search the environment, installed exporters, then the user's settings. */
-void exporter_registry_load(void) {
-  if (g_exporters_loaded) return;
-  g_exporters_loaded = true;
-  const char *env = getenv("SCENER_EXPORTER_PATH");
+static void plugin_scan(const char *kind,const char *env,void (*load)(const char *)) {
+  bool local = !env;
   while (env && *env) {
-    const char *end = strchr(env, EXPORTER_PATH_SEPARATOR);
+    const char *end = strchr(env, PLUGIN_PATH_SEPARATOR);
     size_t n = end ? (size_t)(end - env) : strlen(env);
     char dir[1024];
-    if (n && n < sizeof(dir)) { memcpy(dir, env, n); dir[n] = 0; exporter_scan_dir(dir); }
+    if (n && n < sizeof(dir)) { memcpy(dir, env, n); dir[n] = 0; plugin_scan_dir(dir,load); }
     env = end ? end + 1 : NULL;
   }
   char dir[1024];
   const char *exe = ui_get_exe_dir(), *lib = axLibDirectory(), *settings = axSettingsDirectory();
 #ifdef __APPLE__
-  if (*exe && snprintf(dir, sizeof(dir), "%s/../PlugIns", exe) < (int)sizeof(dir)) exporter_scan_dir(dir);
+  if (*exe && snprintf(dir, sizeof(dir), "%s/../PlugIns%s", exe, !strcmp(kind,"exporters") ? "" : "/generators") < (int)sizeof(dir)) plugin_scan_dir(dir,load);
 #endif
-  if (*exe && snprintf(dir, sizeof(dir), "%s/../lib/scener/exporters", exe) < (int)sizeof(dir)) exporter_scan_dir(dir);
-  if (lib && snprintf(dir, sizeof(dir), "%s/exporters", lib) < (int)sizeof(dir)) exporter_scan_dir(dir);
-  if (settings && snprintf(dir, sizeof(dir), "%s/exporters", settings) < (int)sizeof(dir)) exporter_scan_dir(dir);
+  if (*exe && snprintf(dir, sizeof(dir), "%s/../lib/scener/%s", exe,kind) < (int)sizeof(dir)) plugin_scan_dir(dir,load);
+  if (local && *exe && snprintf(dir, sizeof(dir), "%s/../%s", exe,kind) < (int)sizeof(dir)) plugin_scan_dir(dir,load);
+  if (lib && snprintf(dir, sizeof(dir), "%s/%s", lib,kind) < (int)sizeof(dir)) plugin_scan_dir(dir,load);
+  if (settings && snprintf(dir, sizeof(dir), "%s/%s", settings,kind) < (int)sizeof(dir)) plugin_scan_dir(dir,load);
+}
+
+void exporter_registry_load(void) {
+  if (g_exporters_loaded) return;
+  g_exporters_loaded = true;
+  plugin_scan("exporters",getenv("SCENER_EXPORTER_PATH"),exporter_load_file);
 }
 
 int exporter_registry_count(void) { return g_nexporters; }
@@ -112,6 +116,40 @@ const scener_exporter_t *exporter_registry_find(const char *id) {
 const scener_exporter_t *exporter_registry_for_file(const char *file) {
   for (int i = 0; i < g_nexporters; i++)
     for (const char *const *ext = g_exporters[i].exporter->extensions; *ext; ext++)
-      if (exporter_has_extension(file, *ext)) return g_exporters[i].exporter;
+      if (plugin_has_extension(file, *ext)) return g_exporters[i].exporter;
   return NULL;
+}
+
+#include "generator_registry.h"
+
+#define GENERATOR_MAX 32
+static const scener_generator_t *generators[GENERATOR_MAX];
+static int ngenerators;
+
+static void generator_load_file(const char *path){
+	void *lib=axDynlibOpen(path);
+	if(!lib){ fprintf(stderr,"generator: cannot load %s\n",path); return; }
+	scener_get_generator_fn get=(scener_get_generator_fn)axDynlibSym(lib,"scener_get_generator");
+	const scener_generator_t *g=get?get():NULL;
+	if(!g || g->abi!=SCENER_GENERATOR_ABI || !g->id || !*g->id || !g->build || ngenerators==GENERATOR_MAX){
+		fprintf(stderr,"generator: invalid plugin or capacity exceeded: %s\n",path);
+		axDynlibClose(lib);
+		return;
+	}
+	for(int i=0;i<ngenerators;i++) if(!strcmp(generators[i]->id,g->id)){
+		fprintf(stderr,"generator: duplicate id %s at %s\n",g->id,path);
+		axDynlibClose(lib);
+		return;
+	}
+	generators[ngenerators++]=g;
+}
+
+const scener_generator_t *generator_registry_find(const char *id){
+	static bool loaded;
+	if(!loaded){
+		loaded=true;
+		plugin_scan("generators",getenv("SCENER_GENERATOR_PATH"),generator_load_file);
+	}
+	for(int i=0;i<ngenerators;i++) if(!strcmp(generators[i]->id,id)) return generators[i];
+	return NULL;
 }

@@ -32,7 +32,7 @@ The complete supported element inventory is:
 | `<scene>` attributes | `ambient`, `background`, `skyReflection`, `aoRadius`, `aoStrength`, `aoDirect`, `up`, `convention`, `duration` |
 | Scene configuration | `<camera>`, `<pose>`, `<clip>`, `<material>`, `<sun>`, `<chardef>`, `<shape>` |
 | Character rig parts | `<bone>`, `<hub>`, `<spine>`, `<tail>`, `<limb>`, `<collarbone>`, `<palm>`, `<ankle>`, `<digit>` |
-| Transformable content | `<box>`, `<rect>`, `<rect>`, `<circle>`, `<ellipse>`, `<star>`, `<shape>`, `<screen>`, `<sphere>`, `<cylinder>`, `<capsule>`, `<arch>`, `<prism>`, `<cone>`, `<pyramid>`, `<torus>`, `<lathe>`, `<loft>`, `<surface>`, `<mesh>`, `<wall>`, `<window>`, `<door>`, `<group>`, `<prefab>`, `<light>`, `<line>`, `<dummy>` |
+| Transformable content | `<box>`, `<rect>`, `<rect>`, `<circle>`, `<ellipse>`, `<star>`, `<shape>`, `<screen>`, `<sphere>`, `<cylinder>`, `<capsule>`, `<arch>`, `<prism>`, `<cone>`, `<pyramid>`, `<torus>`, `<lathe>`, `<loft>`, `<surface>`, `<mesh>`, `<generator>`, `<wall>`, `<window>`, `<door>`, `<group>`, `<prefab>`, `<light>`, `<line>`, `<dummy>` |
 | Wall cutters | `<bool-negative-box>`, `<bool-negative-arch>`, `<bool-negative-cylinder>` |
 | Mesh modifiers | `<taper>`, `<twist>`, `<bend>`, `<stretch>`, `<skew>`, `<array>`, `<extrude>`, `<bevel>`, `<mirror>`, `<noise>`, `<shell>` |
 | Expressions | `<let>` in `<scene>`, `<prefab>`, `<group>` and bones; `{expr}` in any attribute value |
@@ -749,6 +749,15 @@ u and v, so a `<gradient type="uv">` follows the sheet. It takes the common attr
 <let name="r" value="40"/>
 <surface segments="32 8" closed="u" twoSided="1" color="0.95 0.97 1"
          x="({r}+10*v)*cos(u*2*pi)" y="30*(1-v)-12*v*v*(1+0.3*sin(u*14*pi))" z="-({r}+10*v)*sin(u*2*pi)"/>
+```
+
+### `<generator>`
+
+A generator plugin supplies a local mesh with normals and UVs. The regular transform,
+material, modifier and export rules apply. See [generator plugins](../../../docs/generators.md).
+
+```xml
+<generator plugin="foliage" species="tree" height="520" spread="440" seed="23" detail="near"/>
 ```
 
 ### `<mesh>`
