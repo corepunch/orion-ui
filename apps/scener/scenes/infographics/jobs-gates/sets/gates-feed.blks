@@ -1,0 +1,21 @@
+<scene up="z" duration="9" ambient="0.51 0.53 0.66" background="0.1529 0.2392 0.3765">
+  <sun dir="-0.48 0.57 -1" intensity="0.87" color="1 .94 .86" castShadows="1" />
+  <camera name="Portrait" pos="4 -113 168" look="0 0 165" fov="37" size="640 480" />
+  <prefab source="../scenes/infographics/jobs-gates/sets/gates" name="gates-feed" pos="0 0 0" rot="0 0 -3">
+    <layer clip="VideoFeed" end="8" />
+  </prefab>
+  <clip name="VideoFeed">
+    <key t="0">
+      <joint target="head" rot="0 0 -5" />
+    </key>
+    <key t="2.6">
+      <joint target="head" rot="-3 0 4" />
+    </key>
+    <key t="5.2">
+      <joint target="head" rot="3 0 -2" />
+    </key>
+    <key t="8">
+      <joint target="head" rot="0 0 1" />
+    </key>
+  </clip>
+</scene>

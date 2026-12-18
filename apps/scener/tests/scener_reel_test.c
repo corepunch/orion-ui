@@ -275,6 +275,69 @@ static void test_reel_camera_track(void) {
   PASS();
 }
 
+static void test_spatial_graph(void) {
+	TEST("scener reels: 3D routes animate in scene time and labels follow scene locators");
+	char cwd[REEL_TEST_PATH], xml[2048], path[REEL_TEST_PATH];
+	ASSERT_NOT_NULL(getcwd(cwd, sizeof(cwd)));
+	snprintf(xml, sizeof(xml),
+		"<reel width=\"320\" height=\"200\" duration=\"4\">"
+		"<scene id=\"graph\" src=\"%s/apps/scener/tests/spatial_graph.blks\" camera=\"Track\" time=\"t/2\" from=\"0\" to=\"3\"/>"
+		"<point name=\"Mark\" scene=\"graph\" node=\"Caption\"/><circle x=\"Mark.sx\" y=\"Mark.sy\"/></reel>", cwd);
+	reel_t *r = reel_test_write(xml, path);
+	unlink(path);
+	ASSERT_NOT_NULL(r);
+	reel_layer_t *layer = &r->layers[0];
+	ASSERT_FALSE(layer->needed);
+	ASSERT_EQUAL(layer->scene.nobjs, 4);
+	ASSERT_TRUE(reel_test_near(reel_test_eval(r, "Mark.x"), 40));
+	ASSERT_TRUE(reel_test_near(reel_test_eval(r, "Mark.y"), 25));
+	float sx = reel_test_eval(r, "Mark.sx");
+	reel_seek(r, 1.5f);
+	ASSERT_EQUAL(layer->scene.nobjs, 5);
+	ASSERT_TRUE(fabsf(reel_test_eval(r, "Mark.sx") - sx) > 1);
+	ASSERT_TRUE(reel_test_near(reel_test_eval(r, "Mark.x"), 55));
+	SceneObj *pulse = &layer->scene.objs[4];
+	ASSERT_TRUE(pulse->unlit && !pulse->castsShadow);
+	ASSERT_TRUE(reel_test_near(pulse->model.m[12], -.4f + .25f * (.5f + sqrtf(.1f) - .05f)));
+	ASSERT_TRUE(reel_test_near(pulse->model.m[14], .08f));
+	reel_seek(r, 3.5f);
+	ASSERT_TRUE(reel_test_near(layer->time, .75f));
+	reel_seek(r, 0);
+	ASSERT_EQUAL(layer->scene.nobjs, 4);
+	ASSERT_TRUE(reel_test_near(reel_test_eval(r, "Mark.sx"), sx));
+	reel_free(r);
+	snprintf(xml, sizeof(xml),
+		"<reel><scene src=\"%s/apps/scener/tests/spatial_graph.blks\"/>"
+		"<point name=\"Bad\" node=\"Missing\"/></reel>", cwd);
+	r = reel_test_write(xml, path);
+	unlink(path);
+	ASSERT_NULL(r);
+	ASSERT_TRUE(strstr(reel_error(), "unique scene locator named Missing") != NULL);
+	PASS();
+}
+
+static void test_bezier_routes(void) {
+	TEST("scener reels: curved lines, arrows and midpoint pulse share one Bézier path");
+	Scene scene={0};
+	ASSERT_TRUE(load_scene("apps/scener/tests/bezier_routes.blks",&scene));
+	ASSERT_EQUAL(scene.nobjs,3);
+	ASSERT_TRUE(scene.objs[0].mesh->nverts>12*8);
+	ASSERT_TRUE(fabsf(scene.objs[0].bmax.y-.46f)<.005f);
+	ASSERT_TRUE(scene.objs[1].bmax.z<.60f);
+	ASSERT_TRUE(fabsf(scene.objs[2].bmax.z-.60f)<.005f);
+	scene_set_time(&scene,1);
+	ASSERT_EQUAL(scene.nobjs,4);
+	const SceneObj *pulse=&scene.objs[1];
+	ASSERT_TRUE(pulse->unlit&&!pulse->castsShadow);
+	ASSERT_TRUE(fabsf(pulse->model.m[12])<.001f);
+	ASSERT_TRUE(fabsf(pulse->model.m[13]-.45f)<.001f);
+	ASSERT_TRUE(fabsf(pulse->model.m[14]-.20f)<.001f);
+	scene_set_time(&scene,0);
+	ASSERT_EQUAL(scene.nobjs,3);
+	scene_free(&scene);
+	PASS();
+}
+
 static void test_reel_const_attribute_hint(void) {
 	TEST("scener reels: a constant attribute given a word explains itself");
 	char path[REEL_TEST_PATH];
@@ -293,7 +356,9 @@ int main(void) {
 	test_reel_joint_anchors();
 	test_reel_templates();
 	test_reel_shots();
-  test_reel_camera_track();
+	test_reel_camera_track();
+	test_spatial_graph();
+	test_bezier_routes();
 	test_reel_const_attribute_hint();
 	test_reel_mp4_container();
 	TEST_END();

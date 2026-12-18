@@ -44,6 +44,10 @@ static void test_selection(void) {
   seg->id = ID_SEG;
   show_window(host, true);
   ASSERT_EQUAL(send_message(seg, sgGetCount, 0, NULL), 3);
+  char text[SEGMENTED_LABEL_MAX];
+  ASSERT_TRUE(send_message(seg, sgGetSegmentText, 2, text) && strcmp(text, "Hip Hop") == 0);
+  ASSERT_FALSE(send_message(seg, sgGetSegmentText, 3, text));
+  ASSERT_FALSE(send_message(seg, sgGetSegmentText, 0, NULL));
   ASSERT_EQUAL(send_message(seg, sgGetSelection, 0, NULL), 0);
   g_changes = 0;
   ASSERT_TRUE(send_message(seg, sgSetSelection, 2, NULL));
@@ -280,6 +284,13 @@ static void test_glyphs_and_tall_form(void) {
   resize_window(seg, roomy.desired_w, 80);
   send_message(seg, sgGetSegmentRect, 1, &r);
   ASSERT(!send_message(seg, evGetTooltipText, MAKEDWORD(r.x + 2, r.y + 2), tip), "a tall segment shows its label");
+  ASSERT_TRUE(send_message(seg, sgSetStyle, SEGMENTED_STYLE_ICONS_ONLY | SEGMENTED_STYLE_SINGLE_ROW, NULL));
+  roomy = (layout_measure_t){.avail_h = 80};
+  send_message(seg, evMeasure, 0, &roomy);
+  ASSERT_EQUAL(roomy.desired_h, row);
+  send_message(seg, sgGetSegmentRect, 1, &r);
+  ASSERT_TRUE(send_message(seg, evGetTooltipText, MAKEDWORD(r.x + 2, r.y + 2), tip) && strcmp(tip, "Color") == 0);
+  ASSERT_TRUE(send_message(seg, sgSetStyle, 0, NULL));
   ASSERT_TRUE(send_message(seg, sgSetSegmentGlyph, 1, NULL));   // cleared: back to one row
   roomy = (layout_measure_t){.avail_h = 80};
   send_message(seg, evMeasure, 0, &roomy);

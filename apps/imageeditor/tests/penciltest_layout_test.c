@@ -487,12 +487,9 @@ static void test_compact_rail(void) {
       ASSERT_EQUAL(r.x, rail - (r.x + r.w));
     }
   }
-  // The header loses the menus that did nothing here.
-  for (int i = 0; i < kNumMenus; i++) {
-    ASSERT_TRUE(strcmp(kMenus[i].label, "Filter") != 0);
-    ASSERT_TRUE(strcmp(kMenus[i].label, "Color") != 0);
-  }
-  ASSERT_EQUAL(kNumMenus, 10);
+  const char *menus[] = {"File", "Edit", "Select", "Image", "Layer", "View", "Window", "Anim", "Mode", "Help", "Tools"};
+  ASSERT_EQUAL(kNumMenus, ARRAY_LEN(menus));
+  for (int i = 0; i < kNumMenus; i++) ASSERT_STR_EQUAL(kMenus[i].label, menus[i]);
   for (int i = 0; i < ARRAY_LEN(MENU_IMAGE_ITEMS); i++) ASSERT_TRUE(MENU_IMAGE_ITEMS[i].id != ID_IMAGE_LEVELS);
   penciltest_teardown();
   PASS();

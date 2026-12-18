@@ -71,8 +71,8 @@
   </pose>
 
   <!-- Adam starts by the west window, faces +X (rot 90 from his -Y front) and walks 300 cm. -->
-  <prefab source="characters/presets/biped" name="Adam" pos="-230 -20 0" rot="0 0 90">
-    <gait start="0.3" distance="300"/>
-    <layer pose="WaveRight" start="5.0" end="6.6" fadeIn="0.35" fadeOut="0.4"/>
+  <prefab source="characters/ecstatica2-villager" name="Adam" pos="-230 -20 0" rot="0 0 90">
+    <gait start="0.3" distance="300" stride="46" lift="5" speed="55" footRoll="0" armSwing="6" armBend="8"/>
+    <layer pose="PresentRight" start="5.0" end="6.6" fadeIn="0.35" fadeOut="0.4"/>
   </prefab>
 </scene>

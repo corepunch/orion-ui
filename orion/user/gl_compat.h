@@ -4,7 +4,7 @@
 
 #ifdef __APPLE__
   #include <TargetConditionals.h>
-  #if TARGET_OS_IOS
+  #if TARGET_OS_IOS || TARGET_OS_TV
     #define ORION_OPENGL_ES 1
     #include <OpenGLES/ES3/gl.h>
   #else

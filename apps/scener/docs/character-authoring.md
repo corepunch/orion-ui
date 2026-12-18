@@ -10,11 +10,12 @@ derives every joint position, joins the volumes, mirrors limbs and puts the feet
 on the ground. You never type an xyz coordinate or rotate an ellipsoid by hand.
 
 For characters like Kit and Otto, [start with an Ecstatica I or II actor](#build-on-an-ecstatica-i-or-ii-actor).
-For a generic rig, use [biped.blk](../prefabs/characters/presets/biped.blk) or
-[quadruped.blk](../prefabs/characters/presets/quadruped.blk), shown in
-[biped_study.blks](../scenes/biped_study.blks),
-[quadruped_study.blks](../scenes/quadruped_study.blks) and the walking
-[biped_walk.blks](../scenes/biped_walk.blks). The canonical attribute tables are
+There is no generic human starter body. The human demos use the
+[Ecstatica II slender villager](../characters/villager-slim/README.md):
+[biped study](../scenes/biped_study.blks) and [walk](../scenes/biped_walk.blks).
+The [quadruped preset](../prefabs/characters/presets/quadruped.blk) is separate.
+The old `characters/presets/biped` path resolves to the same slender actor
+for compatibility. The canonical attribute tables are
 in [scene-format.md](../skills/populate-simplegl-scenes/references/scene-format.md#cat-rig-parts).
 Plain `<bone>` skeletons ([mira.blk](../prefabs/characters/mira.blk)) and the
 older hand-placed group rig ([ellipsoid_actor.blk](../prefabs/characters/ellipsoid_actor.blk))
@@ -26,8 +27,11 @@ ribcage volumes, see [the articulated biped study](ecstatica-biped.md), its
 
 ## Build on an Ecstatica I or II actor
 
-Start by reproducing the chosen actor in a neutral stance. Keep that view
-beside the new character while you work. The [Byte Rivals comparison](../scenes/infographics/rivals_reference.blks)
+For production humans, match the subject's build to a calibrated Ecstatica II
+actor first. Compare the candidates at the same height and in a neutral pose:
+prioritize the shoulder slope, ribcage-to-waist silhouette and limb lengths
+over hair and costume. The old synthetic rig survives only in test fixtures, not as a human art base. Keep the matched neutral view beside the variant while you work.
+The [Byte Rivals comparison](../scenes/infographics/rivals_reference.blks)
 shows how to compare shoulders, waist profiles and feet under the same camera.
 The [production notes](../scenes/infographics/rivals.md) give the exact part
 IDs, dimensions and render commands for Kit and Otto.
@@ -84,6 +88,13 @@ Scale that displacement and the radii together, then express the centre in
 the target parent joint's frame. Keep the two seat volumes on the pelvis
 and the belly on the spine. Preserve the generated bind transforms in the
 source. Attach new costume and face details with `on`, `at` and `sink`.
+
+If only the head looks too large, keep the body and camera fixed. Scale the
+complete head assembly about the existing neck joint, including the anchors
+and pieces for eyes, ears, jaw, hair and glasses. Review front and profile,
+then verify the silhouette in the actual shot at the original camera framing.
+Jobs and Gates in [the Boston set](../scenes/infographics/jobs-gates/sets/README.md)
+use source-derived bodies with a 10% head-only reduction.
 
 ### 3. Adapt the silhouette, then apply flat colour
 
@@ -173,18 +184,15 @@ after any change to proportions.
 
 ## Import Ecstatica characters and toggle costume features
 
-See [the ISO importer](../../../tools/ecstatica/IMPORT.md) for direct Ecstatica I/II conversion, source records, experimental animation previews and CAT adaptations. Character `<option>` defaults can be overridden per instance. Use `if-feature` / `unless-feature` on decorative volumes; joints remain present for IK and animation. The standard biped includes optional gloves, disabled by default.
+See [the ISO importer](../../../tools/ecstatica/IMPORT.md) for direct Ecstatica I/II conversion, source records, experimental animation previews and CAT adaptations. Character `<option>` defaults can be overridden per instance. Use `if-feature` / `unless-feature` on decorative volumes; joints remain present for IK and animation. Use the selected source actor's costume options.
 
 For preserved Ecstatica volumes under CAT controls and source-based proportion studies, use [the volume-character workflow](volume-characters.md) and [recipe library](../characters/README.md).
 
-## Start from a preset
+## Start from the matched actor
 
-Like a CAT rig preset, a preset is a starting file, not a base class. Copy it,
-rename it and edit it; nothing is inherited afterwards.
-
-```sh
-cp apps/scener/prefabs/characters/presets/biped.blk apps/scener/prefabs/characters/steve.blk
-```
+Choose the closest calibrated actor for the subject, then create a separate
+variant using its recipe or calibrated prefab. Do not overwrite the source
+or use the demo villager for everyone.
 
 A character file carries everything that belongs to the character: its
 skeleton and volumes, its `<material>` definitions, facial features, costume
@@ -225,7 +233,7 @@ The biped preset follows CAT's Base Human rig part for part. The reference is
 CAT's own mocap mapping for that preset, as shipped with Mixamo's AutoCAT script
 (`Mixamo_AutoCAT_MappingPreset.cam`):
 
-| Base Human (CAT address) | `biped.blk` |
+| Human | Select a calibrated Ecstatica II actor by build |
 |---|---|
 | Pelvis (`SceneRootNode.Hub`) | `<hub name="pelvis">` |
 | Spine1–3 (`Hub.Spine[0].SpineLink[0..2]`) | `<spine name="spine" links="3">`: `spine`, `spine_2`, `spine_3` |
@@ -342,7 +350,7 @@ scene. Select a pose for an instance with `pose="…"`, or per camera:
 <camera name="Hello" pos="-160 -330 140" look="0 0 100" fov="35">
   <use-pose instance="Adam" name="WaveRight"/>
 </camera>
-<prefab source="characters/presets/biped" name="Adam"/>
+<prefab source="characters/ecstatica2-villager" name="Adam"/>
 ```
 
 - **Reach with limb IK.** `<ik limb="left_arm" offset="x y z"/>` moves the hand
@@ -401,9 +409,9 @@ children play over it, in document order, on top of the instance's pose:
     <key t="0.4"><joint target="head" rot="14 0 0"/></key>
     <key t="1.2"/>
   </clip>
-  <prefab source="characters/presets/biped" name="Adam">
-    <gait start="0.5" distance="300"/>
-    <layer pose="WaveRight" start="5.2" end="6.8" fadeIn="0.4" fadeOut="0.4"/>
+  <prefab source="characters/ecstatica2-villager" name="Adam">
+    <gait start="0.5" distance="300" stride="46" lift="5" speed="55" footRoll="0"/>
+    <layer pose="PresentRight" start="5.2" end="6.8" fadeIn="0.4" fadeOut="0.4"/>
     <layer clip="Nod" start="5.4" mode="additive"/>
   </prefab>
 </scene>
@@ -452,7 +460,7 @@ Choose **Without Skin** at 30 fps for a smaller download. Save it under
 `samba_dancing.fbx`. Point the actor at the file directly.
 
 ```xml
-<prefab source="characters/presets/biped" name="Adam">
+<prefab source="characters/ecstatica2-villager" name="Adam">
   <layer mocap="mocap/mixamo/samba_dancing.fbx"/>
 </prefab>
 ```
@@ -506,7 +514,7 @@ Fingers are **off by default**: characters keep simple palm shapes and wrist
 animation. Opt in only for close-ups or gestures that need articulated fingers:
 
 ```xml
-<prefab source="characters/presets/biped" name="Adam" fingers="1">
+<prefab source="my-finger-rigged-actor" name="Adam" fingers="1">
   <layer profile="cmu" mocap="mocap/cmu/02_01.bvh"/>
 </prefab>
 ```
@@ -516,7 +524,7 @@ Set `fingers="1"` on a character file's root to change its default, or use
 including thumbs, in geometry, joint lists, retargeting and contact support;
 toes and other body motion are unaffected. It never deletes the authored rig.
 
-BVH can contain finger joints, but their availability depends on the capture.
+Finger capture needs an actor with authored digit controls; the slender villager's original hand volumes do not supply them. BVH can contain finger joints, but their availability depends on the capture.
 Limb rotations preserve axial twist. With fingers enabled, available finger
 channels transfer and untracked fingers retain the preset's relaxed shape.
 CMU 02_01 has only six of thirty finger joint tracks, not a complete hand
@@ -562,9 +570,9 @@ instance's root over the ground, so it tracks walks, gaits and mocap travel.
 
 ```xml
 <camera name="Front" follow="Adam" pos="-260 -420 170" look="0 0 90" fov="40"/>
-<prefab source="characters/presets/biped" name="Adam">
+<prefab source="characters/ecstatica2-villager" name="Adam">
   <layer profile="cmu" mocap="mocap/cmu/13_27.bvh"/>
-  <layer pose="Think" start="4" fadeIn="0.5" mask="head"/>
+  <layer pose="Turn" start="4" fadeIn="0.5" mask="head"/>
 </prefab>
 ```
 

@@ -5,7 +5,7 @@ static int capture_test_load_hands(Scene *s,const char *profile,const char *laye
 	char path[]="apps/scener/scenes/.capture-test-XXXXXX";
 	int fd=mkstemp(path); if(fd<0) return 0;
 	FILE *file=fdopen(fd,"w"); if(!file){ close(fd); unlink(path); return 0; }
-	fprintf(file,"<scene up='z'><sun dir='-1 -1 -1'/>%s<prefab name='Test' source='characters/presets/biped' %s>%s</prefab></scene>",profile,attributes,layer);
+	fprintf(file,"<scene up='z'><sun dir='-1 -1 -1'/>%s<prefab name='Test' source='../tests/data/cat-fixture/prefabs/characters/presets/biped' %s>%s</prefab></scene>",profile,attributes,layer);
 	fclose(file); int ok=load_scene(path,s); unlink(path); return ok;
 }
 
@@ -31,7 +31,7 @@ static void capture_test_add_channel(bvh_clip_t *clip,int joint,int channel,floa
 
 static void test_capture_hand_geometry(void){
 	TEST("capture: preset knuckles are separated and mirrored");
-	Scene s={0}; ASSERT_TRUE(load_scene("apps/scener/scenes/biped_study.blks",&s));
+	Scene s={0}; ASSERT_TRUE(load_scene("apps/scener/tests/data/cat-fixture/scenes/biped_study.blks",&s));
 	const char *names[]={"index","middle","ring","pinky"};
 	for(int i=0;i<4;i++){
 		char name[32]; snprintf(name,sizeof(name),"left_%s",names[i]); vec3 left=cat_test_joint(&s,name);
@@ -274,7 +274,7 @@ static void test_capture_auto_contacts(void){
 static void test_capture_optional_fingers(void){
 	TEST("capture: fingers default off, coexist with opted-in instances and persist on save");
 	const char *motion="<layer profile='cmu' mocap='mocap/cmu/02_01.bvh' contacts='none'/>";
-	char detailed[512]; snprintf(detailed,sizeof(detailed),"<prefab name='Detailed' source='characters/presets/biped' fingers='1'>%s</prefab>",motion);
+	char detailed[512]; snprintf(detailed,sizeof(detailed),"<prefab name='Detailed' source='../tests/data/cat-fixture/prefabs/characters/presets/biped' fingers='1'>%s</prefab>",motion);
 	Scene s={0}; ASSERT_TRUE(capture_test_load_hands(&s,detailed,motion,""));
 	ASSERT_EQUAL(s.ignoredAttributes,0); ASSERT_EQUAL(s.nmocap,1);
 	for(int frame=0;frame<3;frame++){

@@ -33,7 +33,7 @@
   <string source="Listen" where="record_sample">Слушать</string>
   <string source="Save Sample" where="record_sample">Сохранить сэмпл</string>
   <string source="Cancel" where="record_sample,song_browser,save_song">Отмена</string>
-  <string source="Jamsheet" where="main_window">Jamsheet</string>
+  <string source="Jamsheet" where="main_window,television">Jamsheet</string>
   <string source="Library" where="library_window">Библиотека</string>
   <string source="Rewind (Home)" where="main_window,compact_toolbar">В начало (Home)</string>
   <string source="Play / pause (Space)" where="main_window,compact_toolbar">Пуск / Пауза (Пробел)</string>
@@ -198,4 +198,60 @@
   <string source="You can also drag a block off the tracks and let go, or right-click it, to remove it.">Ещё можно перетащить блок за пределы дорожек и отпустить или щёлкнуть его правой кнопкой мыши.</string>
   <string source="You can also hold a block, drag it off the tracks and let go to remove it.">Ещё можно удержать блок, перетащить его за пределы дорожек и отпустить.</string>
   <string source="Timeline|Samples" where="compact_toolbar">Таймлайн|Сэмплы</string>
+  <string source="Playing" where="code">Воспроизведение</string>
+  <string source="Paused" where="code">Пауза</string>
+  <string source="Loop on" where="code">Повтор включён</string>
+  <string source="Loop off" where="code">Повтор выключен</string>
+  <string source="Track %s   ·   Bar %s   ·   Beat %s   ·   %s" where="code">Дорожка %s   ·   Такт %s   ·   Доля %s   ·   %s</string>
+  <string source="Select to add a sound. Back opens commands." where="code">Нажмите выбор, чтобы добавить звук. Назад открывает команды.</string>
+  <string source="Select to edit this block. Back opens commands." where="code">Нажмите выбор, чтобы изменить блок. Назад открывает команды.</string>
+  <string source="Left and right browse sounds. Up and down change instruments. Select to place." where="code">Влево и вправо — выбор звука, вверх и вниз — инструмента. Нажмите выбор для размещения.</string>
+  <string source="Select to confirm. Back to cancel." where="code">Нажмите выбор для подтверждения. Назад — отмена.</string>
+  <string source="Choose another position. This block does not fit here." where="code">Выберите другое место. Блок здесь не помещается.</string>
+  <string source="Left and right choose an action. Select to apply." where="code">Влево и вправо — выбор действия. Нажмите выбор, чтобы применить.</string>
+  <string source="Move|Resize|Copy|Delete Block" where="code">Переместить|Изменить размер|Копировать|Удалить блок</string>
+  <string source="Rewind|Play here|Loop|Tempo|Step|Track|Songs" where="code">В начало|Играть отсюда|Повтор|Темп|Шаг|Дорожка|Песни</string>
+  <string source="Bar|Beat|Quarter beat" where="code">Такт|Доля|Четверть доли</string>
+  <string source="Mute|Solo|Add Track" where="code">Заглушить|Соло|Добавить дорожку</string>
+  <string source="Save Song|Open Song|New Song|Demos" where="code">Сохранить песню|Открыть песню|Новая песня|Демо</string>
+  <string source="Cancel|Replace" where="code">Отмена|Заменить</string>
+  <string source="Cancel|Discard changes" where="code">Отмена|Отменить изменения</string>
+  <string source="Replace the saved song?" where="code">Заменить сохранённую песню?</string>
+  <string source="Discard unsaved changes?" where="code">Отменить несохранённые изменения?</string>
+  <string source="Empty" where="code">Пусто</string>
+  <string source="Song %s" where="code">Песня %s</string>
+  <string source="Saved" where="code">Сохранено</string>
+  <string source="Could not save this song." where="code">Не удалось сохранить песню.</string>
+  <string source="Could not open this song." where="code">Не удалось открыть песню.</string>
+  <string source="No free track." where="code">Нет свободных дорожек.</string>
+  <string source="Move" where="code">Переместить</string>
+  <string source="Resize" where="code">Изменить размер</string>
+  <string source="Copy" where="code">Копировать</string>
+  <string source="Place" where="code">Разместить</string>
+  <string source="Tempo" where="code">Темп</string>
+  <string source="Select to return to the timeline." where="code">Нажмите выбор, чтобы вернуться к таймлайну.</string>
+  <string source="Use left and right to change the value. Select to confirm." where="code">Влево и вправо меняют значение. Нажмите выбор для подтверждения.</string>
+  <string source="Select to save. Back to cancel." where="code">Нажмите выбор для сохранения. Назад — отмена.</string>
+  <string source="Select to open. Back to cancel." where="code">Нажмите выбор для открытия. Назад — отмена.</string>
+  <string source="FX" where="code">Эффекты</string>
+  <string source="Back" where="code">Назад</string>
+  <string source="Songs" where="code">Песни</string>
+  <string source="Track" where="code">Дорожка</string>
+  <string source="Demos" where="code">Демо</string>
+  <string source="Open Song" where="code">Открыть песню</string>
+  <string source="Timeline" where="code">Таймлайн</string>
+  <string source="Select a different slot." where="code">Выберите другую ячейку.</string>
+  <string source="Select to add a sound." where="code">Нажмите выбор, чтобы добавить звук.</string>
+  <string source="Delete this block?" where="code">Удалить этот блок?</string>
+  <string source="Cancel|Delete Block" where="code">Отмена|Удалить блок</string>
+  <string source="Use the arrows to move. Select to confirm. Back to cancel." where="code">Используйте стрелки для перемещения. Нажмите выбор для подтверждения. Назад — отмена.</string>
+  <string source="Jamsheet  ·  %s BPM  ·  %s  ·  %s" where="code">Jamsheet  ·  %s BPM  ·  %s  ·  %s</string>
+  <string source="%s   ·   %s   ·   %s beats" where="code">%s   ·   %s   ·   %s долей</string>
+  <string source="%s   ·   %s BPM" where="code">%s   ·   %s BPM</string>
+  <string source="Could not add this block." where="code">Не удалось добавить блок.</string>
+  <string source="Could not preview this sound." where="code">Не удалось прослушать звук.</string>
+  <string source="Use Down to return to the timeline. Back leaves Jamsheet." where="code">Нажмите вниз, чтобы вернуться к таймлайну. Назад закрывает Jamsheet.</string>
+  <string source="Add sound" where="code">Добавить звук</string>
+  <string source="Edit block" where="code">Изменить блок</string>
+  <string source="Paste riff" where="code">Вставить рифф</string>
 </strings>

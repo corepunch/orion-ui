@@ -148,6 +148,7 @@ When changing the renderer, read the Doom 3 code named below first and keep the 
 | Scener | Doom 3 BFG | What it does |
 |---|---|---|
 | front end then back end in `render_frame()` | `tr_frontend_*.cpp`, `tr_backend_draw.cpp` | The front end decides what is drawn, builds and uploads it; the back end only draws |
+| scene-backed `<screen>` | `R_GenerateSubViews`, `R_RemoteRender` in `tr_frontend_subview.cpp` | Render camera feeds before the containing view builds its batches; reuse the result across matching surfaces |
 | `Scene.models`, `SceneObj.mesh/model/normalM` | `idRenderModel`, `idRenderEntityLocal::modelMatrix` | Geometry stored once, placed by matrices |
 | `vertex_cache.c` | `VertexCache.h` | Models and shadow indices are ranges of a few large buffers |
 | 20-byte GPU vertex, 16-bit indices | `idDrawVert`, `triIndex_t` | Compact vertices, packed normals |
@@ -171,6 +172,12 @@ Measured dead ends, so they are not tried again: drawing a model's whole edge se
 silhouette in the vertex shader cut shadow draws 3.5 times but cost 50 MB more on a tile-based GPU and no time;
 one GL buffer per mesh or per shadow volume cost over a gigabyte in driver regions; `glFinish` per light lowers peak
 driver memory but blocks the interactive viewport.
+
+Camera feeds render straight into reusable sRGB framebuffer textures, rather
+than copying a finished frame or reading it back. The source scene owns its
+camera and inherits the containing scene's clock unless frozen with
+`sceneTime`. It finishes before the containing view takes the renderer's
+shared batch scratch. Source scenes cannot themselves request live feeds.
 
 ### Shared models
 

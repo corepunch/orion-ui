@@ -4,6 +4,9 @@
 <launch project="ui">
     <target name="Jamsheet" default="true" run="make groove" />
     <target name="Jamsheet demo song" run="make groove-demo" />
+    <target name="Jamsheet TV preview" build="make build/bin/groove" run="build/bin/groove --tv --demo" />
+    <target name="Apple TV" kind="build" run="make tvos" />
+    <target name="Apple TV Simulator" run="make tvos-run" />
     <target name="Git Client" build="make build/bin/gitclient" run="build/bin/gitclient ${workspace}">
         <param name="workspace" default="." />
     </target>

@@ -208,6 +208,12 @@ field height, including desktop and iPad toolbar sizes. Classic keeps its bevell
 stroke_rounded_rect(get_sys_color(brAccent), r, get_theme()->card.corner_radius, 2);
 ```
 
+`draw_grid_cursor(cell, selector, accent)` outlines a selected range with a clear
+centre. Set `--cursor-width` and `--cursor-reach` in logical pixels, plus
+`--cursor-light` for the bright stroke and `--cursor-contrast` for its inner edge.
+The glow and extended corners use the accent colour. Clip to the grid when
+painting cells along the viewport boundary.
+
 ### `draw_rect`
 
 Render a textured quad (OpenGL texture).

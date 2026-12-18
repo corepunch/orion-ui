@@ -1,0 +1,51 @@
+<library>
+  <define name="os-window" doc="Z-up desktop window. Origin is the middle of the content face; front is -Y. Attach content as children just in front of Y=0.">
+    <param name="width"/>
+    <param name="height"/>
+    <param name="title"/>
+    <param name="depth" default="4"/>
+    <param name="barHeight" default="13"/>
+    <param name="frameColor" default="0.22 0.30 0.45"/>
+    <param name="bodyColor" default="0.24 0.33 0.48"/>
+    <param name="barColor" default="0.96 0.68 0.38"/>
+    <param name="ink" default="0.07 0.09 0.20"/>
+    <group>
+      <let name="topLip" value=".22"/>
+      <let name="rearStep" value="min(${depth}*.62, ${barHeight}/2)"/>
+      <let name="barZ" value="(${height} - ${barHeight})/2 - topLip"/>
+      <box name="Window shell" pos="0 {${depth}/2 + .75} {-rearStep/2}"
+           size="${width} ${depth} {${height} - rearStep}" color="${frameColor}"/>
+      <box name="Thin top edge" pos="0 .45 {(${height} - rearStep)/2}"
+           size="${width} .9 {rearStep}" color="${frameColor}" castShadow="0"/>
+      <box name="Content surface" pos="0 .5 {-topLip/2}"
+           size="{${width} - 2} 1 {${height} - 2 - topLip}" color="${bodyColor}" castShadow="0"/>
+      <box name="Title bar" pos="0 -.06 {barZ}" size="{${width} - 2} .6 ${barHeight}"
+           color="${barColor}" castShadow="0"/>
+      <box name="Title separator" pos="0 -.04 {barZ - ${barHeight}/2 - .3}" size="{${width} - 2} .2 .6"
+           color="${frameColor}" castShadow="0"/>
+      <decal name="Window title" text="${title}" pos="-6 -.40 {barZ}" rot="90 0 0"
+             size="{${width} - 27} {${barHeight} - 1}" font="sans-medium"
+             fontSize="{${barHeight}*.55}" align="left" color="${ink}"/>
+      <box name="Close button" pos="{${width}/2 - ${barHeight}/2 - 3} -.48 {barZ}"
+           size="{${barHeight}*.66} .55 {${barHeight}*.66}" color="${frameColor}" castShadow="0"/>
+      <box pos="{${width}/2 - ${barHeight}/2 - 3} -.80 {barZ}" rot="0 45 0"
+           size="{${barHeight}*.40} .06 {${barHeight}*.075}" color="0.98 0.95 0.86" unlit="1" castShadow="0"/>
+      <box pos="{${width}/2 - ${barHeight}/2 - 3} -.80 {barZ}" rot="0 -45 0"
+           size="{${barHeight}*.40} .06 {${barHeight}*.075}" color="0.98 0.95 0.86" unlit="1" castShadow="0"/>
+    </group>
+  </define>
+  <define name="os-pointer" doc="3D up-left arrow. The upper-left tip at the origin is the click hotspot; animate the containing group to move it.">
+    <group>
+      <shape name="Pointer outline" rot="90 0 0" closed="1"
+             v="0 0 14 -9 8.6 -9.5 11 -15 7.5 -16.5 5 -11.3 .8 -15"
+             color=".07 .09 .20" unlit="1" castShadow="0">
+        <extrude amount=".8"/>
+      </shape>
+      <shape name="Pointer face" pos="0 -.46 0" rot="90 0 0" closed="1"
+             v="1.25 -2.05 11.1 -8.3 7 -8.55 9.5 -14.53 8.05 -15.1 5.3 -9.6 1.75 -12.65"
+             color="1 .95 .85" unlit="1" castShadow="0">
+        <extrude amount=".1"/>
+      </shape>
+    </group>
+  </define>
+</library>

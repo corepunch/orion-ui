@@ -263,6 +263,48 @@
         </StackView>
       </form>
 
+      <form name="television" width="1728" height="972" spacing="0" padding="0"
+            flags="WINDOW_AUTO_LAYOUT | WINDOW_NOTITLE | WINDOW_NORESIZE | WINDOW_NOCLOSE | WINDOW_NOCOLLAPSE">
+        <StackView name="console" class="tv-bar" spacing="7" padding="8">
+          <StackView name="readouts" orientation="horizontal" spacing="12">
+            <StackView name="keys" class="tv-case" padding="4" flags="WINDOW_FLEXSPACE">
+              <SegmentedControl name="choices" height="78" />
+            </StackView>
+            <StackView name="tempo" class="tv-case" spacing="2" padding="7">
+              <StackView name="lamps" orientation="horizontal" spacing="3">
+                <StackView name="one" class="tv-lamp" height="24" flags="WINDOW_FLEXSPACE" />
+                <StackView name="two" class="tv-lamp" height="24" flags="WINDOW_FLEXSPACE" />
+                <StackView name="three" class="tv-lamp" height="24" flags="WINDOW_FLEXSPACE" />
+                <StackView name="four" class="tv-lamp" height="24" flags="WINDOW_FLEXSPACE" />
+              </StackView>
+              <Label name="bpm" class="tv-number" width="116" height="46" />
+            </StackView>
+            <StackView name="transport" class="tv-case" orientation="horizontal" spacing="12" padding="8" flags="WINDOW_FLEXSPACE">
+              <StackView name="display" spacing="0" flags="WINDOW_FLEXSPACE">
+                <StackView name="status" orientation="horizontal" spacing="8">
+                  <Label name="brand" text="Jamsheet" />
+                  <Label name="now" flags="WINDOW_FLEXSPACE" />
+                  <Label name="loop" flags="WINDOW_FLEXSPACE" />
+                </StackView>
+                <StackView name="clock" orientation="horizontal" spacing="8">
+                  <Label name="bar" class="tv-number" width="124" />
+                  <Label name="time" flags="WINDOW_FLEXSPACE" />
+                </StackView>
+              </StackView>
+              <GrooveMeter name="meter" width="62" />
+            </StackView>
+          </StackView>
+          <StackView name="message" orientation="horizontal" spacing="12">
+            <Label name="guide" v-align="center" />
+            <Label name="detail" v-align="center" flags="WINDOW_FLEXSPACE" />
+          </StackView>
+        </StackView>
+        <StackView name="timeline" orientation="horizontal" spacing="0" flags="WINDOW_FLEXSPACE">
+          <GrooveTracks name="channels" width="84" />
+          <GrooveArrangement name="score" flags="WINDOW_FLEXSPACE" />
+        </StackView>
+      </form>
+
       <form name="compact_toolbar" width="360">
         <Toolbar>
           <Button command="file.open" icon="phosphor-folder-open" tooltip="Open Song..." />

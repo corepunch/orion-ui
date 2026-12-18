@@ -114,6 +114,8 @@ void     app_reset_tracks(void);
 bool     track_accepts_block(int track, int block, int from_clip);
 bool     app_can_duplicate_track(int track);
 bool     app_duplicate_track(int track);
+int      sheet_track_y(window_t *sheet, int track);
+int      sheet_ruler_h(window_t *sheet);
 int      sheet_row_h(window_t *sheet);         // height of one track lane, shared by the sheet and the header column
 void     sheet_set_library_width(window_t *sheet, int width);
 result_t win_tracks(window_t *win, uint32_t msg, uint32_t wparam, void *lparam); // view_tracks.c
@@ -221,11 +223,14 @@ typedef struct {
   int           sample_preview_frames, sample_preview_pos;
   int           recording_beat_frames, recording_click_pos;
   int           audio_dev;
+  bool          output_peaks_enabled;
+  int           output_peaks[2];
   uint32_t      timer;
   int           selected_clip;
   int           selected_track;
   char          filename[512];
   bool          song_dirty;
+  bool          television;
   char          songs_dir[512]; // iPad: Jamsheet's own song storage, never Files/iCloud; empty on desktop
   char          samples_dir[512]; // reusable WAV originals
   drag_t        drag;
@@ -288,6 +293,7 @@ bool      song_write_copy(const char *path);
 // and leave embedded recordings outside the live sample library.
 bool      song_read(const char *path, song_t *out);
 bool      song_read_preview(const char *path, song_t *out);
+bool      song_read_builtin_preview(const char *path, song_t *out);
 // "name" -> <songs_dir>/name.groove; false for an empty name or one with path separators.
 bool      song_path_for_name(const char *name, char *path, size_t cap);
 void      song_name_from_path(const char *path, char *name, size_t cap);
@@ -298,6 +304,8 @@ bool      app_show_songs(window_t *owner);    // the My Songs screen; true when 
 bool      app_show_startup_songs(window_t *owner);
 void      app_lock(void);
 void      app_unlock(void);
+void      app_enable_output_peaks(bool enabled);
+void      app_take_output_peaks(int peaks[2]);
 void      app_command(uint16_t id);
 void      app_set_playing(bool playing);
 void      app_seek_position(int position);
@@ -306,6 +314,7 @@ void      app_preview(int block);
 void      app_preview_stop(void);          // silence the audition; the buffer stays until the next one
 void      app_select_clip(int idx);
 bool      app_drop(const drag_t *d);          // commits a drag (add or move)
+bool      app_copy_clip(int idx, int track, int position);
 bool      app_resize_clip(int idx, int ticks); // stored duration in beat fractions
 void      app_set_genre(uint8_t genre);        // 0 = every genre, else one GENRE_* flag
 void      app_set_family(int family);
@@ -319,6 +328,9 @@ bool      app_block_peaks(int id);
 
 // Views
 extern result_t main_win_proc(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
+result_t win_groove_meter(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
+result_t tv_win_proc(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
+void sheet_cursor(window_t *win, int track, int position, int ticks, bool valid, bool follow_end, bool highlight_clip);
 extern result_t win_sheet(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 extern result_t win_bin(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 extern result_t win_block_card(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);

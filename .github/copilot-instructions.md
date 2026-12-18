@@ -938,7 +938,7 @@ examples/socialfeed/
 
 ### Designer/App Architecture for Complex Examples
 
-For complex tools such as `examples/formeditor/`, follow an Xcode/Interface Builder-style split. Do not let one window file become the document model, canvas renderer, serializer, property inspector, layout engine, and command dispatcher at the same time.
+For complex tools such as `examples/formeditor/`, separate the document model, editor and views. Do not let one window file become the document model, canvas renderer, serializer, property inspector, layout engine, and command dispatcher at the same time.
 
 **Required layers for designer-style apps:**
 - **Project/workspace layer** (`project_*.c`): owns project metadata, document list, plugin references, open/save orchestration. It must not contain menu window procs or canvas hit-testing.

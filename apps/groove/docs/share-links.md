@@ -32,16 +32,16 @@ assets from `docs/groove/play/`, and configures rate limiting for uploads
 and reports. Use the HTTPS URL returned by deployment or a Worker custom
 domain. Verify that `GET /api/health` returns `{"uploads":true}`.
 
-Set the Apple build setting `GROOVE_SHARE_BASE_URL` to that HTTPS origin
-in both targets, including the archive environment. Xcode expands it into
-the bundle's `GrooveShareBaseURL` Info.plist key.
+Set `GROOVE_SHARE_BASE_URL` to that HTTPS origin when packaging the app.
+Both Make targets write it to the bundle's `GrooveShareBaseURL` property.
+Enable the Shine encoder to include MP3 sharing.
 
 ```sh
-xcodebuild -project apps/groove/groove.xcodeproj -scheme groove-macos \
-  GROOVE_SHARE_BASE_URL=https://share.example.com build
+make mac-deploy APP=groove GROOVE_USE_SHINE=1 GROOVE_SHARE_BASE_URL=https://share.example.com
+make ipad APP=groove GROOVE_USE_SHINE=1 GROOVE_SHARE_BASE_URL=https://share.example.com
 ```
 
-Use the `groove-ipad` scheme for iPad. With the setting empty, the app offers
+With the setting empty, the app offers
 MP3 file sharing and disables **Create Link**. The static GitHub Pages
 player continues to serve the Neon Skyline demo at `#neon-skyline`.
 
