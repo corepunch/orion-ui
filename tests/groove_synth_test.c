@@ -52,7 +52,7 @@ static void test_guitar_pitch_and_gate(void) {
 }
 
 static void test_sampled_instruments(void) {
-  TEST("sampled piano, bass and guitars cover their playing registers, respond to velocity and release cleanly");
+  TEST("piano, bass and guitars cover their playing registers, respond to velocity and release cleanly");
   const sy_inst_t voices[] = { I_PIANO, I_HPIANO, I_BASS, I_PLUCK, I_CLEAN, I_MUTE, I_WAH, I_DIST };
   for (int v = 0; v < ARRAY_LEN(voices); v++) for (int register_ = 0; register_ < 2; register_++) {
     float power[2];
@@ -65,7 +65,7 @@ static void test_sampled_instruments(void) {
       ASSERT_FALSE(c.failed);
       for (int i = 0; i < c.n; i++) ASSERT_TRUE(isfinite(c.buf[i]));
       power[velocity] = signal_rms(c.buf, 0, GR_SAMPLE_RATE / 5);
-      ASSERT(power[velocity] > 0.0001f, "the selected register has audible sampled attacks");
+      ASSERT(power[velocity] > 0.0001f, "the selected register has audible attacks");
       ASSERT_EQUAL(signal_rms(c.buf, 2 * GR_SAMPLE_RATE, c.n), 0);
       free(c.buf);
     }
@@ -74,7 +74,7 @@ static void test_sampled_instruments(void) {
   sy_ctx_t c = guitar_context();
   ASSERT_NOT_NULL(c.buf);
   sy_note_t n = { .g = GR_SAMPLE_RATE / 2, .hz = 440, .a = 0.8f };
-  sampled_instrument(&c, &n, I_PIANO, 999);
+  sampled_instrument(&c, &n, I_BASS, 999);
   ASSERT_TRUE(c.failed);
   ASSERT_EQUAL(signal_rms(c.buf, 0, c.n), 0);
   free(c.buf);
@@ -107,6 +107,29 @@ static double signal_power(const float *pcm, int start, int end, float hz) {
     re += pcm[i] * cos(ph); im += pcm[i] * sin(ph);
   }
   return re * re + im * im;
+}
+
+static void test_piano_strings(void) {
+  TEST("both pianos render without samples, stay tuned and lose brilliance as the strings decay");
+  sy_samples_free();
+  double brightness[2];
+  for (int bright = 0; bright <= 1; bright++) {
+    sy_ctx_t c = guitar_context();
+    ASSERT_NOT_NULL(c.buf);
+    sy_note_t n = { .g = GR_SAMPLE_RATE, .hz = 440, .a = 0.8f };
+    sy_voice(&c, bright ? I_HPIANO : I_PIANO, &n);
+    ASSERT(!g_instrument_samples && !c.failed, "piano is independent of the instrument bank");
+    int window = GR_SAMPLE_RATE / 10, held = GR_SAMPLE_RATE / 2;
+    double attack = signal_power(c.buf, 0, window, 440);
+    double body = signal_power(c.buf, held, held + window, 440);
+    ASSERT(attack > body && body > 10 * signal_power(c.buf, held, held + window, 450), "A4 rings in tune");
+    brightness[bright] = signal_power(c.buf, 0, window, 2209) / attack;
+    ASSERT(brightness[bright] > 10 * signal_power(c.buf, held, held + window, 2209) / body, "high partials fade faster");
+    ASSERT(signal_rms(c.buf, n.g, n.g + window) > 0.001f, "the damper leaves a short release");
+    free(c.buf);
+  }
+  ASSERT(brightness[1] > brightness[0], "house piano has a brighter attack");
+  PASS();
 }
 
 static void test_fm_aliasing(void) {
@@ -147,6 +170,26 @@ static void test_synth_gates(void) {
   PASS();
 }
 
+static void test_lead_body(void) {
+  TEST("lead and arp attacks keep the fundamental across seeded oscillator phases");
+  const sy_inst_t voices[] = { I_ARP, I_SQUARE, I_SAW };
+  sy_ctx_t c = guitar_context();
+  ASSERT_NOT_NULL(c.buf);
+  sy_note_t n = { .g = GR_SAMPLE_RATE / 10, .hz = 500, .a = 0.8f };
+  int end = GR_SAMPLE_RATE / 20;
+  for (int v = 0; v < ARRAY_LEN(voices); v++) for (int k = 0; k < 8; k++) {
+    n.step = k;
+    memset(c.buf, 0, end * sizeof(float));
+    sy_voice(&c, voices[v], &n);
+    double fundamental = signal_power(c.buf, 0, end, n.hz), upper = 0;
+    for (int h = 2; h <= 12; h++) upper += signal_power(c.buf, 0, end, h * n.hz);
+    ASSERT(fundamental > 2 * upper, "the attack is pitched clearly above the buzz");
+    ASSERT(upper > 0.005 * fundamental, "the attack retains audible harmonics");
+  }
+  free(c.buf);
+  PASS();
+}
+
 static void test_synth_repeatability_and_tails(void) {
   TEST("revised synth voices render deterministically across registers with clean tails");
   const sy_inst_t voices[] = { I_ARP, I_PAD, I_ORGAN, I_MOOG, I_SAW, I_STAB, I_BRASS, I_EPIANO, I_BELL, I_DONK, I_FMBASS, I_FMSEQ };
@@ -174,9 +217,11 @@ int main(void) {
   TEST_START("Jamsheet synth");
   test_guitar_pitch_and_gate();
   test_sampled_instruments();
+  test_piano_strings();
   test_hat_choke();
   test_fm_aliasing();
   test_synth_gates();
+  test_lead_body();
   test_synth_repeatability_and_tails();
   sy_samples_free();
   TEST_END();

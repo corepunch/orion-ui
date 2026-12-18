@@ -43,7 +43,7 @@ static GLuint s_shadow_prog;
 static GLuint s_image_prog,s_image_vao,s_image_vbo,s_image_ebo;
 static GLuint s_ssao_fbo, s_ssao_depth;
 static int s_ssao_width, s_ssao_height, s_ssao_ready;
-static GLint s_image_viewproj_loc,s_image_color_loc,s_image_sampler_loc;
+static GLint s_image_viewproj_loc,s_image_color_loc,s_image_sampler_loc,s_image_feed_loc;
 static GLuint s_decal_prog;
 static GLint s_decal_viewproj_loc,s_decal_color_loc,s_decal_sampler_loc,s_decal_opacity_loc,s_decal_mode_loc;
 static vec3 render_srgb_to_linear(vec3 color);
@@ -96,17 +96,22 @@ static const char *s_image_vs =
     "#version 150\n"
     "in vec3 aPos;\n"
     "in vec2 aUV;\n"
+    "in vec3 aNormal;\n"
     "uniform mat4 uViewProj;\n"
     "out vec2 vUV;\n"
-    "void main(){ vUV=aUV; gl_Position=uViewProj*vec4(aPos,1.0); }\n";
+    "out float vFront;\n"
+    "void main(){ vUV=aUV; vFront=aNormal.z; gl_Position=uViewProj*vec4(aPos,1.0); }\n";
 
 static const char *s_image_fs =
     "#version 150\n"
     "in vec2 vUV;\n"
+    "in float vFront;\n"
     "uniform sampler2D uImage;\n"
     "uniform vec3 uColor;\n"
+    "uniform bool uFeed;\n"
     "out vec4 frag;\n"
-    "void main(){ vec4 pixel=texture(uImage,vUV); frag=vec4(pixel.rgb*uColor,pixel.a); }\n";
+    "void main(){ if(uFeed && vFront<0.5){ frag=vec4(uColor*0.035,1.0); return; }\n"
+    "    vec4 pixel=texture(uImage,uFeed?vec2(vUV.x,1.0-vUV.y):vUV); frag=vec4(pixel.rgb*uColor,pixel.a); }\n";
 
 /* A decal after lighting: multiply darkens the lit surface toward the image colour by its alpha (the blend
    multiplies the framebuffer by the output), over blends the colour onto it. */
@@ -133,10 +138,11 @@ static void ensure_decal_prog(void) {
 
 static void ensure_image_prog(void) {
     if (s_image_prog) return;
-    if (!ui_load_program_from_source(s_image_vs, s_image_fs, "aPos", "aUV", NULL, &s_image_prog)) return;
+    if (!ui_load_program_from_source(s_image_vs, s_image_fs, "aPos", "aUV", "aNormal", &s_image_prog)) return;
     s_image_viewproj_loc = glGetUniformLocation(s_image_prog, "uViewProj");
     s_image_color_loc = glGetUniformLocation(s_image_prog, "uColor");
     s_image_sampler_loc = glGetUniformLocation(s_image_prog, "uImage");
+    s_image_feed_loc = glGetUniformLocation(s_image_prog, "uFeed");
     glGenVertexArrays(1, &s_image_vao); glGenBuffers(1, &s_image_vbo); glGenBuffers(1, &s_image_ebo);
 }
 
@@ -172,19 +178,21 @@ static int draw_screen_image(SceneObj *obj,ScreenTexture *image,mat4 viewProj) {
     glUniformMatrix4fv(s_image_viewproj_loc,1,GL_FALSE,mvp.m);
     glUniform3f(s_image_color_loc,color.x,color.y,color.z);
     glUniform1i(s_image_sampler_loc,0);
+    glUniform1i(s_image_feed_loc,image->feed!=NULL);
     glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D,texture);
     glBindVertexArray(s_image_vao);
     glBindBuffer(GL_ARRAY_BUFFER,s_image_vbo);
     glBufferData(GL_ARRAY_BUFFER,(GLsizeiptr)(obj->mesh->nverts*sizeof(Vertex)),obj->mesh->verts,GL_DYNAMIC_DRAW);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,s_image_ebo);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER,(GLsizeiptr)(obj->mesh->ntris*sizeof(Tri)),obj->mesh->tris,GL_DYNAMIC_DRAW);
-    glEnableVertexAttribArray(0); glEnableVertexAttribArray(1);
+    glEnableVertexAttribArray(0); glEnableVertexAttribArray(1); glEnableVertexAttribArray(2);
     glVertexAttribPointer(0,3,GL_FLOAT,GL_FALSE,sizeof(Vertex),(void*)offsetof(Vertex,pos));
     glVertexAttribPointer(1,2,GL_FLOAT,GL_FALSE,sizeof(Vertex),(void*)offsetof(Vertex,u));
+    glVertexAttribPointer(2,3,GL_FLOAT,GL_FALSE,sizeof(Vertex),(void*)offsetof(Vertex,nrm));
     glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
     glDrawElements(GL_TRIANGLES,obj->mesh->ntris*3,GL_UNSIGNED_INT,(void*)0);
     glDisable(GL_BLEND);
-    glDisableVertexAttribArray(0); glDisableVertexAttribArray(1);
+    glDisableVertexAttribArray(0); glDisableVertexAttribArray(1); glDisableVertexAttribArray(2);
     glBindVertexArray(0); glBindTexture(GL_TEXTURE_2D,0); glUseProgram(0);
     return 1;
 }
@@ -205,7 +213,7 @@ static void draw_decals(Scene *s, const int *decals, int ndecals, mat4 viewProj)
     glBindVertexArray(s_image_vao);
     for (int k = 0; k < ndecals; k++) {
         SceneObj *obj = &s->objs[decals[k]];
-        GLuint texture = screen_texture(&s->screenTextures[obj->decal - 1]);
+        GLuint texture = s->screenTextures[obj->decal - 1].texture;
         if (!texture) continue;
         vec3 color = render_srgb_to_linear(obj->color);
         mat4 mvp = mat4_mul(viewProj, obj->model);
@@ -726,8 +734,70 @@ bool render_is_apple_software(void) {
     return renderer && strstr(renderer, "Apple Software Renderer");
 }
 
+static int screen_feed_target(ScreenTexture *t) {
+    glGenFramebuffers(1, &t->framebuffer);
+    glGenTextures(1, &t->texture);
+    glGenRenderbuffers(1, &t->depth);
+    glBindTexture(GL_TEXTURE_2D, t->texture);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_SRGB8_ALPHA8, t->width, t->height, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glBindRenderbuffer(GL_RENDERBUFFER, t->depth);
+    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, t->width, t->height);
+    glBindFramebuffer(GL_FRAMEBUFFER, t->framebuffer);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, t->texture, 0);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, t->depth);
+    GLenum status=glCheckFramebufferStatus(GL_FRAMEBUFFER);
+    if(status==GL_FRAMEBUFFER_COMPLETE) return 1;
+    fprintf(stderr,"[scener] screen scene '%s': %dx%d framebuffer incomplete (0x%x)\n",t->path,t->width,t->height,status);
+    glDeleteFramebuffers(1,&t->framebuffer); glDeleteTextures(1,&t->texture); glDeleteRenderbuffers(1,&t->depth);
+    t->framebuffer=t->texture=t->depth=0; t->targetFailed=1;
+    return 0;
+}
+
+static void render_screen_feed(ScreenTexture *t,float sceneTime,int flags) {
+    flags=(flags & (DBG_NO_SHADOWS | DBG_SSAO)) | DBG_HIDE_GIZMOS | DBG_HIDE_LIGHTS;
+    Scene *feed=t->feed;
+    float time=t->fixedTime?t->feedTime:sceneTime;
+    if(t->targetFailed || (t->rendered && feed->time==time && t->flags==flags)) return;
+    if(feed->time!=time) scene_set_time(feed,time);
+    GLint draw,read,buffer;
+    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING,&draw);
+    glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING,&read);
+    glGetIntegerv(GL_RENDERBUFFER_BINDING,&buffer);
+    glActiveTexture(GL_TEXTURE0);
+    if(t->framebuffer || screen_feed_target(t)){
+        if(!t->texturesReady){ scene_init_textures(feed); t->texturesReady=1; }
+        glBindFramebuffer(GL_FRAMEBUFFER,t->framebuffer);
+        glDisable(GL_SCISSOR_TEST);
+        mat4 projection=scene_camera_projection(feed->camFov,feed->camOrtho,
+            (float)t->width/t->height,SCENER_NEAR,SCENER_FAR);
+        mat4 view=mat4_lookat(feed->camPos,feed->camLook,feed->worldUp);
+        render_frame(feed,t->width,t->height,projection,view,feed->camPos,vnorm(vsub(feed->camLook,feed->camPos)),flags);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER,(GLuint)draw);
+        glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D,t->texture);
+        glGenerateMipmap(GL_TEXTURE_2D);
+        t->rendered=1; t->flags=flags;
+    }
+    glBindTexture(GL_TEXTURE_2D,0);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER,(GLuint)draw);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER,(GLuint)read);
+    glBindRenderbuffer(GL_RENDERBUFFER,(GLuint)buffer);
+}
+
 void render_frame(Scene *s, int w, int h, mat4 proj, mat4 view,
                   vec3 camPos, vec3 camLook, int flags) {
+    /* Finish camera feeds before this view owns the shared batch and shadow scratch. */
+    mat4 viewProj = mat4_mul(proj, view);
+    if (s->nscreenTextures && !(flags & (DBG_FLAT | DBG_WIREFRAME))) for (int i=0;i<s->nobjs;i++){
+        SceneObj *o=&s->objs[i];
+        if(!o->renderable || o->screenTexture<0) continue;
+        ScreenTexture *t=&s->screenTextures[o->screenTexture];
+        if(t->feed && !rect_empty(box_screen_rect(viewProj,o->bmin,o->bmax,w,h)))
+            render_screen_feed(t,s->time,flags);
+    }
     if (!scene_is_prefab_mode(s)) scene_rebuild_camera_gizmos(s, h > 0 ? (float)w / (float)h : 1.0f);
     glDisable(GL_BLEND); glDisable(GL_DEPTH_TEST); glDisable(GL_STENCIL_TEST); glDisable(GL_CULL_FACE);
     glDisable(GL_POLYGON_OFFSET_FILL); glDisable(GL_POLYGON_OFFSET_LINE);
@@ -743,8 +813,6 @@ void render_frame(Scene *s, int w, int h, mat4 proj, mat4 view,
     ensure_buffers();
     ensure_line_prog();
     ensure_shadow_prog();
-
-    mat4 viewProj = mat4_mul(proj, view);
 
     if (s_line_prog) {
         glUseProgram(s_line_prog);
@@ -791,7 +859,10 @@ void render_frame(Scene *s, int w, int h, mat4 proj, mat4 view,
         sceneLo = v3(fminf(sceneLo.x, o->bmin.x), fminf(sceneLo.y, o->bmin.y), fminf(sceneLo.z, o->bmin.z));
         sceneHi = v3(fmaxf(sceneHi.x, o->bmax.x), fmaxf(sceneHi.y, o->bmax.y), fmaxf(sceneHi.z, o->bmax.z));
         if (!o->renderable || rect_empty(box_screen_rect(viewProj, o->bmin, o->bmax, w, h))) continue;
-        if (o->decal) { if (!(flags & DBG_FLAT)) decals[ndecals++] = i; continue; }
+        if (o->decal) {
+            if (!(flags & DBG_FLAT) && screen_texture(&s->screenTextures[o->decal - 1])) decals[ndecals++] = i;
+            continue;
+        }
         if (o->screenTexture >= 0 && !(flags & DBG_FLAT) && screen_image_ready(&s->screenTextures[o->screenTexture])) screens[nscreens++] = i;
         else list[nlist++] = i;
     }

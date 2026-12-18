@@ -16,13 +16,15 @@
 
 #include "groove.h"
 
-#define RULER_H    GR_RULER_H
+#define RULER_H    sheet_ruler_h(win)
 #define BAR_W      (((sheet_t *)win->userdata)->bar_width)
 #define SHEET_SLOP 4
 #define RESIZE_FRACTIONS 2
 
 typedef struct {
-  int press_clip, bar_width;
+  int press_clip, bar_width, ruler_height;
+  int cursor_track, cursor_position, cursor_ticks;
+  bool cursor_valid, highlight_clip;
   ipoint16_t press;
   bool own_drag;
   bool resize;      // the press landed on the clip's trailing fractions
@@ -33,7 +35,14 @@ typedef struct {
 } sheet_t;
 
 static int  hpos(window_t *win)    { return get_scroll_pos(win, SB_HORZ); }
-int  sheet_row_h(window_t *win) { return CLAMP((get_client_rect(win).h - RULER_H) / GR_TRACKS, GR_MIN_ROW, GR_MAX_ROW); }
+int sheet_ruler_h(window_t *win) {
+  sheet_t *st = win ? win->userdata : NULL;
+  return st ? MAX(GR_RULER_H, st->ruler_height) : GR_RULER_H;
+}
+int sheet_row_h(window_t *win) {
+  int available = (get_client_rect(win).h - RULER_H) / GR_TRACKS;
+  return g_app && g_app->television ? MAX(0, available) : CLAMP(available, GR_MIN_ROW, GR_MAX_ROW);
+}
 static int  row_h(window_t *win)   { return sheet_row_h(win); }
 static int  floordiv(int a, int b) { return a >= 0 ? a / b : -((-a + b - 1) / b); }
 static int  bar_x(window_t *win, int bar)  { return bar * BAR_W - hpos(win); }
@@ -42,8 +51,19 @@ static int  position_at(window_t *win, int x) { return floordiv((x + 1) * GR_TIC
 static int  seek_ticks(window_t *win, int content_x) {
   return floordiv((content_x + 1) * GR_TICKS_BAR / GR_SNAP_TICKS - 1, BAR_W) * GR_SNAP_TICKS;
 }
-static int  track_y(window_t *win, int t)  { return RULER_H + t * row_h(win); }
-static irect16_t grid_rect(window_t *win)  { irect16_t cr = get_client_rect(win); return R(0, RULER_H, cr.w, row_h(win) * GR_TRACKS); }
+int sheet_track_y(window_t *win, int track) {
+  int ruler = RULER_H;
+  int height = g_app && g_app->television ? MAX(0, get_client_rect(win).h - ruler) : row_h(win) * GR_TRACKS;
+  return ruler + track * height / GR_TRACKS;
+}
+static int track_height(window_t *win, int track) {
+  return sheet_track_y(win, track + 1) - sheet_track_y(win, track);
+}
+static int track_at_y(window_t *win, int y) {
+  for (int t = 0; t < GR_TRACKS; t++) if (y < sheet_track_y(win, t + 1)) return t;
+  return GR_TRACKS;
+}
+static irect16_t grid_rect(window_t *win)  { irect16_t cr = get_client_rect(win); return R(0, RULER_H, cr.w, sheet_track_y(win, GR_TRACKS) - RULER_H); }
 
 static void sheet_load_branding(window_t *win) {
   if (!g_ui_runtime.running) return;
@@ -102,7 +122,34 @@ ipoint16_t clip_cell_size(window_t *win, const block_t *b) {
 }
 
 static irect16_t clip_rect(window_t *win, int track, int position, int ticks) {
-  return R(position_x(win, position), track_y(win, track), ticks * BAR_W / GR_TICKS_BAR, row_h(win));
+  return R(position_x(win, position), sheet_track_y(win, track), ticks * BAR_W / GR_TICKS_BAR, track_height(win, track));
+}
+
+void sheet_cursor(window_t *win, int track, int position, int ticks, bool valid, bool follow_end, bool highlight_clip) {
+  sheet_t *st = win->userdata;
+  int width = get_client_rect(win).w;
+  int bar_width = ui_px(ui_selector(win, "GrooveArrangement"), "--bar-width");
+  int ruler_height = text_line_height(ui_selector(win, "Text")) + 8;
+  if (st->ruler_height != ruler_height) {
+    st->ruler_height = ruler_height;
+    tracks_sync();
+  }
+  if (bar_width > 0 && st->bar_width != bar_width) {
+    st->bar_width = bar_width;
+    sync_scroll(win);
+  }
+  st->cursor_track = track;
+  st->cursor_position = position;
+  st->cursor_ticks = ticks;
+  st->cursor_valid = valid;
+  st->highlight_clip = highlight_clip;
+  irect16_t cell = clip_rect(win, track, position, ticks);
+  int delta = 0;
+  if (cell.w > width) delta = follow_end ? cell.x + cell.w - width : cell.x;
+  else if (cell.x < 0) delta = cell.x;
+  else if (cell.x + cell.w > width) delta = cell.x + cell.w - width;
+  if (delta) set_scroll_info(win, SB_HORZ, &(scroll_info_t){ .fMask = SIF_POS, .nPos = hpos(win) + delta }, false);
+  invalidate_window(win);
 }
 
 static int drag_span(const drag_t *d) {
@@ -155,14 +202,10 @@ static void sync_clips(window_t *win) {
     const clip_t *cl = &g_app->song.clips[i];
     send_message(c, grCardSetBlock, cl->block, NULL);
     send_message(c, grCardSetState, i == g_app->selected_clip ? CTRL_SELECTED : CTRL_NORMAL, NULL);
-    layout_measure_t measure = {0};
-    send_message(c, evMeasure, 0, &measure);
-    ipoint16_t size = {measure.desired_w, measure.desired_h};
     int end = window_is_lifted(c) ? cl->position + song_clip_ticks(&g_app->song, i) : song_clip_end(&g_app->song, i);
-    size.x = position_x(win, end) - position_x(win, cl->position);
-    if (window_has_state(c, WINDOW_STATE_VISIBLE) != (size.x > 0)) show_window(c, size.x > 0);
-    size.x = MAX(1, size.x);
-    card_place(c, R(position_x(win, cl->position), track_y(win, cl->track), size.x, size.y));
+    int start = position_x(win, cl->position), width = position_x(win, end) - start;
+    if (window_has_state(c, WINDOW_STATE_VISIBLE) != (width > 0)) show_window(c, width > 0);
+    card_place(c, R(start, sheet_track_y(win, cl->track), MAX(1, width), track_height(win, cl->track)));
   }
 }
 
@@ -197,7 +240,7 @@ static void drag_target(window_t *win, int cx, int cy) {
     cx = center.x - (sample.w - BAR_W * GR_SNAP_TICKS / GR_TICKS_BAR) / 2;
     cy = center.y;
   }
-  d->track = CLAMP(floordiv(cy, row_h(win)), 0, GR_TRACKS - 1);
+  d->track = CLAMP(track_at_y(win, cy + RULER_H), 0, GR_TRACKS - 1);
   d->position = CLAMP(seek_ticks(win, cx), 0, GR_BARS * GR_TICKS_BAR - ticks);
   d->valid = track_accepts_block(d->track, d->block, d->from_clip) &&
              song_can_place(&g_app->song, d->track, d->position, ticks, d->from_clip);
@@ -246,15 +289,16 @@ static void resize_clip(window_t *win, int mx) {
 
 static void paint_ruler(window_t *win, int cur_bar, uint32_t playhead) {
   irect16_t ruler = rect_split_top(get_client_rect(win), RULER_H);
-  uint32_t ink = get_sys_color(brTextNormal), tick = get_sys_color(brTextSecondary);
+  uint32_t ink = g_app->television ? groove_color(win, "--tv-readout", brTextNormal) : get_sys_color(brTextNormal);
+  uint32_t tick = g_app->television ? groove_color(win, "--tv-channel", brTextSecondary) : get_sys_color(brTextSecondary);
   fill_rect(groove_color(win, "--groove-ruler", brWorkspaceBg), ruler);
-  for (int b = 0; b < GR_BARS; b++) {
+  for (int b = hpos(win) / BAR_W; b < GR_BARS && bar_x(win, b) < ruler.w; b++) {
     char num[8];
-    snprintf(num, sizeof(num), "%d", b + 1);
+    snprintf(num, sizeof(num), g_app->television ? "%03d" : "%d", b + 1);
     int x = bar_x(win, b);
     if (b == cur_bar) fill_rect(color_with_alpha(playhead, 0x50), R(x, 0, BAR_W, RULER_H));
     fill_rect(color_with_alpha(tick, b % 4 ? 0x60 : 0x90), R(x, b % 4 ? RULER_H - 6 : 2, 1, b % 4 ? 6 : RULER_H - 2));
-    draw_text("Text", num, x + 5, 3, ink);
+    if (!g_app->television || b % 4 == 0) draw_text(ui_selector(win, "Text"), num, x + 5, 3, ink);
     for (int step = GR_SNAP_TICKS; step < GR_TICKS_BAR; step += GR_SNAP_TICKS)
       fill_rect(color_with_alpha(tick, 0x40), R(position_x(win, b * GR_TICKS_BAR + step), RULER_H - 4, 1, 4));
   }
@@ -276,14 +320,16 @@ static void paint_sheet(window_t *win) {
   fill_rect(lane_bg, cr);
   set_clip_rect(win, grid);
   for (int t = 0; t < GR_TRACKS; t++) {
-    irect16_t lane = R(grid.x, track_y(win, t), grid.w, row_h(win));
+    irect16_t lane = R(grid.x, sheet_track_y(win, t), grid.w, track_height(win, t));
     fill_rect(t % 2 ? alternate_bg : lane_bg, lane);
     if (t == g_app->selected_track) fill_rect(color_with_alpha(playhead, 0x18), lane);
     fill_rect(rule, rect_split_bottom(lane, 1));
   }
   sheet_paint_branding(win, grid);
-  for (int position = 0; position <= GR_BARS * GR_TICKS_BAR; position += GR_SNAP_TICKS) {
+  int first = hpos(win) / BAR_W, last = MIN(GR_BARS, (hpos(win) + grid.w) / BAR_W + 1);
+  for (int position = first * GR_TICKS_BAR; position <= last * GR_TICKS_BAR; position += GR_SNAP_TICKS) {
     int alpha = position % GR_TICKS_BAR ? 0x0a : position % (4 * GR_TICKS_BAR) ? 0x14 : 0x38;
+    if (g_app->television) alpha = position % GR_TICKS_BAR ? 0x20 : position % (4 * GR_TICKS_BAR) ? 0x94 : 0xe0;
     fill_rect(color_with_alpha(grid_ink, alpha), R(position_x(win, position), grid.y, 1, grid.h));
   }
   float saved[16];
@@ -301,8 +347,26 @@ static void paint_sheet(window_t *win) {
   }
   int px = (int)((double)s->pos / bar * BAR_W) - hpos(win);
   fill_rect(playhead, R(px - 1, RULER_H, 2, grid.h));
+  const sheet_t *st = win->userdata;
+  const char *style = ui_selector(win, "GrooveArrangement");
+  uint32_t accent = 0;
+  if (st->cursor_ticks) {
+    irect16_t cursor = clip_rect(win, st->cursor_track, st->cursor_position, st->cursor_ticks);
+    int idx = g_app->selected_clip;
+    if (st->highlight_clip && idx >= 0 && idx < s->nclips) {
+      int start = s->clips[idx].position;
+      cursor = clip_rect(win, st->cursor_track, start, song_clip_end(s, idx) - start);
+    }
+    accent = groove_color(win, st->cursor_valid ? "--tv-cursor" : "--tv-invalid", brAccent);
+    draw_grid_cursor(cursor, style, accent);
+  }
   set_clip_rect(win, R(0, 0, win->frame.w, win->frame.h));
   paint_ruler(win, (int)(s->pos / bar), playhead);
+  if (st->cursor_ticks) {
+    irect16_t marker = clip_rect(win, st->cursor_track, st->cursor_position, MIN(st->cursor_ticks, GR_SNAP_TICKS));
+    int line = ui_px(style, "--cursor-width");
+    fill_rect(accent, R(marker.x, RULER_H - line, marker.w, line));
+  }
   fill_rect(playhead, R(px - 1, 0, 2, RULER_H));
   set_clip_rect(win, R(0, 0, win->frame.w, win->frame.h));
 }
@@ -320,7 +384,11 @@ result_t win_sheet(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
       g_app->sheet = win;
       st->press_clip = -1;
       st->bar_width = 88;
-      sheet_load_branding(win);
+      if (g_app->television) {
+        show_scroll_bar(win, SB_HORZ, false);
+        enable_scroll_bar(win, SB_HORZ, true);
+      }
+      if (!g_app->television) sheet_load_branding(win);
       sync_scroll(win);
       return true;
     case evResize: sync_scroll(win); sync_clips(win); tracks_sync(); invalidate_window(win); return false;
@@ -330,13 +398,13 @@ result_t win_sheet(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
     case evQueryDrag: { // hold picks up a clip; a swipe scrolls the sheet. The trailing fractions resize.
       int mx = (int16_t)LOWORD(wparam), my = (int16_t)HIWORD(wparam);
       if (my < RULER_H) return false;
-      return song_clip_at(&g_app->song, (my - RULER_H) / row_h(win), position_at(win, mx)) >= 0 ? DRAG_AFTER_HOLD : DRAG_NONE;
+      return song_clip_at(&g_app->song, track_at_y(win, my), position_at(win, mx)) >= 0 ? DRAG_AFTER_HOLD : DRAG_NONE;
     }
     case evLeftButtonDown: {
       int mx = (int16_t)LOWORD(wparam), my = (int16_t)HIWORD(wparam);
       st->resize = false;
       if (my < RULER_H) { app_seek_position(seek_ticks(win, mx)); return true; }
-      int track = (my - RULER_H) / row_h(win), position = position_at(win, mx);
+      int track = track_at_y(win, my), position = position_at(win, mx);
       if (track >= 0 && track < GR_TRACKS) app_select_track(track);
       st->press_clip = track >= 0 && track < GR_TRACKS ? song_clip_at(&g_app->song, track, position) : -1;
       st->press = (ipoint16_t){ (int16_t)mx, (int16_t)my };
@@ -345,7 +413,7 @@ result_t win_sheet(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
       st->resize = on_resize_handle(win, st->press_clip, mx);
       st->resize_ticks = song_clip_ticks(&g_app->song, st->press_clip);
       const clip_t *c = &g_app->song.clips[st->press_clip];
-      ipoint16_t grab = { mx - c->position * BAR_W / GR_TICKS_BAR, my - track_y(win, c->track) };
+      ipoint16_t grab = { mx - c->position * BAR_W / GR_TICKS_BAR, my - sheet_track_y(win, c->track) };
       g_app->drag = (drag_t){ .block = c->block, .from_clip = st->press_clip, .grab = grab,
                               .track = c->track, .position = c->position, .valid = true };
       set_capture(win);
@@ -397,7 +465,7 @@ result_t win_sheet(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
     case evRightButtonDown: {
       int mx = (int16_t)LOWORD(wparam), my = (int16_t)HIWORD(wparam);
       if (my < RULER_H) return false;
-      int idx = song_clip_at(&g_app->song, (my - RULER_H) / row_h(win), position_at(win, mx));
+      int idx = song_clip_at(&g_app->song, track_at_y(win, my), position_at(win, mx));
       if (idx < 0) return false;
       app_select_clip(idx);
       app_command(ID_DELETE);

@@ -9,6 +9,98 @@
   --groove-playhead: var(--accent);
 }
 
+/* Television sequencer */
+:root {
+  --tv-ink: #06102C;
+  --tv-panel: #111B49;
+  --tv-readout: #A8FAFF;
+  --tv-focus: #FAFF91;
+  --tv-cursor: #86FF22;
+  --tv-invalid: #FF526C;
+  --tv-channel: #A7C6FF;
+  --tv-loop: #F7DB38;
+  --tv-drum: #FF9D35;
+  --tv-bass: #36E1D2;
+  --tv-guitar: #F68153;
+  --tv-synth: #85EF45;
+  --tv-pad: #B08AF9;
+  --tv-stab: #94C6FF;
+  --tv-vox: #FF7CCB;
+  --tv-scratch: #51B4FF;
+  --tv-fx: #CEEF70;
+  --tv-samples: #F4B1AD;
+  --tv-glyph-size: 52px;
+}
+GroovePalette#score, GroovePalette#channels {
+  --groove-chrome: #101F58;
+  --groove-ruler: #101F58;
+  --groove-lane: #091745;
+  --groove-lane-alternate: #0D2057;
+  --groove-rule: #355CA4;
+  --groove-grid: #6A94ED;
+  --groove-playhead: #52FC88;
+}
+StackView.tv-bar { background: linear-gradient(#14275A, #071435); }
+StackView.tv-case, StackView#message {
+  border: 2px solid #A1B5D6;
+  border-radius: 10px;
+  background: linear-gradient(#BACBE4, #667FA5 9%, #3E557A 90%, #26395A);
+}
+SegmentedControl#choices { background: #101935; border-radius: 7px; border: 1px solid #0C1332; }
+SegmentedControl#choices::segment {
+  --icon-size: 48px;
+  font: 600 21px var(--ui-face);
+  color: #101936;
+  border-radius: 6px;
+  border: 2px solid #434B6F;
+  background: linear-gradient(#C1CDE6, #A1ACCD 48%, #909DBD 49%, #7D8AAE);
+}
+SegmentedControl#choices::segment:checked {
+  background: linear-gradient(#FFFFFF, #ACEDFF 48%, #77D6FF 49%, #3DB6F4);
+  border-color: #D8FCFF;
+  color: #06102C;
+}
+StackView.tv-lamp {
+  background: linear-gradient(#962336, #521528);
+  border: 2px solid #211127;
+  border-radius: 3px;
+}
+StackView.tv-lit { background: linear-gradient(#FF9683, #FF3125 35%, #E21129); }
+Label.tv-number { font: 900 42px "Orion Digits"; color: #FFFFFF; line-height: 44px; }
+Label#bpm { text-align: center; }
+Label#bar { text-align: center; }
+Label#brand, Label#now, Label#loop { font: 700 21px var(--ui-face); color: #EFF7FF; line-height: 27px; }
+Label#now { text-align: center; color: #CBFAFF; }
+Label#loop { text-align: right; }
+Label#time { font: 700 26px "IBM Plex Mono"; color: #FFFFFF; line-height: 42px; text-align: right; }
+StackView#message { padding: 3px 15px; border-radius: 8px; }
+Label#guide { font: 700 25px var(--ui-face); line-height: 34px; color: #FFFFFF; }
+Label#detail { font: 600 21px var(--ui-face); line-height: 32px; text-align: right; color: #E0F5FF; }
+GrooveMeter {
+  background: #08152E;
+  --meter-off: #354C6D;
+  --meter-on: #86FF76;
+  --meter-hot: #FFCC56;
+  --meter-max: #FF526C;
+  --meter-gap: 2px;
+  padding: 4px;
+}
+GrooveArrangement#score {
+  --bar-width: 96px;
+  --cursor-width: 3px;
+  --cursor-reach: 26px;
+  --cursor-contrast: var(--tv-ink);
+  --cursor-light: #FFFFFF;
+}
+Text#score { font: 600 22px var(--ui-face); }
+Text#channels { font: 900 36px "Orion Digits"; }
+Card.tv-riff::plastic {
+  margin: 2px;
+  border: 2px solid color-mix(in srgb, var(--surface), var(--tv-ink) 35%);
+  border-radius: 2px;
+  background: linear-gradient(var(--surface), color-mix(in srgb, var(--surface), var(--tv-ink) 18%));
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     --groove-chrome: #374650;

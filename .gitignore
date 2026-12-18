@@ -1,5 +1,4 @@
 .DS_Store
-xcuserdata
 Gmax 1.2
 
 # Archives and rendered video
@@ -9,10 +8,6 @@ Gmax 1.2
 # Local promo originals and generated SVG intermediates
 /apps/groove/promo/**/*.png
 /apps/groove/promo/**/*.svg
-
-# Local Xcode workspaces and caches (app projects and shared schemes are committed)
-*.xcworkspace/
-/apps/groove/com.apple.DeveloperTools/
 
 # Prerequisites
 *.d

@@ -1,0 +1,190 @@
+<scene up="z" duration="9" ambient=".40 .42 .60" background=".0667 .0902 .1961">
+  <box name="Carpet and slab" pos="0 0 -6" size="960 1100 12" color=".14 .18 .27" unlit="0" castShadow="0" />
+  <box name="Ceiling" pos="0 0 296" size="960 1100 12" color=".0667 .0902 .1961" unlit="0" castShadow="0" />
+  <box name="Rear partition" pos="0 315 145" size="754 12 290" color=".185 .245 .392" unlit="0" castShadow="0" />
+  <box name="East partition" pos="383 -120.5 145" size="12 859 290" color=".0667 .0902 .1961" unlit="0" castShadow="0" />
+  <box name="West partition" pos="-383 -120.5 145" size="12 859 290" color=".0667 .0902 .1961" unlit="0" castShadow="0" />
+  <box name="Rear baseboard left" pos="-270 306.5 5" size="212 5 10" color=".0667 .0902 .1961" unlit="0" castShadow="0" />
+  <box name="Rear baseboard right" pos="155.5 306.5 5" size="441 5 10" color=".0667 .0902 .1961" unlit="0" castShadow="0" />
+  <camera name="Power" pos="-89 -395 143" look="19 83 104" fov="36" size="1920 1080">
+    <key t="0" />
+    <key t="8" pos="-57 -318 131" look="12 100 107" fov="36" ease="1" />
+  </camera>
+  <camera name="EmptyChair" pos="185 20 184" look="-3 218 101" fov="32" size="1920 1080">
+    <key t="0" />
+    <key t="8" pos="155 49 163" look="-7 216 99" fov="32" ease="1" />
+  </camera>
+  <box name="Long walnut tabletop" pos="0 -16 88" size="171 343 9" color=".286 .162 .141" unlit="0" castShadow="1" />
+  <box name="Table inset" pos="0 -16 92.65" size="146 319 0.3" color=".369 .225 .183" unlit="0" castShadow="0" />
+  <box name="Table pedestal" pos="0 -130 42" size="80 40 84" color=".17 .121 .16" unlit="0" castShadow="1" />
+  <box name="Table pedestal" pos="0 98 42" size="80 40 84" color=".17 .121 .16" unlit="0" castShadow="1" />
+  <group name="Boardroom door assembly">
+    <box name="Far door casing" pos="-116 303 131" size="98 12 256" color=".0667 .0902 .1961" unlit="0" castShadow="0" />
+    <box name="Far door panel" pos="-116 297 128" size="89 5 248" color=".188 .235 .37" unlit="0" castShadow="0" />
+    <box name="Light in door jamb" pos="-78 293 129" size="3 2 239" color="1 .7137 .3608" unlit="1" castShadow="0" />
+    <box name="Door lever" pos="-88 292.2 106" size="11 5 3" color=".65 .61 .55" unlit="0" castShadow="1" />
+  </group>
+  <box name="Window wall panel" pos="126 301 172" size="223 13 181" color=".0667 .0902 .1961" unlit="0" castShadow="0" />
+  <box name="After-hours city glass" pos="74 292 171" size="98 5 161" color=".239 .331 .467" unlit="1" castShadow="0" />
+  <box name="Venetian blind" pos="74 286 107" size="104 7 5" color=".185 .245 .392" unlit="0" castShadow="1" />
+  <box name="Venetian blind" pos="74 286 118" size="104 7 5" color=".185 .245 .392" unlit="0" castShadow="1" />
+  <box name="Venetian blind" pos="74 286 129" size="104 7 5" color=".185 .245 .392" unlit="0" castShadow="1" />
+  <box name="Venetian blind" pos="74 286 140" size="104 7 5" color=".185 .245 .392" unlit="0" castShadow="1" />
+  <box name="Venetian blind" pos="74 286 151" size="104 7 5" color=".185 .245 .392" unlit="0" castShadow="1" />
+  <box name="Venetian blind" pos="74 286 162" size="104 7 5" color=".185 .245 .392" unlit="0" castShadow="1" />
+  <box name="Venetian blind" pos="74 286 173" size="104 7 5" color=".185 .245 .392" unlit="0" castShadow="1" />
+  <box name="Venetian blind" pos="74 286 184" size="104 7 5" color=".185 .245 .392" unlit="0" castShadow="1" />
+  <box name="Venetian blind" pos="74 286 195" size="104 7 5" color=".185 .245 .392" unlit="0" castShadow="1" />
+  <box name="Venetian blind" pos="74 286 206" size="104 7 5" color=".185 .245 .392" unlit="0" castShadow="1" />
+  <box name="Venetian blind" pos="74 286 217" size="104 7 5" color=".185 .245 .392" unlit="0" castShadow="1" />
+  <box name="Venetian blind" pos="74 286 228" size="104 7 5" color=".185 .245 .392" unlit="0" castShadow="1" />
+  <box name="Venetian blind" pos="74 286 239" size="104 7 5" color=".185 .245 .392" unlit="0" castShadow="1" />
+  <box name="After-hours city glass" pos="179 292 171" size="98 5 161" color=".239 .331 .467" unlit="1" castShadow="0" />
+  <box name="Venetian blind" pos="179 286 107" size="104 7 5" color=".185 .245 .392" unlit="0" castShadow="1" />
+  <box name="Venetian blind" pos="179 286 118" size="104 7 5" color=".185 .245 .392" unlit="0" castShadow="1" />
+  <box name="Venetian blind" pos="179 286 129" size="104 7 5" color=".185 .245 .392" unlit="0" castShadow="1" />
+  <box name="Venetian blind" pos="179 286 140" size="104 7 5" color=".185 .245 .392" unlit="0" castShadow="1" />
+  <box name="Venetian blind" pos="179 286 151" size="104 7 5" color=".185 .245 .392" unlit="0" castShadow="1" />
+  <box name="Venetian blind" pos="179 286 162" size="104 7 5" color=".185 .245 .392" unlit="0" castShadow="1" />
+  <box name="Venetian blind" pos="179 286 173" size="104 7 5" color=".185 .245 .392" unlit="0" castShadow="1" />
+  <box name="Venetian blind" pos="179 286 184" size="104 7 5" color=".185 .245 .392" unlit="0" castShadow="1" />
+  <box name="Venetian blind" pos="179 286 195" size="104 7 5" color=".185 .245 .392" unlit="0" castShadow="1" />
+  <box name="Venetian blind" pos="179 286 206" size="104 7 5" color=".185 .245 .392" unlit="0" castShadow="1" />
+  <box name="Venetian blind" pos="179 286 217" size="104 7 5" color=".185 .245 .392" unlit="0" castShadow="1" />
+  <box name="Venetian blind" pos="179 286 228" size="104 7 5" color=".185 .245 .392" unlit="0" castShadow="1" />
+  <box name="Venetian blind" pos="179 286 239" size="104 7 5" color=".185 .245 .392" unlit="0" castShadow="1" />
+  <box name="Pendant recess" pos="0 -141 254" size="109 36 9" color=".0667 .0902 .1961" unlit="0" castShadow="1" />
+  <box name="Pendant luminous panel" pos="0 -141 248" size="97 29 2" color="1 .949 .855" unlit="1" castShadow="0" />
+  <light pos="5 -141 231" intensity="0.55" color="1 .7137 .3608" castShadows="1" />
+  <box name="Pendant recess" pos="0 -23 254" size="109 36 9" color=".0667 .0902 .1961" unlit="0" castShadow="1" />
+  <box name="Pendant luminous panel" pos="0 -23 248" size="97 29 2" color="1 .949 .855" unlit="1" castShadow="0" />
+  <light pos="5 -23 231" intensity="0.55" color="1 .7137 .3608" castShadows="1" />
+  <light pos="5 106 231" intensity="1.5" color="1 .7137 .3608" castShadows="1" />
+  <light pos="135 259 173" intensity="0.75" color=".3647 .8863 .7725" castShadows="0" />
+  <group name="Head chair" pos="0 218 0" rot="0 0 0">
+    <box name="Seat" pos="0 0 52" size="52 46 8" color=".40 .21 .25" unlit="0" castShadow="1" />
+    <box name="Upright back" pos="0 21 82" size="54 8 64" color=".40 .21 .25" unlit="0" castShadow="1" />
+    <box name="Back seam above lumbar" pos="0 16.9 82" size="40 0.3 1" color=".185 .245 .392" unlit="0" castShadow="0" />
+    <box name="Chair leg" pos="-20 -17 25" size="4 4 50" color=".20 .23 .32" unlit="0" castShadow="1" />
+    <box name="Chair leg" pos="-20 17 25" size="4 4 50" color=".20 .23 .32" unlit="0" castShadow="1" />
+    <box name="Arm post" pos="-27 0 61" size="3 3 17" color=".185 .245 .392" unlit="0" castShadow="1" />
+    <box name="Arm rest" pos="-27 1 71" size="5 32 4" color=".40 .21 .25" unlit="0" castShadow="1" />
+    <box name="Chair leg" pos="20 -17 25" size="4 4 50" color=".20 .23 .32" unlit="0" castShadow="1" />
+    <box name="Chair leg" pos="20 17 25" size="4 4 50" color=".20 .23 .32" unlit="0" castShadow="1" />
+    <box name="Arm post" pos="27 0 61" size="3 3 17" color=".185 .245 .392" unlit="0" castShadow="1" />
+    <box name="Arm rest" pos="27 1 71" size="5 32 4" color=".40 .21 .25" unlit="0" castShadow="1" />
+  </group>
+  <group name="Director's chair" pos="-115 -122 0" rot="0 0 89">
+    <box name="Seat" pos="0 0 52" size="52 46 8" color=".133 .169 .278" unlit="0" castShadow="1" />
+    <box name="Upright back" pos="0 21 82" size="54 8 64" color=".133 .169 .278" unlit="0" castShadow="1" />
+    <box name="Back seam above lumbar" pos="0 16.9 82" size="40 0.3 1" color=".185 .245 .392" unlit="0" castShadow="0" />
+    <box name="Chair leg" pos="-20 -17 25" size="4 4 50" color=".20 .23 .32" unlit="0" castShadow="1" />
+    <box name="Chair leg" pos="-20 17 25" size="4 4 50" color=".20 .23 .32" unlit="0" castShadow="1" />
+    <box name="Arm post" pos="-27 0 61" size="3 3 17" color=".185 .245 .392" unlit="0" castShadow="1" />
+    <box name="Arm rest" pos="-27 1 71" size="5 32 4" color=".133 .169 .278" unlit="0" castShadow="1" />
+    <box name="Chair leg" pos="20 -17 25" size="4 4 50" color=".20 .23 .32" unlit="0" castShadow="1" />
+    <box name="Chair leg" pos="20 17 25" size="4 4 50" color=".20 .23 .32" unlit="0" castShadow="1" />
+    <box name="Arm post" pos="27 0 61" size="3 3 17" color=".185 .245 .392" unlit="0" castShadow="1" />
+    <box name="Arm rest" pos="27 1 71" size="5 32 4" color=".133 .169 .278" unlit="0" castShadow="1" />
+  </group>
+  <group name="Director's chair" pos="115 -122 0" rot="0 0 -89">
+    <box name="Seat" pos="0 0 52" size="52 46 8" color=".133 .169 .278" unlit="0" castShadow="1" />
+    <box name="Upright back" pos="0 21 82" size="54 8 64" color=".133 .169 .278" unlit="0" castShadow="1" />
+    <box name="Back seam above lumbar" pos="0 16.9 82" size="40 0.3 1" color=".185 .245 .392" unlit="0" castShadow="0" />
+    <box name="Chair leg" pos="-20 -17 25" size="4 4 50" color=".20 .23 .32" unlit="0" castShadow="1" />
+    <box name="Chair leg" pos="-20 17 25" size="4 4 50" color=".20 .23 .32" unlit="0" castShadow="1" />
+    <box name="Arm post" pos="-27 0 61" size="3 3 17" color=".185 .245 .392" unlit="0" castShadow="1" />
+    <box name="Arm rest" pos="-27 1 71" size="5 32 4" color=".133 .169 .278" unlit="0" castShadow="1" />
+    <box name="Chair leg" pos="20 -17 25" size="4 4 50" color=".20 .23 .32" unlit="0" castShadow="1" />
+    <box name="Chair leg" pos="20 17 25" size="4 4 50" color=".20 .23 .32" unlit="0" castShadow="1" />
+    <box name="Arm post" pos="27 0 61" size="3 3 17" color=".185 .245 .392" unlit="0" castShadow="1" />
+    <box name="Arm rest" pos="27 1 71" size="5 32 4" color=".133 .169 .278" unlit="0" castShadow="1" />
+  </group>
+  <group name="Director's chair" pos="-115 -25 0" rot="0 0 89">
+    <box name="Seat" pos="0 0 52" size="52 46 8" color=".133 .169 .278" unlit="0" castShadow="1" />
+    <box name="Upright back" pos="0 21 82" size="54 8 64" color=".133 .169 .278" unlit="0" castShadow="1" />
+    <box name="Back seam above lumbar" pos="0 16.9 82" size="40 0.3 1" color=".185 .245 .392" unlit="0" castShadow="0" />
+    <box name="Chair leg" pos="-20 -17 25" size="4 4 50" color=".20 .23 .32" unlit="0" castShadow="1" />
+    <box name="Chair leg" pos="-20 17 25" size="4 4 50" color=".20 .23 .32" unlit="0" castShadow="1" />
+    <box name="Arm post" pos="-27 0 61" size="3 3 17" color=".185 .245 .392" unlit="0" castShadow="1" />
+    <box name="Arm rest" pos="-27 1 71" size="5 32 4" color=".133 .169 .278" unlit="0" castShadow="1" />
+    <box name="Chair leg" pos="20 -17 25" size="4 4 50" color=".20 .23 .32" unlit="0" castShadow="1" />
+    <box name="Chair leg" pos="20 17 25" size="4 4 50" color=".20 .23 .32" unlit="0" castShadow="1" />
+    <box name="Arm post" pos="27 0 61" size="3 3 17" color=".185 .245 .392" unlit="0" castShadow="1" />
+    <box name="Arm rest" pos="27 1 71" size="5 32 4" color=".133 .169 .278" unlit="0" castShadow="1" />
+  </group>
+  <group name="Director's chair" pos="115 -25 0" rot="0 0 -89">
+    <box name="Seat" pos="0 0 52" size="52 46 8" color=".133 .169 .278" unlit="0" castShadow="1" />
+    <box name="Upright back" pos="0 21 82" size="54 8 64" color=".133 .169 .278" unlit="0" castShadow="1" />
+    <box name="Back seam above lumbar" pos="0 16.9 82" size="40 0.3 1" color=".185 .245 .392" unlit="0" castShadow="0" />
+    <box name="Chair leg" pos="-20 -17 25" size="4 4 50" color=".20 .23 .32" unlit="0" castShadow="1" />
+    <box name="Chair leg" pos="-20 17 25" size="4 4 50" color=".20 .23 .32" unlit="0" castShadow="1" />
+    <box name="Arm post" pos="-27 0 61" size="3 3 17" color=".185 .245 .392" unlit="0" castShadow="1" />
+    <box name="Arm rest" pos="-27 1 71" size="5 32 4" color=".133 .169 .278" unlit="0" castShadow="1" />
+    <box name="Chair leg" pos="20 -17 25" size="4 4 50" color=".20 .23 .32" unlit="0" castShadow="1" />
+    <box name="Chair leg" pos="20 17 25" size="4 4 50" color=".20 .23 .32" unlit="0" castShadow="1" />
+    <box name="Arm post" pos="27 0 61" size="3 3 17" color=".185 .245 .392" unlit="0" castShadow="1" />
+    <box name="Arm rest" pos="27 1 71" size="5 32 4" color=".133 .169 .278" unlit="0" castShadow="1" />
+  </group>
+  <group name="Director's chair" pos="-115 84 0" rot="0 0 89">
+    <box name="Seat" pos="0 0 52" size="52 46 8" color=".133 .169 .278" unlit="0" castShadow="1" />
+    <box name="Upright back" pos="0 21 82" size="54 8 64" color=".133 .169 .278" unlit="0" castShadow="1" />
+    <box name="Back seam above lumbar" pos="0 16.9 82" size="40 0.3 1" color=".185 .245 .392" unlit="0" castShadow="0" />
+    <box name="Chair leg" pos="-20 -17 25" size="4 4 50" color=".20 .23 .32" unlit="0" castShadow="1" />
+    <box name="Chair leg" pos="-20 17 25" size="4 4 50" color=".20 .23 .32" unlit="0" castShadow="1" />
+    <box name="Arm post" pos="-27 0 61" size="3 3 17" color=".185 .245 .392" unlit="0" castShadow="1" />
+    <box name="Arm rest" pos="-27 1 71" size="5 32 4" color=".133 .169 .278" unlit="0" castShadow="1" />
+    <box name="Chair leg" pos="20 -17 25" size="4 4 50" color=".20 .23 .32" unlit="0" castShadow="1" />
+    <box name="Chair leg" pos="20 17 25" size="4 4 50" color=".20 .23 .32" unlit="0" castShadow="1" />
+    <box name="Arm post" pos="27 0 61" size="3 3 17" color=".185 .245 .392" unlit="0" castShadow="1" />
+    <box name="Arm rest" pos="27 1 71" size="5 32 4" color=".133 .169 .278" unlit="0" castShadow="1" />
+  </group>
+  <group name="Director's chair" pos="115 84 0" rot="0 0 -89">
+    <box name="Seat" pos="0 0 52" size="52 46 8" color=".133 .169 .278" unlit="0" castShadow="1" />
+    <box name="Upright back" pos="0 21 82" size="54 8 64" color=".133 .169 .278" unlit="0" castShadow="1" />
+    <box name="Back seam above lumbar" pos="0 16.9 82" size="40 0.3 1" color=".185 .245 .392" unlit="0" castShadow="0" />
+    <box name="Chair leg" pos="-20 -17 25" size="4 4 50" color=".20 .23 .32" unlit="0" castShadow="1" />
+    <box name="Chair leg" pos="-20 17 25" size="4 4 50" color=".20 .23 .32" unlit="0" castShadow="1" />
+    <box name="Arm post" pos="-27 0 61" size="3 3 17" color=".185 .245 .392" unlit="0" castShadow="1" />
+    <box name="Arm rest" pos="-27 1 71" size="5 32 4" color=".133 .169 .278" unlit="0" castShadow="1" />
+    <box name="Chair leg" pos="20 -17 25" size="4 4 50" color=".20 .23 .32" unlit="0" castShadow="1" />
+    <box name="Chair leg" pos="20 17 25" size="4 4 50" color=".20 .23 .32" unlit="0" castShadow="1" />
+    <box name="Arm post" pos="27 0 61" size="3 3 17" color=".185 .245 .392" unlit="0" castShadow="1" />
+    <box name="Arm rest" pos="27 1 71" size="5 32 4" color=".133 .169 .278" unlit="0" castShadow="1" />
+  </group>
+  <box name="Agenda on walnut" pos="-50 -122 93" size="23 33 0.4" color=".65 .62 .59" unlit="0" castShadow="0" />
+  <box name="Printed agenda line" pos="-51 -129 93.22" size="15 0.4 0.03" color=".185 .245 .392" unlit="0" castShadow="0" />
+  <box name="Printed agenda line" pos="-51 -125 93.22" size="15 0.4 0.03" color=".185 .245 .392" unlit="0" castShadow="0" />
+  <box name="Printed agenda line" pos="-51 -121 93.22" size="15 0.4 0.03" color=".185 .245 .392" unlit="0" castShadow="0" />
+  <box name="Printed agenda line" pos="-51 -117 93.22" size="10 0.4 0.03" color=".185 .245 .392" unlit="0" castShadow="0" />
+  <box name="Agenda on walnut" pos="50 -122 93" size="23 33 0.4" color=".65 .62 .59" unlit="0" castShadow="0" />
+  <box name="Printed agenda line" pos="49 -129 93.22" size="15 0.4 0.03" color=".185 .245 .392" unlit="0" castShadow="0" />
+  <box name="Printed agenda line" pos="49 -125 93.22" size="15 0.4 0.03" color=".185 .245 .392" unlit="0" castShadow="0" />
+  <box name="Printed agenda line" pos="49 -121 93.22" size="15 0.4 0.03" color=".185 .245 .392" unlit="0" castShadow="0" />
+  <box name="Printed agenda line" pos="49 -117 93.22" size="10 0.4 0.03" color=".185 .245 .392" unlit="0" castShadow="0" />
+  <box name="Agenda on walnut" pos="-50 -25 93" size="23 33 0.4" color=".65 .62 .59" unlit="0" castShadow="0" />
+  <box name="Printed agenda line" pos="-51 -32 93.22" size="15 0.4 0.03" color=".185 .245 .392" unlit="0" castShadow="0" />
+  <box name="Printed agenda line" pos="-51 -28 93.22" size="15 0.4 0.03" color=".185 .245 .392" unlit="0" castShadow="0" />
+  <box name="Printed agenda line" pos="-51 -24 93.22" size="15 0.4 0.03" color=".185 .245 .392" unlit="0" castShadow="0" />
+  <box name="Printed agenda line" pos="-51 -20 93.22" size="10 0.4 0.03" color=".185 .245 .392" unlit="0" castShadow="0" />
+  <box name="Agenda on walnut" pos="50 -25 93" size="23 33 0.4" color=".65 .62 .59" unlit="0" castShadow="0" />
+  <box name="Printed agenda line" pos="49 -32 93.22" size="15 0.4 0.03" color=".185 .245 .392" unlit="0" castShadow="0" />
+  <box name="Printed agenda line" pos="49 -28 93.22" size="15 0.4 0.03" color=".185 .245 .392" unlit="0" castShadow="0" />
+  <box name="Printed agenda line" pos="49 -24 93.22" size="15 0.4 0.03" color=".185 .245 .392" unlit="0" castShadow="0" />
+  <box name="Printed agenda line" pos="49 -20 93.22" size="10 0.4 0.03" color=".185 .245 .392" unlit="0" castShadow="0" />
+  <box name="Agenda on walnut" pos="-50 84 93" size="23 33 0.4" color=".65 .62 .59" unlit="0" castShadow="0" />
+  <box name="Printed agenda line" pos="-51 77 93.22" size="15 0.4 0.03" color=".185 .245 .392" unlit="0" castShadow="0" />
+  <box name="Printed agenda line" pos="-51 81 93.22" size="15 0.4 0.03" color=".185 .245 .392" unlit="0" castShadow="0" />
+  <box name="Printed agenda line" pos="-51 85 93.22" size="15 0.4 0.03" color=".185 .245 .392" unlit="0" castShadow="0" />
+  <box name="Printed agenda line" pos="-51 89 93.22" size="10 0.4 0.03" color=".185 .245 .392" unlit="0" castShadow="0" />
+  <box name="Agenda on walnut" pos="50 84 93" size="23 33 0.4" color=".65 .62 .59" unlit="0" castShadow="0" />
+  <box name="Printed agenda line" pos="49 77 93.22" size="15 0.4 0.03" color=".185 .245 .392" unlit="0" castShadow="0" />
+  <box name="Printed agenda line" pos="49 81 93.22" size="15 0.4 0.03" color=".185 .245 .392" unlit="0" castShadow="0" />
+  <box name="Printed agenda line" pos="49 85 93.22" size="15 0.4 0.03" color=".185 .245 .392" unlit="0" castShadow="0" />
+  <box name="Printed agenda line" pos="49 89 93.22" size="10 0.4 0.03" color=".185 .245 .392" unlit="0" castShadow="0" />
+  <box name="Agenda on walnut" pos="0 135 93" size="23 33 0.4" color=".65 .62 .59" unlit="0" castShadow="0" />
+  <box name="Printed agenda line" pos="-1 128 93.22" size="15 0.4 0.03" color=".185 .245 .392" unlit="0" castShadow="0" />
+  <box name="Printed agenda line" pos="-1 132 93.22" size="15 0.4 0.03" color=".185 .245 .392" unlit="0" castShadow="0" />
+  <box name="Printed agenda line" pos="-1 136 93.22" size="15 0.4 0.03" color=".185 .245 .392" unlit="0" castShadow="0" />
+  <box name="Printed agenda line" pos="-1 140 93.22" size="10 0.4 0.03" color=".185 .245 .392" unlit="0" castShadow="0" />
+</scene>

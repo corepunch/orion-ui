@@ -89,6 +89,7 @@ static result_t win_track_header(window_t *win, uint32_t msg, uint32_t wparam, v
         return false;
       }
       tr->track = (int)(intptr_t)lparam;
+      if (g_app->television) return true;
       tr->mute = make_toggle(win, ID_MUTE(tr->track), "phosphor-speaker-slash-fill", ui_tr("Mute track"));
       tr->solo = make_toggle(win, ID_SOLO(tr->track), "phosphor-headphones-fill", ui_tr("Solo track"));
       return true;
@@ -96,6 +97,22 @@ static result_t win_track_header(window_t *win, uint32_t msg, uint32_t wparam, v
     case evPaint: {
       if (!tr || !g_app) return true;
       irect16_t r = get_client_rect(win);
+      if (g_app->television) {
+        window_t *column = win->parent;
+        bool active = g_app->selected_track == tr->track;
+        uint32_t bg = groove_color(column, active ? "--tv-focus" : "--groove-chrome", brPanelDarker);
+        uint32_t ink = groove_color(column, active ? "--tv-ink" : "--tv-channel", brTextNormal);
+        fill_rect(bg, r);
+        fill_rect(groove_color(column, "--groove-rule", brDarkEdge), rect_split_bottom(r, 1));
+        char number[16];
+        snprintf(number, sizeof(number), "%02d", tr->track + 1);
+        const char *font = ui_selector(column, "Text");
+        irect16_t label = rect_center(r, text_strwidth(font, number), text_line_height(font));
+        draw_text(font, number, label.x, label.y, ink);
+        if (g_app->song.mute[tr->track]) draw_sysicon("phosphor-speaker-slash-fill", 4, 2, 20, ink);
+        if (g_app->song.solo[tr->track]) draw_sysicon("phosphor-headphones-fill", r.w - 24, 2, 20, ink);
+        return true;
+      }
       fill_rect(groove_color(win, "--groove-chrome", brPanelDarker), r);
       bool suggested = g_app->selected_track == tr->track;
       if (suggested) fill_rect(color_with_alpha(groove_color(win, "--groove-playhead", brAccent), 0x50), r);
@@ -133,10 +150,11 @@ static result_t win_track_header(window_t *win, uint32_t msg, uint32_t wparam, v
 
 // Row t sits level with the sheet's lane t, below the ruler.
 static void tracks_layout(window_t *win) {
-  int row_h = sheet_row_h(g_app->sheet), i = 0;
+  int i = 0;
   for (window_t *c = win->children; c; c = c->next, i++) {
-    move_window(c, 0, GR_RULER_H + i * row_h);
-    resize_window(c, win->frame.w, row_h);
+    int y = sheet_track_y(g_app->sheet, i);
+    move_window(c, 0, y);
+    resize_window(c, win->frame.w, sheet_track_y(g_app->sheet, i + 1) - y);
   }
 }
 
@@ -160,7 +178,7 @@ result_t win_tracks(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
     case evPaint: {
       irect16_t r = get_client_rect(win);
       fill_rect(groove_color(win, "--groove-chrome", brPanelDarker), r);
-      fill_rect(groove_color(win, "--groove-ruler", brPanelDark), rect_split_top(r, GR_RULER_H));
+      fill_rect(groove_color(win, "--groove-ruler", brPanelDark), rect_split_top(r, sheet_ruler_h(g_app->sheet)));
       for (window_t *c = win->children; c; c = c->next)
         if (window_has_state(c, WINDOW_STATE_VISIBLE)) send_message(c, evPaint, 0, NULL);
       return true;

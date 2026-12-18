@@ -10,6 +10,22 @@
 #include "materials.h"
 #include "reel.h"
 
+static void scene_text_font_free(struct SceneTextFonts *fonts);
+
+#define ROUTE_MAX_POINTS 32
+#define ROUTE_MAX_SAMPLES 1024
+#define ROUTE_MAX_SUBDIVISIONS 12
+#define ROUTE_FLATNESS_DEFAULT .0012f
+#define ROUTE_SIDES 12
+#define ROUTE_RADIUS_DEFAULT .012f
+#define ROUTE_HEAD_LENGTH_FACTOR 5.0f
+#define ROUTE_HEAD_RADIUS_FACTOR 2.8f
+#define ROUTE_PULSE_RADIUS_FACTOR 2.1f
+#define ROUTE_PULSE_EASE_PORTION .12f
+
+#define SCREEN_FEED_DEFAULT_WIDTH 640
+#define SCREEN_FEED_DEFAULT_HEIGHT 360
+#define SCREEN_FEED_MAX_SIZE 2048
 #define SURFACE_EPSILON 0.000001f
 #define MATERIAL_EPSILON 0.000001f
 #define NOISE_DEFAULT_STRENGTH_CM 1.0f
@@ -660,8 +676,14 @@ void scene_free(Scene *s){
 	free(s->negativeCylinders); free(s->overlayLines); free(s->charDefs); free(s->shapes);
 	free(s->dragStartModels); free(s->dragObjIndices);
 	free(s->records); free(s->issues);
-	for(int i=0;i<s->nscreenTextures;i++) image_free(s->screenTextures[i].pixels);
+	for(int i=0;i<s->nscreenTextures;i++){
+		ScreenTexture *t=&s->screenTextures[i];
+		if(t->label){ free(t->pixels); free(t->label); }
+		else image_free(t->pixels);
+		if(t->feed){ scene_free(t->feed); free(t->feed); }
+	}
 	free(s->screenTextures);
+	scene_text_font_free(s->textFonts);
 	memset(s,0,sizeof(*s));
 }
 
@@ -1327,6 +1349,13 @@ static void parse_box(Scene *s, XmlNode *n, mat4 M, mat4 R, mat4 parentM, vec3 p
 	xml_attr_2f(n,"inset",0.0f,0.0f,&insetX,&insetY);
 	Mesh mesh=(insetX>0.0f || insetY>0.0f) ? gen_box_inset(sz.x,sz.y,sz.z,insetX,insetY)
 		: gen_box(sz.x,sz.y,sz.z);
+	/* Measure the three edges after inherited scale, before modifiers. */
+	if(insetX<=0 && insetY<=0){
+		vec3 size=v3(vlen(mat4_xform_dir(M,v3(sz.x,0,0))),
+		             vlen(mat4_xform_dir(M,v3(0,sz.y,0))),
+		             vlen(mat4_xform_dir(M,v3(0,0,sz.z))));
+		if(vlen(vsub(size,sz))>SURFACE_EPSILON) mesh_box_uv(&mesh,size);
+	}
 	apply_modifiers(s,&mesh,n);
 	scene_add_obj(s, mesh, M,R, color,shin,castsShadow,renderable,unlit);
 }
@@ -1338,7 +1367,7 @@ static int screen_texture_index(Scene *s,const char *image){
 	if(length<0 || (size_t)length>=sizeof(path)){
 		fprintf(stderr,"[scener] screen image path too long: %s\n",image); s->assetError=1; return -1;
 	}
-	for(int i=0;i<s->nscreenTextures;i++) if(!strcmp(s->screenTextures[i].path,path)) return i;
+	for(int i=0;i<s->nscreenTextures;i++) if(!s->screenTextures[i].feed && !s->screenTextures[i].label && !strcmp(s->screenTextures[i].path,path)) return i;
 	ScreenTexture texture={0};
 	snprintf(texture.path,sizeof(texture.path),"%s",path);
 	texture.pixels=load_image(path,&texture.width,&texture.height);
@@ -1346,6 +1375,63 @@ static int screen_texture_index(Scene *s,const char *image){
 		fprintf(stderr,"[scener] cannot load screen image: %s\n",path); s->assetError=1; return -1;
 	}
 	DA_PUSH(s->screenTextures,s->nscreenTextures,s->cscreenTextures,texture);
+	return s->nscreenTextures-1;
+}
+
+static int load_scene_impl(const char *path,Scene *s,int isScreenFeed);
+
+static int screen_feed_index(Scene *s,XmlNode *n,const char *src,const char *camera,
+	const char *resolution,const char *fixedTime){
+	const char *file=node_file(s,n),*slash=strrchr(file,'/');
+	ScreenTexture t={.width=SCREEN_FEED_DEFAULT_WIDTH,.height=SCREEN_FEED_DEFAULT_HEIGHT};
+	int len=src[0]=='/' || !slash ? snprintf(t.path,sizeof(t.path),"%s",src)
+		: snprintf(t.path,sizeof(t.path),"%.*s/%s",(int)(slash-file),file,src);
+	int valid=src[0] && len>=0 && len<(int)sizeof(t.path) && camera && *camera && strlen(camera)<sizeof(t.camera);
+	if(resolution){
+		char *end,*tail;
+		long width=strtol(resolution,&end,10), height=strtol(end,&tail,10);
+		valid=valid && end!=resolution && isspace((unsigned char)*end) && tail!=end
+			&& width>0 && width<=SCREEN_FEED_MAX_SIZE && height>0 && height<=SCREEN_FEED_MAX_SIZE;
+		while(isspace((unsigned char)*tail)) tail++;
+		valid=valid && !*tail;
+		if(valid){ t.width=(int)width; t.height=(int)height; }
+	}
+	if(fixedTime){
+		char *end;
+		t.feedTime=strtof(fixedTime,&end);
+		valid=valid && end!=fixedTime && isfinite(t.feedTime) && t.feedTime>=0;
+		while(isspace((unsigned char)*end)) end++;
+		valid=valid && !*end;
+		t.fixedTime=1;
+	}
+	if(s->isScreenFeed){
+		scene_issue(s,SCENE_ISSUE_ERROR,"screen",file,n->line,"scene-backed screens cannot be nested");
+		s->assetError=1; return -1;
+	}
+	if(!valid){
+		scene_issue(s,SCENE_ISSUE_ERROR,"screen",file,n->line,
+			"<screen scene> needs a scene path, named camera, resolution in 1..%d, and optional nonnegative sceneTime",SCREEN_FEED_MAX_SIZE);
+		s->assetError=1; return -1;
+	}
+	snprintf(t.camera,sizeof(t.camera),"%s",camera);
+	for(int i=0;i<s->nscreenTextures;i++){
+		ScreenTexture *e=&s->screenTextures[i];
+		if(e->feed && e->width==t.width && e->height==t.height && e->fixedTime==t.fixedTime &&
+			e->feedTime==t.feedTime && !strcmp(e->path,t.path) && !strcmp(e->camera,t.camera)) return i;
+	}
+	t.feed=calloc(1,sizeof(*t.feed));
+	if(!t.feed || !load_scene_impl(t.path,t.feed,1)){
+		scene_issue(s,SCENE_ISSUE_ERROR,"screen",file,n->line,"cannot load screen scene: %s",t.path);
+		free(t.feed); s->assetError=1; return -1;
+	}
+	int found=0;
+	for(int i=0;i<t.feed->ncameras;i++) if(!strcmp(camera,t.feed->cameras[i].name)){ found=1; break; }
+	if(!found){
+		scene_issue(s,SCENE_ISSUE_ERROR,"screen",file,n->line,"camera '%s' not found in screen scene %s",camera,t.path);
+		scene_free(t.feed); free(t.feed); s->assetError=1; return -1;
+	}
+	scene_select_camera(t.feed,camera);
+	DA_PUSH(s->screenTextures,s->nscreenTextures,s->cscreenTextures,t);
 	return s->nscreenTextures-1;
 }
 
@@ -1472,11 +1558,21 @@ static void parse_screen(Scene *s, XmlNode *n, mat4 M, mat4 R, mat4 parentM, vec
 	if(!mesh.ntris){ fprintf(stderr,"[scener] screen: invalid size or radius\n"); return; }
 	apply_modifiers(s,&mesh,n);
 	const char *own=xml_attr(n,"image",NULL),*image=s->activeScreenImage?s->activeScreenImage:own;
+	const char *src=xml_attr(n,"scene",NULL),*camera=xml_attr(n,"camera",NULL);
+	const char *resolution=xml_attr(n,"resolution",NULL),*when=xml_attr(n,"sceneTime",NULL);
+	if((src && own) || (!src && (camera || resolution || when))){
+		scene_issue(s,SCENE_ISSUE_ERROR,"screen",node_file(s,n),n->line,
+			"<screen> chooses either image or scene; camera, resolution and sceneTime belong to scene");
+		mesh_free(&mesh); s->assetError=1; return;
+	}
 	int old=s->activeScreenTexture;
-	s->activeScreenTexture=image&&image[0]?screen_texture_index(s,image):-1;
+	s->activeScreenTexture=image&&image[0]?screen_texture_index(s,image):
+		(src?screen_feed_index(s,n,src,camera,resolution,when):-1);
 	scene_add_obj(s,mesh,M,R,color,shin,xml_attr_i(n,"castShadow",0),renderable,xml_attr_i(n,"unlit",1));
 	s->activeScreenTexture=old;
 }
+
+#include "scene_text_decal.h"
 
 /* <decal>: an image laid flat on whatever lies under it, a size.x by size.y quad facing +Z drawn after lighting.
    mode="multiply" (default) darkens the lit surface by the image's colour where its alpha is, so stains, grime and
@@ -1485,12 +1581,23 @@ static void parse_decal(Scene *s, XmlNode *n, mat4 M, mat4 R, mat4 parentM, vec3
 	(void)parentM; (void)pos; (void)rot; (void)castsShadow; (void)unlit;
 	if(!xml_attr(n,"material",NULL) && !xml_attr(n,"color",NULL)) color=v3(1,1,1);
 	vec3 size=xml_attr_v3_cm(n,"size",v3(1,1,0));
-	const char *image=xml_attr(n,"image",NULL),*mode=xml_attr(n,"mode","multiply");
-	if(size.x<=0 || size.y<=0){ fprintf(stderr,"[scener] decal: invalid size\n"); s->assetError=1; return; }
-	if(!image || !image[0]){ fprintf(stderr,"[scener] decal: no image\n"); s->assetError=1; return; }
-	if(strcmp(mode,"multiply") && strcmp(mode,"over")){ fprintf(stderr,"[scener] decal: unknown mode %s\n",mode); s->assetError=1; return; }
-	int texture=screen_texture_index(s,image);
-	if(texture<0) return;
+	const char *image=xml_attr(n,"image",NULL),*text=xml_attr(n,"text",NULL);
+	const char *mode=xml_attr(n,"mode",text?"over":"multiply");
+	if(!isfinite(size.x) || !isfinite(size.y) || size.x<=0 || size.y<=0){
+		scene_issue(s,SCENE_ISSUE_ERROR,"decal",node_file(s,n),n->line,"<decal> size must be finite and positive");
+		s->assetError=1; return;
+	}
+	if((!image && !text) || (image && (text || !*image || n->nkids))){
+		scene_issue(s,SCENE_ISSUE_ERROR,"decal",node_file(s,n),n->line,"<decal> chooses either image or text; variants belong to text");
+		s->assetError=1; return;
+	}
+	if(strcmp(mode,"multiply") && strcmp(mode,"over")){
+		scene_issue(s,SCENE_ISSUE_ERROR,"decal",node_file(s,n),n->line,"<decal> unknown mode '%s'",mode);
+		s->assetError=1; return;
+	}
+	int texture=text?scene_decal_text_source(s,n,size,text):screen_texture_index(s,image);
+	if(texture<0){ s->assetError=1; return; }
+
 	Mesh mesh={0};
 	float x=size.x*0.5f,y=size.y*0.5f;
 	vec3 up=v3(0,0,1);
@@ -2218,6 +2325,171 @@ static void parse_floor(Scene *s,XmlNode *n,mat4 M,mat4 R,mat4 parentM,vec3 pos,
 	}
 }
 
+static int read_vec3_exact(const char *text,vec3 *out){
+	if(!text) return 1;
+	char tail; vec3 v;
+	if(sscanf(text,"%f %f %f %c",&v.x,&v.y,&v.z,&tail)!=3||
+	   !isfinite(v.x)||!isfinite(v.y)||!isfinite(v.z)) return 0;
+	*out=v;
+	return 1;
+}
+
+static mat4 route_segment(vec3 from,vec3 to,float radius){
+	vec3 delta=vsub(to,from),y=vnorm(delta);
+	vec3 ref=fabsf(y.z)<BONE_VERTICAL_LIMIT?v3(0,0,1):v3(1,0,0);
+	vec3 x=vscale(vnorm(vcross(y,ref)),radius),z=vscale(vnorm(vcross(x,y)),radius);
+	vec3 p=vscale(vadd(from,to),.5f);
+	return (mat4){{x.x,x.y,x.z,0,delta.x,delta.y,delta.z,0,z.x,z.y,z.z,0,p.x,p.y,p.z,1}};
+}
+
+typedef struct {
+	vec3 pts[ROUTE_MAX_SAMPLES];
+	float lengths[ROUTE_MAX_SAMPLES];
+	int count;
+} RouteSamples;
+
+static int route_append(RouteSamples *s,vec3 p){
+	float len=s->count?vlen(vsub(s->pts[s->count-1],p)):0;
+	if(!isfinite(len)) return 0;
+	if(s->count&&len<=SURFACE_EPSILON) return 1;
+	if(s->count==ROUTE_MAX_SAMPLES) return 0;
+	float previous=s->count?s->lengths[s->count-1]:0,total=previous+len;
+	if(!isfinite(total)||(s->count&&total<=previous)) return 0;
+	s->pts[s->count]=p;
+	s->lengths[s->count]=total;
+	s->count++;
+	return 1;
+}
+
+static int route_bezier(RouteSamples *s,vec3 a,vec3 b,vec3 c,vec3 d,float tol,int level){
+	float chord=vlen(vsub(d,a)), hull=vlen(vsub(b,a))+vlen(vsub(c,b))+vlen(vsub(d,c));
+	if(!isfinite(chord)||!isfinite(hull)) return 0;
+	vec3 delta=vsub(d,a);
+	float db=chord>SURFACE_EPSILON?vlen(vcross(delta,vsub(b,a)))/chord:vlen(vsub(b,a));
+	float dc=chord>SURFACE_EPSILON?vlen(vcross(delta,vsub(c,a)))/chord:vlen(vsub(c,a));
+	if(fmaxf(db,dc)<=tol&&hull-chord<=tol) return route_append(s,d);
+	if(level==ROUTE_MAX_SUBDIVISIONS) return 0;
+	vec3 ab=lerp(a,b,.5f),bc=lerp(b,c,.5f),cd=lerp(c,d,.5f);
+	vec3 abc=lerp(ab,bc,.5f),bcd=lerp(bc,cd,.5f),mid=lerp(abc,bcd,.5f);
+	return route_bezier(s,a,ab,abc,mid,tol,level+1)&&route_bezier(s,mid,bcd,cd,d,tol,level+1);
+}
+
+static vec3 route_at(const RouteSamples *s,float distance,int *span){
+	int lo=0,hi=s->count-1;
+	while(hi-lo>1){
+		int mid=(lo+hi)/2;
+		if(s->lengths[mid]<distance) lo=mid; else hi=mid;
+	}
+	if(span) *span=hi;
+	float t=(distance-s->lengths[lo])/(s->lengths[hi]-s->lengths[lo]);
+	return lerp(s->pts[lo],s->pts[hi],t);
+}
+
+static void route_add_curve(Scene *s,RouteSamples *samples,mat4 M,mat4 R,vec3 color,float shin,
+		int castsShadow,int renderable,int unlit,float radius,int arrow,float shaft,float headRadius){
+	int span=samples->count-1;
+	vec3 finish=route_at(samples,shaft,&span);
+	LoftPath path={.pts=samples->pts,.npts=span+1};
+	vec3 saved=samples->pts[span];
+	samples->pts[span]=finish;
+	Shape2D circle=shape2d_ellipse(radius,radius,ROUTE_SIDES);
+	shape2d_compute_normals(&circle);
+	scene_add_obj(s,gen_loft_transport(&path,&circle),M,R,color,shin,castsShadow,renderable,unlit);
+	shape2d_free(&circle);
+	samples->pts[span]=saved;
+	if(arrow){
+		vec3 tip=samples->pts[samples->count-1];
+		scene_add_obj(s,gen_cone(1,0,1,ROUTE_SIDES,1),mat4_mul(M,route_segment(finish,tip,headRadius)),R,
+			color,shin,castsShadow,renderable,unlit);
+	}
+}
+
+static void parse_route(Scene *s,XmlNode *n,mat4 M,mat4 R,mat4 parentM,vec3 pos,vec3 rot,vec3 color,float shin,int castsShadow,int renderable,int unlit){
+	(void)parentM; (void)pos; (void)rot;
+	int count=n->nkids,arrow=xml_attr_i(n,"arrow",1);
+	float radius=xml_attr_f_cm(n,"radius",ROUTE_RADIUS_DEFAULT),period=xml_attr_f(n,"period",0);
+	float phase=xml_attr_f(n,"phase",0),travel=xml_attr_f(n,"travel",1);
+	float head=xml_attr_f_cm(n,"headLength",radius*ROUTE_HEAD_LENGTH_FACTOR);
+	float headRadius=xml_attr_f_cm(n,"headRadius",radius*ROUTE_HEAD_RADIUS_FACTOR);
+	float pulseRadius=xml_attr_f_cm(n,"pulseRadius",radius*ROUTE_PULSE_RADIUS_FACTOR);
+	vec3 pulseColor=xml_attr_v3(n,"pulseColor",v3(1,1,1));
+	float flatness=xml_attr_f_cm(n,"flatness",ROUTE_FLATNESS_DEFAULT);
+	RouteSamples samples; samples.count=0;
+	int curved=0;
+	vec3 prev=v3(0,0,0),prevOut=prev;
+	int hasPrevOut=0;
+	int valid=count>=2&&count<=ROUTE_MAX_POINTS &&
+	  isfinite(radius)&&radius>SURFACE_EPSILON&&isfinite(period)&&period>=0&&isfinite(phase)&&
+	  isfinite(travel)&&travel>0&&travel<=1&&isfinite(head)&&head>SURFACE_EPSILON&&
+	  isfinite(headRadius)&&headRadius>SURFACE_EPSILON&&isfinite(pulseRadius)&&pulseRadius>SURFACE_EPSILON&&
+	  isfinite(flatness)&&flatness>SURFACE_EPSILON;
+	for(int i=0;valid&&i<count;i++){
+		XmlNode *pt=n->kids[i];
+		const char *position=xml_attr(pt,"pos",NULL),*incoming=xml_attr(pt,"in",NULL),*outgoing=xml_attr(pt,"out",NULL);
+		vec3 p,in=v3(0,0,0),out=in;
+		valid=!strcmp(pt->tag,"point")&&!pt->nkids&&position&&read_vec3_exact(position,&p)&&
+			read_vec3_exact(incoming,&in)&&read_vec3_exact(outgoing,&out)&&(!incoming||i>0)&&(!outgoing||i<count-1);
+		if(!valid) break;
+		p=cvt3ds(s,vscale(p,1.0f/CM_PER_METRE));
+		if(incoming) in=cvt3ds(s,vscale(in,1.0f/CM_PER_METRE));
+		if(outgoing) out=cvt3ds(s,vscale(out,1.0f/CM_PER_METRE));
+		if(i&&vlen(vsub(p,prev))<=SURFACE_EPSILON){ valid=0; break; }
+		if(i&&(hasPrevOut||incoming)){
+			curved=1;
+			valid=route_bezier(&samples,prev,hasPrevOut?prevOut:lerp(prev,p,1.0f/3),
+				incoming?in:lerp(prev,p,2.0f/3),p,flatness,0);
+		}else valid=route_append(&samples,p);
+		prev=p; prevOut=out; hasPrevOut=outgoing!=NULL;
+	}
+	if(valid&&samples.count<2) valid=0;
+	float length=valid?samples.lengths[samples.count-1]:0,shaft=length-(arrow?head:0);
+	if(valid&&arrow){
+		if(curved) valid=shaft>SURFACE_EPSILON&&vlen(vsub(samples.pts[samples.count-1],route_at(&samples,shaft,NULL)))>SURFACE_EPSILON;
+		else valid=shaft>samples.lengths[samples.count-2]+SURFACE_EPSILON;
+	}
+	if(!valid){
+		scene_issue(s,SCENE_ISSUE_ERROR,"route",node_file(s,n),n->line,
+			"<route> needs 2..%d distinct <point pos=\"x y z\"/> knots, valid in/out handles, positive dimensions, Bézier flatness within the sample limit, and room for the arrow",ROUTE_MAX_POINTS);
+		return;
+	}
+	vec3 *pts=samples.pts;
+	if(curved) route_add_curve(s,&samples,M,R,color,shin,castsShadow,renderable,unlit,radius,arrow,shaft,headRadius);
+	else
+	for(int i=1;i<count;i++){
+		vec3 finish=pts[i];
+		if(arrow&&i==count-1){
+			finish=vsub(finish,vscale(vnorm(vsub(pts[i],pts[i-1])),head));
+			scene_add_obj(s,gen_cone(1,0,1,ROUTE_SIDES,1),mat4_mul(M,route_segment(finish,pts[i],headRadius)),R,
+				color,shin,castsShadow,renderable,unlit);
+		}
+		scene_add_obj(s,gen_cylinder(1,1,ROUTE_SIDES),mat4_mul(M,route_segment(pts[i-1],finish,radius)),R,
+			color,shin,castsShadow,renderable,unlit);
+		if(i<count-1){
+			mat4 joint=mat4_mul(mat4_translate(pts[i]),mat4_scale(v3(radius,radius,radius)));
+			scene_add_obj(s,gen_sphere(1,ROUTE_SIDES,ROUTE_SIDES),mat4_mul(M,joint),R,
+				color,shin,castsShadow,renderable,unlit);
+		}
+	}
+	if(period>0&&s->time>=phase){
+		float u=fmodf(s->time-phase,period)/period/travel;
+		if(u>=1) return;
+		vec3 p=route_at(&samples,u*shaft,NULL);
+		float size=pulseRadius*fminf(1,fminf(u,1-u)/ROUTE_PULSE_EASE_PORTION);
+		if(size<SURFACE_EPSILON) return;
+		mat4 ball=mat4_mul(mat4_translate(p),mat4_scale(v3(size,size,size)));
+		scene_add_obj(s,gen_sphere(1,ROUTE_SIDES,ROUTE_SIDES),mat4_mul(M,ball),R,pulseColor,0,0,renderable,1);
+	}
+}
+
+static void parse_locator(Scene *s,XmlNode *n,mat4 M,mat4 R,mat4 parentM,vec3 pos,vec3 rot,vec3 color,float shin,int castsShadow,int renderable,int unlit){
+	(void)M; (void)R; (void)parentM; (void)pos; (void)rot; (void)color; (void)shin;
+	(void)castsShadow; (void)renderable; (void)unlit;
+	const char *name=xml_attr(n,"name",NULL);
+	if(!name||!*name||n->nkids||s->prefabDepth)
+		scene_issue(s,SCENE_ISSUE_ERROR,"locator",node_file(s,n),n->line,
+			"<locator> needs a name, no children, and belongs to the scene (not inside a prefab)");
+}
+
 static void parse_line(Scene *s, XmlNode *n, mat4 M, mat4 R, mat4 parentM, vec3 pos, vec3 rot, vec3 color, float shin, int castsShadow, int renderable, int unlit){
 	(void)R; (void)parentM; (void)pos; (void)rot; (void)color; (void)shin; (void)castsShadow; (void)renderable; (void)unlit;
 	vec3 lcolor=xml_attr_v3(n,"color",v3(0.85f,0.15f,0.15f));
@@ -2768,14 +3040,58 @@ static const struct {
 	{ "wall",     parse_wall },
 	{ "floor",    parse_floor },
 	{ "line",     parse_line },
+	{ "route",    parse_route },
+	{ "locator",  parse_locator },
 	{ "dummy",    parse_dummy },
 	{ "lathe",    parse_lathe },
 	{ "loft",     parse_loft },
 };
 
+static void sample_transform_keys(Scene *s,XmlNode *n,vec3 *pos,vec3 *rot,vec3 *scale){
+	vec3 prevPos=v3(0,0,0),prevRot=v3(0,0,0),prevScale=v3(1,1,1);
+	vec3 sampledPos=prevPos,sampledRot=prevRot,sampledScale=prevScale;
+	float previous=0;
+	int count=0,sampled=0;
+	for(int i=0;i<n->nkids;i++){
+		XmlNode *key=n->kids[i];
+		if(strcmp(key->tag,"transform-key")) continue;
+		const char *ts=xml_attr(key,"t",NULL),*ps=xml_attr(key,"pos",NULL),*rs=xml_attr(key,"rot",NULL),
+			*ss=xml_attr(key,"scale",NULL),*es=xml_attr(key,"ease","linear");
+		char *end=NULL;
+		float t=ts?strtof(ts,&end):-1;
+		int hasTime=end&&end!=ts;
+		while(end&&isspace((unsigned char)*end)) end++;
+		int ease=reel_ease_find(es);
+		vec3 nextPos=prevPos,nextRot=prevRot,nextScale=prevScale;
+		int valid=hasTime&&!*end&&isfinite(t)&&t>=0&&(!count||t>previous)&&ease>=0&&
+			!key->nkids&&read_vec3_exact(ps,&nextPos)&&read_vec3_exact(rs,&nextRot)&&read_vec3_exact(ss,&nextScale)&&
+			nextScale.x>SURFACE_EPSILON&&nextScale.y>SURFACE_EPSILON&&nextScale.z>SURFACE_EPSILON;
+		if(!valid){
+			scene_issue(s,SCENE_ISSUE_ERROR,"transform-key",node_file(s,key),key->line,
+				"<transform-key> needs increasing nonnegative times, valid vector offsets, positive scale and a known ease");
+			continue;
+		}
+		if(t==0||s->time>=t){
+			sampledPos=nextPos; sampledRot=nextRot; sampledScale=nextScale;
+		}else if(!sampled){
+			float u=fminf(1,fmaxf(0,(s->time-previous)/(t-previous)));
+			u=reel_ease(ease,u);
+			sampledPos=lerp(prevPos,nextPos,u); sampledRot=lerp(prevRot,nextRot,u);
+			sampledScale=lerp(prevScale,nextScale,fminf(1,fmaxf(0,u)));
+			sampled=1;
+		}
+		previous=t; prevPos=nextPos; prevRot=nextRot; prevScale=nextScale; count++;
+	}
+	if(!count) return;
+	*pos=vadd(*pos,cvt3ds(s,vscale(sampledPos,1.0f/CM_PER_METRE)));
+	*rot=vadd(*rot,cvt3ds(s,sampledRot));
+	*scale=v3(scale->x*sampledScale.x,scale->y*sampledScale.y,scale->z*sampledScale.z);
+}
+
 static void parse_nodes(Scene *s, XmlNode *parent, mat4 parentM, mat4 parentR){
 	for(int i=0;i<parent->nkids;i++){
 		XmlNode *n=parent->kids[i];
+		if(!strcmp(n->tag,"transform-key")) continue;
 		int fingers=rig_fingers_enabled(s->activeRigRoot?s->activeRigRoot:s->editRoot,s->activeRigInstance);
 		if(!rig_node_enabled(n,fingers)) continue;
 		xml_remove_attr(n,"_option_hidden");
@@ -2794,6 +3110,7 @@ static void parse_nodes(Scene *s, XmlNode *parent, mat4 parentM, mat4 parentR){
 		vec3 pos=node_position(s,n);
 		vec3 rot=xml_is_bone(n)?v3(0,0,0):cvt3ds(s,xml_attr_v3(n,"rot",v3(0,0,0)));
 		vec3 scl=xml_is_bone(n)?v3(1,1,1):xml_attr_v3(n,"scale",v3(1,1,1));
+		if(!strcmp(tag,"group") && n->nkids) sample_transform_keys(s,n,&pos,&rot,&scl);
 		const char *attach=xml_attr(n,"attach",NULL);
 		mat4 attachM=mat4_identity(), attachRmat=mat4_identity();
 		if(attach){
@@ -3156,7 +3473,8 @@ static void warn_unknown_children(Scene *s, XmlNode *parent, const char *path, i
 	for(int i=0;i<parent->nkids;i++){
 		XmlNode *n=parent->kids[i];
 		int supported=0;
-		if(!strcmp(n->tag,"let")) supported=root || !strcmp(parent->tag,"group") || xml_is_bone(parent);
+		if(!strcmp(n->tag,"transform-key")) supported=!strcmp(parent->tag,"group");
+		else if(!strcmp(n->tag,"let")) supported=root || !strcmp(parent->tag,"group") || xml_is_bone(parent);
 		else if(root) supported=has_shape_parser(n->tag) || !strcmp(n->tag,"bool-negative-box") || !strcmp(n->tag,"bool-negative-arch") || !strcmp(n->tag,"bool-negative-cylinder") ||
 			(prefab ? (!strcmp(n->tag,"attach") || !strcmp(n->tag,"shape")) : has_scene_parser(n->tag)) || !strcmp(n->tag,"pose") || !strcmp(n->tag,"clip") || !strcmp(n->tag,"capture-profile") || (prefab && (!strcmp(n->tag,"material") || !strcmp(n->tag,"option")));
 		else if(!strcmp(parent->tag,"group") || xml_is_bone(parent))
@@ -3167,6 +3485,8 @@ static void warn_unknown_children(Scene *s, XmlNode *parent, const char *path, i
 		else if(!strcmp(parent->tag,"layer")) supported=!strcmp(n->tag,"contact");
 		else if(!strcmp(parent->tag,"clip")) supported=!strcmp(n->tag,"key");
 		else if(!strcmp(n->tag,"gradient") || !strcmp(n->tag,"map")) supported=!strcmp(parent->tag,"material") || has_shape_parser(parent->tag) || !strcmp(parent->tag,"shape");
+		else if(!strcmp(parent->tag,"route")) supported=!strcmp(n->tag,"point");
+		else if(!strcmp(parent->tag,"decal")) supported=!strcmp(n->tag,"variant");
 		else if(!strcmp(parent->tag,"mesh")) supported=!strcmp(n->tag,"v") || !strcmp(n->tag,"f") || has_modifier_parser(n->tag);
 		else if(!strcmp(parent->tag,"shape")) supported=!strcmp(n->tag,"v") || !strcmp(n->tag,"fillet") || has_modifier_parser(n->tag);
 		else if(!strcmp(parent->tag,"wall")||!strcmp(parent->tag,"floor")||!strcmp(parent->tag,"window")||!strcmp(parent->tag,"door")) supported=0;
@@ -3525,8 +3845,9 @@ int scene_create_promo_shape(Scene *s,const char *tag,vec3 ground){
 int scene_create_window(Scene *s,const char *preset,vec3 ground){ return scene_create_insert(s,"window",preset,ground); }
 int scene_create_door(Scene *s,const char *preset,vec3 ground){ return scene_create_insert(s,"door",preset,ground); }
 
-int load_scene(const char *path, Scene *s){
+static int load_scene_impl(const char *path, Scene *s,int isScreenFeed){
 	memset(s,0,sizeof(*s));
+	s->isScreenFeed=isScreenFeed;
 	s->selectedObj=-1; s->editMode=EDIT_W_MOVE;
 	s->activeTexIndex=-1; s->activeRamp=-1; s->activeGradient=gradient_default(); s->nactiveMaps=0; s->activeSpecular=DEFAULT_SPECULAR; s->activeMetallic=0;
 	s->activeScreenTexture=-1;
@@ -3569,6 +3890,8 @@ int load_scene(const char *path, Scene *s){
 	for(int i=0;i<s->nprefabs;i++) warn_unused_attributes(s,(XmlNode*)s->prefabs[i].root,s->prefabs[i].path);
 	return 1;
 }
+
+int load_scene(const char *path,Scene *s){ return load_scene_impl(path,s,0); }
 
 /* A camera with follow="Instance" keeps its pos and look relative to where that instance's root
    joint is over the ground, so it tracks a walking or mocap-driven character. */
@@ -3676,6 +3999,20 @@ int scene_joint_position(Scene *s,const char *instance,const char *joint,vec3 *o
 		return 1;
 	}
 	return 0;
+}
+
+int scene_locator_position(const Scene *s,const char *name,vec3 *out){
+	const SceneRecord *found=NULL;
+	for(int i=0;s&&i<s->nrecords;i++){
+		const SceneRecord *record=&s->records[i];
+		XmlNode *node=record->node;
+		if(strcmp(node->tag,"locator")||strcmp(xml_attr(node,"name",""),name)) continue;
+		if(found) return 0;
+		found=record;
+	}
+	if(!found) return 0;
+	*out=mat4_xform_point(found->transform,v3(0,0,0));
+	return 1;
 }
 
 static mat4 rig_rest_world(Scene *s,XmlNode *node,XmlNode *root){
@@ -4305,22 +4642,27 @@ void gizmo_apply_drag(Scene *s,int mX,int mY,int W,int H,
 	gizmo_apply_drag_snap(s,mX,mY,W,H,camPos,camRight,camUp,camLook,camFov,false,false);
 }
 
-#ifdef SCENER_USE_TEXTURES
 void scene_init_textures(Scene *s){
+#ifdef SCENER_USE_TEXTURES
 	materials_init(s->materialTextures);
 	s->whiteTexture=materials_create_white_texture();
+#else
+	(void)s;
+#endif
 }
 
 void scene_free_textures(Scene *s){
-	for(int i=0;i<s->nscreenTextures;i++) if(s->screenTextures[i].texture)
-		glDeleteTextures(1,&s->screenTextures[i].texture);
+	for(int i=0;i<s->nscreenTextures;i++){
+		ScreenTexture *t=&s->screenTextures[i];
+		if(t->texture) glDeleteTextures(1,&t->texture);
+		if(t->framebuffer) glDeleteFramebuffers(1,&t->framebuffer);
+		if(t->depth) glDeleteRenderbuffers(1,&t->depth);
+		if(t->texturesReady) scene_free_textures(t->feed);
+		t->texture=t->framebuffer=t->depth=0;
+		t->texturesReady=t->rendered=t->targetFailed=0;
+	}
+#ifdef SCENER_USE_TEXTURES
 	materials_free(s->materialTextures);
 	glDeleteTextures(1,&s->whiteTexture);
-}
-#else
-void scene_init_textures(Scene *s){ (void)s; }
-void scene_free_textures(Scene *s){
-	for(int i=0;i<s->nscreenTextures;i++) if(s->screenTextures[i].texture)
-		glDeleteTextures(1,&s->screenTextures[i].texture);
-}
 #endif
+}

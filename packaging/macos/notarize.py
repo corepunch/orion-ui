@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Stage and notarize the macOS desktop release downloads through Xcode."""
+"""Stage and notarize the macOS desktop release downloads with Developer ID."""
 
 import argparse
-from datetime import datetime, timezone
 import hashlib
 import json
 import os
@@ -168,8 +167,7 @@ def read_bundle(app, slug, version):
     return info
 
 
-def verify_app(app, slug, version, team):
-    read_bundle(app, slug, version)
+def verify_signature(app, team):
     result = subprocess.run(['codesign', '-dvvv', str(app)], check=True,
                             capture_output=True, text=True)
     details = result.stderr
@@ -178,6 +176,11 @@ def verify_app(app, slug, version, team):
             re.search(r'^CodeDirectory .*\(runtime\)', details, re.MULTILINE) and
             re.search(r'^Timestamp=', details, re.MULTILINE),
             f'{app} needs a timestamped Developer ID Application signature from team {team} with Hardened Runtime.')
+
+
+def verify_app(app, slug, version, team):
+    read_bundle(app, slug, version)
+    verify_signature(app, team)
     command('xcrun', 'stapler', 'validate', str(app))
     command('syspolicy_check', 'distribution', str(app))
     if slug == 'scener':
@@ -201,48 +204,88 @@ def verify_zips(directory, version, team):
     return digests
 
 
-def make_archive(archive, candidate, slug, version):
-    name = display_name(slug)
-    destination = archive / 'Products' / 'Applications'
-    destination.mkdir(parents=True)
-    command('ditto', '-x', '-k', str(candidate), str(destination))
-    app = destination / f'{name}.app'
-    info = read_bundle(app, slug, version)
-    # Xcode checks for Hardened Runtime before cloud signing the archive.
-    command('codesign', '--force', '--options', 'runtime', '--sign', '-', str(app))
-    with (archive / 'Info.plist').open('wb') as stream:
-        plistlib.dump({
-            'ArchiveVersion': 2, 'CreationDate': datetime.now(timezone.utc).replace(tzinfo=None),
-            'Name': name, 'SchemeName': name,
-            'ApplicationProperties': {
-                'ApplicationPath': f'Applications/{app.name}', 'Architectures': ['arm64'],
-                'CFBundleIdentifier': info['CFBundleIdentifier'],
-                'CFBundleShortVersionString': version, 'CFBundleVersion': info['CFBundleVersion'],
-                'SigningIdentity': '', 'Team': '',
-            },
-        }, stream)
+MACHO_MAGICS = {bytes.fromhex(value) for value in (
+    'feedface', 'cefaedfe', 'feedfacf', 'cffaedfe',
+    'cafebabe', 'bebafeca', 'cafebabf', 'bfbafeca')}
+NESTED_BUNDLES = ('.app', '.framework', '.xpc', '.appex', '.bundle')
 
 
-def notarized_export(archive, destination):
+def is_macho(path):
+    if path.is_symlink() or not path.is_file():
+        return False
+    with path.open('rb') as stream:
+        return stream.read(4) in MACHO_MAGICS
+
+
+def sign_bundle(app, identity):
+    # Sign leaf code and nested bundles inside out; sign the root app last.
+    nested = [path for path in app.rglob('*') if not path.is_symlink() and
+              (is_macho(path) or (path.is_dir() and path.suffix in NESTED_BUNDLES))]
+    for path in sorted(nested, key=lambda p: (-len(p.parts), str(p))):
+        command('codesign', '--force', '--timestamp', '--options', 'runtime',
+                '--preserve-metadata=entitlements', '--sign', identity, str(path))
+    command('codesign', '--force', '--timestamp', '--options', 'runtime',
+            '--preserve-metadata=entitlements', '--sign', identity, str(app))
+    command('codesign', '--verify', '--deep', '--strict', str(app))
+
+
+def notary_info(submission, profile):
+    output = command('xcrun', 'notarytool', 'info', submission, '--keychain-profile', profile,
+                     '--output-format', 'json', capture=True)
+    return json.loads(output)
+
+
+def wait_for_notary(submission, profile):
     deadline = time.monotonic() + 3600
     while True:
-        result = subprocess.run(['xcodebuild', '-exportNotarizedApp', '-archivePath', str(archive),
-                                 '-exportPath', str(destination)], capture_output=True, text=True)
-        if result.returncode == 0:
+        status = notary_info(submission, profile).get('status')
+        if status == 'Accepted':
             return
-        message = result.stdout + result.stderr
-        known_pending = re.search(r"not yet notarized|has(?: not|n't) been notarized|no notarized app|"
-                                  r"notarization.*(?:pending|in progress)|"
-                                  r"processing and not ready for distribution",
-                                  message, re.IGNORECASE)
-        require(known_pending and time.monotonic() < deadline, message.strip())
-        print(f'Waiting for Apple to notarize {archive.stem}…', flush=True)
+        if status != 'In Progress':
+            raise SystemExit(f'Notarization {submission} ended with status {status!r}; '
+                             f'use xcrun notarytool log {submission} --keychain-profile {profile} for details.')
+        require(time.monotonic() < deadline, f'Notarization {submission} is still in progress; retry later.')
+        print(f'Waiting for Apple to notarize {submission}…', flush=True)
         time.sleep(20)
+
+
+def native_sign(work, handoff, output, version, team, identity, profile):
+    signed = handoff / 'signed'
+    signed.mkdir()
+    for slug, filename in ZIP_NAMES.items():
+        directory = work / slug
+        app = directory / f'{display_name(slug)}.app'
+        submission_file = directory / 'submission.json'
+        if not submission_file.exists():
+            directory.mkdir(exist_ok=True)
+            if not app.exists():
+                command('ditto', '-x', '-k', str(handoff / filename), str(directory))
+            read_bundle(app, slug, version)
+            sign_bundle(app, identity)
+            verify_signature(app, team)
+            archive = directory / 'submission.zip'
+            command('ditto', '-c', '-k', '--sequesterRsrc', '--keepParent', str(app), str(archive))
+            print(f'Submitting {display_name(slug)} to Apple.', flush=True)
+            response = json.loads(command('xcrun', 'notarytool', 'submit', str(archive),
+                                          '--keychain-profile', profile, '--output-format', 'json', capture=True))
+            require(response.get('id'), f'Apple did not return a submission ID for {slug}.')
+            temporary = directory / 'submission.json.tmp'
+            temporary.write_text(json.dumps({'id': response['id']}))
+            temporary.replace(submission_file)
+        require(app.is_dir(), f'The signed app for {slug} is missing; cannot resume submission.')
+        submission = json.loads(submission_file.read_text())['id']
+        wait_for_notary(submission, profile)
+        command('xcrun', 'stapler', 'staple', str(app))
+        verify_app(app, slug, version, team)
+        command('ditto', '-c', '-k', '--sequesterRsrc', '--keepParent', str(app), str(signed / filename))
+    for filename in ZIP_NAMES.values():
+        (signed / filename).replace(output / filename)
 
 
 def sign(args):
     require(re.fullmatch(r'[0-9]+', args.run), 'Set MAC_RELEASE_RUN to a release-build run ID.')
-    require(os.uname().sysname == 'Darwin', 'Run cloud signing on a Mac with Xcode.')
+    require(os.uname().sysname == 'Darwin', 'Run signing on a Mac with Apple command-line tools.')
+    require(args.identity and args.profile, 'Set MAC_NOTARY_IDENTITY and MAC_NOTARY_PROFILE for local signing.')
     output = args.output.resolve() / args.run
     output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output) as temp:
@@ -251,10 +294,10 @@ def sign(args):
         plan = load_plan(args.repo, args.run, handoff)
         version = plan['version']
         require_draft(release_view(args.repo, version), plan)
-        work = output / 'xcode'
+        work = output / 'native'
         work.mkdir(exist_ok=True)
         state = work / PLAN
-        settings = {'inputs': plan['inputs'], 'team': args.team}
+        settings = {'inputs': plan['inputs'], 'team': args.team, 'identity': args.identity, 'profile': args.profile}
         if state.exists():
             require(json.loads(state.read_text()) == settings,
                     f'The build inputs or Apple team changed. Move aside {work} before retrying.')
@@ -263,42 +306,12 @@ def sign(args):
                     f'The existing ZIPs in {output} have no signing state.')
             state.write_text(json.dumps(settings))
         if not all((output / name).is_file() for name in ZIP_NAMES.values()):
-            cloud_sign(work, handoff, output, version, args.team)
+            native_sign(work, handoff, output, version, args.team, args.identity, args.profile)
     signed = verify_zips(output, version, args.team)
     upload_missing(args.repo, plan, output, signed)
     print(f'Notarized ZIPs are in {output} and attached to draft v{version}.')
     gh(args.repo, 'workflow', 'run', 'release.yml', '--ref', plan.get('ref', 'main'),
        '-f', f'version={version}', '-f', f'publish_run={args.run}')
-
-
-def cloud_sign(work, handoff, output, version, team):
-    options = work / 'ExportOptions.plist'
-    with options.open('wb') as stream:
-        plistlib.dump({'method': 'developer-id', 'destination': 'upload',
-                       'signingStyle': 'automatic', 'teamID': team}, stream)
-    for slug, filename in ZIP_NAMES.items():
-        archive = work / f'{slug}.xcarchive'
-        submitted = work / f'{slug}.submitted'
-        if not submitted.exists():
-            if archive.exists():
-                shutil.rmtree(archive)
-            make_archive(archive, handoff / filename, slug, version)
-            print(f'Submitting {display_name(slug)} to Apple through Xcode.', flush=True)
-            command('xcodebuild', '-exportArchive', '-archivePath', str(archive),
-                    '-exportPath', str(work / f'{slug}-submission'), '-exportOptionsPlist',
-                    str(options), '-allowProvisioningUpdates')
-            submitted.touch()
-    signed = handoff / 'signed'
-    signed.mkdir()
-    for slug, filename in ZIP_NAMES.items():
-        destination = handoff / slug
-        notarized_export(work / f'{slug}.xcarchive', destination)
-        app = destination / f'{display_name(slug)}.app'
-        verify_app(app, slug, version, team)
-        command('ditto', '-c', '-k', '--sequesterRsrc', '--keepParent', str(app),
-                str(signed / filename))
-    for filename in ZIP_NAMES.values():
-        (signed / filename).replace(output / filename)
 
 
 def publish(args):
@@ -345,6 +358,9 @@ def main():
             mode.add_argument('--handoff', required=True, type=Path)
         if name == 'stage':
             mode.add_argument('--release', required=True, type=Path)
+        if name == 'sign':
+            mode.add_argument('--identity', default=os.environ.get('MAC_NOTARY_IDENTITY'))
+            mode.add_argument('--profile', default=os.environ.get('MAC_NOTARY_PROFILE'))
         if name in ('sign', 'verify'):
             mode.add_argument('--output', required=True, type=Path)
     args = parser.parse_args()

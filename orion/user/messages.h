@@ -629,6 +629,7 @@ enum {
   sgSetSegmentColor,            // wparam = index; lparam = (void*)(uintptr_t)color dot drawn before the label; 0 clears
   sgnSelChange,                 // control -> parent (evCommand): LOWORD = control id, lparam = control
   sgSetSegmentGlyph,            // wparam = index; lparam = const segment_glyph_t* named icons (copied); NULL clears
+  sgGetSegmentText,             // wparam = index; lparam = char[SEGMENTED_LABEL_MAX] out
 };
 // SwatchGrid: a palette of colour swatches, one selected.
 enum {
@@ -676,6 +677,7 @@ enum {
 typedef struct { const char *icon, *checked_icon; } segment_glyph_t;
 #define SEGMENTED_MAX_SEGMENTS 24
 #define SEGMENTED_STYLE_ICONS_ONLY (1u << 0) // a segment with an icon shows it alone; its label becomes the tooltip
+#define SEGMENTED_STYLE_SINGLE_ROW (1u << 1) // keep icons and captions in one row even at tall heights
 #define SEGMENTED_LABEL_MAX    128
 #define SEGMENTED_PADDING      8  // horizontal label padding inside one segment
 #define SEGMENTED_INSET        2  // track margin around the segments

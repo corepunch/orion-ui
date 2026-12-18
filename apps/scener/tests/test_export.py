@@ -5,6 +5,7 @@ usage: test_export.py SCENER EXPORTER_DIR [SCENE]
 Run from the Orion root with the library path set (see CLI.md).
 """
 import json
+import math
 import os
 import struct
 import subprocess
@@ -43,6 +44,45 @@ assert 'obj\t.obj' in listing and 'glb\t.glb' in listing, listing
 
 with tempfile.TemporaryDirectory() as tmp:
     tmp = Path(tmp)
+
+    # Primitive charts survive the real exporter. A box has six triangulation
+    # diagonals and five folds, even with separate vertices for hard normals.
+    fixture = tmp / 'primitives.blks'
+    fixture.write_text("""<scene up="z"><sun dir="1 1 -1"/>
+      <group scale="1 2 3"><box name="book" size="16 2 8"/></group>
+      <box name="board" size="184 6 9" rot="30 15 0"/>
+      <cylinder name="bolt" sides="6"/><cylinder name="pipe" tube="8"/>
+      <arch name="frame" thickness="8"/><sphere name="ball"/>
+      <torus name="ring"/><prism name="nut"/><cone name="tip"/>
+      <rect name="seat" size="184 9"><fillet radius="1" segments="1"/>
+        <extrude amount="6"/><bevel amount="0.5"/></rect>
+    </scene>""")
+    surface = tmp / 'primitives.obj'
+    run('--export', str(surface), str(fixture))
+    points, uv, edges = [], [], {}
+    for line in surface.read_text().splitlines():
+        field, *args = line.split()
+        if field == 'o':
+            part = args[0]
+            edges[part] = {}
+        elif field == 'v':
+            points.append(tuple(map(float, args)))
+        elif field == 'vt':
+            uv.append(tuple(map(float, args)))
+        elif field == 'f':
+            tri = [(points[int(v)-1], uv[int(t)-1]) for v,t,n in (arg.split('/') for arg in args)]
+            (x,y),(a,b),(c,d) = [p[1] for p in tri]
+            area = (a-x)*(d-y)-(b-y)*(c-x)
+            assert math.isfinite(area) and abs(area) > 1e-12, (part, tri)
+            for i,corner in enumerate(tri):
+                edge = tuple(sorted((corner,tri[i-1])))
+                edges[part][edge] = edges[part].get(edge,0)+1
+                if part in ('book','board','bolt','nut','tip'):
+                    physical, flat = (math.dist(*ends) for ends in zip(*edge))
+                    assert abs(physical-flat) < 2e-5, (part, edge)
+    assert len(edges) == 10 and all(edges.values())
+    for name in ('book','board'):
+        assert list(edges[name].values()).count(2) == 11, name
 
     # OBJ: indices stay in range, bounds match --query, the mtl names every material used
     obj = tmp / 'room.obj'

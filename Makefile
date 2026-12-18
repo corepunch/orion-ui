@@ -402,12 +402,6 @@ lua-docs-check: $(CGEN_BIN)
 launch-check:
 	@python3 -I tools/launch_check.py .
 
-# Xcode project generation and resource bundling, e.g. the theme sheets App Store
-# builds need at runtime (App Review 2.1(a), Jamsheet 1.1 build 116).
-.PHONY: xcode-check
-xcode-check:
-	@cd tools/xcode && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s . -p 'test_*.py'
-
 # Lua bindings, editor metadata and reference share an XML source of truth.
 LEDGER_API_XML = apps/ledger/ledger-api.xml
 LEDGER_API_HEADER = $(GENERATED_DIR)/apps/ledger/ledger_api.h
@@ -574,7 +568,7 @@ plugins: $(COMPONENT_PLUGIN_BINS)
 # orionc, cgen) are left out so the refresh cannot form a cycle.
 LINKED_BINS      = $(EXAMPLE_BINS) $(PHONY_APP_BINS) $(BIN_DIR)/doom-ed$(EXE_EXT) $(patsubst tools/%.c,$(BIN_DIR)/%$(EXE_EXT),$(TOOLS_SRCS))
 BUILT_APP_BINS   = $(filter-out $(MAKECMDGOALS),$(wildcard $(LINKED_BINS)))
-NO_REFRESH_GOALS = clean help install% ipad% android% mac-deploy mac-notarize list-devices app-source check-lua launch-check xcode-check .launch-check-database refresh-built-apps
+NO_REFRESH_GOALS = clean help install% ipad% tvos% android% mac-deploy mac-notarize list-devices app-source check-lua launch-check .launch-check-database refresh-built-apps
 NO_REFRESH_FILES = $(filter-out $(LINKED_BINS) $(TEST_BINS),$(filter $(BUILD_DIR)/%,$(MAKECMDGOALS)))
 REFRESH_GOALS    = $(filter-out $(NO_REFRESH_GOALS) $(NO_REFRESH_FILES),$(MAKECMDGOALS))
 .PHONY: refresh-built-apps
@@ -670,8 +664,16 @@ $(LIB_DIR)/%_components.$(LIB_EXT): $$(wildcard $(APPS)/$$*/$(COMPS)/*.c) $(CORE
 $(EXAMPLE_BINS) $(PHONY_APP_BINS): $(BIN_DIR)/%$(EXE_EXT): tools/app_sources.mk $(CORE_LIBS) $(GENERATED_HEADERS) | $(BIN_DIR) share
 	@printf '%-8s%s\n' '$(if $(PHONY_APPS_SRC_$*),PHONY,BIN)' "$@"
 	@{ $(call unity_tu,$(call appdir,$*)); } | \
-	    $(CC) $(CFLAGS) $(PHONY_APPS_CFLAGS_$*) $(call app_theme_cflags,$*) $(app_inc) -x c -o $@ - \
+	    $(CC) $(CFLAGS) $(CFLAGS_EXAMPLE) $(PHONY_APPS_CFLAGS_$*) $(call app_theme_cflags,$*) $(app_inc) -x c -o $@ - \
 	    $(LDFLAGS_EXAMPLE) $(app_libs)
+
+ifeq ($(UNAME_S)-$(GROOVE_USE_SHINE),Darwin-1)
+$(BUILD_DIR)/groove_share.o: apps/groove/share_song_apple.m | $(BUILD_DIR)
+	@$(CC) $(CFLAGS) -fblocks -c $< -o $@
+$(BIN_DIR)/groove: $(BUILD_DIR)/groove_share.o
+$(BIN_DIR)/groove: CFLAGS_EXAMPLE += -DGROOVE_SHARE_LINKS=1
+$(BIN_DIR)/groove: LDFLAGS_EXAMPLE += -x none $(BUILD_DIR)/groove_share.o -framework Foundation
+endif
 
 # Ledger's native launcher identity uses the same artwork on every platform.
 ifeq ($(IS_WIN),1)
@@ -710,7 +712,10 @@ $(GEM_BINS) $(PHONY_APP_GEMS): $(GEM_DIR)/%.gem: tools/app_sources.mk $(CORE_LIB
 # ── Tests ────────────────────────────────────────────────────────────────
 include apps/doom-ed/build.mk
 
-test: share $(TEST_BINS) lua-docs-check launch-check $(if $(filter Darwin,$(UNAME_S)),xcode-check)
+test: share $(TEST_BINS) lua-docs-check launch-check
+	@python3 -B tools/test_app_sources.py
+	@python3 -B -m unittest discover -s packaging/macos -p 'test_*.py'
+	@python3 -B -m unittest discover -s tools/ipad -p 'test_*.py'
 	@echo "Running tests..."
 	python3 apps/ledger/tests/test_1cd_extract.py
 	python3 apps/ledger/tests/test_1cd_stage.py
@@ -770,11 +775,12 @@ help:
 	@echo "gems      - Build all .gem shared libraries"
 	@echo "tools     - Build command-line tools"
 	@echo "test      - Build and run tests"
+	@echo "tvos / tvos-simulator / tvos-run - Build Jamsheet for Apple TV or run it in Simulator"
 	@echo "ipad-all  - Build Image Editor, Pencil Test, Jamsheet and Comics for iPad"
 	@echo "ipad / ipad-simulator / ipad-run / ipad-deploy / ipad-mac - APP=imageeditor|penciltest|groove|winamp|ledger|comics (winamp is an iPhone app)"
 	@echo "android / android-all - Debug APKs in build/android/apk; APP=imageeditor|penciltest|groove|winamp, ABIS=\"arm64-v8a x86_64\""
 	@echo "mac-deploy - Build a native macOS app bundle with its app icon (APP=<appname>)"
-	@echo "mac-notarize - Cloud-sign and notarize the Mac release ZIPs (MAC_RELEASE_RUN=<GitHub Actions run ID>)"
+	@echo "mac-notarize - Sign and notarize the Mac release ZIPs (MAC_RELEASE_RUN=<GitHub Actions run ID>)"
 	@echo "bundles   - Build portable downloads of every app for this platform into build/bundles (BUNDLE_APPS=\"a b\" for a subset)"
 	@echo "list-devices - List paired devices (see packaging/ipad/README.md)"
 	@echo "ALLOW_HIGHDPI=0 - Disable high-DPI surfaces (use with -B)"
@@ -794,6 +800,14 @@ help:
 
 # Direct SDK builds, with separate bundle identities for the two editor variants.
 APP ?= imageeditor
+.PHONY: tvos tvos-simulator tvos-run
+tvos tvos-simulator tvos-run: APP = groove
+tvos:
+	@$(MAKE) -f packaging/ipad/build.mk APP=$(APP) SDK=appletvos app
+tvos-simulator:
+	@$(MAKE) -f packaging/ipad/build.mk APP=$(APP) SDK=appletvsimulator app
+tvos-run:
+	@$(MAKE) -f packaging/ipad/build.mk APP=$(APP) SDK=appletvsimulator run
 .PHONY: ipad ipad-simulator ipad-run ipad-deploy ipad-mac ipad-all list-devices
 ipad:
 	@$(MAKE) -f packaging/ipad/build.mk APP=$(APP) SDK=iphoneos app

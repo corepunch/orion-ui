@@ -1,0 +1,38 @@
+<scene up="z" duration="9" ambient=".40 .42 .60" background=".0667 .0902 .1961">
+  <box name="Exhibit floor" pos="0 0 -7" size="900 900 14" color=".102 .14 .226" unlit="0" castShadow="0" />
+  <box name="Dark stage backdrop" pos="0 210 158" size="790 10 316" color=".0667 .0902 .1961" unlit="0" castShadow="0" />
+  <camera name="Reveal" pos="-182 -252 125" look="0 0 94" fov="25" size="1920 1080">
+    <key t="0" />
+    <key t="8" pos="-143 -219 114" look="-4 -2 94" fov="25" ease="1" />
+  </camera>
+  <camera name="Ports" pos="100 -91 80" look="2 -21 94" fov="25" size="1920 1080">
+    <key t="0" />
+    <key t="8" pos="72 -88 83" look="2 -20 96" fov="25" ease="1" />
+  </camera>
+  <sun dir="-0.34 0.66 -1" intensity="0.65" color=".67 .75 1" castShadows="1" />
+  <box name="Tall stage rib" pos="-97 203 118" size="8 4 202" color=".185 .245 .392" unlit="0" castShadow="0" />
+  <box name="Cold vertical practical" pos="-97 200 118" size="2 2 128" color=".3647 .8863 .7725" unlit="1" castShadow="0" />
+  <box name="Tall stage rib" pos="97 203 118" size="8 4 202" color=".185 .245 .392" unlit="0" castShadow="0" />
+  <box name="Cold vertical practical" pos="97 200 118" size="2 2 128" color=".3647 .8863 .7725" unlit="1" castShadow="0" />
+  <light pos="114 -3 149" intensity="1.2" color=".3647 .8863 .7725" castShadows="1" />
+  <light pos="-103 -90 165" intensity="0.83" color="1 .7137 .3608" castShadows="1" />
+  <box name="Square exhibition riser" pos="0 3 36" size="118 103 72" color=".104 .137 .23" unlit="0" castShadow="1" />
+  <box name="Recessed pedestal trim" pos="0 -48.7 62" size="112 0.4 0.9" color=".3647 .8863 .7725" unlit="1" castShadow="0" />
+  <box name="Workstation base feet" pos="0 0 72.7" size="39 40 1.4" color=".113 .126 .158" unlit="0" castShadow="1" />
+  <box name="Magnesium workstation cube" pos="0 0 95" size="44 44 43.2" color=".10 .105 .143" unlit="0" castShadow="1" shininess="14" />
+  <box name="Removable front plate" pos="0 -22.3 95" size="42.5 0.7 41.5" color=".138 .151 .185" unlit="0" castShadow="1" shininess="11" />
+  <box name="Optical drive slit" pos="7 -22.68 105" size="17 0.12 1.45" color=".025 .032 .056" unlit="1" castShadow="0" />
+  <box name="Drive bezel lip" pos="7 -22.76 106" size="17 0.25 0.28" color=".32 .37 .42" unlit="0" castShadow="0" />
+  <box name="Disk eject light" pos="16.5 -22.75 102" size="0.9 0.2 0.9" color=".3647 .8863 .7725" unlit="1" castShadow="0" />
+  <box name="Inset silver maker badge" pos="-12 -22.72 84" size="10 0.25 6" color=".55 .60 .67" unlit="0" castShadow="1" rot="0 22 0" />
+  <box name="Side cooling vent" pos="22.03 -13 80" size="0.1 2.1 8" color=".035 .047 .066" unlit="1" castShadow="0" />
+  <box name="Side cooling vent" pos="22.03 -9 80" size="0.1 2.1 8" color=".035 .047 .066" unlit="1" castShadow="0" />
+  <box name="Side cooling vent" pos="22.03 -5 80" size="0.1 2.1 8" color=".035 .047 .066" unlit="1" castShadow="0" />
+  <box name="Side cooling vent" pos="22.03 -1 80" size="0.1 2.1 8" color=".035 .047 .066" unlit="1" castShadow="0" />
+  <box name="Side cooling vent" pos="22.03 3 80" size="0.1 2.1 8" color=".035 .047 .066" unlit="1" castShadow="0" />
+  <box name="Side cooling vent" pos="22.03 7 80" size="0.1 2.1 8" color=".035 .047 .066" unlit="1" castShadow="0" />
+  <box name="Side cooling vent" pos="22.03 11 80" size="0.1 2.1 8" color=".035 .047 .066" unlit="1" castShadow="0" />
+  <box name="Surface highlight reveal seam" pos="-21.7 -22.75 95" size="0.45 0.16 39" color=".35 .40 .50" unlit="0" castShadow="0" />
+  <box name="Workstation sheet" pos="-48 -24 72.11" size="15 19 0.22" color=".38 .46 .54" unlit="0" castShadow="0" />
+  <box name="Workstation sheet" pos="45 -29 72.11" size="15 19 0.22" color=".38 .46 .54" unlit="0" castShadow="0" />
+</scene>
