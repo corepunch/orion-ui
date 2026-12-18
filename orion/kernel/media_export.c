@@ -183,3 +183,17 @@ bool ui_media_encode(const char *wav, const char *output, ui_media_format_t form
 bool ui_media_share(const char *path) { (void)path; return false; }
 bool ui_media_share_url(const char *url) { (void)url; return false; }
 #endif
+
+#if defined(__APPLE__)
+#include <TargetConditionals.h>
+#if TARGET_OS_TV
+bool ui_media_encode(const char *wav, const char *output, ui_media_format_t format,
+                     const ui_media_video_t *video, ui_media_progress_fn progress, void *userdata) {
+  (void)wav; (void)output; (void)format; (void)video; (void)progress; (void)userdata;
+  fprintf(stderr, "[media] export unavailable on tvOS\n"); fflush(stderr); return false;
+}
+bool ui_media_share(const char *path) { (void)path; fprintf(stderr, "[media] sharing unavailable on tvOS\n"); fflush(stderr); return false; }
+bool ui_media_share_url(const char *url) { (void)url; fprintf(stderr, "[media] sharing unavailable on tvOS\n"); fflush(stderr); return false; }
+bool ui_media_documents_directory(char *path, size_t capacity) { (void)path; (void)capacity; return false; }
+#endif
+#endif

@@ -146,18 +146,38 @@ shots to keep the camera and actors on a common clock, as in the
 
 ### Scene points
 
-Anchors are joints, and joints are the only thing that moves with a rig. To pin
-type to a prop, such as a sign or a door, name a world position:
+To pin type to an object, put a locator in its scene group. The locator
+inherits the group's transforms and animation. In the reel, project it
+through the same camera as the set:
 
 ```xml
-<point name="Sign" pos="-60 448 245"/>            <!-- world cm, scene axes -->
-<text style="sign" x="Sign.sx" y="Sign.sy" align="center">A51</text>
+<!-- assets.blks -->
+<group name="Machine" pos="12 40 0">
+  <transform-key t="1.5" pos="8 0 0" ease="smooth"/>
+  <locator name="Badge" pos="0 -22 14"/>
+  <!-- geometry -->
+</group>
+
+<!-- episode.reel -->
+<scene id="Set" src="assets.blks" camera="Dolly" from="0" to="4"/>
+<point name="Sign" scene="Set" node="Badge"/>
+<text style="sign" x="Sign.sx" y="Sign.sy" align="center">IBM PC</text>
 ```
 
-`Name.x|y|z` are the position in cm and `Name.sx|sy` the projection into the
-canvas through the point's layer camera. Inside a `<shot>` the point belongs to
-that shot's scene; elsewhere give `scene="id"` (a `<scene id>` or `<shot id>`).
-A bare point name is also a vector for `dist(Sign, Door)`.
+Names in `node` must resolve to one locator in the referenced scene. The
+locator follows the timed scene and camera without any manual axis
+conversion. A fixed world point is still supported as
+`<point name="Sign" pos="-60 448 245"/>` instead of `node`; its coordinates
+are in the 3D layer's renderer axes. Both kinds expose `.x/.y/.z` in cm and
+`.sx/.sy` in stage-canvas pixels. Inside a `<shot>` the point belongs to that
+shot's scene by default; elsewhere use the scene or shot ID if there are
+multiple layers. A bare point name is a vector for `dist(Sign, Door)`.
+Keep the scene layer and projected labels in the same canvas transform
+group; do not scale or rotate only the layer after projection.
+
+The 3D route and its pulse belong in the scene, not in the reel:
+see [spatial primitives](../skills/populate-simplegl-scenes/references/scene-format.md#spatial-infographic-primitives).
+Use the reel for legible captions, not an imitation of the camera's depth.
 
 ### Common attributes
 
@@ -169,7 +189,7 @@ clips a group.
 | Element | Attributes |
 | --- | --- |
 | `<group>` | `clip`, children |
-| `<scene>` | `src` (a `.blks` next to the reel), `camera`, `width`, `height`, `time` (scene time, default `t`: remap for slow motion or holds) |
+| `<scene>` | optional `id`, `src` (a `.blks` next to the reel), `camera`, `width`, `height`, `time` (scene time, default `t`: remap for slow motion or holds) |
 | `<text>` | `style`, `align` (left/center/right), `valign` (baseline/top/middle/bottom), `reveal` (none/rise/fade/type), `at` (seconds when the reveal starts), `stagger`, `exit` (seconds when the text leaves, reversing the reveal; a number, not a word); content with `{expression}` or `{expression:%.1f}` |
 | `<rect>` | `width`, `height`, `radius`, `stroke` (outline width; 0 fills), `origin` (topleft/center) |
 | `<circle>` | `radius`, `stroke` |
@@ -247,7 +267,7 @@ Source: `reel.h`, `reel.c` (XML, evaluation, checks), `reel_expr.c`
   scaled or rotated group transforms them again.
 - Scene layers use their camera as authored; camera animation comes from the
   scene (for example `follow`), not from reel attributes.
-- No image elements, gradients, arrowheads, text wrapping or motion blur yet.
+- No generic 2D arrowheads, image elements, gradients, text wrapping or motion blur yet. 3D routes have native arrowheads.
 - The editor does not preview reels; render a still with `--time`, or a
   contact sheet with `--sheet`.
 - `fade` transitions crossfade whole shots; there are no wipes or per-element

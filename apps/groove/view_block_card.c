@@ -115,6 +115,33 @@ static void paint_block_card(window_t *win, int block, const block_t *b, irect16
   }
 }
 
+static void paint_tv_block_card(window_t *win, const block_t *b, irect16_t r, ctrl_state_t state) {
+  static const char *const colors[CAT_COUNT] = {
+    [CAT_DRUMS] = "--tv-loop", [CAT_KICK] = "--tv-drum", [CAT_SNARE] = "--tv-drum",
+    [CAT_HAT] = "--tv-drum", [CAT_CLAP] = "--tv-drum", [CAT_CYMBAL] = "--tv-drum",
+    [CAT_PERC] = "--tv-drum", [CAT_FILL] = "--tv-drum", [CAT_BASS] = "--tv-bass",
+    [CAT_KEYS] = "--tv-synth", [CAT_ORGAN] = "--tv-pad", [CAT_GUITAR] = "--tv-guitar",
+    [CAT_SYNTH] = "--tv-synth", [CAT_PAD] = "--tv-pad", [CAT_STAB] = "--tv-stab",
+    [CAT_VOX] = "--tv-vox", [CAT_SCRATCH] = "--tv-scratch", [CAT_FX] = "--tv-fx",
+    [CAT_RECORDING] = "--tv-samples"
+  };
+  category_t category = b->cat >= 0 && b->cat < CAT_COUNT ? b->cat : CAT_DRUMS;
+  ui_style_vars_t surface = {0};
+  ui_style_vars_set_color(&surface, "--surface", groove_color(win, colors[category], brAccent));
+  theme_draw_with(win, &surface, THEME_PART_CARD_PLASTIC, r, state);
+  int bar_width = clip_cell_size(g_app->sheet, &(block_t){.bars = 1}).x;
+  int size = MIN(ui_px(ui_selector(win, "GroovePalette"), "--tv-glyph-size"), MIN(bar_width, r.h));
+  if (bar_width <= 0 || size <= 0) return;
+  uint32_t ink = groove_color(win, "--tv-ink", brTextNormal);
+  for (int x = r.x; x < r.x + r.w; x += bar_width) {
+    irect16_t cell = R(x, r.y, MIN(bar_width, r.x + r.w - x), r.h);
+    int side = MIN(size, cell.w - 6);
+    if (side < 8) continue;
+    irect16_t icon = rect_center(cell, side, side);
+    draw_sysicon(kClipIcons[category][1], icon.x, icon.y, side, ink);
+  }
+}
+
 result_t win_block_card(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
   if (win->title[0]) {
     switch (msg) {
@@ -165,6 +192,7 @@ result_t win_block_card(window_t *win, uint32_t msg, uint32_t wparam, void *lpar
         return false;
       }
       st->block = (uintptr_t)lparam > 0x100000u ? -1 : (int)(intptr_t)lparam;
+      if (g_app->television) window_set_style(win, NULL, "tv-riff");
       return true;
     case evPaint: {
       const block_t *b = block_get(st->block);
@@ -182,6 +210,10 @@ result_t win_block_card(window_t *win, uint32_t msg, uint32_t wparam, void *lpar
         if (stored_w != natural_w) {
           period = natural_w;
         } else r.w = natural_w; // an overlap crops the full card; the window clips the tail
+      }
+      if (g_app->television) {
+        paint_tv_block_card(win, b, r, state);
+        return true;
       }
       if (win->parent && card_on_screen(win)) app_block_peaks(st->block); // a stale overview stays up until the new one is ready
       paint_block_card(win, st->block, b, r, visible_width, category_color(b->cat), state, period);

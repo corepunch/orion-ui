@@ -291,11 +291,8 @@ void mesh_wrap(Mesh *m,mat4 local,float radius,float step){
 }
 
 /* ------------------------------------------------------- primitive gens */
-static void add_quad(Mesh *m, vec3 a,vec3 b,vec3 c,vec3 d, vec3 n){
-    int ia=mesh_add_vert(m,a,n), ib=mesh_add_vert(m,b,n),
-        ic=mesh_add_vert(m,c,n), id=mesh_add_vert(m,d,n);
-    mesh_add_tri(m,ia,ic,ib); mesh_add_tri(m,ia,id,ic);
-}
+#include "primitive_uv.h"
+
 static void extrude_polygon(Mesh *m,vec3 *pts,vec3 *side_normals,int n,float depth,int caps,int sides,int flip,int smooth);
 
 static vec3* mirror_profile_x(vec3 *pts,int n){
@@ -312,9 +309,10 @@ static vec3* mirror_profile_y(vec3 *pts,int n){
 
 static void mesh_append(Mesh *dst, Mesh src){
 	int base=dst->nverts;
+	float offset=next_strip(dst);
 	for(int i=0;i<src.nverts;i++){
 		int v=mesh_add_vert(dst,src.verts[i].pos,src.verts[i].nrm);
-		dst->verts[v].u=src.verts[i].u; dst->verts[v].v=src.verts[i].v;
+		dst->verts[v].u=offset+src.verts[i].u; dst->verts[v].v=src.verts[i].v;
 	}
 	for(int i=0;i<src.ntris;i++) mesh_add_tri(dst,src.tris[i].a+base,src.tris[i].b+base,src.tris[i].c+base);
 	mesh_free(&src);
@@ -330,6 +328,7 @@ Mesh gen_box(float sx,float sy,float sz){
 	float x=sx*0.5f,y=sy*0.5f;
 	vec3 p[4]={v3(-x,-y,0),v3(x,-y,0),v3(x,y,0),v3(-x,y,0)};
 	extrude_polygon(&m,p,NULL,4,sz,1,1,0,0);
+	mesh_box_uv(&m,v3(sx,sy,sz));
 	return m;
 }
 
@@ -407,6 +406,11 @@ Mesh gen_rounded_box(float sx,float sy,float sz,float radius,int segments){
 	Shape2D profile=shape2d_rounded_rect(sx,sy,radius,segments);
 	Mesh mesh=gen_profile_extrusion_beveled(&profile,sz,0,1);
 	shape2d_free(&profile);
+	/* A screen carries a single image projected across its front. */
+	for(int i=0;i<mesh.nverts;i++){
+		Vertex *v=&mesh.verts[i];
+		set_uv(v,(v->pos.x+sx*0.5f)/sx,(sy*0.5f-v->pos.y)/sy);
+	}
 	return mesh;
 }
 
@@ -426,28 +430,27 @@ Mesh gen_cylinder_like(int sides,float rBot,float rTop,float height,int smooth){
     Mesh m={0}; if(sides<3) sides=3;
     float hy=height*0.5f;
     for(int i=0;i<sides;i++){
-        float a0=(float)i/sides*2.0f*M_PIf, a1=(float)(i+1)/sides*2.0f*M_PIf;
+        float a0=(float)i/sides*2.0f*M_PIf, a1=(float)((i+1)%sides)/sides*2.0f*M_PIf;
         vec3 b0=v3(cosf(a0)*rBot,-hy,sinf(a0)*rBot), b1=v3(cosf(a1)*rBot,-hy,sinf(a1)*rBot);
         vec3 t0=v3(cosf(a0)*rTop, hy,sinf(a0)*rTop), t1=v3(cosf(a1)*rTop, hy,sinf(a1)*rTop);
-        vec3 flatN=vnorm(vcross(vsub(t0,b0),vsub(b1,b0)));
-        if(smooth){
-            /* The side normal leans up by the slope, (rBot-rTop)/height; a pointed apex takes the
-               segment's mid-angle normal so neighbouring facets do not pinch to a dark tip. */
-            float am=(a0+a1)*0.5f, lean=rBot-rTop;
-            vec3 n0=vnorm(v3(cosf(a0)*height,lean,sinf(a0)*height)), n1=vnorm(v3(cosf(a1)*height,lean,sinf(a1)*height));
-            vec3 nm=vnorm(v3(cosf(am)*height,lean,sinf(am)*height));
-            int ib0=mesh_add_vert(&m,b0,n0), ib1=mesh_add_vert(&m,b1,n1);
-            int it0=mesh_add_vert(&m,t0,rTop>1e-6f?n0:nm), it1=mesh_add_vert(&m,t1,rTop>1e-6f?n1:nm);
-            if(rBot>1e-6f) mesh_add_tri(&m,ib0,it1,ib1);
-            if(rTop>1e-6f || rBot>1e-6f) mesh_add_tri(&m,ib0,it0,it1);
-        } else {
-            add_quad(&m,b0,b1,t1,t0,flatN);
-        }
+        vec3 edge=rBot>PROFILE_EPSILON?vsub(b1,b0):vsub(t1,t0);
+        vec3 flat=vnorm(vcross(vsub(t0,b0),edge));
+        float mid=(a0+a1)*0.5f,lean=rBot-rTop;
+        vec3 n0=smooth?vnorm(v3(cosf(a0)*height,lean,sinf(a0)*height)):flat;
+        vec3 n1=smooth?vnorm(v3(cosf(a1)*height,lean,sinf(a1)*height)):flat;
+        vec3 apex=smooth?vnorm(v3(cosf(mid)*height,lean,sinf(mid)*height)):flat;
+        int b=mesh_add_vert(&m,b0,rBot>PROFILE_EPSILON?n0:apex);
+        mesh_add_vert(&m,b1,rBot>PROFILE_EPSILON?n1:apex);
+        mesh_add_vert(&m,t0,rTop>PROFILE_EPSILON?n0:apex);
+        mesh_add_vert(&m,t1,rTop>PROFILE_EPSILON?n1:apex);
+        frustum_uv(m.verts+b,i,sides,rBot,rTop,height);
+        if(rBot>PROFILE_EPSILON) mesh_add_tri(&m,b,b+3,b+1);
+        if(rTop>PROFILE_EPSILON) mesh_add_tri(&m,b,b+2,b+3);
     }
     if(rBot>1e-6f){
         vec3 center=v3(0,-hy,0), n=v3(0,-1,0);
         for(int i=0;i<sides;i++){
-            float a0=(float)i/sides*2.0f*M_PIf, a1=(float)(i+1)/sides*2.0f*M_PIf;
+            float a0=(float)i/sides*2.0f*M_PIf, a1=(float)((i+1)%sides)/sides*2.0f*M_PIf;
             vec3 b0=v3(cosf(a0)*rBot,-hy,sinf(a0)*rBot), b1=v3(cosf(a1)*rBot,-hy,sinf(a1)*rBot);
             int ic=mesh_add_vert(&m,center,n), i0=mesh_add_vert(&m,b0,n), i1=mesh_add_vert(&m,b1,n);
             mesh_add_tri(&m,ic,i0,i1);
@@ -456,12 +459,13 @@ Mesh gen_cylinder_like(int sides,float rBot,float rTop,float height,int smooth){
     if(rTop>1e-6f){
         vec3 center=v3(0,hy,0), n=v3(0,1,0);
         for(int i=0;i<sides;i++){
-            float a0=(float)i/sides*2.0f*M_PIf, a1=(float)(i+1)/sides*2.0f*M_PIf;
+            float a0=(float)i/sides*2.0f*M_PIf, a1=(float)((i+1)%sides)/sides*2.0f*M_PIf;
             vec3 t0=v3(cosf(a0)*rTop,hy,sinf(a0)*rTop), t1=v3(cosf(a1)*rTop,hy,sinf(a1)*rTop);
             int ic=mesh_add_vert(&m,center,n), i0=mesh_add_vert(&m,t1,n), i1=mesh_add_vert(&m,t0,n);
             mesh_add_tri(&m,ic,i0,i1);
         }
     }
+    planar_caps(&m,4*sides,v3(0,1,0),v3(0,0,1));
     return m;
 }
 Mesh gen_cylinder(float r,float h,int sides){
@@ -473,6 +477,7 @@ Mesh gen_cylinder(float r,float h,int sides){
 		p[i]=v3(cosf(a)*r,sinf(a)*r,0);
 	}
 	extrude_polygon(&m,p,NULL,sides,h,1,1,0,1);
+	planar_caps(&m,0,v3(0,0,1),v3(0,1,0));
 	mesh_transform(&m,mat4_rot_x(-90.0f),mat4_rot_x(-90.0f));
 	free(p);
 	return m;
@@ -506,6 +511,7 @@ Mesh gen_cylinder_tube(float r,float h,float wall,int sides){
 	extrude_polygon(&m,qxy,NULL,n,h,1,0,0,0);
 	extrude_polygon(&m,outer,NULL,sides,h,0,1,0,1);
 	extrude_polygon(&m,innerPts,NULL,sides,h,0,1,1,1);
+	planar_caps(&m,0,v3(0,0,1),v3(0,1,0));
 	mesh_transform(&m,mat4_rot_x(-90.0f),mat4_rot_x(-90.0f));
 	free(outer); free(innerPts); free(q); free(qx); free(qy); free(qxy);
 	return m;
@@ -521,14 +527,16 @@ Mesh gen_sphere(float r,int rings,int slices){
         float v=(float)i/rings, phi=v*M_PIf;
         for(int j=0;j<=slices;j++){
             float u=(float)j/slices, th=u*2.0f*M_PIf;
-            vec3 n=v3(sinf(phi)*cosf(th), cosf(phi), sinf(phi)*sinf(th));
-            mesh_add_vert(&m, vscale(n,r), n);
+            vec3 n=i==rings?v3(0,-1,0):v3(sinf(phi)*cosf(th), cosf(phi), sinf(phi)*sinf(th));
+            int k=mesh_add_vert(&m, vscale(n,r), n);
+            set_uv(&m.verts[k],2*M_PIf*r*u,M_PIf*r*v);
         }
     }
     int stride=slices+1;
     for(int i=0;i<rings;i++) for(int j=0;j<slices;j++){
         int a=i*stride+j, b=a+1, c=(i+1)*stride+j, d=c+1;
-        mesh_add_tri(&m,a,b,d); mesh_add_tri(&m,a,d,c);
+        if(i>0) mesh_add_tri(&m,a,b,d);
+        if(i+1<rings) mesh_add_tri(&m,a,d,c);
     }
     return m;
 }
@@ -540,20 +548,22 @@ Mesh gen_ellipsoid(vec3 center,vec3 axisX,vec3 axisY,vec3 axisZ,vec3 radii,float
         float v=(float)i/rings, phi=v*M_PIf;
         for(int j=0;j<=slices;j++){
             float u=(float)j/slices, th=u*2.0f*M_PIf;
-            vec3 n=v3(sinf(phi)*cosf(th), cosf(phi), sinf(phi)*sinf(th));
+            vec3 n=i==rings?v3(0,-1,0):v3(sinf(phi)*cosf(th), cosf(phi), sinf(phi)*sinf(th));
             /* Taper scales the cross-section linearly from 1 at -Y to taper at +Y. */
             float scale=1.0f+(taper-1.0f)*(n.y+1.0f)*0.5f, slope=(taper-1.0f)/(2.0f*radii.y);
             vec3 p=vadd(center,vadd(vscale(axisX,radii.x*scale*n.x),vadd(vscale(axisY,radii.y*n.y),vscale(axisZ,radii.z*scale*n.z))));
             /* The gradient of the implicit surface keeps shading correct for unequal radii. */
             float gy=n.y/radii.y-(n.x*n.x+n.z*n.z)*slope/scale;
             vec3 g=vadd(vscale(axisX,n.x/(radii.x*scale)),vadd(vscale(axisY,gy),vscale(axisZ,n.z/(radii.z*scale))));
-            mesh_add_vert(&m, p, vnorm(g));
+            int k=mesh_add_vert(&m, p, vnorm(g));
+            set_uv(&m.verts[k],M_PIf*(radii.x+radii.z)*u,M_PIf*radii.y*v);
         }
     }
     int stride=slices+1;
     for(int i=0;i<rings;i++) for(int j=0;j<slices;j++){
         int a=i*stride+j, b=a+1, c=(i+1)*stride+j, d=c+1;
-        mesh_add_tri(&m,a,b,d); mesh_add_tri(&m,a,d,c);
+        if(i>0) mesh_add_tri(&m,a,b,d);
+        if(i+1<rings) mesh_add_tri(&m,a,d,c);
     }
     return m;
 }
@@ -666,6 +676,7 @@ Mesh gen_arch(float width,float height,float depth,float wall,int segments,float
 		free(outerProfile); free(innerProfile); free(q); free(ql);
 	}
 	if(inset>0) mesh_transform(&m,mat4_translate(v3(0,0,-inset*0.5f)),mat4_identity());
+	planar_caps(&m,0,v3(0,0,1),v3(0,1,0));
 	return m;
 }
 
@@ -703,6 +714,7 @@ Mesh gen_box_hole_cylinder(float w,float h,float depth,float r,int sides){
 	extrude_polygon(&m,box,NULL,8,depth,0,1,0,0);
 	extrude_polygon(&m,circle,NULL,sides,depth,0,1,1,1);
 	free(circle); free(q); free(qx); free(qy); free(qxy);
+	planar_caps(&m,0,v3(0,0,1),v3(0,1,0));
 	return m;
 }
 
@@ -764,6 +776,7 @@ static void extrude_polygon(Mesh *m,vec3 *pts,vec3 *side_normals,int n,float dep
 		extrude_cap(m,pts,n,-hd,bN,!flip);
 	}
 
+	float u=sides?next_strip(m):0;
 	if(sides) for(int i=0;i<n;i++){
 		int j=(i+1)%n;
 		vec3 p0=pts[i], p1=pts[j];
@@ -786,6 +799,12 @@ static void extrude_polygon(Mesh *m,vec3 *pts,vec3 *side_normals,int n,float dep
 		}
 		int ib0=mesh_add_vert(m,b0,n0),ib1=mesh_add_vert(m,b1,n1);
 		int if1=mesh_add_vert(m,f1,n1),if0=mesh_add_vert(m,f0,n0);
+		float next=u+vlen(vsub(p1,p0));
+		set_uv(&m->verts[ib0],u,flip?depth:0);
+		set_uv(&m->verts[if0],u,flip?0:depth);
+		set_uv(&m->verts[ib1],next,flip?depth:0);
+		set_uv(&m->verts[if1],next,flip?0:depth);
+		u=next;
 		if(!flip){ mesh_add_tri(m,ib0,ib1,if1); mesh_add_tri(m,ib0,if1,if0); }
 		else { mesh_add_tri(m,ib0,if1,ib1); mesh_add_tri(m,ib0,if0,if1); }
 	}
@@ -834,6 +853,7 @@ Mesh gen_profile_extrusion(const Shape2D *p,float depth){
 	Mesh m={0};
 	if(p->npts>=PROFILE_MIN_POINTS && depth>PROFILE_EPSILON)
 		extrude_polygon(&m,p->pts,NULL,p->npts,depth,1,1,0,0);
+	planar_caps(&m,0,v3(0,0,1),v3(0,1,0));
 	return m;
 }
 
@@ -914,39 +934,33 @@ static Mesh gen_profile_extrusion_beveled_once(const Shape2D *profile,float dept
 			if(lo<=PROFILE_EPSILON || !profile_offset(profile,lo,inset)){ free(inset); return mesh; }
 			bevel=lo;
 		}
-		int ring_count=2*(bevel_segments+1);
+		int ring_count=2*(bevel_segments+1),stride=n+1;
 		for(int ring=0;ring<ring_count;ring++){
 			int front=ring>bevel_segments,step=front?ring-bevel_segments-1:ring;
 			float angle=(float)step/(float)bevel_segments*M_PIf*0.5f;
 			float factor=front?1.0f-cosf(angle):1.0f-sinf(angle);
 			float z=front?depth*0.5f-bevel+bevel*sinf(angle):-depth*0.5f+bevel*(1.0f-cosf(angle));
 			float radial=front?cosf(angle):sinf(angle),axial=front?sinf(angle):-cosf(angle);
-			for(int i=0;i<n;i++){
+			float u=0,t=bevel*angle+(front?depth-2*bevel+bevel*M_PIf*0.5f:0);
+			for(int j=0;j<=n;j++){
+				int i=j%n;
+				if(j) u+=vlen(vsub(profile->pts[i],profile->pts[j-1]));
 				vec3 outer=profile->pts[i],offset=vsub(inset[i],outer),normal=vnorm(vsub(outer,inset[i]));
 				vec3 point=vadd(outer,vscale(offset,factor)); point.z=z;
-				mesh_add_vert(&mesh,point,v3(normal.x*radial,normal.y*radial,axial));
+				int k=mesh_add_vert(&mesh,point,v3(normal.x*radial,normal.y*radial,axial));
+				set_uv(&mesh.verts[k],u,t);
 			}
 		}
 		for(int ring=0;ring<ring_count-1;ring++) for(int i=0;i<n;i++){
-			int next=(i+1)%n,a=ring*n+i,b=ring*n+next,c=(ring+1)*n+next,d=(ring+1)*n+i;
+			int a=ring*stride+i,b=a+1,c=b+stride,d=a+stride;
 			mesh_add_tri(&mesh,a,b,c); mesh_add_tri(&mesh,a,c,d);
 		}
 		int before=mesh.ntris;
 		extrude_cap(&mesh,inset,n,-depth*0.5f,v3(0,0,-1),1);
 		extrude_cap(&mesh,inset,n,depth*0.5f,v3(0,0,1),0);
 		free(inset);
+		planar_caps(&mesh,ring_count*stride,v3(0,0,1),v3(0,1,0));
 		if(mesh.ntris-before!=2*(n-2)){ mesh_free(&mesh); return (Mesh){0}; }
-	}
-	if(!mesh.ntris) return mesh;
-	vec3 lo=v3(INFINITY,INFINITY,0),hi=v3(-INFINITY,-INFINITY,0);
-	for(int i=0;i<n;i++){
-		lo.x=fminf(lo.x,profile->pts[i].x); lo.y=fminf(lo.y,profile->pts[i].y);
-		hi.x=fmaxf(hi.x,profile->pts[i].x); hi.y=fmaxf(hi.y,profile->pts[i].y);
-	}
-	float width=hi.x-lo.x,height=hi.y-lo.y;
-	for(int i=0;i<mesh.nverts;i++){
-		mesh.verts[i].u=(mesh.verts[i].pos.x-lo.x)/width;
-		mesh.verts[i].v=(hi.y-mesh.verts[i].pos.y)/height;
 	}
 	return mesh;
 }
@@ -1102,6 +1116,7 @@ Mesh gen_profile_cutouts(const Shape2D *boundary,const Shape2D *holes,int nholes
 		shape2d_free(&pieces[p]);
 	}
 	free(pieces);
+	planar_caps(&mesh,0,v3(0,0,1),v3(0,1,0));
 	return mesh;
 }
 
@@ -1134,6 +1149,7 @@ Mesh gen_box_hole_arch(float w, float h, float depth, int sides){
 	extrude_polygon(&m,rightPts,NULL,nLeft,depth,1,1,0,0);
 	free(leftPts);
 	free(rightPts);
+	planar_caps(&m,0,v3(0,0,1),v3(0,1,0));
 
 	return m;
 }
@@ -1206,7 +1222,7 @@ Mesh gen_lathe(Shape2D *profile,int segments){
 	return m;
 }
 
-Mesh gen_loft(LoftPath *path,Shape2D *cross,int closed){
+static Mesh gen_loft_frame(LoftPath *path,Shape2D *cross,int closed,int transport){
 	Mesh m={0};
 	int ns=path->npts, nr=cross->npts;
 	if(ns<2||nr<2) return m;
@@ -1218,29 +1234,38 @@ Mesh gen_loft(LoftPath *path,Shape2D *cross,int closed){
 		int p=(i==0)?(closed?ns-1:0):i-1;
 		int nx=(i==ns-1)?(closed?0:i):i+1;
 		T[i]=vnorm(vsub(path->pts[nx],path->pts[p]));
-		if(fabsf(T[i].y)<0.999f){
-			N[i]=vnorm(vcross(v3(0,1,0),T[i]));
-		} else {
-			N[i]=vnorm(vcross(v3(0,0,1),T[i]));
-		}
+		if(transport&&i&&vlen(T[i])<PROFILE_EPSILON) T[i]=T[i-1];
+		vec3 next=transport&&i?vsub(N[i-1],vscale(T[i],vdot(N[i-1],T[i]))):v3(0,0,0);
+		if(transport&&vlen(next)>PROFILE_EPSILON) N[i]=vnorm(next);
+		else if(fabsf(T[i].y)<0.999f) N[i]=vnorm(vcross(v3(0,1,0),T[i]));
+		else N[i]=vnorm(vcross(v3(0,0,1),T[i]));
 		B[i]=vnorm(vcross(T[i],N[i]));
 	}
 
-	for(int i=0;i<ns;i++){
-		for(int j=0;j<nr;j++){
+	/* Duplicate both seam lines of closed sweeps, including a torus. */
+	int stride=nr+closed;
+	float u=0;
+	for(int row=0;row<ns+closed;row++){
+		int i=row%ns;
+		if(row) u+=vlen(vsub(path->pts[i],path->pts[row-1]));
+		float t=0;
+		for(int col=0;col<stride;col++){
+			int j=col%nr;
 			vec3 cs=cross->pts[j];
+			if(col) t+=vlen(vsub(cs,cross->pts[col-1]));
 			vec3 wp=vadd(vadd(path->pts[i],vscale(N[i],cs.x)),vscale(B[i],cs.y));
 			vec3 nrm=vnorm(vadd(vscale(N[i],cross->nrm[j].x),vscale(B[i],cross->nrm[j].y)));
-			mesh_add_vert(&m,wp,nrm);
+			int k=mesh_add_vert(&m,wp,nrm);
+			if(closed) set_uv(&m.verts[k],u,t);
 		}
 	}
 
 	int nloops=closed?ns:ns-1;
 	for(int i=0;i<nloops;i++){
-		int i0=i,i1=(i+1)%ns;
+		int i0=i,i1=i+1;
 		for(int j=0;j<nr;j++){
-			int jn=(j+1)%nr;
-			int a=i0*nr+j,b=i0*nr+jn,d=i1*nr+j,c=i1*nr+jn;
+			int jn=(j+1)%stride;
+			int a=i0*stride+j,b=i0*stride+jn,d=i1*stride+j,c=i1*stride+jn;
 			mesh_add_tri(&m,a,b,c);
 			mesh_add_tri(&m,a,c,d);
 		}
@@ -1262,6 +1287,14 @@ Mesh gen_loft(LoftPath *path,Shape2D *cross,int closed){
 
 	free(T); free(N); free(B);
 	return m;
+}
+
+Mesh gen_loft(LoftPath *path,Shape2D *cross,int closed){
+	return gen_loft_frame(path,cross,closed,0);
+}
+
+Mesh gen_loft_transport(LoftPath *path,Shape2D *cross){
+	return gen_loft_frame(path,cross,0,1);
 }
 
 /* ---------------------------------------------------------- modifiers ------ */

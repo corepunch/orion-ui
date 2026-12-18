@@ -216,10 +216,14 @@ calls it with the version in `VERSION`, collects the artifacts and stages a draf
    Record the successful build run ID. If the triggering run was lost, the
    workflow also accepts a manual dispatch with the same version and an empty
    `publish_run`.
-2. On the Mac with the Apple Developer team configured in Xcode and `gh`
-   authenticated for the repository, run `make mac-notarize MAC_RELEASE_RUN=<build-run-id>`
+2. On a Mac with Apple command-line tools, a local Developer ID Application
+   certificate and private key, and `gh` authenticated for the repository,
+   create a `notarytool` keychain profile with `xcrun notarytool store-credentials`.
+   Set `MAC_NOTARY_PROFILE` to that profile and `MAC_NOTARY_IDENTITY` to the
+   certificate identity (or its SHA-1 fingerprint), then run `make mac-notarize MAC_RELEASE_RUN=<build-run-id>`
    from the release checkout. It downloads the signing inputs from that exact
-   run, uses Xcode's Developer ID cloud signing, waits for Apple's tickets and
+   run, signs with the local Developer ID identity, submits using the keychain
+   profile, waits for Apple's tickets and
    uploads the verified ZIPs to the draft and automatically starts the publish
    job with the original build run ID. It keeps its output under
    `build/macos-notarized/<build-run-id>/` and reuses completed submissions on retry.

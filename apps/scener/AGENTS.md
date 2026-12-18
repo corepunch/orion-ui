@@ -57,7 +57,7 @@ deployed command from the consuming project's working directory.
 | `win_viewport.c` | Editor viewport, navigation, rendering and picking |
 | `skills/populate-simplegl-scenes/` | Scene population workflow and format reference |
 | `skills/populate-scener-characters/` | Ellipsoid character, pose and animation authoring workflow |
-| `prefabs/characters/presets/` | CAT rig presets (`biped`, `quadruped`) copied to start characters |
+| `prefabs/characters/presets/` | Quadruped scaffold; the old biped path is only a compatibility alias to the Ecstatica II slender villager |
 | `scenes/` | Runnable and diagnostic scene files (`*.blks`) |
 | `prefabs/` | Reusable object files (`chair.blk`, `sofa.blk`, etc.) |
 
@@ -102,6 +102,11 @@ before editing scene XML. Follow
 for placement, composition, lighting, camera, and rendered-review requirements.
 For character geometry or posing, also follow
 [`skills/populate-scener-characters/SKILL.md`](skills/populate-scener-characters/SKILL.md).
+For a human character, pick the closest calibrated **Ecstatica II actor**
+by build and silhouette before touching the face or wardrobe. There is no
+generic production human body; do not treat the compatibility alias as a template. Keep the chosen actor's torso, shoulder
+attachment and limb proportions. If the head is too big, resize the complete
+head assembly about its neck joint; don't broaden the shoulders to compensate.
 
 For scene-only work (including prefabs, character assets, reels and content
 generators), use the existing Scener binary and review only the affected

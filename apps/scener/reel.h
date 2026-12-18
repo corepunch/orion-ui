@@ -30,7 +30,7 @@ enum { REEL_ANCHOR_X, REEL_ANCHOR_Y, REEL_ANCHOR_Z, REEL_ANCHOR_SX, REEL_ANCHOR_
 typedef struct {
 	char instance[REEL_NAME], joint[REEL_NAME];
 	int layer, track;        /* track: index into reel tracks, or -1 */
-	bool fixed; float at;    /* sampled once at `at` (Inst.joint@at) */
+	bool fixed, locator; float at;    /* sampled once at `at` (Inst.joint@at) */
 	vec3 world;              /* renderer units */
 	float value[5];          /* x y z (cm), sx sy (canvas px) */
 } reel_anchor_t;
@@ -52,7 +52,7 @@ typedef struct {
 	struct reel_node_s *node;
 } reel_layer_t;
 
-typedef struct { char name[REEL_NAME]; int layer; vec3 world; } reel_point_t; /* <point>: a fixed world position in a scene layer */
+typedef struct { char name[REEL_NAME], locator[REEL_NAME]; int layer; vec3 world; } reel_point_t;
 
 typedef enum {
 	REEL_GROUP, REEL_SCENE, REEL_TEXT, REEL_RECT, REEL_CIRCLE, REEL_LINE, REEL_POLYLINE, REEL_TRAIL,

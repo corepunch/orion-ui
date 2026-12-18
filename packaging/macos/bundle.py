@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Package a native Orion executable as a self-contained macOS app bundle."""
 import argparse
+import os
 from pathlib import Path
 import plistlib
 import re
@@ -249,6 +250,7 @@ def main():
         for localization in (share_root / 'groove/locale').glob('*.lproj'):
             shutil.copytree(localization, resources / localization.name)
         info['CFBundleLocalizations'] = ['en'] + sorted(p.stem for p in (share_root / 'groove/locale').glob('*.xml') if p.stem != 'en')
+        info['GrooveShareBaseURL'] = os.environ.get('GROOVE_SHARE_BASE_URL', '')
         info['NSMicrophoneUsageDescription'] = 'Record your own sounds and vocals as samples in Jamsheet songs.'
     (contents / 'Info.plist').write_bytes(plistlib.dumps(info, fmt=plistlib.FMT_XML))
     (contents / 'PkgInfo').write_bytes(b'APPL????')

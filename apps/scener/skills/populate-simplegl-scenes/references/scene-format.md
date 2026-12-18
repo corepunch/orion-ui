@@ -32,11 +32,11 @@ The complete supported element inventory is:
 | `<scene>` attributes | `ambient`, `background`, `skyReflection`, `aoRadius`, `aoStrength`, `aoDirect`, `up`, `convention`, `duration` |
 | Scene configuration | `<camera>`, `<pose>`, `<clip>`, `<material>`, `<sun>`, `<chardef>`, `<shape>` |
 | Character rig parts | `<bone>`, `<hub>`, `<spine>`, `<tail>`, `<limb>`, `<collarbone>`, `<palm>`, `<ankle>`, `<digit>` |
-| Transformable content | `<box>`, `<rect>`, `<rect>`, `<circle>`, `<ellipse>`, `<star>`, `<shape>`, `<screen>`, `<sphere>`, `<cylinder>`, `<capsule>`, `<arch>`, `<prism>`, `<cone>`, `<pyramid>`, `<torus>`, `<lathe>`, `<loft>`, `<surface>`, `<mesh>`, `<generator>`, `<wall>`, `<window>`, `<door>`, `<group>`, `<prefab>`, `<light>`, `<line>`, `<dummy>` |
+| Transformable content | `<box>`, `<rect>`, `<rect>`, `<circle>`, `<ellipse>`, `<star>`, `<shape>`, `<screen>`, `<sphere>`, `<cylinder>`, `<capsule>`, `<arch>`, `<prism>`, `<cone>`, `<pyramid>`, `<torus>`, `<lathe>`, `<loft>`, `<surface>`, `<mesh>`, `<generator>`, `<wall>`, `<window>`, `<door>`, `<group>`, `<prefab>`, `<light>`, `<line>`, `<route>`, `<locator>`, `<dummy>` |
 | Wall cutters | `<bool-negative-box>`, `<bool-negative-arch>`, `<bool-negative-cylinder>` |
 | Mesh modifiers | `<taper>`, `<twist>`, `<bend>`, `<stretch>`, `<skew>`, `<array>`, `<extrude>`, `<bevel>`, `<mirror>`, `<noise>`, `<shell>` |
 | Expressions | `<let>` in `<scene>`, `<prefab>`, `<group>` and bones; `{expr}` in any attribute value |
-| Context-only children | `<gradient>` and `<map>` in any shape or `<material>`, `<shape><fillet>`, `<camera><key>`, `<camera><transform>`, `<camera><use-pose>`, `<pose><joint>`, `<pose><ik>`, `<clip><key>`, `<key><joint>`, `<key><ik>`, `<prefab><joint>`, `<prefab><ik>`, `<prefab><gait>`, `<prefab><layer>`, `<shape><v>`, `<prefab><attach>` |
+| Context-only children | `<gradient>` and `<map>` in any shape or `<material>`, `<shape><fillet>`, `<camera><key>`, `<camera><transform>`, `<camera><use-pose>`, `<pose><joint>`, `<pose><ik>`, `<clip><key>`, `<key><joint>`, `<key><ik>`, `<prefab><joint>`, `<prefab><ik>`, `<prefab><gait>`, `<prefab><layer>`, `<shape><v>`, `<prefab><attach>`, `<decal><variant>` |
 
 Unknown elements produce an `unsupported XML element` error. Element names
 and attribute names are case-sensitive.
@@ -817,8 +817,8 @@ especially relevant to sharp star points.
 
 ### `<screen>`
 
-A thin rounded solid with an image mapped once across its front (+Z) face.
-The image is shown at its original sRGB colors by default (`unlit="1"`),
+A thin rounded solid with an image or another scene's camera feed mapped across its front (+Z) face.
+The picture is shown at its original sRGB colors by default (`unlit="1"`),
 clipped to the rounded outline, and does not cast a shadow by default. Its
 aspect ratio should match `size.x / size.y` to avoid stretching. The image
 alpha channel is blended over geometry behind the screen.
@@ -829,6 +829,10 @@ alpha channel is blended over geometry behind the screen.
 | `radius` | float | 0 | XY corner radius in cm |
 | `segments` | int | 8 | Segments per corner |
 | `image` | path | (none) | PNG, JPEG, or BMP file; relative paths start at the scene asset root, absolute paths are allowed |
+| `scene` | path | (none) | Instead of `image`, render a `.blks` file. Relative to the declaring scene or prefab file |
+| `camera` | name | (required with `scene`) | The source camera, not a camera in the containing scene |
+| `resolution` | `W H` | `640 360` | Camera texture dimensions, each from 1 to 2048 pixels |
+| `sceneTime` | seconds | (follow containing scene) | Freeze the source camera and animation at a nonnegative time |
 
 The scene asset root is the directory containing `scenes/` and `prefabs/` for
 repository scenes, or the scene file's directory for other scenes. A missing
@@ -837,9 +841,22 @@ image is a load error. For a reusable prefab, give `<screen>` a default
 `<prefab>` tag. The override applies to descendant screens and is restored
 after that instance, so copies can display different app screenshots.
 
+```xml
+<screen name="Live stage feed" pos="64 72 139" rot="90 0 0"
+        size="198 132 .13" radius="1.2"
+        scene="remote-speaker.blks" camera="Portrait" resolution="720 480"/>
+```
+
+In the viewport, batch renders, and reels, the source camera renders directly
+to a GPU texture before the containing scene draws. The display is part of the
+set: perspective, placement and foreground occlusion come from its geometry.
+Matching source, camera, resolution and clock settings share a feed within one
+scene. A still or a repeated time reuses the rendered texture. Source scenes
+may contain image-backed screens, but scene-backed screens do not nest.
+
 ### `<decal>`
 
-An image laid flat on whatever lies under it: a `size.x` by `size.y` quad facing
+An image or baked text texture laid flat on whatever lies under it: a `size.x` by `size.y` quad facing
 local +Z, drawn after lighting, depth-tested against the scene without writing
 depth and pulled toward the camera so it never fights the surface it lies on.
 It casts no shadow and is left out of `--check`. Lay it just above the surface
@@ -848,13 +865,89 @@ It casts no shadow and is left out of `--check`. Lay it just above the surface
 | Attribute | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `size` | vec2 | 1 1 | Width and height in cm |
-| `image` | path | (required) | PNG (with alpha), JPEG or BMP; paths as for `<screen>` |
-| `mode` | string | multiply | `multiply` darkens the lit surface toward the image colour by its alpha, so stains, grime, soot and cracks keep the scene's light and shadow; `over` lays the image colour over the surface by its alpha, unlit, for dust and pale scuffs |
+| `image` | path | (one source required) | PNG (with alpha), JPEG or BMP; paths as for `<screen>` |
+| `text` | string | (one source required) | Single line, at most 256 UTF-8 bytes; alternate source to `image` |
+| `font` | string | `sans-medium` | Text only: `sans`, `sans-medium`, `mono`, or a TTF path relative to the declaring file |
+| `fontSize` | cm | 60% of the decal height | Text only: physical em height, positive and no larger than the decal height |
+| `resolution` | pixels | 128 tall, width from the decal aspect | Text only: two integers in 1–2048; use the same aspect as `size` to preserve glyph proportions |
+| `align` | string | center | Text only: `left`, `center`, or `right`; always vertically centered |
+| `mode` | string | by source | `multiply` (default for images) darkens the lit surface toward the image colour by its alpha, so stains, grime, soot and cracks keep the scene's light and shadow; `over` (default for text) lays the image colour over the surface by its alpha, unlit, for dust and pale scuffs |
 | `opacity` | float | 1 | Scales the image alpha |
 | `color`, `material` | | white | Tints the image |
 
 A decal tells a paint-over what is there: a stain reads as a stain in the
 render, and an artist or image model can paint it properly.
+
+Text decals use their parent transform and are depth-tested like image decals:
+they do not face the camera, cannot draw through foreground geometry, and
+are not HUD text. Text is rasterized into a transparent mipmapped texture
+at scene load. The same font, resolution, layout and text share a cached
+texture within a scene. Long text clips rather than wrapping. The scene
+cache limits generated texture storage to 64 MiB and fonts to eight.
+
+Use a child `<variant>` to swap the displayed text without replacing the
+geometry. Up to 16 variants per decal, each with a strictly increasing
+positive `at` time in seconds. Times follow the **scene** clock, not the
+reel's global clock. The parent text displays until the first variant,
+and the last matching texture holds. All variants are prepared before use.
+
+```xml
+<group name="Spreadsheet display">
+  <box pos="27 12.5 57" size="51 1 14" color=".16 .52 .47"/>
+  <decal name="Price" pos="27 11.9 57" rot="90 0 0" size="49 13"
+         text="$25" font="sans-medium" fontSize="7.6"
+         resolution="482 128" color="1 .95 .85">
+    <variant at="6" text="$35"/>
+  </decal>
+</group>
+```
+
+Here the decal is parallel to the cell's front face, perpendicular to −Y.
+The 0.1 cm offset from the face keeps it attached to the cell without
+writing depth.
+
+
+### Spatial infographic primitives
+
+- **`<locator name="Label" pos="x y z"/>`** marks a point, without visible geometry. Put it
+  at scene level or inside a scene group, not inside a reusable prefab. A reel can read it
+  with `<point node="Label">`; locator names must be unique in that view.
+- **`<transform-key t="2" pos="20 0 0" rot="0 0 15" scale="1 1 1" ease="smooth"/>`**
+  goes inside a `<group>`. Times are nonnegative, strictly increasing scene seconds.
+  Positions and Euler rotations offset the group's authoring transform in scene axes;
+  scale multiplies it. Unspecified channels hold their previous key values. The implicit
+  start is the unchanged authored transform; use a time-zero key to start elsewhere.
+  Ease names are the same as in reels and each key eases the approach to it. Euler channels
+  are unwrapped, so 0° to 360° makes a complete turn.
+- **`<route>`** is a genuine depth-tested 3D connector with a round shaft, rounded joints
+  and an optional cone arrowhead, not the editor's guide `<line>`. Give it 2–32
+  ordered `<point pos="x y z"/>` children in the route's local scene axes (cm). Knots
+  may be noncoplanar. A knot's optional `out="x y z"` handle bends the segment
+  leaving it, and `in="x y z"` bends the segment entering it. A leg with either
+  handle is a cubic Bézier; an omitted handle defaults to the corresponding
+  one-third or two-thirds point on the chord. Handles and knots are absolute
+  positions within the route's local frame, not offsets. Connect adjoining curve
+  handles along the same tangent for a smooth join. Transform the complete route
+  with the usual group and shape attributes. Knots are authored coordinates,
+  not constraints to other objects. For a straight arrow the head must fit its
+  last leg; a curved arrow reserves its head length along the sampled path.
+
+| Route attribute | Default | Description |
+|---|---|---|
+| `radius`, `arrow` | `1.2`, `1` | Shaft radius in cm and whether to draw the final cone |
+| `flatness` | `0.12` | Maximum Bézier tessellation tolerance in cm; smaller values subdivide more, up to 1024 samples per route |
+| `headLength`, `headRadius` | 5×, 2.8× shaft radius | Arrowhead dimensions in cm |
+| `period`, `phase` | `0`, `0` | Repeat interval and first pulse start, in scene seconds; zero period makes a static route |
+| `travel` | `1` | Fraction of the period spent travelling at constant distance per second |
+| `pulseRadius`, `pulseColor` | 2.1× shaft radius, white | Unlit pulse size and color; it scales in and out at the ends |
+
+```xml
+<route name="Feedback" radius="1.6" color="0.35 0.9 0.8" unlit="1"
+       castShadow="0" period="4.5" travel=".46">
+  <point pos="-50 0 4" out="-50 45 4"/>
+  <point pos="50 0 4" in="50 45 4"/>
+</route>
+```
 
 ### `<sphere>`
 

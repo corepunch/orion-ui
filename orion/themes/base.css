@@ -78,7 +78,7 @@ Ribbon::separator   { width: 1px; }
 Ribbon::arrow       { width: 9px; }
 Ribbon::toggle      { width: 16px; min-width: 0; }
 Ribbon.touch         { padding: 1px 4px; }
-Ribbon.touch::tabs   { height: 35px; --tab-alignment: 50%; }
+Ribbon.touch::tabs   { height: 35px; }
 Ribbon.touch::tab    { min-width: 44px; padding-left: 9px; }
 Ribbon.touch::button { --single-height: 44px; --target-size: 46px; --icon-size: 24px; --control-height: 32px; }
 Ribbon.touch::toggle { min-width: 44px; }

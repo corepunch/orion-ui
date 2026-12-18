@@ -67,6 +67,12 @@ each segment a taller touch target. In a toolbar, an item marked
 `TOOLBAR_ITEM_FLAG_CENTER` between two flexible spaces stays centered as far as
 the other items allow.
 
+A tall segmented control normally puts named icons above their captions. Set
+`SEGMENTED_STYLE_SINGLE_ROW` with `sgSetStyle` to retain the horizontal layout;
+combine it with `SEGMENTED_STYLE_ICONS_ONLY` to show icons alone with their
+captions as tooltips. `sgGetSegmentText` copies a segment's current caption into
+a `SEGMENTED_LABEL_MAX` buffer when a separate selected-caption label is needed.
+
 ## Components
 
 ### Status badge

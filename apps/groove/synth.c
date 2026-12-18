@@ -376,19 +376,21 @@ static void v_pad(sy_ctx_t *c, int s, int g, float hz, float a) {
 }
 static void v_arp(sy_ctx_t *c, const sy_note_t *n) {
   int len = n->g + (int)(0.22f * SR);
-  float saw1 = 0.5f + 0.49f * sy_rnd(c), saw2 = 0.5f + 0.49f * sy_rnd(c);
+  float phase = 0.5f + 0.30f * sy_rnd(c);
+  float saw1 = phase, saw2 = phase - 0.12f + 0.04f * sy_rnd(c);
   sine_t body;
-  sine_init(&body, n->hz, 0);
+  sine_init(&body, n->hz, TAU * phase);
   svf_t lp = {0}, rolloff = {0};
   for (int i = 0; i < len; i++) {
-    float t = i / SR, fe = expf(-t * 17.0f);
+    float t = i / SR, fe = expf(-t * 25.0f);
     if (!(i & 15)) {
-      float fc = 550.0f + n->hz * 1.4f + (n->accent ? 4400.0f : 3000.0f) * fe;
+      float fc = 460.0f + n->hz * 1.15f + (n->accent ? 3800.0f : 2500.0f) * fe;
       svf_set(&lp, fc, 0.8f); svf_set(&rolloff, fc, 0.7f);
     }
-    float x = 0.55f * osc_saw(&saw1, n->hz * 0.998f / SR) + 0.45f * osc_saw(&saw2, n->hz * 1.002f / SR);
-    x = svf_run(&rolloff, svf_run(&lp, x, F_LP), F_LP) + 0.22f * sine_next(&body);
-    sy_mix(c, n->s + i, n->a * 0.65f * x * expf(-t * 7.0f) * env(i, n->g, 0.003f, 28.0f) * tail_window(i, len));
+    float x = 0.52f * osc_saw(&saw1, n->hz / SR) + 0.32f * osc_saw(&saw2, n->hz * 1.004f / SR);
+    // Keep the fundamental in phase with the first saw through the filter sweep.
+    x = svf_run(&rolloff, svf_run(&lp, x - 0.24f * sine_next(&body), F_LP), F_LP);
+    sy_mix(c, n->s + i, n->a * 0.65f * x * expf(-t * 6.0f) * env(i, n->g, 0.004f, 23.0f) * tail_window(i, len));
   }
 }
 void sy_riser(sy_ctx_t *c, int len) {
@@ -446,6 +448,57 @@ void sy_impact(sy_ctx_t *c, int s) {
 }
 
 // ── Keys ─────────────────────────────────────────────────────────────────
+// Each piano string rings in slightly stretched modes. The bridge takes
+// energy from the centre string faster than from the other strings.
+static void piano_mode(float *dst, int len, int gate, float hz, float phase, float gain, float decay, float attack) {
+  sine_t o;
+  sine_init(&o, hz, phase);
+  float ring = expf(-decay / SR), damp = ring * expf(-(14.0f + hz * 0.003f) / SR);
+  float rise = 1.0f / (attack * SR);
+  for (int i = 0; i < len && fabsf(gain) > 0.000002f; i++) {
+    dst[i] += sine_next(&o) * gain * fmin1(i * rise) * tail_window(i, len);
+    gain *= i < gate ? ring : damp;
+  }
+}
+
+static void v_piano(sy_ctx_t *c, const sy_note_t *n, bool bright) {
+  int len = MIN(n->g + (int)(0.52f * SR), c->n + SY_TAIL - n->s);
+  if (n->s < 0 || len <= 0 || n->g <= 0 || n->hz <= 0 || n->a <= 0) return;
+  float *dst = c->buf + n->s;
+  float hz = n->hz, vel = fmin1(n->a), weight = vel * (0.55f + 0.45f * vel);
+  float stiffness = 0.00012f + 0.0000000011f * hz * hz + 0.75f / (hz * hz);
+  float spread = 0.08f + 0.00081f * hz;
+  float hardness = (bright ? 5700.0f : 4100.0f) * (0.26f + 0.95f * vel * vel);
+  float strike = (bright ? 0.103f : 0.123f) + 0.003f * sy_rnd(c);
+  for (int h = 1; h <= 24; h++) {
+    float f = hz * h * sqrtf(1.0f + stiffness * (h * h - 1));
+    if (f >= 0.44f * SR) break;
+    float roll = f / hardness;
+    float bridge = 0.78f + 0.18f * sy_rnd(c) + 1.65f * f * f / (f * f + 2400.0f * 2400.0f);
+    float amp = weight * bridge * sinf(SY_PI * h * strike) / (h * (1.0f + roll * roll));
+    float phase = 1.35f * sy_rnd(c) + h * 0.28f;
+    float decay = 0.42f + 0.00135f * f + 0.022f * h * h;
+    float attack = 0.0016f + 0.85f / f;
+    piano_mode(dst, len, n->g, f, phase, amp * 0.64f, decay * 1.75f, attack);
+    if (h <= 9 && hz >= 55.0f) {
+      piano_mode(dst, len, n->g, f - h * spread, phase + 0.44f, amp * 0.23f, decay, attack);
+      if (hz >= 110.0f)
+        piano_mode(dst, len, n->g, f + h * spread * 0.78f, phase - 0.61f, amp * 0.18f, decay * 0.86f, attack);
+    }
+  }
+  // Felt contact excites both the soundboard and a short, brighter knock.
+  svf_t board = {0}, hammer = {0};
+  svf_set(&board, 155.0f, 1.8f);
+  svf_set(&hammer, hardness, 0.72f);
+  int contact = MIN(len, (int)(0.045f * SR));
+  for (int i = 0; i < contact; i++) {
+    float x = sy_rnd(c), t = i / SR;
+    float y = 0.38f * svf_run(&board, x, F_BP) * expf(-t * 95.0f)
+            + 0.15f * vel * svf_run(&hammer, x, F_BP) * expf(-t * 220.0f);
+    dst[i] += weight * y * fmin1(t * 1400.0f) * tail_window(i, contact);
+  }
+}
+
 // Decaying harmonics: `count` partials at `mult`, level `amp`, decay `dec` (1/s).
 static void v_partials(sy_ctx_t *c, const sy_note_t *n, int count, const float *mult, const float *amp, const float *dec,
                        float attack, float release, float tail, float trem_hz, float trem) {
@@ -535,50 +588,54 @@ typedef struct {
   float det, oct, pulse;        // second saw detune ratio, octave-up saw level, pulse level
   float fc, fenv, frate, q;     // cutoff floor, envelope depth, envelope rate (negative = rising), resonance
   float attack, adec, release;  // amp attack seconds, decay rate, release rate
-  float vib, drive, glide;
+  float vib, body, glide;
 } mono_t;
 static void v_mono(sy_ctx_t *c, const sy_note_t *n, const mono_t *m) {
   int len = n->g + (int)(5.0f / m->release * SR);
-  float p1 = 0.5f + 0.49f * sy_rnd(c), p2 = 0.5f + 0.49f * sy_rnd(c), p3 = 0.17f, p4 = 0.63f, e = 1, ek = expf(-m->adec / SR), vib = 1, pw = 0.5f;
+  float p1 = 0.5f + 0.24f * sy_rnd(c), p2 = p1 - 0.16f + 0.07f * sy_rnd(c);
+  float p3 = 0.17f, p4 = p1 + 0.5f, tri = p1 + 0.25f;
+  if (p4 >= 1.0f) p4 -= 1.0f;
+  float e = 1, ek = expf(-m->adec / SR), vib = 1, pw = 0.5f;
   float depth = m->fenv * (n->accent ? 1.5f : 1.0f);
   svf_t lp = {0};
   for (int i = 0; i < len; i++) {
     float t = i / SR;
     if (!(i & 15)) {
       float fe = m->frate >= 0 ? expf(-t * m->frate) : 1.0f - expf(t * m->frate);
-      svf_set(&lp, m->fc + depth * fe, m->q);
-      vib = 1.0f + (t > 0.18f ? m->vib * sinf(TAU * 5.5f * t) : 0.0f);
-      pw = 0.5f + 0.3f * sinf(TAU * 0.9f * t);
+      svf_set(&lp, m->fc + 0.95f * n->hz + depth * fe, m->q);
+      vib = 1.0f + fmin1(t * 4.0f) * m->vib * sinf(TAU * 5.2f * t);
+      pw = 0.5f + 0.16f * sinf(TAU * 0.9f * t + n->step);
     }
     float dt = glide(n, t, m->glide) * vib / SR;
-    float x = osc_saw(&p1, dt);
-    x += osc_saw(&p2, dt * (m->det > 0 ? 1.0f + m->det : 1.003f)) * (m->det > 0 ? 0.8f : 0.5f);
+    float x = osc_saw(&p1, dt) + m->body * osc_tri(&tri, dt);
+    x += 0.72f * osc_saw(&p2, dt * (1.0f + m->det));
     if (m->oct > 0) x += m->oct * osc_saw(&p3, dt * 2.0f);
-    if (m->pulse > 0) x += m->pulse * osc_pulse(&p4, dt, pw);
+    if (m->pulse > 0) x += m->pulse * (osc_pulse(&p4, dt, pw) - (2.0f * pw - 1.0f));
     x += 0.008f * sy_rnd(c);
     x = svf_run(&lp, x * 0.4f, F_LP);
-    if (m->drive > 0) x = tanhf(x * m->drive);
     sy_mix(c, n->s + i, n->a * 0.8f * x * e * env(i, n->g, m->attack, m->release) * tail_window(i, len));
     e *= ek;
   }
 }
-static const mono_t kMoog   = { 0,       0,    0.5f,  160, 1900, 9.0f,  2.2f, 0.003f, 0,    45, 0,      0,    0.05f };
-static const mono_t kSquare = { 0,       0,    1.0f,  700, 3200, 6.0f,  1.0f, 0.002f, 0.6f, 45, 0,      0,    0.05f };
-static const mono_t kSaw    = { 0.006f,  0,    0,    1200, 2600, 4.0f,  1.3f, 0.004f, 0,    30, 0.005f, 0,    0.06f };
-static const mono_t kStab   = { 0.004f,  0.5f, 0.7f,  500, 5200, 16.0f, 1.7f, 0.001f, 6.5f, 35, 0,      0,    0    };
-static const mono_t kBrass  = { 0.005f,  0,    0,     350, 3000, -28.f, 1.1f, 0.020f, 0.5f, 20, 0.004f, 0,    0    };
+static const mono_t kMoog   = { 0.003f, 0,     0.40f, 110, 1800, 11.f,  1.8f, 0.003f, 0,    40, 0,      0.28f, 0.05f };
+static const mono_t kSquare = { 0.005f, 0,     0.68f, 420, 2300, 12.f,  0.9f, 0.005f, 0.9f, 30, 0.002f, 0.40f, 0.05f };
+static const mono_t kSaw    = { 0.006f, 0,     0,     720, 2100, 8.0f,  0.9f, 0.006f, 0.5f, 21, 0.004f, 0.38f, 0.06f };
+static const mono_t kStab   = { 0.004f, 0.42f, 0.45f, 360, 4100, 18.f,  1.3f, 0.003f, 5.5f, 28, 0,      0.22f, 0     };
+static const mono_t kBrass  = { 0.005f, 0,     0,     280, 2200, -21.f, 0.9f, 0.020f, 0.5f, 18, 0.004f, 0.25f, 0     };
 
 static void v_stack(sy_ctx_t *c, const sy_note_t *n, int count, const float *det, float fc, float fenv, float frate,
                     float attack, float release, float gain) {
   int len = n->g + (int)(5.0f / release * SR);
-  float ph[7], sub = 0.23f;
+  float ph[7];
   svf_t lp = {0};
   for (int o = 0; o < count; o++) ph[o] = 0.5f + 0.5f * sy_rnd(c) * 0.999f;
+  float body = ph[0] + 0.25f;
+  if (body >= 1.0f) body -= 1.0f;
   for (int i = 0; i < len; i++) {
-    float x = 0.45f * osc_tri(&sub, n->hz / SR);
+    float x = 0.85f * osc_tri(&body, n->hz / SR);
     if (!(i & 15)) svf_set(&lp, fc + fenv * expf(-i / SR * frate), 0.9f);
     for (int o = 0; o < count; o++) x += osc_saw(&ph[o], n->hz * (1.0f + det[o]) / SR);
-    sy_mix(c, n->s + i, n->a * gain * svf_run(&lp, x, F_LP) * env(i, n->g, attack, release));
+    sy_mix(c, n->s + i, n->a * gain * svf_run(&lp, x, F_LP) * env(i, n->g, attack, release) * tail_window(i, len));
   }
 }
 static const float kSuperDet[7]  = { 0, 0.0035f, -0.0035f, 0.0085f, -0.0085f, 0.014f, -0.014f };
@@ -691,7 +748,7 @@ void sy_voice(sy_ctx_t *c, sy_inst_t inst, const sy_note_t *note) {
             : inst == I_PIANO || inst == I_HPIANO || inst == I_EPIANO || inst == I_DIST ? (int)(0.003f * SR) : 0;
   n.s += n.idx * strum;
   switch (inst) {
-    case I_PIANO:    sampled_instrument(c, &n, inst, 0);                                    break;
+    case I_PIANO:    v_piano(c, &n, false);                                                  break;
     case I_BASS:     sampled_instrument(c, &n, inst, 33);                                   break;
     case I_SUB:      v_bass(c, n.s, n.g, n.hz, n.a, false);                                 break;
     case I_PLUCK:    sampled_instrument(c, &n, inst, 25);                                   break;
@@ -701,7 +758,7 @@ void sy_voice(sy_ctx_t *c, sy_inst_t inst, const sy_note_t *note) {
     case I_ACID:     v_acid(c, &n);                                                         break;
     case I_PAD:      v_pad(c, n.s, n.g, n.hz, n.a);                                         break;
     case I_ARP:      v_arp(c, &n);                                                          break;
-    case I_HPIANO:   sampled_instrument(c, &n, inst, 1);                                    break;
+    case I_HPIANO:   v_piano(c, &n, true);                                                   break;
     case I_EPIANO:   v_fm(c, &n, 1.0f, 1.2f, 5.0f, 0.2f, 1.6f, 12.0f, 0.4f, 0.07f);         break;
     case I_ORGAN:    v_organ(c, &n);                                                        break;
     case I_VIBES:    v_vibes(c, &n);                                                        break;
@@ -716,7 +773,7 @@ void sy_voice(sy_ctx_t *c, sy_inst_t inst, const sy_note_t *note) {
     case I_SAW:      v_mono(c, &n, &kSaw);                                                  break;
     case I_STAB:     v_mono(c, &n, &kStab);                                                 break;
     case I_BRASS:    v_mono(c, &n, &kBrass);                                                break;
-    case I_SUPERSAW: v_stack(c, &n, 7, kSuperDet, 1300.0f, 5200.0f, 5.0f, 0.003f, 9.0f, 0.12f);   break;
+    case I_SUPERSAW: v_stack(c, &n, 7, kSuperDet, 1050.0f, 3200.0f, 7.0f, 0.007f, 9.0f, 0.12f);   break;
     case I_STRINGS:  v_stack(c, &n, 4, kStringDet, 2600.0f, 0.0f, 1.0f, 0.16f, 5.5f, 0.16f);      break;
     case I_HOOVER:   v_hoover(c, &n);                                                       break;
     case I_CHOIR:    v_choir(c, &n);                                                        break;

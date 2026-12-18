@@ -1,0 +1,123 @@
+<scene up="z" duration="9" ambient="0.51 0.53 0.66" background="0.0667 0.0902 0.1961">
+  <sun dir="-0.48 0.57 -1" intensity="0.87" color="1 .94 .86" castShadows="1" />
+  <camera name="Stage" pos="-112 -452 163" look="0 9 91" fov="25" size="1920 1080">
+    <key t="0" />
+    <key t="8" pos="-87 -421 151" look="0 9 88" fov="25" ease="1" />
+  </camera>
+  <camera name="Detail" pos="71 -359 159" look="0 0 119" fov="20" size="1920 1080">
+    <key t="0" />
+    <key t="8" pos="54 -325 148" look="0 0 115" fov="20" ease="1" />
+  </camera>
+  <camera name="Reveal" pos="-100 -285 85" look="2 9 96" fov="26" size="1920 1080">
+    <key t="0" />
+    <key t="8" pos="-73 -252 91" look="1 8 98" fov="24" ease="1" />
+  </camera>
+  <camera name="Screen" pos="37 -166 139" look="1 -2 104" fov="22" size="1920 1080">
+    <key t="0" />
+    <key t="8" pos="26 -151 131" look="0 -3 104" fov="20" ease="1" />
+  </camera>
+  <box name="Studio floor" pos="0 0 -6" size="2800 1600 12" color="0.1255 0.1569 0.2863" unlit="0" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x-400" pos="-400 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x-350" pos="-350 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x-300" pos="-300 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x-250" pos="-250 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x-200" pos="-200 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x-150" pos="-150 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x-100" pos="-100 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x-50" pos="-50 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x0" pos="0 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x50" pos="50 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x100" pos="100 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x150" pos="150 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x200" pos="200 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x250" pos="250 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x300" pos="300 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x350" pos="350 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x400" pos="400 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y-350" pos="0 -350 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y-300" pos="0 -300 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y-250" pos="0 -250 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y-200" pos="0 -200 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y-150" pos="0 -150 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y-100" pos="0 -100 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y-50" pos="0 -50 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y0" pos="0 0 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y50" pos="0 50 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y100" pos="0 100 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y150" pos="0 150 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y200" pos="0 200 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y250" pos="0 250 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y300" pos="0 300 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y350" pos="0 350 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Backdrop" pos="0 204 154" size="738 6 308" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Upright blade 0" pos="-232 196 98" size="28 2 149" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" rot="0 21 0" />
+  <box name="Trim inlay 0" pos="-244 194.65 97" size="1.5 2 142" color="1.0000 0.7137 0.3608" unlit="1" castShadow="0" shininess="0" rot="0 21 0" />
+  <box name="Upright blade 1" pos="-156 196 98" size="28 2 149" color="0.2000 0.2000 0.3412" unlit="1" castShadow="0" shininess="0" rot="0 21 0" />
+  <box name="Trim inlay 1" pos="-168 194.65 97" size="1.5 2 142" color="1.0000 0.7137 0.3608" unlit="1" castShadow="0" shininess="0" rot="0 21 0" />
+  <box name="Upright blade 2" pos="161 196 98" size="28 2 149" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" rot="0 -21 0" />
+  <box name="Trim inlay 2" pos="149 194.65 97" size="1.5 2 142" color="0.3647 0.8863 0.7725" unlit="1" castShadow="0" shininess="0" rot="0 -21 0" />
+  <box name="Upright blade 3" pos="237 196 98" size="28 2 149" color="0.2000 0.2000 0.3412" unlit="1" castShadow="0" shininess="0" rot="0 -21 0" />
+  <box name="Trim inlay 3" pos="225 194.65 97" size="1.5 2 142" color="0.3647 0.8863 0.7725" unlit="1" castShadow="0" shininess="0" rot="0 -21 0" />
+  <cylinder name="Plinth base" pos="0 12 4" radius="88" height="8" segments="32" rot="90 0 0" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+  <cylinder name="Plinth inset stripe" pos="0 12 9" radius="83" height="2" segments="32" rot="90 0 0" color="1.0000 0.7137 0.3608" unlit="1" castShadow="1" shininess="0" />
+  <cylinder name="Plinth riser" pos="0 12 37" radius="82" height="54" segments="32" rot="90 0 0" color="0.2000 0.2000 0.3412" unlit="0" castShadow="1" shininess="0" />
+  <cylinder name="Display platter" pos="0 12 66" radius="87" height="4" segments="32" rot="90 0 0" color="0.2902 0.3765 0.5725" unlit="0" castShadow="1" shininess="0" />
+  <group name="Compact Macintosh" pos="0 14 68" rot="0 0 0">
+    <box name="Case feet" pos="0 1 1" size="39.01 24.18 2" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Moulded CRT housing" pos="0 0 29.0" size="47 31 54" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="Front face" pos="0 -16.2 29.0" size="46.06 1.4 50.96" color="1.0000 0.9490 0.8549" unlit="0" castShadow="1" shininess="0" />
+    <box name="Inset bezel" pos="0 -17.1 33.28" size="37.13 0.42 30.159999999999997" color="0.0667 0.0902 0.1961" unlit="1" castShadow="1" shininess="0" />
+    <box name="CRT glass" pos="0 -17.36 33.28" size="32.43 0.09 25.48" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+    <box name="Disk drive slot" pos="10 -16.98 10" size="19 0.14 1.2" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+    <box name="Drive indicator" pos="19 -16.99 8" size="2 0.16 1.1" color="1.0000 0.7137 0.3608" unlit="1" castShadow="0" shininess="0" />
+    <box name="Menu bar" pos="0 -17.42 43.78" size="31.96 0.03 2.1" color="1.0000 0.9490 0.8549" unlit="1" castShadow="0" shininess="0" />
+    <box name="Window border 0" pos="-5 -17.46 31.28" size="17 0.04 13" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+    <box name="Window 0" pos="-5 -17.509999999999998 31.28" size="16.4 0.03 12.4" color="1.0000 0.9490 0.8549" unlit="1" castShadow="0" shininess="0" />
+    <box name="Title bar 0" pos="-5 -17.55 35.28" size="16 0.03 1.3" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+    <box name="Window border 1" pos="5 -17.48 34.28" size="17 0.04 13" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+    <box name="Window 1" pos="5 -17.529999999999998 34.28" size="16.4 0.03 12.4" color="1.0000 0.9490 0.8549" unlit="1" castShadow="0" shininess="0" />
+    <box name="Title bar 1" pos="5 -17.57 38.28" size="16 0.03 1.3" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  </group>
+  <group name="Keyboard" pos="0 -30 68" rot="0 0 0">
+    <box name="Keyboard tray" pos="0 0 1.8" size="52 18 3.6" color="1.0000 0.9490 0.8549" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -5.040000000000001 0" pos="-19.618181818181817 -5.040000000000001 4.1" size="3.12 2.34 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -5.040000000000001 1" pos="-15.694545454545453 -5.040000000000001 4.1" size="3.12 2.34 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -5.040000000000001 2" pos="-11.77090909090909 -5.040000000000001 4.1" size="3.12 2.34 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -5.040000000000001 3" pos="-7.847272727272727 -5.040000000000001 4.1" size="3.12 2.34 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -5.040000000000001 4" pos="-3.9236363636363634 -5.040000000000001 4.1" size="3.12 2.34 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -5.040000000000001 5" pos="0.0 -5.040000000000001 4.1" size="3.12 2.34 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -5.040000000000001 6" pos="3.9236363636363634 -5.040000000000001 4.1" size="3.12 2.34 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -5.040000000000001 7" pos="7.847272727272727 -5.040000000000001 4.1" size="3.12 2.34 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -5.040000000000001 8" pos="11.77090909090909 -5.040000000000001 4.1" size="3.12 2.34 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -5.040000000000001 9" pos="15.694545454545453 -5.040000000000001 4.1" size="3.12 2.34 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -5.040000000000001 10" pos="19.618181818181817 -5.040000000000001 4.1" size="3.12 2.34 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -0.9 0" pos="-19.618181818181817 -0.9 4.1" size="3.12 2.34 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -0.9 1" pos="-15.694545454545453 -0.9 4.1" size="3.12 2.34 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -0.9 2" pos="-11.77090909090909 -0.9 4.1" size="3.12 2.34 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -0.9 3" pos="-7.847272727272727 -0.9 4.1" size="3.12 2.34 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -0.9 4" pos="-3.9236363636363634 -0.9 4.1" size="3.12 2.34 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -0.9 5" pos="0.0 -0.9 4.1" size="3.12 2.34 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -0.9 6" pos="3.9236363636363634 -0.9 4.1" size="3.12 2.34 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -0.9 7" pos="7.847272727272727 -0.9 4.1" size="3.12 2.34 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -0.9 8" pos="11.77090909090909 -0.9 4.1" size="3.12 2.34 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -0.9 9" pos="15.694545454545453 -0.9 4.1" size="3.12 2.34 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -0.9 10" pos="19.618181818181817 -0.9 4.1" size="3.12 2.34 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap 3.2399999999999998 0" pos="-19.618181818181817 3.2399999999999998 4.1" size="3.12 2.34 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap 3.2399999999999998 1" pos="-15.694545454545453 3.2399999999999998 4.1" size="3.12 2.34 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap 3.2399999999999998 2" pos="-11.77090909090909 3.2399999999999998 4.1" size="3.12 2.34 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap 3.2399999999999998 3" pos="-7.847272727272727 3.2399999999999998 4.1" size="3.12 2.34 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap 3.2399999999999998 4" pos="-3.9236363636363634 3.2399999999999998 4.1" size="3.12 2.34 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap 3.2399999999999998 5" pos="0.0 3.2399999999999998 4.1" size="3.12 2.34 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap 3.2399999999999998 6" pos="3.9236363636363634 3.2399999999999998 4.1" size="3.12 2.34 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap 3.2399999999999998 7" pos="7.847272727272727 3.2399999999999998 4.1" size="3.12 2.34 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap 3.2399999999999998 8" pos="11.77090909090909 3.2399999999999998 4.1" size="3.12 2.34 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap 3.2399999999999998 9" pos="15.694545454545453 3.2399999999999998 4.1" size="3.12 2.34 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap 3.2399999999999998 10" pos="19.618181818181817 3.2399999999999998 4.1" size="3.12 2.34 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Space bar" pos="0 -7.2 4.1" size="21.84 1.8 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+  </group>
+  <group name="One-button mouse" pos="42 -29 68" rot="0 0 -10">
+    <box name="Mouse case" pos="0 0 2.5" size="9 14 5" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="Mouse button" pos="0 1.5 5.1" size="8 5 0.25" color="1.0000 0.9490 0.8549" unlit="0" castShadow="1" shininess="0" />
+  </group>
+  <light pos="-24 -30 167" intensity="1.1" color="0.9843 0.8588 0.6039" castShadows="1" />
+</scene>

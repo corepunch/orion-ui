@@ -5,10 +5,11 @@ V ?= 0
 Q := $(if $(filter 1,$(V)),,@)
 MAKEFLAGS += --no-print-directory
 include tools/app_sources.mk
-BUILD_DIR ?= build/ipad
-APP ?= imageeditor
 SDK ?= iphoneos
-ARCH ?= $(if $(filter iphoneos,$(SDK)),arm64,$(shell uname -m))
+TV_SDK := $(filter appletvos appletvsimulator,$(SDK))
+BUILD_DIR ?= build/$(if $(TV_SDK),tvos,ipad)
+APP ?= $(if $(TV_SDK),groove,imageeditor)
+ARCH ?= $(if $(filter iphoneos appletvos,$(SDK)),arm64,$(shell uname -m))
 IOS_MIN ?= 16.0
 IOS_BUILD_NUMBER ?= 1
 BUNDLE_ID ?= com.orion.$(APP)
@@ -18,11 +19,21 @@ DEVICE ?=
 ifeq ($(filter $(APP),imageeditor penciltest groove winamp ledger comics),)
 $(error APP must be imageeditor, penciltest, groove, winamp, ledger or comics)
 endif
-# Winamp is an iPhone app; the others target iPad.
+ifneq ($(TV_SDK),)
+ifneq ($(APP),groove)
+$(error Only APP=groove supports Apple TV)
+endif
+FAMILY := tv
+else
 FAMILY := $(if $(filter winamp,$(APP)),iphone,ipad)
 FAMILY_NAME := $(if $(filter iphone,$(FAMILY)),iPhone,iPad)
-ifeq ($(filter $(SDK),iphoneos iphonesimulator),)
-$(error SDK must be iphoneos or iphonesimulator)
+endif
+MIN_iphoneos := -miphoneos-version-min
+MIN_iphonesimulator := -mios-simulator-version-min
+MIN_appletvos := -mtvos-version-min
+MIN_appletvsimulator := -mtvos-simulator-version-min
+ifeq ($(MIN_$(SDK)),)
+$(error SDK must be iphoneos, iphonesimulator, appletvos or appletvsimulator)
 endif
 SDK_PATH := $(shell xcrun --sdk $(SDK) --show-sdk-path)
 SDK_VERSION := $(shell xcrun --sdk $(SDK) --show-sdk-version)
@@ -30,7 +41,7 @@ BUILD_ROOT := $(abspath $(BUILD_DIR))/$(SDK)-$(ARCH)
 APP_ROOT := $(BUILD_ROOT)/$(APP)
 BUNDLE := $(APP_ROOT)/$(APP).app
 COMPILER := xcrun --sdk $(SDK) clang
-MIN_FLAG := $(if $(filter iphoneos,$(SDK)),-miphoneos-version-min,-mios-simulator-version-min)=$(IOS_MIN)
+MIN_FLAG := $(MIN_$(SDK))=$(IOS_MIN)
 FLAGS := -isysroot "$(SDK_PATH)" -arch $(ARCH) $(MIN_FLAG) -std=c11 -O2 -g -Wall -Wextra -Wno-missing-field-initializers -Wno-unused-parameter -Wno-unused-function -Wno-deprecated-declarations -MMD -MP -I. -I"$(SDK_PATH)/usr/include/libxml2" -Ivendor/freetype/include -Iorion/user/image_deps_config -Ivendor/libpng -Ivendor/libjpeg -Ivendor/libnsbmp/include -Ivendor/zlib -Ivendor/bmplib -Iorion/user/bmplib_config -I$(BUILD_ROOT)/bmplib-generated -DORION_ALLOW_HIGHDPI=1
 ifeq ($(THEME_$(APP)),)
 else ifeq ($(filter classic modern light navy amber porcelain porcelain_dark metro silver,$(THEME_$(APP))),)
@@ -48,7 +59,7 @@ KERNEL_SRCS := $(wildcard orion/kernel/*.c)
 COMMCTL_SRCS := $(filter-out orion/commctl/tray.c,$(wildcard orion/commctl/*.c))
 COMMDLG_SRCS := $(wildcard orion/commdlg/*.c)
 COMPONENT_SRCS := $(wildcard $(APP_DIR)/components/*.c)
-OBJECTS := $(BUILD_ROOT)/media_export_apple.o $(BUILD_ROOT)/audio_input_apple.o $(addprefix $(BUILD_ROOT)/,user.o kernel.o commctl.o) $(addprefix $(BUILD_ROOT)/,$(COMMDLG_SRCS:.c=.o) $(COMPONENT_SRCS:.c=.o))
+OBJECTS := $(addprefix $(BUILD_ROOT)/,user.o kernel.o commctl.o) $(addprefix $(BUILD_ROOT)/,$(COMMDLG_SRCS:.c=.o) $(COMPONENT_SRCS:.c=.o))
 APP_SRCS := $(shell $(call app_unity_sources,$(APP_DIR))) $(APP_DIR)/main.c
 APP_HEADERS := $(shell $(call find_app_sources,$(APP_DIR),-name '*.h' ! -path '*/tests/*'))
 PLATFORM_LIB := $(BUILD_ROOT)/platform/libplatform.a
@@ -60,7 +71,17 @@ BMPLIB_SRCS := bmp-read bmp-write bmp-read-loadimage bmp-read-loadindexed bmp-re
 DEP_OBJECTS := $(addprefix $(BUILD_ROOT)/deps/freetype/,$(addsuffix .o,$(FREETYPE_SRCS))) $(addprefix $(BUILD_ROOT)/deps/png/,$(addsuffix .o,$(PNG_SRCS))) $(addprefix $(BUILD_ROOT)/deps/jpeg/,$(addsuffix .o,$(JPEG_SRCS))) $(addprefix $(BUILD_ROOT)/deps/zlib/,$(addsuffix .o,$(ZLIB_SRCS))) $(addprefix $(BUILD_ROOT)/deps/bmplib/,$(addsuffix .o,$(BMPLIB_SRCS))) $(BUILD_ROOT)/deps/bmp/libnsbmp.o
 HOST_TOOL := $(abspath $(BUILD_DIR))/host/orionc
 GENERATED := build/generated/$(APP_DIR)/$(APP_SOURCE).h
-LIBS := -lxml2 -lm -lobjc -framework UIKit -framework CoreGraphics -framework Foundation -framework CoreFoundation -framework OpenGLES -framework QuartzCore -framework Security -framework UniformTypeIdentifiers -framework AudioToolbox -framework AVFoundation -framework CoreMedia -framework CoreVideo -framework PhotosUI -framework ImageIO
+LIBS := -lxml2 -lm -lobjc -framework UIKit -framework CoreGraphics -framework Foundation -framework CoreFoundation -framework OpenGLES -framework QuartzCore -framework Security -framework AudioToolbox -framework AVFoundation -framework CoreMedia -framework CoreVideo -framework ImageIO
+ifneq ($(TV_SDK),)
+OBJECTS += $(APP_ROOT)/tv_storage.o
+else
+LIBS += -framework UniformTypeIdentifiers -framework PhotosUI
+OBJECTS += $(BUILD_ROOT)/media_export_apple.o $(BUILD_ROOT)/audio_input_apple.o
+ifeq ($(APP)-$(GROOVE_USE_SHINE),groove-1)
+APP_FLAGS += -DGROOVE_SHARE_LINKS=1
+OBJECTS += $(APP_ROOT)/share_song_apple.o
+endif
+endif
 
 .PHONY: app run deploy mac settings platform
 settings:
@@ -127,6 +148,9 @@ $(BUILD_ROOT)/%.o: %.c $(BUILD_ROOT)/settings $(GENERATED) packaging/ipad/build.
 $(BUILD_ROOT)/%_apple.o: orion/kernel/%_apple.m $(wildcard orion/kernel/*.h) $(BUILD_ROOT)/settings
 	@echo "CC      $<"
 	$(Q)$(COMPILER) $(FLAGS) -fblocks -c "$<" -o "$@"
+$(APP_ROOT)/%.o: $(APP_DIR)/%.m $(GENERATED) $(APP_ROOT)/settings packaging/ipad/build.mk
+	@echo "CC      $<"
+	$(Q)$(COMPILER) $(FLAGS) $(APP_FLAGS) -fblocks -c "$<" -o "$@"
 $(APP_ROOT)/app.o: $(APP_SRCS) $(APP_HEADERS) $(GENERATED) $(APP_ROOT)/settings packaging/ipad/build.mk tools/app_sources.mk
 	@printf '%s\n' $(APP_SRCS) | sed 's/.*/\#include "&"/' > "$(APP_ROOT)/app.c"
 	@echo "CC      $(APP_DIR)"
@@ -137,11 +161,11 @@ $(APP_ROOT)/$(APP): $(OBJECTS) $(APP_ROOT)/app.o $(PLATFORM_LIB) $(DEP_OBJECTS)
 app: $(APP_ROOT)/$(APP)
 	@echo "BUNDLE  $(APP).app"
 	$(Q)python3 tools/ipad/bundle.py --root "$(CURDIR)" --target "$(BUNDLE)" --binary "$<" --app $(APP) --bundle-id "$(BUNDLE_ID)" --sdk $(SDK) --sdk-version $(SDK_VERSION) --minimum $(IOS_MIN) --family $(FAMILY) --build-number $(IOS_BUILD_NUMBER)
-ifeq ($(SDK),iphonesimulator)
+ifneq ($(filter iphonesimulator appletvsimulator,$(SDK)),)
 	$(Q)codesign --force --sign - "$(BUNDLE)"
 endif
 run: app
-	@test "$(SDK)" = iphonesimulator || { echo 'Use SDK=iphonesimulator'; exit 1; }
+	@test -n "$(filter iphonesimulator appletvsimulator,$(SDK))" || { echo 'Select a simulator SDK'; exit 1; }
 	$(Q)python3 tools/ipad/run_simulator.py "$(BUNDLE)" --family $(FAMILY) $(if $(DEVICE),--device "$(DEVICE)")
 deploy: app
 	@test "$(SDK)" = iphoneos -a "$(ARCH)" = arm64 || { echo 'Deploy requires SDK=iphoneos ARCH=arm64'; exit 1; }

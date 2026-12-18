@@ -10,6 +10,10 @@ and Bold from the same tag (`IBM-Plex-Mono/fonts/complete/ttf/`), under the
 same license. A face is
 installed as `<Family without spaces>-<Weight>.ttf`.
 
+Orion Digits Black is an original display face for the TV sequencer's channel
+numbers. It contains a space and ten fixed-width numerals with chamfered
+corners. Use `font: 900 36px "Orion Digits"` for numeric labels only.
+
 Classic, and any role whose face is missing, uses DejaVu Sans 2.37 with FreeType. The fonts come from
 https://dejavu-fonts.github.io/ (release archive SHA-256
 fa9ca4d13871dd122f61258a80d01751d603b4d3ee14095d65453b4e846e17d7). The system and compact text roles

@@ -1,0 +1,6 @@
+<scene up="z" duration="9" ambient="0.51 0.53 0.66" background="0.1294 0.1647 0.3137">
+  <sun dir="-0.48 0.57 -1" intensity="0.87" color="1 .94 .86" castShadows="1" />
+  <camera name="Portrait" pos="4 -113 174" look="0 0 171" fov="37" size="640 480" />
+  <camera name="Profile" pos="116 -24 173" look="0 0 171" fov="40" size="640 480" />
+  <prefab source="../scenes/infographics/jobs-gates/sets/presenter" name="jobs-portrait" pos="0 0 0" rot="0 0 -3" />
+</scene>

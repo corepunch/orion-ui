@@ -1,0 +1,94 @@
+<prefab up="z" front="-y">
+  <include src="face.xml" />
+  <material id="otto_ink" color="0.1451 0.2157 0.3176" />
+  <material id="otto_cream" color="0.8392 0.8941 0.9020" />
+  <material id="otto_gold" color="0.7412 0.7882 0.8118" />
+  <material id="otto_skin" color="0.8784 0.6745 0.5451" />
+  <material id="otto_blush" color="0.7176 0.4941 0.4392" />
+  <material id="otto_hair" color="0.3216 0.2275 0.1922" />
+  <material id="otto_curl" color="0.4353 0.3137 0.2667" />
+  <material id="otto_pants" color="0.1647 0.2784 0.3765" />
+  <material id="otto_cloth" color="0.1922 0.2902 0.3843" />
+  <material id="otto_sleeve" color="0.1922 0.2902 0.3843" />
+  <attach name="ground" pos="0 0 0" />
+  <let name="midfoot_radius" value="2.84" />
+  <hub name="pelvis" volume="0" aim="0 90" length="11" radius="17.5 12" overlap="7">
+    <ellipsoid pos="-0.1139241 0.2683194 8.211768" rot="-87.1875 -0 180" radii="15.5 15.03797 12.38" material="otto_pants" unlit="1" rings="18" slices="32" />
+    <ellipsoid pos="-3.421053 1.230901 6.340169" rot="67.5 -0 180" radii="12.10526 13.42105 10.26316" material="otto_pants" unlit="1" rings="18" slices="32" />
+    <ellipsoid pos="4.473684 1.230901 6.340169" rot="67.5 -0 180" radii="12.10526 13.42105 10.26316" material="otto_pants" unlit="1" rings="18" slices="32" />
+    <ellipsoid pos="-0.1139241 -1.10 11.8" rot="-113.55 -0 180" radii="16.58 3.7 14.2" material="otto_ink" unlit="1" rings="18" slices="32" />
+    <limb name="left_leg" type="leg" at="0.25" from="90 0" sink="5.93" mirror="1">
+      <bone name="left_thigh" aim="0 -90" length="45" radius="9.4 10" taper="0.79" overlap="8" material="otto_pants" unlit="1" rings="18" slices="28">
+        <bone name="left_calf" aim="0 -90" length="49" radius="8 9" taper="0.76" overlap="4.2" material="otto_pants" unlit="1" rings="18" slices="28">
+          <ellipsoid on="0 0" at="0" radii="7 6.7 7.5" sink="3" material="otto_pants" unlit="1" rings="18" slices="28" />
+          <ankle name="left_foot" aim="0 -10" length="19" radius="5.6 {midfoot_radius}" overlap="2.2" foot="0" material="otto_ink" unlit="1" rings="18" slices="32">
+            <bone name="left_heel" at="0" from="180 -80" sink="{midfoot_radius*sqrt(1-(8.4/10.6)^2)-3.1/cos(rad(10))}" aim="0 0" length="10" overlap="6.1" radius="5.8 4.1" foot="1" material="otto_ink" unlit="1" rings="18" slices="32" />
+            <digit name="left_toe" at="1" from="0 -90" sink="{19*sin(rad(10))-3.95}" aim="0 0" length="8.5" overlap="18" radius="6.3 3.25" foot="1" material="otto_ink" unlit="1" rings="18" slices="32" />
+          </ankle>
+        </bone>
+      </bone>
+    </limb>
+    <spine name="spine" links="3" aim="0 90" aimEnd="0 90" length="18" radius="15 12" taper="1.1" volume="0">
+      <ellipsoid at="0" pos="-0.1139241 -4.09 9.5" rot="-77.34375 -0 180" radii="16.27 15.65 14.08" material="otto_cloth" unlit="1" rings="18" slices="32" />
+      <hub name="ribcage" aim="0 90" length="20" radius="18 13.5" material="otto_cloth" overlap="6.5" unlit="1" rings="18" slices="28">
+        <ellipsoid on="180 0" at="1" sink="10.6" radii="19.6 9.5 8.3" material="otto_cloth" unlit="1" rings="18" slices="32" />
+        <limb name="left_arm" type="arm" at=".98" from="99 0" mirror="1" sink="2.4">
+          <collarbone name="left_collarbone" aim="90 -15" length="4.6" radius="5.1" material="otto_cloth" unlit="1" rings="18" slices="28">
+            <bone name="left_upperarm" aim="104 -75" length="28" radius="7.3 7.6" taper="0.78" overlap="5" material="otto_sleeve" unlit="1" rings="18" slices="28">
+              <ellipsoid on="90 0" at=".14" radii="6.7 7.5 9.2" sink="7.1" material="otto_sleeve" unlit="1" rings="18" slices="28" />
+              <sphere on="180 0" at="1.02" sink="3.87" radius="5.05" material="otto_sleeve" unlit="1" rings="18" slices="28" />
+              <bone name="left_forearm" aim="0 -82" length="26" radius="5.9 6.2" taper="0.75" material="otto_sleeve" overlap="5" unlit="1" rings="18" slices="28">
+                <palm name="left_palm" aim="0 -90" length="11" radius="4.3 5" overlap="3.4" material="otto_skin" unlit="1" rings="18" slices="28" />
+              </bone>
+            </bone>
+          </collarbone>
+        </limb>
+        <spine name="neck" aim="0 74" aimEnd="0 74" length="11" radius="6.6" material="otto_blush" unlit="1" rings="18" slices="28">
+          <hub name="head" aim="0 90" length="27" radius="12.96 12.6" volume="0" overlap="1.8">
+            <sphere name="forehead" pos="0 0.225 16.65" radius="12.87" material="otto_skin" unlit="1" rings="24" slices="36" />
+            <lower-face pos="0 -1.935 9.45" palette="otto" radius="12.65" drop="4.45" />
+            <ellipsoid on="180 0" at="0.66" sink="8.1" radii="13.77 12.15 14.04" material="otto_hair" unlit="1" rings="18" slices="28" />
+            <ellipsoid on="-53 0" at="0.91" sink="1.8" radii="9.9 9.9 7.92" material="otto_curl" unlit="1" rings="18" slices="28" />
+            <ellipsoid on="48 0" at="0.86" sink="2.7" radii="9 8.1 6.57" material="otto_hair" unlit="1" rings="18" slices="28" />
+            <ellipsoid on="-18 0" at="0.9" sink="0.9" radii="9 7.2 5.76" material="otto_curl" unlit="1" rings="18" slices="28" />
+            <ear name="right_ear" palette="otto" side="-1" />
+            <ellipsoid on="-76 0" at="0.686" sink="0.315" radii="2.7 3.6 5.04" material="otto_hair" unlit="1" rings="18" slices="28" />
+            <group name="right_eye" on="-27 0" at="0.49" sink="-0.342">
+              <ellipsoid radii="1.098 0.972 1.944" material="otto_ink" unlit="1" rings="18" slices="28" />
+            </group>
+            <group name="right_brow" on="-27 0" at="0.64" sink="0.045">
+              <ellipsoid radii="2.745 1.152 0.837" material="otto_hair" unlit="1" rings="18" slices="28" />
+            </group>
+            <ellipsoid on="-44 0" at="0.36" sink="0.072" radii="1.755 0.9 0.954" material="otto_blush" unlit="1" rings="18" slices="28" />
+            <ear name="left_ear" palette="otto" side="1" />
+            <ellipsoid on="76 0" at="0.686" sink="0.315" radii="2.7 3.6 5.04" material="otto_hair" unlit="1" rings="18" slices="28" />
+            <group name="left_eye" on="27 0" at="0.49" sink="-0.342">
+              <ellipsoid radii="1.098 0.972 1.944" material="otto_ink" unlit="1" rings="18" slices="28" />
+            </group>
+            <group name="left_brow" on="27 0" at="0.64" sink="0.045">
+              <ellipsoid radii="2.745 1.152 0.837" material="otto_hair" unlit="1" rings="18" slices="28" />
+            </group>
+            <ellipsoid on="44 0" at="0.36" sink="0.072" radii="1.755 0.9 0.954" material="otto_blush" unlit="1" rings="18" slices="28" />
+            <ellipsoid name="nose_bridge" on="0 0" at=".49" sink="0.117" rot="-25.3 0 0" radii="1.485 1.62 4.905" material="otto_blush" unlit="1" rings="18" slices="28" />
+            <ellipsoid name="nostrils" on="0 0" at=".375" sink="-1.035" radii="2.745 1.395 1.242" material="otto_blush" unlit="1" rings="18" slices="28" />
+            <ellipsoid name="nose_tip" on="0 0" at=".382" sink="-2.205" radii="2.07 2.205 2.043" material="otto_blush" unlit="1" rings="18" slices="28" />
+            <round-glasses frame="otto_ink" />
+          </hub>
+          <ellipsoid on="0 0" at="0.43" sink="6.6" radii="10.9 10 3.8" material="otto_cream" unlit="1" rings="18" slices="28" />
+        </spine>
+        <ellipsoid on="0 0" at="0.96" sink="-0.95" radii="3.2 3 3.4" material="otto_ink" unlit="1" rings="18" slices="28" />
+        <ellipsoid on="0 0" at="0.26" sink="0" radii="1.2 1.2 1.2" material="otto_cream" unlit="1" rings="18" slices="28" />
+        <ellipsoid on="0 0" at="0.54" sink="0" radii="1.2 1.2 1.2" material="otto_cream" unlit="1" rings="18" slices="28" />
+        <ellipsoid on="0 0" at=".59" sink="-.25" radii="2.0 1.3 9.0" material="otto_ink" unlit="1" />
+      </hub>
+    </spine>
+  </hub>
+  <pose name="Consider">
+    <joint target="spine" rot="5 0 6" />
+    <joint target="head" rot="10 9 25" />
+    <ik limb="left_arm" offset="-16 -19 61" bend="70 -74" />
+    <joint target="left_palm" aim="-10 69" />
+    <joint target="right_upperarm" rot="-15 0 0" />
+    <joint target="right_forearm" rot="-63 -24 40" />
+  </pose>
+</prefab>

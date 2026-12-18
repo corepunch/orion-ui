@@ -1,0 +1,103 @@
+{
+  "title": "Steve Jobs vs. Bill Gates",
+  "duration": 180,
+  "spoken_words": 425,
+  "beats": [
+    {
+      "start": 0,
+      "end": 9,
+      "title": "Boston, 1997",
+      "narration": "Boston, nineteen ninety-seven. Steve Jobs is back onstage. Apple is losing money, and he's about to bring out an unexpected guest."
+    },
+    {
+      "start": 9,
+      "end": 18,
+      "title": "Gates appears",
+      "narration": "Bill Gates appears on the giant screen. The announcement draws boos. Why is the man behind Windows onstage at an Apple event?"
+    },
+    {
+      "start": 18,
+      "end": 28,
+      "title": "Altair 8800",
+      "narration": "In nineteen seventy-five, the Altair is a kit with lights and switches. Gates and Paul Allen sell its maker BASIC, a programming language."
+    },
+    {
+      "start": 28,
+      "end": 38,
+      "title": "Wozniak's Apple",
+      "narration": "In California, Steve Wozniak designs the Apple One. Jobs helps sell it. The Apple Two adds a case, keyboard, and color graphics."
+    },
+    {
+      "start": 38,
+      "end": 49,
+      "title": "VisiCalc",
+      "narration": "Then VisiCalc gives people a reason to buy one. Change a price and the spreadsheet updates the totals. That saves time without the shopkeeper writing any code."
+    },
+    {
+      "start": 49,
+      "end": 59,
+      "title": "IBM enters",
+      "narration": "IBM wants its own personal computer. It uses off-the-shelf parts and publishes technical details. What it still needs is an operating system to run programs."
+    },
+    {
+      "start": 59,
+      "end": 70,
+      "title": "The DOS deal",
+      "narration": "Microsoft licenses eighty-six DOS from Seattle Computer Products, then buys the rights. It supplies DOS to IBM and can sell it to other computer makers too."
+    },
+    {
+      "start": 70,
+      "end": 83,
+      "title": "Compatibility loop",
+      "narration": "Now a PC made by another company can run many of the same programs. More buyers attract developers. More programs attract buyers. Microsoft can sell to the whole crowd without building those machines."
+    },
+    {
+      "start": 83,
+      "end": 95,
+      "title": "PARC",
+      "narration": "Meanwhile, Apple has seen something different at Xerox PARC. Move a mouse and the pointer moves. Choose a window by pointing at it. Years of research help shape Apple's own interface."
+    },
+    {
+      "start": 95,
+      "end": 106,
+      "title": "Macintosh",
+      "narration": "The Macintosh arrives in nineteen eighty-four. Drag the mouse to draw. Pull down a menu to change tools. You learn by trying things."
+    },
+    {
+      "start": 106,
+      "end": 117,
+      "title": "Partner and rival",
+      "narration": "Microsoft writes Mac software, including Excel. It's also already announced Windows. A company can write programs for a rival's computer and still compete for its customers."
+    },
+    {
+      "start": 117,
+      "end": 130,
+      "title": "Windows spreads",
+      "narration": "By the time Windows One ships in nineteen eighty-five, Jobs has left Apple. A decade later, people line up for Windows ninety-five. The same familiar interface comes on computers from many companies."
+    },
+    {
+      "start": 130,
+      "end": 142,
+      "title": "NeXT and the return",
+      "narration": "Apple needs a new foundation for the Mac. It buys NeXT, the company Jobs started after leaving. He comes back. But customers also need their everyday software."
+    },
+    {
+      "start": 142,
+      "end": 152,
+      "title": "Back to Boston",
+      "narration": "That's why Gates is on the screen. Apple needs Office on the Mac. Microsoft has Mac customers it wants to keep. Both have something to lose."
+    },
+    {
+      "start": 152,
+      "end": 168,
+      "title": "Four terms",
+      "narration": "Microsoft promises five more years of Mac Office. The companies cross-license patents. Apple makes Internet Explorer the default browser. And Microsoft invests a hundred and fifty million dollars in Apple stock, without voting rights."
+    },
+    {
+      "start": 168,
+      "end": 180,
+      "title": "Why they needed each other",
+      "narration": "Apple made the whole computer feel like one product. Microsoft put its software on many different computers. The rivals needed each other to make those machines useful."
+    }
+  ]
+}

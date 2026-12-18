@@ -580,6 +580,33 @@ void draw_gradient_rect(irect16_t r, uint32_t left_color, uint32_t right_color) 
   draw_rect_gradient(ui_white_texture, r.x, r.y, r.w, r.h, &params);
 }
 
+void draw_grid_cursor(irect16_t cell, const char *selector, uint32_t accent) {
+  if (!g_ui_runtime.running || cell.w <= 0 || cell.h <= 0) return;
+  int width = MIN(ui_px(selector, "--cursor-width"), MIN(cell.w, cell.h) / 3);
+  int reach = MIN(ui_px(selector, "--cursor-reach"), cell.h / 2);
+  if (width <= 0 || reach <= 0) return;
+  uint32_t glow = color_with_alpha(accent, 0x94), clear = color_with_alpha(accent, 0);
+  uint32_t tip = color_with_alpha(accent, 0x46);
+  irect16_t bounds = rect_inset(cell, -reach);
+  irect16_t left = rect_split_left(rect_inset_xy(cell, -reach, 0), reach);
+  irect16_t top = rect_split_top(rect_inset_xy(cell, 0, -reach), reach);
+  draw_gradient_rect(left, clear, glow);
+  draw_gradient_rect(rect_offset(left, cell.w + reach, 0), glow, clear);
+  fill_gradient_rounded_rect(clear, glow, top, 0);
+  fill_gradient_rounded_rect(glow, clear, rect_offset(top, 0, cell.h + reach), 0);
+  for (int i = 0; i < 2; i++) {
+    irect16_t h = R(bounds.x, cell.y + i * (cell.h - width), bounds.w, width);
+    irect16_t v = R(cell.x + i * (cell.w - width), bounds.y, width, bounds.h);
+    draw_gradient_rect(rect_split_left(h, reach), tip, accent);
+    draw_gradient_rect(rect_split_right(h, reach), accent, tip);
+    fill_gradient_rounded_rect(tip, accent, rect_split_top(v, reach), 0);
+    fill_gradient_rounded_rect(accent, tip, rect_split_bottom(v, reach), 0);
+  }
+  // Keep the frame legible on a filled cell of the same colour as the glow.
+  stroke_rounded_rect(ui_color(selector, "--cursor-contrast"), rect_inset(cell, width), 0, 1);
+  stroke_rounded_rect(color_mix(accent, ui_color(selector, "--cursor-light"), 0xb0), cell, 0, width);
+}
+
 // Draw a dashed selection-outline rectangle using 4 tiled draw calls instead of
 // one fill_rect per dash segment.  The 4x4 checker texture is sampled with tiled
 // UVs so that the first row/column produces a B,B,W,W repeating dash regardless

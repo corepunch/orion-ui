@@ -62,7 +62,7 @@ the app, and this audit does not modify any asset.
 ## Setup
 
 Use Python 3.12 and a C99 compiler (`cc`/Clang). On macOS the compiler comes with
-Xcode Command Line Tools. FFmpeg may come from Homebrew or the `imageio-ffmpeg`
+Apple’s command-line tools. FFmpeg may come from Homebrew or the `imageio-ffmpeg`
 Python package; the scripts support both.
 
 From the repository root:

@@ -286,19 +286,27 @@ static bool reel_define(reel_t *r, reel_xml_t *x) {
 		return reel_check_unused(r, x);
 	}
 	if (!strcmp(x->tag, "point")) {
-		const char *name = reel_attr(x, "name"), *scene = reel_attr(x, "scene"), *pos = reel_attr(x, "pos");
-		if (!name || !pos) return reel_fail(r, x->line, "<point> needs name and pos=\"x y z\" (world cm)");
+		const char *name = reel_attr(x, "name"), *scene = reel_attr(x, "scene"), *pos = reel_attr(x, "pos"), *node = reel_attr(x, "node");
+		if (!name || !*name || strlen(name) >= REEL_NAME || (!!pos == !!node))
+			return reel_fail(r, x->line, "<point> needs a name and exactly one of pos=\"x y z\" or node=\"locator name\"");
 		reel_point_t p = {0};
 		snprintf(p.name, sizeof(p.name), "%s", name);
-		float v[3];
-		if (sscanf(pos, "%f %f %f", &v[0], &v[1], &v[2]) != 3) return reel_fail(r, x->line, "<point %s pos> is \"x y z\" in world centimetres", name);
 		p.layer = -1;
 		if (scene) { for (int i = 0; i < r->nlayers; i++) if (!strcmp(r->layers[i].id, scene)) p.layer = i; }
 		else if (r->in_shot) p.layer = r->shot_layer;
 		else if (r->nlayers == 1) p.layer = 0;
 		if (p.layer < 0) return reel_fail(r, x->line, scene ? "<point %s> names scene %s, which no <scene id> or <shot id> defines" : "<point %s> needs scene=\"id\" (outside a shot, with several scenes)", name, scene);
 		for (int i = 0; i < r->npoints; i++) if (!strcmp(r->points[i].name, name)) return reel_fail(r, x->line, "<point %s> is defined twice", name);
-		p.world = v3(v[0] / CM_PER_METRE, v[1] / CM_PER_METRE, v[2] / CM_PER_METRE);
+		if (node) {
+			if (!*node || strlen(node) >= sizeof(p.locator) || !scene_locator_position(&r->layers[p.layer].scene, node, &p.world))
+				return reel_fail(r, x->line, "<point %s> needs a unique scene locator named %s", name, node);
+			snprintf(p.locator, sizeof(p.locator), "%s", node);
+		} else {
+			vec3 v; char tail;
+			if (sscanf(pos, "%f %f %f %c", &v.x, &v.y, &v.z, &tail) != 3 || !isfinite(v.x) || !isfinite(v.y) || !isfinite(v.z))
+				return reel_fail(r, x->line, "<point %s pos> is Y-up renderer coordinates \"x y z\" in centimetres", name);
+			p.world = vscale(v, 1.0f / CM_PER_METRE);
+		}
 		DA_PUSH(r->points, r->npoints, r->cpoints, p);
 		return reel_check_unused(r, x);
 	}
@@ -540,7 +548,7 @@ static reel_node_t *reel_build(reel_t *r, reel_xml_t *x) {
 		break;
 	}
 	case REEL_SCENE: {
-		reel_attr(x, "src"); reel_attr(x, "camera");
+		reel_attr(x, "src"); reel_attr(x, "camera"); reel_attr(x, "id");
 		for (int i = 0; i < r->nlayers; i++) if (!r->layers[i].node) { n->layer = i; r->layers[i].node = n; break; }
 		REEL_TRY(reel_expr_attr(r, x, "width", &n->w, "width"));
 		REEL_TRY(reel_expr_attr(r, x, "height", &n->h, "height"));
@@ -898,7 +906,7 @@ static void reel_layer_camera(reel_layer_t *l) {
 	Scene *s = &l->scene;
 	float aspect = l->rect[3] > 0 ? l->rect[2] / l->rect[3] : 1;
 	l->view = mat4_lookat(s->camPos, s->camLook, s->worldUp);
-	l->proj = mat4_perspective(s->camFov > 0 ? s->camFov : 60, aspect, SCENER_NEAR, SCENER_FAR);
+	l->proj = scene_camera_projection(s->camFov > 0 ? s->camFov : 60, s->camOrtho, aspect, SCENER_NEAR, SCENER_FAR);
 }
 
 void reel_project(const reel_layer_t *l, vec3 world, float *sx, float *sy) {
@@ -933,7 +941,8 @@ void reel_seek(reel_t *r, float t) {
 	for (int i = 0; i < r->nanchors; i++) {
 		reel_anchor_t *a = &r->anchors[i];
 		reel_layer_t *l = &r->layers[a->layer];
-		if (!a->fixed && scene_joint_position(&l->scene, a->instance, a->joint, &a->world))
+		if ((a->locator && scene_locator_position(&l->scene, a->instance, &a->world)) ||
+		    (!a->fixed && scene_joint_position(&l->scene, a->instance, a->joint, &a->world)))
 			for (int c = 0; c < 3; c++) a->value[c] = (&a->world.x)[c] * CM_PER_METRE;
 		reel_project(l, a->world, &a->value[REEL_ANCHOR_SX], &a->value[REEL_ANCHOR_SY]);
 	}

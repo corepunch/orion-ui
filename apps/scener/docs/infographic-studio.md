@@ -25,6 +25,7 @@ or image-sequence step. The first worked example is
 | Type | SDF text at any size with kerning, tracking, tabular digits and weight |
 | Annotations | Joint anchors projected through each layer's camera: chains with joint markers, leaders, crosshairs, sampled trails, live numeric readouts |
 | Measurements and checks | World-space joint positions at float precision, `dist()`, `<check>` rules on every frame (`--check`) |
+| Spatial diagrams | True 3D routes with arrowheads and timed pulses; moving geometry through group keys; projected type on named scene locators |
 | Shots and cuts | `<shot>` sequences scene cameras with dip or fade transitions and shot-local time; `<template>`/`<use>` repeat layouts; `<point>` pins type to props |
 | Delivery | MP4 (VideoToolbox on macOS, ffmpeg elsewhere), PNG/JPEG stills and sequences, from one `scener --reel` run |
 | Scene inspection | `--list-cameras`, `--list-joints` at `--time` |
@@ -65,9 +66,22 @@ The following are proposed extensions, not implemented capabilities:
 2. **More vocabulary.** Arrowheads, images, gradients, text wrapping and
    callout layout, charts bound to lets, and motion blur by sub-frame
    accumulation.
-3. **Animated cameras.** Cuts are `<shot>`s; cameras still come from the scene.
+3. **Camera and diagram authoring.** Cameras already animate in scene time. Add a visual timeline, guided placement of labels, and node-to-node routing without hand-entering knots.
 4. **Faster evaluation.** Re-posing characters without rebuilding the whole
    scene each frame, and overlapping GPU readback with encoding.
 
 As features land, update [reels.md](reels.md), add them to the IK/FK reel or
 a new example, and cover them in `tests/scener_reel_test.c`.
+
+## Worked example: Jobs vs. Gates
+
+The [three-minute cut](../scenes/infographics/jobs-gates/jobs-gates-3min.reel)
+uses moving 3D cameras for its explanatory diagrams as well as its theatrical
+shots. The compatibility loop uses three raised stations, an original IBM PC
+5150 prefab, and a depth-tested pulse that passes from station to station.
+The title and annotations stay as editable type; every annotation checks that
+its locator projects into frame throughout its beat. Keep prop-supporting
+surfaces lit so they receive the props’ shadows; use unlit materials only
+for accents such as luminous trims and signal pulses. The original source
+for each authored stage is in the episode's `design_spatial.py`; that
+generator only writes native Scener documents and does not render pixels.

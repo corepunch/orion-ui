@@ -4,7 +4,7 @@ Kit pitches a computer. Otto counters with software. Both turn to the viewer and
 
 ## What to edit
 
-- [Kit](../../prefabs/characters/rivals/kit.blk) and [Otto](../../prefabs/characters/rivals/otto.blk) use the Scener [CAT biped](../../prefabs/characters/presets/biped.blk). Each carries its own palette, costume and chin gesture. Every visible part uses flat, unlit color.
+- [Kit](../../prefabs/characters/rivals/kit.blk) and [Otto](../../prefabs/characters/rivals/otto.blk) use CAT controls on calibrated Ecstatica II proportions. Each carries its own palette, costume and chin gesture. Every visible part uses flat, unlit color.
 - [The animated scene](rivals.blks) contains the gaits, shared poses and four clips. The walk blends into the pitch from 2.50 to 3.25 s. Each actor blends directly between the pitch and counter poses from 5.625 to 6.375 s. The last two layers overlap for 0.75 s starting at 8.625 s. Otto mirrors the gestures and starts the last response 120 ms after Kit.
 - [The reel](rivals.reel) adds the title, names, graphic symbols and timing strip. The prop graphics are editorial cues. The actors do not physically grasp them.
 - [The model study](rivals_study.blks) shows both in the same neutral stance. Use Portrait and Profile to compare the faces, Front and Side for proportions, and Standing, Rear, BackQuarter and Shoes for the rest of the silhouette.

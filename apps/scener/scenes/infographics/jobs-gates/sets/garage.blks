@@ -1,0 +1,397 @@
+<scene up="z" duration="9" ambient="0.51 0.53 0.66" background="0.0667 0.0902 0.1961">
+  <sun dir="-0.48 0.57 -1" intensity="0.87" color="1 .94 .86" castShadows="1" />
+  <camera name="Stage" pos="133 -505 208" look="0 43 96" fov="28" size="1920 1080">
+    <key t="0" />
+    <key t="8" pos="111 -484 193" look="3 45 91" fov="28" ease="1" />
+  </camera>
+  <camera name="Workbench" pos="103 -173 177" look="0 43 103" fov="29" size="1920 1080">
+    <key t="0" />
+    <key t="8" pos="77 -157 162" look="0 42 99" fov="28" ease="1" />
+  </camera>
+  <camera name="BoardOverhead" pos="-66 -20 242" look="0 41 85" fov="30" size="1920 1080">
+    <key t="0" />
+    <key t="8" pos="-39 1 207" look="2 43 84" fov="29" ease="1" />
+  </camera>
+  <camera name="Doorway" pos="-260 -441 172" look="-31 46 99" fov="28" size="1920 1080">
+    <key t="0" />
+    <key t="8" pos="-164 -379 160" look="-5 47 94" fov="27" ease="1" />
+  </camera>
+  <box name="Studio floor" pos="0 0 -6" size="2800 1600 12" color="0.1255 0.1569 0.2863" unlit="0" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x-400" pos="-400 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x-350" pos="-350 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x-300" pos="-300 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x-250" pos="-250 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x-200" pos="-200 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x-150" pos="-150 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x-100" pos="-100 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x-50" pos="-50 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x0" pos="0 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x50" pos="50 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x100" pos="100 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x150" pos="150 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x200" pos="200 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x250" pos="250 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x300" pos="300 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x350" pos="350 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x400" pos="400 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y-350" pos="0 -350 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y-300" pos="0 -300 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y-250" pos="0 -250 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y-200" pos="0 -200 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y-150" pos="0 -150 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y-100" pos="0 -100 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y-50" pos="0 -50 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y0" pos="0 0 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y50" pos="0 50 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y100" pos="0 100 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y150" pos="0 150 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y200" pos="0 200 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y250" pos="0 250 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y300" pos="0 300 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y350" pos="0 350 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Back wall" pos="0 155 126" size="736 10 252" color="0.2000 0.2000 0.3412" unlit="0" castShadow="0" shininess="0" />
+  <box name="Vertical wall join -340" pos="-340 149.8 123" size="0.7 0.19 241" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Vertical wall join -306" pos="-306 149.8 123" size="0.7 0.19 241" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Vertical wall join -272" pos="-272 149.8 123" size="0.7 0.19 241" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Vertical wall join -238" pos="-238 149.8 123" size="0.7 0.19 241" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Vertical wall join -204" pos="-204 149.8 123" size="0.7 0.19 241" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Vertical wall join -170" pos="-170 149.8 123" size="0.7 0.19 241" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Vertical wall join -136" pos="-136 149.8 123" size="0.7 0.19 241" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Vertical wall join -102" pos="-102 149.8 123" size="0.7 0.19 241" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Vertical wall join -68" pos="-68 149.8 123" size="0.7 0.19 241" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Vertical wall join -34" pos="-34 149.8 123" size="0.7 0.19 241" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Vertical wall join 0" pos="0 149.8 123" size="0.7 0.19 241" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Vertical wall join 34" pos="34 149.8 123" size="0.7 0.19 241" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Vertical wall join 68" pos="68 149.8 123" size="0.7 0.19 241" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Vertical wall join 102" pos="102 149.8 123" size="0.7 0.19 241" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Vertical wall join 136" pos="136 149.8 123" size="0.7 0.19 241" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Vertical wall join 170" pos="170 149.8 123" size="0.7 0.19 241" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Vertical wall join 204" pos="204 149.8 123" size="0.7 0.19 241" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Vertical wall join 238" pos="238 149.8 123" size="0.7 0.19 241" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Vertical wall join 272" pos="272 149.8 123" size="0.7 0.19 241" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Vertical wall join 306" pos="306 149.8 123" size="0.7 0.19 241" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Vertical wall join 340" pos="340 149.8 123" size="0.7 0.19 241" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Left wall" pos="-365 -17.5 125" size="10 335 250" color="0.1255 0.1569 0.2863" unlit="0" castShadow="0" shininess="0" />
+  <box name="Back kickboard" pos="0 148 5" size="720 4 10" color="0.0667 0.0902 0.1961" unlit="0" castShadow="0" shininess="0" />
+  <box name="Entry-side door jamb" pos="-223 -96 124" size="11 16 248" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+  <box name="Pegboard" pos="20 145 145" size="212 5 85" color="0.3373 0.3176 0.4157" unlit="0" castShadow="1" shininess="0" />
+  <box name="Peg hole -74,113" pos="-74 142.38 113" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -64,113" pos="-64 142.38 113" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -54,113" pos="-54 142.38 113" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -44,113" pos="-44 142.38 113" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -34,113" pos="-34 142.38 113" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -24,113" pos="-24 142.38 113" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -14,113" pos="-14 142.38 113" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -4,113" pos="-4 142.38 113" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 6,113" pos="6 142.38 113" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 16,113" pos="16 142.38 113" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 26,113" pos="26 142.38 113" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 36,113" pos="36 142.38 113" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 46,113" pos="46 142.38 113" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 56,113" pos="56 142.38 113" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 66,113" pos="66 142.38 113" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 76,113" pos="76 142.38 113" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 86,113" pos="86 142.38 113" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 96,113" pos="96 142.38 113" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 106,113" pos="106 142.38 113" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 116,113" pos="116 142.38 113" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -74,121" pos="-74 142.38 121" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -64,121" pos="-64 142.38 121" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -54,121" pos="-54 142.38 121" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -44,121" pos="-44 142.38 121" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -34,121" pos="-34 142.38 121" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -24,121" pos="-24 142.38 121" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -14,121" pos="-14 142.38 121" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -4,121" pos="-4 142.38 121" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 6,121" pos="6 142.38 121" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 16,121" pos="16 142.38 121" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 26,121" pos="26 142.38 121" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 36,121" pos="36 142.38 121" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 46,121" pos="46 142.38 121" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 56,121" pos="56 142.38 121" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 66,121" pos="66 142.38 121" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 76,121" pos="76 142.38 121" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 86,121" pos="86 142.38 121" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 96,121" pos="96 142.38 121" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 106,121" pos="106 142.38 121" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 116,121" pos="116 142.38 121" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -74,129" pos="-74 142.38 129" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -64,129" pos="-64 142.38 129" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -54,129" pos="-54 142.38 129" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -44,129" pos="-44 142.38 129" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -34,129" pos="-34 142.38 129" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -24,129" pos="-24 142.38 129" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -14,129" pos="-14 142.38 129" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -4,129" pos="-4 142.38 129" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 6,129" pos="6 142.38 129" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 16,129" pos="16 142.38 129" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 26,129" pos="26 142.38 129" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 36,129" pos="36 142.38 129" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 46,129" pos="46 142.38 129" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 56,129" pos="56 142.38 129" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 66,129" pos="66 142.38 129" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 76,129" pos="76 142.38 129" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 86,129" pos="86 142.38 129" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 96,129" pos="96 142.38 129" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 106,129" pos="106 142.38 129" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 116,129" pos="116 142.38 129" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -74,137" pos="-74 142.38 137" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -64,137" pos="-64 142.38 137" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -54,137" pos="-54 142.38 137" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -44,137" pos="-44 142.38 137" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -34,137" pos="-34 142.38 137" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -24,137" pos="-24 142.38 137" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -14,137" pos="-14 142.38 137" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -4,137" pos="-4 142.38 137" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 6,137" pos="6 142.38 137" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 16,137" pos="16 142.38 137" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 26,137" pos="26 142.38 137" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 36,137" pos="36 142.38 137" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 46,137" pos="46 142.38 137" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 56,137" pos="56 142.38 137" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 66,137" pos="66 142.38 137" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 76,137" pos="76 142.38 137" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 86,137" pos="86 142.38 137" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 96,137" pos="96 142.38 137" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 106,137" pos="106 142.38 137" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 116,137" pos="116 142.38 137" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -74,145" pos="-74 142.38 145" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -64,145" pos="-64 142.38 145" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -54,145" pos="-54 142.38 145" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -44,145" pos="-44 142.38 145" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -34,145" pos="-34 142.38 145" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -24,145" pos="-24 142.38 145" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -14,145" pos="-14 142.38 145" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -4,145" pos="-4 142.38 145" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 6,145" pos="6 142.38 145" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 16,145" pos="16 142.38 145" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 26,145" pos="26 142.38 145" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 36,145" pos="36 142.38 145" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 46,145" pos="46 142.38 145" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 56,145" pos="56 142.38 145" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 66,145" pos="66 142.38 145" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 76,145" pos="76 142.38 145" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 86,145" pos="86 142.38 145" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 96,145" pos="96 142.38 145" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 106,145" pos="106 142.38 145" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 116,145" pos="116 142.38 145" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -74,153" pos="-74 142.38 153" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -64,153" pos="-64 142.38 153" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -54,153" pos="-54 142.38 153" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -44,153" pos="-44 142.38 153" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -34,153" pos="-34 142.38 153" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -24,153" pos="-24 142.38 153" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -14,153" pos="-14 142.38 153" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -4,153" pos="-4 142.38 153" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 6,153" pos="6 142.38 153" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 16,153" pos="16 142.38 153" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 26,153" pos="26 142.38 153" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 36,153" pos="36 142.38 153" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 46,153" pos="46 142.38 153" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 56,153" pos="56 142.38 153" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 66,153" pos="66 142.38 153" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 76,153" pos="76 142.38 153" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 86,153" pos="86 142.38 153" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 96,153" pos="96 142.38 153" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 106,153" pos="106 142.38 153" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 116,153" pos="116 142.38 153" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -74,161" pos="-74 142.38 161" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -64,161" pos="-64 142.38 161" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -54,161" pos="-54 142.38 161" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -44,161" pos="-44 142.38 161" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -34,161" pos="-34 142.38 161" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -24,161" pos="-24 142.38 161" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -14,161" pos="-14 142.38 161" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -4,161" pos="-4 142.38 161" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 6,161" pos="6 142.38 161" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 16,161" pos="16 142.38 161" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 26,161" pos="26 142.38 161" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 36,161" pos="36 142.38 161" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 46,161" pos="46 142.38 161" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 56,161" pos="56 142.38 161" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 66,161" pos="66 142.38 161" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 76,161" pos="76 142.38 161" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 86,161" pos="86 142.38 161" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 96,161" pos="96 142.38 161" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 106,161" pos="106 142.38 161" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 116,161" pos="116 142.38 161" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -74,169" pos="-74 142.38 169" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -64,169" pos="-64 142.38 169" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -54,169" pos="-54 142.38 169" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -44,169" pos="-44 142.38 169" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -34,169" pos="-34 142.38 169" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -24,169" pos="-24 142.38 169" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -14,169" pos="-14 142.38 169" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -4,169" pos="-4 142.38 169" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 6,169" pos="6 142.38 169" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 16,169" pos="16 142.38 169" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 26,169" pos="26 142.38 169" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 36,169" pos="36 142.38 169" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 46,169" pos="46 142.38 169" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 56,169" pos="56 142.38 169" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 66,169" pos="66 142.38 169" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 76,169" pos="76 142.38 169" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 86,169" pos="86 142.38 169" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 96,169" pos="96 142.38 169" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 106,169" pos="106 142.38 169" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 116,169" pos="116 142.38 169" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -74,177" pos="-74 142.38 177" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -64,177" pos="-64 142.38 177" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -54,177" pos="-54 142.38 177" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -44,177" pos="-44 142.38 177" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -34,177" pos="-34 142.38 177" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -24,177" pos="-24 142.38 177" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -14,177" pos="-14 142.38 177" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole -4,177" pos="-4 142.38 177" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 6,177" pos="6 142.38 177" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 16,177" pos="16 142.38 177" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 26,177" pos="26 142.38 177" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 36,177" pos="36 142.38 177" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 46,177" pos="46 142.38 177" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 56,177" pos="56 142.38 177" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 66,177" pos="66 142.38 177" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 76,177" pos="76 142.38 177" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 86,177" pos="86 142.38 177" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 96,177" pos="96 142.38 177" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 106,177" pos="106 142.38 177" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Peg hole 116,177" pos="116 142.38 177" size="0.8 0.22 0.85" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Hung handle -54" pos="-54 140 131.5" size="2.6 3.5 29" color="0.9843 0.8588 0.6039" unlit="1" castShadow="1" shininess="0" />
+  <box name="Hung hook -54" pos="-54 140 149" size="6.1 3.5 7.7" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+  <box name="Hung handle -36" pos="-36 140 135.0" size="2.6 3.5 22" color="0.9843 0.8588 0.6039" unlit="1" castShadow="1" shininess="0" />
+  <box name="Hung hook -36" pos="-36 140 149" size="6.1 3.5 7.7" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+  <box name="Hung handle -12" pos="-12 140 129.5" size="2.6 3.5 33" color="0.9843 0.8588 0.6039" unlit="1" castShadow="1" shininess="0" />
+  <box name="Hung hook -12" pos="-12 140 149" size="6.1 3.5 7.7" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+  <box name="Hung handle 21" pos="21 140 136.5" size="2.6 3.5 19" color="0.9843 0.8588 0.6039" unlit="1" castShadow="1" shininess="0" />
+  <box name="Hung hook 21" pos="21 140 149" size="6.1 3.5 7.7" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+  <box name="Hung handle 40" pos="40 140 132.5" size="2.6 3.5 27" color="0.3647 0.8863 0.7725" unlit="1" castShadow="1" shininess="0" />
+  <box name="Hung hook 40" pos="40 140 149" size="6.1 3.5 7.7" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+  <box name="Hung handle 68" pos="68 140 128.0" size="2.6 3.5 36" color="0.3647 0.8863 0.7725" unlit="1" castShadow="1" shininess="0" />
+  <box name="Hung hook 68" pos="68 140 149" size="6.1 3.5 7.7" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+  <box name="Hung handle 96" pos="96 140 137.0" size="2.6 3.5 18" color="0.3647 0.8863 0.7725" unlit="1" castShadow="1" shininess="0" />
+  <box name="Hung hook 96" pos="96 140 149" size="6.1 3.5 7.7" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+  <box name="Fluorescent trough" pos="1 101 198" size="166 14 5" color="0.2902 0.3765 0.5725" unlit="0" castShadow="1" shininess="0" />
+  <box name="Lit tube" pos="1 101 195.2" size="151 6 0.47" color="1.0000 0.7137 0.3608" unlit="1" castShadow="0" shininess="0" />
+  <light pos="1 94 189" intensity="1.18" color="1.0000 0.7137 0.3608" castShadows="1" />
+  <group name="Workbench" pos="0 44 0" rot="0 0 0">
+    <box name="Squared steel leg -98.0 -40.0" pos="-98.0 -40.0 39.0" size="6 6 78" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Squared steel leg -98.0 40.0" pos="-98.0 40.0 39.0" size="6 6 78" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Squared steel leg 98.0 -40.0" pos="98.0 -40.0 39.0" size="6 6 78" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Squared steel leg 98.0 40.0" pos="98.0 40.0 39.0" size="6 6 78" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Apron" pos="0 0 75" size="198 82 9" color="0.2000 0.2000 0.3412" unlit="0" castShadow="1" shininess="0" />
+    <box name="Countertop" pos="0 0 80.5" size="208 92 5" color="1.0000 0.7137 0.3608" unlit="0" castShadow="1" shininess="0" />
+  </group>
+  <group name="Apple I-inspired exposed board" pos="4 44 83" rot="0 0 -11">
+    <box name="Green printed board" pos="0 0 1" size="73 49 2" color="0.0902 0.4353 0.4392" unlit="1" castShadow="1" shininess="0" />
+    <box name="Printed trace -18" pos="0 -18 2.04" size="56 0.55 0.08" color="0.3647 0.8863 0.7725" unlit="1" castShadow="0" shininess="0" />
+    <box name="Printed trace -9" pos="0 -9 2.04" size="56 0.55 0.08" color="0.3647 0.8863 0.7725" unlit="1" castShadow="0" shininess="0" />
+    <box name="Printed trace 0" pos="0 0 2.04" size="56 0.55 0.08" color="0.3647 0.8863 0.7725" unlit="1" castShadow="0" shininess="0" />
+    <box name="Printed trace 9" pos="0 9 2.04" size="56 0.55 0.08" color="0.3647 0.8863 0.7725" unlit="1" castShadow="0" shininess="0" />
+    <box name="Printed trace 18" pos="0 18 2.04" size="56 0.55 0.08" color="0.3647 0.8863 0.7725" unlit="1" castShadow="0" shininess="0" />
+    <box name="DIP chip -25 -17" pos="-25 -17 3.31" size="6.5 7.5 2.6" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Leg strip -25 -17 -1" pos="-28.8 -17 2.43" size="1.35 6.8 0.72" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="Leg strip -25 -17 1" pos="-21.2 -17 2.43" size="1.35 6.8 0.72" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="DIP chip -15 -17" pos="-15 -17 3.31" size="6.5 7.5 2.6" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Leg strip -15 -17 -1" pos="-18.8 -17 2.43" size="1.35 6.8 0.72" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="Leg strip -15 -17 1" pos="-11.2 -17 2.43" size="1.35 6.8 0.72" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="DIP chip 15 -17" pos="15 -17 3.31" size="6.5 7.5 2.6" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Leg strip 15 -17 -1" pos="11.2 -17 2.43" size="1.35 6.8 0.72" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="Leg strip 15 -17 1" pos="18.8 -17 2.43" size="1.35 6.8 0.72" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="DIP chip 25 -17" pos="25 -17 3.31" size="6.5 7.5 2.6" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Leg strip 25 -17 -1" pos="21.2 -17 2.43" size="1.35 6.8 0.72" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="Leg strip 25 -17 1" pos="28.8 -17 2.43" size="1.35 6.8 0.72" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="DIP chip -25 -6" pos="-25 -6 3.31" size="6.5 7.5 2.6" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Leg strip -25 -6 -1" pos="-28.8 -6 2.43" size="1.35 6.8 0.72" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="Leg strip -25 -6 1" pos="-21.2 -6 2.43" size="1.35 6.8 0.72" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="DIP chip -15 -6" pos="-15 -6 3.31" size="6.5 7.5 2.6" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Leg strip -15 -6 -1" pos="-18.8 -6 2.43" size="1.35 6.8 0.72" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="Leg strip -15 -6 1" pos="-11.2 -6 2.43" size="1.35 6.8 0.72" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="DIP chip 15 -6" pos="15 -6 3.31" size="6.5 7.5 2.6" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Leg strip 15 -6 -1" pos="11.2 -6 2.43" size="1.35 6.8 0.72" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="Leg strip 15 -6 1" pos="18.8 -6 2.43" size="1.35 6.8 0.72" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="DIP chip 25 -6" pos="25 -6 3.31" size="6.5 7.5 2.6" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Leg strip 25 -6 -1" pos="21.2 -6 2.43" size="1.35 6.8 0.72" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="Leg strip 25 -6 1" pos="28.8 -6 2.43" size="1.35 6.8 0.72" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="DIP chip -25 5" pos="-25 5 3.31" size="6.5 7.5 2.6" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Leg strip -25 5 -1" pos="-28.8 5 2.43" size="1.35 6.8 0.72" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="Leg strip -25 5 1" pos="-21.2 5 2.43" size="1.35 6.8 0.72" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="DIP chip -15 5" pos="-15 5 3.31" size="6.5 7.5 2.6" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Leg strip -15 5 -1" pos="-18.8 5 2.43" size="1.35 6.8 0.72" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="Leg strip -15 5 1" pos="-11.2 5 2.43" size="1.35 6.8 0.72" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="DIP chip 15 5" pos="15 5 3.31" size="6.5 7.5 2.6" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Leg strip 15 5 -1" pos="11.2 5 2.43" size="1.35 6.8 0.72" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="Leg strip 15 5 1" pos="18.8 5 2.43" size="1.35 6.8 0.72" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="DIP chip 25 5" pos="25 5 3.31" size="6.5 7.5 2.6" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Leg strip 25 5 -1" pos="21.2 5 2.43" size="1.35 6.8 0.72" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="Leg strip 25 5 1" pos="28.8 5 2.43" size="1.35 6.8 0.72" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="DIP chip -25 16" pos="-25 16 3.31" size="6.5 7.5 2.6" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Leg strip -25 16 -1" pos="-28.8 16 2.43" size="1.35 6.8 0.72" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="Leg strip -25 16 1" pos="-21.2 16 2.43" size="1.35 6.8 0.72" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="DIP chip -15 16" pos="-15 16 3.31" size="6.5 7.5 2.6" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Leg strip -15 16 -1" pos="-18.8 16 2.43" size="1.35 6.8 0.72" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="Leg strip -15 16 1" pos="-11.2 16 2.43" size="1.35 6.8 0.72" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="DIP chip 15 16" pos="15 16 3.31" size="6.5 7.5 2.6" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Leg strip 15 16 -1" pos="11.2 16 2.43" size="1.35 6.8 0.72" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="Leg strip 15 16 1" pos="18.8 16 2.43" size="1.35 6.8 0.72" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="DIP chip 25 16" pos="25 16 3.31" size="6.5 7.5 2.6" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Leg strip 25 16 -1" pos="21.2 16 2.43" size="1.35 6.8 0.72" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="Leg strip 25 16 1" pos="28.8 16 2.43" size="1.35 6.8 0.72" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="Processor" pos="0 2 4.7" size="15 19 5.3" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Processor ceramic lid" pos="0 2 7.38" size="10 12 0.14" color="0.9843 0.8588 0.6039" unlit="1" castShadow="0" shininess="0" />
+    <box name="Edge connector" pos="0 -23 2.53" size="43 3.6 1" color="0.9843 0.8588 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="Gold finger -19" pos="-19 -23 3.07" size="1.3 3.5 0.15" color="0.8196 0.7216 0.6039" unlit="1" castShadow="0" shininess="0" />
+    <box name="Gold finger -16" pos="-16 -23 3.07" size="1.3 3.5 0.15" color="0.8196 0.7216 0.6039" unlit="1" castShadow="0" shininess="0" />
+    <box name="Gold finger -13" pos="-13 -23 3.07" size="1.3 3.5 0.15" color="0.8196 0.7216 0.6039" unlit="1" castShadow="0" shininess="0" />
+    <box name="Gold finger -10" pos="-10 -23 3.07" size="1.3 3.5 0.15" color="0.8196 0.7216 0.6039" unlit="1" castShadow="0" shininess="0" />
+    <box name="Gold finger -7" pos="-7 -23 3.07" size="1.3 3.5 0.15" color="0.8196 0.7216 0.6039" unlit="1" castShadow="0" shininess="0" />
+    <box name="Gold finger -4" pos="-4 -23 3.07" size="1.3 3.5 0.15" color="0.8196 0.7216 0.6039" unlit="1" castShadow="0" shininess="0" />
+    <box name="Gold finger -1" pos="-1 -23 3.07" size="1.3 3.5 0.15" color="0.8196 0.7216 0.6039" unlit="1" castShadow="0" shininess="0" />
+    <box name="Gold finger 2" pos="2 -23 3.07" size="1.3 3.5 0.15" color="0.8196 0.7216 0.6039" unlit="1" castShadow="0" shininess="0" />
+    <box name="Gold finger 5" pos="5 -23 3.07" size="1.3 3.5 0.15" color="0.8196 0.7216 0.6039" unlit="1" castShadow="0" shininess="0" />
+    <box name="Gold finger 8" pos="8 -23 3.07" size="1.3 3.5 0.15" color="0.8196 0.7216 0.6039" unlit="1" castShadow="0" shininess="0" />
+    <box name="Gold finger 11" pos="11 -23 3.07" size="1.3 3.5 0.15" color="0.8196 0.7216 0.6039" unlit="1" castShadow="0" shininess="0" />
+    <box name="Gold finger 14" pos="14 -23 3.07" size="1.3 3.5 0.15" color="0.8196 0.7216 0.6039" unlit="1" castShadow="0" shininess="0" />
+    <box name="Gold finger 17" pos="17 -23 3.07" size="1.3 3.5 0.15" color="0.8196 0.7216 0.6039" unlit="1" castShadow="0" shininess="0" />
+  </group>
+  <group name="Keyboard" pos="-49 15 83" rot="0 0 0">
+    <box name="Keyboard tray" pos="0 0 1.8" size="45 17 3.6" color="0.8196 0.7216 0.6039" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -4.760000000000001 0" pos="-16.807499999999997 -4.760000000000001 4.1" size="2.97 2.21 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -4.760000000000001 1" pos="-13.0725 -4.760000000000001 4.1" size="2.97 2.21 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -4.760000000000001 2" pos="-9.3375 -4.760000000000001 4.1" size="2.97 2.21 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -4.760000000000001 3" pos="-5.6025 -4.760000000000001 4.1" size="2.97 2.21 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -4.760000000000001 4" pos="-1.8675000000000002 -4.760000000000001 4.1" size="2.97 2.21 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -4.760000000000001 5" pos="1.8675000000000002 -4.760000000000001 4.1" size="2.97 2.21 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -4.760000000000001 6" pos="5.6025 -4.760000000000001 4.1" size="2.97 2.21 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -4.760000000000001 7" pos="9.3375 -4.760000000000001 4.1" size="2.97 2.21 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -4.760000000000001 8" pos="13.0725 -4.760000000000001 4.1" size="2.97 2.21 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -4.760000000000001 9" pos="16.807499999999997 -4.760000000000001 4.1" size="2.97 2.21 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -0.8500000000000001 0" pos="-16.807499999999997 -0.8500000000000001 4.1" size="2.97 2.21 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -0.8500000000000001 1" pos="-13.0725 -0.8500000000000001 4.1" size="2.97 2.21 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -0.8500000000000001 2" pos="-9.3375 -0.8500000000000001 4.1" size="2.97 2.21 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -0.8500000000000001 3" pos="-5.6025 -0.8500000000000001 4.1" size="2.97 2.21 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -0.8500000000000001 4" pos="-1.8675000000000002 -0.8500000000000001 4.1" size="2.97 2.21 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -0.8500000000000001 5" pos="1.8675000000000002 -0.8500000000000001 4.1" size="2.97 2.21 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -0.8500000000000001 6" pos="5.6025 -0.8500000000000001 4.1" size="2.97 2.21 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -0.8500000000000001 7" pos="9.3375 -0.8500000000000001 4.1" size="2.97 2.21 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -0.8500000000000001 8" pos="13.0725 -0.8500000000000001 4.1" size="2.97 2.21 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap -0.8500000000000001 9" pos="16.807499999999997 -0.8500000000000001 4.1" size="2.97 2.21 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap 3.06 0" pos="-16.807499999999997 3.06 4.1" size="2.97 2.21 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap 3.06 1" pos="-13.0725 3.06 4.1" size="2.97 2.21 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap 3.06 2" pos="-9.3375 3.06 4.1" size="2.97 2.21 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap 3.06 3" pos="-5.6025 3.06 4.1" size="2.97 2.21 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap 3.06 4" pos="-1.8675000000000002 3.06 4.1" size="2.97 2.21 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap 3.06 5" pos="1.8675000000000002 3.06 4.1" size="2.97 2.21 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap 3.06 6" pos="5.6025 3.06 4.1" size="2.97 2.21 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap 3.06 7" pos="9.3375 3.06 4.1" size="2.97 2.21 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap 3.06 8" pos="13.0725 3.06 4.1" size="2.97 2.21 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Cap 3.06 9" pos="16.807499999999997 3.06 4.1" size="2.97 2.21 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Space bar" pos="0 -6.800000000000001 4.1" size="18.9 1.7000000000000002 1" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+  </group>
+  <box name="Binder on bench" pos="72 49 84" size="34 22 2" color="0.2902 0.3765 0.5725" unlit="0" castShadow="1" shininess="0" rot="0 0 16" />
+  <box name="Paper label on binder" pos="72 49 85.04" size="14 7 0.08" color="1.0000 0.9490 0.8549" unlit="1" castShadow="0" shininess="0" rot="0 0 16" />
+  <box name="Storage crate -145" pos="-145 116 14.5" size="33 37 29" color="0.2902 0.3765 0.5725" unlit="0" castShadow="1" shininess="0" />
+  <box name="Crate handle -145" pos="-145 97.3 22" size="12 0.3 2" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Storage crate 127" pos="127 116 16.0" size="33 38 32" color="0.2902 0.3765 0.5725" unlit="0" castShadow="1" shininess="0" />
+  <box name="Crate handle 127" pos="127 96.8 25" size="12 0.3 2" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  <box name="Storage crate 160" pos="160 116 24.5" size="33 40 49" color="0.2902 0.3765 0.5725" unlit="0" castShadow="1" shininess="0" />
+  <box name="Crate handle 160" pos="160 95.8 42" size="12 0.3 2" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+</scene>

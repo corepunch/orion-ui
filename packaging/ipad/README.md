@@ -1,8 +1,8 @@
 # Image Editor, Pencil Test and Jamsheet on iPad
 
-These are separate, statically linked iPad apps built directly with Xcode SDK
-commands, following `books`' Makefile workflow. No Xcode project or third-party
-iOS dependencies are required. The default deployment target is iPadOS 16.
+Make builds standalone, statically linked apps using the Apple SDK command-line
+tools. The default deployment target is iPadOS 16. The same build rules handle
+[Jamsheet on Apple TV](../../apps/groove/docs/apple-tv.md) with `make tvos`.
 
 ```sh
 make ipad-all                         # all three device bundles
@@ -25,8 +25,9 @@ the Makefile auto-selects the sole available physical iPad, ignoring simulators,
 iPhones, and unavailable devices. It fails if there are zero or multiple eligible
 iPads. `DEVICE` may also select a device or simulator by name or
 UDID. Device installation uses an installed development certificate and a
-matching provisioning profile; optionally supply `TEAM=...`, `PROFILE=...`,
-and `BUNDLE_ID=...`. Defaults are `com.orion.imageeditor`,
+matching provisioning profile from `~/Library/MobileDevice/Provisioning Profiles`.
+Use `PROFILE=/path/to/profile.mobileprovision` for another location. You can
+also set `TEAM=...` and `BUNDLE_ID=...`. Defaults are `com.orion.imageeditor`,
 `com.orion.penciltest` and `com.orion.groove`, so the apps coexist and have
 independent Documents and settings directories. Use a distinct bundle identifier
 for each app.

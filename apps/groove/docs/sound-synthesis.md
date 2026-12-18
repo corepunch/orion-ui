@@ -1,6 +1,6 @@
 # How Jamsheet makes its sounds
 
-Jamsheet combines synthesized drums and electronic voices with sampled piano, bass guitar and guitar, plus original generated MP3 vocal samples. This document explains how recipes and samples become blocks, how blocks are tagged, and what the approach cannot do.
+Jamsheet combines synthesized drums, pianos and electronic voices with sampled bass guitar and guitar, plus original generated MP3 vocal samples. This document explains how recipes and samples become blocks, how blocks are tagged, and what the approach cannot do.
 
 The main sound code is:
 
@@ -10,14 +10,14 @@ The main sound code is:
 | `synth.h` | the engine's interface and the names used in recipes |
 | `library.c` | the block table (one row per block) and the block cache |
 | `sample_levels.h` | library role levels and active/short-window energy checks |
-| `synth_samples.h` | the focused sample adapter for piano, bass guitar and guitar |
-| `share/instruments/` | the seven-preset bank, provenance manifest and license |
+| `synth_samples.h` | the sample adapter for bass guitar and guitar |
+| `share/instruments/` | the five-preset bank, provenance manifest and license |
 
 ## EuroDance demo songs
 
 Three new EuroDance projects ship in `share/demos/`: Neon Skyline and Afterglow
 Avenue (88 bars, 2:31 each), and Victory Lights (96 bars, 2:45). They all run at
-140 BPM with the sampled piano, bass guitar and guitars described below. The
+140 BPM with the synthesized piano, sampled bass guitar and guitars described below. The
 [demo guide](../share/demos/README.md) documents their original eight-bar hooks,
 section development, builds, breakdowns, full renders and source files.
 
@@ -54,14 +54,14 @@ Rendering is deterministic. The noise generator is seeded from the block's index
 
 ## The building blocks
 
-The synthesized voices combine the techniques below. Piano, bass guitar and guitar instead play licensed multisamples through TinySoundFont, retaining their key and velocity zones, tuning, loops and envelopes.
+The synthesized voices combine the techniques below. Bass guitar and guitar play licensed multisamples through TinySoundFont, retaining their key and velocity zones, tuning, loops and envelopes.
 
 | technique | what it is | used for |
 |---|---|---|
 | Sine with a moving pitch | `sin` of a phase that advances faster or slower over time | kicks, toms, sub bass, zaps, sirens |
 | Triangle, pulse and saw | band-limited (PolyBLEP) saw and pulse layers supply harmonics, with detuning and moving low-pass filters shaping the tone. Triangle supplies body in sub, reese and stacked voices | basses, leads, stabs, pads, strings, hoover |
 | Filtered noise | random samples through a low-, band- or high-pass filter | snares, claps, shakers, risers, breath |
-| Additive | sine partials, each with its own decay | organ, vibes, upright bass |
+| Additive | sine partials, each with its own decay | grand and house piano, organ, vibes, upright bass |
 | FM | one sine bends the phase of another; a falling amount gives a bright attack and a dull tail. Rendered at four times the output rate and filtered before downsampling to reduce folded sidebands | electric piano, bells, FM bass |
 | Plucked string | a short burst of noise circulating in a delay line that loses a little each pass (Karplus-Strong) | pizzicato |
 
@@ -125,22 +125,25 @@ decay and hat choking in both lane orders and across the loop seam. The library
 suite checks rendered lengths, levels and finite output. These checks do not
 establish perceived realism or musical quality.
 
-### Piano, bass guitar and guitar (October 15, 2026)
+### Piano
 
-After reverting the game-inspired phrase and demo experiment, the user explicitly
-authorized improving these instrument sounds. The catalogue retains the original
-pre-experiment notes, drum patterns and demo, with nine quieter breakbeat-hat
-adjustments, removal of the starter demo's redundant hat layer, and the
-independently produced compact vocals. The game-themed
-library additions, long demos and their menu entries are removed.
+Both grand piano (`I_PIANO`) and house piano (`I_HPIANO`) use the same string
+model. Each key excites up to 24 partials. Stiffness stretches the higher
+partials above integer multiples of the note. Strike position sets their
+relative strength, and hammer hardness rises with velocity. The house patch
+strikes closer to the bridge with a harder hammer.
 
-Only `I_PIANO`, `I_HPIANO`, `I_BASS`, `I_PLUCK`, `I_CLEAN`, `I_MUTE`, `I_WAH`
-and `I_DIST` use the new 14.7 MB, seven-preset FluidR3 subset. The bank contains
-90 samples. Steel-string, clean, muted and distorted guitars retain their own
-patches; wah applies a filter to the clean-guitar recording. House piano uses the
-bright grand and normal piano uses the regular grand. `I_BASS` is fingered bass;
-FM/analog/sub basses, electric piano, drums, pads, brass and other voices keep
-their original synthesis. No commercial reference or game sample is shipped.
+The lowest keys have one string. Higher keys add a second and then a third
+slightly detuned string. The central string decays fastest, leaving a slower
+beating tail. Lifting a key damps all strings. Filtered noise adds the short
+hammer and soundboard transients. The block seed keeps repeated renders
+identical. Electric piano uses the separate FM voice.
+
+### Bass guitar and guitar
+
+`I_BASS`, `I_PLUCK`, `I_CLEAN`, `I_MUTE`, `I_WAH` and `I_DIST` use the 6.9 MB
+FluidR3 subset. The five presets contain 49 samples. Wah applies a filter to
+the clean-guitar recording. No commercial reference or game sample is shipped.
 
 Each note has its own sample-player instance and gate. Recorded attacks and
 natural decays replace the oscillator approximations; muted guitar still damps
@@ -158,21 +161,18 @@ Projects can resolve moved IDs by an unambiguous internal name. Removed game
 blocks remain unavailable, and files referencing them fail without replacing
 the current song.
 
-Tests cover sampled playing registers, attack velocity, tuning, gate/release,
-missing presets and the unchanged drum choke behavior. A sample-render comparison
-confirms all seven drum kits produce identical PCM before/after this voice change.
-These checks do not establish perceptual realism; listening approval remains a
-separate check. Matched before/after clips are in `build/groove-instrument-review/`.
+Tests cover playing registers, attack velocity, tuning, gate and release,
+missing presets and drum choke behavior. Piano checks run with the bank
+unloaded and verify that the high partials decay faster than the fundamental.
 
-### Electronic timbres (October 22, 2026)
+### Electronic timbres
 
-The arpeggio now uses two slightly detuned saws, a sine body and a closing
-four-pole filter. It follows the recipe's note gate instead of always ending at
-300 ms. Pads use three detuned saw/pulse layers with seeded starting phases,
-gentle pulse-width movement and a longer, faded release. Mono leads, stabs,
-brass and basses no longer receive an extra triangle and an implicit pulse when
-the patch requests no pulse. Their noise layer is quieter and their saw phases
-vary reproducibly from the block seed.
+The arpeggio aligns the fundamental of the main saw with a sine before a
+closing four-pole filter. The note gate controls its release. Leads, stabs,
+brass and analog bass use a phase-aligned triangle with a patch-specific
+level. The cutoff follows key pitch and velocity accents. Pulse patches
+remove the varying DC offset as the pulse width changes. Pads use three
+detuned saw/pulse layers with seeded starting phases.
 
 Both organ entry points now use the same drawbar-style additive voice, including
 sub-octave and fifth drawbars, a decaying percussion harmonic and a filtered key
@@ -378,12 +378,14 @@ Blocks are rendered or decoded on demand, on the main thread, and only what is i
 | a block is dropped on the sheet | the block is rendered before the audio lock is taken | PCM, while the song lasts |
 | the tempo changes | blocks in the song are re-rendered and swapped in under the lock; all others are dropped | as above |
 
-A typical synthesized block renders in about 10 ms unoptimized. The slowest, a four-bar piano progression, takes about 150 ms. The audio callback never renders; it reads buffers that the main thread installed under the audio lock.
+The audio callback reads buffers that the main thread installed under the audio lock.
+For piano blocks, the number of keys held together and the length of their gates
+determine most of the synthesis cost.
 
 ## Limitations
 
-- **Sampled voices need their bank.** Piano, bass guitar and guitars use the bundled bank in `share/instruments/`. The 61 vocal blocks use MP3s from `share/vocals/`. The rest of the library uses synthesis.
-- **Electronic sounds are close; acoustic ones are sketches.** Drum machines, acid, FM bass, saw stacks and noise sweeps are what the original hardware did, so they hold up. Strings, brass, choir and upright bass remain simple models. Piano, bass guitar and guitar now use multisamples; their perceived quality still requires listening review.
+- **Sample dependencies.** Bass guitar and guitars use the bundled bank in `share/instruments/`. Vocals use MP3s from `share/vocals/`.
+- **Acoustic models.** Piano strings ring independently. The model omits sympathetic resonance between keys and sustain pedal control. Strings, brass, choir and upright bass also use simplified models.
 - **Mono.** A block is one channel. The reference also stored mono clips and split wide sounds into L and R halves; Jamsheet has no stereo pairs, and chorus here only thickens the sound.
 - **One fixed sound per block.** There is no per-clip pitch, filter or volume. A block in another key needs another row.
 - **One key.** Everything tonal is in A minor. That keeps blocks compatible and limits harmony to the chords of that key.

@@ -23,6 +23,23 @@ lights, lines and overlays are left out. Geometry is in metres, Y up
 (`<scene up="z">` scenes are turned upright), triangles with counter-clockwise
 front faces, per-vertex normals and UVs. Colours are the authored RGB values.
 
+## Primitive UVs for baking
+
+A box unfolds into a single net around its longest edge, including the scale
+inherited at scene load. Cylinders, extruded profiles and Roman arches unwrap
+along the perimeter with planar ends. Hollow sections have a separate inner
+strip. Cones use a sector. Spheres and closed sweeps use angular or arc-length
+coordinates with duplicated seam vertices. Curved surfaces can stretch,
+especially at poles. Use primitive dimensions for metric UVs. Except for
+ordinary boxes, later scaling and deformation keep the original parameterization.
+
+UVs are local to each part and can extend outside 0–1. To bake a unique sheet,
+keep objects separate, join triangles on edges with matching positions and
+UVs (independent of normals), then pack the islands with padding. Screens retain
+their normalized front projection, lathes their gradient coordinates and
+explicit meshes their supplied UVs. There is no global unwrap of arbitrary
+meshes or Boolean results.
+
 ## Bundled exporters
 
 | id | extension | output | options |

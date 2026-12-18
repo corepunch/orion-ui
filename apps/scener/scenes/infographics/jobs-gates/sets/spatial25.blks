@@ -1,0 +1,166 @@
+<scene up="z" ambient="0.43 0.48 0.62" background="0.0667 0.0902 0.1961" duration="11">
+  <camera name="Dolly" pos="56 -517 306" look="0 0 21" fov="23">
+    <key t="0" />
+    <key t="14" pos="-35.28 -493 292" look="0 0 21" fov="22.7" ease="1" />
+  </camera>
+  <sun dir="-0.6 0.38 -1" intensity="1.23" color="1 0.9 0.76" castShadows="1" />
+  <light pos="140 45 190" color="0.42 0.65 1" intensity="1.1" castShadows="0" />
+  <box size="4200 4000 15" pos="0 0 -26" color="0.098 0.1333 0.2275" unlit="0" castShadow="0" shininess="14" metallic="0" name="Seamless cyclorama" specular=".09" />
+  <box size="0.34 580 0.04" pos="-360 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="-330 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="-300 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="-270 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="-240 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="-210 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="-180 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="-150 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="-120 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="-90 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="-60 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="-30 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="0 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="30 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="60 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="90 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="120 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="150 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="180 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="210 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="240 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="270 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="300 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="330 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="360 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 -285 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 -255 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 -225 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 -195 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 -165 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 -135 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 -105 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 -75 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 -45 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 -15 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 15 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 45 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 75 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 105 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 135 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 165 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 195 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 225 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 255 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 285 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <group name="Station 1: mac" pos="-128 0 0">
+    <cylinder pos="0 0 -14" radius="49" height="8" sides="48" rot="90 0 0" color="0.102 0.1412 0.2588" shininess="28" unlit="0" castShadow="1" />
+    <cylinder pos="0 0 -7.8" radius="47.6" height="4.2" sides="48" rot="90 0 0" color="0.1412 0.2 0.3059" shininess="28" unlit="0" castShadow="1" />
+    <cylinder pos="0 0 -5" radius="48.2" height="1.25" sides="48" rot="90 0 0" color="0.9608 0.6784 0.3804" shininess="28" unlit="1" castShadow="0" />
+    <cylinder pos="0 0 -2.8" radius="46.7" height="3.8" sides="48" rot="90 0 0" color="0.2275 0.3216 0.4314" shininess="28" unlit="0" castShadow="1" />
+    <cylinder pos="0 0 -0.7" radius="43.8" height="0.35" sides="48" rot="90 0 0" color="0.3529 0.4275 0.5451" shininess="28" unlit="0" castShadow="0" name="Shadow-receiving deck" specular=".16" />
+    <box size="1.2 2 0.21" pos="42.2 0.0 -0.44" color="0.9608 0.6784 0.3804" unlit="1" castShadow="0" shininess="14" metallic="0" rot="0 0 0" />
+    <box size="1.2 2 0.21" pos="36.54627203970332 21.099999999999998 -0.44" color="0.9608 0.6784 0.3804" unlit="1" castShadow="0" shininess="14" metallic="0" rot="0 0 30" />
+    <box size="1.2 2 0.21" pos="21.100000000000005 36.54627203970331 -0.44" color="0.9608 0.6784 0.3804" unlit="1" castShadow="0" shininess="14" metallic="0" rot="0 0 60" />
+    <box size="1.2 2 0.21" pos="2.5840047462009154e-15 42.2 -0.44" color="0.9608 0.6784 0.3804" unlit="1" castShadow="0" shininess="14" metallic="0" rot="0 0 90" />
+    <box size="1.2 2 0.21" pos="-21.099999999999994 36.54627203970332 -0.44" color="0.9608 0.6784 0.3804" unlit="1" castShadow="0" shininess="14" metallic="0" rot="0 0 120" />
+    <box size="1.2 2 0.21" pos="-36.54627203970332 21.099999999999998 -0.44" color="0.9608 0.6784 0.3804" unlit="1" castShadow="0" shininess="14" metallic="0" rot="0 0 150" />
+    <box size="1.2 2 0.21" pos="-42.2 5.168009492401831e-15 -0.44" color="0.9608 0.6784 0.3804" unlit="1" castShadow="0" shininess="14" metallic="0" rot="0 0 180" />
+    <box size="1.2 2 0.21" pos="-36.54627203970332 -21.09999999999999 -0.44" color="0.9608 0.6784 0.3804" unlit="1" castShadow="0" shininess="14" metallic="0" rot="0 0 210" />
+    <box size="1.2 2 0.21" pos="-21.10000000000002 -36.546272039703304 -0.44" color="0.9608 0.6784 0.3804" unlit="1" castShadow="0" shininess="14" metallic="0" rot="0 0 240" />
+    <box size="1.2 2 0.21" pos="-7.752014238602746e-15 -42.2 -0.44" color="0.9608 0.6784 0.3804" unlit="1" castShadow="0" shininess="14" metallic="0" rot="0 0 270" />
+    <box size="1.2 2 0.21" pos="21.100000000000005 -36.54627203970331 -0.44" color="0.9608 0.6784 0.3804" unlit="1" castShadow="0" shininess="14" metallic="0" rot="0 0 300" />
+    <box size="1.2 2 0.21" pos="36.546272039703304 -21.10000000000002 -0.44" color="0.9608 0.6784 0.3804" unlit="1" castShadow="0" shininess="14" metallic="0" rot="0 0 330" />
+    <group pos="0 0 0.2" rot="0 0 -13">
+      <transform-key t="0" pos="0 0 9" rot="0 0 -15" scale="0.84 0.84 0.84" />
+      <transform-key t="1.15" pos="0 0 0" rot="0 0 0" scale="1 1 1" ease="outCubic" />
+      <shape closed="1" v="-23.5 -16.0 23.5 -16.0 23.5 16.0 -23.5 16.0" pos="0 0 28.5" color="0.8314 0.7412 0.6157" unlit="0" castShadow="1" shininess="14" metallic="0" rot="0 0 0">
+        <extrude amount="55" />
+        <bevel amount="2.2" bevelSegments="2" />
+      </shape>
+      <box size="38.07 2.5 35.75" pos="0 -17.0 34.0" color="0.0627 0.1137 0.1765" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="33.839999999999996 0.45 30.250000000000004" pos="0 -18.4 34.0" color="0.1686 0.2863 0.3961" unlit="1" castShadow="0" shininess="14" metallic="0" />
+      <box size="22.09 0.18 1.5" pos="-3 -18.7 40.6" color="0.9608 0.6784 0.3804" unlit="1" castShadow="0" shininess="14" metallic="0" />
+      <box size="18.33 0.18 1.5" pos="-5 -18.7 36.6" color="0.9608 0.6784 0.3804" unlit="1" castShadow="0" shininess="14" metallic="0" />
+      <box size="14.569999999999997 0.18 1.5" pos="-7 -18.7 32.6" color="0.9608 0.6784 0.3804" unlit="1" castShadow="0" shininess="14" metallic="0" />
+      <box size="14 0.7 1.2" pos="8 -16.2 9" color="0.1843 0.2196 0.2588" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <shape closed="1" v="-23.5 -9.0 23.5 -9.0 23.5 9.0 -23.5 9.0" pos="0 -35 2.9" color="0.6745 0.6078 0.549" unlit="0" castShadow="1" shininess="14" metallic="0" rot="0 0 0">
+        <extrude amount="4.6" />
+        <bevel amount="1" bevelSegments="2" />
+      </shape>
+      <box size="3.2 2.7 1.1" pos="-19 -40.0 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="-15 -40.0 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="-11 -40.0 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="-7 -40.0 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="-3 -40.0 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="1 -40.0 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="5 -40.0 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="9 -40.0 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="13 -40.0 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="17 -40.0 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="21 -40.0 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="-19 -36.6 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="-15 -36.6 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="-11 -36.6 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="-7 -36.6 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="-3 -36.6 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="1 -36.6 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="5 -36.6 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="9 -36.6 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="13 -36.6 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="17 -36.6 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="21 -36.6 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="-19 -33.2 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="-15 -33.2 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="-11 -33.2 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="-7 -33.2 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="-3 -33.2 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="1 -33.2 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="5 -33.2 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="9 -33.2 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="13 -33.2 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="17 -33.2 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="21 -33.2 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="-19 -29.8 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="-15 -29.8 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="-11 -29.8 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="-7 -29.8 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="-3 -29.8 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="1 -29.8 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="5 -29.8 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="9 -29.8 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="13 -29.8 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="17 -29.8 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+      <box size="3.2 2.7 1.1" pos="21 -29.8 5.75" color="0.2078 0.2353 0.302" unlit="0" castShadow="1" shininess="14" metallic="0" />
+    </group>
+    <locator name="station0" pos="0 -60 -12" />
+  </group>
+  <group name="Station 2: pc" pos="128 0 0">
+    <cylinder pos="0 0 -14" radius="49" height="8" sides="48" rot="90 0 0" color="0.102 0.1412 0.2588" shininess="28" unlit="0" castShadow="1" />
+    <cylinder pos="0 0 -7.8" radius="47.6" height="4.2" sides="48" rot="90 0 0" color="0.1412 0.2 0.3059" shininess="28" unlit="0" castShadow="1" />
+    <cylinder pos="0 0 -5" radius="48.2" height="1.25" sides="48" rot="90 0 0" color="0.3176 0.9059 0.8" shininess="28" unlit="1" castShadow="0" />
+    <cylinder pos="0 0 -2.8" radius="46.7" height="3.8" sides="48" rot="90 0 0" color="0.2275 0.3216 0.4314" shininess="28" unlit="0" castShadow="1" />
+    <cylinder pos="0 0 -0.7" radius="43.8" height="0.35" sides="48" rot="90 0 0" color="0.3529 0.4275 0.5451" shininess="28" unlit="0" castShadow="0" name="Shadow-receiving deck" specular=".16" />
+    <box size="1.2 2 0.21" pos="42.2 0.0 -0.44" color="0.3176 0.9059 0.8" unlit="1" castShadow="0" shininess="14" metallic="0" rot="0 0 0" />
+    <box size="1.2 2 0.21" pos="36.54627203970332 21.099999999999998 -0.44" color="0.3176 0.9059 0.8" unlit="1" castShadow="0" shininess="14" metallic="0" rot="0 0 30" />
+    <box size="1.2 2 0.21" pos="21.100000000000005 36.54627203970331 -0.44" color="0.3176 0.9059 0.8" unlit="1" castShadow="0" shininess="14" metallic="0" rot="0 0 60" />
+    <box size="1.2 2 0.21" pos="2.5840047462009154e-15 42.2 -0.44" color="0.3176 0.9059 0.8" unlit="1" castShadow="0" shininess="14" metallic="0" rot="0 0 90" />
+    <box size="1.2 2 0.21" pos="-21.099999999999994 36.54627203970332 -0.44" color="0.3176 0.9059 0.8" unlit="1" castShadow="0" shininess="14" metallic="0" rot="0 0 120" />
+    <box size="1.2 2 0.21" pos="-36.54627203970332 21.099999999999998 -0.44" color="0.3176 0.9059 0.8" unlit="1" castShadow="0" shininess="14" metallic="0" rot="0 0 150" />
+    <box size="1.2 2 0.21" pos="-42.2 5.168009492401831e-15 -0.44" color="0.3176 0.9059 0.8" unlit="1" castShadow="0" shininess="14" metallic="0" rot="0 0 180" />
+    <box size="1.2 2 0.21" pos="-36.54627203970332 -21.09999999999999 -0.44" color="0.3176 0.9059 0.8" unlit="1" castShadow="0" shininess="14" metallic="0" rot="0 0 210" />
+    <box size="1.2 2 0.21" pos="-21.10000000000002 -36.546272039703304 -0.44" color="0.3176 0.9059 0.8" unlit="1" castShadow="0" shininess="14" metallic="0" rot="0 0 240" />
+    <box size="1.2 2 0.21" pos="-7.752014238602746e-15 -42.2 -0.44" color="0.3176 0.9059 0.8" unlit="1" castShadow="0" shininess="14" metallic="0" rot="0 0 270" />
+    <box size="1.2 2 0.21" pos="21.100000000000005 -36.54627203970331 -0.44" color="0.3176 0.9059 0.8" unlit="1" castShadow="0" shininess="14" metallic="0" rot="0 0 300" />
+    <box size="1.2 2 0.21" pos="36.546272039703304 -21.10000000000002 -0.44" color="0.3176 0.9059 0.8" unlit="1" castShadow="0" shininess="14" metallic="0" rot="0 0 330" />
+    <group pos="0 0 0.2" rot="0 0 -2">
+      <transform-key t="0" pos="0 0 9" rot="0 0 -15" scale="0.84 0.84 0.84" />
+      <transform-key t="0.24" />
+      <transform-key t="1.39" pos="0 0 0" rot="0 0 0" scale="1 1 1" ease="outCubic" />
+      <prefab source="../scenes/infographics/jobs-gates/sets/pc5150" name="IBM PC 5150" />
+    </group>
+    <locator name="station1" pos="0 -60 -12" />
+  </group>
+  <route color="0.2275 0.3216 0.4314" radius="1.35" arrow="0" period="0" pulseColor="1.0 0.9569 0.8078" phase="0" travel="0.46" unlit="1" castShadow="0" sanityIgnore="1">
+    <point pos="-128 18 -11" />
+    <point pos="128 18 -11" />
+  </route>
+</scene>

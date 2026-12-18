@@ -223,6 +223,62 @@ def main():
         missing.write_text('<scene><screen image="absent.png"/></scene>')
         assert 'cannot load screen image' in run('--list-cameras', missing, success=False).stderr
 
+        feed = work / 'feed.blks'
+        feed.write_text('''<scene background="0.13 0.21 0.34">
+<camera name="Feed" pos="0 0 300" look="0 0 0" ortho="100">
+  <key t="0"/><key t="1" pos="0 100 300" look="0 100 0"/>
+</camera>
+<box pos="0 25 0" size="100 50 1" color="1 0 0" unlit="1"/>
+<box pos="0 -25 0" size="100 50 1" color="0 1 0" unlit="1"/>
+<sun intensity="1" dir="0 -1 -1"/>
+</scene>''')
+        screens = work / 'scene-screens.blks'
+        screens.write_text('''<scene background="black">
+<camera name="front" pos="0 0 300" look="0 0 0" ortho="160"/>
+<camera name="back" pos="0 0 -300" look="0 0 0" ortho="160"/>
+<screen pos="-65 0 0" size="100 100 1" scene="feed.blks" camera="Feed" resolution="128 128"/>
+<screen pos="65 0 0" size="100 100 1" scene="feed.blks" camera="Feed" resolution="128 128" sceneTime="0"/>
+<box pos="-65 0 40" size="18 24 6" color="1 1 0" unlit="1"/>
+<sun intensity="1" dir="0 -1 -1"/>
+</scene>''')
+        def feed_pixels(camera, when, folder):
+            run('--render', screens, '--camera', camera, '--time', when, '--size', '256x128',
+                '--format', 'png', '--output-dir', folder, '-no-shadows')
+            rows, stride = png_rows(work / folder / f'{camera}.png')
+            return lambda x, y: tuple(rows[y][x * stride:x * stride + 3])
+        first = feed_pixels('front', '0', 'feed-first')
+        last = feed_pixels('front', '1', 'feed-last')
+        back = feed_pixels('back', '0', 'feed-back')
+        assert first(61, 49) == (255, 0, 0) and first(61, 79) == (0, 255, 0), 'feed must be right side up'
+        assert first(76, 64) == (255, 255, 0), 'a foreground object must occlude the feed'
+        run('--render', feed, '--camera', 'Feed', '--time', '1', '--size', '128x128',
+            '--format', 'png', '--output-dir', 'feed-direct', '-no-shadows')
+        direct, stride = png_rows(work / 'feed-direct/Feed.png')
+        source_color = tuple(direct[64][64 * stride:64 * stride + 3])
+        assert last(61, 49) == source_color and last(61, 49) != first(61, 49), 'feed must follow the scene clock in sRGB'
+        assert last(180, 49) == first(180, 49) == (255, 0, 0), 'fixed-time feed should not move'
+        assert max(back(76, 49)) < 75 and max(back(180, 49)) < 75, 'video must not play through the back'
+        invalid_feed = work / 'invalid-feed.blks'
+        for attrs, error in (
+            ('scene="absent.blks" camera="Feed"', 'cannot load screen scene'),
+            ('scene="feed.blks" camera="Absent"', "camera 'Absent' not found"),
+            ('scene="feed.blks" camera="Feed" resolution="2049 128"', 'resolution in 1..2048'),
+            ('scene="feed.blks" camera="Feed" sceneTime="nan"', 'nonnegative sceneTime'),
+            ('scene="feed.blks" image="red.png" camera="Feed"', 'either image or scene'),
+            ('scene="invalid-feed.blks" camera="Feed"', 'scene-backed screens cannot be nested'),
+        ):
+            invalid_feed.write_text(f'<scene><screen size="100 100 1" {attrs}/></scene>')
+            assert error in run('--list-cameras', invalid_feed, success=False).stderr
+        screen_reel = work / 'scene-screens.reel'
+        screen_reel.write_text('''<reel width="256" height="128" fps="2" duration="1.5">
+  <scene src="scene-screens.blks" camera="front"/>
+</reel>''')
+        run('--reel', screen_reel, '--output-dir', 'screen-reel', '-no-shadows')
+        for frame, expected in ((0, first(61, 49)), (2, last(61, 49))):
+            rows, stride = png_rows(work / 'screen-reel' / f'frame_{frame:04d}.png')
+            actual = tuple(rows[49][61 * stride:61 * stride + 3])
+            assert max(abs(a - b) for a, b in zip(actual, expected)) <= 2, 'reel must refresh the live scene texture as time advances'
+
         reel = work / 'test.reel'
         reel.write_text('''<reel width="200" height="120" fps="10" duration="0.5" background="#000000">
 <style name="label" size="18" color="#FFFFFF"/>
@@ -321,6 +377,10 @@ def main():
         run('--prefab-info', 'furniture/absent', success=False)
         # Bundled content stays clean; mocap clips are fetched separately and retargeting is approximate.
         content = Path(__file__).resolve().parents[1]
+        villager = content / 'characters/villager-slim/prefabs/character.blk'
+        public_actors = content / 'prefabs/characters'
+        assert (public_actors / 'ecstatica2-villager.blk').read_bytes() == villager.read_bytes()
+        assert (public_actors / 'presets/biped.blk').read_bytes() == villager.read_bytes()
         for bundled in sorted((content / 'scenes').rglob('*.blks')):
             # the kit-generated building scenes overlap their decorations by design
             if bundled.name in ('mocap_study.blks', 'mixamo_study.blks', 'nile_buildings.blks', 'mini_forest_buildings.blks', 'christmas_market_buildings.blks'):

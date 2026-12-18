@@ -136,8 +136,8 @@ locates the tab through `rbGetItemRect` and can anchor a tutorial step.
 
 The `touch` style class gives the ribbon a 35-point tab row and a 46-point
 single-row command panel. The panel uses 24-point icons and Quick Access uses
-22-point icons. The tabs center across the window where space allows and
-shift inward to clear the File button, window controls, and Quick Access.
+22-point icons. The tabs start at the left of the row, after the window
+controls and File button when present.
 
 **Three rows** (`RIBBON_LAYOUT_CLASSIC`), with Office's proportions: a large
 button is exactly three small rows tall and holds a 32px icon over room for
@@ -320,7 +320,7 @@ opens. As a gem the shell owns the menu row, so the ribbon is not created.
 | Selector | |
 |---|---|
 | `Ribbon` | The command panel: `padding`, `gap` between columns |
-| `Ribbon::tabs` | The tab row: `height`, `padding`, `gap` after File, and `--tab-alignment` (0% for leading, 50% for centered). It wears the accent colour, as Office's does |
+| `Ribbon::tabs` | The tab row: `height`, `padding`, `gap` after File, and `--tab-alignment` (defaults to 0% for left alignment). It wears the accent colour, as Office's does |
 | `Ribbon::tab`, `Ribbon::tab.contextual`, `Ribbon::tab.menu` | A tab (`:hover`, `:checked`: the open tab takes the panel's background), a contextual one, and the File button |
 | `MenuBar.ribbon`, `Toolbar.ribbon::grip` | The Quick Access Toolbar in the tab row: its background, icon `color` and grip. The chrome gives that toolbar the class `ribbon` |
 | `Ribbon::button` | A command (`:hover`, `:active`, `:checked`, `:disabled`): `height` of a row, `--single-height` of the single row, `min-width` of a large button, `--icon-size`, `--large-icon-size`, a large button's `padding-top` and `--caption-gap` between icon and caption, and `--control-height` of a hosted control in a row |

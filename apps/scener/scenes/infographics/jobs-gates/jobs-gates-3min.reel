@@ -1,0 +1,498 @@
+<reel width="1280" height="720" fps="24" duration="180" poster="13.8" background="#111732" supersample="1">
+  <style name="mast" font="sans-medium" size="79" color="#FFF2DA" weight="0.018" tracking="-0.028" />
+  <style name="hero" font="sans-medium" size="65" color="#FFF2DA" weight="0.016" tracking="-0.025" />
+  <style name="label" font="sans-medium" size="52" color="#FFF2DA" weight="0.014" tracking="-0.018" />
+  <style name="body" font="sans-medium" size="36" color="#FFF2DA" weight="0.006" tracking="-0.013" />
+  <style name="tag" font="sans-medium" size="28" color="#FFF2DA" weight="0.008" tracking="-0.01" />
+  <style name="meta" font="mono" size="22" color="#FFF2DA" weight="0.004" tracking="0.034" />
+  <group scale="0.6667">
+    <group from="0" to="5.5">
+      <scene src="sets/boston.blks" camera="Stage" x="0" y="0" width="1280.0000" height="720.0000" time="max(0,t-0)" scale="1.5" from="0" to="5.5" />
+      <rect x="0" y="0" width="1920" height="119" radius="0" color="#080C1D" />
+      <rect x="0" y="961" width="1920" height="119" radius="0" color="#080C1D" />
+      <rect x="96" y="999" width="44" height="3" radius="1" color="#FFB65C" />
+      <text x="158" y="1000" style="tag" color="#FFF2DA" align="left" valign="middle">Boston, Massachusetts</text>
+      <text x="1825" y="1000" style="meta" color="#B6BDDA" align="right" valign="middle">AUGUST 1997</text>
+      <group x="1153" y="413" scale="1" motion="rise(1.1,24,.56) fadeIn(1.1,.36)">
+        <text x="0" y="0" style="hero" color="#FFF2DA" align="center" valign="middle">STEVE JOBS</text>
+        <text x="0" y="74" style="hero" color="#FFB65C" align="center" valign="middle">vs. BILL GATES</text>
+        <text x="0" y="139" style="meta" color="#FFF2DA" align="center" valign="middle">WHO GETS TO SET THE RULES?</text>
+      </group>
+    </group>
+    <group from="5.5" to="9">
+      <scene src="sets/boston.blks" camera="Dais" x="0" y="0" width="1280.0000" height="720.0000" time="max(0,t-5.5)" scale="1.5" from="5.5" to="9" />
+      <rect x="0" y="0" width="1920" height="119" radius="0" color="#080C1D" />
+      <rect x="0" y="961" width="1920" height="119" radius="0" color="#080C1D" />
+      <rect x="96" y="999" width="44" height="3" radius="1" color="#FFB65C" />
+      <text x="158" y="1000" style="tag" color="#FFF2DA" align="left" valign="middle">Boston, Massachusetts</text>
+      <text x="1825" y="1000" style="meta" color="#B6BDDA" align="right" valign="middle">AUGUST 1997</text>
+    </group>
+    <group from="9" to="12.8">
+      <scene src="sets/boston-live.blks" camera="Stage" x="0" y="0" width="1280.0000" height="720.0000" time="max(0,t-9)" scale="1.5" from="9" to="12.8" />
+      <rect x="0" y="0" width="1920" height="119" radius="0" color="#080C1D" />
+      <rect x="0" y="961" width="1920" height="119" radius="0" color="#080C1D" />
+      <rect x="96" y="999" width="44" height="3" radius="1" color="#FFB65C" />
+      <text x="158" y="1000" style="tag" color="#FFF2DA" align="left" valign="middle">Bill Gates  /  Satellite feed</text>
+      <text x="1825" y="1000" style="meta" color="#B6BDDA" align="right" valign="middle">MACWORLD BOSTON</text>
+    </group>
+    <group from="12.8" to="18">
+      <scene src="sets/boston-live.blks" camera="VideoWall" x="0" y="0" width="1280.0000" height="720.0000" time="max(0,t-12.8)" scale="1.5" from="12.8" to="18" />
+      <rect x="0" y="0" width="1920" height="119" radius="0" color="#080C1D" />
+      <rect x="0" y="961" width="1920" height="119" radius="0" color="#080C1D" />
+      <rect x="96" y="999" width="44" height="3" radius="1" color="#FFB65C" />
+      <text x="158" y="1000" style="tag" color="#FFF2DA" align="left" valign="middle">Bill Gates  /  Satellite feed</text>
+      <text x="1825" y="1000" style="meta" color="#B6BDDA" align="right" valign="middle">MACWORLD BOSTON</text>
+    </group>
+    <group from="18" to="22">
+      <scene src="sets/terminal.blks" camera="AltairDetail" x="0" y="0" width="1280.0000" height="720.0000" time="max(0,t-18)" scale="1.5" from="18" to="22" />
+      <rect x="0" y="0" width="1920" height="119" radius="0" color="#080C1D" />
+      <rect x="0" y="961" width="1920" height="119" radius="0" color="#080C1D" />
+      <rect x="96" y="999" width="44" height="3" radius="1" color="#FFB65C" />
+      <text x="158" y="1000" style="tag" color="#FFF2DA" align="left" valign="middle">Altair 8800</text>
+      <text x="1825" y="1000" style="meta" color="#B6BDDA" align="right" valign="middle">1975</text>
+    </group>
+    <group from="22" to="28">
+      <rect x="0" y="0" width="1920" height="1080" radius="0" color="#111732" />
+      <rect x="92" y="81" width="74" height="42" radius="10" color="#5DE2C5" />
+      <text x="129" y="102" style="meta" color="#111732" align="center" valign="middle">03</text>
+      <text x="187" y="102" style="meta" color="#5DE2C5" align="left" valign="middle">1975 / ALTAIR</text>
+      <text x="1824" y="102" style="meta" color="#B6BDDA" align="right" valign="middle">WHO SETS THE RULES?</text>
+      <group x="0" y="0" scale="1" motion="rise(22,24,.56) fadeIn(22,.36)">
+        <text x="92" y="173" style="mast" color="#FFF2DA" align="left" valign="middle">Make the machine answer</text>
+      </group>
+      <group scale="1.5">
+        <scene id="spatial05" src="sets/spatial05.blks" camera="Dolly" x="0" y="143" width="1280" height="464" time="t-22" from="22" to="28" />
+        <point name="spatial05_p0" scene="spatial05" node="station0" />
+        <check name="spatial05_p0_in_stage_x" value="t &gt;= 22 &amp;&amp; t &lt; 28 ? spatial05_p0.sx : 640" min="80" max="1200" />
+        <check name="spatial05_p0_in_stage_y" value="t &gt;= 22 &amp;&amp; t &lt; 28 ? spatial05_p0.sy : 370" min="146" max="601" />
+        <text x="spatial05_p0.sx" y="spatial05_p0.sy" style="body" color="#F5AD61" align="center" valign="middle" scale=".76">Altair 8800</text>
+        <point name="spatial05_p1" scene="spatial05" node="station1" />
+        <check name="spatial05_p1_in_stage_x" value="t &gt;= 22 &amp;&amp; t &lt; 28 ? spatial05_p1.sx : 640" min="80" max="1200" />
+        <check name="spatial05_p1_in_stage_y" value="t &gt;= 22 &amp;&amp; t &lt; 28 ? spatial05_p1.sy : 370" min="146" max="601" />
+        <text x="spatial05_p1.sx" y="spatial05_p1.sy" style="body" color="#51E7CC" align="center" valign="middle" scale=".76">BASIC</text>
+        <point name="spatial05_p2" scene="spatial05" node="station2" />
+        <check name="spatial05_p2_in_stage_x" value="t &gt;= 22 &amp;&amp; t &lt; 28 ? spatial05_p2.sx : 640" min="80" max="1200" />
+        <check name="spatial05_p2_in_stage_y" value="t &gt;= 22 &amp;&amp; t &lt; 28 ? spatial05_p2.sy : 370" min="146" max="601" />
+        <text x="spatial05_p2.sx" y="spatial05_p2.sy" style="body" color="#A8A9FF" align="center" valign="middle" scale=".76">A program</text>
+      </group>
+      <rect x="96" y="916" width="1728" height="93" radius="18" color="#0B1127" />
+      <rect x="117" y="942" width="6" height="40" radius="3" color="#5DE2C5" />
+      <text x="146" y="961" style="body" color="#FFF2DA" align="left" valign="middle">Bill Gates and Paul Allen find a market for software.</text>
+      <rect x="96" y="1040" width="1728" height="4" radius="2" color="#3B4876" />
+      <rect x="96" y="1040" width="1728*t/duration" height="4" radius="2" color="#5DE2C5" />
+    </group>
+    <group from="28" to="30.4">
+      <scene src="sets/garage.blks" camera="Workbench" x="0" y="0" width="1280.0000" height="720.0000" time="max(0,t-28)" scale="1.5" from="28" to="30.4" />
+      <rect x="0" y="0" width="1920" height="119" radius="0" color="#080C1D" />
+      <rect x="0" y="961" width="1920" height="119" radius="0" color="#080C1D" />
+      <rect x="96" y="999" width="44" height="3" radius="1" color="#FFB65C" />
+      <text x="158" y="1000" style="tag" color="#FFF2DA" align="left" valign="middle">Wozniak's Apple I</text>
+      <text x="1825" y="1000" style="meta" color="#B6BDDA" align="right" valign="middle">CALIFORNIA  /  1976</text>
+    </group>
+    <group from="30.4" to="33">
+      <scene src="sets/garage.blks" camera="BoardOverhead" x="0" y="0" width="1280.0000" height="720.0000" time="max(0,t-30.4)" scale="1.5" from="30.4" to="33" />
+      <rect x="0" y="0" width="1920" height="119" radius="0" color="#080C1D" />
+      <rect x="0" y="961" width="1920" height="119" radius="0" color="#080C1D" />
+      <rect x="96" y="999" width="44" height="3" radius="1" color="#FFB65C" />
+      <text x="158" y="1000" style="tag" color="#FFF2DA" align="left" valign="middle">Wozniak's Apple I</text>
+      <text x="1825" y="1000" style="meta" color="#B6BDDA" align="right" valign="middle">CALIFORNIA  /  1976</text>
+    </group>
+    <group from="33" to="38">
+      <rect x="0" y="0" width="1920" height="1080" radius="0" color="#111732" />
+      <rect x="92" y="81" width="74" height="42" radius="10" color="#9E9BFF" />
+      <text x="129" y="102" style="meta" color="#111732" align="center" valign="middle">04</text>
+      <text x="187" y="102" style="meta" color="#9E9BFF" align="left" valign="middle">1976–77 / APPLE</text>
+      <text x="1824" y="102" style="meta" color="#B6BDDA" align="right" valign="middle">WHO SETS THE RULES?</text>
+      <group x="0" y="0" scale="1" motion="rise(33,24,.56) fadeIn(33,.36)">
+        <text x="92" y="173" style="mast" color="#FFF2DA" align="left" valign="middle">From board to computer</text>
+      </group>
+      <group scale="1.5">
+        <scene id="spatial10" src="sets/spatial10.blks" camera="Dolly" x="0" y="143" width="1280" height="464" time="t-33" from="33" to="38" />
+        <point name="spatial10_p0" scene="spatial10" node="station0" />
+        <check name="spatial10_p0_in_stage_x" value="t &gt;= 33 &amp;&amp; t &lt; 38 ? spatial10_p0.sx : 640" min="80" max="1200" />
+        <check name="spatial10_p0_in_stage_y" value="t &gt;= 33 &amp;&amp; t &lt; 38 ? spatial10_p0.sy : 370" min="146" max="601" />
+        <text x="spatial10_p0.sx" y="spatial10_p0.sy" style="body" color="#F5AD61" align="center" valign="middle" scale=".76">Apple I</text>
+        <point name="spatial10_p1" scene="spatial10" node="station1" />
+        <check name="spatial10_p1_in_stage_x" value="t &gt;= 33 &amp;&amp; t &lt; 38 ? spatial10_p1.sx : 640" min="80" max="1200" />
+        <check name="spatial10_p1_in_stage_y" value="t &gt;= 33 &amp;&amp; t &lt; 38 ? spatial10_p1.sy : 370" min="146" max="601" />
+        <text x="spatial10_p1.sx" y="spatial10_p1.sy" style="body" color="#51E7CC" align="center" valign="middle" scale=".76">Apple II</text>
+      </group>
+      <rect x="96" y="916" width="1728" height="93" radius="18" color="#0B1127" />
+      <rect x="117" y="942" width="6" height="40" radius="3" color="#9E9BFF" />
+      <text x="146" y="961" style="body" color="#FFF2DA" align="left" valign="middle">Wozniak's design becomes a computer you can put on a desk.</text>
+      <rect x="96" y="1040" width="1728" height="4" radius="2" color="#3B4876" />
+      <rect x="96" y="1040" width="1728*t/duration" height="4" radius="2" color="#9E9BFF" />
+    </group>
+    <group from="38" to="49">
+      <rect x="0" y="0" width="1920" height="1080" radius="0" color="#111732" />
+      <rect x="92" y="81" width="74" height="42" radius="10" color="#9E9BFF" />
+      <text x="129" y="102" style="meta" color="#111732" align="center" valign="middle">05</text>
+      <text x="187" y="102" style="meta" color="#9E9BFF" align="left" valign="middle">1979 / VISICALC</text>
+      <text x="1824" y="102" style="meta" color="#B6BDDA" align="right" valign="middle">WHO SETS THE RULES?</text>
+      <group x="0" y="0" scale="1" motion="rise(38,24,.56) fadeIn(38,.36)">
+        <text x="92" y="173" style="mast" color="#FFF2DA" align="left" valign="middle">One application changes the deal</text>
+      </group>
+      <group scale="1.5">
+        <scene id="spatial09" src="sets/spatial09.blks" camera="Dolly" x="0" y="143" width="1280" height="464" time="t-38" from="38" to="49" />
+      </group>
+      <rect x="96" y="916" width="1728" height="93" radius="18" color="#0B1127" />
+      <rect x="117" y="942" width="6" height="40" radius="3" color="#9E9BFF" />
+      <text x="146" y="961" style="body" color="#FFF2DA" align="left" valign="middle">A useful program gives people a reason to buy the machine.</text>
+      <rect x="96" y="1040" width="1728" height="4" radius="2" color="#3B4876" />
+      <rect x="96" y="1040" width="1728*t/duration" height="4" radius="2" color="#9E9BFF" />
+    </group>
+    <group from="49" to="53">
+      <scene src="sets/terminal.blks" camera="PCDetail" x="0" y="0" width="1280.0000" height="720.0000" time="max(0,t-49)" scale="1.5" from="49" to="53" />
+      <rect x="0" y="0" width="1920" height="119" radius="0" color="#080C1D" />
+      <rect x="0" y="961" width="1920" height="119" radius="0" color="#080C1D" />
+      <rect x="96" y="999" width="44" height="3" radius="1" color="#FFB65C" />
+      <text x="158" y="1000" style="tag" color="#FFF2DA" align="left" valign="middle">IBM PC</text>
+      <text x="1825" y="1000" style="meta" color="#B6BDDA" align="right" valign="middle">MODEL 5150  /  1981</text>
+    </group>
+    <group from="53" to="59">
+      <rect x="0" y="0" width="1920" height="1080" radius="0" color="#111732" />
+      <rect x="92" y="81" width="74" height="42" radius="10" color="#F56C8A" />
+      <text x="129" y="102" style="meta" color="#111732" align="center" valign="middle">06</text>
+      <text x="187" y="102" style="meta" color="#F56C8A" align="left" valign="middle">1981 / IBM PC</text>
+      <text x="1824" y="102" style="meta" color="#B6BDDA" align="right" valign="middle">WHO SETS THE RULES?</text>
+      <group x="0" y="0" scale="1" motion="rise(53,24,.56) fadeIn(53,.36)">
+        <text x="92" y="173" style="mast" color="#FFF2DA" align="left" valign="middle">IBM builds a PC</text>
+      </group>
+      <group scale="1.5">
+        <scene id="spatial12" src="sets/spatial12.blks" camera="Dolly" x="0" y="143" width="1280" height="464" time="t-53" from="53" to="59" />
+        <point name="spatial12_p0" scene="spatial12" node="station0" />
+        <check name="spatial12_p0_in_stage_x" value="t &gt;= 53 &amp;&amp; t &lt; 59 ? spatial12_p0.sx : 640" min="80" max="1200" />
+        <check name="spatial12_p0_in_stage_y" value="t &gt;= 53 &amp;&amp; t &lt; 59 ? spatial12_p0.sy : 370" min="146" max="601" />
+        <text x="spatial12_p0.sx" y="spatial12_p0.sy" style="body" color="#F5AD61" align="center" valign="middle" scale=".76">Outside parts</text>
+        <point name="spatial12_p1" scene="spatial12" node="station1" />
+        <check name="spatial12_p1_in_stage_x" value="t &gt;= 53 &amp;&amp; t &lt; 59 ? spatial12_p1.sx : 640" min="80" max="1200" />
+        <check name="spatial12_p1_in_stage_y" value="t &gt;= 53 &amp;&amp; t &lt; 59 ? spatial12_p1.sy : 370" min="146" max="601" />
+        <text x="spatial12_p1.sx" y="spatial12_p1.sy" style="body" color="#51E7CC" align="center" valign="middle" scale=".76">Published design</text>
+        <point name="spatial12_p2" scene="spatial12" node="station2" />
+        <check name="spatial12_p2_in_stage_x" value="t &gt;= 53 &amp;&amp; t &lt; 59 ? spatial12_p2.sx : 640" min="80" max="1200" />
+        <check name="spatial12_p2_in_stage_y" value="t &gt;= 53 &amp;&amp; t &lt; 59 ? spatial12_p2.sy : 370" min="146" max="601" />
+        <text x="spatial12_p2.sx" y="spatial12_p2.sy" style="body" color="#A8A9FF" align="center" valign="middle" scale=".76">Needs an OS</text>
+      </group>
+      <rect x="96" y="916" width="1728" height="93" radius="18" color="#0B1127" />
+      <rect x="117" y="942" width="6" height="40" radius="3" color="#F56C8A" />
+      <text x="146" y="961" style="body" color="#FFF2DA" align="left" valign="middle">IBM turns to outside suppliers, including Microsoft.</text>
+      <rect x="96" y="1040" width="1728" height="4" radius="2" color="#3B4876" />
+      <rect x="96" y="1040" width="1728*t/duration" height="4" radius="2" color="#F56C8A" />
+    </group>
+    <group from="59" to="70">
+      <rect x="0" y="0" width="1920" height="1080" radius="0" color="#111732" />
+      <rect x="92" y="81" width="74" height="42" radius="10" color="#F56C8A" />
+      <text x="129" y="102" style="meta" color="#111732" align="center" valign="middle">07</text>
+      <text x="187" y="102" style="meta" color="#F56C8A" align="left" valign="middle">1981 / DOS</text>
+      <text x="1824" y="102" style="meta" color="#B6BDDA" align="right" valign="middle">WHO SETS THE RULES?</text>
+      <group x="0" y="0" scale="1" motion="rise(59,24,.56) fadeIn(59,.36)">
+        <text x="92" y="173" style="mast" color="#FFF2DA" align="left" valign="middle">One deal. More than one buyer.</text>
+      </group>
+      <group scale="1.5">
+        <scene id="spatial13" src="sets/spatial13.blks" camera="Dolly" x="0" y="143" width="1280" height="464" time="t-59" from="59" to="70" />
+        <point name="spatial13_p0" scene="spatial13" node="station0" />
+        <check name="spatial13_p0_in_stage_x" value="t &gt;= 59 &amp;&amp; t &lt; 70 ? spatial13_p0.sx : 640" min="80" max="1200" />
+        <check name="spatial13_p0_in_stage_y" value="t &gt;= 59 &amp;&amp; t &lt; 70 ? spatial13_p0.sy : 370" min="146" max="601" />
+        <text x="spatial13_p0.sx" y="spatial13_p0.sy" style="body" color="#F5AD61" align="center" valign="middle" scale=".76">86-DOS</text>
+        <point name="spatial13_p1" scene="spatial13" node="station1" />
+        <check name="spatial13_p1_in_stage_x" value="t &gt;= 59 &amp;&amp; t &lt; 70 ? spatial13_p1.sx : 640" min="80" max="1200" />
+        <check name="spatial13_p1_in_stage_y" value="t &gt;= 59 &amp;&amp; t &lt; 70 ? spatial13_p1.sy : 370" min="146" max="601" />
+        <text x="spatial13_p1.sx" y="spatial13_p1.sy" style="body" color="#51E7CC" align="center" valign="middle" scale=".76">Microsoft</text>
+        <point name="spatial13_p2" scene="spatial13" node="station2" />
+        <check name="spatial13_p2_in_stage_x" value="t &gt;= 59 &amp;&amp; t &lt; 70 ? spatial13_p2.sx : 640" min="80" max="1200" />
+        <check name="spatial13_p2_in_stage_y" value="t &gt;= 59 &amp;&amp; t &lt; 70 ? spatial13_p2.sy : 370" min="146" max="601" />
+        <text x="spatial13_p2.sx" y="spatial13_p2.sy" style="body" color="#A8A9FF" align="center" valign="middle" scale=".76">PC DOS / MS-DOS</text>
+      </group>
+      <rect x="96" y="916" width="1728" height="93" radius="18" color="#0B1127" />
+      <rect x="117" y="942" width="6" height="40" radius="3" color="#F56C8A" />
+      <text x="146" y="961" style="body" color="#FFF2DA" align="left" valign="middle">Microsoft could license DOS to other computer makers.</text>
+      <rect x="96" y="1040" width="1728" height="4" radius="2" color="#3B4876" />
+      <rect x="96" y="1040" width="1728*t/duration" height="4" radius="2" color="#F56C8A" />
+    </group>
+    <group from="70" to="83">
+      <rect x="0" y="0" width="1920" height="1080" radius="0" color="#111732" />
+      <rect x="92" y="81" width="74" height="42" radius="10" color="#F56C8A" />
+      <text x="129" y="102" style="meta" color="#111732" align="center" valign="middle">08</text>
+      <text x="187" y="102" style="meta" color="#F56C8A" align="left" valign="middle">1980s / THE COMPATIBLES</text>
+      <text x="1824" y="102" style="meta" color="#B6BDDA" align="right" valign="middle">WHO SETS THE RULES?</text>
+      <group x="0" y="0" scale="1" motion="rise(70,24,.56) fadeIn(70,.36)">
+        <text x="92" y="173" style="mast" color="#FFF2DA" align="left" valign="middle">The compatibility loop</text>
+      </group>
+      <group scale="1.5">
+        <scene id="spatial15" src="sets/spatial15.blks" camera="Dolly" x="0" y="143" width="1280" height="464" time="t-70" from="70" to="83" />
+        <point name="spatial15_p0" scene="spatial15" node="station0" />
+        <check name="spatial15_p0_in_stage_x" value="t &gt;= 70 &amp;&amp; t &lt; 83 ? spatial15_p0.sx : 640" min="80" max="1200" />
+        <check name="spatial15_p0_in_stage_y" value="t &gt;= 70 &amp;&amp; t &lt; 83 ? spatial15_p0.sy : 370" min="146" max="601" />
+        <text x="spatial15_p0.sx" y="spatial15_p0.sy" style="body" color="#F5AD61" align="center" valign="middle" scale=".76">Compatible PCs</text>
+        <point name="spatial15_p1" scene="spatial15" node="station1" />
+        <check name="spatial15_p1_in_stage_x" value="t &gt;= 70 &amp;&amp; t &lt; 83 ? spatial15_p1.sx : 640" min="80" max="1200" />
+        <check name="spatial15_p1_in_stage_y" value="t &gt;= 70 &amp;&amp; t &lt; 83 ? spatial15_p1.sy : 370" min="146" max="601" />
+        <text x="spatial15_p1.sx" y="spatial15_p1.sy" style="body" color="#51E7CC" align="center" valign="middle" scale=".76">More buyers</text>
+        <point name="spatial15_p2" scene="spatial15" node="station2" />
+        <check name="spatial15_p2_in_stage_x" value="t &gt;= 70 &amp;&amp; t &lt; 83 ? spatial15_p2.sx : 640" min="80" max="1200" />
+        <check name="spatial15_p2_in_stage_y" value="t &gt;= 70 &amp;&amp; t &lt; 83 ? spatial15_p2.sy : 370" min="146" max="601" />
+        <text x="spatial15_p2.sx" y="spatial15_p2.sy" style="body" color="#A8A9FF" align="center" valign="middle" scale=".76">More apps</text>
+      </group>
+      <rect x="96" y="916" width="1728" height="93" radius="18" color="#0B1127" />
+      <rect x="117" y="942" width="6" height="40" radius="3" color="#F56C8A" />
+      <text x="146" y="961" style="body" color="#FFF2DA" align="left" valign="middle">Each compatible machine makes the same software more valuable.</text>
+      <rect x="96" y="1040" width="1728" height="4" radius="2" color="#3B4876" />
+      <rect x="96" y="1040" width="1728*t/duration" height="4" radius="2" color="#F56C8A" />
+    </group>
+    <group from="83" to="95">
+      <rect x="0" y="0" width="1920" height="1080" radius="0" color="#141A35" />
+      <rect x="92" y="81" width="74" height="42" radius="10" color="#FFB65C" />
+      <text x="129" y="102" style="meta" color="#111732" align="center" valign="middle">09</text>
+      <text x="187" y="102" style="meta" color="#FFB65C" align="left" valign="middle">1979 / XEROX PARC</text>
+      <text x="1824" y="102" style="meta" color="#B6BDDA" align="right" valign="middle">WHO SETS THE RULES?</text>
+      <group x="0" y="0" scale="1" motion="rise(83,24,.56) fadeIn(83,.36)">
+        <text x="92" y="173" style="mast" color="#FFF2DA" align="left" valign="middle">Point. Click. Drag.</text>
+      </group>
+      <group scale="1.5">
+        <scene id="spatial17" src="sets/spatial17.blks" camera="Dolly" x="0" y="143" width="1280" height="464" time="t-83" from="83" to="95" />
+      </group>
+      <rect x="96" y="916" width="1728" height="93" radius="18" color="#0B1127" />
+      <rect x="117" y="942" width="6" height="40" radius="3" color="#FFB65C" />
+      <text x="146" y="961" style="body" color="#FFF2DA" align="left" valign="middle">PARC demonstrated ideas that Apple developed into products.</text>
+      <rect x="96" y="1040" width="1728" height="4" radius="2" color="#3B4876" />
+      <rect x="96" y="1040" width="1728*t/duration" height="4" radius="2" color="#FFB65C" />
+    </group>
+    <group from="95" to="97.65">
+      <scene src="sets/mac.blks" camera="Reveal" x="0" y="0" width="1280.0000" height="720.0000" time="max(0,t-95)" scale="1.5" from="95" to="97.65" />
+      <rect x="0" y="0" width="1920" height="119" radius="0" color="#080C1D" />
+      <rect x="0" y="961" width="1920" height="119" radius="0" color="#080C1D" />
+      <rect x="96" y="999" width="44" height="3" radius="1" color="#FFB65C" />
+      <text x="158" y="1000" style="tag" color="#FFF2DA" align="left" valign="middle">Macintosh</text>
+      <text x="1825" y="1000" style="meta" color="#B6BDDA" align="right" valign="middle">JANUARY 1984</text>
+    </group>
+    <group from="97.65" to="100">
+      <scene src="sets/mac.blks" camera="Detail" x="0" y="0" width="1280.0000" height="720.0000" time="max(0,t-97.65)" scale="1.5" from="97.65" to="100" />
+      <rect x="0" y="0" width="1920" height="119" radius="0" color="#080C1D" />
+      <rect x="0" y="961" width="1920" height="119" radius="0" color="#080C1D" />
+      <rect x="96" y="999" width="44" height="3" radius="1" color="#FFB65C" />
+      <text x="158" y="1000" style="tag" color="#FFF2DA" align="left" valign="middle">Macintosh</text>
+      <text x="1825" y="1000" style="meta" color="#B6BDDA" align="right" valign="middle">JANUARY 1984</text>
+    </group>
+    <group from="100" to="106">
+      <rect x="0" y="0" width="1920" height="1080" radius="0" color="#141A35" />
+      <rect x="92" y="81" width="74" height="42" radius="10" color="#5DE2C5" />
+      <text x="129" y="102" style="meta" color="#111732" align="center" valign="middle">10</text>
+      <text x="187" y="102" style="meta" color="#5DE2C5" align="left" valign="middle">1984 / MACINTOSH</text>
+      <text x="1824" y="102" style="meta" color="#B6BDDA" align="right" valign="middle">WHO SETS THE RULES?</text>
+      <group x="0" y="0" scale="1" motion="rise(100,24,.56) fadeIn(100,.36)">
+        <text x="92" y="173" style="mast" color="#FFF2DA" align="left" valign="middle">A desktop built into the Mac</text>
+      </group>
+      <group scale="1.5">
+        <scene id="spatial21" src="sets/spatial21.blks" camera="Dolly" x="0" y="143" width="1280" height="464" time="t-100" from="100" to="106" />
+      </group>
+      <rect x="96" y="916" width="1728" height="93" radius="18" color="#0B1127" />
+      <rect x="117" y="942" width="6" height="40" radius="3" color="#5DE2C5" />
+      <text x="146" y="961" style="body" color="#FFF2DA" align="left" valign="middle">The mouse and graphical desktop come with the machine.</text>
+      <rect x="96" y="1040" width="1728" height="4" radius="2" color="#3B4876" />
+      <rect x="96" y="1040" width="1728*t/duration" height="4" radius="2" color="#5DE2C5" />
+    </group>
+    <group from="106" to="117">
+      <rect x="0" y="0" width="1920" height="1080" radius="0" color="#141A35" />
+      <rect x="92" y="81" width="74" height="42" radius="10" color="#9E9BFF" />
+      <text x="129" y="102" style="meta" color="#111732" align="center" valign="middle">11</text>
+      <text x="187" y="102" style="meta" color="#9E9BFF" align="left" valign="middle">1983–85 / TWO BETS</text>
+      <text x="1824" y="102" style="meta" color="#B6BDDA" align="right" valign="middle">WHO SETS THE RULES?</text>
+      <group x="0" y="0" scale="1" motion="rise(106,24,.56) fadeIn(106,.36)">
+        <text x="92" y="173" style="mast" color="#FFF2DA" align="left" valign="middle">Partners and competitors</text>
+      </group>
+      <group scale="1.5">
+        <scene id="spatial25" src="sets/spatial25.blks" camera="Dolly" x="0" y="143" width="1280" height="464" time="t-106" from="106" to="117" />
+        <point name="spatial25_p0" scene="spatial25" node="station0" />
+        <check name="spatial25_p0_in_stage_x" value="t &gt;= 106 &amp;&amp; t &lt; 117 ? spatial25_p0.sx : 640" min="80" max="1200" />
+        <check name="spatial25_p0_in_stage_y" value="t &gt;= 106 &amp;&amp; t &lt; 117 ? spatial25_p0.sy : 370" min="146" max="601" />
+        <text x="spatial25_p0.sx" y="spatial25_p0.sy" style="body" color="#F5AD61" align="center" valign="middle" scale=".76">Microsoft apps for Mac</text>
+        <point name="spatial25_p1" scene="spatial25" node="station1" />
+        <check name="spatial25_p1_in_stage_x" value="t &gt;= 106 &amp;&amp; t &lt; 117 ? spatial25_p1.sx : 640" min="80" max="1200" />
+        <check name="spatial25_p1_in_stage_y" value="t &gt;= 106 &amp;&amp; t &lt; 117 ? spatial25_p1.sy : 370" min="146" max="601" />
+        <text x="spatial25_p1.sx" y="spatial25_p1.sy" style="body" color="#51E7CC" align="center" valign="middle" scale=".76">Windows for DOS PCs</text>
+      </group>
+      <rect x="96" y="916" width="1728" height="93" radius="18" color="#0B1127" />
+      <rect x="117" y="942" width="6" height="40" radius="3" color="#9E9BFF" />
+      <text x="146" y="961" style="body" color="#FFF2DA" align="left" valign="middle">Microsoft could write for the Mac while building a rival platform.</text>
+      <rect x="96" y="1040" width="1728" height="4" radius="2" color="#3B4876" />
+      <rect x="96" y="1040" width="1728*t/duration" height="4" radius="2" color="#9E9BFF" />
+    </group>
+    <group from="117" to="130">
+      <rect x="0" y="0" width="1920" height="1080" radius="0" color="#171A38" />
+      <rect x="92" y="81" width="74" height="42" radius="10" color="#FFB65C" />
+      <text x="129" y="102" style="meta" color="#111732" align="center" valign="middle">12</text>
+      <text x="187" y="102" style="meta" color="#FFB65C" align="left" valign="middle">1985–95 / WINDOWS</text>
+      <text x="1824" y="102" style="meta" color="#B6BDDA" align="right" valign="middle">WHO SETS THE RULES?</text>
+      <group x="0" y="0" scale="1" motion="rise(117,24,.56) fadeIn(117,.36)">
+        <text x="92" y="173" style="mast" color="#FFF2DA" align="left" valign="middle">Windows goes everywhere</text>
+      </group>
+      <group scale="1.5">
+        <scene id="spatial33" src="sets/spatial33.blks" camera="Dolly" x="0" y="143" width="1280" height="464" time="t-117" from="117" to="130" />
+        <point name="spatial33_p0" scene="spatial33" node="station0" />
+        <check name="spatial33_p0_in_stage_x" value="t &gt;= 117 &amp;&amp; t &lt; 130 ? spatial33_p0.sx : 640" min="80" max="1200" />
+        <check name="spatial33_p0_in_stage_y" value="t &gt;= 117 &amp;&amp; t &lt; 130 ? spatial33_p0.sy : 370" min="146" max="601" />
+        <text x="spatial33_p0.sx" y="spatial33_p0.sy-7" style="label" color="#F5AD61" align="center" valign="middle" scale=".64">1985</text>
+        <text x="spatial33_p0.sx" y="spatial33_p0.sy+16" style="tag" color="#FFF2DA" align="center" valign="middle" scale=".70">Windows 1.0</text>
+        <point name="spatial33_p1" scene="spatial33" node="station1" />
+        <check name="spatial33_p1_in_stage_x" value="t &gt;= 117 &amp;&amp; t &lt; 130 ? spatial33_p1.sx : 640" min="80" max="1200" />
+        <check name="spatial33_p1_in_stage_y" value="t &gt;= 117 &amp;&amp; t &lt; 130 ? spatial33_p1.sy : 370" min="146" max="601" />
+        <text x="spatial33_p1.sx" y="spatial33_p1.sy-7" style="label" color="#51E7CC" align="center" valign="middle" scale=".64">1990</text>
+        <text x="spatial33_p1.sx" y="spatial33_p1.sy+16" style="tag" color="#FFF2DA" align="center" valign="middle" scale=".70">Windows 3.0</text>
+        <point name="spatial33_p2" scene="spatial33" node="station2" />
+        <check name="spatial33_p2_in_stage_x" value="t &gt;= 117 &amp;&amp; t &lt; 130 ? spatial33_p2.sx : 640" min="80" max="1200" />
+        <check name="spatial33_p2_in_stage_y" value="t &gt;= 117 &amp;&amp; t &lt; 130 ? spatial33_p2.sy : 370" min="146" max="601" />
+        <text x="spatial33_p2.sx" y="spatial33_p2.sy-7" style="label" color="#A8A9FF" align="center" valign="middle" scale=".64">1995</text>
+        <text x="spatial33_p2.sx" y="spatial33_p2.sy+16" style="tag" color="#FFF2DA" align="center" valign="middle" scale=".70">Windows 95</text>
+      </group>
+      <rect x="96" y="916" width="1728" height="93" radius="18" color="#0B1127" />
+      <rect x="117" y="942" width="6" height="40" radius="3" color="#FFB65C" />
+      <text x="146" y="961" style="body" color="#FFF2DA" align="left" valign="middle">Microsoft could reach people on computers they already owned.</text>
+      <rect x="96" y="1040" width="1728" height="4" radius="2" color="#3B4876" />
+      <rect x="96" y="1040" width="1728*t/duration" height="4" radius="2" color="#FFB65C" />
+    </group>
+    <group from="130" to="134">
+      <scene src="sets/next.blks" camera="Reveal" x="0" y="0" width="1280.0000" height="720.0000" time="max(0,t-130)" scale="1.5" from="130" to="134" />
+      <rect x="0" y="0" width="1920" height="119" radius="0" color="#080C1D" />
+      <rect x="0" y="961" width="1920" height="119" radius="0" color="#080C1D" />
+      <rect x="96" y="999" width="44" height="3" radius="1" color="#FFB65C" />
+      <text x="158" y="1000" style="tag" color="#FFF2DA" align="left" valign="middle">NeXT workstation</text>
+      <text x="1825" y="1000" style="meta" color="#B6BDDA" align="right" valign="middle">APPLE ACQUISITION COMPLETED IN 1997</text>
+    </group>
+    <group from="134" to="142">
+      <rect x="0" y="0" width="1920" height="1080" radius="0" color="#171A38" />
+      <rect x="92" y="81" width="74" height="42" radius="10" color="#5DE2C5" />
+      <text x="129" y="102" style="meta" color="#111732" align="center" valign="middle">13</text>
+      <text x="187" y="102" style="meta" color="#5DE2C5" align="left" valign="middle">1996–97 / THE RETURN</text>
+      <text x="1824" y="102" style="meta" color="#B6BDDA" align="right" valign="middle">WHO SETS THE RULES?</text>
+      <group x="0" y="0" scale="1" motion="rise(134,24,.56) fadeIn(134,.36)">
+        <text x="92" y="173" style="mast" color="#FFF2DA" align="left" valign="middle">Apple buys NeXT</text>
+      </group>
+      <group scale="1.5">
+        <scene id="spatial37" src="sets/spatial37.blks" camera="Dolly" x="0" y="143" width="1280" height="464" time="t-134" from="134" to="142" />
+        <point name="spatial37_p0" scene="spatial37" node="station0" />
+        <check name="spatial37_p0_in_stage_x" value="t &gt;= 134 &amp;&amp; t &lt; 142 ? spatial37_p0.sx : 640" min="80" max="1200" />
+        <check name="spatial37_p0_in_stage_y" value="t &gt;= 134 &amp;&amp; t &lt; 142 ? spatial37_p0.sy : 370" min="146" max="601" />
+        <text x="spatial37_p0.sx" y="spatial37_p0.sy" style="body" color="#F5AD61" align="center" valign="middle" scale=".76">NeXT</text>
+        <point name="spatial37_p1" scene="spatial37" node="station1" />
+        <check name="spatial37_p1_in_stage_x" value="t &gt;= 134 &amp;&amp; t &lt; 142 ? spatial37_p1.sx : 640" min="80" max="1200" />
+        <check name="spatial37_p1_in_stage_y" value="t &gt;= 134 &amp;&amp; t &lt; 142 ? spatial37_p1.sy : 370" min="146" max="601" />
+        <text x="spatial37_p1.sx" y="spatial37_p1.sy" style="body" color="#51E7CC" align="center" valign="middle" scale=".76">New OS foundation</text>
+        <point name="spatial37_p2" scene="spatial37" node="station2" />
+        <check name="spatial37_p2_in_stage_x" value="t &gt;= 134 &amp;&amp; t &lt; 142 ? spatial37_p2.sx : 640" min="80" max="1200" />
+        <check name="spatial37_p2_in_stage_y" value="t &gt;= 134 &amp;&amp; t &lt; 142 ? spatial37_p2.sy : 370" min="146" max="601" />
+        <text x="spatial37_p2.sx" y="spatial37_p2.sy" style="body" color="#A8A9FF" align="center" valign="middle" scale=".76">Jobs returns</text>
+      </group>
+      <rect x="96" y="916" width="1728" height="93" radius="18" color="#0B1127" />
+      <rect x="117" y="942" width="6" height="40" radius="3" color="#5DE2C5" />
+      <text x="146" y="961" style="body" color="#FFF2DA" align="left" valign="middle">Apple gets new technology and brings Jobs back.</text>
+      <rect x="96" y="1040" width="1728" height="4" radius="2" color="#3B4876" />
+      <rect x="96" y="1040" width="1728*t/duration" height="4" radius="2" color="#5DE2C5" />
+    </group>
+    <group from="142" to="145.1">
+      <scene src="sets/boston-live.blks" camera="StageReverse" x="0" y="0" width="1280.0000" height="720.0000" time="max(0,t-142)" scale="1.5" from="142" to="145.1" />
+      <rect x="0" y="0" width="1920" height="119" radius="0" color="#080C1D" />
+      <rect x="0" y="961" width="1920" height="119" radius="0" color="#080C1D" />
+      <rect x="96" y="999" width="44" height="3" radius="1" color="#FFB65C" />
+      <text x="158" y="1000" style="tag" color="#FFF2DA" align="left" valign="middle">Macworld Boston</text>
+      <text x="1825" y="1000" style="meta" color="#B6BDDA" align="right" valign="middle">AUGUST 1997</text>
+    </group>
+    <group from="145.1" to="149">
+      <scene src="sets/boston-live.blks" camera="Dais" x="0" y="0" width="1280.0000" height="720.0000" time="max(0,t-145.1)" scale="1.5" from="145.1" to="149" />
+      <rect x="0" y="0" width="1920" height="119" radius="0" color="#080C1D" />
+      <rect x="0" y="961" width="1920" height="119" radius="0" color="#080C1D" />
+      <rect x="96" y="999" width="44" height="3" radius="1" color="#FFB65C" />
+      <text x="158" y="1000" style="tag" color="#FFF2DA" align="left" valign="middle">Macworld Boston</text>
+      <text x="1825" y="1000" style="meta" color="#B6BDDA" align="right" valign="middle">AUGUST 1997</text>
+    </group>
+    <group from="149" to="152">
+      <rect x="0" y="0" width="1920" height="1080" radius="0" color="#171A38" />
+      <rect x="92" y="81" width="74" height="42" radius="10" color="#9E9BFF" />
+      <text x="129" y="102" style="meta" color="#111732" align="center" valign="middle">14</text>
+      <text x="187" y="102" style="meta" color="#9E9BFF" align="left" valign="middle">1997 / BOSTON</text>
+      <text x="1824" y="102" style="meta" color="#B6BDDA" align="right" valign="middle">WHO SETS THE RULES?</text>
+      <group x="0" y="0" scale="1" motion="rise(149,24,.56) fadeIn(149,.36)">
+        <text x="92" y="173" style="mast" color="#FFF2DA" align="left" valign="middle">Back to the keynote</text>
+      </group>
+      <group scale="1.5">
+        <scene id="spatial40" src="sets/spatial40.blks" camera="Dolly" x="0" y="143" width="1280" height="464" time="t-149" from="149" to="152" />
+        <point name="spatial40_p0" scene="spatial40" node="station0" />
+        <check name="spatial40_p0_in_stage_x" value="t &gt;= 149 &amp;&amp; t &lt; 152 ? spatial40_p0.sx : 640" min="80" max="1200" />
+        <check name="spatial40_p0_in_stage_y" value="t &gt;= 149 &amp;&amp; t &lt; 152 ? spatial40_p0.sy : 370" min="146" max="601" />
+        <text x="spatial40_p0.sx" y="spatial40_p0.sy" style="body" color="#F5AD61" align="center" valign="middle" scale=".76">Mac needs apps</text>
+        <point name="spatial40_p1" scene="spatial40" node="station1" />
+        <check name="spatial40_p1_in_stage_x" value="t &gt;= 149 &amp;&amp; t &lt; 152 ? spatial40_p1.sx : 640" min="80" max="1200" />
+        <check name="spatial40_p1_in_stage_y" value="t &gt;= 149 &amp;&amp; t &lt; 152 ? spatial40_p1.sy : 370" min="146" max="601" />
+        <text x="spatial40_p1.sx" y="spatial40_p1.sy" style="body" color="#51E7CC" align="center" valign="middle" scale=".76">Office needs users</text>
+      </group>
+      <rect x="96" y="916" width="1728" height="93" radius="18" color="#0B1127" />
+      <rect x="117" y="942" width="6" height="40" radius="3" color="#9E9BFF" />
+      <text x="146" y="961" style="body" color="#FFF2DA" align="left" valign="middle">Microsoft had a reason of its own to keep Office on the Mac.</text>
+      <rect x="96" y="1040" width="1728" height="4" radius="2" color="#3B4876" />
+      <rect x="96" y="1040" width="1728*t/duration" height="4" radius="2" color="#9E9BFF" />
+    </group>
+    <group from="152" to="168">
+      <rect x="0" y="0" width="1920" height="1080" radius="0" color="#171A38" />
+      <rect x="92" y="81" width="74" height="42" radius="10" color="#9E9BFF" />
+      <text x="129" y="102" style="meta" color="#111732" align="center" valign="middle">15</text>
+      <text x="187" y="102" style="meta" color="#9E9BFF" align="left" valign="middle">1997 / THE AGREEMENT</text>
+      <text x="1824" y="102" style="meta" color="#B6BDDA" align="right" valign="middle">WHO SETS THE RULES?</text>
+      <group x="0" y="0" scale="1" motion="rise(152,24,.56) fadeIn(152,.36)">
+        <text x="92" y="173" style="mast" color="#FFF2DA" align="left" valign="middle">Four promises in the deal</text>
+      </group>
+      <group scale="1.5">
+        <scene id="spatial41" src="sets/spatial41.blks" camera="Dolly" x="0" y="143" width="1280" height="464" time="t-152" from="152" to="168" />
+        <point name="spatial41_p0" scene="spatial41" node="station0" />
+        <check name="spatial41_p0_in_stage_x" value="t &gt;= 152 &amp;&amp; t &lt; 168 ? spatial41_p0.sx : 640" min="80" max="1200" />
+        <check name="spatial41_p0_in_stage_y" value="t &gt;= 152 &amp;&amp; t &lt; 168 ? spatial41_p0.sy : 370" min="146" max="601" />
+        <text x="spatial41_p0.sx" y="spatial41_p0.sy-7" style="label" color="#F5AD61" align="center" valign="middle" scale=".64">Office</text>
+        <text x="spatial41_p0.sx" y="spatial41_p0.sy+16" style="tag" color="#FFF2DA" align="center" valign="middle" scale=".70">5-year commitment</text>
+        <point name="spatial41_p1" scene="spatial41" node="station1" />
+        <check name="spatial41_p1_in_stage_x" value="t &gt;= 152 &amp;&amp; t &lt; 168 ? spatial41_p1.sx : 640" min="80" max="1200" />
+        <check name="spatial41_p1_in_stage_y" value="t &gt;= 152 &amp;&amp; t &lt; 168 ? spatial41_p1.sy : 370" min="146" max="601" />
+        <text x="spatial41_p1.sx" y="spatial41_p1.sy-7" style="label" color="#51E7CC" align="center" valign="middle" scale=".64">Patents</text>
+        <text x="spatial41_p1.sx" y="spatial41_p1.sy+16" style="tag" color="#FFF2DA" align="center" valign="middle" scale=".70">Cross-license</text>
+        <point name="spatial41_p2" scene="spatial41" node="station2" />
+        <check name="spatial41_p2_in_stage_x" value="t &gt;= 152 &amp;&amp; t &lt; 168 ? spatial41_p2.sx : 640" min="80" max="1200" />
+        <check name="spatial41_p2_in_stage_y" value="t &gt;= 152 &amp;&amp; t &lt; 168 ? spatial41_p2.sy : 370" min="146" max="601" />
+        <text x="spatial41_p2.sx" y="spatial41_p2.sy-7" style="label" color="#A8A9FF" align="center" valign="middle" scale=".64">Browser</text>
+        <text x="spatial41_p2.sx" y="spatial41_p2.sy+16" style="tag" color="#FFF2DA" align="center" valign="middle" scale=".70">IE as default</text>
+        <point name="spatial41_p3" scene="spatial41" node="station3" />
+        <check name="spatial41_p3_in_stage_x" value="t &gt;= 152 &amp;&amp; t &lt; 168 ? spatial41_p3.sx : 640" min="80" max="1200" />
+        <check name="spatial41_p3_in_stage_y" value="t &gt;= 152 &amp;&amp; t &lt; 168 ? spatial41_p3.sy : 370" min="146" max="601" />
+        <text x="spatial41_p3.sx" y="spatial41_p3.sy-7" style="label" color="#FF739C" align="center" valign="middle" scale=".64">Shares</text>
+        <text x="spatial41_p3.sx" y="spatial41_p3.sy+16" style="tag" color="#FFF2DA" align="center" valign="middle" scale=".70">$150M, nonvoting</text>
+      </group>
+      <rect x="96" y="916" width="1728" height="93" radius="18" color="#0B1127" />
+      <rect x="117" y="942" width="6" height="40" radius="3" color="#9E9BFF" />
+      <text x="146" y="961" style="body" color="#FFF2DA" align="left" valign="middle">Default isn't exclusive. Nonvoting stock isn't control.</text>
+      <rect x="96" y="1040" width="1728" height="4" radius="2" color="#3B4876" />
+      <rect x="96" y="1040" width="1728*t/duration" height="4" radius="2" color="#9E9BFF" />
+    </group>
+    <group from="168" to="180">
+      <rect x="0" y="0" width="1920" height="1080" radius="0" color="#171A38" />
+      <rect x="92" y="81" width="74" height="42" radius="10" color="#F56C8A" />
+      <text x="129" y="102" style="meta" color="#111732" align="center" valign="middle">16</text>
+      <text x="187" y="102" style="meta" color="#F56C8A" align="left" valign="middle">CODA / THE PLATFORM</text>
+      <text x="1824" y="102" style="meta" color="#B6BDDA" align="right" valign="middle">WHO SETS THE RULES?</text>
+      <group x="0" y="0" scale="1" motion="rise(168,24,.56) fadeIn(168,.36)">
+        <text x="92" y="173" style="mast" color="#FFF2DA" align="left" valign="middle">Who gets to set the rules?</text>
+      </group>
+      <group scale="1.5">
+        <scene id="spatial47" src="sets/spatial47.blks" camera="Dolly" x="0" y="143" width="1280" height="464" time="t-168" from="168" to="180" />
+        <point name="spatial47_p0" scene="spatial47" node="station0" />
+        <check name="spatial47_p0_in_stage_x" value="t &gt;= 168 &amp;&amp; t &lt; 180 ? spatial47_p0.sx : 640" min="80" max="1200" />
+        <check name="spatial47_p0_in_stage_y" value="t &gt;= 168 &amp;&amp; t &lt; 180 ? spatial47_p0.sy : 370" min="146" max="601" />
+        <text x="spatial47_p0.sx" y="spatial47_p0.sy" style="label" color="#F5AD61" align="center" valign="middle" scale=".68">Steve Jobs</text>
+        <point name="spatial47_p1" scene="spatial47" node="station1" />
+        <check name="spatial47_p1_in_stage_x" value="t &gt;= 168 &amp;&amp; t &lt; 180 ? spatial47_p1.sx : 640" min="80" max="1200" />
+        <check name="spatial47_p1_in_stage_y" value="t &gt;= 168 &amp;&amp; t &lt; 180 ? spatial47_p1.sy : 370" min="146" max="601" />
+        <text x="spatial47_p1.sx" y="spatial47_p1.sy" style="label" color="#51E7CC" align="center" valign="middle" scale=".68">Bill Gates</text>
+      </group>
+      <rect x="96" y="916" width="1728" height="93" radius="18" color="#0B1127" />
+      <rect x="117" y="942" width="6" height="40" radius="3" color="#F56C8A" />
+      <text x="146" y="961" style="body" color="#FFF2DA" align="left" valign="middle">The whole product and the common layer needed each other.</text>
+      <rect x="96" y="1040" width="1728" height="4" radius="2" color="#3B4876" />
+      <rect x="96" y="1040" width="1728*t/duration" height="4" radius="2" color="#F56C8A" />
+    </group>
+  </group>
+</reel>

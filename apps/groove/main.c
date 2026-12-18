@@ -27,6 +27,11 @@ static const fe_component_desc_t kGrooveComponents[] = {
     .proc = win_block_card, .default_layout_size = { 0, 0 },
     .default_flags = GR_CARD_FLAGS,
     .default_h_align = LAYOUT_ALIGN_STRETCH, .default_v_align = LAYOUT_ALIGN_STRETCH },
+  { .class_name = "GrooveMeter", .name_prefix = "IDC_GMT", .toolbar_icon = "StackView",
+    .default_size = { 62, 70 }, .capabilities = FE_COMPONENT_PLACEABLE | FE_COMPONENT_SHOW_TOOLBAR,
+    .proc = win_groove_meter, .default_layout_size = { 62, 0 },
+    .default_flags = WINDOW_NOTITLE | WINDOW_NOFILL | WINDOW_NOACTIVATE | WINDOW_NOTABSTOP,
+    .default_h_align = LAYOUT_ALIGN_STRETCH, .default_v_align = LAYOUT_ALIGN_STRETCH },
   { .class_name = "GrooveSongPreview", .name_prefix = "IDC_GSP", .toolbar_icon = "Card",
     .default_size = { 220, 84 }, .capabilities = FE_COMPONENT_PLACEABLE | FE_COMPONENT_SHOW_TOOLBAR,
     .proc = win_song_preview, .default_layout_size = { 0, 0 },
@@ -39,8 +44,15 @@ static void register_groove_components(void) {
 }
 
 bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
+  bool television = false;
+#ifdef AX_PLATFORM_TVOS
+  television = true;
+#elif !defined(AX_PLATFORM_IOS) && !defined(BUILD_AS_GEM)
+  for (int i = 1; i < argc; i++) if (!strcmp(argv[i], "--tv")) television = true;
+#endif
 #if !defined(BUILD_AS_GEM) && !defined(ORION_THEME)
-  set_theme(THEME_METRO);
+  set_theme(television ? THEME_PORCELAIN : THEME_METRO);
+  if (television) set_appearance(get_appearance());
 #endif
   register_commctl_classes();
   register_groove_components();
@@ -61,6 +73,14 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   ui_add_string_catalog_dir("apps/groove/share/locale");
   g_app = app_init();
   if (!g_app) return false;
+  g_app->television = television;
+#ifndef AX_PLATFORM_IOS
+  if (television) {
+    const char *root = axSettingsDirectory();
+    int n = root && *root ? snprintf(g_app->songs_dir, sizeof(g_app->songs_dir), "%s/TV Songs", root) : -1;
+    if (n <= 0 || (size_t)n >= sizeof(g_app->songs_dir) || !axMkDir(g_app->songs_dir)) g_app->songs_dir[0] = 0;
+  }
+#endif
   for (int i = 1; i < argc; i++) {
     int demo = -1;
     if (!strcmp(argv[i], "--demo") || !strcmp(argv[i], "--demo=skyline")) demo = GR_DEMO_SKYLINE;
@@ -75,11 +95,13 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   register_database("library", g_app->library_db);
   if (g_app->songs_dir[0] && (g_app->songs_db = create_database("songs", "groove_songs_db", g_app->songs_dir)))
     register_database("songs", g_app->songs_db);
-  window_t *win = create_window_from_form(&groove_main_window_form, 0, 0, NULL, main_win_proc, hinstance, g_app);
+  window_t *win = g_app->television
+    ? create_window_from_form(&groove_television_form, 0, 0, NULL, tv_win_proc, hinstance, NULL)
+    : create_window_from_form(&groove_main_window_form, 0, 0, NULL, main_win_proc, hinstance, g_app);
   if (!win) { app_shutdown(g_app); return false; }
   show_window(win, true);
   maximize_window(win);
-#ifdef AX_PLATFORM_IOS
+#if defined(AX_PLATFORM_IOS) && !defined(AX_PLATFORM_TVOS)
   app_show_startup_songs(win);
 #endif
   return true;

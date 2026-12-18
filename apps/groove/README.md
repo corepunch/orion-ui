@@ -1,5 +1,8 @@
 # Building Jamsheet
 
+For Apple TV, run `make tvos`. The [Apple TV guide](docs/apple-tv.md)
+covers remote controls, song storage and the desktop preview.
+
 The default Make build does not require `third_party/shine/`. WAV, M4A (AAC),
 and MP4 export remain available through their existing backends. MP3 import
 uses minimp3 and is independent of Shine.
@@ -16,12 +19,8 @@ Use `GROOVE_USE_SHINE=0` to build without it. Pass `-B` when switching this
 option so Make rebuilds outputs compiled with the previous flags.
 The same option is accepted by `packaging/ipad/build.mk`.
 
-The committed Xcode project and its generator define `GROOVE_USE_SHINE` for
-both macOS and iPadOS, including Xcode Cloud builds. GitHub Actions also
-enables it for builds, tests, and release packages. These builds require the
-vendored Shine folder. To build without Shine in Xcode, remove the definition
-from the project's **Preprocessor Macros** setting. See
-[the Xcode instructions](../../tools/xcode/README.md).
+GitHub Actions enables MP3 export for builds, tests and release packages.
+These builds require the vendored Shine folder.
 
 Shine's upstream revision, license, and local changes are documented in
 `third_party/shine/README.orion.md` when that optional folder is present.
@@ -39,8 +38,8 @@ from the library onto a compatible track.
 
 ## Apple release checks
 
-Use the `groove-macos` and universal iOS `groove-ipad` schemes from the linked Xcode
-instructions. Test the exact signed builds that will be uploaded.
+Use `make mac-deploy APP=groove` for macOS and `make ipad APP=groove` for iPad.
+Test the exact signed builds that will be uploaded.
 
 - On iPhone, check that the toolbar sits inside the safe area in both orientations.
   In portrait, verify that the timeline and sample library share the screen.

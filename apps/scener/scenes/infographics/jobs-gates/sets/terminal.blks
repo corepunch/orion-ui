@@ -1,0 +1,154 @@
+<scene up="z" duration="9" ambient="0.51 0.53 0.66" background="0.0667 0.0902 0.1961">
+  <sun dir="-0.48 0.57 -1" intensity="0.87" color="1 .94 .86" castShadows="1" />
+  <camera name="Altair" pos="-234 -397 151" look="-95 8 93" fov="26" size="1920 1080">
+    <key t="0" />
+    <key t="8" pos="-212 -380 142" look="-98 8 89" fov="25" ease="1" />
+  </camera>
+  <camera name="PC" pos="244 -394 160" look="101 9 99" fov="26" size="1920 1080">
+    <key t="0" />
+    <key t="8" pos="223 -382 150" look="101 9 94" fov="25" ease="1" />
+  </camera>
+  <camera name="AltairDetail" pos="-171 -105 107" look="-103 -7 91" fov="34" size="1920 1080">
+    <key t="0" />
+    <key t="8" pos="-154 -95 103" look="-105 -8 91" fov="32" ease="1" />
+  </camera>
+  <camera name="PCDetail" pos="199 -176 145" look="100 -4 105" fov="32" size="1920 1080">
+    <key t="0" />
+    <key t="8" pos="171 -164 135" look="102 -5 103" fov="36" ease="1" />
+  </camera>
+  <camera name="Stage" pos="0 -505 177" look="0 24 94" fov="28" size="1920 1080">
+    <key t="0" />
+    <key t="8" pos="11 -480 166" look="0 22 90" fov="28" ease="1" />
+  </camera>
+  <box name="Studio floor" pos="0 0 -6" size="2800 1600 12" color="0.1255 0.1569 0.2863" unlit="0" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x-400" pos="-400 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x-350" pos="-350 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x-300" pos="-300 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x-250" pos="-250 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x-200" pos="-200 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x-150" pos="-150 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x-100" pos="-100 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x-50" pos="-50 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x0" pos="0 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x50" pos="50 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x100" pos="100 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x150" pos="150 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x200" pos="200 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x250" pos="250 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x300" pos="300 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x350" pos="350 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam x400" pos="400 0 0.03" size="0.4 730 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y-350" pos="0 -350 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y-300" pos="0 -300 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y-250" pos="0 -250 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y-200" pos="0 -200 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y-150" pos="0 -150 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y-100" pos="0 -100 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y-50" pos="0 -50 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y0" pos="0 0 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y50" pos="0 50 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y100" pos="0 100 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y150" pos="0 150 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y200" pos="0 200 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y250" pos="0 250 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y300" pos="0 300 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Inlaid seam y350" pos="0 350 0.07" size="800 0.4 0.06" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+  <box name="Workshop wall" pos="0 189 136" size="710 10 272" color="0.2000 0.2000 0.3412" unlit="0" castShadow="0" shininess="0" />
+  <box name="Wall channel -360" pos="-360 183.9 136" size="2.5 0.2 267" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Wall channel -330" pos="-330 183.9 136" size="2.5 0.2 267" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Wall channel -300" pos="-300 183.9 136" size="2.5 0.2 267" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Wall channel -270" pos="-270 183.9 136" size="2.5 0.2 267" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Wall channel -240" pos="-240 183.9 136" size="2.5 0.2 267" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Wall channel -210" pos="-210 183.9 136" size="2.5 0.2 267" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Wall channel -180" pos="-180 183.9 136" size="2.5 0.2 267" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Wall channel -150" pos="-150 183.9 136" size="2.5 0.2 267" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Wall channel -120" pos="-120 183.9 136" size="2.5 0.2 267" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Wall channel -90" pos="-90 183.9 136" size="2.5 0.2 267" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Wall channel -60" pos="-60 183.9 136" size="2.5 0.2 267" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Wall channel -30" pos="-30 183.9 136" size="2.5 0.2 267" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Wall channel 0" pos="0 183.9 136" size="2.5 0.2 267" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Wall channel 30" pos="30 183.9 136" size="2.5 0.2 267" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Wall channel 60" pos="60 183.9 136" size="2.5 0.2 267" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Wall channel 90" pos="90 183.9 136" size="2.5 0.2 267" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Wall channel 120" pos="120 183.9 136" size="2.5 0.2 267" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Wall channel 150" pos="150 183.9 136" size="2.5 0.2 267" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Wall channel 180" pos="180 183.9 136" size="2.5 0.2 267" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Wall channel 210" pos="210 183.9 136" size="2.5 0.2 267" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Wall channel 240" pos="240 183.9 136" size="2.5 0.2 267" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Wall channel 270" pos="270 183.9 136" size="2.5 0.2 267" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Wall channel 300" pos="300 183.9 136" size="2.5 0.2 267" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Wall channel 330" pos="330 183.9 136" size="2.5 0.2 267" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Wall channel 360" pos="360 183.9 136" size="2.5 0.2 267" color="0.1255 0.1569 0.2863" unlit="1" castShadow="0" shininess="0" />
+  <box name="Set light strip -109" pos="-109 137 168" size="135 5 3" color="1.0000 0.7137 0.3608" unlit="1" castShadow="1" shininess="0" />
+  <light pos="-109 126 161" intensity="0.96" color="1.0000 0.7137 0.3608" castShadows="0" />
+  <box name="Set light strip 109" pos="109 137 168" size="135 5 3" color="0.3647 0.8863 0.7725" unlit="1" castShadow="1" shininess="0" />
+  <light pos="109 126 161" intensity="0.96" color="0.3647 0.8863 0.7725" castShadows="0" />
+  <box name="Centre divider fin 0" pos="0 119 111" size="4.5 3 222" color="0.2902 0.3765 0.5725" unlit="0" castShadow="0" shininess="0" />
+  <box name="Centre divider fin 1" pos="0 129 111" size="4.5 3 222" color="0.2902 0.3765 0.5725" unlit="0" castShadow="0" shininess="0" />
+  <box name="Centre divider fin 2" pos="0 139 111" size="4.5 3 222" color="0.2902 0.3765 0.5725" unlit="0" castShadow="0" shininess="0" />
+  <box name="Centre divider fin 3" pos="0 149 111" size="4.5 3 222" color="0.2902 0.3765 0.5725" unlit="0" castShadow="0" shininess="0" />
+  <box name="Centre divider fin 4" pos="0 159 111" size="4.5 3 222" color="0.2902 0.3765 0.5725" unlit="0" castShadow="0" shininess="0" />
+  <box name="Centre divider fin 5" pos="0 169 111" size="4.5 3 222" color="0.2902 0.3765 0.5725" unlit="0" castShadow="0" shininess="0" />
+  <box name="Centre divider fin 6" pos="0 179 111" size="4.5 3 222" color="0.2902 0.3765 0.5725" unlit="0" castShadow="0" shininess="0" />
+  <group name="Homebrew worktable" pos="-108 4 0" rot="0 0 0">
+    <box name="Squared steel leg -72.5 -31.5" pos="-72.5 -31.5 37.0" size="6 6 74" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Squared steel leg -72.5 31.5" pos="-72.5 31.5 37.0" size="6 6 74" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Squared steel leg 72.5 -31.5" pos="72.5 -31.5 37.0" size="6 6 74" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Squared steel leg 72.5 31.5" pos="72.5 31.5 37.0" size="6 6 74" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Apron" pos="0 0 71" size="147 65 9" color="0.2000 0.2000 0.3412" unlit="0" castShadow="1" shininess="0" />
+    <box name="Countertop" pos="0 0 76.5" size="157 75 5" color="1.0000 0.7137 0.3608" unlit="0" castShadow="1" shininess="0" />
+  </group>
+  <group name="IBM mock showroom" pos="108 -2 0" rot="0 0 0">
+    <box name="Squared steel leg -72.5 -40.0" pos="-72.5 -40.0 37.0" size="6 6 74" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Squared steel leg -72.5 40.0" pos="-72.5 40.0 37.0" size="6 6 74" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Squared steel leg 72.5 -40.0" pos="72.5 -40.0 37.0" size="6 6 74" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Squared steel leg 72.5 40.0" pos="72.5 40.0 37.0" size="6 6 74" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Apron" pos="0 0 71" size="147 82 9" color="0.2000 0.2000 0.3412" unlit="0" castShadow="1" shininess="0" />
+    <box name="Countertop" pos="0 0 76.5" size="157 92 5" color="0.4902 0.6157 0.6941" unlit="0" castShadow="1" shininess="0" />
+  </group>
+  <group name="Altair-style microcomputer" pos="-105 10 79" rot="0 0 0">
+    <box name="Ventilated metal housing" pos="0 1 11" size="64 44 22" color="0.2902 0.3765 0.5725" unlit="0" castShadow="1" shininess="0" />
+    <box name="Dark faceplate" pos="0 -21.5 11" size="63 1.0 20" color="0.0667 0.0902 0.1961" unlit="0" castShadow="1" shininess="0" />
+    <box name="Faceplate top stripe" pos="0 -22.12 19" size="59 0.27 2" color="0.2902 0.3765 0.5725" unlit="1" castShadow="0" shininess="0" />
+    <box name="Status lamp 0" pos="-25.575000000000003 -22.17 14" size="1.72 0.35 1.3" color="1.0000 0.7137 0.3608" unlit="1" castShadow="0" shininess="0" />
+    <box name="Switch 0" pos="-25.575000000000003 -22.2 7" size="1.22 0.55 2.4" color="1.0000 0.9490 0.8549" unlit="1" castShadow="1" shininess="0" />
+    <box name="Cooling fin 0" pos="-25.575000000000003 7 22.07" size="1.65 20 0.13" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+    <box name="Status lamp 1" pos="-20.925 -22.17 14" size="1.72 0.35 1.3" color="0.5647 0.4000 0.3490" unlit="1" castShadow="0" shininess="0" />
+    <box name="Switch 1" pos="-20.925 -22.2 7" size="1.22 0.55 2.4" color="1.0000 0.9490 0.8549" unlit="1" castShadow="1" shininess="0" />
+    <box name="Cooling fin 1" pos="-20.925 7 22.07" size="1.65 20 0.13" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+    <box name="Status lamp 2" pos="-16.275000000000002 -22.17 14" size="1.72 0.35 1.3" color="0.5647 0.4000 0.3490" unlit="1" castShadow="0" shininess="0" />
+    <box name="Switch 2" pos="-16.275000000000002 -22.2 7" size="1.22 0.55 2.4" color="1.0000 0.9490 0.8549" unlit="1" castShadow="1" shininess="0" />
+    <box name="Cooling fin 2" pos="-16.275000000000002 7 22.07" size="1.65 20 0.13" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+    <box name="Status lamp 3" pos="-11.625 -22.17 14" size="1.72 0.35 1.3" color="1.0000 0.7137 0.3608" unlit="1" castShadow="0" shininess="0" />
+    <box name="Switch 3" pos="-11.625 -22.2 7" size="1.22 0.55 2.4" color="1.0000 0.9490 0.8549" unlit="1" castShadow="1" shininess="0" />
+    <box name="Cooling fin 3" pos="-11.625 7 22.07" size="1.65 20 0.13" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+    <box name="Status lamp 4" pos="-6.9750000000000005 -22.17 14" size="1.72 0.35 1.3" color="1.0000 0.7137 0.3608" unlit="1" castShadow="0" shininess="0" />
+    <box name="Switch 4" pos="-6.9750000000000005 -22.2 7" size="1.22 0.55 2.4" color="1.0000 0.9490 0.8549" unlit="1" castShadow="1" shininess="0" />
+    <box name="Cooling fin 4" pos="-6.9750000000000005 7 22.07" size="1.65 20 0.13" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+    <box name="Status lamp 5" pos="-2.325 -22.17 14" size="1.72 0.35 1.3" color="0.5647 0.4000 0.3490" unlit="1" castShadow="0" shininess="0" />
+    <box name="Switch 5" pos="-2.325 -22.2 7" size="1.22 0.55 2.4" color="1.0000 0.9490 0.8549" unlit="1" castShadow="1" shininess="0" />
+    <box name="Cooling fin 5" pos="-2.325 7 22.07" size="1.65 20 0.13" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+    <box name="Status lamp 6" pos="2.325 -22.17 14" size="1.72 0.35 1.3" color="0.5647 0.4000 0.3490" unlit="1" castShadow="0" shininess="0" />
+    <box name="Switch 6" pos="2.325 -22.2 7" size="1.22 0.55 2.4" color="1.0000 0.9490 0.8549" unlit="1" castShadow="1" shininess="0" />
+    <box name="Cooling fin 6" pos="2.325 7 22.07" size="1.65 20 0.13" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+    <box name="Status lamp 7" pos="6.9750000000000005 -22.17 14" size="1.72 0.35 1.3" color="1.0000 0.7137 0.3608" unlit="1" castShadow="0" shininess="0" />
+    <box name="Switch 7" pos="6.9750000000000005 -22.2 7" size="1.22 0.55 2.4" color="1.0000 0.9490 0.8549" unlit="1" castShadow="1" shininess="0" />
+    <box name="Cooling fin 7" pos="6.9750000000000005 7 22.07" size="1.65 20 0.13" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+    <box name="Status lamp 8" pos="11.625 -22.17 14" size="1.72 0.35 1.3" color="1.0000 0.7137 0.3608" unlit="1" castShadow="0" shininess="0" />
+    <box name="Switch 8" pos="11.625 -22.2 7" size="1.22 0.55 2.4" color="1.0000 0.9490 0.8549" unlit="1" castShadow="1" shininess="0" />
+    <box name="Cooling fin 8" pos="11.625 7 22.07" size="1.65 20 0.13" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+    <box name="Status lamp 9" pos="16.275000000000002 -22.17 14" size="1.72 0.35 1.3" color="0.5647 0.4000 0.3490" unlit="1" castShadow="0" shininess="0" />
+    <box name="Switch 9" pos="16.275000000000002 -22.2 7" size="1.22 0.55 2.4" color="1.0000 0.9490 0.8549" unlit="1" castShadow="1" shininess="0" />
+    <box name="Cooling fin 9" pos="16.275000000000002 7 22.07" size="1.65 20 0.13" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+    <box name="Status lamp 10" pos="20.925 -22.17 14" size="1.72 0.35 1.3" color="0.5647 0.4000 0.3490" unlit="1" castShadow="0" shininess="0" />
+    <box name="Switch 10" pos="20.925 -22.2 7" size="1.22 0.55 2.4" color="1.0000 0.9490 0.8549" unlit="1" castShadow="1" shininess="0" />
+    <box name="Cooling fin 10" pos="20.925 7 22.07" size="1.65 20 0.13" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+    <box name="Status lamp 11" pos="25.575000000000003 -22.17 14" size="1.72 0.35 1.3" color="1.0000 0.7137 0.3608" unlit="1" castShadow="0" shininess="0" />
+    <box name="Switch 11" pos="25.575000000000003 -22.2 7" size="1.22 0.55 2.4" color="1.0000 0.9490 0.8549" unlit="1" castShadow="1" shininess="0" />
+    <box name="Cooling fin 11" pos="25.575000000000003 7 22.07" size="1.65 20 0.13" color="0.0667 0.0902 0.1961" unlit="1" castShadow="0" shininess="0" />
+  </group>
+  <box name="Altair manual" pos="-148 2 80" size="18 24 2" color="1.0000 0.9490 0.8549" unlit="0" castShadow="1" shininess="0" rot="0 0 13" />
+  <box name="Spare device" pos="-59 14 86" size="20 21 14" color="0.1255 0.1569 0.2863" unlit="0" castShadow="1" shininess="0" />
+  <prefab name="IBM Personal Computer 5150" source="../scenes/infographics/jobs-gates/sets/pc5150" pos="101 14 79" />
+  <light pos="138 -49 173" intensity="0.54" color="0.9843 0.8588 0.6039" castShadows="1" />
+</scene>

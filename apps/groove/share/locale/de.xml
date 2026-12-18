@@ -33,7 +33,7 @@
   <string source="Listen" where="record_sample">Anhören</string>
   <string source="Save Sample" where="record_sample">Sample speichern</string>
   <string source="Cancel" where="record_sample,song_browser,save_song">Abbrechen</string>
-  <string source="Jamsheet" where="main_window">Jamsheet</string>
+  <string source="Jamsheet" where="main_window,television">Jamsheet</string>
   <string source="Library" where="library_window">Bibliothek</string>
   <string source="Rewind (Home)" where="main_window,compact_toolbar">Zum Anfang (Pos1)</string>
   <string source="Play / pause (Space)" where="main_window,compact_toolbar">Wiedergabe / Pause (Leertaste)</string>
@@ -198,4 +198,60 @@
   <string source="You can also drag a block off the tracks and let go, or right-click it, to remove it.">Du kannst einen Block auch aus den Spuren ziehen und loslassen oder ihn mit der rechten Maustaste anklicken, um ihn zu entfernen.</string>
   <string source="You can also hold a block, drag it off the tracks and let go to remove it.">Du kannst einen Block auch halten, aus den Spuren ziehen und loslassen, um ihn zu entfernen.</string>
   <string source="Timeline|Samples" where="compact_toolbar">Zeitleiste|Samples</string>
+  <string source="Playing" where="code">Wiedergabe</string>
+  <string source="Paused" where="code">Pausiert</string>
+  <string source="Loop on" where="code">Schleife an</string>
+  <string source="Loop off" where="code">Schleife aus</string>
+  <string source="Track %s   ·   Bar %s   ·   Beat %s   ·   %s" where="code">Spur %s   ·   Takt %s   ·   Schlag %s   ·   %s</string>
+  <string source="Select to add a sound. Back opens commands." where="code">Auswählen, um einen Sound hinzuzufügen. Zurück öffnet Befehle.</string>
+  <string source="Select to edit this block. Back opens commands." where="code">Auswählen, um diesen Block zu bearbeiten. Zurück öffnet Befehle.</string>
+  <string source="Left and right browse sounds. Up and down change instruments. Select to place." where="code">Links und rechts wählen Sounds, oben und unten Instrumente. Auswählen zum Platzieren.</string>
+  <string source="Select to confirm. Back to cancel." where="code">Auswählen zum Bestätigen. Zurück zum Abbrechen.</string>
+  <string source="Choose another position. This block does not fit here." where="code">Wähle eine andere Position. Dieser Block passt hier nicht.</string>
+  <string source="Left and right choose an action. Select to apply." where="code">Links und rechts wählen eine Aktion. Auswählen zum Anwenden.</string>
+  <string source="Move|Resize|Copy|Delete Block" where="code">Verschieben|Größe ändern|Kopieren|Block löschen</string>
+  <string source="Rewind|Play here|Loop|Tempo|Step|Track|Songs" where="code">Zurückspulen|Hier abspielen|Schleife|Tempo|Schritt|Spur|Songs</string>
+  <string source="Bar|Beat|Quarter beat" where="code">Takt|Schlag|Viertelschlag</string>
+  <string source="Mute|Solo|Add Track" where="code">Stumm|Solo|Spur hinzufügen</string>
+  <string source="Save Song|Open Song|New Song|Demos" where="code">Song speichern|Song öffnen|Neuer Song|Demos</string>
+  <string source="Cancel|Replace" where="code">Abbrechen|Ersetzen</string>
+  <string source="Cancel|Discard changes" where="code">Abbrechen|Änderungen verwerfen</string>
+  <string source="Replace the saved song?" where="code">Gespeicherten Song ersetzen?</string>
+  <string source="Discard unsaved changes?" where="code">Ungespeicherte Änderungen verwerfen?</string>
+  <string source="Empty" where="code">Leer</string>
+  <string source="Song %s" where="code">Song %s</string>
+  <string source="Saved" where="code">Gespeichert</string>
+  <string source="Could not save this song." where="code">Der Song konnte nicht gespeichert werden.</string>
+  <string source="Could not open this song." where="code">Der Song konnte nicht geöffnet werden.</string>
+  <string source="No free track." where="code">Keine freie Spur.</string>
+  <string source="Move" where="code">Verschieben</string>
+  <string source="Resize" where="code">Größe ändern</string>
+  <string source="Copy" where="code">Kopieren</string>
+  <string source="Place" where="code">Platzieren</string>
+  <string source="Tempo" where="code">Tempo</string>
+  <string source="Select to return to the timeline." where="code">Auswählen, um zur Zeitleiste zurückzukehren.</string>
+  <string source="Use left and right to change the value. Select to confirm." where="code">Links und rechts ändern den Wert. Auswählen zum Bestätigen.</string>
+  <string source="Select to save. Back to cancel." where="code">Auswählen zum Speichern. Zurück zum Abbrechen.</string>
+  <string source="Select to open. Back to cancel." where="code">Auswählen zum Öffnen. Zurück zum Abbrechen.</string>
+  <string source="FX" where="code">Effekte</string>
+  <string source="Back" where="code">Zurück</string>
+  <string source="Songs" where="code">Songs</string>
+  <string source="Track" where="code">Spur</string>
+  <string source="Demos" where="code">Demos</string>
+  <string source="Open Song" where="code">Song öffnen</string>
+  <string source="Timeline" where="code">Zeitleiste</string>
+  <string source="Select a different slot." where="code">Wähle einen anderen Speicherplatz.</string>
+  <string source="Select to add a sound." where="code">Auswählen, um einen Sound hinzuzufügen.</string>
+  <string source="Delete this block?" where="code">Diesen Block löschen?</string>
+  <string source="Cancel|Delete Block" where="code">Abbrechen|Block löschen</string>
+  <string source="Use the arrows to move. Select to confirm. Back to cancel." where="code">Mit den Pfeilen bewegen. Auswählen zum Bestätigen. Zurück zum Abbrechen.</string>
+  <string source="Jamsheet  ·  %s BPM  ·  %s  ·  %s" where="code">Jamsheet  ·  %s BPM  ·  %s  ·  %s</string>
+  <string source="%s   ·   %s   ·   %s beats" where="code">%s   ·   %s   ·   %s Schläge</string>
+  <string source="%s   ·   %s BPM" where="code">%s   ·   %s BPM</string>
+  <string source="Could not add this block." where="code">Der Block konnte nicht hinzugefügt werden.</string>
+  <string source="Could not preview this sound." where="code">Der Sound konnte nicht vorgehört werden.</string>
+  <string source="Use Down to return to the timeline. Back leaves Jamsheet." where="code">Unten führt zur Zeitleiste zurück. Zurück beendet Jamsheet.</string>
+  <string source="Add sound" where="code">Sound hinzufügen</string>
+  <string source="Edit block" where="code">Block bearbeiten</string>
+  <string source="Paste riff" where="code">Riff einfügen</string>
 </strings>

@@ -132,7 +132,7 @@ static bool song_write(const char *path, bool make_current) {
 bool app_save_song(const char *path) { return song_write(path, true); }
 bool song_write_copy(const char *path) { return song_write(path, false); }
 
-static bool song_read_file(const char *path, song_t *out, bool preview) {
+static bool song_read_file(const char *path, song_t *out, bool preview, bool builtin_only) {
   if (!path || !path[0] || !out) return false;
   FILE *f = fopen(path, "rb");
   if (!f) return false;
@@ -162,7 +162,7 @@ static bool song_read_file(const char *path, song_t *out, bool preview) {
     char kind = 0, name[256];
     int block = -1;
     if (fscanf(f, " %c", &kind) != 1) { ok = false; break; }
-    if (kind == 'S' && version >= 5) {
+    if (kind == 'S' && version >= 5 && !builtin_only) {
       if (fgetc(f) != '\n' || !(preview ? sample_read_info(f, &embedded[i]) : sample_read(f, &embedded[i])) ||
           fgetc(f) != '\n') { ok = false; break; }
       embedded_bytes += (size_t)embedded[i].frames * sizeof(int16_t);
@@ -221,8 +221,9 @@ static bool song_read_file(const char *path, song_t *out, bool preview) {
   return ok;
 }
 
-bool song_read(const char *path, song_t *out) { return song_read_file(path, out, false); }
-bool song_read_preview(const char *path, song_t *out) { return song_read_file(path, out, true); }
+bool song_read(const char *path, song_t *out) { return song_read_file(path, out, false, false); }
+bool song_read_preview(const char *path, song_t *out) { return song_read_file(path, out, true, false); }
+bool song_read_builtin_preview(const char *path, song_t *out) { return song_read_file(path, out, true, true); }
 
 bool app_open_song(const char *path) {
   if (!g_app || !path || !path[0] || strlen(path) >= sizeof(g_app->filename)) return false;

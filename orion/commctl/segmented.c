@@ -46,6 +46,7 @@ static int sg_height(const window_t *win, int h) {
 // Tall: every segment has a named icon, and there is room for the large one over its label.
 static bool sg_tall(const window_t *win, const segmented_state_t *s, int h) {
   const char *sel = sg_sel(win);
+  if (s->style & SEGMENTED_STYLE_SINGLE_ROW) return false;
   for (int i = 0; i < s->count; i++) if (!sg_has_glyph(s, i)) return false;
   return s->count > 0 && sg_height(win, h) >= ui_px(sel, "--large-icon-size") + ui_px(sel, "--caption-gap") + text_char_height(sel) + 4 * SEGMENTED_INSET;
 }
@@ -91,6 +92,8 @@ static irect16_t sg_track_rect(const window_t *win) {
 
 static void sg_draw_glyph(const segmented_state_t *s, int i, bool selected, irect16_t r, int size, uint32_t ink) {
   sysicon_resolved_t icon;
+  size = MIN(size, MIN(r.w, r.h));
+  if (size <= 0) return;
   const char *name = selected && s->glyph[i][1][0] ? s->glyph[i][1] : s->glyph[i][0];
   if (!sysicon_resolve_size(name, size, &icon)) return;
   draw_sprite_region((int)icon.tex, rect_center(r, size, size), UV_RECT(icon.u0, icon.v0, icon.u1, icon.v1), ink, 0);
@@ -215,7 +218,7 @@ result_t win_segmented(window_t *win, uint32_t msg, uint32_t wparam, void *lpara
         if (sg_tall(win, s, 0)) {
           const char *sel = sg_sel(win);
           int size = ui_px(sel, "--large-icon-size"), line = text_char_height(sel);
-          irect16_t body = rect_center(r, r.w - 4, size + ui_px(sel, "--caption-gap") + line);
+          irect16_t body = rect_center(r, MAX(0, r.w - 4), size + ui_px(sel, "--caption-gap") + line);
           irect16_t caption = rect_split_bottom(body, line);
           sg_draw_glyph(s, i, i == s->selected, rect_split_top(body, size), size, ink);
           draw_text_clipped(sel, s->label[i], &caption, ink, TEXT_ALIGN_CENTER);
@@ -231,7 +234,7 @@ result_t win_segmented(window_t *win, uint32_t msg, uint32_t wparam, void *lpara
           content = rect_trim_left(content, d + SG_ICON_GAP);
         }
         if (sg_has_glyph(s, i)) {
-          int size = sg_icon_width(win, s, i);
+          int size = MIN(sg_icon_width(win, s, i), MAX(0, content.w));
           sg_draw_glyph(s, i, i == s->selected, rect_split_left(content, size), size, ink);
           content = rect_trim_left(content, size + SG_ICON_GAP);
         } else if (sg_has_strip_icon(s, i)) {
@@ -320,6 +323,14 @@ result_t win_segmented(window_t *win, uint32_t msg, uint32_t wparam, void *lpara
     case sgGetCount:     return (result_t)s->count;
     case sgGetSelection: return (result_t)s->selected;
     case sgSetSelection: return sg_select(win, s, (int)wparam, false);
+    case sgGetSegmentText:
+      if ((int)wparam < 0 || (int)wparam >= s->count || !lparam) {
+        fprintf(stderr, "[sg] segment text rejected win=%u index=%d count=%d out=%p\n", win->id, (int)wparam, s->count, lparam);
+        fflush(stderr);
+        return false;
+      }
+      snprintf(lparam, SEGMENTED_LABEL_MAX, "%s", s->label[(int)wparam]);
+      return true;
     case sgGetSegmentRect:
       if ((int)wparam < 0 || (int)wparam >= s->count || !lparam) {
         fprintf(stderr, "[sg] segment rect rejected win=%u index=%d count=%d out=%p\n", win->id, (int)wparam, s->count, lparam);
@@ -374,7 +385,7 @@ result_t win_segmented(window_t *win, uint32_t msg, uint32_t wparam, void *lpara
       return true;
     }
     case sgSetStyle:
-      if (wparam & ~SEGMENTED_STYLE_ICONS_ONLY) {
+      if (wparam & ~(SEGMENTED_STYLE_ICONS_ONLY | SEGMENTED_STYLE_SINGLE_ROW)) {
         fprintf(stderr, "[sg] style rejected win=%u style=0x%x\n", win->id, (unsigned)wparam);
         fflush(stderr);
         return false;

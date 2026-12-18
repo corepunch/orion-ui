@@ -129,7 +129,7 @@ typedef struct MocapSource {
 } MocapSource;
 
 
-typedef struct { vec3 pos,nrm; float u,v; float g; } Vertex; /* u,v: surface parameters (0..1); g: the gradient gizmo's coordinate (gradient_t) */
+typedef struct { vec3 pos,nrm; float u,v; float g; } Vertex; /* u,v: local charts in metres or explicit image parameters; g: the gradient gizmo's coordinate (gradient_t) */
 typedef struct { int a,b,c; } Tri;
 typedef struct { int t0,t1; int v0,v1; } Edge; /* t0,t1: adjacent triangles (t1 -1 on an open edge); v0,v1: its vertices, in t0's winding */
 
@@ -177,6 +177,7 @@ void shape2d_free(Shape2D *s);
 void shape2d_compute_normals(Shape2D *s);
 Mesh gen_lathe(Shape2D *profile,int segments);
 Mesh gen_loft(LoftPath *path,Shape2D *cross,int closed);
+Mesh gen_loft_transport(LoftPath *path,Shape2D *cross);
 
 void mesh_free(Mesh *m);
 int mesh_add_vert(Mesh *m,vec3 p,vec3 n);
@@ -219,6 +220,7 @@ void mesh_apply_mirror(Mesh *m,const char *axes,float offset,int copy,float weld
 void mesh_apply_noise(Mesh *m,int seed,float scale,vec3 strength,int fractal,float roughness,int iterations);
 void mesh_apply_shell(Mesh *m,float inner,float outer);
 Mesh gen_box(float sx,float sy,float sz);
+void mesh_box_uv(Mesh *mesh,vec3 size);
 Mesh gen_box_inset(float sx,float sy,float sz,float insetX,float insetY);
 Mesh gen_rounded_box(float sx,float sy,float sz,float radius,int segments);
 Mesh gen_cylinder_like(int sides,float rBot,float rTop,float height,int smooth);
@@ -255,7 +257,17 @@ typedef struct { ShadowVertex *verts; int nverts,cverts; int *obj,*first,*count;
    entity places a render model; bmin/bmax are its world bounds. */
 typedef struct { Mesh *mesh; mat4 model,normalM; int mirrored; vec3 bmin,bmax; vec3 color; float shininess,specular,metallic; /* specular: Blender-style level, F0 = 0.08 * specular (0.5 gives 4%); metallic 0..1 tints the reflection with the colour and drops the diffuse */ int ramp; gradient_t gradient; /* colour multipliers from..to by Vertex.g, when on */ int castsShadow,renderable,unlit,sanityIgnore,sanityFloor,sanityCheck; void *editNode,*sourceNode; int record; mat4 editMatrix; ShadowVolume *shadowParts; int nshadowParts; int texIndex,screenTexture; int mapFirst,mapCount; /* its maps: Scene.maps[mapFirst..] */ int decal,decalMode; float decalOpacity; /* <decal>: image index + 1 (0 = not a decal), DECAL_MULTIPLY or DECAL_OVER, alpha scale */ } SceneObj;
 enum { DECAL_MULTIPLY, DECAL_OVER };
-typedef struct { char path[1024]; unsigned char *pixels; int width,height; unsigned int texture; } ScreenTexture;
+struct Scene;
+struct SceneTextFonts;
+typedef struct {
+	char path[1024]; unsigned char *pixels; int width,height; unsigned int texture;
+	char *label; float labelEm; int labelAlign;
+	struct Scene *feed;
+	char camera[MAX_CAMERA_NAME];
+	unsigned int framebuffer, depth;
+	float feedTime;
+	int fixedTime, rendered, flags, targetFailed, texturesReady;
+} ScreenTexture;
 typedef struct { char name[32]; vec3 pos; } AttachPoint;
 #define SCENE_PREFAB_PATH_CAPACITY 1024
 #define SCENE_DESCRIPTION_CAPACITY 1024
@@ -298,7 +310,7 @@ enum {
 	GIZMO_CENTER   = 7  /* scale: centre cube */
 };
 
-typedef struct {
+typedef struct Scene {
 	vec3 camPos,camLook,worldUp; float camFov,camOrtho; /* camOrtho: the active camera's orthographic height (m), 0 for perspective */
 	int convention3dsMax;
 	Camera *cameras; int ncameras,ccameras;
@@ -354,6 +366,8 @@ typedef struct {
 	const char *activeScreenImage;
 	int activeScreenTexture;
 	ScreenTexture *screenTextures; int nscreenTextures,cscreenTextures;
+	struct SceneTextFonts *textFonts;
+	int isScreenFeed;
 	int assetError;
 	unsigned int materialTextures[8];
 	unsigned int whiteTexture;
@@ -422,6 +436,7 @@ int scene_rig_joint_world(Scene *s,mat4 *matrix);
 int scene_rig_reparent_joint(Scene *s,void *instance,void *joint,const char *parentName);
 void scene_set_time(Scene *s,float seconds);
 void scene_print_joints(Scene *s,FILE *out);
+int scene_locator_position(const Scene *s,const char *name,vec3 *out);
 int scene_joint_position(Scene *s,const char *instance,const char *joint,vec3 *out);
 void scene_get_bounds(Scene *s,vec3 *outMin,vec3 *outMax);
 void scene_init_textures(Scene *s);

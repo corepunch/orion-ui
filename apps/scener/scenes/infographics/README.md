@@ -47,3 +47,10 @@ scener --reel apps/scener/scenes/infographics/buergeramt.reel --sheet build/vide
 scener --reel apps/scener/scenes/infographics/buergeramt.reel \
   --output build/video/buergeramt/buergeramt.mp4 --poster build/video/buergeramt/poster.png
 ```
+
+## Steve Jobs vs. Bill Gates
+
+[Who Gets to Set the Rules?](jobs-gates/README.md) is a 15-minute historical
+reel with an English narration script. Full-bleed 3D camera cuts alternate with
+animated diagrams explaining compatibility, graphical interfaces and the
+1997 Apple–Microsoft agreement.

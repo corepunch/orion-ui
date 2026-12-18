@@ -1854,12 +1854,217 @@ static int fixture_message_box(window_t *parent, const char *text, const char *c
 
 static void register_groove_test_classes(void) {
   static const fe_component_desc_t classes[] = {
+    { .class_name = "GrooveMeter", .proc = win_groove_meter, .default_flags = WINDOW_NOTITLE | WINDOW_NOACTIVATE | WINDOW_NOTABSTOP },
     { .class_name = "GrooveTracks", .proc = win_tracks, .default_flags = WINDOW_NOTITLE | WINDOW_NOACTIVATE | WINDOW_NOTABSTOP },
     { .class_name = "GrooveArrangement", .proc = win_sheet, .default_flags = WINDOW_HSCROLL },
     { .class_name = "GrooveBlockBin", .proc = win_bin, .default_flags = WINDOW_VSCROLL },
     { .class_name = "GrooveBlockCard", .proc = win_block_card, .default_flags = GR_CARD_FLAGS },
   };
   for (int i = 0; i < ARRAY_LEN(classes); i++) register_window_class(&classes[i]);
+}
+
+static void remote_press(int key) {
+  ui_event_t event = { .message = kEventKeyDown, .keyCode = key };
+  ASSERT_TRUE(translate_accelerator(g_app->win, &event, g_app->accel));
+}
+
+static void test_remote_workspace(void) {
+  TEST("remote commands audition, edit, cancel, scroll and play an arrangement without pointer input");
+  test_env_init();
+  register_groove_test_classes();
+  g_app = app_init();
+  ASSERT_NOT_NULL(g_app);
+  g_app->television = true;
+  DB_CLASS(groove_library_db);
+  g_app->library_db = create_database("library", "groove_library_db", NULL);
+  ASSERT_NOT_NULL(g_app->library_db);
+  window_t *win = create_window_from_form(&groove_television_form, 0, 0, NULL, tv_win_proc, 0, NULL);
+  ASSERT_NOT_NULL(win);
+  show_window(win, true);
+  send_message(win, evSetFocus, 0, NULL);
+  ASSERT_EQUAL(g_ui_runtime.focused, g_app->sheet);
+  resize_window(win, 1728, 972);
+  ASSERT_NOT_NULL(g_app->sheet);
+  window_t *sheet = g_app->sheet, *timeline = sheet->parent;
+  window_t *bar = get_window_item(win, ID_TELEVISION_CONSOLE);
+  ASSERT_NOT_NULL(bar);
+  ASSERT_TRUE(sheet->frame.w > 1400 && sheet->frame.h >= 500);
+  ASSERT_EQUAL(timeline->frame.y, bar->frame.y + bar->frame.h);
+  ASSERT_EQUAL(timeline->frame.y + timeline->frame.h, get_client_rect(win).h);
+  ASSERT_EQUAL(sheet->frame.h, timeline->frame.h);
+  ASSERT_EQUAL(sheet_track_y(sheet, GR_TRACKS), sheet->frame.h);
+  int t = 0;
+  for (window_t *row = g_app->tracks->children; row; row = row->next, t++) {
+    ASSERT_EQUAL(row->frame.y, sheet_track_y(sheet, t));
+    ASSERT_EQUAL(row->frame.y + row->frame.h, sheet_track_y(sheet, t + 1));
+    ASSERT_TRUE(abs(row->frame.h - sheet_row_h(sheet)) <= 1);
+  }
+  ASSERT_EQUAL(t, 8);
+  window_t *choices = get_window_item(win, ID_TELEVISION_CHOICES);
+  window_t *guide = get_window_item(win, ID_TELEVISION_GUIDE);
+  window_t *keys = get_window_item(win, ID_TELEVISION_KEYS);
+  window_t *tempo = get_window_item(win, ID_TELEVISION_TEMPO);
+  window_t *transport = get_window_item(win, ID_TELEVISION_TRANSPORT);
+  window_t *meter = get_window_item(win, ID_TELEVISION_METER);
+  ASSERT_EQUAL(keys->frame.y, tempo->frame.y);
+  ASSERT_EQUAL(keys->frame.y, transport->frame.y);
+  ASSERT_TRUE(keys->frame.x + keys->frame.w <= tempo->frame.x);
+  ASSERT_TRUE(tempo->frame.x + tempo->frame.w <= transport->frame.x);
+  ASSERT_TRUE(get_window_item(win, ID_TELEVISION_LAMPS)->frame.h >= 24);
+  ASSERT_TRUE(get_window_item(win, ID_TELEVISION_MESSAGE)->frame.y >= keys->frame.h);
+  ASSERT_STR_EQUAL(guide->title, ui_tr("Add sound"));
+  ASSERT_EQUAL(g_ui_runtime.focused, sheet);
+  ASSERT_TRUE(g_app->output_peaks_enabled);
+  app_lock();
+  g_app->output_peaks[0] = 32768;
+  g_app->output_peaks[1] = 0;
+  app_unlock();
+  send_message(win, evTimer, 0, NULL);
+  ASSERT_TRUE(LOWORD(meter->value) > 0 && !HIWORD(meter->value));
+  uint32_t peak = meter->value;
+  send_message(win, evTimer, 0, NULL);
+  ASSERT_TRUE(meter->value < peak);
+  remote_press(AX_KEY_UPARROW);
+  ASSERT_EQUAL(g_ui_runtime.focused, choices);
+  remote_press(AX_KEY_LEFTARROW);
+  ASSERT_EQUAL(send_message(choices, sgGetSelection, 0, NULL), 0);
+  char caption[SEGMENTED_LABEL_MAX];
+  ASSERT_TRUE(send_message(choices, sgGetSegmentText, 0, caption));
+  ASSERT_STR_EQUAL(guide->title, caption);
+  remote_press(AX_KEY_RIGHTARROW);
+  ASSERT_TRUE(send_message(choices, sgGetSegmentText, 1, caption));
+  ASSERT_STR_EQUAL(guide->title, caption);
+  remote_press(AX_KEY_DOWNARROW);
+  ASSERT_EQUAL(g_ui_runtime.focused, sheet);
+  remote_press(AX_KEY_UPARROW);
+  ASSERT_EQUAL(send_message(choices, sgGetSelection, 0, NULL), 1);
+  remote_press(AX_KEY_LEFTARROW);
+  remote_press(AX_KEY_DOWNARROW);
+  ASSERT_EQUAL(g_app->selected_track, 0);
+  song_t *song = &g_app->song;
+  remote_press(AX_KEY_ENTER);
+  int first = g_app->auditioned;
+  ASSERT_TRUE(first >= 0);
+  remote_press(AX_KEY_LEFTARROW);
+  ASSERT_EQUAL(g_app->auditioned, first);
+  remote_press(AX_KEY_RIGHTARROW);
+  ASSERT_TRUE(g_app->auditioned != first);
+  remote_press(AX_KEY_ENTER);
+  ASSERT_EQUAL(g_ui_runtime.focused, sheet);
+  ASSERT_EQUAL(send_message(choices, sgGetSelection, 0, NULL), -1);
+  remote_press(AX_KEY_DOWNARROW);
+  remote_press(AX_KEY_ESCAPE);
+  ASSERT_EQUAL(song->nclips, 0);
+  ASSERT_EQUAL(g_app->selected_track, 0);
+  ASSERT_FALSE(g_app->song_dirty);
+  remote_press(AX_KEY_ENTER);
+  remote_press(AX_KEY_ENTER);
+  ASSERT_EQUAL(song->nclips, 1);
+  ASSERT_EQUAL(song->clips[0].block, g_app->auditioned);
+  ASSERT_STR_EQUAL(guide->title, ui_tr("Edit block"));
+  remote_press(AX_KEY_SPACE);
+  ASSERT_TRUE(song->playing);
+  remote_press(AX_KEY_SPACE);
+  ASSERT_FALSE(song->playing);
+  int length = song_clip_ticks(song, 0);
+  remote_press(AX_KEY_ENTER);
+  remote_press(AX_KEY_RIGHTARROW);
+  remote_press(AX_KEY_ENTER);
+  remote_press(AX_KEY_RIGHTARROW);
+  ASSERT_EQUAL(song_clip_ticks(song, 0), length);
+  remote_press(AX_KEY_SPACE);
+  ASSERT_TRUE(song->playing);
+  ASSERT_EQUAL(g_ui_runtime.focused, sheet);
+  ASSERT_EQUAL(song_clip_ticks(song, 0), length);
+  remote_press(AX_KEY_SPACE);
+  ASSERT_FALSE(song->playing);
+  remote_press(AX_KEY_ENTER);
+  ASSERT_EQUAL(song_clip_ticks(song, 0), length + GR_SNAP_TICKS);
+  remote_press(AX_KEY_ENTER);
+  remote_press(AX_KEY_ENTER);
+  remote_press(AX_KEY_DOWNARROW);
+  remote_press(AX_KEY_RIGHTARROW);
+  remote_press(AX_KEY_ENTER);
+  ASSERT_EQUAL(song->clips[0].track, 1);
+  ASSERT_EQUAL(song->clips[0].position, GR_SNAP_TICKS);
+  remote_press(AX_KEY_ENTER);
+  remote_press(AX_KEY_RIGHTARROW);
+  remote_press(AX_KEY_RIGHTARROW);
+  remote_press(AX_KEY_ENTER);
+  ASSERT_NOT_NULL(strstr(guide->title, ui_tr("Paste riff")));
+  remote_press(AX_KEY_LEFTARROW);
+  remote_press(AX_KEY_ENTER);
+  ASSERT_EQUAL(song->nclips, 1);
+  remote_press(AX_KEY_RIGHTARROW);
+  remote_press(AX_KEY_ENTER);
+  ASSERT_EQUAL(song->nclips, 2);
+  ASSERT_EQUAL(song_clip_ticks(song, 1), length + GR_SNAP_TICKS);
+  remote_press(AX_KEY_ENTER);
+  for (int i = 0; i < 3; i++) remote_press(AX_KEY_RIGHTARROW);
+  remote_press(AX_KEY_ENTER);
+  ASSERT_EQUAL(song->nclips, 2);
+  remote_press(AX_KEY_LEFTARROW);
+  ASSERT_EQUAL(send_message(choices, sgGetSelection, 0, NULL), 0);
+  remote_press(AX_KEY_RIGHTARROW);
+  remote_press(AX_KEY_ENTER);
+  ASSERT_EQUAL(song->nclips, 1);
+  for (int i = 0; i < 96; i++) remote_press(AX_KEY_RIGHTARROW);
+  ASSERT_TRUE(get_scroll_pos(g_app->sheet, SB_HORZ) > 0);
+  remote_press(AX_KEY_ESCAPE);
+  remote_press(AX_KEY_ENTER);
+  ASSERT_EQUAL(get_scroll_pos(g_app->sheet, SB_HORZ), 0);
+  char dir[] = "/tmp/groove-remote-XXXXXX";
+  ASSERT_NOT_NULL(mkdtemp(dir));
+  snprintf(g_app->songs_dir, sizeof(g_app->songs_dir), "%s", dir);
+  remote_press(AX_KEY_ESCAPE);
+  for (int i = 0; i < 7; i++) remote_press(AX_KEY_RIGHTARROW);
+  ASSERT_EQUAL(send_message(choices, sgGetSelection, 0, NULL), 6);
+  remote_press(AX_KEY_ENTER); // Songs
+  remote_press(AX_KEY_ENTER); // Save
+  remote_press(AX_KEY_ENTER); // First slot
+  ASSERT_FALSE(g_app->song_dirty);
+  remote_press(AX_KEY_ESCAPE);
+  remote_press(AX_KEY_ENTER);
+  remote_press(AX_KEY_RIGHTARROW);
+  remote_press(AX_KEY_RIGHTARROW);
+  remote_press(AX_KEY_ENTER); // New
+  ASSERT_EQUAL(song->nclips, 0);
+  remote_press(AX_KEY_ESCAPE);
+  remote_press(AX_KEY_ENTER);
+  remote_press(AX_KEY_RIGHTARROW);
+  remote_press(AX_KEY_ENTER); // Open
+  remote_press(AX_KEY_ENTER);
+  ASSERT_EQUAL(song->nclips, 1);
+  ASSERT_EQUAL(song->clips[0].track, 1);
+  ASSERT_EQUAL(song_clip_ticks(song, 0), length + GR_SNAP_TICKS);
+  ASSERT_EQUAL(remove(g_app->filename), 0);
+  ASSERT_EQUAL(rmdir(dir), 0);
+  remote_press(AX_KEY_ESCAPE);
+  remote_press(AX_KEY_LEFTARROW);
+  remote_press(AX_KEY_LEFTARROW);
+  remote_press(AX_KEY_ENTER); // Step
+  remote_press(AX_KEY_RIGHTARROW);
+  remote_press(AX_KEY_ENTER); // Quarter beat
+  remote_press(AX_KEY_RIGHTARROW);
+  remote_press(AX_KEY_ENTER);
+  remote_press(AX_KEY_ENTER);
+  remote_press(AX_KEY_ENTER);
+  ASSERT_EQUAL(song->nclips, 2);
+  ASSERT_EQUAL(song->clips[1].position, GR_FRACTION_TICKS);
+  remote_press(AX_KEY_ESCAPE);
+  remote_press(AX_KEY_RIGHTARROW);
+  remote_press(AX_KEY_RIGHTARROW);
+  remote_press(AX_KEY_ENTER); // Songs
+  remote_press(AX_KEY_RIGHTARROW);
+  remote_press(AX_KEY_RIGHTARROW);
+  remote_press(AX_KEY_ENTER); // New with unsaved edits
+  remote_press(AX_KEY_ENTER); // Cancel
+  ASSERT_EQUAL(song->nclips, 2);
+  ASSERT_TRUE(g_app->song_dirty);
+  destroy_window(win);
+  app_shutdown(g_app);
+  test_env_shutdown();
+  PASS();
 }
 
 static void test_adaptive_workspace(void) {
@@ -2127,6 +2332,7 @@ static void test_library_below_arrangement(void) {
 
 int main(void) {
   TEST_START("Jamsheet");
+  test_remote_workspace();
   test_library_below_arrangement();
   test_library_levels();
   test_blocks();
