@@ -371,7 +371,7 @@ static void test_chrome(void) {
 }
 
 static void test_touch_tabs(void) {
-  TEST("touch tabs center across the window and shift to clear Quick Access as it docks");
+  TEST("touch tabs stay left-aligned while Quick Access fits or moves to its own row");
   test_env_init();
   ui_update_screen_size(1024 * UI_WINDOW_SCALE, 768 * UI_WINDOW_SCALE);
   static const toolbar_item_t quick_items[] = {
@@ -397,9 +397,12 @@ static void test_touch_tabs(void) {
   window_set_style(ribbon, NULL, "touch");
   window_set_style(bar, NULL, "ribbon touch");
   send_message(chrome, evDockChanged, 0, NULL);
+  ASSERT_TRUE(send_message(ribbon, rbGetTabRect, (uint32_t)-1, &file));
   ASSERT_TRUE(send_message(ribbon, rbGetTabRect, 0, &home));
   ASSERT_TRUE(send_message(ribbon, rbGetTabRect, 1, &view));
-  ASSERT(abs(home.x + view.x + view.w - ribbon->frame.w) <= 1, "the group centers across the whole row");
+  int left = file.x + file.w + ui_px(ui_selector(ribbon, "Ribbon::tabs"), "gap");
+  ASSERT_EQUAL(home.x, left);
+  ASSERT_EQUAL(view.x, home.x + home.w);
   click_rect(ribbon, view);
   ASSERT_EQUAL(send_message(ribbon, rbGetActiveTab, 0, NULL), 1);
 
@@ -408,8 +411,10 @@ static void test_touch_tabs(void) {
   int natural = send_message(ribbon, kMenuBarMessageGetContentWidth, 0, NULL);
   resize_window(chrome, natural + reserved + 8, chrome->frame.h);
   ASSERT_EQUAL(toolbar_dock_hint(bar), TOOLBAR_DOCK_MENU);
+  ASSERT_TRUE(send_message(ribbon, rbGetTabRect, 0, &home));
+  ASSERT_EQUAL(home.x, left);
   ASSERT_TRUE(send_message(ribbon, rbGetTabRect, 1, &view));
-  ASSERT_EQUAL(view.x + view.w + gap, bar->frame.x);
+  ASSERT_TRUE(view.x + view.w + gap <= bar->frame.x);
   send_message(ribbon, rbSetContexts, CONTEXT_TABLE, NULL);
   ASSERT_EQUAL(toolbar_dock_hint(bar), TOOLBAR_DOCK_TOP);
   send_message(ribbon, rbSetContexts, 0, NULL);

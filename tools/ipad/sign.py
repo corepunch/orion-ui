@@ -25,10 +25,8 @@ def find_signing(bundle_id, team=None, profile_path=None):
     if profile_path:
         paths = [profile_path]
     else:
-        paths = []
-        for folder in ('Library/Developer/Xcode/UserData/Provisioning Profiles',
-                       'Library/MobileDevice/Provisioning Profiles'):
-            paths.extend((Path.home() / folder).glob('*.mobileprovision'))
+        folder = Path.home() / 'Library/MobileDevice/Provisioning Profiles'
+        paths = folder.glob('*.mobileprovision')
     candidates = []
     for path in paths:
         decoded = subprocess.run(['security', 'cms', '-D', '-i', str(path)], capture_output=True)

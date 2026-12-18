@@ -857,7 +857,7 @@ static void test_lathe_profiles_in_centimetres(void){
 static void test_query_records_follow_gait_travel(void){
 	TEST("scene query: a walking instance's record moves with its gait travel");
 	Scene s={0};
-	ASSERT_TRUE(load_scene("apps/scener/scenes/biped_walk.blks",&s));
+	ASSERT_TRUE(load_scene("apps/scener/tests/data/cat-fixture/scenes/biped_walk.blks",&s));
 	scene_set_time(&s,2.5f);
 	int adam=-1;
 	for(int r=0;r<s.nrecords;r++) if(scene_node_attr(s.records[r].node,"source")) adam=r;
@@ -1707,7 +1707,7 @@ static vec3 cat_test_up(Scene *s,const char *name){
 static void test_cat_rig_preset(void){
 	TEST("CAT rig: hubs, limbs, links, preset materials, limb IK offsets and mirrored library poses");
 	Scene s={0};
-	ASSERT_TRUE(load_scene("apps/scener/scenes/biped_study.blks",&s));
+	ASSERT_TRUE(load_scene("apps/scener/tests/data/cat-fixture/scenes/biped_study.blks",&s));
 	ASSERT_EQUAL(s.ignoredAttributes,0);
 	int shirt=0;
 	for(int i=0;i<s.nmats;i++) shirt|=!strcmp(s.mats[i].id,"shirt");
@@ -1748,7 +1748,7 @@ static void test_group_scale_layers(void){
 static void test_timeline_gait_and_layers(void){
 	TEST("timeline: gait plants feet without sliding, travels its distance, layers fade and clips add");
 	Scene s={0};
-	GAIT_ASSERT(load_scene("apps/scener/scenes/biped_walk.blks",&s));
+	GAIT_ASSERT(load_scene("apps/scener/tests/data/cat-fixture/scenes/biped_walk.blks",&s));
 	ASSERT_EQUAL(s.ignoredAttributes,0);
 	GAIT_ASSERT(fabsf(s.duration-7.5f)<0.001f);
 	vec3 start=cat_test_joint(&s,"left_foot");
@@ -1806,7 +1806,7 @@ static void test_timeline_gait_and_layers(void){
 static void test_mocap_retarget(void){
 	TEST("mocap: BVH loads, retargets onto the CAT biped, walks forward on the ground, camera follows");
 	Scene s={0};
-	ASSERT_TRUE(load_scene("apps/scener/scenes/mocap_study.blks",&s));
+	ASSERT_TRUE(load_scene("apps/scener/tests/data/cat-fixture/scenes/mocap_study.blks",&s));
 	ASSERT_EQUAL(s.ignoredAttributes,0);
 	ASSERT_EQUAL(s.nmocap,1);
 	bvh_clip_t *clip=s.mocap[0].clip;

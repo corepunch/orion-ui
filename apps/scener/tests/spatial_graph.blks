@@ -1,0 +1,18 @@
+<scene up="z" background="0.07 0.1 0.16">
+  <sun dir="-1 1 -3" intensity="1"/>
+  <camera name="Track" pos="0 -240 100" look="0 0 20" fov="44">
+    <key t="2" pos="100 -240 100" look="0 0 20" fov="44"/>
+    <transform target="Station" pos="10 0 0"/>
+  </camera>
+  <group name="Station" pos="10 10 5">
+    <transform-key t="0" pos="0 0 0"/>
+    <transform-key t="1.5" pos="30 0 0"/>
+    <locator name="Caption" pos="20 15 30"/>
+  </group>
+  <route name="Link" radius="1" headLength="5" period="2" phase=".25"
+         pulseRadius="4" pulseColor="1 .8 .6" color="0 .7 1" unlit="1" castShadow="0" sanityIgnore="1">
+    <point pos="-40 0 8"/>
+    <point pos="10 0 8"/>
+    <point pos="10 30 18"/>
+  </route>
+</scene>

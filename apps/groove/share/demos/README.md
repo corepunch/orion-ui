@@ -19,7 +19,8 @@ synth harmony. The supplied games inform section development and instrumental
 handoffs. No game melody, tracker instrument, game recording or commercial eJay/
 MTV audio is used. The rejected game-themed scores and demos remain removed.
 
-The sampled instrument bank, synthesizer and drum sound generator are unchanged.
+The piano hooks use synthesized strings and hammer attacks. Bass and guitar
+parts use the bundled sample bank.
 All 500 existing recipes retain their notes and rhythms. The new demo material is
 appended as 83 recipes in `demo_phrases.h`; old source IDs remain stable.
 The complete projects fit in the editor's 128-bar timeline.
@@ -36,7 +37,7 @@ reduction. Guitar backing sits 2 dB lower (answers 2–3 dB), pads 4 dB lower,
 and broad synth chords 5 dB lower. Risers/crashes are down 3 dB and short calls
 2 dB. Drum loops and bass retain their previous levels, including the soft hats.
 
-Instrument synthesis, sample files, effects and note patterns stay unchanged.
+Placement gain leaves each recipe’s effects and note patterns intact.
 Library audition now uses the balanced default levels. Version 4 project files
 save the additional clip gain in dB after its length; version 2/3 projects use
 unity clip gain over the current library levels. Save/Open preserves every

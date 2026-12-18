@@ -8,7 +8,8 @@
   <material id="grout" color="0.36 0.36 0.40" shininess="2" />
   <sun dir="-0.5 0.4 -1" color="1 0.95 0.9" intensity="1" castShadows="1" />
   <floor style="squares" width="2400" depth="2400" tileWidth="50" gap="1" thickness="4" tileDepth="1" colorVariation="0.08" material="tile" groutMaterial="grout" rot="90 0 0" />
-  <prefab source="characters/presets/biped" name="Adam">
-    <layer profile="mixamo" mocap="mocap/mixamo/samba_dancing.fbx" />
+  <!-- Align the source rig to this clip's ground plane. -->
+  <prefab source="characters/ecstatica2-villager" name="Adam" pos="0 0 13">
+    <layer profile="mixamo" legs="fk" contacts="none" mocap="mocap/mixamo/samba_dancing.fbx" />
   </prefab>
 </scene>

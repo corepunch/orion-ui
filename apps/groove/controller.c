@@ -8,6 +8,24 @@ groove_t *g_app;
 void app_lock(void)   { if (g_app && g_app->audio_dev) axAudioLock(g_app->audio_dev); }
 void app_unlock(void) { if (g_app && g_app->audio_dev) axAudioUnlock(g_app->audio_dev); }
 
+void app_enable_output_peaks(bool enabled) {
+  if (!g_app) return;
+  app_lock();
+  g_app->output_peaks_enabled = enabled;
+  g_app->output_peaks[0] = g_app->output_peaks[1] = 0;
+  app_unlock();
+}
+
+void app_take_output_peaks(int peaks[2]) {
+  if (!peaks) return;
+  if (!g_app) { peaks[0] = peaks[1] = 0; return; }
+  app_lock();
+  peaks[0] = g_app->output_peaks[0];
+  peaks[1] = g_app->output_peaks[1];
+  g_app->output_peaks[0] = g_app->output_peaks[1] = 0;
+  app_unlock();
+}
+
 static void audio_cb(void *userdata, uint8_t *stream, int len) {
   static float tmp[2 * 1024];
   groove_t *app = userdata;
@@ -21,6 +39,15 @@ static void audio_cb(void *userdata, uint8_t *stream, int len) {
     }
     recording_click_mix(tmp, n, app->recording_beat_frames, &app->recording_click_pos);
     groove_master_pcm(tmp, out, n * 2);
+    if (app->output_peaks_enabled) {
+      for (int i = 0; i < n; i++) {
+        int left = out[i * 2], right = out[i * 2 + 1];
+        if (left < 0) left = -left;
+        if (right < 0) right = -right;
+        if (left > app->output_peaks[0]) app->output_peaks[0] = left;
+        if (right > app->output_peaks[1]) app->output_peaks[1] = right;
+      }
+    }
     out += n * 2;
     frames -= n;
   }
@@ -130,6 +157,7 @@ groove_t *app_init(void) {
   app->auditioned = -1;
   app->family = FAMILY_LOOP;
   app->peak_credit = GR_PEAKS_PER_TICK;
+#ifndef AX_PLATFORM_TVOS
   const char *sample_settings = axSettingsDirectory();
   char legacy_samples[sizeof(app->samples_dir)];
   int legacy_n = sample_settings && sample_settings[0] ? snprintf(legacy_samples, sizeof(legacy_samples), "%s/Samples", sample_settings) : -1;
@@ -170,6 +198,7 @@ groove_t *app_init(void) {
       fflush(stderr);
     }
   }
+#endif
 #endif
   if (axAudioInit()) {
     AXaudiospec want = { GR_SAMPLE_RATE, AX_AUDIO_S16, 2, 1024, audio_cb, app }, got;
@@ -406,6 +435,23 @@ bool app_duplicate_track(int track) {
   return true;
 }
 
+bool app_copy_clip(int idx, int track, int position) {
+  song_t *s = &g_app->song;
+  if (idx < 0 || idx >= s->nclips || !track_accepts_block(track, s->clips[idx].block, -1) ||
+      !song_can_place(s, track, position, song_clip_ticks(s, idx), -1)) return false;
+  app_lock();
+  clip_t copy = s->clips[idx];
+  copy.track = track;
+  copy.position = position;
+  copy.order = ++s->clip_order;
+  s->clips[s->nclips] = copy;
+  g_app->selected_clip = s->nclips++;
+  app_unlock();
+  g_app->song_dirty = true;
+  app_select_track(track);
+  return true;
+}
+
 bool app_drop(const drag_t *d) {
   if (!d) return false;
   int block = d->from_clip >= 0 && d->from_clip < g_app->song.nclips ? g_app->song.clips[d->from_clip].block : d->block;
@@ -423,7 +469,7 @@ bool app_drop(const drag_t *d) {
   if (ok) { g_app->song_dirty = true; app_select_track(d->track); }
   invalidate_window(g_app->sheet);
   // People did not find how to take a block out again: the first block placed starts the tutorial.
-  if (ok && d->from_clip < 0 && g_ui_runtime.running) tutorial_start_once(g_app->win, &groove_remove_blocks_tutorial);
+  if (ok && d->from_clip < 0 && !g_app->television && g_ui_runtime.running) tutorial_start_once(g_app->win, &groove_remove_blocks_tutorial);
   return ok;
 }
 

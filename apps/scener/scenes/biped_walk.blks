@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Timeline study: the biped preset walks three metres, stops, waves and nods.
+<!-- Timeline study: the Ecstatica II slender villager walks three metres, stops, presents and nods.
      Render it as a sequence with the CLI frames option, 0:7.5:24 (see CLI.md). -->
 <scene up="z" duration="7.5" ambient="0.35 0.35 0.4" background="neutral">
   <camera name="Track" pos="-480 120 190" look="0 -150 80" fov="45" />
@@ -13,9 +13,9 @@
   <material id="floor" color="0.55 0.55 0.58" shininess="4" />
   <sun dir="-0.5 0.4 -1" color="1 0.95 0.9" intensity="1" castShadows="1" />
   <box pos="0 -150 -1" size="400 700 2" material="floor" />
-  <prefab source="characters/presets/biped" name="Adam">
-    <gait start="0.5" distance="300" />
-    <layer pose="WaveRight" start="5.2" end="6.8" fadeIn="0.4" fadeOut="0.4" />
+  <prefab source="characters/ecstatica2-villager" name="Adam">
+    <gait start="0.5" distance="300" stride="46" lift="5" speed="55" footRoll="0" armSwing="6" armBend="8" />
+    <layer pose="PresentRight" start="5.2" end="6.8" fadeIn="0.4" fadeOut="0.4" />
     <layer clip="Nod" start="5.4" mode="additive" />
   </prefab>
 </scene>

@@ -1,0 +1,96 @@
+<scene up="z" ambient="0.43 0.48 0.62" background="0.0667 0.0902 0.1961" duration="11">
+  <camera name="Dolly" pos="94 -465 230" look="0 3 55" fov="20">
+    <key t="0" />
+    <key t="14" pos="-59.22 -441 216" look="0 3 55" fov="19.7" ease="1" />
+  </camera>
+  <sun dir="-0.6 0.38 -1" intensity="1.23" color="1 0.9 0.76" castShadows="1" />
+  <light pos="140 45 190" color="0.42 0.65 1" intensity="1.1" castShadows="0" />
+  <box size="4200 4000 15" pos="0 0 -26" color="0.098 0.1333 0.2275" unlit="0" castShadow="0" shininess="14" metallic="0" name="Seamless cyclorama" specular=".09" />
+  <box size="0.34 580 0.04" pos="-360 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="-330 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="-300 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="-270 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="-240 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="-210 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="-180 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="-150 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="-120 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="-90 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="-60 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="-30 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="0 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="30 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="60 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="90 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="120 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="150 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="180 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="210 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="240 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="270 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="300 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="330 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="0.34 580 0.04" pos="360 0 -18.48" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 -285 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 -255 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 -225 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 -195 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 -165 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 -135 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 -105 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 -75 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 -45 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 -15 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 15 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 45 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 75 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 105 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 135 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 165 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 195 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 225 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 255 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <box size="720 0.34 0.04" pos="0 285 -18.4" color="0.1569 0.2039 0.3098" unlit="1" castShadow="0" shininess="14" metallic="0" />
+  <group name="Spreadsheet stage">
+    <box size="237 8 117" pos="0 20 61" color="0.2275 0.3216 0.4314" unlit="0" castShadow="1" shininess="34" metallic="0.1" />
+    <box size="228 2 104" pos="0 15 67" color="0.1373 0.2 0.3176" unlit="0" castShadow="1" shininess="34" metallic="0.1" />
+    <box size="228 1 18" pos="0 14 109" color="0.6588 0.6627 1.0" unlit="0" castShadow="1" shininess="14" metallic="0" />
+    <box size="51 0.7 14" pos="-81 13.3 91" color="0.3176 0.4118 0.549" unlit="0" castShadow="1" shininess="14" metallic="0" />
+    <box size="51 0.7 14" pos="-27 13.3 91" color="0.3176 0.4118 0.549" unlit="0" castShadow="1" shininess="14" metallic="0" />
+    <box size="51 0.7 14" pos="27 13.3 91" color="0.3176 0.4118 0.549" unlit="0" castShadow="1" shininess="14" metallic="0" />
+    <box size="51 0.7 14" pos="81 13.3 91" color="0.3176 0.4118 0.549" unlit="0" castShadow="1" shininess="14" metallic="0" />
+    <box size="51 0.7 14" pos="-81 13.3 74" color="0.2353 0.3373 0.4667" unlit="0" castShadow="1" shininess="14" metallic="0" />
+    <box size="51 0.7 14" pos="-27 13.3 74" color="0.2353 0.3373 0.4667" unlit="0" castShadow="1" shininess="14" metallic="0" />
+    <box size="51 0.7 14" pos="27 13.3 74" color="0.2353 0.3373 0.4667" unlit="0" castShadow="1" shininess="14" metallic="0" />
+    <box size="51 0.7 14" pos="81 13.3 74" color="0.2353 0.3373 0.4667" unlit="0" castShadow="1" shininess="14" metallic="0" />
+    <box size="51 0.7 14" pos="-81 13.3 57" color="0.2353 0.3373 0.4667" unlit="0" castShadow="1" shininess="14" metallic="0" />
+    <box size="51 0.7 14" pos="-27 13.3 57" color="0.2353 0.3373 0.4667" unlit="0" castShadow="1" shininess="14" metallic="0" />
+    <box size="51 0.7 14" pos="27 13.3 57" color="0.2353 0.3373 0.4667" unlit="0" castShadow="1" shininess="14" metallic="0" />
+    <box size="51 0.7 14" pos="81 13.3 57" color="0.2353 0.3373 0.4667" unlit="0" castShadow="1" shininess="14" metallic="0" />
+    <box size="51 0.7 14" pos="-81 13.3 40" color="0.2353 0.3373 0.4667" unlit="0" castShadow="1" shininess="14" metallic="0" />
+    <box size="51 0.7 14" pos="-27 13.3 40" color="0.2353 0.3373 0.4667" unlit="0" castShadow="1" shininess="14" metallic="0" />
+    <box size="51 0.7 14" pos="27 13.3 40" color="0.2353 0.3373 0.4667" unlit="0" castShadow="1" shininess="14" metallic="0" />
+    <box size="51 0.7 14" pos="81 13.3 40" color="0.2353 0.3373 0.4667" unlit="0" castShadow="1" shininess="14" metallic="0" />
+    <box size="51 1 14" pos="27 12.5 57" color="0.1608 0.5216 0.4706" unlit="0" castShadow="1" shininess="14" metallic="0" />
+    <decal name="Spreadsheet title" text="VISICALC" pos="-76 13.4 109" rot="90 0 0" size="77 16" font="sans-medium" fontSize="8.5" align="center" color="0.0667 0.0902 0.1961" resolution="616 128" />
+    <decal name="UNITS" text="UNITS" pos="-27 12.85 91" rot="90 0 0" size="49 13" font="sans-medium" fontSize="7.6" align="center" color="1.0 0.949 0.8549" resolution="482 128" />
+    <decal name="PRICE" text="PRICE" pos="27 12.85 91" rot="90 0 0" size="49 13" font="sans-medium" fontSize="7.6" align="center" color="1.0 0.949 0.8549" resolution="482 128" />
+    <decal name="TOTAL" text="TOTAL" pos="81 12.85 91" rot="90 0 0" size="49 13" font="sans-medium" fontSize="7.6" align="center" color="1.0 0.949 0.8549" resolution="482 128" />
+    <decal name="Order row" text="Orders" pos="-81 12.85 57" rot="90 0 0" size="49 13" font="sans-medium" fontSize="7.6" align="center" color="1.0 0.949 0.8549" resolution="482 128" />
+    <decal name="Order count" text="12" pos="-27 12.85 57" rot="90 0 0" size="49 13" font="sans-medium" fontSize="7.6" align="center" color="1.0 0.949 0.8549" resolution="482 128" />
+    <decal name="Unit price" text="$25" pos="27 11.9 57" rot="90 0 0" size="49 13" font="sans-medium" fontSize="7.6" align="center" color="1.0 0.949 0.8549" resolution="482 128">
+      <variant at="6" text="$35" />
+    </decal>
+    <decal name="Order total" text="$300" pos="81 12.85 57" rot="90 0 0" size="49 13" font="sans-medium" fontSize="7.6" align="center" color="1.0 0.949 0.8549" resolution="482 128">
+      <variant at="6" text="$420" />
+    </decal>
+    <shape closed="1" v="-6.0 -9.0 6.0 -9.0 6.0 9.0 -6.0 9.0" pos="-63 19 4" color="0.102 0.1412 0.2588" unlit="0" castShadow="1" shininess="14" metallic="0" rot="0 0 0">
+      <extrude amount="29" />
+      <bevel amount="1" bevelSegments="2" />
+    </shape>
+    <shape closed="1" v="-6.0 -9.0 6.0 -9.0 6.0 9.0 -6.0 9.0" pos="63 19 4" color="0.102 0.1412 0.2588" unlit="0" castShadow="1" shininess="14" metallic="0" rot="0 0 0">
+      <extrude amount="29" />
+      <bevel amount="1" bevelSegments="2" />
+    </shape>
+  </group>
+</scene>

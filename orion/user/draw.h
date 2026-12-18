@@ -137,6 +137,8 @@ void render_rounded_rect_edged(int tex, irect16_t r, int pixel_w, int pixel_h, f
                                float alpha, uint32_t color, uint32_t edge_color, float edge_width);
 // Draw a dashed selection-outline rectangle (2–4 GL draw calls depending on dimensions, O(1) regardless of size)
 void draw_sel_rect(irect16_t r);
+// Grid selection with a clear centre and fading crosshairs beyond the four corners.
+void draw_grid_cursor(irect16_t cell, const char *selector, uint32_t accent);
 
 // Icon drawing functions
 void draw_theme_icon(int id, int x, int y, int size, uint32_t col);

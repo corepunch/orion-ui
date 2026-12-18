@@ -1,0 +1,12 @@
+<scene up="z" background="0.07 0.1 0.16">
+  <sun dir="-1 1 -3" intensity="1"/>
+  <camera name="View" pos="40 -190 190" look="0 20 20" fov="38"/>
+  <route name="Curved line" arrow="0" radius="1" flatness=".075" period="2" pulseRadius="4" color="0 .7 1">
+    <point pos="-50 0 20" out="-50 60 20"/>
+    <point pos="50 0 20" in="50 60 20"/>
+  </route>
+  <route name="Curved arrow" radius="1" flatness=".075" headLength="10" headRadius="3" color="1 .6 .2">
+    <point pos="-15 0 0" out="-15 0 40"/>
+    <point pos="15 0 60" in="15 0 20"/>
+  </route>
+</scene>

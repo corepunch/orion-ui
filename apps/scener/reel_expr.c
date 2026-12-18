@@ -216,16 +216,18 @@ static int reel_point_find(const reel_t *r, const char *name) {
 	return -1;
 }
 
-/* A <point> is a fixed anchor: it never re-poses, but projects through its layer's camera every frame. */
+/* Scene locators follow their named view, but do not keep an offscreen stage alive. */
 static int reel_anchor_add_point(reel_t *r, int point) {
 	const reel_point_t *p = &r->points[point];
 	for (int i = 0; i < r->nanchors; i++)
-		if (r->anchors[i].fixed && !r->anchors[i].instance[0] && !strcmp(r->anchors[i].joint, p->name)) return i;
+		if (r->anchors[i].fixed && (r->anchors[i].locator || !r->anchors[i].instance[0]) && !strcmp(r->anchors[i].joint, p->name)) return i;
 	reel_anchor_t a = {0};
 	snprintf(a.joint, sizeof(a.joint), "%s", p->name);
 	a.layer = p->layer; a.track = -1; a.fixed = true; a.world = p->world;
+	a.locator = p->locator[0] != 0;
+	if (a.locator) snprintf(a.instance, sizeof(a.instance), "%s", p->locator);
 	for (int c = 0; c < 3; c++) a.value[c] = (&a.world.x)[c] * CM_PER_METRE;
-	r->layers[p->layer].needed = true;
+	if (!a.locator) r->layers[p->layer].needed = true;
 	DA_PUSH(r->anchors, r->nanchors, r->canchors, a);
 	return r->nanchors - 1;
 }
