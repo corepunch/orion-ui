@@ -1,7 +1,7 @@
 # Window input architecture
 
 Before changing mouse hit-testing, scrolling, scrollbars, toolbars, or nested
-window dispatch, read [ARCHITECTURE.md](../../ARCHITECTURE.md#window-and-input-event-routing).
+window dispatch, read [Input and coordinate spaces](../../ARCHITECTURE.md#input-and-coordinate-spaces).
 The central parent-to-child mouse router is `handle_mouse()` in `user/event.c`;
 coordinate conversion belongs in the window system, not in individual views.
 
