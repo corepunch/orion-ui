@@ -46,8 +46,7 @@ does not reopen the completed reservation. Posted changes that would deplete
 held stock are rejected. Save the infobase normally to persist operations.
 
 This API represents current balances, not dated warehouse valuation or a
-complete warehouse-management UI. It does not yet expose multi-line or
-partial fulfillment, per-location costing, intrawarehouse bins, an allocator
+complete warehouse-management UI. It does not yet expose per-location costing, intrawarehouse bins, an allocator
 for historical unassigned balances, or per-item base-unit conversion.
 Configurations without goods cost accounts cannot reserve or transfer
 stock via this API. Re-importing a historical infobase after live allocation
@@ -62,3 +61,34 @@ legacy shared quantity. Older imports without the exact-source marker and
 source amounts that do not fit cents are not silently rounded for posting.
 Reconcile opening valuation in a disposable infobase before cutover; do not
 re-import over active warehouse operations without reconciling them.
+
+
+## One invoice, multiple or partially consumed reservations
+
+An operator-authorized adapter submits one real draft goods sale from a **single
+named warehouse**. For each reservation it specifies a positive integer in
+thousandths of that item's base unit. Every sale line must be covered exactly;
+the same SKU may have multiple sale lines or several distinct holds. Limits:
+1–128 distinct reservations; no mixed warehouses, invented stock, implicit
+product mapping or COGS estimates. An unapproved order preview cannot write.
+
+```lua
+ledger.transaction(function()
+  return ledger.stock_fulfill_batch("marketplace/account-1/order-2/shipment-1", draft_sale_id, {
+    {reservation_id=hold_a, quantity_milli=2500},
+    {reservation_id=hold_b, quantity_milli=1500},
+  })
+end)
+```
+
+One normal sale and one audit operation per allocation are committed together.
+A repeated identical command, even in a different allocation order, returns
+the same receipt. Changed quantities, partial retries of the same key and
+different keys for an already shipped sale fail. Stock and accounting updates
+roll back together if the second SKU lacks verified cost or the enclosing
+transaction is cancelled. Save the parent book before acknowledging durability
+to another system. A second shipment uses a new idempotency key and a new
+invoice. `stock_release` cancels **only the outstanding part** of a hold.
+An ordinary accounting reversal restores sold units without recreating a
+reservation that the operator already consumed. Stock remains pooled for
+valuation; this is not a carrier label, external sync or statutory returns API.

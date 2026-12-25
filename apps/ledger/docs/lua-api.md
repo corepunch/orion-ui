@@ -285,6 +285,18 @@ Consume one reservation by posting a matching draft goods sale in the same trans
 
 **Returns:** `integer` — Fulfillment operation ID.
 
+## `ledger.stock_fulfill_batch(source_key, document_id, allocations)`
+
+Ship exactly one draft goods sale from one named warehouse against one to 128 distinct reservation allocations. A partial quantity leaves the rest held. The entire invoice must match the allocated items and quantities. A retry in any allocation order returns the same receipt without posting again; changing the payload fails. Requires a writable ledger.transaction. No marketplace writes.
+
+| Argument | Type | Description |
+|---|---|---|
+| `source_key` | `string` |  |
+| `document_id` | `integer` |  |
+| `allocations` | `table` | Dense array of {reservation_id, quantity_milli} records with integer values. |
+
+**Returns:** `integer` — First append-only stock-operation ID of the shipment.
+
 # Record fields
 
 Generated from `apps/ledger/ledger.orion`. Read methods return these fields as Lua tables.
