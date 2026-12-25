@@ -224,6 +224,18 @@ Read physical on-hand, active reserved and available quantities as exact thousan
 
 **Returns:** `table` — on_hand_milli, reserved_milli, available_milli
 
+## `ledger.stock_reservation(source_key, item_id, warehouse_id)`
+
+Read one reservation by its exact protected source key, item and named warehouse. A missing key returns nil; a conflicting item/location or unreadable history is an error. Read-only, no allocation.
+
+| Argument | Type | Description |
+|---|---|---|
+| `source_key` | `string` |  |
+| `item_id` | `integer` |  |
+| `warehouse_id` | `integer` |  |
+
+**Returns:** `table|nil` — id, original_milli, remaining_milli when the matching hold exists.
+
 ## `ledger.stock_reserve(source_key, item_id, warehouse_id, quantity_milli)`
 
 Reserve available quantity for a source order or work order. Requires a writable ledger.transaction. All stock mutation keys are unique per infobase and accept a byte-for-byte identical retry; conflicting requests fail.

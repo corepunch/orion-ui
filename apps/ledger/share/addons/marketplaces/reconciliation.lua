@@ -204,6 +204,24 @@ local function ready(row)
   assert(status(row)=="open","order is not open for picking")
 end
 
+-- Bounded read-only handoff for a single order. Does not output other orders,
+-- customer information, seller identity, PDF labels, or the whole pick state.
+function M.stock_review(state,id,json)
+  local row=order(state,id); ready(row)
+  local source=source_order(row.source,json)
+  assert(source.id==id and source.eligible and #source.lines<=128,"source order is incomplete or too large")
+  local result={schema="orion-stock-order-review-v1",scope=state.scope,order_id=id,
+    revision=integer(row.revision,1,math.maxinteger),pick_epoch=integer(row.pick_epoch,1,math.maxinteger),
+    observed_at=integer(row.observed,1,math.maxinteger),lines=json.array()}
+  for _,line in ipairs(source.lines) do
+    local mapped,why=local_line(state,line);assert(mapped,why)
+    result.lines[#result.lines+1]={line_id=line.id,sku=line.sku,variant=line.variant or "",
+      workbench_item=text(mapped.item_id,100),barcode=text(mapped.barcode,100),
+      ordered=line.quantity,picked=integer(row.picked[line.id] or 0,0,line.quantity)}
+  end
+  return result
+end
+
 function M.scan(state,id,barcode,event)
   local row=order(state,id)
   barcode,event=text(barcode,100),text(event,100)
