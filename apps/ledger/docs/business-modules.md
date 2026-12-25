@@ -31,8 +31,8 @@ seven packages. `ledger.stockdesk` exposes catalog and stock reads, never
 posting or maintenance, even when the host passes an administrator and
 `--write`. It resolves four packages: counterparties, items, catalogs, stock.
 Neither profile changes the desktop UI, accounting country, persisted data or
-the caller’s actual role. The standalone host accepts a selector; the existing
-company service still launches the default profile.
+the caller’s actual role. The standalone host accepts a selector. A company service keeps the default
+unless an operator explicitly [binds that company's profile and backup](../../../docs/server-operations.md#optional-pin-a-ledger-companys-business-modules).
 
 From the repository root, preflight the reviewed release or select it for a
 specific local job. Use a new operator-owned directory and synthetic book for
