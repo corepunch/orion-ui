@@ -101,3 +101,34 @@ stock, or post journals. The first boundary accepts only the ordinary
 scheme for `ru-2026`/RUB and `de-2026`/EUR snapshots; it does not validate
 country-of-supply, tax compliance or infer invoice identity from a bank row. Operational fulfillment
 and Lodge checkout are not coupled to Ledger through this evaluator.
+
+### Offline: compare two booked incoming payments against one opening receivable
+
+`review-partial` connects the existing **saved** T-Bank RUB review format with the existing ordinary settlement evaluator. No token, provider connection, EDI or native book access. It does not mark a Ledger invoice paid. In a private directory, use an accountant-selected invoice that was already open at the **inclusive start** of the saved statement. Confirm that the opening receivable excludes all receipts booked in this interval; it is not necessarily the face amount of the invoice. `book_ref` is the accountant's own identifier, **not** an authenticated link to a financial book.
+
+In a local selection file, provide the SHA-256 of the exact statement bytes (e.g. `shasum -a 256 statement-review.json`), its exact scope, invoice reference, paying party and explicit evidence IDs. Example placeholders below are synthetic:
+
+```json
+{
+  "format":"ledger-partial-payment-selection-v1",
+  "statement_sha256":"<64 hex digits from the saved statement>",
+  "environment":"sandbox","account":"40702810110011000000","currency":"RUB",
+  "book_ref":"synthetic-book","actor":"operator-1",
+  "invoice":{"ledger_id":"invoice-25","payment_reference":"INV-25","counterparty_inn":"1234567890",
+    "configuration":"ru-2026","currency":"RUB","tax_scheme":"ordinary","tax_date":"2026-10-25",
+    "opening_at":"2026-11-01T00:00:00Z","opening_outstanding_minor":10000},
+  "selections":[
+    {"source_id":"29291d83-d22e-4c38-886f-098d83c5ff93","kind":"ordinary_invoice_receipt","amount_minor":4001,"accounting_date":"2026-11-27"},
+    {"source_id":"87b75135-6abf-4b1c-8194-944194811d92","kind":"ordinary_invoice_receipt","amount_minor":2499,"accounting_date":"2026-11-27"}
+  ]
+}
+```
+
+```sh
+python3 apps/ledger/tools/provider_exchange.py review-partial \
+  --statement statement-review.json --selection selected-payments.json --output proposed-settlement.json
+```
+
+The example leaves **35.00 RUB** of the opening **100.00 RUB** after candidate receipts of **40.01** and **24.99**. Only positively identified booked incoming amounts with the exact payer and a single strict reference purpose are eligible (the reference alone, `Payment for invoice REF`, or `Оплата по счету REF` with optional final period). A bank document number is never an invoice reference. Multi-invoice text, free-form descriptions, explicit advance/refund text, foreign currency, mismatched dates, duplicate IDs and partially assigning one transaction are unsupported. Select known ordinary payments only; leave all other operations unallocated. If the total selected exceeds the opening balance, **no amount**, not even the portion that fits, is proposed applied. The report preserves individual source IDs, native booking timestamps and operator-reviewed local dates, input hashes, unassigned IDs and the residual in integer kopecks, without restating payee personal details.
+
+Compare the actual current book independently before recording anything. Re-running the same review is deterministic, not a durable import, real-bank validation, posting or payment authorization. Use a new owner-only output file (`0600` on POSIX); existing reports and both inputs are never overwritten.
