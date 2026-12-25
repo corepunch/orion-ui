@@ -121,7 +121,7 @@ static void money_accounts(const home_t *h, home_accounts_t *out) {
   if (s) accounts_add(out, s->cash_account_id);
   result_node_t *types = home_fetch(h->cfg, TABLE_DOC_TYPES);
   HOME_EACH(db_doc_type_t, t, types) {
-    if (strcmp(t->form, "document") || t->vat_book || !t->debit_id || !t->credit_id) continue;
+    if (strcmp(t->form, "document") || t->vat_book || t->settlement_reversal || !t->debit_id || !t->credit_id) continue;
     bool dr_party = !strcmp(ledger_subconto_table(h->cfg, t->debit_id), "counterparties");
     bool cr_party = !strcmp(ledger_subconto_table(h->cfg, t->credit_id), "counterparties");
     if (dr_party && !*ledger_subconto_table(h->cfg, t->credit_id)) accounts_add(out, t->credit_id);
@@ -136,6 +136,9 @@ static void settlement_accounts(const home_t *h, home_accounts_t *receivable, ho
                                 home_accounts_t *output_tax, home_accounts_t *input_tax) {
   result_node_t *types = home_fetch(h->cfg, TABLE_DOC_TYPES);
   HOME_EACH(db_doc_type_t, t, types) {
+    // Returns reverse a trade balance; their VAT book does not define the
+    // direction of the underlying settlement account.
+    if (t->settlement_reversal) continue;
     if (t->vat_book == 1) { accounts_add(receivable, home_group(h->cfg, t->debit_id)); accounts_add(output_tax, t->vat_credit_id); }
     if (t->vat_book == 2) { accounts_add(payable, home_group(h->cfg, t->credit_id)); accounts_add(input_tax, t->vat_debit_id); }
   }
@@ -525,7 +528,7 @@ static void tip_advances(home_t *h, const home_accounts_t *receivable) {
   result_node_t *docs = home_fetch(h->ib, TABLE_DOCUMENTS);
   HOME_EACH(db_document_t, d, docs) {
     const db_doc_type_t *t = home_find(h->cfg, TABLE_DOC_TYPES, d->doc_type_id);
-    if (d->posted || !t || t->vat_book != 1 || !d->counterparty_id) continue;
+    if (d->posted || !t || t->vat_book != 1 || t->settlement_reversal || !d->counterparty_id) continue;
     double advance = 0;
     for (int g = 0; g < receivable->count; g++)
       for (int i = 0; i < h->count; i++) {
