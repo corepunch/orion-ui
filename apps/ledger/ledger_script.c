@@ -749,6 +749,20 @@ static int l_stock_balance(lua_State *L) {
   return 1;
 }
 
+static int l_stock_reservation(lua_State *L) {
+  size_t n; const char *key=luaL_checklstring(L,1,&n);
+  int id=0; int64_t original=0,remaining=0;
+  if (lua_gettop(L)!=3 || n!=strlen(key) || !lua_isinteger(L,2) || !lua_isinteger(L,3) ||
+      !ledger_stock_hold(get_database_by_name("ib"),key,stock_int(L,2,false),stock_int(L,3,false),&id,&original,&remaining))
+    return luaL_error(L,"reservation does not match the specified item and warehouse or is unreadable");
+  if (!id) {lua_pushnil(L);return 1;}
+  lua_createtable(L,0,3);
+  lua_pushinteger(L,id);lua_setfield(L,-2,"id");
+  lua_pushinteger(L,original);lua_setfield(L,-2,"original_milli");
+  lua_pushinteger(L,remaining);lua_setfield(L,-2,"remaining_milli");
+  return 1;
+}
+
 static int l_stock_reserve(lua_State *L) {
   const char *key = stock_key(L);
   return stock_result(L, ledger_stock_reserve(get_database_by_name("ib"), get_database_by_name("cfg"),
