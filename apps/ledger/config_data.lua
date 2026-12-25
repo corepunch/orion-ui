@@ -171,6 +171,19 @@ function M.read(source, schema, chart_only)
       end
     end
   end
+  local evidence_by_workflow={}
+  for _,e in ipairs(result.supply_evidence_reviews or {}) do
+    local w;for _,r in ipairs(windows) do if r.id==e.workflow_id then w=r end end
+    local src=refs[e.source_id]
+    if not w or evidence_by_workflow[w.id] or e.currency~=result.settings[1].currency_code or
+       not src or not src.url or not src.url:match("^https://[%w%.%-]+/") or
+       math.type(e.seller_registration_above_minor)~="integer" or e.seller_registration_above_minor<0 or
+       math.type(e.buyer_identification_above_minor)~="integer" or
+       e.buyer_identification_above_minor<=e.seller_registration_above_minor then
+      fail("invalid supply-evidence thresholds, currency, workflow or source")
+    end
+    evidence_by_workflow[w.id]=true
+  end
   return result
 end
 return M

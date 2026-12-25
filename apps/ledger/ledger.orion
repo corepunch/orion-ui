@@ -610,6 +610,16 @@
         <field name="vat_rate_id" type="integer" relation="vat_rates.id" />
         <field name="source_id" type="integer" relation="regulations.id" />
       </table>
+      <!-- Inclusive consideration, in this workflow's local minor currency units.
+           Thresholds describe required information, not whether tax is due. -->
+      <table name="supply_evidence_reviews">
+        <field name="id" type="integer" key="YES" />
+        <field name="workflow_id" type="integer" relation="workflow_reviews.id" />
+        <field name="currency" type="string" length="4" />
+        <field name="seller_registration_above_minor" type="int64" />
+        <field name="buyer_identification_above_minor" type="int64" />
+        <field name="source_id" type="integer" relation="regulations.id" />
+      </table>
       <table name="workflow_reviews">
         <field name="id" type="integer" key="YES" />
         <field name="code" type="string" length="64" />
