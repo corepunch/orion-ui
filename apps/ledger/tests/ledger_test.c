@@ -1647,6 +1647,71 @@ static void test_service(void) {
   PASS();
 }
 
+static void test_service_amount_storage_probe(void) {
+  TEST("fresh German/Russian service entry representations, accounting and local recovery");
+  const char *profiles[] = {"de-2026","ru-2026","ru-2026"};
+  const char *types[]={"expense_invoice","services","sale_services"};
+  const char *dr[]={"4210","26","62.01"}, *cr[]={"1600","60.01","90.01"};
+  const char *tdr[]={"1576","19.04","90.03"}, *tcr[]={"1600","60.01","68.02"};
+  database_t *old_cfg=g_ledger->cfg,*old_ib=g_ledger->ib;
+  for (int n=0;n<3;n++) {
+    switch_configuration(profiles[n],"service-probe.xml");
+    database_t *ib=g_ledger->ib,*cfg=g_ledger->cfg;
+    const db_doc_type_t *type=find_by(cfg,TABLE_DOC_TYPES,"code",types[n]);
+    ASSERT_NOT_NULL(type);
+    db_document_t rec={.doc_type_id=type->id,.counterparty_id=1}; snprintf(rec.date,sizeof(rec.date),"2026-04-04");
+    const db_document_t *doc=(void*)send_db_message(ib,dbInsert,TABLE_DOCUMENTS,&rec);
+    ASSERT_NOT_NULL(doc);int id=doc->id;
+    db_doc_line_t line={.document_id=id,.item_id=1,.vat_rate_id=1,.quantity=1.500,.price=13.37};
+    ASSERT_TRUE(send_db_message(ib,dbInsert,TABLE_DOC_LINES,&line));
+    ASSERT_TRUE(ledger_post(ib,cfg,id));
+    ASSERT_TRUE(send_db_message(ib,dbSave,0,NULL));
+    char path[sizeof(ib->source_path)];snprintf(path,sizeof(path),"%s",ib->source_path);destroy_database(ib);
+    ib=g_ledger->ib=create_database_with_schema("ib","ledger_ib",&ledger_ib_schema,path);
+    ASSERT_NOT_NULL(ib);register_database("ib",ib);
+    doc=(void*)send_db_message(ib,dbFind,TABLE_DOCUMENTS,(void*)(intptr_t)id);
+    ASSERT(doc && doc->posted,"newly posted service survives reload");
+    long long tax=n==0?381:441,net=2006;bool main=false,vat=false;int exact_entries=0;
+    result_node_t *entries=(void*)send_db_message(ib,dbFetch,MAKEDWORD(TABLE_ENTRIES,ledger_field(ib,TABLE_ENTRIES,"document_id")),(void*)(intptr_t)id);
+    ASSERT_EQUAL(count_result_list(entries),2);
+    EACH_RECORD(db_entry_t,e,entries) {
+      exact_entries+=e->exact_money;
+      if(e->debit_id==ledger_account_id(dr[n])&&e->credit_id==ledger_account_id(cr[n]))
+        main=approx(e->amount,(n==2?net+tax:net)/100.0)&&(!e->exact_money||e->amount_minor==(n==2?net+tax:net));
+      if(e->debit_id==ledger_account_id(tdr[n])&&e->credit_id==ledger_account_id(tcr[n]))
+        vat=approx(e->amount,tax/100.0)&&(!e->exact_money||e->amount_minor==tax);
+    }
+    free_result_list(entries);ASSERT(main&&vat,"actual expense/gross revenue and VAT accounts match");
+    ASSERT(approx(doc->total,(net+tax)/100.0),"actual local round-trip amount");
+    ASSERT_EQUAL(exact_entries,doc->exact_money?2:0);
+    ASSERT(!doc->exact_money || (doc->amount_minor==net && doc->vat_minor==tax && doc->total_minor==net+tax),
+           "when exact is declared, all three original amounts must be present");
+    // All three historically admit a reviewed header without item rows.
+    // Preserve this independent pathway; blindly enabling line-only exact mode
+    // erases the entered amounts in these drafts before posting even begins.
+    double header_tax=n==0?19.0:22.0;
+    rec=(db_document_t){.doc_type_id=type->id,.counterparty_id=1,.total=100.0+header_tax,.vat=header_tax};
+    snprintf(rec.date,sizeof(rec.date),"2026-04-05");
+    const db_document_t *header=(void*)send_db_message(ib,dbInsert,TABLE_DOCUMENTS,&rec);ASSERT_NOT_NULL(header);
+    int h=header->id;
+    ASSERT(approx(header->total,100+header_tax)&&approx(header->vat,header_tax),"operator-entered header must survive initial save");
+    ASSERT_TRUE(ledger_post(ib,cfg,h));
+    int reversal=ledger_reverse_posting(ib,cfg,h,"2026-04-08","Review correction");
+    ASSERT(reversal>0,"header-only posting must have a lawful bookkeeping correction path");
+    ASSERT_TRUE(send_db_message(ib,dbSave,0,NULL));
+    destroy_database(ib);ib=g_ledger->ib=create_database_with_schema("ib","ledger_ib",&ledger_ib_schema,path);
+    ASSERT_NOT_NULL(ib);register_database("ib",ib);
+    header=(void*)send_db_message(ib,dbFind,TABLE_DOCUMENTS,(void*)(intptr_t)h);
+    ASSERT(header && header->posted && approx(header->amount,100.0) && approx(header->vat,header_tax)
+           && approx(header->total,100.0+header_tax),"header retains original reviewed values after open and correction");
+    ASSERT_EQUAL(ledger_count_references(ib,TABLE_DOC_LINES,"document_id",h),0);
+    const db_document_t *correction=(void*)send_db_message(ib,dbFind,TABLE_DOCUMENTS,(void*)(intptr_t)reversal);
+    ASSERT(correction && correction->posted && correction->correction_of==h,"later reversal links to original header");
+    restore_configuration(old_cfg,old_ib);
+  }
+  PASS();
+}
+
 static void test_exact_correction_countries(void) {
   TEST("RU and DE exact purchases survive close, correction and reopen");
   const char *codes[] = { "ru-2026", "de-2026" };
@@ -3281,6 +3346,7 @@ int main(int argc, char **argv) {
   test_subconto2_3_posting();
   test_reversal_protection();
   test_service();
+  test_service_amount_storage_probe();
   test_exact_correction_countries();
   test_reversal_stock_value();
   test_local_exact_trade();
