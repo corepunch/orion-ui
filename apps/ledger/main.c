@@ -8,6 +8,7 @@
 //   --lang CODE     UI language (default: last selected, the configuration's,
 //                   then the system's)
 //   --storage local|appwrite|1c|choose   choose a primary store or import source
+//   --offscreen     render to a private surface for desktop automation (no user display)
 //   --import-1c     choose a 1C input after opening the selected primary store
 //   --appwrite      account-owned online book (macOS/Linux); never opens a local infobase
 //   --restore-backup  explicitly restore infobase.xml.bak; requires --data
@@ -230,7 +231,9 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   show_window(win, true);
   if (show_assistant || open_assistant) ledger_show_assistant();
   if (open_assistant) ledger_open_assistant();
-  if(storage.import_1c || g_ledger->import_on_open)ledger_command(ID_FILE_IMPORT_1C);
+  // Open the source picker on the first event turn, after the book window has
+  // completed startup; do not hold gem_init in a nested import modal.
+  if(storage.import_1c || g_ledger->import_on_open)post_message(win,evCommand,ID_FILE_IMPORT_1C,NULL);
   return true;
 }
 
@@ -253,5 +256,10 @@ void gem_shutdown(void) {
 
 GEM_DEFINE("Ledger", "1.0", gem_init, gem_shutdown, NULL)
 
-GEM_STANDALONE_MAIN("Orion Ledger", UI_INIT_DESKTOP, LEDGER_SCREEN_W, LEDGER_SCREEN_H,
+// The ordinary signed executable can render its own window entirely offscreen.
+static inline int ledger_graphics_flags(int argc,char **argv){
+  for(int i=1;i<argc;i++)if(!strcmp(argv[i],"--offscreen"))return UI_INIT_DESKTOP|UI_INIT_HIDDEN;
+  return UI_INIT_DESKTOP;
+}
+GEM_STANDALONE_MAIN("Orion Ledger", ledger_graphics_flags(argc,argv), LEDGER_SCREEN_W, LEDGER_SCREEN_H,
                     g_ledger ? g_ledger->menubar_win : NULL, g_ledger ? g_ledger->accel : NULL)

@@ -21,3 +21,30 @@ before and after a transfer, a cancelled hold and posting/reversing a sale.
 Review unresolved marketplace SKUs and totals; never infer stock from an
 external availability response. For bank and EDI review, use a provider test
 account and do not approve posting from a match suggestion alone.
+
+
+### Signed desktop 1C file review (part of #367, not commercial cutover)
+
+An ad-hoc-signed macOS standalone executable was exercised via its own offscreen
+desktop, menus, file picker, confirmation controls and journal, not a mock dialog.
+The two inputs were the checked-in synthetic EnterpriseData 1.24 and
+`fixtures/onecd/stage_documents.xml` examples. The stages are separate:
+
+- Cancel at the picker and at the review leaves the book unchanged. Changing
+  the file on disk after opening review does not change the confirmed contents.
+- The exchange review counted 13 objects (7 catalog records, 6 documents); its
+  supported opening transaction produced 1 document and 6 entries. The staged
+  source displayed its declared filename and 3 accounts, 5 catalog records,
+  5 documents and 5 register movements. Repeating each and reopening the book
+  resulted in 5 documents, 11 entries, 19 GUID mappings, not additional posts.
+- Reopening the imported cash receipt from the journal showed the original
+  payment-purpose text and its **Source Details** row: payment breakdown line
+  1, field `Сумма`, `1.00` decimal. See the [actual native captures](../../../docs/ledger/img/import-review/).
+- Reproduce with `python3 -B apps/ledger/tests/review_1c_desktop.py --app /path/to/Ledger.app/Contents/MacOS/ledger --header build/generated/apps/ledger/ledger.h`.
+  Optional `--evidence-dir NEW_DIRECTORY` saves only rendered synthetic windows.
+  No API key, account, real 1C file, or desktop capture is needed.
+
+This is the ordinary desktop Orion picker in an ad-hoc-signed build, not a Mac
+App Store sandbox picker or notarization test. Real source-system reports,
+licensed-1C reconciliation, backed-up customer schema upgrade, independent
+proof of tax/currency/valuation at cutover and operator acceptance remain open.

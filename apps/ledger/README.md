@@ -470,7 +470,16 @@ on the machine holding the snapshot and open only the XML in Ledger.
 
 The import transaction brings in accounts, analytics, catalogs, and historical
 documents using the 1C movements. Configured types open in their corresponding
-Ledger classifications. Open a migrated document to review its original posting
+Ledger classifications. In a Russian configuration, **File > Import from 1C**
+lets you choose an EnterpriseData XML exchange, a staged 1CD XML file or a
+converted 1CD source. The desktop preview identifies the selected file, its
+format and counts, the destination organization, country configuration and
+whether this is an offline or Appwrite book. A stage's source filename is
+declared by the export, not independent proof of provenance. **Cancel** is the
+default; it does not start a financial transaction. **Import** uses the exact
+parsed contents reviewed, even if the original path changes while you decide.
+
+Open a migrated document to review its original posting
 status, entries, lines, and source details. Payment breakdowns, counterparty and
 tax settlements, and accounting notes appear under **Source Details**.
 Imported drafts stay in the journal. The Home posting reminder counts Ledger

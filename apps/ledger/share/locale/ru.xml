@@ -863,4 +863,16 @@
   <string source="Sign in and export">Войти и экспортировать</string>
   <string source="Reading original private book…">Чтение исходной частной базы…</string>
   <string source="Cannot recover book">Не удалось восстановить базу</string>
+  <string source="Review 1C import" where="code">Проверка импорта из 1С</string>
+  <string source="No changes have been made. Import the reviewed contents into this book?" where="code">Данные ещё не изменены. Импортировать проверенное содержимое в эту базу?</string>
+  <string source="Selected file: %s" where="code">Выбранный файл: %s</string>
+  <string source="Destination: %s • %s • %s" where="code">База назначения: %s • %s • %s</string>
+  <string source="Source: %d objects, including %d catalogs and %d documents." where="code">Объектов: %d, в том числе элементов справочников: %d, документов: %d.</string>
+  <string source="Existing records are matched; unsupported objects are not posted." where="code">Существующие записи сопоставляются; по неподдерживаемым объектам проводки не создаются.</string>
+  <string source="1CD staging • %s %s" where="code">Промежуточный файл 1CD • %s %s</string>
+  <string source="Source: %d accounts, %d catalog records, %d documents, %d movements." where="code">Счетов: %d, записей справочников: %d, документов: %d, движений: %d.</string>
+  <string source="Declared source: %s • Tables outside export: %d" where="code">Указанный источник: %s • Таблиц вне выгрузки: %d</string>
+  <string source="The file cannot be read as the selected 1C format." where="code">Файл не удаётся прочитать в выбранном формате 1С.</string>
+  <string source="Offline file" where="code">Локальный файл</string>
+  <string source="Import" where="code">Импортировать</string>
 </strings>
