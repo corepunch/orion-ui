@@ -148,9 +148,39 @@ static void test_ledger_remote_ui(void) {
   ASSERT(found, "shared history displays the recorded close and actor");
   script_application_close(app); test_env_shutdown(); PASS();
 }
+// Same scripted native form and HTTP transport, with real country data and
+// an explicit one-use attestation before creating an unposted draft.
+static void test_reviewed_company_form(const char *country) {
+  TEST("reviewed shared-company draft from the native GB/IE form");
+  bool gb=!strcmp(country,"GB");
+  char error[2048];
+  ASSERT_TRUE(script_remote_configure_from_environment(error,sizeof(error)));
+  test_env_init();
+  script_application_t *app=script_application_open("apps/ledger/share/remote/remote.orion",NULL,error,sizeof(error));
+  ASSERT_NOT_NULL(app);
+  script_page_t *page=script_application_main(app);ASSERT_NOT_NULL(page);
+  ASSERT_TRUE(script_page_perform(page,"connect"));ASSERT_TRUE(wait_notice(page,"Connected."));
+  ASSERT(strstr(script_page_control(page,"review_note")->title,gb?"GB business service":"Irish restaurant"),"specific conditions named");
+  ASSERT(!send_message(script_page_control(page,"source_attested"),btnGetCheck,0,NULL),"not implicitly approved");
+  const char *date=gb?"2027-04-04":"2027-01-01", *supply=gb?"2027-03-20":date;
+  set_text(page,"type_id","2");set_text(page,"draft_party_id","1");set_text(page,"draft_date",date);
+  set_text(page,"item_id",gb?"1":"3");set_text(page,"vat_id",gb?"1":"3");set_text(page,"quantity",gb?"1.000":"2.000");set_text(page,"price",gb?"100.00":"24.99");
+  ASSERT_TRUE(script_page_perform(page,"add_line"));
+  set_text(page,"source_reference","QA reviewed original");set_text(page,"source_supply",supply);set_text(page,"source_tax",supply);
+  send_message(script_page_control(page,"source_attested"),btnSetCheck,1,NULL);
+  ASSERT_TRUE(script_page_perform(page,"create"));ASSERT_TRUE(wait_notice(page,"Draft 3 created."));
+  ASSERT(!send_message(script_page_control(page,"source_attested"),btnGetCheck,0,NULL),"next draft requires fresh approval");
+  ASSERT(!window_is_enabled(script_page_control(page,"reverse")),"unsupported corrections blocked in the shared form");
+  script_application_close(app);test_env_shutdown();PASS();
+}
+
 int main(void) {
   TEST_START("Ledger remote UI");
-  if (getenv("ORION_SERVER_URL") && getenv("ORION_SERVER_TOKEN")) test_ledger_remote_ui();
+  if (getenv("ORION_SERVER_URL") && getenv("ORION_SERVER_TOKEN")) {
+    const char *country=getenv("ORION_TEST_COUNTRY");
+    if(country && (!strcmp(country,"GB")||!strcmp(country,"IE")))test_reviewed_company_form(country);
+    else test_ledger_remote_ui();
+  }
   else printf("SKIP: no disposable remote server configured\n");
   TEST_END();
 }

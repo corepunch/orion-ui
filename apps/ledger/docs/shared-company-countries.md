@@ -1,0 +1,22 @@
+# Which countries can use a shared Ledger company?
+
+The local app, a private Appwrite book, and the shared-company HTTP service are **different delivery modes**. A country appearing in the local selector does not automatically enable that country on a network company. The shipped allowlist is [business-platform-api.json](../../../docs/business-platform-api.json). One company uses exactly one accounting configuration. Existing RU and DE company operations are unchanged. GB and IE enable only the two outgoing workflows below; shared-company NZ and MT are not enabled. Lodge's RU/DE support is unchanged.
+
+| Configuration | Operator attests | Required source dates and line |
+|---|---|---|
+| `gb-2026` | `gb_once_sent`: already delivered full invoice for one completed ordinary domestic service, distinct VAT-registered GB parties, no earlier invoice/payment, special election or extension | Issue is actual delivery; enter completion and actual tax point. Reviewed for 2027, delay 0–30 days. The country rule checks the 14-day boundary. Explicit positive quantity, price and standard VAT. [Country rules and official sources](../share/configurations/gb-2026/configuration.lua). |
+| `ie-2026` | `ie_table_meal`: a registered Irish restaurant's outgoing B2B sale of hot food served at the table, no beverage, takeaway, prepayment, discount or mixed price | Same-day service, issue and tax point. One MEAL unit article, whole positive meals. Article has zero default price and no default VAT: enter **both** on the line. The selected VAT must match the service date. [Country rules and official sources](../share/configurations/ie-2026/configuration.lua). |
+
+**Desk:** In Shared Company → New draft, stage the item(s), read the country-specific conditions, enter the supply date, tax point and evidence reference, then check the confirmation. The checkbox starts empty and resets after a successful creation and upon reconnect. A date or rate alone never selects a supply class. Creating a draft does not post it. The original source evidence stays with the operator; a reference is not a signature, archive, or independent approval. Use valid organization and customer master data from a reviewed book. The two bundled demo parties marked synthetic are not actual registration evidence.
+
+**API:** Only authorized accountants/admins may create or post; auditors can read. Supply the selected type, party, dates and explicit, positively priced lines with their real catalog IDs. For these two profiles, `documents.create` additionally requires **all three** members of `supply_facts`:
+
+```json
+{"kind":"ie_table_meal","scheme":"ordinary","reference":"TRAINING ticket 17"}
+```
+
+This is a nested field, not a standalone command. A missing, unsupported or truncated source fact is rejected, never silently defaulted. Evidence is not sent to an external tax authority. Header data and complete lines are validated in the same staged transaction; a rejected create/edit/line replacement leaves the original book revision unchanged. On update, omitting facts preserves them; an existing reference cannot be overwritten by sending a different value. Delete/recreate an unposted draft if the underlying evidence is wrong. Post separately using the normal native rules after review. Shared GB/IE does not implement reversal/tax-credit issuance, automatic purchase deduction, filing, or permanent issued-original retention.
+
+**Deployment and recovery:** Server initialization, reopening and backups use the same release contract. Ship the contract at `docs/business-platform-api.json` relative to the installation root, or beside the operator-side `company_jurisdictions.py` module in a standalone installation. Runtime country rules and numeric storage are unchanged; there is no cloud deployment or infobase schema migration. The desktop and native host use generated views of that contract. A restored company preserves its identity, configuration, financial snapshot and revision; old login tokens are **not** restored. Create new users/roles intentionally after restoration.
+
+**Executable evidence:** `tools/server/test_country_service_terms.py` exercises real authenticated loopback calls to the compiled native host with disposable books, checks every relevant date/amount and permissions before and after restart and restoration, and rejects unsupported combinations. `tools/server/test_ledger_remote_ui.py` actually drives the shared-company desktop form for RU, DE, GB and IE.
