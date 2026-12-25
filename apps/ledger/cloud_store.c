@@ -60,7 +60,12 @@ static result_t account_proc(window_t *win,uint32_t msg,uint32_t wparam,void *ar
     bool ready=ledger_cloud_native_active();
     set_window_item_text(win,ready?ID_CLOUD_BOOK_BOOK:ID_CLOUD_LOGIN_BOOK,"%s","My ledger");
     if(ready)show_window(get_window_item(win,ID_CLOUD_BOOK_IMPORT_1C),ledger_import_formats(g_ledger->cfg)!=0);
-    if(strcmp(g_ledger->configuration,"ru-2003") && strcmp(g_ledger->configuration,"de-2003"))
+    bool example=false;
+    result_node_t *profiles=(void*)send_db_message(g_ledger->catalog,dbFetch,MAKEDWORD(TABLE_CONFIGURATIONS,0),NULL);
+    for(result_node_t *n=profiles;n;n=n->next){const db_configuration_t *c=*(db_configuration_t**)n->data;
+      if(!strcmp(c->code,g_ledger->configuration)){example=c->cloud_example;break;}}
+    free_result_list(profiles);
+    if(!example)
       show_window(get_window_item(win,ready?ID_CLOUD_BOOK_EXAMPLE:ID_CLOUD_LOGIN_EXAMPLE),false);
     return true;
   }

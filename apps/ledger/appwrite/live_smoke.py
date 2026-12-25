@@ -46,22 +46,22 @@ def smoke(env,admin_users=False,checker=None):
         public=Appwrite()
         denied(lambda:public.request("POST","/functions/ledger-namespace/executions",{"async":False,"method":"POST"}))
         print("Unrelated users have distinct private namespaces; guest execution denied.",flush=True)
-        for cfg in ("ru-2003","de-2003"):
+        for cfg in ("ru-2026","de-2026"):
             demo=Books(a,x,cfg,"new").example()
             assert demo==(ROOT/"share"/"configurations"/cfg/"demo.xml").read_bytes()
             denied(lambda:public.get("example_templates",cfg))
             print(cfg,"template verified through an end-user session; guest denied",flush=True)
-        book=Books(a,x,"ru-2003","private");book.load();stale=Books(a,x,"ru-2003","private");stale.load()
+        book=Books(a,x,"ru-2026","private");book.load();stale=Books(a,x,"ru-2026","private");stale.load()
         data=as_xml({"orion-version":"8"},{"organizations":[{"id":1,"name":"Fictional test book"}],"entries":[{"id":1,"amount_minor":9007199254740993}]})
         book.save(data)
-        returned=Books(a,x,"ru-2003","private").load();assert parse_xml(returned,model())==parse_xml(data,model())
+        returned=Books(a,x,"ru-2026","private").load();assert parse_xml(returned,model())==parse_xml(data,model())
         saved=book.rev_id(1);denied(lambda:b.get("book_revisions",saved));denied(lambda:public.get("book_revisions",saved))
         sample=rows[0];denied(lambda:b.request("GET",sample));denied(lambda:public.request("GET",sample))
         try:stale.save(data)
         except Failure as e:
             if "newer revision" not in str(e):raise
         else: raise Failure("Stale writer unexpectedly succeeded.")
-        assert Books(b,y,"ru-2003","private").head()==(0,None)
+        assert Books(b,y,"ru-2026","private").head()==(0,None)
         if checker:
             with tempfile.TemporaryDirectory() as home:
                 for opt,cred in zip(("--cloud-private-owner","--cloud-private-unrelated"),logins):
@@ -69,7 +69,7 @@ def smoke(env,admin_users=False,checker=None):
                         cwd=ROOT.parents[1],env={"PATH":"/no-external-programs","HOME":home},text=True,capture_output=True,timeout=320)
                     if proc.returncode:raise Failure("Native precision/privacy check failed: "+proc.stderr[-500:])
                 assert not list(Path(home).rglob("infobase.xml"))
-            _,native_rows=parse_xml(Books(a,x,"ru-2003","private").load(),model())
+            _,native_rows=parse_xml(Books(a,x,"ru-2026","private").load(),model())
             assert native_rows["entries"][0]["amount_minor"]==-9007199254740995
             print("Native signed-int64 read/write and same-name isolated book verified across two independent user sessions.",flush=True)
         print("Exact int64, owner-only reads, revision conflict, account isolation: passed.",flush=True)

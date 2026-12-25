@@ -42,20 +42,20 @@ static void startup_paths(void){
   do {snprintf(path,sizeof(path),"build/test-cloud-startup-%lld-%d",(long long)time(NULL),sequence++);}
   while(axPathExists(path));
   ASSERT(axMkDir(path),"create disposable local book directory");
-  const char *local[]={"ledger","--config","ru-2003","--data",path,"--no-assistant"};
+  const char *local[]={"ledger","--config","ru-2026","--data",path,"--no-assistant"};
   ASSERT(gem_init(6,(char **)local,0),"normal explicit local startup");
   ASSERT(g_ledger->ib && g_ledger->ib->source_path[0] && !ledger_cloud_active(),"local file provider");
   char file[180];snprintf(file,sizeof(file),"%s/infobase.xml",path);ASSERT(axPathExists(file),"native local seed saved");
   ASSERT(menu_has_import(),"Russian menu exposes 1C import");
   // The keyboard/menu and the storage-level import API must use the same authored policy.
-  const char *profiles[]={"ru-2003","ru-2026","de-2003","de-2026","gb-2026","ie-2026","mt-2026","nz-2026"};
+  const char *profiles[]={"ru-2026","de-2026","gb-2026","ie-2026","mt-2026","nz-2026"};
   database_t *original=g_ledger->cfg;
   for(size_t i=0;i<ARRAY_LEN(profiles);i++){
     char cfg_path[256];snprintf(cfg_path,sizeof(cfg_path),"apps/ledger/share/configurations/%s/configuration.lua",profiles[i]);
     database_t *cfg=ledger_open_configuration("policy",cfg_path);
     ASSERT(cfg,"load actual country profile");g_ledger->cfg=cfg;ledger_prepare_menus();
-    ASSERT(ledger_import_formats(cfg)==(i<2?15u:0u) && menu_has_import()==(i<2),"all eight profiles choose formats independently of the current UI language");
-    if(i>=2){ledger_import_t ex;
+    ASSERT(ledger_import_formats(cfg)==(i<1?15u:0u) && menu_has_import()==(i<1),"all six active profiles choose formats independently of the current UI language");
+    if(i>=1){ledger_import_t ex;
       ASSERT(!ledger_import_publish(g_ledger->ib,cfg,"apps/ledger/tests/enterprisedata_sample.xml",&ex,NULL) && ex.error[0],"backend rejects unsupported EnterpriseData before touching book");
     }
     g_ledger->cfg=original;destroy_database(cfg);
@@ -74,7 +74,14 @@ static void startup_paths(void){
   ASSERT(ledger_import_formats(custom)==LEDGER_IMPORT_STAGE && !ledger_publish_catalog_stage(g_ledger->ib,custom,"<stage/>",8,st),"changing only the configuration changes the source gate");
   free(st);g_ledger->cfg=original;destroy_database(custom);
   gem_shutdown();
-  const char *unsupported[]={"ledger","--config","de-2003","--storage","local","--import-1c","--data",path};
+  // Explicit historic identifiers must neither seed a current file nor enable posting.
+  for(size_t i=0;i<2;i++){
+    char absent[180];snprintf(absent,sizeof(absent),"%s/retired%zu",path,i);
+    const char *old[]={"ledger","--config",i ? "de-2003":"ru-2003","--data",absent,"--no-assistant"};
+    ASSERT(!gem_init(6,(char **)old,0) && g_ledger && !g_ledger->ib && !g_ledger->cfg && !axPathExists(absent),"retired normal startup is fail-closed, without substituting a current profile or creating a book");
+    gem_shutdown();
+  }
+  const char *unsupported[]={"ledger","--config","de-2026","--storage","local","--import-1c","--data",path};
   ASSERT(!gem_init(8,(char **)unsupported,0) && !g_ledger->ib,"explicit CLI import rejects a disabled accounting profile without opening/writing a book");
   gem_shutdown();
   bool prior_running=g_ui_runtime.running;g_ui_runtime.running=false;
@@ -83,7 +90,7 @@ static void startup_paths(void){
   deregister_window_hook(evCreate,aw_on_create,NULL);g_ui_runtime.running=prior_running;gem_shutdown();
 #ifdef LEDGER_NATIVE_APPWRITE
   register_window_hook(evCreate,aw_on_create,NULL);
-  const char *cloud[]={"ledger","--appwrite","--config","de-2003","--no-assistant"};
+  const char *cloud[]={"ledger","--appwrite","--config","de-2026","--no-assistant"};
   bool was_running=g_ui_runtime.running;g_ui_runtime.running=false; // no graphics context in the headless harness
   bool opened=gem_init(5,(char **)cloud,0);g_ui_runtime.running=was_running;
   deregister_window_hook(evCreate,aw_on_create,NULL);
@@ -101,7 +108,28 @@ static void startup_paths(void){
   PASS();
 }
 int main(int argc,char **argv){
+  // Exercise the same recovery entry point as the packaged Ledger process, without a desktop.
+  if(argc==5 && !strcmp(argv[1],"--recover-local")){
+    bool ok=gem_init(argc,argv,0);gem_shutdown();return ok ? 0:1;
+  }
 #ifdef LEDGER_NATIVE_APPWRITE
+  // Render the actual current synthetic book in an isolated scratch folder. No user book or desktop capture.
+  if(argc==6 && !strcmp(argv[1],"--visual-demo")){
+    const char *code=argv[3];int port=atoi(argv[2]);
+    if(port<1024 || port>65535 || (strcmp(code,"ru-2026") && strcmp(code,"de-2026")) || axPathExists(argv[4]))return 2;
+    if(!ui_init_graphics(UI_INIT_HIDDEN,"Ledger current example QA",LEDGER_SCREEN_W,LEDGER_SCREEN_H))return 2;
+    set_appearance(APPEARANCE_LIGHT);if(!axRCStart((uint16_t)port))return 2;
+    char *args[]={"ledger","--config",argv[3],"--data",argv[4],"--no-assistant"};
+    bool opened=gem_init(6,args,0);
+    if(opened){
+      int page=!strcmp(argv[5],"home") ? ID_VIEW_HOME : !strcmp(argv[5],"reports") ? ID_VIEW_REPORTS :
+               !strcmp(argv[5],"journal") ? ID_VIEW_JOURNAL : !strcmp(argv[5],"entries") ? ID_VIEW_ENTRIES :
+               !strcmp(argv[5],"config") ? ID_VIEW_CONFIG : 0;
+      if(!page)return 2;
+      ledger_command(page);ui_event_t e;while(ui_is_running()){while(get_message(&e))dispatch_message(&e);repost_messages();}
+    }
+    gem_shutdown();axRCStop();ui_shutdown_graphics();return opened?0:1;
+  }
   // Optional offscreen walkthrough. Only loopback Orion QA control; never capture a desktop.
   if((argc==3 || argc==4) && !strcmp(argv[1],"--visual-qa")){
     int port=atoi(argv[2]);if(port<1024 || port>65535)return 2;

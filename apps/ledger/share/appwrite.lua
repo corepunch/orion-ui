@@ -144,7 +144,7 @@ function M.book(config,name,mode)
   end
   if revision~=0 then err('That private book already exists. Choose a new name.')end
   if mode~='example' then return xml end
-  assert(config=='ru-2003' or config=='de-2003','Use ru-2003 or de-2003 for a teaching example.')
+  assert(type(config)=='string' and config:match('^[a-z][a-z]%-[0-9][0-9][0-9][0-9]$'),'Invalid example configuration.')
   local r=check('GET',path('example_templates')..'/'..config)
   assert(#r['$permissions']==1 and r['$permissions'][1]=='read("users")' and r.config==config and
          T.sha(r.source)==r.sha256 and r.source==read(share..'/configurations/'..config..'/demo.xml'),'Example does not match the shipped fixture.')
