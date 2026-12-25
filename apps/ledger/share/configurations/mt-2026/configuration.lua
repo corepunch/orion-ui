@@ -1,7 +1,7 @@
 -- Accounting data only. Posting behaviour is separate in rules.lua.
 return {
   settings = {
-    { id = 1, code = "mt-2026", name = "Malta 2026 (development)", country = "Malta", currency = "EUR", currency_code = "EUR", language = "en", tax_name = "VAT", tax_id_name = "VAT registration number", version = "0.1.2026", cash_account_id = 1, opening_account_id = 9, basis = "Development profile for domestic service invoices on invoice basis. Not a complete statutory accounting or filing solution. See COVERAGE.md. Reviewed 2026-10-28." },
+    { id = 1, code = "mt-2026", name = "Malta 2026 (development)", country = "Malta", currency = "EUR", currency_code = "EUR", language = "en", tax_name = "VAT", tax_id_name = "VAT registration number", version = "0.2.2026", cash_account_id = 1, opening_account_id = 9, basis = "Development profile for domestic service invoices on invoice basis. Not a complete statutory accounting or filing solution. 2027 limited Article 10 service review; see COVERAGE.md." },
   },
   import_options = {
     { id = 1, enterprise_data_xml = false, onecd_file = false, onecd_stage_xml = false, unf_odata_catalogs = false },
@@ -24,7 +24,7 @@ return {
     { id = 1, code = "HUR", name = "hour" },
   },
   vat_rates = {
-    { id = 1, code = "standard", name = "VAT 18%", rate = 18, treatment = "standard", valid_from = "2026-01-01", valid_to = "2026-12-31", revenue_id = 7, expense_id = 8, output_tax_id = 5, input_tax_id = 3 },
+    { id = 1, code = "standard", name = "VAT 18%", rate = 18, treatment = "standard", valid_from = "2026-01-01", valid_to = "2027-12-31", revenue_id = 7, expense_id = 8, output_tax_id = 5, input_tax_id = 3 },
     { id = 2, code = "reduced_12", name = "VAT 12%", rate = 12, treatment = "reduced", valid_from = "2026-01-01", valid_to = "2026-12-31", revenue_id = 7, expense_id = 8, output_tax_id = 5, input_tax_id = 3 },
     { id = 3, code = "reduced_7", name = "VAT 7%", rate = 7, treatment = "reduced", valid_from = "2026-01-01", valid_to = "2026-12-31", revenue_id = 7, expense_id = 8, output_tax_id = 5, input_tax_id = 3 },
     { id = 4, code = "reduced_5", name = "VAT 5%", rate = 5, treatment = "reduced", valid_from = "2026-01-01", valid_to = "2026-12-31", revenue_id = 7, expense_id = 8, output_tax_id = 5, input_tax_id = 3 },
@@ -38,10 +38,21 @@ return {
     { id = 5, code = "operation", name = "Manual journal", prefix = "JRN-", form = "operation" },
   },
   print_forms = {
-    { id = 1, doc_type_id = 2, name = "Service tax invoice", template = "invoice.html", validate_script = "validate_invoice", valid_from = "2026-01-01", valid_to = "2026-12-31", basis = "Domestic service invoice; see COVERAGE.md" },
+    { id = 1, doc_type_id = 2, name = "Service tax invoice", template = "invoice.html", validate_script = "validate_invoice", valid_from = "2026-01-01", valid_to = "2027-12-31", basis = "Preserves 2026 form; 2027 restricted Article 10 EUR service tax invoice. See COVERAGE.md." },
     { id = 2, doc_type_id = 0, report = "vat_summary", name = "VAT working paper (not a return)", template = "tax-working-paper.html", basis = "Internal reconciliation only; no statutory return mapping" },
+  },
+  workflow_reviews = {
+    { id = 1, code = "mt_legacy_2026", family = "mt_domestic_vat", scope = "Original 2026 development workflows only", valid_from = "2026-01-01", reviewed_through = "2026-12-31", reviewed_on = "2026-10-28", rate_source_id = 1 },
+    { id = 2, code = "mt_art10_2027", family = "mt_domestic_vat", scope = "Domestic privately supplied hourly on-site software support: Article 10 supplier and identified Article 10 customer, EUR, ordinary full invoice, fully recoverable input where applicable, no advance or discount", valid_from = "2027-01-01", reviewed_through = "2027-12-31", reviewed_on = "2026-12-25", rate_source_id = 2, form_source_id = 3, period_source_id = 5 },
+  },
+  vat_class_windows = {
+    { id = 1, activity = "mt_it_support", scope = "Ordinary private, human-delivered hourly on-site software support; excludes goods, electronic products, construction, telecoms, exemptions and special schemes", valid_from = "2027-01-01", reviewed_through = "2027-12-31", reviewed_on = "2026-12-25", vat_rate_id = 1, source_id = 2 },
   },
   regulations = {
     { id = 1, area = "vat", title = "VAT rates and guidance", reference = "Malta tax authority; reviewed 2026-10-28", valid_from = "2026-01-01", url = "https://mtca.gov.mt/business-tax/vat1/vat-compliance/vat-rates/vat-rates" },
+    { id = 2, area = "vat", title = "MTCA: VAT rates", reference = "18 percent default for domestic supplies not subject to a reduced rate or exemption", evidence_only = true, checked_on = "2026-12-25", url = "https://mtca.gov.mt/business-tax/vat1/vat-compliance/vat-rates" },
+    { id = 3, area = "invoice", title = "Value Added Tax Act, Cap. 406, Article 50 and Twelfth Schedule", reference = "Article 10 supplier; identified VAT customer, full supplier invoice particulars, EUR VAT and sequencing", evidence_only = true, checked_on = "2026-12-25", url = "https://legislation.mt/eli/cap/406/20260327/eng/pdf" },
+    { id = 4, area = "registration", title = "MTCA registration FAQs", reference = "Distinguish Article 10 from Article 11 exempt small enterprises and fiscal receipts; registration evidence is not an online check", evidence_only = true, checked_on = "2026-12-25", url = "https://mtca.gov.mt/docs/default-source/documents/registrations-and-de-registrations-faqs.pdf" },
+    { id = 5, area = "status", title = "Malta Finance Ministry: Budget Speech 2027", reference = "Pages 7, 42-43: VAT rate policy and announced construction reverse charge; speech is not legislation and construction is excluded", evidence_only = true, checked_on = "2026-12-25", url = "https://finance.gov.mt/wp-content/uploads/2026/11/Budget-Speech-2027.pdf" },
   },
 }
