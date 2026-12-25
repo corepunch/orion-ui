@@ -24,10 +24,14 @@ def read_country(path):
     if p.returncode:raise ValueError(p.stderr.splitlines()[0][:500] if p.stderr else 'invalid country configuration')
     return json.loads(p.stdout)
 
+def legacy_row_tag(table):
+    # Existing Orion XML row names: plural table names, with one irregular case.
+    return 'payroll_tax' if table=='payroll_taxes' else table[:-1]
+
 def element(path):
     tables=read_country(path);root=ET.Element('cfg')
     for table,rows in tables.items():
-        group=ET.SubElement(root,table); name='payroll_tax' if table=='payroll_taxes' else table[:-1]
+        group=ET.SubElement(root,table); name=legacy_row_tag(table)
         for row in rows:
             ET.SubElement(group,name,{k:('1' if v else '0') if isinstance(v,bool) else str(v) for k,v in row.items()})
     return root

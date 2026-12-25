@@ -12,11 +12,19 @@ def convert(path):
     if b'<!DOCTYPE' in data.upper() or b'<!ENTITY' in data.upper():raise ValueError("declarations not permitted")
     root=ET.fromstring(data)
     if root.tag!='cfg':raise ValueError("not a country configuration; business and exchange files are not accepted")
+    def text_present(value):
+        return bool(value and value.strip())
+    if root.attrib or text_present(root.text):
+        raise ValueError("unsupported root metadata; original left untouched")
     schema=country_data.schema();out=['-- Accounting data only. Posting behaviour is separate in rules.lua.','return {']
     for group in root:
         if group.tag not in schema:raise ValueError('unknown configuration table '+group.tag)
+        if group.attrib or text_present(group.text) or text_present(group.tail):
+            raise ValueError('unsupported group metadata in '+group.tag)
         out.append('  '+group.tag+' = {')
         for row in group:
+            if row.tag!=country_data.legacy_row_tag(group.tag) or len(row) or text_present(row.text) or text_present(row.tail):
+                raise ValueError('unsupported record shape in '+group.tag+'; cannot convert losslessly')
             fields=[]
             for key,raw in row.attrib.items():
                 if key not in schema[group.tag]:raise ValueError(f'unknown field {group.tag}.{key}')
