@@ -4,6 +4,7 @@
 #include "storage_provider.h"
 #include "cloud_store.h"
 #include "cloud_native.h"
+#include "storage_progress.h"
 #include <platform/platform.h>
 #include <orion/commdlg/commdlg.h>
 // A new infobase starts from the configuration's demo data, posted.
@@ -51,19 +52,35 @@ database_t *ledger_open_storage(const ledger_storage_choice_t *choice,bool resto
 void ledger_storage_closed(ledger_storage_kind_t primary) {
   if(primary==LEDGER_STORAGE_APPWRITE)ledger_cloud_close();
 }
+#ifdef LEDGER_NATIVE_APPWRITE
+typedef struct {const char *share,*email,*pass;bool signup;char *err;size_t cap;} welcome_auth_job;
+static bool welcome_auth(void *ctx){
+  welcome_auth_job *a=ctx;return ledger_cloud_native_auth(a->share,a->email,a->pass,a->signup,a->err,a->cap);
+}
+#endif
 static result_t provider_dialog(window_t *w,uint32_t msg,uint32_t wp,void *arg){
   (void)arg;
+  if(msg==evCreate){
+    window_t *box=get_window_item(w,ID_LOCAL_BOOK_IMPORT_1C);
+    if(box)show_window(box,ledger_config_allows_1c(g_ledger->configuration));
+    return false;
+  }
   if(msg==evClose){end_dialog(w,0);return true;}
   if(msg!=evCommand || HIWORD(wp)!=btnClicked)return false;
   uint16_t cmd=LOWORD(wp);
+  if(cmd==ID_LOCAL_BOOK_IMPORT_1C)return true;
+  if(cmd==ID_LOCAL_BOOK_OPEN || cmd==ID_LOCAL_BOOK_CREATE || cmd==ID_LOCAL_BOOK_EXAMPLE)
+    g_ledger->import_on_open=ledger_config_allows_1c(g_ledger->configuration) &&
+      send_message(get_window_item(w,ID_LOCAL_BOOK_IMPORT_1C),btnGetCheck,0,NULL)!=0;
   if(cmd==ID_STORAGE_PICK_LOGIN || cmd==ID_STORAGE_PICK_SIGNUP){
 #ifdef LEDGER_NATIVE_APPWRITE
-    char email[320]={0},pass[512]={0},error[256];
+    char email[320]={0},pass[512]={0},error[256]="Could not start the account request.";
     send_message(get_window_item(w,ID_STORAGE_PICK_EMAIL),edGetText,sizeof(email),email);
     if(!email[0] || !textedit_take_password(get_window_item(w,ID_STORAGE_PICK_PASSWORD),pass,sizeof(pass))){
       message_box(w,ui_tr("Enter your email and password."),ui_tr("Welcome to Ledger"),MB_OK);return true;
     }
-    bool ok=ledger_cloud_native_auth(g_ledger->share_dir,email,pass,cmd==ID_STORAGE_PICK_SIGNUP,error,sizeof(error));
+    welcome_auth_job job={g_ledger->share_dir,email,pass,cmd==ID_STORAGE_PICK_SIGNUP,error,sizeof(error)};
+    bool ok=ledger_storage_wait(w,"Connecting to your account…",welcome_auth,&job);
     for(volatile char *p=pass;p<pass+sizeof(pass);++p)*p=0;
     if(!ok){ledger_cloud_close();message_box(w,error,ui_tr("Cannot sign in"),MB_OK);return true;}
 #else

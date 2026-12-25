@@ -40,7 +40,7 @@ static bool find_share_dir(char *out, size_t sz) {
 static void choose_ui_language(const char *requested, const char *share) {
   char lang[32] = {0}, path[LEDGER_PATH_MAX * 2];
   size_t loaded = 0;
-  db_setting_t *settings = (db_setting_t *)send_db_message(g_ledger->cfg, dbFind, MAKEDWORD(TABLE_SETTINGS, 0), (void *)(intptr_t)1);
+  db_setting_t *settings = g_ledger->cfg ? (db_setting_t *)send_db_message(g_ledger->cfg, dbFind, MAKEDWORD(TABLE_SETTINGS, 0), (void *)(intptr_t)1) : NULL;
   if (requested) snprintf(lang, sizeof(lang), "%s", requested);
   else if (axSettingsLoad("ledger_language", lang, sizeof(lang) - 1, &loaded) && loaded) lang[loaded] = '\0';
   else if (settings && settings->language[0]) snprintf(lang, sizeof(lang), "%s", settings->language);
@@ -48,8 +48,7 @@ static void choose_ui_language(const char *requested, const char *share) {
   ui_set_language(lang);
   snprintf(path, sizeof(path), "%s/locale", share);
   ui_add_string_catalog_dir(path);
-  snprintf(path, sizeof(path), "%s/locale", g_ledger->config_dir);
-  ui_add_string_catalog_dir(path);
+  if(g_ledger->config_dir[0]){snprintf(path,sizeof(path),"%s/locale",g_ledger->config_dir);ui_add_string_catalog_dir(path);}
 }
 
 // A generated menu is immutable. Filter the one country-specific command in
@@ -133,7 +132,7 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   snprintf(g_ledger->share_dir, sizeof(g_ledger->share_dir), "%s", share);
   if(choose || select_target){
     register_commctl_classes();
-    if(language)ui_set_language(language);
+    choose_ui_language(language,share);
     if(!ledger_choose_storage(&storage,select_target || storage.import_1c))return false;
   }
   bool cloud_mode=storage.primary==LEDGER_STORAGE_APPWRITE;
@@ -152,8 +151,28 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   if(storage.import_1c && !ledger_config_allows_1c(g_ledger->configuration)){
     fprintf(stderr,"[ledger] 1C import requires a Russian accounting configuration.\n");return false;
   }
-  if(choose && !cloud_mode && !ledger_choose_local(&storage))return false;
   snprintf(g_ledger->config_dir, sizeof(g_ledger->config_dir), "%.900s/configurations/%s", share, g_ledger->configuration);
+  snprintf(path, sizeof(path), "%s/icons", share);
+  svg_add_icons_dir(hinstance, path);
+  register_commctl_classes();
+
+  snprintf(path, sizeof(path), "%s/configuration.xml", g_ledger->config_dir);
+  if (!cloud_mode && !choose && !axPathExists(path) && strcmp(g_ledger->configuration, LEDGER_DEFAULT_CONFIGURATION)) {
+    // A remembered configuration that was removed or renamed: open the default one.
+    fprintf(stderr, "[ledger] configuration '%s' not found at %s; opening %s\n", g_ledger->configuration, path, LEDGER_DEFAULT_CONFIGURATION);
+    snprintf(g_ledger->configuration, sizeof(g_ledger->configuration), "%s", LEDGER_DEFAULT_CONFIGURATION);
+    snprintf(g_ledger->config_dir, sizeof(g_ledger->config_dir), "%.900s/configurations/%s", share, g_ledger->configuration);
+    snprintf(path, sizeof(path), "%s/configuration.xml", g_ledger->config_dir);
+  }
+  if (!axPathExists(path)) {
+    fprintf(stderr, "[ledger] configuration '%s' not found at %s\n", g_ledger->configuration, path);
+    return false;
+  }
+  g_ledger->cfg = create_database_with_schema_readonly("cfg", "db_schema_xml", &ledger_cfg_schema, path);
+  if (!g_ledger->catalog || !g_ledger->cfg) return false;
+  register_database("cfg", g_ledger->cfg);
+  choose_ui_language(language, share);
+  if(choose && !cloud_mode && !ledger_choose_local(&storage))return false;
   if (!cloud_mode) {
     if(storage.path[0]){
       snprintf(g_ledger->data_dir,sizeof(g_ledger->data_dir),"%s",storage.path);
@@ -167,30 +186,9 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
     axMkDir(g_ledger->data_dir);
   }
 
-  snprintf(path, sizeof(path), "%s/icons", share);
-  svg_add_icons_dir(hinstance, path);
-  register_commctl_classes();
 
-  snprintf(path, sizeof(path), "%s/configuration.xml", g_ledger->config_dir);
-  if (!cloud_mode && !axPathExists(path) && strcmp(g_ledger->configuration, LEDGER_DEFAULT_CONFIGURATION)) {
-    // A remembered configuration that was removed or renamed: open the default one.
-    fprintf(stderr, "[ledger] configuration '%s' not found at %s; opening %s\n", g_ledger->configuration, path, LEDGER_DEFAULT_CONFIGURATION);
-    snprintf(g_ledger->configuration, sizeof(g_ledger->configuration), "%s", LEDGER_DEFAULT_CONFIGURATION);
-    snprintf(g_ledger->config_dir, sizeof(g_ledger->config_dir), "%.900s/configurations/%s", share, g_ledger->configuration);
-    if (!data_dir) snprintf(g_ledger->data_dir, sizeof(g_ledger->data_dir), "%.900s/ledger/%s", axSettingsDirectory(), g_ledger->configuration);
-    axMkDir(g_ledger->data_dir);
-    snprintf(path, sizeof(path), "%s/configuration.xml", g_ledger->config_dir);
-  }
-  if (!axPathExists(path)) {
-    fprintf(stderr, "[ledger] configuration '%s' not found at %s\n", g_ledger->configuration, path);
-    return false;
-  }
-  g_ledger->cfg = create_database_with_schema_readonly("cfg", "db_schema_xml", &ledger_cfg_schema, path);
-  if (!g_ledger->catalog || !g_ledger->cfg) return false;
-  register_database("cfg", g_ledger->cfg);
   ledger_script_open(g_ledger->config_dir, g_ledger->data_dir);  // rules.lua and plugins
   ledger_addons_init();
-  choose_ui_language(language, share);
   if (!(g_ledger->ib = ledger_open_storage(&storage,restore_backup))) {ledger_storage_closed(ledger_opened_store);return false;}
   if (!ledger_ui_open(share)) return false;
   ledger_prepare_menus();
@@ -222,7 +220,7 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   show_window(win, true);
   if (show_assistant || open_assistant) ledger_show_assistant();
   if (open_assistant) ledger_open_assistant();
-  if(storage.import_1c)ledger_command(ID_FILE_IMPORT_1C);
+  if(storage.import_1c || g_ledger->import_on_open)ledger_command(ID_FILE_IMPORT_1C);
   return true;
 }
 

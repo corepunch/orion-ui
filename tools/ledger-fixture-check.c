@@ -12,10 +12,14 @@ ledger_t *g_ledger;
 #include "apps/ledger/print.c"
 #include "apps/ledger/home.c"
 #include "apps/ledger/cloud_native.c"
+#include "apps/ledger/storage_progress.c"
 #include "apps/ledger/cloud_store.c"
 #include "apps/ledger/import_1c.c"
 #include "apps/ledger/import_stage.c"
 #include "apps/ledger/import_publish.c"
+#define LEDGER_FIXTURE_1C_TLS
+#include "apps/ledger/one_c_odata.c"
+#undef LEDGER_FIXTURE_1C_TLS
 
 #define CHECK(x) do { if (!(x)) { fprintf(stderr, "fixture check failed: %s:%d: %s\n", __FILE__, __LINE__, #x); exit(1); } } while (0)
 static double elapsed(clock_t start) { return (double)(clock() - start) / CLOCKS_PER_SEC; }
@@ -178,6 +182,16 @@ static int check_import_target(bool live,bool reopen,const char *path){
   free(st);database_discard_on_destroy(state.ib);ledger_script_close();destroy_database(state.ib);destroy_database(state.cfg);ledger_cloud_close();return 0;
 }
 int main(int argc, char **argv) {
+#ifdef LEDGER_NATIVE_APPWRITE
+  if(argc==5 && !strcmp(argv[1],"--1c-qa-loopback")){
+    CHECK(!strncmp(argv[2],"https://localhost:",18));
+    char *stage=NULL,error[256];size_t n=0;int count=0;
+    CHECK(!ledger_odata_catalogs("apps/ledger/share",argv[2],"test-only","fixture-only",&stage,&n,&count,error,sizeof(error)) && !stage);
+    oc_fixture_ca=argv[3];
+    CHECK(ledger_odata_catalogs("apps/ledger/share",argv[2],"test-only","fixture-only",&stage,&n,&count,error,sizeof(error)) && count==3);
+    oc_fixture_ca=NULL;CHECK(fixture_write(argv[4],stage,n));free(stage);return 0;
+  }
+#endif
   if(argc==3 && !strcmp(argv[1],"--1c-qa-local"))return check_import_target(false,false,argv[2]);
   if(argc==3 && !strcmp(argv[1],"--1c-qa-cloud"))return check_import_target(true,false,argv[2]);
   if(argc==3 && !strcmp(argv[1],"--1c-qa-reopen"))return check_import_target(true,true,argv[2]);

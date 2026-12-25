@@ -76,10 +76,11 @@ requires an explicitly verified migration of existing book mappings; that migrat
   expose a partially committed **book**. Older revisions are retained. Automatic garbage collection,
   collaboration, real-time cross-device updates and continuous local/cloud replication are not implemented.
   Initial uploads are proportional to book size, and a change rewrites only the affected tables. The
-  client honors rate limits rather than embedding a privileged key. Each synchronous cloud open or save has a
+  client honors rate limits rather than embedding a privileged key. Each cloud open or save has a
   five-minute total monotonic wall-clock budget, including quota backoff, and each individual HTTP
-  request is limited to 25 seconds. Large first saves can take minutes;
-  this release does not provide background progress or an offline write queue.
+  request is limited to 25 seconds. Native interactive sign-in, loading, saving and read-only 1C catalog requests
+  use a worker and a modal elapsed-time indicator. Other edits stay locked during a save. Do not close
+  Ledger during publication: there is no mid-publish cancellation or offline write queue.
 - Appwrite mode requires a network connection; Windows native transport is not yet
   implemented. Raw 1CD conversion uses a short-lived private staging directory on native cloud imports;
   legacy filesystem print workflows require local mode or a

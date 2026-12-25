@@ -3,6 +3,8 @@
 // only behavior the declarations cannot express.
 
 #include "cloud_store.h"
+#include "one_c_odata.h"
+#include "storage_progress.h"
 #include "ledger.h"
 #include "marketplace_host.h"
 #include <orion/commdlg/commdlg.h>
@@ -1017,7 +1019,44 @@ static void ledger_ui_window(lua_State *L, const char *operation) {
 }
 static void ledger_ui_configuration(lua_State *L) { select_configuration(); }
 static void ledger_ui_language(lua_State *L) { select_language(); }
-static void ledger_ui_import(lua_State *L) { if(ledger_config_allows_1c(g_ledger->configuration))import_from_1c(); }
+static result_t one_c_source_proc(window_t *w,uint32_t msg,uint32_t wp,void *arg){
+  (void)arg;
+  if(msg==evClose){end_dialog(w,0);return true;}
+  if(msg==evCommand && HIWORD(wp)==btnClicked){end_dialog(w,LOWORD(wp));return true;}return false;
+}
+typedef struct {const char *share,*url,*user,*pass;char **xml;size_t *n;int *count;char *err;size_t cap;} odata_job;
+static bool odata_read_job(void *ctx){odata_job *j=ctx;return ledger_odata_catalogs(j->share,j->url,j->user,j->pass,j->xml,j->n,j->count,j->err,j->cap);}
+static result_t odata_login_proc(window_t *w,uint32_t msg,uint32_t wp,void *arg){
+  (void)arg;
+  if(msg==evClose){end_dialog(w,0);return true;}
+  if(msg!=evCommand || HIWORD(wp)!=btnClicked)return false;
+  if(LOWORD(wp)==ID_ODATA_LOGIN_CANCEL){end_dialog(w,0);return true;}
+  if(LOWORD(wp)!=ID_ODATA_LOGIN_READ)return false;
+  char url[1025]={0},user[320]={0},pass[512]={0},err[256]="Could not start the 1C request.";char *xml=NULL;size_t n=0;int count=0;
+  send_message(get_window_item(w,ID_ODATA_LOGIN_ENDPOINT),edGetText,sizeof(url),url);
+  send_message(get_window_item(w,ID_ODATA_LOGIN_USER),edGetText,sizeof(user),user);
+  if(!url[0] || !user[0] || !textedit_take_password(get_window_item(w,ID_ODATA_LOGIN_PASSWORD),pass,sizeof(pass))){
+    message_box(w,ui_tr("Enter the HTTPS endpoint, username and password for the 1C service."),ui_tr("Read 1C catalogs"),MB_OK);return true;}
+  odata_job job={g_ledger->share_dir,url,user,pass,&xml,&n,&count,err,sizeof(err)};
+  bool ok=ledger_storage_wait(w,"Reading catalogs from 1C…",odata_read_job,&job);
+  for(volatile char *p=pass;p<pass+sizeof(pass);++p)*p=0;
+  if(!ok){message_box(w,err,ui_tr("Read 1C catalogs"),MB_OK);return true;}
+  char review[320];snprintf(review,sizeof(review),ledger_cloud_active() ?
+    ui_tr("Read %d catalog records. Import these into your signed-in Appwrite book? Nothing has been uploaded yet.") :
+    ui_tr("Read %d catalog records. Import these into the current local book?"),count);
+  if(message_box(w,review,ui_tr("Review 1C import"),MB_YESNO)!=IDYES){free(xml);end_dialog(w,0);return true;}
+  ledger_stage_import_t *report=calloc(1,sizeof(*report));
+  bool published=report && ledger_publish_catalog_stage(g_ledger->ib,g_ledger->cfg,xml,n,report);free(xml);
+  if(!published){message_box(w,report?report->error:ui_tr("Out of memory."),ui_tr("1C import not confirmed"),MB_OK);free(report);return true;}
+  char summary[800];ledger_stage_report(report,summary,sizeof(summary),true);free(report);
+  after_save(0);ledger_update_status();message_box(w,summary,ui_tr("1C catalogs imported"),MB_OK);end_dialog(w,1);return true;
+}
+static void ledger_ui_import(lua_State *L) {
+  (void)L;if(!ledger_config_allows_1c(g_ledger->configuration))return;
+  int pick=show_dialog_from_form(&ledger_one_c_source_form,NULL,g_ledger->main_win,one_c_source_proc,NULL);
+  if(pick==ID_ONE_C_SOURCE_FILE)import_from_1c();
+  else if(pick==ID_ONE_C_SOURCE_ODATA)show_dialog_from_form(&ledger_odata_login_form,NULL,g_ledger->main_win,odata_login_proc,NULL);
+}
 static void ledger_ui_addon(lua_State *L) { ledger_open_addon(); }
 static void ledger_ui_labels(lua_State *L) {
   char path[LEDGER_PATH_MAX + 48], error[1024] = "";
