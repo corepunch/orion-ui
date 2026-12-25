@@ -131,7 +131,10 @@ return {
     { id = 6, report = "vat_summary", doc_type_id = 0, name = "Umsatzsteuer-Voranmeldung (Kennzahlen)", template = "vat-return.html", basis = "§ 18 UStG; Vordruck USt 1 A 2026 (BMF)" },
     { id = 7, report = "journal_rows", doc_type_id = 0, name = "DATEV-Buchungsstapel (EXTF)", template = "datev-buchungsstapel.csv", basis = "DATEV-Format Buchungsstapel, Version 700 / 13" },
     { id = 8, report = "journal_rows", doc_type_id = 0, name = "Buchungsjournal", template = "general-journal.html", basis = "§ 239 HGB (Grundbuch), GoBD" },
-    { id = 9, doc_type_id = 2, report = "", name = "EN 16931 UBL invoice", template = "invoice-ubl.xml", validate_script = "validate_ubl", optional = true, valid_from = "2026-01-01", valid_to = "2026-12-31", basis = "EN 16931 core, UBL 2.1; ordinary domestic positive-rate invoices (not XRechnung CIUS)" },
+    { id = 9, doc_type_id = 2, report = "", name = "EN 16931 UBL invoice", template = "invoice-ubl.xml", validate_script = "validate_ubl", optional = true, valid_from = "2026-01-01", valid_to = "2027-12-31", basis = "EN 16931 core, UBL 2.1; ordinary domestic positive-rate invoices (not XRechnung CIUS)" },
+  },
+  workflow_reviews = {
+    { id = 1, code = "de_b2b_structured_2027", family = "de_issued_domestic_invoice", scope = "Ordinary domestic B2B sales in EUR; 19% or qualified 7%, posted, same-day supply and issue. Structured UBL only; no inferred transition exception or B2G CIUS.", valid_from = "2027-01-01", reviewed_through = "2027-12-31", reviewed_on = "2026-12-25", rate_source_id = 2, form_source_id = 3, period_source_id = 17, exclusive_form_id = 9 },
   },
   regulations = {
     { id = 1, area = "accounts", title = "Kontenrahmen SKR 03 (Standardkontenrahmen 2026)", reference = "DATEV eG, Kontenrahmenänderungen 2025/2026", valid_from = "2026-01-01", url = "https://www.datev.de/web/de/service-und-support/wichtige-informationen-zum-jahreswechsel/" },
@@ -150,5 +153,7 @@ return {
     { id = 14, area = "reporting", title = "Buchführungspflicht, Aufbewahrung 8 Jahre für Buchungsbelege", reference = "§§ 238, 257 HGB; § 147 AO (Viertes Bürokratieentlastungsgesetz)", valid_from = "2025-01-01", url = "https://www.gesetze-im-internet.de/hgb/__257.html" },
     { id = 16, area = "payroll", title = "Solidaritätszuschlag 5,5 %, Freigrenze 20.350 € / 40.700 €, Milderungszone 11,9 % (rules.lua: soli)", reference = "§§ 3, 4 SolZG 1995 i. d. F. ab 2026", valid_from = "2026-01-01", url = "https://www.gesetze-im-internet.de/solzg_1995/" },
     { id = 15, area = "reporting", title = "DATEV-Buchungsstapel (EXTF) für die Übergabe an den Steuerberater", reference = "DATEV-Format Buchungsstapel, Version 700 / Formatversion 13", valid_from = "2024-01-01", url = "https://developer.datev.de/datev/platform/de/dtvf" },
+    { id = 17, area = "e_invoice", title = "Übergangsregelung 2027: Ausgabeform ist nicht für alle Unternehmen gleich", reference = "§ 27 Abs. 38 UStG; Vorjahres-Gesamtumsatz, Fristen, Übermittlungsform und Zustimmung beachten", evidence_only = true, checked_on = "2026-12-25", url = "https://www.gesetze-im-internet.de/ustg_1980/__27.html" },
+    { id = 18, area = "e_invoice", title = "BMF: E-Rechnung im inländischen B2B-Bereich", reference = "FAQ zur E-Rechnung; Ausnahmen und Übergangsfristen, keine XRechnung-Zertifizierung", evidence_only = true, checked_on = "2026-12-25", url = "https://www.bundesfinanzministerium.de/Content/DE/FAQ/e-rechnung.html" },
   },
 }

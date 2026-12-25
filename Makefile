@@ -875,6 +875,7 @@ list-devices:
 ledger-large-test: $(BIN_DIR)/ledger-fixture-check$(EXE_EXT) $(BIN_DIR)/test_ledger_cloud_startup_test$(EXE_EXT)
 	python3 -B apps/ledger/tests/country_data_test.py
 	python3 -B apps/ledger/tests/year_boundary_test.py --checker $(BIN_DIR)/ledger-fixture-check$(EXE_EXT)
+	python3 -B apps/ledger/tests/de_structured_invoice_test.py --checker $(BIN_DIR)/ledger-fixture-check$(EXE_EXT)
 	python3 -B apps/ledger/tests/retired_recovery_test.py --checker $(BIN_DIR)/ledger-fixture-check$(EXE_EXT) --startup $(BIN_DIR)/test_ledger_cloud_startup_test$(EXE_EXT)
 	python3 apps/ledger/tests/large_infobase_test.py
 	python3 apps/ledger/tools/check_large_infobases.py --checker $(BIN_DIR)/ledger-fixture-check$(EXE_EXT)
