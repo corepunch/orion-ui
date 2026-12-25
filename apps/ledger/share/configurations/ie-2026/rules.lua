@@ -1,26 +1,44 @@
--- Reject cases this development profile cannot calculate accurately.
-function validate_domestic_service(ctx)
-  if ctx.document.currency_id ~= 0 then error("Foreign currency is not supported by this profile") end
-  if ctx.document.date < "2026-01-01" or ctx.document.date > "2026-12-31" then
-    error("This configuration has only been reviewed for 2026")
+-- Historical country behavior and current issuance are separate review windows.
+local function active(ctx)
+  local date=ledger.invoice.date(ctx.document.date,"Invoice date")
+  for _,w in ipairs(ledger.fetch("cfg","workflow_reviews")) do
+    if w.family=="ie_domestic_vat" and date>=w.valid_from and date<=w.reviewed_through then return w end
   end
-  if ctx.type.vat_book ~= 0 then
-    ledger.invoice.check(ctx, {country="IE",standard_only=true})
-    assert(ctx.document.supply_kind=="services", "This profile requires a domestic service supply")
-  end
-  local lines = ledger.fetch("ib", "doc_lines", "document_id", ctx.document.id)
-  if ctx.type.vat_book ~= 0 and #lines == 0 then error("Tax invoices require itemised lines") end
-  for _, line in ipairs(lines) do
-    local rate = ledger.find("cfg", "vat_rates", line.vat_rate_id)
-    if not rate or rate.code ~= "standard" then
-      error("Only ordinary domestic standard-rated services are verified; reduced/zero/special treatments require implementation")
-    end
-    if line.quantity < 0 or line.price < 0 then error("Use a supported correction workflow; credit notes are not implemented") end
-  end
+  error("No reviewed Irish workflow covers this date")
 end
 
+local function validate(ctx,window)
+  local d=ctx.document
+  assert(d.currency_id==0, "Foreign currency is unsupported")
+  if window.code=="ie_legacy_2026" then
+    if ctx.type.vat_book~=0 then
+      ledger.invoice.check(ctx,{country="IE",standard_only=true})
+      assert(d.supply_kind=="services","This profile requires a domestic service supply")
+      assert(d.tax_date<=window.reviewed_through, "Tax point outside original review")
+    end
+    for _,line in ipairs(ledger.fetch("ib","doc_lines","document_id",d.id)) do
+      local rate=ledger.find("cfg","vat_rates",line.vat_rate_id)
+      assert(rate and rate.code=="standard" and line.quantity>=0 and line.price>=0,"Unsupported rate or credit")
+    end
+    return
+  end
+  assert(window.code=="ie_mgmt_2027" and (ctx.type.code=="sale" or ctx.type.code=="purchase"),
+    "Only ordinary domestic management consultancy sales and purchases are reviewed in this interval")
+  assert(d.supply_kind=="ie_mgmt","For verified management consultancy enter ie_mgmt as Supply kind; other classes are not reviewed")
+  assert(d.date==d.tax_date and d.date==d.supply_date,"Same-day issue, supply and tax point required; advances/deferred points are not supported")
+  assert(not d.discount_terms or d.discount_terms=="","Discount adjustments are not supported")
+  local org,party,lines=ledger.invoice.check(ctx,{country="IE",standard_only=true})
+  ledger.invoice.registered_parties_and_units(org,party,lines)
+  assert(org.vat_id~=party.vat_id,"Separate customer and supplier registrations required for this workflow")
+  local expected=assert(ledger.invoice.classified_rate(d.supply_kind,d.date),"No reviewed activity classification")
+  for _,line in ipairs(lines) do assert(line.vat_rate_id==expected,"Rate does not match the reviewed activity") end
+  ledger.invoice.outgoing_sequence(ctx)
+end
+
+function validate_domestic_service(ctx) validate(ctx,active(ctx)) end
 function validate_invoice(ctx)
-  local org = ledger.invoice.check(ctx, {country="IE",standard_only=true})
+  local w=active(ctx)
+  validate(ctx,w)
+  local org=assert(ledger.find("ib","organizations",1))
   ledger.invoice.required(org.vat_id,"Supplier VAT registration number")
-  assert(ctx.document.supply_kind=="services", "This profile supports domestic services; goods need inventory and classification rules")
 end
