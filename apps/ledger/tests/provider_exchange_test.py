@@ -164,7 +164,7 @@ class ProviderExchangeTest(TestCase):
                     [choose(OP1,4001,kind="advance")],[choose(third,425)],[choose(refund,245)],[choose(advance,500)]):
             changed=copy.deepcopy(selected);changed["selections"]=bad
             with self.assertRaises(exchange.ExchangeError):review(changed)
-        for k,v in (("currency","EUR"),("environment","production"),("account","1"*20),("statement_sha256","0"*64)):
+        for k,v in (("environment",[]),("currency","EUR"),("environment","production"),("account","1"*20),("statement_sha256","0"*64)):
             with self.assertRaises(exchange.ExchangeError):review(dict(selected,**{k:v}))
         for k,v in (("counterparty_inn","0"*10),("opening_at",END),("tax_date","2026-12-01"),
                     ("payment_reference","INV"),("currency","EUR"),("tax_scheme","advance"),("opening_outstanding_minor",True)):
@@ -174,6 +174,10 @@ class ProviderExchangeTest(TestCase):
             changed=copy.deepcopy(data);changed["rows"][0]["purpose"]=purpose
             modified=json.dumps(changed).encode(); choice=dict(selected,statement_sha256=hashlib.sha256(modified).hexdigest())
             with self.assertRaises(exchange.ExchangeError):exchange.bank_review_partial(modified,json.dumps(choice).encode())
+        missing=copy.deepcopy(data);missing["rows"][0].pop("purpose")
+        modified=json.dumps(missing).encode()
+        with self.assertRaisesRegex(exchange.ExchangeError,"remittance purpose"):
+            exchange.bank_review_partial(modified,json.dumps(dict(selected,statement_sha256=hashlib.sha256(modified).hexdigest())).encode())
         dup=copy.deepcopy(data);dup["rows"].append(copy.deepcopy(dup["rows"][0]));dup["rows"][-1]["amount_minor"]=1
         modified=json.dumps(dup).encode()
         with self.assertRaisesRegex(exchange.ExchangeError,"duplicate operation"):
