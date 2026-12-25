@@ -1,8 +1,10 @@
 local json = require("orion.json")
 local request_file = ...
-local directory = assert(debug.getinfo(1, "S").source:match("^@(.*[/\\])"))
+-- Only code embedded and pinned by the host is executable here. Request JSON
+-- cannot select a profile, source path or a different publisher.
+local spec=json.decode(ledger_service_native.profile())
 local function module(name)
-  return assert(loadfile(directory .. "business/" .. name .. ".lua"))()
+  return assert(load(assert(ledger_service_native.builtin(name)), "@builtin/"..name..".lua", "t", _ENV))()
 end
 
 local function safe_rows(rows)
@@ -33,11 +35,24 @@ local ctx = {
   view={"admin", "accountant", "auditor"}, edit={"admin", "accountant"}, manage={"admin"},
 }
 local manifests = {}
-for _, source in ipairs({"counterparties", "items", "catalogs", "documents", "journal", "period", "stock"}) do
-  manifests[#manifests + 1] = module(source)(ctx)
+local pinned={}
+for _,p in ipairs(spec.packages) do
+  local m=module(p.source)(ctx)
+  assert(m.id==p.id and m.api==spec.api,"pinned module identity changed")
+  local count=0
+  for _ in pairs(p.dependencies) do count=count+1 end
+  assert(#m.dependencies==count,"factory dependency closure changed")
+  local unique={}
+  for _,dep in ipairs(m.dependencies) do
+    assert(p.dependencies[dep] and not unique[dep],"undeclared dependency")
+    unique[dep]=true
+  end
+  -- The validated activation set, dependency and graph orders do not depend
+  -- on order of JSON fields or discovery iteration.
+  table.sort(m.dependencies);pinned[m.id]=p;manifests[#manifests+1]=m
 end
 local registry = module("registry").assemble({
-  id="ledger.accounting", api=1, modules={"ledger.catalogs", "ledger.documents", "ledger.journal", "ledger.period", "ledger.stock"},
+  id=spec.profile, api=spec.api, modules={table.unpack(spec.roots)}, read_only=spec.access=="read",
 }, manifests)
 
 local function dispatch(request)
@@ -50,7 +65,11 @@ local function dispatch(request)
     local contract = registry.describe(role)
     contract.modules = json.array(contract.modules)
     contract.commands = json.array(contract.commands)
-    for _, entry in ipairs(contract.modules) do entry.resources = json.array(entry.resources) end
+    contract.release=spec.release;contract.publisher=spec.publisher;contract.access=spec.access
+    for _,entry in ipairs(contract.modules) do
+      local p=pinned[entry.id];entry.version=p.version;entry.sha256=p.sha256;entry.publisher=p.publisher
+      entry.resources=json.array(entry.resources)
+    end
     return contract
   end
   return registry.invoke(role, request.command, request.args)

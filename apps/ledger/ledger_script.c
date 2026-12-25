@@ -843,12 +843,45 @@ int ledger_script_recipe_preview(lua_State *target, const char *id, const char *
   return 2;
 }
 
-bool ledger_script_service(const char *path, const char *request, bool writable, char *response, size_t response_sz) {
+#include "build/generated/apps/ledger/business_bundle.h"
+
+static const ledger_builtin_t *service_bundle_record(const ledger_builtin_t *list,const char *name) {
+  for(;list->name;list++) if(!strcmp(list->name,name)) return list;
+  return NULL;
+}
+static const char *service_bundle_lookup(const ledger_builtin_t *list,const char *name) {
+  const ledger_builtin_t *r=service_bundle_record(list,name);
+  return r?r->text:NULL;
+}
+// The caller's local host argument, never a request field. Match exact
+// bytes against compiled reviewed closures; paths inside the file never run.
+static const ledger_builtin_t *service_profile_from_file(const char *path) {
+  if(!path) return service_bundle_record(ledger_builtin_profiles,"ledger.accounting");
+  FILE *fp=fopen(path,"rb");if(!fp)return NULL;
+  unsigned char data[8192];size_t n=fread(data,1,sizeof data,fp);
+  bool ok=!ferror(fp)&&feof(fp);fclose(fp);
+  if(!ok||!n||n==sizeof data)return NULL;
+  for(const ledger_builtin_t *r=ledger_builtin_profiles;r->name;r++)
+    if(n==strlen(r->text)&&!memcmp(data,r->text,n))return r;
+  return NULL;
+}
+static int l_service_profile(lua_State *L) {
+  lua_pushvalue(L,lua_upvalueindex(1));return 1;
+}
+static int l_service_builtin(lua_State *L) {
+  size_t n;const char *name=luaL_checklstring(L,1,&n);
+  const char *body=n==strlen(name)?service_bundle_lookup(ledger_builtin_sources,name):NULL;
+  if(!body)return luaL_error(L,"Unknown built-in module");
+  lua_pushstring(L,body);return 1;
+}
+static bool ledger_script_service_with_profile(const char *profile,const char *request,bool writable,char *response,size_t response_sz) {
   if (!g_lua || g_script_running || g_post || !response || !response_sz) return false;
   database_t *db = get_database_by_name("ib");
   if (!db) return false;
   int top = lua_gettop(g_lua);
   lua_newtable(g_lua);
+  lua_pushstring(g_lua,profile);lua_pushcclosure(g_lua,l_service_profile,1);lua_setfield(g_lua,-2,"profile");
+  lua_pushcfunction(g_lua,l_service_builtin);lua_setfield(g_lua,-2,"builtin");
   lua_pushcfunction(g_lua, l_service_access); lua_setfield(g_lua, -2, "access");
   lua_pushcfunction(g_lua, l_service_close_preview); lua_setfield(g_lua, -2, "close_preview");
   lua_pushcfunction(g_lua, l_service_create); lua_setfield(g_lua, -2, "create");
@@ -864,7 +897,8 @@ bool ledger_script_service(const char *path, const char *request, bool writable,
   lua_pushfstring(g_lua, "%s;%s/../share/orion/lua/?.lua;%s/../../share/lua/?.lua", old_path ? old_path : "", exe, exe);
   lua_setfield(g_lua, -3, "path"); lua_pop(g_lua, 2);
   g_script_writable = writable; g_script_running = true; g_service_active = true; g_service_scope = false;
-  bool ok = luaL_loadfile(g_lua, path) == LUA_OK;
+  const char *bootstrap=service_bundle_lookup(ledger_builtin_sources,"service");
+  bool ok = bootstrap && luaL_loadbufferx(g_lua,bootstrap,strlen(bootstrap),"@builtin/service.lua","t") == LUA_OK;
   if (ok) { lua_pushstring(g_lua, request); ok = lua_pcall(g_lua, 1, 2, 0) == LUA_OK; }
   if (ok) {
     const char *json = lua_tostring(g_lua, -2);
@@ -880,6 +914,13 @@ bool ledger_script_service(const char *path, const char *request, bool writable,
   if (g_service_scope) send_db_message(db, dbRevertChanges, 0, NULL);
   g_service_scope = false;
   return false;
+}
+
+// Compatibility for the established in-process native service callers. The
+// previous path identified the built-in service; it is no longer executable.
+bool ledger_script_service(const char *path,const char *request,bool writable,char *response,size_t response_sz) {
+  (void)path;
+  return ledger_script_service_with_profile(service_bundle_lookup(ledger_builtin_profiles,"ledger.accounting"),request,writable,response,response_sz);
 }
 
 void ledger_script_close(void) {
