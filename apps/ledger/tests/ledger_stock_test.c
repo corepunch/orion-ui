@@ -246,6 +246,78 @@ static void test_sell_imported_stock(void) {
   PASS();
 }
 
+static void test_partial_batch(void) {
+  TEST("one atomic multi-item sale, partial holds, exact-cost failure, retry and reversal after reopen");
+  database_t *ib=stock_ledger.ib,*cfg=stock_ledger.cfg;
+  db_item_t ia={.name="Synthetic batch A"},ibx={.name="Synthetic batch B"};
+  db_warehouse_t place={.name="Synthetic batch warehouse"};
+  const db_item_t *pa=(void*)send_db_message(ib,dbInsert,TABLE_ITEMS,&ia);
+  const db_item_t *pb=(void*)send_db_message(ib,dbInsert,TABLE_ITEMS,&ibx);
+  const db_warehouse_t *pw=(void*)send_db_message(ib,dbInsert,TABLE_WAREHOUSES,&place);
+  ASSERT(pa && pb && pw,"batch catalog");int a=pa->id,b=pb->id,w=pw->id;
+  int ra=stock_trade(ib,1,w,a,10,"2027-06-02"), rb=stock_trade(ib,1,w,b,6,"2027-06-02");
+  ASSERT(ledger_post(ib,cfg,ra) && ledger_post(ib,cfg,rb),"two genuine exact funded stock receipts");
+  int ma=ledger_stock_reserve(ib,cfg,"marketplace/batch-a",a,w,7000), mb=ledger_stock_reserve(ib,cfg,"marketplace/batch-b",b,w,4000);
+  int wa=ledger_stock_reserve(ib,cfg,"workshop/batch-a",a,w,3000);
+  ASSERT(ma && mb && wa,"competing channel holds use the same inventory");
+  int sale=stock_trade(ib,2,w,a,1.25,"2027-06-03");
+  db_doc_line_t another={.document_id=sale,.item_id=a,.quantity=1.25,.price=10.0};
+  db_doc_line_t lineb={.document_id=sale,.item_id=b,.quantity=1.5,.price=10.0};
+  ASSERT_TRUE(send_db_message(ib,dbInsert,TABLE_DOC_LINES,&another));
+  ASSERT_TRUE(send_db_message(ib,dbInsert,TABLE_DOC_LINES,&lineb));
+  int bad=stock_trade(ib,2,w,a,2.5,"2027-05-01");lineb.document_id=bad;
+  ASSERT_TRUE(send_db_message(ib,dbInsert,TABLE_DOC_LINES,&lineb));
+  int journal=stock_rows(ib,TABLE_ENTRIES),ops=stock_rows(ib,TABLE_STOCK_OPERATIONS),revisions=stock_rows(ib,TABLE_POSTING_REVISIONS);
+  ledger_stock_allocation_t both[]={{ma,2500},{mb,1500}}, reordered[]={{mb,1500},{ma,2500}}, dup[]={{ma,2500},{ma,1500}};
+  ASSERT_FALSE(ledger_stock_fulfill_batch(ib,cfg,"shipment/partial",sale,both,1));
+  ASSERT_FALSE(ledger_stock_fulfill_batch(ib,cfg,"shipment/partial",sale,dup,2));
+  ASSERT_FALSE(ledger_stock_fulfill_batch(ib,cfg,"shipment/partial",bad,both,2)); // actual posting fails on cost at the earlier date
+  ASSERT_EQUAL(ops,stock_rows(ib,TABLE_STOCK_OPERATIONS));ASSERT_EQUAL(journal,stock_rows(ib,TABLE_ENTRIES));
+  ASSERT_EQUAL(revisions,stock_rows(ib,TABLE_POSTING_REVISIONS));
+  ASSERT_TRUE(stock_equals(ib,cfg,a,w,10000,10000));ASSERT_TRUE(stock_equals(ib,cfg,b,w,6000,4000));
+  char error[512]={0};
+  ASSERT_FALSE(ledger_script_run("apps/ledger/tests/fixtures/stock-batch.lua",false,error,sizeof(error)));
+  ASSERT_EQUAL(ops,stock_rows(ib,TABLE_STOCK_OPERATIONS));
+  bool accepted=ledger_script_run("apps/ledger/tests/fixtures/stock-batch.lua",true,error,sizeof(error));
+  if(!accepted)fprintf(stderr,"stock batch Lua: %s\n",error);
+  ASSERT_TRUE(accepted);
+  int receipt=ledger_stock_fulfill_batch(ib,cfg,"shipment/partial",sale,both,2);
+  ASSERT(receipt>0,"two SKU shipment posted");ASSERT_EQUAL(ops+2,stock_rows(ib,TABLE_STOCK_OPERATIONS));
+  ASSERT_EQUAL(revisions+1,stock_rows(ib,TABLE_POSTING_REVISIONS));
+  ASSERT_TRUE(stock_equals(ib,cfg,a,w,7500,7500));ASSERT_TRUE(stock_equals(ib,cfg,b,w,4500,2500));
+  ASSERT_FALSE(ledger_stock_fulfill_batch(ib,cfg,"shipment/partial",sale,both,1));
+  ASSERT_FALSE(ledger_stock_fulfill_batch(ib,cfg,"shipment/different",sale,both,2));
+  ASSERT_FALSE(ledger_stock_release(ib,cfg,"shipment/partial",ma));
+  ASSERT_TRUE(send_db_message(ib,dbSave,0,NULL));ASSERT_TRUE(send_db_message(ib,dbLoad,0,NULL));
+  ASSERT_EQUAL(receipt,ledger_stock_fulfill_batch(ib,cfg,"shipment/partial",sale,reordered,2));
+  both[1].quantity_milli=1499;ASSERT_FALSE(ledger_stock_fulfill_batch(ib,cfg,"shipment/partial",sale,both,2));
+  int cancel=ledger_stock_release(ib,cfg,"cancel/remaining-b",mb);
+  ASSERT(cancel>0,"release just the residual 2.5, not the original four");
+  ASSERT_EQUAL(cancel,ledger_stock_release(ib,cfg,"cancel/remaining-b",mb));
+  ASSERT_FALSE(ledger_stock_release(ib,cfg,"cancel/again-b",mb));
+  int follow=stock_trade(ib,2,w,a,4.5,"2027-06-04");ledger_stock_allocation_t residual={ma,4500};
+  ASSERT(ledger_stock_fulfill_batch(ib,cfg,"shipment/finish-a",follow,&residual,1)>0,"remaining A ships once on a separate invoice");
+  ASSERT_TRUE(stock_equals(ib,cfg,a,w,3000,3000));ASSERT_TRUE(stock_equals(ib,cfg,b,w,4500,0));
+  ASSERT_FALSE(ledger_stock_reserve(ib,cfg,"marketplace/competing-a",a,w,1));
+  ASSERT(ledger_reverse_posting(ib,cfg,sale,"2027-06-05","Returned batch")>0,"financial reversal restores the precise physical quantities");
+  ASSERT_TRUE(stock_equals(ib,cfg,a,w,5500,3000));ASSERT_TRUE(stock_equals(ib,cfg,b,w,6000,0));
+  ASSERT_EQUAL(receipt,ledger_stock_fulfill_batch(ib,cfg,"shipment/partial",sale,reordered,2));
+  int other=ledger_stock_reserve(ib,cfg,"marketplace/after-return",a,w,2000);
+  int split=stock_trade(ib,2,w,a,3.5,"2027-06-06");
+  ledger_stock_allocation_t same_sku[]={{wa,3000},{other,500}}, outside[]={{wa,3001},{other,499}};
+  ASSERT(other && split,"one SKU allocated from two independent remaining holds");
+  ASSERT_FALSE(ledger_stock_fulfill_batch(ib,cfg,"shipment/hold-split",split,outside,2));
+  outside[0].quantity_milli=INT64_MAX;
+  ASSERT_FALSE(ledger_stock_fulfill_batch(ib,cfg,"shipment/hold-split",split,outside,2));
+  ASSERT_FALSE(ledger_stock_fulfill_batch(ib,cfg,"shipment/hold-split",split,same_sku,LEDGER_MAX_STOCK_ALLOCATIONS+1));
+  ASSERT_TRUE(stock_equals(ib,cfg,a,w,5500,5000));
+  ASSERT(ledger_stock_fulfill_batch(ib,cfg,"shipment/hold-split",split,same_sku,2)>0,"only the allocated quantity from each hold is consumed");
+  ASSERT_TRUE(stock_equals(ib,cfg,a,w,2000,1500));
+  ASSERT_FALSE(ledger_stock_release(ib,cfg,"cancel/empty-workshop",wa));
+  ASSERT(ledger_stock_release(ib,cfg,"cancel/after-split",other)>0,"1.5 units remain in the second, independent hold");
+  PASS();
+}
+
 int main(void) {
   TEST_START("Ledger warehouse stock");
   stock_setup();
@@ -254,6 +326,7 @@ int main(void) {
   test_imported_warehouse_quantities();
   test_manual_side_rejects_use_of_held_stock();
   test_sell_imported_stock();
+  test_partial_batch();
   ledger_script_close();
   TEST_END();
 }

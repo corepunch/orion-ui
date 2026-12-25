@@ -682,6 +682,35 @@ static int l_stock_fulfill(lua_State *L) {
     key, stock_int(L, 2, false), stock_int(L, 3, false)));
 }
 
+static int l_stock_fulfill_batch(lua_State *L) {
+  const char *key=stock_key(L);int document=stock_int(L,2,false);
+  luaL_checktype(L,3,LUA_TTABLE);
+  if(lua_getmetatable(L,3))return luaL_error(L,"stock allocations must be plain data");
+  size_t count=lua_rawlen(L,3),seen=0;
+  if(!count || count>LEDGER_MAX_STOCK_ALLOCATIONS)return luaL_error(L,"invalid allocation count");
+  ledger_stock_allocation_t parts[LEDGER_MAX_STOCK_ALLOCATIONS]={0};
+  lua_pushnil(L);
+  while(lua_next(L,3)) {
+    if(!lua_isinteger(L,-2))return luaL_error(L,"stock allocations must be a dense array");
+    lua_Integer index=lua_tointeger(L,-2);
+    if(index<1 || (size_t)index>count || !lua_istable(L,-1) || lua_getmetatable(L,-1))
+      return luaL_error(L,"invalid stock allocation");
+    int row=lua_gettop(L);lua_pushnil(L);
+    while(lua_next(L,row)) {
+      if(lua_type(L,-2)!=LUA_TSTRING || !lua_isinteger(L,-1))return luaL_error(L,"invalid allocation fields");
+      size_t n;const char *field=lua_tolstring(L,-2,&n);lua_Integer value=lua_tointeger(L,-1);
+      if(value<=0)return luaL_error(L,"stock allocation values must be positive exact integers");
+      if(n==14 && !memcmp(field,"reservation_id",14) && value<=INT_MAX)parts[index-1].reservation_id=(int)value;
+      else if(n==14 && !memcmp(field,"quantity_milli",14))parts[index-1].quantity_milli=(int64_t)value;
+      else return luaL_error(L,"unknown allocation field or out-of-range record ID");
+      lua_pop(L,1);
+    }
+    if(!parts[index-1].reservation_id || !parts[index-1].quantity_milli)return luaL_error(L,"incomplete stock allocation");
+    seen++;lua_pop(L,1);
+  }
+  if(seen!=count)return luaL_error(L,"stock allocations must be a dense array");
+  return stock_result(L,ledger_stock_fulfill_batch(get_database_by_name("ib"),get_database_by_name("cfg"),key,document,parts,count));
+}
 #include "build/generated/apps/ledger/ledger_api.h"
 
 static void run_file(const char *path) {

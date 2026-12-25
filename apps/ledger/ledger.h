@@ -131,6 +131,10 @@ int ledger_stock_reserve(database_t *ib, database_t *cfg, const char *key, int i
 int ledger_stock_transfer(database_t *ib, database_t *cfg, const char *key, int item, int warehouse, int destination, int64_t quantity);
 int ledger_stock_release(database_t *ib, database_t *cfg, const char *key, int reservation);
 int ledger_stock_reverse_transfer(database_t *ib, database_t *cfg, const char *key, int transfer);
+#define LEDGER_MAX_STOCK_ALLOCATIONS 128
+typedef struct { int reservation_id; int64_t quantity_milli; } ledger_stock_allocation_t;
+int ledger_stock_fulfill_batch(database_t *ib, database_t *cfg, const char *key, int document,
+    const ledger_stock_allocation_t *parts, size_t count);
 int ledger_stock_fulfill(database_t *ib, database_t *cfg, const char *key, int reservation, int document);
 bool ledger_stock_validate_posting(database_t *ib, database_t *cfg, const db_document_t *doc, bool remove);
 bool ledger_stock_document_fulfilled(database_t *ib, int document);

@@ -144,3 +144,10 @@ function ledger.stock_reverse_transfer(source_key, transfer_id) end
 ---@param document_id integer
 ---@return integer
 function ledger.stock_fulfill(source_key, reservation_id, document_id) end
+
+---Ship exactly one draft goods sale from one named warehouse against one to 128 distinct reservation allocations. A partial quantity leaves the rest held. The entire invoice must match the allocated items and quantities. A retry in any allocation order returns the same receipt without posting again; changing the payload fails. Requires a writable ledger.transaction. No marketplace writes.
+---@param source_key string
+---@param document_id integer
+---@param allocations table Dense array of {reservation_id, quantity_milli} records with integer values.
+---@return integer
+function ledger.stock_fulfill_batch(source_key, document_id, allocations) end

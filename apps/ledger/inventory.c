@@ -151,26 +151,56 @@ static bool inventory_same_payload(const db_stock_operation_t *a, const db_stock
     a->original_id == b->original_id && a->document_id == b->document_id;
 }
 
+static bool stock_valid_key(const char *key) {
+  if (!key || !key[0] || strlen(key)>=sizeof(((db_stock_operation_t*)0)->source_key)) return false;
+  for (const unsigned char *p=(const unsigned char*)key;*p;p++) if (*p<=32 || *p>126) return false;
+  return true;
+}
+
+static result_node_t *stock_receipt(database_t *ib,const char *key) {
+  return (void*)send_db_message(ib,dbFetch,MAKEDWORD(TABLE_STOCK_OPERATIONS,ledger_field(ib,TABLE_STOCK_OPERATIONS,"source_key")),(void*)key);
+}
+
+// Remaining units of a particular reservation, never pooled by item or source key.
+static bool stock_remaining(database_t *ib,const db_stock_operation_t *hold,int64_t *remaining) {
+  if (!hold || hold->action!=STOCK_RESERVE || hold->quantity_milli<=0) return false;
+  *remaining=hold->quantity_milli;
+  result_node_t *rows=inventory_rows(ib,TABLE_STOCK_OPERATIONS,"original_id",hold->id);
+  bool ok=!ib->error[0];
+  for (result_node_t *n=rows;ok && n;n=n->next) {
+    const db_stock_operation_t *op=STOCK_RECORD(db_stock_operation_t,n);
+    ok=(op->action==STOCK_RELEASE || op->action==STOCK_FULFILL) && op->item_id==hold->item_id &&
+      op->warehouse_id==hold->warehouse_id && op->quantity_milli>0 && op->quantity_milli<=*remaining;
+    if(ok) *remaining-=op->quantity_milli;
+  }
+  free_result_list(rows);return ok;
+}
+
 // Idempotency key scopes are set by callers. Only explicit, writable commands
 // may append operations; the datasource denies ordinary insert/update/delete.
 static int inventory_apply(database_t *ib, database_t *cfg, const char *key, db_stock_operation_t op) {
-  if (!ib || !cfg || !key || !key[0] || strlen(key) >= sizeof(op.source_key) ||
-      ledger_posting_active()) return 0;
-  for (const unsigned char *p = (const unsigned char *)key; *p; p++)
-    if (*p <= 32 || *p > 126) return 0;
+  if (!ib || !cfg || !stock_valid_key(key) || ledger_posting_active()) return 0;
   if (!send_db_message(ib, dbBeginChanges, 0, NULL)) return 0;
   memcpy(op.source_key, key, strlen(key) + 1);
   ib->error[0] = 0;
-  const db_stock_operation_t *stored = (const void *)send_db_message(ib, dbFind,
-    MAKEDWORD(TABLE_STOCK_OPERATIONS, ledger_field(ib, TABLE_STOCK_OPERATIONS, "source_key")), op.source_key);
-  int id = 0;
-  if (ib->error[0]) goto done;
-  if (stored) { id = inventory_same_payload(stored, &op) ? stored->id : 0; goto done; }
+  result_node_t *prior=stock_receipt(ib,key);
+  const db_stock_operation_t *stored=prior?STOCK_RECORD(db_stock_operation_t,prior):NULL;
+  int id=0;
+  if (ib->error[0]) { free_result_list(prior);goto done; }
+  if (stored) {
+    // A non-batch request cannot replay a subset of a grouped receipt.
+    if (!prior->next && inventory_same_payload(stored,&op)) id=stored->id;
+    free_result_list(prior);goto done;
+  }
   if (!inventory_record(ib, TABLE_ITEMS, op.item_id) || !inventory_record(ib, TABLE_WAREHOUSES, op.warehouse_id) ||
       op.quantity_milli <= 0) goto done;
   if (op.destination_id && (op.destination_id == op.warehouse_id ||
       !inventory_record(ib, TABLE_WAREHOUSES, op.destination_id))) goto done;
-  if (op.original_id) {
+  if (op.action==STOCK_RELEASE) {
+    int64_t remaining;
+    const db_stock_operation_t *hold=inventory_record(ib,TABLE_STOCK_OPERATIONS,op.original_id);
+    if(!stock_remaining(ib,hold,&remaining) || remaining!=op.quantity_milli) goto done;
+  } else if (op.original_id) {
     result_node_t *cancel = inventory_rows(ib, TABLE_STOCK_OPERATIONS, "original_id", op.original_id);
     bool consumed = cancel != NULL || ib->error[0];
     free_result_list(cancel);
@@ -187,32 +217,8 @@ static int inventory_apply(database_t *ib, database_t *cfg, const char *key, db_
     if (!ledger_stock_balance(ib, cfg, op.item_id, op.destination_id, &destination) ||
         !money_add(destination.on_hand, op.quantity_milli, &ignored)) goto done;
   }
-  if (op.action == STOCK_FULFILL) {
-    const db_document_t *doc = inventory_record(ib, TABLE_DOCUMENTS, op.document_id);
-    const db_doc_type_t *type = doc ? inventory_record(cfg, TABLE_DOC_TYPES, doc->doc_type_id) : NULL;
-    if (!type || !type->cost_credit_id || doc->posted || doc->warehouse_id != op.warehouse_id) goto done;
-    result_node_t *lines = inventory_rows(ib, TABLE_DOC_LINES, "document_id", doc->id);
-    bool matches = !ib->error[0];
-    int64_t quantity = 0;
-    for (const result_node_t *n = lines; matches && n; n = n->next) {
-      const db_doc_line_t *l = STOCK_RECORD(db_doc_line_t, n);
-      int64_t units;
-      db_entry_t x = { .exact_money = doc->exact_money, .quantity_milli = l->quantity_milli, .quantity = l->quantity };
-      matches = l->item_id == op.item_id && stock_units(&x, &units) && units > 0 && money_add(quantity, units, &quantity);
-    }
-    free_result_list(lines);
-    if (!matches || quantity != op.quantity_milli) goto done;
-  }
-
-  stored = (const void *)db_schema_xml(ib, dbInsert, TABLE_STOCK_OPERATIONS, &op);
-  id = stored ? stored->id : 0;
-  if (id && op.action == STOCK_FULFILL) {
-    ledger_stock_t after;
-    int64_t expected;
-    if (!ledger_post(ib, cfg, op.document_id) ||
-        !ledger_stock_balance(ib, cfg, op.item_id, op.warehouse_id, &after) ||
-        !money_add(old.on_hand, -op.quantity_milli, &expected) || after.on_hand != expected) id = 0;
-  }
+  stored=(const void*)db_schema_xml(ib,dbInsert,TABLE_STOCK_OPERATIONS,&op);
+  id=stored?stored->id:0;
 done:
   if (id && send_db_message(ib, dbCommitChanges, 0, NULL)) return id;
   send_db_message(ib, dbRevertChanges, 0, NULL);
@@ -231,12 +237,24 @@ int ledger_stock_transfer(database_t *ib, database_t *cfg, const char *key, int 
 }
 
 static int inventory_complete(database_t *ib, database_t *cfg, const char *key, int original, int document, int action) {
+  if(!ib || !cfg || !stock_valid_key(key) || ledger_posting_active()) return 0;
   const db_stock_operation_t *op = inventory_record(ib, TABLE_STOCK_OPERATIONS, original);
   if (!op || op->action != (action == STOCK_REVERSE ? STOCK_TRANSFER : STOCK_RESERVE)) return 0;
+  int64_t quantity=op->quantity_milli;
+  if(action==STOCK_RELEASE) {
+    // Recover a successful replay even once all units have been settled.
+    result_node_t *prior=stock_receipt(ib,key);
+    if(prior) {
+      const db_stock_operation_t *r=STOCK_RECORD(db_stock_operation_t,prior);
+      int previous=!prior->next && r->action==STOCK_RELEASE && r->original_id==original?r->id:0;
+      free_result_list(prior);return previous;
+    }
+    if(ib->error[0] || !stock_remaining(ib,op,&quantity)) return 0;
+  }
   return inventory_apply(ib, cfg, key, (db_stock_operation_t){ .action = action, .item_id = op->item_id,
     .warehouse_id = action == STOCK_REVERSE ? op->destination_id : op->warehouse_id,
     .destination_id = action == STOCK_REVERSE ? op->warehouse_id : 0,
-    .quantity_milli = op->quantity_milli, .original_id = original, .document_id = document });
+    .quantity_milli = quantity, .original_id = original, .document_id = document });
 }
 
 int ledger_stock_release(database_t *ib, database_t *cfg, const char *key, int reservation) {
@@ -247,7 +265,117 @@ int ledger_stock_reverse_transfer(database_t *ib, database_t *cfg, const char *k
   return inventory_complete(ib, cfg, key, transfer, 0, STOCK_REVERSE);
 }
 
+// A shipment is exactly one sale, with an explicit allocation for every unit.
+// All lines are matched and all reservation reductions + the ordinary posting
+// commit in the same edit scope. No new journal action or private schema is needed.
+typedef struct { int item; int64_t allocated, invoiced; ledger_stock_t before; } shipment_item_t;
+// A batch receipt is identified by its complete set of (hold, quantity) pairs,
+// not their order. A changed payload must never acknowledge a prior shipment.
+static int replay_shipment(const result_node_t *rows, int document,
+                           const ledger_stock_allocation_t *parts, size_t count) {
+  bool found[LEDGER_MAX_STOCK_ALLOCATIONS] = {0};
+  size_t matched = 0;
+  int first = 0;
+  for (const result_node_t *n = rows; n; n = n->next) {
+    const db_stock_operation_t *op = STOCK_RECORD(db_stock_operation_t, n);
+    size_t i = 0;
+    while (i < count && parts[i].reservation_id != op->original_id) i++;
+    if (i == count || found[i] || op->action != STOCK_FULFILL || op->document_id != document ||
+        op->quantity_milli != parts[i].quantity_milli) return 0;
+    found[i] = true;
+    matched++;
+    if (!first || op->id < first) first = op->id;
+  }
+  return matched == count ? first : 0;
+}
+
+int ledger_stock_fulfill_batch(database_t *ib, database_t *cfg, const char *key, int document,
+                               const ledger_stock_allocation_t *parts, size_t count) {
+  if (!ib || !cfg || !stock_valid_key(key) || document <= 0 || !parts || !count ||
+      count > LEDGER_MAX_STOCK_ALLOCATIONS || ledger_posting_active()) return 0;
+  for (size_t i = 0; i < count; i++) {
+    if (parts[i].reservation_id <= 0 || parts[i].quantity_milli <= 0) return 0;
+    for (size_t j = 0; j < i; j++) if (parts[i].reservation_id == parts[j].reservation_id) return 0;
+  }
+  if (!send_db_message(ib, dbBeginChanges, 0, NULL)) return 0;
+  ib->error[0] = 0;
+  int receipt = 0;
+  result_node_t *prior = stock_receipt(ib, key), *lines = NULL;
+  shipment_item_t items[LEDGER_MAX_STOCK_ALLOCATIONS] = {0};
+  int sku[LEDGER_MAX_STOCK_ALLOCATIONS] = {0};
+  size_t used = 0;
+  if (ib->error[0]) goto done;
+  if (prior) {
+    receipt = replay_shipment(prior, document, parts, count);
+    goto done;
+  }
+  const db_document_t *doc = inventory_record(ib, TABLE_DOCUMENTS, document);
+  const db_doc_type_t *type = doc ? inventory_record(cfg, TABLE_DOC_TYPES, doc->doc_type_id) : NULL;
+  if (!type || !type->cost_credit_id || doc->posted || doc->warehouse_id <= 0 ||
+      ledger_stock_document_fulfilled(ib, document)) goto done;
+  int warehouse = doc->warehouse_id;
+  // First establish the available amount *per hold*, then total it per SKU.
+  for (size_t i = 0; i < count; i++) {
+    const db_stock_operation_t *hold = inventory_record(ib, TABLE_STOCK_OPERATIONS, parts[i].reservation_id);
+    int64_t left;
+    if (!hold || hold->warehouse_id != warehouse || !stock_remaining(ib, hold, &left) ||
+        parts[i].quantity_milli > left) goto done;
+    size_t j = 0;
+    while (j < used && items[j].item != hold->item_id) j++;
+    if (j == used) {
+      if (!ledger_stock_balance(ib, cfg, hold->item_id, warehouse, &items[j].before)) goto done;
+      items[j].item = hold->item_id;
+      used++;
+    }
+    sku[i] = hold->item_id;
+    if (!money_add(items[j].allocated, parts[i].quantity_milli, &items[j].allocated)) goto done;
+  }
+  lines = inventory_rows(ib, TABLE_DOC_LINES, "document_id", document);
+  if (!lines || ib->error[0]) goto done;
+  for (result_node_t *n = lines; n; n = n->next) {
+    const db_doc_line_t *l = STOCK_RECORD(db_doc_line_t, n);
+    size_t j = 0;
+    while (j < used && items[j].item != l->item_id) j++;
+    db_entry_t units = {.exact_money = doc->exact_money, .quantity_milli = l->quantity_milli, .quantity = l->quantity};
+    int64_t q;
+    if (j == used || !stock_units(&units, &q) || q <= 0 || !money_add(items[j].invoiced, q, &items[j].invoiced))
+      goto done;
+  }
+  for (size_t j = 0; j < used; j++) if (items[j].invoiced != items[j].allocated) goto done;
+
+  // Stage all hold reductions before the normal sale so it sees the released
+  // availability. Nothing escapes this edit scope if cost or posting fails.
+  for (size_t i = 0; i < count; i++) {
+    db_stock_operation_t op = {.action = STOCK_FULFILL, .item_id = sku[i], .warehouse_id = warehouse,
+      .original_id = parts[i].reservation_id, .quantity_milli = parts[i].quantity_milli, .document_id = document};
+    memcpy(op.source_key, key, strlen(key) + 1);
+    const db_stock_operation_t *r = (const void *)db_schema_xml(ib, dbInsert, TABLE_STOCK_OPERATIONS, &op);
+    if (!r) { receipt = 0; goto done; }
+    if (!receipt || r->id < receipt) receipt = r->id;
+  }
+  if (!ledger_post(ib, cfg, document)) { receipt = 0; goto done; }
+  for (size_t j = 0; j < used; j++) {
+    ledger_stock_t after;
+    int64_t on_hand, reserved;
+    if (!ledger_stock_balance(ib, cfg, items[j].item, warehouse, &after) ||
+        !money_add(items[j].before.on_hand, -items[j].allocated, &on_hand) || after.on_hand != on_hand ||
+        !money_add(items[j].before.reserved, -items[j].allocated, &reserved) || after.reserved != reserved) {
+      receipt = 0;
+      goto done;
+    }
+  }
+done:
+  free_result_list(lines);
+  free_result_list(prior);
+  if (receipt && send_db_message(ib, dbCommitChanges, 0, NULL)) return receipt;
+  send_db_message(ib, dbRevertChanges, 0, NULL);
+  return 0;
+}
+
 int ledger_stock_fulfill(database_t *ib, database_t *cfg, const char *key, int reservation, int document) {
-  if (document <= 0) return 0;
-  return inventory_complete(ib, cfg, key, reservation, document, STOCK_FULFILL);
+  if (!ib || !cfg) return 0;
+  const db_stock_operation_t *hold=inventory_record(ib,TABLE_STOCK_OPERATIONS,reservation);
+  if(!hold || hold->action!=STOCK_RESERVE) return 0;
+  ledger_stock_allocation_t part={reservation,hold->quantity_milli};
+  return ledger_stock_fulfill_batch(ib,cfg,key,document,&part,1);
 }
