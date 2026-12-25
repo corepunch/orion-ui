@@ -858,4 +858,9 @@
   <string source="Import a staged 1C XML file">Импорт из промежуточного XML-файла 1С</string>
   <string source="This import format is not supported by the selected accounting configuration.">Выбранная конфигурация учёта не поддерживает этот формат импорта.</string>
   <string source="This file does not match the selected import format.">Файл не соответствует выбранному формату импорта.</string>
+  <string source="Recover existing private book">Восстановить существующую частную базу</string>
+  <string source="Sign in to export this retired book and its original chart. No book is created or changed.">Войдите, чтобы экспортировать архивную базу с исходным планом счетов. Базы не создаются и не изменяются.</string>
+  <string source="Sign in and export">Войти и экспортировать</string>
+  <string source="Reading original private book…">Чтение исходной частной базы…</string>
+  <string source="Cannot recover book">Не удалось восстановить базу</string>
 </strings>

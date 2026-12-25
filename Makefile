@@ -529,7 +529,8 @@ share: $(HELP_BOOKS) | $(SHARE_DIR)
 	  mkdir -p $(SHARE_DIR)/$$name/$$variant; \
 	  cp -R $$dir/. $(SHARE_DIR)/$$name/$$variant/; \
 	done
-	@# Clean stale metadata only for the eight bundled profiles when upgrading an existing build tree.
+	@python3 -I $(APPS)/ledger/tools/prune_staged_profiles.py "$(SHARE_DIR)" "$(APPS)/ledger/share/configurations"
+	@# Clean stale metadata only for the current bundled profiles when upgrading an existing build tree.
 	@for profile in $(APPS)/ledger/share/configurations/*/configuration.lua; do \
 	  code=$$(basename "$$(dirname "$$profile")"); rm -f "$(SHARE_DIR)/ledger/configurations/$$code/configuration.xml"; \
 	done
@@ -627,7 +628,7 @@ run-ledger-ru run-ledger-de: run-ledger-%: $(BIN_DIR)/ledger$(EXE_EXT) share
 	@set -e; \
 	  sample_dir=$$(mktemp -d "$${TMPDIR:-/tmp}/orion-ledger-$*-XXXXXX"); \
 	  printf 'Ledger demo data: %s\n' "$$sample_dir"; \
-	  "$(BIN_DIR)/ledger$(EXE_EXT)" --config $*-2003 --lang $* --data "$$sample_dir"
+	  "$(BIN_DIR)/ledger$(EXE_EXT)" --config $*-2026 --lang $* --data "$$sample_dir"
 
 INSTALL_BINS = $(EXAMPLE_BINS) $(PHONY_APP_BINS) $(TOOLS_BINS)
 INSTALL_RUNTIME_LIBS = $(KERNEL_LIB) $(USER_LIB) $(COMMCTL_LIB) $(COMMDLG_LIB) $(SCRIPT_LIB) $(PLATFORM_LIB)
@@ -790,8 +791,8 @@ help:
 	@echo "apps      - Build applications"
 	@echo "scener    - Build the Scener application"
 	@echo "groove    - Build and run Jamsheet (empty); groove-demo preloads the demo song"
-	@echo "run-ledger-ru - Build and launch Russian Ledger with the original ru-2003 demo documents"
-	@echo "run-ledger-de - Build and launch German Ledger with the original de-2003 demo documents"
+	@echo "run-ledger-ru - Build and launch Russian Ledger with the current ru-2026 demo documents"
+	@echo "run-ledger-de - Build and launch German Ledger with the current de-2026 demo documents"
 	@echo "gems      - Build all .gem shared libraries"
 	@echo "tools     - Build command-line tools"
 	@echo "test      - Build and run tests"
@@ -871,8 +872,9 @@ list-devices:
 	xcrun devicectl list devices
 
 .PHONY: ledger-large-test
-ledger-large-test: $(BIN_DIR)/ledger-fixture-check$(EXE_EXT)
+ledger-large-test: $(BIN_DIR)/ledger-fixture-check$(EXE_EXT) $(BIN_DIR)/test_ledger_cloud_startup_test$(EXE_EXT)
 	python3 -B apps/ledger/tests/country_data_test.py
+	python3 -B apps/ledger/tests/retired_recovery_test.py --checker $(BIN_DIR)/ledger-fixture-check$(EXE_EXT) --startup $(BIN_DIR)/test_ledger_cloud_startup_test$(EXE_EXT)
 	python3 apps/ledger/tests/large_infobase_test.py
 	python3 apps/ledger/tools/check_large_infobases.py --checker $(BIN_DIR)/ledger-fixture-check$(EXE_EXT)
 

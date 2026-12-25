@@ -500,6 +500,7 @@ Generated from `apps/ledger/ledger.orion`. Read methods return these fields as L
 | `code` | `string` |  |
 | `name` | `string` |  |
 | `country` | `string` |  |
+| `cloud_example` | `boolean` |  |
 
 ## `catalog.languages`
 

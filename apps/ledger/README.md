@@ -3,10 +3,8 @@
 ![Ledger document journal](../../docs/screenshots/ledger_journal.jpg)
 
 Double-entry bookkeeping in the spirit of the early-2000s desktop accounting
-suites (1C:Accounting 7.7, its German contemporaries), kept current for the
-rules of 2026. Eight country configurations ship: **Russia 2026**, **Germany 2026 (SKR 03)**,
-four development profiles (**United Kingdom, Ireland, New Zealand, Malta 2026**),
-and Russia/Germany 2003 as historical references. These are not complete
+suites (1C:Accounting 7.7, its German contemporaries), with six country configurations for 2026: **Russia 2026**, **Germany 2026 (SKR 03)**,
+and four development profiles (**United Kingdom, Ireland, New Zealand, Malta 2026**). These are not complete
 statutory accounting solutions; see [the readiness audit](docs/compliance-readiness.md)
 and each new profile's `COVERAGE.md` before using real company data. Each is usable in Russian, German and
 English. [COMPLIANCE.md](COMPLIANCE.md) records the legal basis of the 2026
@@ -53,10 +51,29 @@ CLI: `--storage local`, `--storage appwrite`, `--storage 1c` (asks for its
 destination) or `--storage appwrite --import-1c`. **File → Import from 1C** is
 available after opening a Russian book.
 
+## Recover an existing retired book
+
+Only current profiles can be opened for normal work, chosen as a country, or used to create an example.
+The old Russian and German profile IDs are never aliases for current tax and posting rules.
+Local books and existing private cloud revisions are not deleted or migrated.
+
+For a **previously existing** book, use the same original profile and a **new, unused directory**:
+
+    Ledger --recover-local ru-2003 /path/to/old/infobase.xml /new/recovery-ru
+    Ledger --recover-cloud de-2003 "Exact original private book name" /new/recovery-de
+
+The private route prompts for the original user's sign-in, and only opens the existing private key.
+The output contains the original portable `infobase.xml` data and `account-chart.xml`, with the frozen
+original base accounts/analytic kinds as well as that book’s private chart extensions. It does not run
+a posting rule, save to the private account, overwrite a directory or reinterpret an account under 2026.
+Legacy local files may not record their profile ID. Supply its original ID, not today’s profile. The program does not infer a fiscal chart from a company’s address. The local input is copied byte-for-byte; the cloud XML reconstructs every stored typed field. The
+files contain unencrypted financial data. Keep the directory private. External attachment volumes are
+not copied. For an editable statutory migration, reconcile separately before using a new book.
+
 ## Optional Appwrite storage
 
-On macOS or Linux, launch `build/bin/ledger --appwrite --config ru-2003`
-(or `de-2003`). Choose a private book name and sign in or create an account.
+On macOS or Linux, launch `build/bin/ledger --appwrite --config ru-2026`
+(or `de-2026`). Choose a private book name and sign in or create an account.
 **Create example book** copies the published ООО «Ромашка» or Musterfirma
 GmbH teaching book into a new private book and runs the normal native posting rules.
 It refuses to replace an existing book. To reopen it, use the same account,
@@ -89,12 +106,7 @@ make run-ledger-de
 ```
 
 Each target builds Ledger and its shared assets and opens a fresh temporary
-infobase with the configuration's 2003 demo: purchases, sales, payments,
-and their document lines. The Russian demo uses ООО "Ромашка" with 32 documents,
-8 counterparties and 10 products; the German demo uses Musterfirma GmbH with
-18 documents, 6 counterparties and 8 products. March covers opening balances,
-payroll, fixed assets and month-end work; April adds equipment and office-supply
-purchases, paid sales, and draft orders. The target prints the data directory,
+infobase with the configuration’s separately authored March 2026 example. **ООО «Ромашка»** (Russia) contains 16 documents, 5 counterparties and 7 products; **Musterfirma GmbH** (Germany) has 10 documents, 4 counterparties and 6 products. Native reference posting produces 58 and 48 entries respectively. These numbers describe synthetic teaching fixtures, not a statutory certification. The target prints the data directory,
 which remains available after closing Ledger so you can reopen your edits with
 `--data`.
 
@@ -138,7 +150,7 @@ single previous copy, not a substitute for independent backups.
 | Currencies | Currencies and exchange rates; documents in a currency post at the day's rate and keep both amounts; currency accounts are revalued at month end |
 | Month-end closing | `Documents > Close Month...` (Ctrl+E) runs the configuration's closing rules: depreciation, revaluation, closing expense accounts and the month's result |
 | Reports | For a period set in `Reports > Settings...` (Ctrl+R): trial balance (opening, turnovers, closing, roll-up to parent accounts), account card, analysis by analytics object, sales and purchase VAT books per document and rate, tax summary per rate (the VAT return's lines), journal of the period, cash book, fixed assets, payroll statement |
-| Print forms | HTML templates with amounts in words. ru-2026: счет-фактура and УПД per Decree 1137, invoice for payment, КО-1/КО-2/КО-4, payment order 0401060 (762-П), расчетная ведомость Т-51, books of sales and purchases, VAT summary for the return, trial balance, journal. de-2026: Rechnung per § 14 UStG, Quittung, Lohnjournal, Kassenbuch, Summen- und Saldenliste, UStVA Kennzahlen, Buchungsjournal and a **DATEV Buchungsstapel** CSV export. The 2003 configurations keep their TORG-12, KO forms, T-49, Rechnung and Lohnjournal |
+| Print forms | HTML templates with amounts in words. ru-2026: счет-фактура and УПД per Decree 1137, invoice for payment, КО-1/КО-2/КО-4, payment order 0401060 (762-П), расчетная ведомость Т-51, books of sales and purchases, VAT summary for the return, trial balance, journal. de-2026: Rechnung per § 14 UStG, Quittung, Lohnjournal, Kassenbuch, Summen- und Saldenliste, UStVA Kennzahlen, Buchungsjournal and a **DATEV Buchungsstapel** CSV export |
 | Legal basis | `Setup > Legal Basis` lists the acts each configuration implements with the date they took effect and where to re-check them |
 | Storage | One XML infobase per configuration, saved on `File > Save` or on exit |
 | Import from 1C | Catalogs and opening balances from a 1C:Enterprise 8 exchange file (EnterpriseData), or the accounts, catalogs, documents and postings of a 1CD staging file, see below |
@@ -238,7 +250,7 @@ pins one.
   `Totals` row (`total="sum"`). The trial balance totals count top-level
   accounts only, so debit and credit agree (`totals-skip="subaccount"`).
 - **Document captions.** A document dialog is titled like the document,
-  e.g. «Реализация товаров РТ-0001 от 10.03.2003».
+  e.g. «Реализация товаров РТ-0001 от 10.03.2026».
 
 ![Trial balance with totals](../../docs/screenshots/ledger_balance.jpg)
 
@@ -289,14 +301,14 @@ The interface is written in English and translated by string catalogs
 1. the framework's catalog (`share/locale/` → message boxes, file picker);
 2. Ledger's own, `share/locale/ru.xml` — every menu, form, column and message;
 3. the configuration's, `configurations/<code>/locale/` — national terms. The
-   platform says "Tax ID" and "Tax"; `ru-2003` turns them into "ИНН" and "НДС"
+   platform says "Tax ID" and "Tax"; `ru-2026` turns them into "ИНН" and "НДС"
    in Russian and "INN" and "VAT" in English.
 
 The language is the one chosen in `File > Language...`, otherwise the
 configuration's (`ru` for `ru-2026`), otherwise the system's (`LANG`).
 `--lang ru|de|en|qps-ploc` overrides it for one run; `qps-ploc` is the
 pseudo-locale for checking layouts. Numbers and dates follow the catalog:
-`16 656,00` and `10.03.2003` in Russian.
+`16 656,00` and `10.03.2026` in Russian.
 
 ![Ledger in Russian](../../docs/screenshots/ledger_document.jpg)
 
@@ -338,8 +350,8 @@ The authoritative settings are in `apps/ledger/share/configurations/<profile>/co
 
 | Accounting profiles | `enterprise_data_xml` | `onecd_file` | `onecd_stage_xml` | `unf_odata_catalogs` |
 |---|---:|---:|---:|---:|
-| Russia 2003, 2026 | 1 | 1 | 1 | 1 |
-| Germany 2003, 2026 | 0 | 0 | 0 | 0 |
+| Russia 2026 | 1 | 1 | 1 | 1 |
+| Germany 2026 | 0 | 0 | 0 | 0 |
 | United Kingdom, Ireland, New Zealand, Malta 2026 | 0 | 0 | 0 | 0 |
 
 - **EnterpriseData XML** imports a 1C exchange document.
@@ -388,7 +400,7 @@ The balance documents name what they hold, not an account:
 ОстаткиРасчетовСПоставщикамиДолги, ОстаткиСобственныхТМЦ,
 ОстаткиБезналичныхДенежныхСредств and so on. The configuration's
 `balance_rules` give each one its account and side, plus a currency account
-for rows in a foreign currency. In ru-2003 these are 50.01, 51/52, 62.01,
+for rows in a foreign currency. In ru-2026 these are 50.01, 51/52, 62.01,
 62.02, 60.01/60.21, 60.02, 71, 41.01 and 66. A row's `СуммаРегл` is the entry
 amount and its `Сумма` the currency amount. Rows of goods may carry only a
 `Количество`, as Trade Management sends them without cost.
@@ -434,7 +446,7 @@ bsdtar -xf /tmp/orion-ledger-1c-validation/opening-balances.rar \
 
 `7z x` or `unrar x` can replace `bsdtar -xf`. Import
 `/tmp/orion-ledger-1c-validation/Остатки.xml` through
-`File > Import from 1C (EnterpriseData)...` in a disposable ru-2003 infobase.
+`File > Import from 1C (EnterpriseData)...` in a disposable ru-2026 infobase.
 Do not commit the archive, XML or resulting infobase: the public export
 contains a real company's data.
 
@@ -777,65 +789,15 @@ their income limit, so one engine computes НДФЛ and Lohnsteuer alike.
   Summen- und Saldenliste, Buchungsjournal and a DATEV Buchungsstapel export
   (EXTF 700) for the Steuerberater.
 
-## First configuration: Russia, 2003
+## Current coverage is not the same as release readiness
 
-`ru-2003` follows the rules in force in 2003:
-
-- Chart of accounts per Order of the Ministry of Finance of 31.10.2000 No. 94n,
-  with the subaccounts typical desktop configurations of the time used
-  (19.03, 41.01, 60.01, 62.01, 68.02, 90.01–90.09, ...).
-- VAT 20% (Tax Code art. 164; reduced to 18% from 01.01.2004 by Federal Law
-  No. 117-FZ of 07.07.2003), plus 10%, 0% and "without VAT".
-- Print forms: goods waybill TORG-12 (Goskomstat Resolution No. 132 of
-  25.12.1998), VAT invoice (Government Resolution No. 914 of 02.12.2000, with
-  the 2002 column set), cash receipt and payment orders KO-1/KO-2 (Goskomstat
-  Resolution No. 88 of 18.08.1998), payment order 0401060 (Bank of Russia
-  Regulation No. 2-P of 03.10.2002) and a free-form invoice for payment.
-
-- Payroll: personal income tax 13 % after the standard 400-rouble deduction
-  (Tax Code art. 218, 224), unified social tax 35.6 % — 28 % federal budget
-  and pension, 4 % social insurance, 3.6 % medical insurance (art. 241 in the
-  2003 wording). Payroll statement T-49 (Goskomstat Resolution No. 26 of
-  06.04.2001), cash book KO-4 (Resolution No. 88).
-- Fixed assets depreciate straight-line from the month after they are put
-  into service (PBU 6/01, para. 21).
-- Month-end closing: depreciation, exchange differences to 91.01 / 91.02,
-  26 to 90.08 and 44 to 90.07, the result of 90 and 91 to 99.
-
-Simplifications: advances received are kept on 62.01 rather than 62.02; the
-400-rouble deduction is not capped by income since the start of the year;
-the unified social tax uses its base rate without the regressive scale.
-Opening balances are entered against the auxiliary account 000, as typical
-configurations did.
-
-## Second configuration: Germany, 2003
-
-`de-2003` shows that the platform carries no Russian assumptions:
-
-- A subset of DATEV's SKR 03 chart of accounts (1000 Kasse, 1200 Bank, 1400
-  receivables, 1600 payables, 1575/1775 input and output tax, 3400 purchases,
-  8400 revenue, 9000 opening balances).
-- Umsatzsteuer 16 % and 7 % (§ 12 UStG as of 2003; 19 % from 01.01.2007).
-- Document types Eingangsrechnung, Ausgangsrechnung, Kasseneinnahme /
-  -ausgabe, Überweisung, Zahlungseingang and the manual Umbuchung and
-  Eröffnungsbuchungen.
-- Print forms Rechnung with the invoice details required by § 14 UStG, and
-  Quittung.
-- Its catalogs rename the platform's terms: "Tax ID" becomes "Steuernummer",
-  the KPP field becomes "USt-IdNr." and BIK becomes "BLZ".
-
-- Payroll: Lohnabrechnung 4120 an 1740 with employee and employer social
-  insurance (about 42 % in 2003, half each) and Lohnsteuer; Lohnzahlung from
-  the bank; Lohnjournal.
-- AfA straight-line from the month of acquisition (§ 7 Abs. 1 EStG), booked
-  directly against the asset account; Kassenbuch; exchange differences to
-  2660 / 2150.
-
-Simplifications: one revenue account per document type (8400), so 7 % sales
-are posted with the 16 % revenue account but the correct tax amount.
-Lohnsteuer is a flat rate above the monthly basic allowance instead of the
-official tax tables, and the solidarity surcharge and church tax are left
-out. Anlagenzugang posts the net cost; input tax on assets is an Umbuchung.
+The current Russian profile is the feature benchmark (83 base accounts, 25 document types,
+15 print-form declarations). Germany has 34 / 14 / 9; the UK, Ireland, Malta and New
+Zealand development profiles each have 9 / 5 / 2. A template count is not evidence that
+a filing, payroll outcome or jurisdiction-specific workflow is correct. The acceptance
+records in [#367](https://github.com/corepunch/orion-ui/issues/367) and [#371](https://github.com/corepunch/orion-ui/issues/371)
+track outstanding independent reconciliation and country work. Do not use a historical rate or a new
+country label as a substitute for checking the rule's effective period and applicability.
 
 ## Documents and assistant
 
