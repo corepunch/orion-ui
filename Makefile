@@ -465,6 +465,15 @@ ledger-api-check: ledger-executor-check
 share: $(LEDGER_EXECUTOR_LUA)
 $(BIN_DIR)/ledger-run$(EXE_EXT) $(BIN_DIR)/ledger$(EXE_EXT) $(GEM_DIR)/ledger.gem $(patsubst apps/ledger/tests/%.c,$(BIN_DIR)/test_%$(EXE_EXT),$(wildcard apps/ledger/tests/*.c)): $(LEDGER_EXECUTOR_HEADER)
 
+# Ledger's in-process Appwrite provider uses system HTTPS, not a Python subprocess.
+# Other games/apps do not link these libraries. macOS ships CommonCrypto; Linux
+# uses the OpenSSL already required by the platform HTTPS build.
+ifneq ($(IS_WIN),1)
+LEDGER_CLOUD_LINK = -lcurl $(if $(filter Linux,$(UNAME_S)),-lcrypto)
+LEDGER_CLOUD_TARGETS = $(BIN_DIR)/ledger$(EXE_EXT) $(GEM_DIR)/ledger.gem $(BIN_DIR)/ledger-fixture-check$(EXE_EXT) $(patsubst apps/ledger/tests/%.c,$(BIN_DIR)/test_%$(EXE_EXT),$(wildcard apps/ledger/tests/*.c))
+LIBS += $(if $(filter $(LEDGER_CLOUD_TARGETS),$@),$(LEDGER_CLOUD_LINK))
+endif
+
 $(BIN_DIR)/ledger-fixture-check$(EXE_EXT): $(LEDGER_EXECUTOR_HEADER) $(GENERATED_DIR)/apps/ledger/executor_lua.h $(LEDGER_API_HEADER) $(GENERATED_DIR)/apps/ledger/ledger.h $(call app_srcs,ledger) $(LEDGER_CATALOG)
 
 $(BIN_DIR)/ledger-run$(EXE_EXT): $(GENERATED_DIR)/apps/ledger/executor_lua.h

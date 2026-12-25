@@ -1,4 +1,4 @@
-"""Private per-user Ledger TablesDB provider. Runtime uses account sessions only."""
+"""QA-only independent Appwrite oracle for Ledger. Not part of packaged applications."""
 import concurrent.futures
 import hashlib
 import http.cookiejar
@@ -99,7 +99,7 @@ def q(method,attribute=None,values=None):
     return ans
 
 def model():
-    return json.loads(Path(__file__).with_name("ledger_appwrite_schema.json").read_text())
+    return json.loads((Path(__file__).resolve().parents[1]/"share"/"ledger_appwrite_schema.json").read_text())
 
 def convert(raw,kind):
     if kind in ("integer","int64"): return int(raw)
@@ -113,6 +113,20 @@ def convert(raw,kind):
         return raw.lower() in ("1","true","yes")
     return raw
 
+def table_checksum(rows,fields):
+    # Typed data; do not rely on implementation-specific JSON binary64 spelling.
+    h=hashlib.sha256(b"ledger-rows-v2;")
+    def token(v):
+        b=v if isinstance(v,bytes) else v.encode()
+        h.update(str(len(b)).encode()+b":"+b)
+    for row in rows:
+        token(str(len(row)))
+        for k in sorted(row):
+            token(k);v=row[k]
+            if fields[k]=="double":token(struct.pack(">d",float(v) if v else 0.0))
+            elif fields[k]=="boolean":token("1" if v else "0")
+            else:token(str(v))
+    return h.hexdigest()
 def parse_xml(data, schema):
     if len(data)>MAX_BYTES or b'<!DOCTYPE' in data.upper(): raise Failure("Unsupported or oversized infobase.")
     root=ET.fromstring(data)
@@ -176,14 +190,14 @@ class Books:
                 if row["snapshot_id"]!=entry["id"] or row["row_order"]!=len(rows):raise Failure("Invalid snapshot ordering.")
                 rows.append({k:convert(row[k],self.schema[t][k]) for k in self.schema[t] if row.get(k) is not None})
             cursor=more[-1]["$id"]
-        if len(rows)!=entry["count"] or digest(rows)!=entry["sha"]:raise Failure("Snapshot integrity check failed.")
+        if len(rows)!=entry["count"] or table_checksum(rows,self.schema[t])!=entry["sha"]:raise Failure("Snapshot integrity check failed.")
         return t,rows
     def load(self):
         rev,man=self.head()
         if not rev:
             self.rev=0;self.man=None
             return as_xml({"orion-version":"8"},{"organizations":[{"id":1,"name":"My Organization"}]})
-        if man.get("v")!=1 or set(man["tables"])!=set(self.schema):raise Failure("Incompatible cloud manifest.")
+        if man.get("v")!=2 or set(man["tables"])!=set(self.schema):raise Failure("Incompatible cloud manifest.")
         with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
             rows=dict(pool.map(self.read_table,man["tables"].items()))
         self.rev=rev;self.man=man
@@ -193,7 +207,7 @@ class Books:
         if self.config not in ("ru-2003","de-2003"):raise Failure("Examples are available for configurations ru-2003 and de-2003.")
         row=self.api.get("example_templates",self.config)
         content=row["source"].encode()
-        bundled=(Path(__file__).parent/"configurations"/self.config/"demo.xml").read_bytes()
+        bundled=(Path(__file__).resolve().parents[1]/"share"/"configurations"/self.config/"demo.xml").read_bytes()
         if row.get("$permissions")!=['read("users")'] or row.get("config")!=self.config or content!=bundled or hashlib.sha256(content).hexdigest()!=row.get("sha256"):
             raise Failure("The example does not match the shipped fixture.")
         return content
@@ -202,7 +216,7 @@ class Books:
         meta,tables=parse_xml(data,self.schema)
         current,manifest=self.head()
         if self.pending and manifest==self.pending and current==self.rev+1:
-            if manifest["root"]!=meta or any(digest(tables[t])!=manifest["tables"][t]["sha"] for t in self.schema):
+            if manifest["root"]!=meta or any(table_checksum(tables[t],self.schema[t])!=manifest["tables"][t]["sha"] for t in self.schema):
                 raise Failure("The previous save reached Appwrite. Reopen the book before applying different edits.")
             self.rev,self.man,self.pending=current,manifest,None
         if self.rev!=current or manifest!=self.man:
@@ -210,7 +224,7 @@ class Books:
         previous=self.man["tables"] if self.man else {}
         entries={};stages=[]
         for t,rows in tables.items():
-            checksum=digest(rows)
+            checksum=table_checksum(rows,self.schema[t])
             if t in previous and previous[t]["sha"]==checksum:
                 entries[t]=previous[t];continue
             snap=uuid.uuid4().hex;entries[t]={"id":snap,"sha":checksum,"count":len(rows)}
@@ -221,7 +235,7 @@ class Books:
                 self.api.create(t,uuid.uuid4().hex,{**row,"snapshot_id":snap,"row_order":i},self.acl)
         with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
             for _ in pool.map(stage,stages):pass
-        new={"root":meta,"tables":entries,"v":1}
+        new={"root":meta,"tables":entries,"v":2}
         if new==self.man:return
         # The unique next-revision row is the atomic publish point. Staging is invisible to readers;
         # partial/conflicting stages can never select themselves or replace a committed revision.
@@ -232,40 +246,3 @@ class Books:
             current,manifest=self.head()
             if current!=self.rev+1 or manifest!=new:raise Failure("Concurrent edit; the committed book was not overwritten.") from None
         self.rev+=1;self.man=new;self.pending=None
-
-def packet(stream):
-    n=stream.read(4)
-    if len(n)!=4:raise EOFError
-    size=struct.unpack("!I",n)[0]
-    if size>MAX_BYTES:raise Failure("Cloud message is too large.")
-    msg=stream.read(size)
-    if len(msg)!=size:raise EOFError
-    return msg
-
-def reply(ok,data=b''):
-    msg=(b'1' if ok else b'0')+data
-    sys.stdout.buffer.write(struct.pack('!I',len(msg))+msg);sys.stdout.buffer.flush()
-
-def serve():
-    api=Appwrite();book=None
-    try:
-        while True:
-            try:
-                cmd=packet(sys.stdin.buffer)
-                if cmd in (b'signup',b'login'):
-                    config,name,email,password=(packet(sys.stdin.buffer).decode() for _ in range(4))
-                    user=api.login(email,password,cmd==b'signup');del password
-                    book=Books(api,user,config,name)
-                    reply(True,book.load())
-                elif cmd==b'example' and book:reply(True,book.example())
-                elif cmd==b'save' and book:book.save(packet(sys.stdin.buffer));reply(True)
-                elif cmd==b'quit':reply(True);return
-                else: raise Failure("Unknown Ledger storage operation.")
-            except Failure as e:reply(False,str(e).encode())
-            except (KeyError,ValueError,TypeError,ET.ParseError):reply(False,b"Invalid Ledger cloud data.")
-    except (EOFError,BrokenPipeError):pass
-    finally:
-        if api.authenticated:
-            try:api.logout()
-            except Failure:pass
-if __name__=="__main__":serve()
