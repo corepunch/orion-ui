@@ -301,8 +301,17 @@ static int l_service_access(lua_State *L) {
   return 0;
 }
 
+// These additional shared-company profiles allow only explicitly reviewed
+// outgoing services, not every local document type with a similar name.
+static bool service_review_required(void) {
+  // Fail closed for a later configuration added to the transport allowlist.
+  // Only the two pre-existing trade profiles have the legacy contract.
+  return !g_ledger || (strcmp(g_ledger->configuration,"ru-2026") && strcmp(g_ledger->configuration,"de-2026"));
+}
+static void service_validate_terms(lua_State *L,database_t *ib,database_t *cfg,int id);
 static bool service_trading_type(database_t *cfg, int id) {
   const db_doc_type_t *type = cfg ? (const void *)send_db_message(cfg, dbFind, TABLE_DOC_TYPES, (void *)(intptr_t)id) : NULL;
+  if (service_review_required()) return type && !strcmp(type->form,"document") && !strcmp(type->code,"sale") && type->vat_book==1 && type->exact_money;
   return type && !strcmp(type->form, "document") && (!strcmp(type->code, "receipt") || !strcmp(type->code, "sale") ||
     !strcmp(type->code, "incoming_invoice") || !strcmp(type->code, "outgoing_invoice"));
 }
@@ -331,11 +340,51 @@ static void checked_action_keys(lua_State *L, int table, const char *allowed, co
   }
 }
 
+// Copy exact operator facts only. No fallback classification, scheme, rate
+// or reference. These are source facts, not signatures or receipts.
+static void service_fact_string(lua_State *L, int t, const char *key, char *out, size_t cap) {
+  lua_getfield(L,t,key);size_t n=0;
+  const char *v=lua_type(L,-1)==LUA_TSTRING?lua_tolstring(L,-1,&n):NULL;
+  if (!v || !n || n>=cap || strlen(v)!=n) luaL_error(L,"invalid source fact %s",key);
+  bool nonspace=false;
+  for(size_t i=0;i<n;i++) {
+    unsigned char c=(unsigned char)v[i];
+    if(c<32 || c==127) luaL_error(L,"invalid source fact %s",key);
+    if(c!=' ') nonspace=true;
+  }
+  if(!nonspace)luaL_error(L,"blank source fact %s",key);
+  memcpy(out,v,n+1);lua_pop(L,1);
+}
+static void service_draft_facts(lua_State *L,db_document_t *doc,bool creating) {
+  lua_getfield(L,1,"supply_facts");
+  if(lua_isnil(L,-1)) {
+    lua_pop(L,1);
+    if(creating && service_review_required())luaL_error(L,"explicit reviewed supply facts required");
+    return;
+  }
+  if(!service_review_required())luaL_error(L,"this configuration has no reviewed company supply-facts contract");
+  int t=lua_absindex(L,-1);
+  checked_action_keys(L,t,"kind,scheme,reference","unsupported reviewed supply fact");
+  char ref[sizeof(doc->comment)];
+  service_fact_string(L,t,"kind",doc->supply_kind,sizeof(doc->supply_kind));
+  service_fact_string(L,t,"scheme",doc->tax_scheme,sizeof(doc->tax_scheme));
+  service_fact_string(L,t,"reference",ref,sizeof(ref));
+  if(!creating && doc->comment[0] && strcmp(doc->comment,ref))
+    luaL_error(L,"existing source reference cannot be silently replaced");
+  memcpy(doc->comment,ref,strlen(ref)+1);lua_pop(L,1);
+}
+
 static void service_insert_lines(lua_State *L, int index, database_t *ib, database_t *cfg, int document_id) {
   index = lua_absindex(L, index);
   luaL_checktype(L, index, LUA_TTABLE);
   size_t count = lua_rawlen(L, index);
   if (!count || count > 100) luaL_error(L, "document requires 1 to 100 lines");
+  lua_pushnil(L);
+  while(lua_next(L,index)) {
+    if(!lua_isinteger(L,-2) || lua_tointeger(L,-2)<1 || (size_t)lua_tointeger(L,-2)>count)
+      luaL_error(L,"document lines must be a dense array");
+    lua_pop(L,1);
+  }
   for (size_t i = 1; i <= count; i++) {
     lua_rawgeti(L, index, (lua_Integer)i); luaL_checktype(L, -1, LUA_TTABLE);
     checked_action_keys(L, -1, "item_id,vat_rate_id,quantity,price", "unsupported draft line field");
@@ -343,16 +392,16 @@ static void service_insert_lines(lua_State *L, int index, database_t *ib, databa
     const db_vat_rate_t *tax = (const void *)send_db_message(cfg, dbFind, TABLE_VAT_RATES, (void *)(intptr_t)vat);
     if (!send_db_message(ib, dbFind, TABLE_ITEMS, (void *)(intptr_t)item) || !tax || !isfinite(tax->rate) || tax->rate <= 0 || tax->rate > 100)
       luaL_error(L, "unknown item or unsupported tax rate");
-    int64_t q, p, cents;
+    int64_t q=0, p=0, cents;
     lua_getfield(L, -1, "quantity");
     if (lua_type(L, -1) != LUA_TSTRING) luaL_error(L, "quantity must be a decimal string");
-    const char *quantity = lua_tostring(L, -1);
-    if (!money_parse_decimal(quantity, 3, &q) || q <= 0 || q > 10000000) luaL_error(L, "invalid quantity");
+    size_t n=0; const char *quantity = lua_tolstring(L, -1,&n);
+    if (strlen(quantity)!=n || !money_parse_decimal(quantity, 3, &q) || q <= 0 || q > 10000000) luaL_error(L, "invalid quantity");
     lua_pop(L, 1);
     lua_getfield(L, -1, "price");
     if (lua_type(L, -1) != LUA_TSTRING) luaL_error(L, "price must be a decimal string");
-    const char *price = lua_tostring(L, -1);
-    if (!money_parse_decimal(price, 2, &p) || p <= 0 || p > 10000000 || !money_mul_div(q, p, 1000, &cents) || cents <= 0)
+    const char *price = lua_tolstring(L, -1,&n);
+    if (strlen(price)!=n || !money_parse_decimal(price, 2, &p) || p <= 0 || p > 10000000 || !money_mul_div(q, p, 1000, &cents) || cents <= 0)
       luaL_error(L, "invalid price or line amount");
     lua_pop(L, 1);
     db_doc_line_t line = { .document_id = document_id, .item_id = item, .vat_rate_id = vat,
@@ -416,7 +465,7 @@ static void service_draft_dates(lua_State *L, database_t *ib, db_document_t *doc
 
 static int l_service_create(lua_State *L) {
   if (!g_service_active || !g_script_writable || g_post || g_executor_active) return luaL_error(L, "service write unavailable");
-  checked_action_keys(L, 1, "doc_type_id,counterparty_id,date,supply_date,tax_date,due_date,lines", "unsupported draft create field");
+  checked_action_keys(L, 1, "doc_type_id,counterparty_id,date,supply_date,tax_date,due_date,supply_facts,lines", "unsupported draft create field");
   database_t *ib = get_database_by_name("ib"), *cfg = get_database_by_name("cfg");
   if (!ib || !cfg) return luaL_error(L, "database unavailable");
   int type_id = service_int(L, 1, "doc_type_id"), party_id = service_int(L, 1, "counterparty_id");
@@ -425,6 +474,7 @@ static int l_service_create(lua_State *L) {
     return luaL_error(L, "unsupported document type or counterparty");
   db_document_t doc = { .doc_type_id = type_id, .counterparty_id = party_id };
   service_draft_dates(L, ib, &doc);
+  service_draft_facts(L,&doc,true);
   lua_getfield(L, 1, "lines"); luaL_checktype(L, -1, LUA_TTABLE);
   size_t count = lua_rawlen(L, -1);
   if (!count || count > 100) return luaL_error(L, "document requires 1 to 100 lines");
@@ -433,13 +483,14 @@ static int l_service_create(lua_State *L) {
   int document_id = inserted->id;
   service_insert_lines(L, -1, ib, cfg, document_id);
   lua_pop(L, 1);
+  service_validate_terms(L,ib,cfg,document_id);
   lua_pushinteger(L, document_id);
   return 1;
 }
 
 static int l_service_replace_lines(lua_State *L) {
   if (!g_service_active || !g_script_writable || g_post || g_executor_active) return luaL_error(L, "service write unavailable");
-  luaL_checktype(L, 1, LUA_TTABLE);
+  checked_action_keys(L,1,"document_id,lines","unsupported draft line replacement field");
   int id = service_int(L, 1, "document_id");
   database_t *ib = get_database_by_name("ib"), *cfg = get_database_by_name("cfg");
   const db_document_t *doc = ib ? (const void *)send_db_message(ib, dbFind, TABLE_DOCUMENTS, (void *)(intptr_t)id) : NULL;
@@ -459,7 +510,7 @@ static int l_service_replace_lines(lua_State *L) {
   free_result_list(old);
   if (!ok) return luaL_error(L, "cannot replace document lines");
   service_insert_lines(L, -1, ib, cfg, id);
-  lua_pop(L, 1); lua_pushinteger(L, id); return 1;
+  lua_pop(L, 1); service_validate_terms(L,ib,cfg,id); lua_pushinteger(L, id); return 1;
 }
 
 static int l_service_delete(lua_State *L) {
@@ -479,6 +530,7 @@ static int l_service_post(lua_State *L) {
   lua_Integer id = luaL_checkinteger(L, 1);
   database_t *ib = get_database_by_name("ib"), *cfg = get_database_by_name("cfg");
   const db_document_t *doc = ib && id > 0 && id <= INT_MAX ? (const void *)send_db_message(ib, dbFind, TABLE_DOCUMENTS, (void *)(intptr_t)id) : NULL;
+  if(doc && !doc->posted)service_validate_terms(L,ib,cfg,(int)id);
   if (!doc || doc->posted || !service_trading_type(cfg, doc->doc_type_id) ||
       !service_fiscal_window_open(ib, doc) || !ledger_post(ib, cfg, (int)id)) return luaL_error(L, "cannot post document");
   lua_pushinteger(L, id); return 1;
@@ -486,7 +538,7 @@ static int l_service_post(lua_State *L) {
 
 static int l_service_update(lua_State *L) {
   if (!g_service_active || !g_script_writable || g_post || g_executor_active) return luaL_error(L, "service write unavailable");
-  checked_action_keys(L, 1, "document_id,counterparty_id,date,supply_date,tax_date,due_date", "unsupported draft update field");
+  checked_action_keys(L, 1, "document_id,counterparty_id,date,supply_date,tax_date,due_date,supply_facts", "unsupported draft update field");
   int id = service_int(L, 1, "document_id"), party = service_int(L, 1, "counterparty_id");
   database_t *ib = get_database_by_name("ib");
   const db_document_t *doc = ib ? (const void *)send_db_message(ib, dbFind, TABLE_DOCUMENTS, (void *)(intptr_t)id) : NULL;
@@ -498,7 +550,9 @@ static int l_service_update(lua_State *L) {
   db_document_t changed = *doc;
   changed.counterparty_id = party;
   service_draft_dates(L, ib, &changed);
+  service_draft_facts(L,&changed,false);
   if (!send_db_message(ib, dbUpdate, TABLE_DOCUMENTS, &changed)) return luaL_error(L, "cannot update document");
+  service_validate_terms(L,ib,get_database_by_name("cfg"),id);
   lua_pushinteger(L, id); return 1;
 }
 
@@ -511,6 +565,7 @@ static int l_service_reverse(lua_State *L) {
   database_t *ib = get_database_by_name("ib"), *cfg = get_database_by_name("cfg");
   const db_document_t *doc = ib ? (const void *)send_db_message(ib, dbFind, TABLE_DOCUMENTS, (void *)(intptr_t)id) : NULL;
   if (!doc || !service_trading_type(cfg, doc->doc_type_id)) return luaL_error(L, "unsupported reversal source");
+  if(service_review_required())return luaL_error(L,"this reviewed company route does not authorize corrections");
   int result = ledger_reverse_posting(ib, cfg, (int)id, date, reason);
   if (!result) return luaL_error(L, "cannot reverse posting");
   lua_pushinteger(L, result); return 1;
@@ -1008,6 +1063,20 @@ static bool call(const ledger_post_t *p, const char *function, int nresults) {
     lua_pop(L, 1);
   }
   return ok;
+}
+
+// Uses the same country rules as ordinary posting while the staged draft
+// and its lines are visible. Never preview/post entries in order to validate.
+static void service_validate_terms(lua_State *L,database_t *ib,database_t *cfg,int id) {
+  if(!service_review_required())return;
+  db_document_t *doc=(void*)send_db_message(ib,dbFind,TABLE_DOCUMENTS,(void*)(intptr_t)id);
+  const db_doc_type_t *type=doc?(void*)send_db_message(cfg,dbFind,TABLE_DOC_TYPES,(void*)(intptr_t)doc->doc_type_id):NULL;
+  if(!doc||!doc->exact_money||!service_trading_type(cfg,doc->doc_type_id)||!type)luaL_error(L,"unsupported company draft");
+  ledger_post_t ctx={ib,cfg,doc,type,doc->currency_id?doc->rate:1};
+  push_context(&ctx);
+  bool outer=g_readonly_hook;g_readonly_hook=true;
+  bool ok=call(&ctx,"validate_company_service_facts",0);g_readonly_hook=outer;
+  if(!ok)luaL_error(L,"reviewed supply facts refused: %s",g_hook_error);
 }
 
 bool ledger_script_post(const ledger_post_t *p, const char *function) {
