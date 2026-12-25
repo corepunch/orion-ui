@@ -46,6 +46,12 @@ def check(directory, today=None):
         root = ET.parse(path).getroot()
     except (ET.ParseError, OSError) as e:
         return [f"{path}: {e}"]
+    # Schema version 8 is the *book* schema. Import policy belongs to the read-only country profile.
+    opts = root.findall("./import_options/import_option")
+    keys = {"enterprise_data_xml", "onecd_file", "onecd_stage_xml", "unf_odata_catalogs"}
+    if (len(root.findall("./import_options")) != 1 or len(opts) != 1 or opts[0].get("id") != "1" or
+            set(opts[0].attrib) != keys | {"id"} or any(opts[0].get(k) not in ("0", "1") for k in keys)):
+        problems.append("import_options requires exactly one row (id=1) and explicit 0/1 for every supported import format")
     accounts = {a.get("id") for a in root.iter("account")}
     codes = [a.get("code") for a in root.iter("account")]
     for code in {c for c in codes if codes.count(c) > 1}:

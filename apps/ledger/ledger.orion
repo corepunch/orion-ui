@@ -385,6 +385,14 @@
         <field name="version" type="string" length="32" />
         <field name="basis" type="string" length="2048" />
       </table>
+      <!-- One policy row per configuration. An absent row or false value disables that input. -->
+      <table name="import_options">
+        <field name="id" type="integer" key="YES"/>
+        <field name="enterprise_data_xml" type="boolean"/>
+        <field name="onecd_file" type="boolean"/>
+        <field name="onecd_stage_xml" type="boolean"/>
+        <field name="unf_odata_catalogs" type="boolean"/>
+      </table>
       <!-- Kinds of analytics (subconto): each names the infobase table whose
            records an account is analysed by. -->
       <table name="subconto_kinds">
@@ -2278,7 +2286,9 @@
     </form>
     <form name="one_c_source" title="Import from 1C" width="475" spacing="6" padding="8">
       <Label text="Choose the source. Your current Ledger book remains the destination."/>
-      <Button name="file" text="EnterpriseData XML, 1CD or staged file" flags="BUTTON_DEFAULT"/>
+      <Button name="exchange" text="Import EnterpriseData XML"/>
+      <Button name="onecd" text="Import an offline .1CD database"/>
+      <Button name="stage" text="Import a staged 1C XML file"/>
       <Button name="odata" text="Read catalogs from a 1C:UNF OData service"/>
       <Button name="cancel" text="Cancel"/>
     </form>

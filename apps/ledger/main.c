@@ -58,7 +58,7 @@ static menu_item_t ledger_active_file[ARRAY_LEN(MENU_FILE_ITEMS)];
 static ribbon_def_t ledger_active_ribbon;
 static void ledger_prepare_menus(void){
   memcpy(ledger_active_menus,kLedgerMenus,sizeof(ledger_active_menus));ledger_active_ribbon=ledger_ribbon;
-  if(ledger_config_allows_1c(g_ledger->configuration))return;
+  if(ledger_import_formats(g_ledger->cfg))return;
   int count=0;for(size_t i=0;i<ARRAY_LEN(MENU_FILE_ITEMS);i++)
     if(MENU_FILE_ITEMS[i].id!=ID_FILE_IMPORT_1C)ledger_active_file[count++]=MENU_FILE_ITEMS[i];
   for(size_t i=0;i<ARRAY_LEN(ledger_active_menus);i++)if(ledger_active_menus[i].items==MENU_FILE_ITEMS){
@@ -148,16 +148,13 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   if(!g_ledger->catalog){ledger_storage_closed(ledger_opened_store);return false;}
   register_database("catalog",g_ledger->catalog);
   if(choose && !ledger_choose_configuration()){ledger_storage_closed(ledger_opened_store);return false;}
-  if(storage.import_1c && !ledger_config_allows_1c(g_ledger->configuration)){
-    fprintf(stderr,"[ledger] 1C import requires a Russian accounting configuration.\n");return false;
-  }
   snprintf(g_ledger->config_dir, sizeof(g_ledger->config_dir), "%.900s/configurations/%s", share, g_ledger->configuration);
   snprintf(path, sizeof(path), "%s/icons", share);
   svg_add_icons_dir(hinstance, path);
   register_commctl_classes();
 
   snprintf(path, sizeof(path), "%s/configuration.xml", g_ledger->config_dir);
-  if (!cloud_mode && !choose && !axPathExists(path) && strcmp(g_ledger->configuration, LEDGER_DEFAULT_CONFIGURATION)) {
+  if (!cloud_mode && !choose && !storage.import_1c && !axPathExists(path) && strcmp(g_ledger->configuration, LEDGER_DEFAULT_CONFIGURATION)) {
     // A remembered configuration that was removed or renamed: open the default one.
     fprintf(stderr, "[ledger] configuration '%s' not found at %s; opening %s\n", g_ledger->configuration, path, LEDGER_DEFAULT_CONFIGURATION);
     snprintf(g_ledger->configuration, sizeof(g_ledger->configuration), "%s", LEDGER_DEFAULT_CONFIGURATION);
@@ -171,6 +168,9 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   g_ledger->cfg = create_database_with_schema_readonly("cfg", "db_schema_xml", &ledger_cfg_schema, path);
   if (!g_ledger->catalog || !g_ledger->cfg) return false;
   register_database("cfg", g_ledger->cfg);
+  if(storage.import_1c && !ledger_import_formats(g_ledger->cfg)){
+    fprintf(stderr,"[ledger] %s\n",LEDGER_IMPORT_DISABLED);ledger_storage_closed(ledger_opened_store);return false;
+  }
   choose_ui_language(language, share);
   if(choose && !cloud_mode && !ledger_choose_local(&storage))return false;
   if (!cloud_mode) {
