@@ -21,7 +21,7 @@ class CountryDataTest(unittest.TestCase):
                             if country_data.schema()[table][k]['kind'] in ('float','double'):row[k]=float(v)
                 canonical=json.dumps(data,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()
                 self.assertEqual(hashlib.sha256(canonical).hexdigest(),expected['typed_sha256'])
-        self.assertEqual(sum(x['rows'] for x in manifest.values()),464)
+        self.assertEqual(sum(x['rows'] for x in manifest.values()),473)
 
     def test_incremental_bundle_has_only_current_profiles(self):
         from prune_staged_profiles import prune
@@ -97,6 +97,20 @@ class CountryDataTest(unittest.TestCase):
         subprocess.run([lua,'-E',str(ROOT/'tests/ie_classification_audit.lua'),str(ROOT)],
                        input=json.dumps(model),text=True,check=True)
         self.assertEqual(len([w for w in model['workflow_reviews'] if 'cater' in w['code']]),0)
+
+    def test_supply_evidence_thresholds_belong_to_one_currency_and_workflow(self):
+        src=(ROOT/'share/configurations/nz-2026/configuration.lua').read_text()
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'configuration.lua'
+            row=next(l for l in src.splitlines() if 'buyer_identification_above_minor' in l)
+            for bad in (src.replace('seller_registration_above_minor = 20000','seller_registration_above_minor = -1'),
+                        src.replace('buyer_identification_above_minor = 100000','buyer_identification_above_minor = 20000'),
+                        src.replace('workflow_id = 2, currency = "NZD"','workflow_id = 2, currency = "AUD"'),
+                        src.replace('workflow_id = 2,','workflow_id = 999,'),
+                        src.replace('100000, source_id = 4','100000, source_id = 999'),
+                        src.replace(row,row+'\n'+row.replace('id = 1,','id = 2,',1))):
+                self.assertNotEqual(src,bad);p.write_text(bad)
+                with self.assertRaises(ValueError):country_data.read_country(p)
 
     def test_strict_data_only(self):
         src=(ROOT/'share/configurations/de-2026/configuration.lua').read_text()

@@ -25,8 +25,13 @@ function M.check(ctx, options)
   if d.due_date ~= '' then M.date(d.due_date,'Due date') end
   assert(d.tax_scheme == 'ordinary', 'This invoice form requires the ordinary tax scheme; special schemes need their own form')
   assert(d.currency_id == 0, 'Foreign-currency tax invoices require national-currency tax disclosure and are not supported by this form')
-  M.required(org.name,'Supplier name'); M.required(org.address,'Supplier address')
-  M.required(buyer.name,'Customer name'); M.required(buyer.address,'Customer address')
+  if options.validate_parties then
+    -- Supply-information thresholds and actual supplier direction belong to the country.
+    options.validate_parties(org,buyer,d)
+  else
+    M.required(org.name,'Supplier name'); M.required(org.address,'Supplier address')
+    M.required(buyer.name,'Customer name'); M.required(buyer.address,'Customer address')
+  end
   if options.country then
     assert(org.country_code==options.country and buyer.country_code==options.country,
       'This form requires a domestic supply with explicit supplier and customer country codes')

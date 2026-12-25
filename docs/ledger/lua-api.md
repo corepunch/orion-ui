@@ -519,6 +519,17 @@ Generated from `apps/ledger/ledger.orion`. Read methods return these fields as L
 | `vat_rate_id` | `integer` | vat_rates.id |
 | `source_id` | `integer` | regulations.id |
 
+## `cfg.supply_evidence_reviews`
+
+| Field | XML type | Relation |
+|---|---|---|
+| `id` | `integer` |  |
+| `workflow_id` | `integer` | workflow_reviews.id |
+| `currency` | `string` |  |
+| `seller_registration_above_minor` | `int64` |  |
+| `buyer_identification_above_minor` | `int64` |  |
+| `source_id` | `integer` | regulations.id |
+
 ## `cfg.workflow_reviews`
 
 | Field | XML type | Relation |
