@@ -57,6 +57,13 @@ class CountryDataTest(unittest.TestCase):
             refs={r['id']:r for r in model['regulations']}
             w=next(w for w in model['workflow_reviews'] if w['code']=='gb_domestic_b2b_service')
             self.assertEqual((w['valid_from'],w['reviewed_through'],w['reviewed_on']),('2027-01-01','2027-12-31','2026-12-25'))
+            from check_configuration import check
+            pkg=ROOT/'share/configurations/gb-2026'
+            import shutil
+            testpkg=Path(d)/'gb-2026';shutil.copytree(pkg,testpkg)
+            # A legal effective date may not be silently replaced by an undated web link.
+            (testpkg/'configuration.lua').write_text(src.replace('checked_on = "2026-12-25", ', '', 1))
+            self.assertTrue(any('checked date' in msg for msg in check(str(testpkg))))
             for role in ('rate_source_id','form_source_id','period_source_id'):
                 self.assertIn(urlparse(refs[w[role]]['url']).hostname,('www.gov.uk','www.legislation.gov.uk'))
 
