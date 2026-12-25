@@ -11,6 +11,7 @@ ledger_t *g_ledger;
 #include "apps/ledger/posting.c"
 #include "apps/ledger/print.c"
 #include "apps/ledger/home.c"
+#include "apps/ledger/cloud_store.c"
 
 #define CHECK(x) do { if (!(x)) { fprintf(stderr, "fixture check failed: %s:%d: %s\n", __FILE__, __LINE__, #x); exit(1); } } while (0)
 static double elapsed(clock_t start) { return (double)(clock() - start) / CLOCKS_PER_SEC; }
@@ -42,7 +43,53 @@ static void reports(void) {
   for (result_node_t *n = list; n; n = n->next) CHECK(fabs((*(db_payroll_row_t **)n->data)->closing) < .005);
   free_result_list(list);
 }
+// Compare the real posting/report engine on bundled historical samples and a remote
+// readback. Explicit file IO below is the fixture harness, never the cloud provider.
+static bool refused_write(void *unused, const void *data, size_t length) { return false; }
+static int cloud_sample(const char *config, const char *path, bool readback, bool live) {
+  CHECK(!strcmp(config,"ru-2003") || !strcmp(config,"de-2003"));
+  ledger_t state = {0}; g_ledger = &state;
+  snprintf(state.config_dir,sizeof(state.config_dir),"apps/ledger/share/configurations/%s",config);
+  char cfg[2048],sample[2048]; snprintf(cfg,sizeof(cfg),"%s/configuration.xml",state.config_dir);
+  snprintf(sample,sizeof(sample),"%s/demo.xml",state.config_dir);
+  DB_CLASS(db_schema_xml); DB_CLASS(ledger_ib);
+  state.cfg=create_database_with_schema_readonly("cfg","db_schema_xml",&ledger_cfg_schema,cfg);
+  if(live) {
+#ifndef _WIN32
+    char email[320]={0},password[512]={0}; CHECK(fgets(email,sizeof(email),stdin) && fgets(password,sizeof(password),stdin));
+    email[strcspn(email,"\r\n")]=0;password[strcspn(password,"\r\n")]=0;
+    snprintf(state.configuration,sizeof(state.configuration),"%s",config);
+    snprintf(state.share_dir,sizeof(state.share_dir),"apps/ledger/share");
+    register_database("cfg",state.cfg);CHECK(ledger_script_open(state.config_dir,NULL));
+    state.ib=open_authenticated_book(NULL,readback?ID_CLOUD_LOGIN_LOGIN:ID_CLOUD_LOGIN_EXAMPLE,path,email,password,sizeof(password));
+    CHECK(state.ib && !state.ib->source_path[0] && !state.data_dir[0]);
+#else
+    return 2;
+#endif
+  } else if(readback) {
+    FILE *f=fopen(path,"rb"); CHECK(f && !fseek(f,0,SEEK_END));
+    long count=ftell(f); CHECK(count>0 && count<8*1024*1024); rewind(f);
+    unsigned char *data=malloc((size_t)count); CHECK(data && fread(data,1,(size_t)count,f)==(size_t)count); fclose(f);
+    state.ib=create_database_with_schema("ib","ledger_ib",&ledger_ib_schema,"");
+    CHECK(state.ib && db_schema_xml_open_provider(state.ib,data,(size_t)count,refused_write,NULL));
+    free(data);
+  } else state.ib=create_database_with_schema_readonly("ib","ledger_ib",&ledger_ib_schema,sample);
+  CHECK(state.cfg && state.ib); register_database("cfg",state.cfg); register_database("ib",state.ib);
+  if (!live) {CHECK(ledger_script_open(state.config_dir,NULL)); CHECK(ledger_apply_extensions(state.ib,state.cfg));}
+  if(!readback && !live) {CHECK(db_schema_xml_seed_to(state.ib,path)); CHECK(ledger_repost_all(state.ib,state.cfg)); CHECK(send_db_message(state.ib,dbSave,0,NULL));}
+  ledger_build_reports(state.ib,state.cfg);
+  long long dr=0,cr=0; result_node_t *list=(void *)send_db_message(state.ib,dbFetch,MAKEDWORD(TABLE_BALANCES,0),NULL);
+  for(result_node_t *n=list;n;n=n->next){db_balance_t *b=*(db_balance_t **)n->data;if(!b->subaccount){
+    dr+=llround(b->debit_turnover*100);cr+=llround(b->credit_turnover*100);
+  }} free_result_list(list); CHECK(dr>0 && dr==cr);
+  printf("%s documents=%d counterparties=%d products=%d entries=%d debit_minor=%lld credit_minor=%lld\n",config,
+    rows(state.ib,TABLE_DOCUMENTS),rows(state.ib,TABLE_COUNTERPARTIES),rows(state.ib,TABLE_ITEMS),rows(state.ib,TABLE_ENTRIES),dr,cr);
+  if(readback && !live){state.ib->dirty=true; CHECK(!send_db_message(state.ib,dbSave,0,NULL) && state.ib->dirty);}
+  database_discard_on_destroy(state.ib); ledger_script_close(); destroy_database(state.ib);destroy_database(state.cfg);ledger_cloud_close();return 0;
+}
 int main(int argc, char **argv) {
+  if(argc==4 && (!strcmp(argv[1],"--cloud-fixture") || !strcmp(argv[1],"--cloud-readback"))) return cloud_sample(argv[2],argv[3],!strcmp(argv[1],"--cloud-readback"),false);
+  if(argc==4 && (!strcmp(argv[1],"--cloud-create") || !strcmp(argv[1],"--cloud-open"))) return cloud_sample(argv[2],argv[3],!strcmp(argv[1],"--cloud-open"),true);
   CHECK(argc == 4 || argc == 5);
   CHECK(!strcmp(argv[1], "ru-2026") || !strcmp(argv[1], "de-2026"));
   bool materialize = argc == 5 && !strcmp(argv[4], "--materialize");

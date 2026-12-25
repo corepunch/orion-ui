@@ -7,9 +7,11 @@
 //   --data DIR      infobase directory (default: <settings>/ledger/CODE)
 //   --lang CODE     UI language (default: last selected, the configuration's,
 //                   then the system's)
+//   --appwrite      account-owned online book (macOS/Linux); never opens a local infobase
 //   --restore-backup  explicitly restore infobase.xml.bak; requires --data
 
 #include "ledger.h"
+#include "cloud_store.h"
 #include <orion/gem.h>
 #include <orion/script/application.h>
 #include <orion/script/remote.h>
@@ -106,6 +108,7 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   g_ledger->hinstance = hinstance;
 
   const char *data_dir = NULL, *language = NULL;
+  bool cloud_mode = false;
   bool show_assistant = true, open_assistant = false, restore_backup = false;
   size_t loaded = 0;
   if (!axSettingsLoad("ledger_assistant", &g_ledger->assistant_index, sizeof(g_ledger->assistant_index), &loaded) ||
@@ -113,13 +116,15 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   if (!axSettingsLoad("ledger_configuration", g_ledger->configuration, sizeof(g_ledger->configuration) - 1, &loaded) || !loaded)
     snprintf(g_ledger->configuration, sizeof(g_ledger->configuration), "%s", LEDGER_DEFAULT_CONFIGURATION);
   for (int i = 1; i < argc; i++) {
-    if (!strcmp(argv[i], "--assistant")) open_assistant = true;
+    if (!strcmp(argv[i], "--appwrite")) cloud_mode = true;
+    else if (!strcmp(argv[i], "--assistant")) open_assistant = true;
     else if (!strcmp(argv[i], "--restore-backup")) restore_backup = true;
     else if (!strcmp(argv[i], "--no-assistant")) show_assistant = false;
     else if (i + 1 < argc && !strcmp(argv[i], "--config")) snprintf(g_ledger->configuration, sizeof(g_ledger->configuration), "%s", argv[++i]);
     else if (i + 1 < argc && !strcmp(argv[i], "--data")) data_dir = argv[++i];
     else if (i + 1 < argc && !strcmp(argv[i], "--lang")) language = argv[++i];
   }
+  if (cloud_mode && (data_dir || restore_backup)) { fprintf(stderr, "[ledger] --appwrite cannot be combined with local storage options\n"); return false; }
   if (restore_backup && !data_dir) {
     fprintf(stderr, "[ledger] --restore-backup requires an explicit --data directory\n"); fflush(stderr); return false;
   }
@@ -131,11 +136,13 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   }
   snprintf(g_ledger->share_dir, sizeof(g_ledger->share_dir), "%s", share);
   snprintf(g_ledger->config_dir, sizeof(g_ledger->config_dir), "%.900s/configurations/%s", share, g_ledger->configuration);
-  if (data_dir) snprintf(g_ledger->data_dir, sizeof(g_ledger->data_dir), "%s", data_dir);
-  else snprintf(g_ledger->data_dir, sizeof(g_ledger->data_dir), "%.900s/ledger/%s", axSettingsDirectory(), g_ledger->configuration);
-  snprintf(path, sizeof(path), "%s/ledger", axSettingsDirectory());
-  axMkDir(path);
-  axMkDir(g_ledger->data_dir);
+  if (!cloud_mode) {
+    if (data_dir) snprintf(g_ledger->data_dir, sizeof(g_ledger->data_dir), "%s", data_dir);
+    else snprintf(g_ledger->data_dir, sizeof(g_ledger->data_dir), "%.900s/ledger/%s", axSettingsDirectory(), g_ledger->configuration);
+    snprintf(path, sizeof(path), "%s/ledger", axSettingsDirectory());
+    axMkDir(path);
+    axMkDir(g_ledger->data_dir);
+  }
 
   snprintf(path, sizeof(path), "%s/icons", share);
   svg_add_icons_dir(hinstance, path);
@@ -146,7 +153,7 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   snprintf(path, sizeof(path), "%s/configurations/index.xml", share);
   g_ledger->catalog = create_database_with_schema_readonly("catalog", "db_schema_xml", &ledger_catalog_schema, path);
   snprintf(path, sizeof(path), "%s/configuration.xml", g_ledger->config_dir);
-  if (!axPathExists(path) && strcmp(g_ledger->configuration, LEDGER_DEFAULT_CONFIGURATION)) {
+  if (!cloud_mode && !axPathExists(path) && strcmp(g_ledger->configuration, LEDGER_DEFAULT_CONFIGURATION)) {
     // A remembered configuration that was removed or renamed: open the default one.
     fprintf(stderr, "[ledger] configuration '%s' not found at %s; opening %s\n", g_ledger->configuration, path, LEDGER_DEFAULT_CONFIGURATION);
     snprintf(g_ledger->configuration, sizeof(g_ledger->configuration), "%s", LEDGER_DEFAULT_CONFIGURATION);
@@ -166,7 +173,7 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   ledger_script_open(g_ledger->config_dir, g_ledger->data_dir);  // rules.lua and plugins
   ledger_addons_init();
   choose_ui_language(language, share);
-  if (!(g_ledger->ib = open_infobase(restore_backup))) return false;
+  if (!(g_ledger->ib = (cloud_mode ? ledger_open_appwrite() : open_infobase(restore_backup)))) return false;
   if (!ledger_ui_open(share)) return false;
 
 #ifdef BUILD_AS_GEM
@@ -209,6 +216,7 @@ void gem_shutdown(void) {
   ledger_close_assistant();
   ledger_ui_close();
   destroy_database(g_ledger->ib);  // saves when modified
+  ledger_cloud_close();
   ledger_script_close();
   destroy_database(g_ledger->cfg);
   destroy_database(g_ledger->catalog);
