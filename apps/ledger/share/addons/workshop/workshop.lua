@@ -181,18 +181,21 @@ command("order.open", "id vehicle complaint", function(s, a, req)
   return { id = key, status = "intake" }
 end)
 
-local line_fields = fields("kind reference description quantity unit_minor")
+local line_fields = fields("kind reference description quantity unit_minor billing_unit")
 
-command("order.quote", "id currency lines", function(s, a)
+command("order.quote", "id currency lines price_basis", function(s, a)
   local order = lookup(s.orders, a.id, "work order")
   check(order.status == "intake" or order.status == "quoted", "work order cannot be quoted")
   list(a.lines, 1, 100, "estimate lines")
   local currency = text(a.currency, "currency", 3)
   check(currency:match("^[A-Z][A-Z][A-Z]$"), "currency must be three uppercase letters")
+  check(a.price_basis == nil or a.price_basis == "net" or a.price_basis == "gross", "invalid price basis")
   local lines, total, seen = s.array(), 0, {}
   for _, line in ipairs(a.lines) do
     object(line, line_fields)
     check(line.kind == "part" or line.kind == "labor", "invalid estimate line kind")
+    check(line.billing_unit == nil or (line.kind == "part" and line.billing_unit == "piece")
+      or (line.kind == "labor" and (line.billing_unit == "job" or line.billing_unit == "hour")), "invalid billing unit")
     local reference = id(line.reference, "line reference")
     local key = line.kind .. ":" .. reference
     check(not seen[key], "duplicate estimate line reference")
@@ -204,10 +207,10 @@ command("order.quote", "id currency lines", function(s, a)
     total = total + subtotal
     lines[#lines + 1] = { kind = line.kind, reference = reference,
       description = text(line.description, "line description", 400), quantity = qty,
-      unit_minor = unit, subtotal_minor = subtotal }
+      unit_minor = unit, subtotal_minor = subtotal, billing_unit = line.billing_unit }
   end
   local num = #order.estimates + 1
-  order.estimates[num] = { version = num, currency = currency, lines = lines, quoted_minor = total }
+  order.estimates[num] = { version = num, currency = currency, lines = lines, quoted_minor = total, price_basis = a.price_basis }
   order.status = "quoted"
   return { id = order.id, estimate_version = num, quoted_minor = total, currency = currency }
 end)
@@ -327,6 +330,93 @@ command("order.complete", "id inspection", function(s, a)
   return { id = order.id, status = order.status, invoice_intent = intent.id }
 end)
 
+-- A completed work order is not authority to charge anyone. Only a separate
+-- human-reviewed command publishes this source-side, non-accounting handoff.
+-- Keep a source namespace independent of frequently repeated order numbers.
+local function uuid4(value)
+  check(type(value) == "string" and #value == 36 and value:match(
+    "^%x%x%x%x%x%x%x%x%-%x%x%x%x%-4%x%x%x%-[89aAbB]%x%x%x%-%x%x%x%x%x%x%x%x%x%x%x%x$"), "source_uuid must be a UUIDv4")
+  return value:lower()
+end
+local profile_currency = { ["de-2026"]="EUR", ["ru-2026"]="RUB" }
+command("accounting.bind", "source_uuid book configuration", function(s,a)
+  check(not s.accounting,"accounting identity already bound")
+  local source,book = uuid4(a.source_uuid),text(a.book,"destination book",100)
+  check(profile_currency[a.configuration],"unsupported accounting configuration")
+  s.accounting = { source_uuid=source, book=book, configuration=a.configuration }
+  return { source_uuid=source, book=book, configuration=a.configuration }
+end)
+
+local function calendar(value,name)
+  local y,m,d
+  if type(value)=="string" then y,m,d=value:match("^(%d%d%d%d)%-(%d%d)%-(%d%d)$") end
+  y,m,d=tonumber(y),tonumber(m),tonumber(d)
+  local days={31,28,31,30,31,30,31,31,30,31,30,31}
+  if y and (y%400==0 or (y%4==0 and y%100~=0)) then days[2]=29 end
+  check(y and y>=1900 and y<=2099 and days[m] and d>=1 and d<=days[m],"invalid "..name)
+  return value
+end
+local approval_fields=fields("kind reference item_id quantity_milli tax_code reason")
+command("order.approve_handoff", "id source_uuid book configuration estimate_version counterparty_id currency price_basis issue_date supply_date tax_date due_date lines", function(s,a,req)
+  local o=lookup(s.orders,a.id,"work order")
+  check(o.status=="completed" and not o.approved_handoff,"only a completed, unapproved handoff may be reviewed")
+  local b=s.accounting
+  check(b and uuid4(a.source_uuid)==b.source_uuid and a.book==b.book and a.configuration==b.configuration,"destination or source does not match bound accounting identity")
+  local quote=o.estimates[o.approved]
+  check(int(a.estimate_version,1,MAX_HISTORY,"estimate_version")==quote.version,"approved estimate version does not match")
+  check(a.currency==quote.currency and a.currency==profile_currency[b.configuration],"unsupported currency or destination")
+  check(quote.price_basis and a.price_basis==quote.price_basis,"quote must explicitly declare the reviewed net or gross basis")
+  local issue,supply,tax,due=calendar(a.issue_date,"issue date"),calendar(a.supply_date,"supply date"),calendar(a.tax_date,"tax date"),calendar(a.due_date,"due date")
+  check(supply<=issue and tax<=issue and issue<=due,"unsupported date order for completed work")
+  local party=int(a.counterparty_id,1,2147483647,"destination counterparty ID")
+  list(a.lines,#quote.lines,#quote.lines,"review lines")
+  local review,lines,amount,minutes,labor_count={},s.array(),0,0,0
+  for _,q in ipairs(quote.lines) do if q.kind=="labor" then labor_count=labor_count+1 end end
+  for _,key in ipairs(o.time) do local t=s.time[key]; if t.current then minutes=minutes+t.billable_min end end
+  for _,line in ipairs(a.lines) do
+    object(line,approval_fields)
+    check(line.kind=="part" or line.kind=="labor","invalid review line kind")
+    local key=line.kind..":"..id(line.reference,"review line reference")
+    check(not review[key],"duplicate review line"); review[key]=line
+  end
+  for _,q in ipairs(quote.lines) do
+    local line=review[q.kind..":"..q.reference]
+    check(line and q.billing_unit,"missing review or quote billing unit")
+    local qty=int(line.quantity_milli,0,q.quantity*1000,"reviewed quantity_milli")
+    local item=int(line.item_id,1,2147483647,"destination item ID")
+    local tax_code=id(line.tax_code,"reviewed tax code")
+    local reason=line.reason and text(line.reason,"line review reason",320)
+    local actual
+    if q.kind=="part" then
+      local usage=o.actual_parts[q.reference]; check(usage,"actual usage was not recorded")
+      actual=usage.quantity
+      check(qty==actual*1000,"billed parts must match recorded actual usage")
+    elseif q.billing_unit=="hour" then
+      -- Time currently identifies an order, not a quoted task. Never split it
+      -- across unrelated labor lines or silently round to a different unit.
+      check(labor_count==1 and #o.time>0 and minutes*1000%60==0 and qty==minutes*1000//60,
+        "hourly labor requires uniquely attributable, representable recorded billable minutes")
+    else
+      check(qty%1000==0,"fixed jobs require a whole quantity")
+    end
+    check(qty==q.quantity*1000 or reason,"adjusted quantity needs a review reason")
+    -- Bounds on the approved quote and qty bound this product below 2^63.
+    local subtotal=(qty*q.unit_minor+500)//1000
+    amount=amount+subtotal
+    lines[#lines+1]={kind=q.kind,reference=q.reference,description=q.description,billing_unit=q.billing_unit,
+      item_id=item,tax_code=tax_code,approved_quantity=q.quantity,actual_part_quantity=actual,
+      reviewed_quantity_milli=qty,unit_minor=q.unit_minor,subtotal_minor=subtotal,reason=reason}
+  end
+  check(amount>0,"no positive billable amount")
+  local identity="workshop:"..b.source_uuid..":"..o.id
+  o.approved_handoff={ version=1, status="approved_for_ledger_review",intent_id=identity,source_uuid=b.source_uuid,
+    source_order=o.id,source_customer_ref=o.owner_ref,estimate_version=quote.version,book=b.book,configuration=b.configuration,
+    counterparty_id=party,currency=a.currency,price_basis=quote.price_basis,issue_date=issue,supply_date=supply,tax_date=tax,due_date=due,
+    reviewed_minor=amount,billable_minutes=minutes,recorded_actor=req.actor,approved_at_utc_min=req.at_min,
+    approval_request=req.request_id,source_revision=req.expected_revision+1,lines=lines }
+  return { intent_id=identity,status=o.approved_handoff.status,reviewed_minor=amount }
+end)
+
 local request_fields = fields("request_id expected_revision actor at_min command args")
 
 function Workshop.open(json, entries)
@@ -375,6 +465,11 @@ function Workshop.open(json, entries)
   end
 
   function api.journal() return copy(journal) end
+  function api.approved_handoff(order_id)
+    local order=lookup(s.orders,order_id,"work order")
+    check(order.approved_handoff,"no approved handoff for this order")
+    return copy(order.approved_handoff)
+  end
   function api.snapshot()
     local slots = {}
     for key, slot in pairs(s.slots) do
