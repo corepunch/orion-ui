@@ -65,7 +65,7 @@ local function assemble(profile, manifests)
   local function actor(role)
     assert(type(role) == "string" and roles[role], "invalid role")
   end
-  local profile_id = profile.id
+  local profile_id,read_only = profile.id,profile.read_only==true
   return {
     describe = function(role)
       actor(role)
@@ -75,7 +75,7 @@ local function assemble(profile, manifests)
       end
       for _, id in ipairs(order) do
         local c = commands[id]
-        if c.allowed[role] then
+        if c.allowed[role] and (not read_only or c.mode=="read") then
           result.commands[#result.commands + 1] = {id=id, module=c.module, mode=c.mode}
         end
       end
@@ -85,6 +85,7 @@ local function assemble(profile, manifests)
       actor(role)
       local c = type(id) == "string" and commands[id]
       assert(c, "unsupported command")
+      assert(not read_only or c.mode=="read","this deployment profile is read-only")
       assert(c.allowed[role], "role cannot invoke this business command")
       assert(type(args) == "table" and not getmetatable(args), "args must be an object")
       return c.run(args)

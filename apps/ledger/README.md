@@ -186,7 +186,10 @@ The boundary and history limitations are described in the
 [readiness audit](docs/compliance-readiness.md).
 
 The headless `ledger-run --request` [business module service](docs/business-modules.md) accepts data-only JSON requests for
-the `ru-2026` and `de-2026` configurations. It supports catalog listing and
+the `ru-2026` and `de-2026` configurations. An optional local `--business-profile`
+lock selects the standard seven-module service or read-only stock desk; the
+[profile guide](docs/business-modules.md#selecting-a-pinned-service-profile)
+covers exact source/version pins and safe activation. It supports catalog listing and
 counterparty/item setup; draft goods receipt and sale creation, date and party
 edits, posting, and linked accounting reversal; document, journal and period
 close history listing; and advancing the close date. The Reports page and the

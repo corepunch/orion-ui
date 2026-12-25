@@ -81,6 +81,20 @@ rawset(_G, "ledger_service_native", {
     return 77
   end,
 })
+-- These are test-only host bindings. The real host accepts only the build's
+-- compiled bytes and a byte-exact operator selector, never these disk paths.
+local declared=assert(io.open("apps/ledger/share/business/shipped.json","rb"))
+local spec=json.decode(declared:read("*a"));declared:close()
+local chosen={api=1,release=spec.version,publisher=spec.publisher,profile="ledger.accounting",
+  access="standard",packages=spec.packages,roots=json.array({})}
+for k in pairs(spec.profiles[1].roots) do chosen.roots[#chosen.roots+1]=k end
+table.sort(chosen.roots)
+local host=assert(rawget(_G,"ledger_service_native"))
+host.profile=function() return json.encode(chosen) end
+host.builtin=function(name)
+  assert(name:match("^[a-z_]+$"));local f=assert(io.open("apps/ledger/share/business/"..name..".lua","rb"))
+  local bytes=f:read("*a");f:close();return bytes
+end
 local tmp = os.tmpname()
 local function service(r, cmd, args, expected)
   local file = assert(io.open(tmp, "wb"))
