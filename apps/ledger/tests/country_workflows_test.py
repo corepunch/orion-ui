@@ -45,6 +45,28 @@ class TestCountryMatrix(unittest.TestCase):
         self.assertTrue(recent);self.assertTrue(all(r.get('checked_on') and not r.get('valid_from') for r in recent))
         self.assertEqual([w for w in gb['workflow_reviews'] if w['code']=='gb_domestic_b2b_service'][0]['reviewed_through'],'2027-12-31')
 
+    def test_storage_declarations_are_per_type_not_inferred_from_printed_totals(self):
+        def modes(data):return {r['code']:r['new_record_money'] for r in data['countries']['gb']['documents']}
+        with tempfile.TemporaryDirectory() as temp:
+            config_dir=Path(temp)/'configurations'
+            shutil.copytree(APP/'share/configurations',config_dir)
+            p=config_dir/self.model['countries']['gb']['profile']/'configuration.lua'
+            orig=p.read_text();rows=orig.splitlines(keepends=True)
+            index,= [i for i,line in enumerate(rows) if 'code = "purchase",' in line]
+            # Test both sides against the same source, regardless of which is
+            # active in a newer release; only the purchase row may change.
+            rows[index]=rows[index].replace('exact_money = 1, ','')
+            p.write_text(''.join(rows));legacy=M.snapshot(config_dir)
+            rows[index]=rows[index].replace('code = "purchase",','code = "purchase", exact_money = 1,')
+            p.write_text(''.join(rows));exact=M.snapshot(config_dir)
+        a,b=modes(legacy),modes(exact)
+        self.assertEqual(a['purchase'],'legacy-floating-point')
+        self.assertEqual(b['purchase'],'integer-minor-units')
+        self.assertEqual([k for k in a if a[k]!=b[k]],['purchase'])
+        self.assertIn('| gb-2026 | `purchase`: **legacy floating-point; no stored-integer guarantee**',M.render(legacy))
+        self.assertIn('| gb-2026 | `purchase`: integer minor units declared',M.render(exact))
+        self.assertEqual(legacy['countries']['gb']['workflows'],exact['countries']['gb']['workflows'])
+
     def test_class_transition_detected_without_numeric_change(self):
         # Change an actual canonical file only in an isolated copy. The same
         # five numeric rate records now describe a different transition date.
