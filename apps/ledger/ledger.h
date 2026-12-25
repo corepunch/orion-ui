@@ -40,7 +40,16 @@ typedef struct {
 } ledger_t;
 
 extern ledger_t *g_ledger;
-bool ledger_config_allows_1c(const char *config);
+// Source conventions belong to the book configuration, not the language or primary store.
+typedef enum { LEDGER_IMPORT_EXCHANGE=1, LEDGER_IMPORT_ONECD=2, LEDGER_IMPORT_STAGE=4, LEDGER_IMPORT_ODATA=8 } ledger_import_format_t;
+#define LEDGER_IMPORT_FILES (LEDGER_IMPORT_EXCHANGE|LEDGER_IMPORT_ONECD|LEDGER_IMPORT_STAGE)
+static inline unsigned ledger_import_formats(database_t *cfg) {
+  const db_import_option_t *r=cfg?(const void *)send_db_message(cfg,dbFind,MAKEDWORD(TABLE_IMPORT_OPTIONS,0),(void *)(intptr_t)1):NULL;
+  return r?((r->enterprise_data_xml?LEDGER_IMPORT_EXCHANGE:0)|(r->onecd_file?LEDGER_IMPORT_ONECD:0)|
+            (r->onecd_stage_xml?LEDGER_IMPORT_STAGE:0)|(r->unf_odata_catalogs?LEDGER_IMPORT_ODATA:0)):0;
+}
+static inline bool ledger_import_allowed(database_t *cfg,unsigned format){return (ledger_import_formats(cfg)&format)!=0;}
+#define LEDGER_IMPORT_DISABLED "This import format is not supported by the selected accounting configuration."
 
 void ledger_sha256(const unsigned char *data, size_t len, char hex[65]);
 bool ledger_attachment_export(database_t *ib, int attachment_id, const char *path);
@@ -203,6 +212,8 @@ bool ledger_import_stage(database_t *ib, database_t *cfg, const char *path, ledg
 // A single import transaction targets the already-open provider; exactly one report is supplied.
 bool ledger_import_publish(database_t *ib, database_t *cfg, const char *path,
                            ledger_import_t *exchange, ledger_stage_import_t *stage);
+bool ledger_import_converted_1cd(database_t *ib,database_t *cfg,const char *path,ledger_stage_import_t *out);
+bool ledger_publish_converted_1cd(database_t *ib,database_t *cfg,const char *path,ledger_stage_import_t *out);
 bool ledger_import_stage_memory(database_t *ib,database_t *cfg,const void *bytes,size_t n,ledger_stage_import_t *report);
 bool ledger_publish_catalog_stage(database_t *ib,database_t *cfg,const void *bytes,size_t n,ledger_stage_import_t *report);
 bool ledger_file_is_stage(const char *path);  // the file's first line names the staging format

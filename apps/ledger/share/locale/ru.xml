@@ -853,4 +853,9 @@
   <string source="Reading catalogs from 1C…">Идёт чтение справочников 1С…</string>
   <string source="Elapsed: %d s">Прошло секунд: %d</string>
   <string source="Please leave Ledger open until this finishes.">Не закрывайте Ledger до завершения операции.</string>
+  <string source="Import EnterpriseData XML">Импорт из XML EnterpriseData</string>
+  <string source="Import an offline .1CD database">Импорт из автономной базы .1CD</string>
+  <string source="Import a staged 1C XML file">Импорт из промежуточного XML-файла 1С</string>
+  <string source="This import format is not supported by the selected accounting configuration.">Выбранная конфигурация учёта не поддерживает этот формат импорта.</string>
+  <string source="This file does not match the selected import format.">Файл не соответствует выбранному формату импорта.</string>
 </strings>

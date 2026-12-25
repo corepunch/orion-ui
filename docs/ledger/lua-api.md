@@ -318,6 +318,16 @@ Generated from `apps/ledger/ledger.orion`. Read methods return these fields as L
 | `version` | `string` |  |
 | `basis` | `string` |  |
 
+## `cfg.import_options`
+
+| Field | XML type | Relation |
+|---|---|---|
+| `id` | `integer` |  |
+| `enterprise_data_xml` | `boolean` |  |
+| `onecd_file` | `boolean` |  |
+| `onecd_stage_xml` | `boolean` |  |
+| `unf_odata_catalogs` | `boolean` |  |
+
 ## `cfg.subconto_kinds`
 
 | Field | XML type | Relation |

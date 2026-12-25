@@ -15,6 +15,9 @@
 #include "apps/ledger/main.c"
 #undef main
 #undef BUILD_AS_GEM
+// The dedicated visual harness is the outer shell and must run its own render loop.
+#undef ui_is_running
+#undef ui_request_quit
 static bool aw_login_seen,aw_login_masked,aw_welcome_seen;
 static void aw_on_create(window_t *w,uint32_t msg,uint32_t wp,void *arg,void *unused){
   (void)msg;(void)wp;(void)arg;(void)unused;
@@ -44,7 +47,35 @@ static void startup_paths(void){
   ASSERT(g_ledger->ib && g_ledger->ib->source_path[0] && !ledger_cloud_active(),"local file provider");
   char file[180];snprintf(file,sizeof(file),"%s/infobase.xml",path);ASSERT(axPathExists(file),"native local seed saved");
   ASSERT(menu_has_import(),"Russian menu exposes 1C import");
-  snprintf(g_ledger->configuration,sizeof(g_ledger->configuration),"de-2003");ledger_prepare_menus();ASSERT(!menu_has_import(),"German menu omits 1C import");
+  // The keyboard/menu and the storage-level import API must use the same authored policy.
+  const char *profiles[]={"ru-2003","ru-2026","de-2003","de-2026","gb-2026","ie-2026","mt-2026","nz-2026"};
+  database_t *original=g_ledger->cfg;
+  for(size_t i=0;i<ARRAY_LEN(profiles);i++){
+    char cfg_path[256];snprintf(cfg_path,sizeof(cfg_path),"apps/ledger/share/configurations/%s/configuration.xml",profiles[i]);
+    database_t *cfg=create_database_with_schema_readonly("policy","db_schema_xml",&ledger_cfg_schema,cfg_path);
+    ASSERT(cfg,"load actual country profile");g_ledger->cfg=cfg;ledger_prepare_menus();
+    ASSERT(ledger_import_formats(cfg)==(i<2?15u:0u) && menu_has_import()==(i<2),"all eight profiles choose formats independently of the current UI language");
+    if(i>=2){ledger_import_t ex;
+      ASSERT(!ledger_import_publish(g_ledger->ib,cfg,"apps/ledger/tests/enterprisedata_sample.xml",&ex,NULL) && ex.error[0],"backend rejects unsupported EnterpriseData before touching book");
+    }
+    g_ledger->cfg=original;destroy_database(cfg);
+  }
+  database_t *custom=create_database_with_schema("policy","db_schema_xml",&ledger_cfg_schema,"");
+  ASSERT(custom && ledger_import_formats(custom)==0,"missing import policy fails closed");
+  db_import_option_t only_odata={.id=1,.unf_odata_catalogs=true};
+  ASSERT(send_db_message(custom,dbInsert,TABLE_IMPORT_OPTIONS,&only_odata),"insert single-source config");
+  g_ledger->cfg=custom;ledger_prepare_menus();
+  ASSERT(menu_has_import() && ledger_import_formats(custom)==LEDGER_IMPORT_ODATA && !ledger_import_allowed(custom,LEDGER_IMPORT_FILES),"custom configuration enables OData alone without a country-code check");
+  ledger_stage_import_t *st=calloc(1,sizeof(*st));ASSERT(st,"stage report allocation");
+  ASSERT(!ledger_import_publish(g_ledger->ib,custom,"apps/ledger/tests/fixtures/onecd/stage_documents.xml",NULL,st) &&
+         !ledger_publish_converted_1cd(g_ledger->ib,custom,"unused",st),"both ordinary staging and converted raw 1CD are refused independently of OData");
+  only_odata.onecd_stage_xml=true;only_odata.unf_odata_catalogs=false;
+  ASSERT(send_db_message(custom,dbUpdate,TABLE_IMPORT_OPTIONS,&only_odata),"update test-only source policy");
+  ASSERT(ledger_import_formats(custom)==LEDGER_IMPORT_STAGE && !ledger_publish_catalog_stage(g_ledger->ib,custom,"<stage/>",8,st),"changing only the configuration changes the source gate");
+  free(st);g_ledger->cfg=original;destroy_database(custom);
+  gem_shutdown();
+  const char *unsupported[]={"ledger","--config","de-2003","--storage","local","--import-1c","--data",path};
+  ASSERT(!gem_init(8,(char **)unsupported,0) && !g_ledger->ib,"explicit CLI import rejects a disabled accounting profile without opening/writing a book");
   gem_shutdown();
   bool prior_running=g_ui_runtime.running;g_ui_runtime.running=false;
   register_window_hook(evCreate,aw_on_create,NULL);
@@ -77,7 +108,9 @@ int main(int argc,char **argv){
     if(!ui_init_graphics(UI_INIT_HIDDEN,"Ledger synthetic visual QA",900,620))return 2;
     set_appearance(APPEARANCE_LIGHT);if(!axRCStart((uint16_t)port))return 2;
     char *args[]={"ledger","--storage","choose","--config",argc==4?argv[3]:NULL,"--no-assistant",NULL};
-    if(gem_init(argc==4?6:1,args,0)){ui_event_t e;while(ui_is_running()){while(get_message(&e))dispatch_message(&e);repost_messages();}}
+    bool opened=gem_init(argc==4?6:1,args,0);
+    fprintf(stderr,"Ledger visual QA: opened=%d mainWindow=%d running=%d\n",opened,g_ledger && g_ledger->main_win!=NULL,ui_is_running());
+    if(opened){ui_event_t e;while(ui_is_running()){while(get_message(&e))dispatch_message(&e);repost_messages();}}
     gem_shutdown();axRCStop();ui_shutdown_graphics();return 0;
   }
 #endif
