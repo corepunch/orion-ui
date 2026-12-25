@@ -307,6 +307,30 @@ static bool service_trading_type(database_t *cfg, int id) {
     !strcmp(type->code, "incoming_invoice") || !strcmp(type->code, "outgoing_invoice"));
 }
 
+static bool executor_field_allowed(const char *allowed, const char *field) {
+  for (const char *p = allowed; p && *p; ) {
+    size_t n = strcspn(p, ",");
+    if (strlen(field) == n && !strncmp(p, field, n)) return true;
+    p += n;
+    if (*p) p++;
+  }
+  return false;
+}
+
+// Reject fields this action cannot represent. In particular a source's
+// price basis, tax applicability or foreign currency must never disappear.
+static void checked_action_keys(lua_State *L, int table, const char *allowed, const char *message) {
+  table = lua_absindex(L, table);
+  luaL_checktype(L, table, LUA_TTABLE);
+  lua_pushnil(L);
+  while (lua_next(L, table)) {
+    size_t size=0;
+    const char *name=lua_type(L,-2)==LUA_TSTRING ? lua_tolstring(L,-2,&size) : NULL;
+    if (!name || strlen(name)!=size || !executor_field_allowed(allowed,name)) luaL_error(L,"%s",message);
+    lua_pop(L, 1);
+  }
+}
+
 static void service_insert_lines(lua_State *L, int index, database_t *ib, database_t *cfg, int document_id) {
   index = lua_absindex(L, index);
   luaL_checktype(L, index, LUA_TTABLE);
@@ -314,6 +338,7 @@ static void service_insert_lines(lua_State *L, int index, database_t *ib, databa
   if (!count || count > 100) luaL_error(L, "document requires 1 to 100 lines");
   for (size_t i = 1; i <= count; i++) {
     lua_rawgeti(L, index, (lua_Integer)i); luaL_checktype(L, -1, LUA_TTABLE);
+    checked_action_keys(L, -1, "item_id,vat_rate_id,quantity,price", "unsupported draft line field");
     int item = service_int(L, -1, "item_id"), vat = service_int(L, -1, "vat_rate_id");
     const db_vat_rate_t *tax = (const void *)send_db_message(cfg, dbFind, TABLE_VAT_RATES, (void *)(intptr_t)vat);
     if (!send_db_message(ib, dbFind, TABLE_ITEMS, (void *)(intptr_t)item) || !tax || !isfinite(tax->rate) || tax->rate <= 0 || tax->rate > 100)
@@ -360,21 +385,46 @@ static int l_service_close_preview(lua_State *L) {
   return 1;
 }
 
+// Only the documented service draft fields are written. Omission on update
+// preserves the old fact; explicit input is a complete Gregorian ISO date,
+// never truncated, coerced, guessed from issue date, or silently cleared.
+static void service_draft_date(lua_State *L, int index, const char *key,
+                               char *dst, size_t capacity, bool required) {
+  lua_getfield(L, index, key);
+  if (!required && lua_isnil(L, -1)) { lua_pop(L, 1); return; }
+  size_t len = 0;
+  const char *value = lua_type(L, -1) == LUA_TSTRING ? lua_tolstring(L, -1, &len) : NULL;
+  if (!value || len != 10 || capacity <= len || !ledger_valid_date(value))
+    luaL_error(L, "invalid calendar date: %s", key);
+  memcpy(dst, value, len + 1);
+  lua_pop(L, 1);
+}
+
+static bool service_fiscal_window_open(database_t *ib, const db_document_t *doc) {
+  return !ledger_period_closed(ib, doc->date) &&
+    (!doc->tax_date[0] || !ledger_period_closed(ib, doc->tax_date));
+}
+
+static void service_draft_dates(lua_State *L, database_t *ib, db_document_t *doc) {
+  service_draft_date(L, 1, "date", doc->date, sizeof(doc->date), true);
+  service_draft_date(L, 1, "supply_date", doc->supply_date, sizeof(doc->supply_date), false);
+  service_draft_date(L, 1, "tax_date", doc->tax_date, sizeof(doc->tax_date), false);
+  service_draft_date(L, 1, "due_date", doc->due_date, sizeof(doc->due_date), false);
+  if (!service_fiscal_window_open(ib, doc))
+    luaL_error(L, "issue or tax point is in a closed accounting window; review required");
+}
+
 static int l_service_create(lua_State *L) {
   if (!g_service_active || !g_script_writable || g_post || g_executor_active) return luaL_error(L, "service write unavailable");
-  luaL_checktype(L, 1, LUA_TTABLE);
+  checked_action_keys(L, 1, "doc_type_id,counterparty_id,date,supply_date,tax_date,due_date,lines", "unsupported draft create field");
   database_t *ib = get_database_by_name("ib"), *cfg = get_database_by_name("cfg");
   if (!ib || !cfg) return luaL_error(L, "database unavailable");
   int type_id = service_int(L, 1, "doc_type_id"), party_id = service_int(L, 1, "counterparty_id");
   if (!service_trading_type(cfg, type_id) ||
       !send_db_message(ib, dbFind, TABLE_COUNTERPARTIES, (void *)(intptr_t)party_id))
     return luaL_error(L, "unsupported document type or counterparty");
-  lua_getfield(L, 1, "date");
-  const char *date = luaL_checkstring(L, -1);
-  if (!date[0] || !script_iso_date(date) || ledger_period_closed(ib, date)) return luaL_error(L, "invalid or closed date");
   db_document_t doc = { .doc_type_id = type_id, .counterparty_id = party_id };
-  snprintf(doc.date, sizeof(doc.date), "%s", date);
-  lua_pop(L, 1);
+  service_draft_dates(L, ib, &doc);
   lua_getfield(L, 1, "lines"); luaL_checktype(L, -1, LUA_TTABLE);
   size_t count = lua_rawlen(L, -1);
   if (!count || count > 100) return luaL_error(L, "document requires 1 to 100 lines");
@@ -394,7 +444,7 @@ static int l_service_replace_lines(lua_State *L) {
   database_t *ib = get_database_by_name("ib"), *cfg = get_database_by_name("cfg");
   const db_document_t *doc = ib ? (const void *)send_db_message(ib, dbFind, TABLE_DOCUMENTS, (void *)(intptr_t)id) : NULL;
   if (!doc || doc->posted || doc->correction_of || !doc->exact_money || ledger_exact_posted(ib, id) ||
-      ledger_period_closed(ib, doc->date) || !service_trading_type(cfg, doc->doc_type_id))
+      !service_fiscal_window_open(ib, doc) || !service_trading_type(cfg, doc->doc_type_id))
     return luaL_error(L, "document is not an editable exact draft");
   lua_getfield(L, 1, "lines"); luaL_checktype(L, -1, LUA_TTABLE);
   size_t count = lua_rawlen(L, -1);
@@ -429,25 +479,25 @@ static int l_service_post(lua_State *L) {
   lua_Integer id = luaL_checkinteger(L, 1);
   database_t *ib = get_database_by_name("ib"), *cfg = get_database_by_name("cfg");
   const db_document_t *doc = ib && id > 0 && id <= INT_MAX ? (const void *)send_db_message(ib, dbFind, TABLE_DOCUMENTS, (void *)(intptr_t)id) : NULL;
-  if (!doc || doc->posted || !service_trading_type(cfg, doc->doc_type_id) || !ledger_post(ib, cfg, (int)id)) return luaL_error(L, "cannot post document");
+  if (!doc || doc->posted || !service_trading_type(cfg, doc->doc_type_id) ||
+      !service_fiscal_window_open(ib, doc) || !ledger_post(ib, cfg, (int)id)) return luaL_error(L, "cannot post document");
   lua_pushinteger(L, id); return 1;
 }
 
 static int l_service_update(lua_State *L) {
   if (!g_service_active || !g_script_writable || g_post || g_executor_active) return luaL_error(L, "service write unavailable");
-  luaL_checktype(L, 1, LUA_TTABLE);
+  checked_action_keys(L, 1, "document_id,counterparty_id,date,supply_date,tax_date,due_date", "unsupported draft update field");
   int id = service_int(L, 1, "document_id"), party = service_int(L, 1, "counterparty_id");
   database_t *ib = get_database_by_name("ib");
   const db_document_t *doc = ib ? (const void *)send_db_message(ib, dbFind, TABLE_DOCUMENTS, (void *)(intptr_t)id) : NULL;
   if (!doc || doc->posted || doc->correction_of || !service_trading_type(get_database_by_name("cfg"), doc->doc_type_id) ||
       !send_db_message(ib, dbFind, TABLE_COUNTERPARTIES, (void *)(intptr_t)party))
     return luaL_error(L, "document is not an editable draft or counterparty is unknown");
-  lua_getfield(L, 1, "date"); const char *date = luaL_checkstring(L, -1);
-  if (!date[0] || !script_iso_date(date) || ledger_period_closed(ib, date)) return luaL_error(L, "invalid or closed date");
+  if (!service_fiscal_window_open(ib, doc))
+    return luaL_error(L, "original issue or tax point is in a closed accounting window; review required");
   db_document_t changed = *doc;
   changed.counterparty_id = party;
-  snprintf(changed.date, sizeof(changed.date), "%s", date);
-  lua_pop(L, 1);
+  service_draft_dates(L, ib, &changed);
   if (!send_db_message(ib, dbUpdate, TABLE_DOCUMENTS, &changed)) return luaL_error(L, "cannot update document");
   lua_pushinteger(L, id); return 1;
 }
@@ -480,16 +530,6 @@ static void script_relation(lua_State *L, database_t *db, const db_table_schema_
   const db_table_schema_t *foreign = foreign_db ? db_schema_table_named(foreign_db->schema, table) : NULL;
   if (!foreign || !send_db_message(foreign_db, dbFind, MAKEDWORD(foreign->table_id, 0), (void *)(intptr_t)id))
     luaL_error(L, "missing reference %s.%s=%d", t->name, t->meta[field].name, id);
-}
-
-static bool executor_field_allowed(const char *allowed, const char *field) {
-  for (const char *p = allowed; p && *p; ) {
-    size_t n = strcspn(p, ",");
-    if (strlen(field) == n && !strncmp(p, field, n)) return true;
-    p += n;
-    if (*p) p++;
-  }
-  return false;
 }
 
 static int script_read_fields(lua_State *L, database_t *db, const db_table_schema_t *t,
@@ -1080,17 +1120,6 @@ int ledger_exec_register(lua_State *L, const char *operation, int handler) {
   return 0;
 }
 
-static void executor_keys(lua_State *L, int table, const char *allowed) {
-  table = lua_absindex(L, table);
-  luaL_checktype(L, table, LUA_TTABLE);
-  lua_pushnil(L);
-  while (lua_next(L, table)) {
-    if (lua_type(L, -2) != LUA_TSTRING || !executor_field_allowed(allowed, lua_tostring(L, -2)))
-      luaL_error(L, "unsupported executor plan field");
-    lua_pop(L, 1);
-  }
-}
-
 static void executor_read_record(lua_State *L, const db_table_schema_t *table, int fields, void *record,
                                  const char *allowed, bool required) {
   script_read_fields(L, g_post->ib, table, fields, record, allowed);
@@ -1119,7 +1148,7 @@ static int executor_plan(lua_State *L) {
   if (!lua_isfunction(L, -1)) return luaL_error(L, "executor '%s' is not registered", spec->name);
   push_context(g_post);
   lua_call(L, 1, 1);
-  executor_keys(L, 1, "document,replace");
+  checked_action_keys(L, 1, "document,replace", "unsupported executor plan field");
   bool changed = false;
   lua_getfield(L, 1, "document");
   if (!lua_isnil(L, -1)) {
@@ -1133,7 +1162,7 @@ static int executor_plan(lua_State *L) {
   }
   lua_pop(L, 1);
   lua_getfield(L, 1, "replace");
-  if (!lua_isnil(L, -1)) executor_keys(L, 2, spec->replace_table);
+  if (!lua_isnil(L, -1)) checked_action_keys(L, 2, spec->replace_table, "unsupported executor plan field");
   const db_table_schema_t *child = spec->replace_table[0] ? db_schema_table_named(ib->schema, spec->replace_table) : NULL;
   int parent = child ? db_schema_field_index(child, spec->parent_field) : -1;
   if (child && !lua_isnil(L, 2)) lua_getfield(L, 2, spec->replace_table); else lua_pushnil(L);
