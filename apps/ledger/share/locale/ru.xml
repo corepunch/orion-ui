@@ -875,4 +875,33 @@
   <string source="The file cannot be read as the selected 1C format." where="code">Файл не удаётся прочитать в выбранном формате 1С.</string>
   <string source="Offline file" where="code">Локальный файл</string>
   <string source="Import" where="code">Импортировать</string>
+  <string source="Warehouse Stock...">Складские остатки...</string>
+  <string source="Stock">Остатки</string>
+  <string source="Review stock and reservations">Проверить остатки и резервы</string>
+  <string source="Warehouse Stock">Складские остатки</string>
+  <string source="Manage an operator reservation by its unique order-line reference.">Для резерва укажите уникальный код строки заказа.</string>
+  <string source="Order-line reference:">Код строки заказа:</string>
+  <string source="Quantity to reserve:">Количество для резерва:</string>
+  <string source="Review reservation">Проверить резерв</string>
+  <string source="Review release">Проверить снятие</string>
+  <string source="Confirm and save">Подтвердить и сохранить</string>
+  <string source="On the Items page, select an item and a warehouse first.">Сначала выберите номенклатуру и склад в разделе товаров.</string>
+  <string source="A named warehouse, item and base unit are required. No stock has changed.">Нужны склад, товар и базовая единица. Остатки не изменены.</string>
+  <string source="Item: %s (%s)">Товар: %s (%s)</string>
+  <string source="Warehouse: %s">Склад: %s</string>
+  <string source="Base unit: %s">Базовая единица: %s</string>
+  <string source="On hand: %s     Reserved: %s     Available: %s">В наличии: %s     В резерве: %s     Доступно: %s</string>
+  <string source="Use a unique reference of 1–64 letters A–Z, digits, or - _ . / :">Уникальный код: 1–64 латинские буквы, цифры или - _ . / :</string>
+  <string source="That reference belongs to a different item or warehouse, or its history cannot be read.">Код относится к другому товару или складу, либо история недоступна.</string>
+  <string source="Enter a positive quantity with at most three decimal places and no grouping.">Введите положительное количество: до трёх знаков после запятой, без группировки.</string>
+  <string source="That reference already has a different quantity. No change was made.">По этому коду записано другое количество. Изменений нет.</string>
+  <string source="Already recorded; outstanding: %s. No change was made.">Уже записано; осталось в резерве: %s. Изменений нет.</string>
+  <string source="Insufficient available stock. No change was made.">Доступного остатка недостаточно. Изменений нет.</string>
+  <string source="No outstanding operator reservation matches that reference.">По этому коду нет открытого ручного резерва.</string>
+  <string source="The reservation changed. Review it again before confirming.">Резерв изменился. Перед подтверждением проверьте снова.</string>
+  <string source="Reserve %s for %s?">Зарезервировать %s по коду %s?</string>
+  <string source="Release %s remaining on %s?">Снять оставшиеся %s по коду %s?</string>
+  <string source="Could not start the stock change.">Не удалось начать изменение резерва.</string>
+  <string source="Save was not confirmed. Reopen this book and check the same reference before retrying.">Сохранение не подтверждено. Откройте базу заново и проверьте тот же код.</string>
+  <string source="Saved to this book.">Сохранено в этой базе.</string>
 </strings>

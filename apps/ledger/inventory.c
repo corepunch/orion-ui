@@ -176,6 +176,21 @@ static bool stock_remaining(database_t *ib,const db_stock_operation_t *hold,int6
   free_result_list(rows);return ok;
 }
 
+bool ledger_stock_hold(database_t *ib, const char *key, int item, int warehouse,
+                       int *id, int64_t *original, int64_t *remaining) {
+  if (!ib || !stock_valid_key(key) || !id || !original || !remaining) return false;
+  *id = 0;
+  *original = *remaining = 0;
+  result_node_t *rows = stock_receipt(ib, key);
+  if (!rows) return !ib->error[0]; // valid lookup, no matching reference
+  const db_stock_operation_t *op = STOCK_RECORD(db_stock_operation_t, rows);
+  bool ok = !ib->error[0] && !rows->next && op->action == STOCK_RESERVE &&
+            op->item_id == item && op->warehouse_id == warehouse && stock_remaining(ib, op, remaining);
+  if (ok) { *id = op->id; *original = op->quantity_milli; }
+  free_result_list(rows);
+  return ok;
+}
+
 // Idempotency key scopes are set by callers. Only explicit, writable commands
 // may append operations; the datasource denies ordinary insert/update/delete.
 static int inventory_apply(database_t *ib, database_t *cfg, const char *key, db_stock_operation_t op) {
