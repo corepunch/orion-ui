@@ -15,7 +15,7 @@
 // keeps it untouched, with a note saying which.
 // The import is one editing context: a file that fails leaves nothing behind.
 
-#include "ledger.h"
+#include "import_internal.h"
 #include <libxml/parser.h>
 #include <libxml/tree.h>
 #include <orion/user/money.h>
@@ -1766,14 +1766,14 @@ bool ledger_attachment_export(database_t *ib, int attachment_id, const char *pat
 }
 
 // ── Entry point ──────────────────────────────────────────────────────────────
-static bool import_stage_doc(database_t *ib,database_t *cfg,xmlDocPtr xml,ledger_stage_import_t *out);
+
 static bool stage_allowed(database_t *cfg,ledger_import_format_t kind,ledger_stage_import_t *out){
   if(ledger_import_allowed(cfg,kind))return true;
   memset(out,0,sizeof(*out));snprintf(out->error,sizeof(out->error),"%s",ui_tr(LEDGER_IMPORT_DISABLED));return false;
 }
 static bool import_stage_path(database_t *ib,database_t *cfg,const char *path,ledger_stage_import_t *out,ledger_import_format_t kind){
   if(!stage_allowed(cfg,kind,out))return false;
-  return import_stage_doc(ib,cfg,path ? xmlReadFile(path,NULL,XML_PARSE_NONET|XML_PARSE_NOBLANKS|XML_PARSE_HUGE):NULL,out);
+  return ledger_stage_take(ib,cfg,path ? xmlReadFile(path,NULL,XML_PARSE_NONET|XML_PARSE_NOBLANKS|XML_PARSE_HUGE):NULL,out);
 }
 bool ledger_import_stage(database_t *ib,database_t *cfg,const char *path,ledger_stage_import_t *out){
   return import_stage_path(ib,cfg,path,out,LEDGER_IMPORT_STAGE);
@@ -1783,9 +1783,9 @@ bool ledger_import_converted_1cd(database_t *ib,database_t *cfg,const char *path
 }
 bool ledger_import_stage_memory(database_t *ib,database_t *cfg,const void *bytes,size_t n,ledger_stage_import_t *out){
   if(!stage_allowed(cfg,LEDGER_IMPORT_ODATA,out))return false;
-  return import_stage_doc(ib,cfg,(bytes && n && n<=32*1024*1024) ? xmlReadMemory(bytes,(int)n,NULL,NULL,XML_PARSE_NONET|XML_PARSE_NOBLANKS):NULL,out);
+  return ledger_stage_take(ib,cfg,(bytes && n && n<=32*1024*1024) ? xmlReadMemory(bytes,(int)n,NULL,NULL,XML_PARSE_NONET|XML_PARSE_NOBLANKS):NULL,out);
 }
-static bool import_stage_doc(database_t *ib,database_t *cfg,xmlDocPtr xml,ledger_stage_import_t *out){
+bool ledger_stage_take(database_t *ib,database_t *cfg,xmlDocPtr xml,ledger_stage_import_t *out){
   memset(out,0,sizeof(*out));
   xmlNodePtr root = xml ? xmlDocGetRootElement(xml) : NULL;
   char format[64];
@@ -1903,10 +1903,17 @@ bool ledger_file_is_stage(const char *path) {
 bool ledger_stage_header(const char *path, ledger_stage_header_t *out) {
   memset(out, 0, sizeof(*out));
   xmlDocPtr xml = path ? xmlReadFile(path, NULL, XML_PARSE_NONET | XML_PARSE_NOBLANKS | XML_PARSE_HUGE) : NULL;
+  bool ok=ledger_stage_summary(xml,out);
+  if(xml)xmlFreeDoc(xml);
+  return ok;
+}
+bool ledger_stage_summary(xmlDocPtr xml,ledger_stage_header_t *out){
+  memset(out,0,sizeof(*out));
+  if(!xml || xml->intSubset || xml->extSubset)return false;
   xmlNodePtr root = xml ? xmlDocGetRootElement(xml) : NULL;
   char format[64];
   attr(root, "format", format, sizeof(format));
-  if (!is_el(root, "stage") || strcmp(format, STAGE_FORMAT)) { if (xml) xmlFreeDoc(xml); return false; }
+  if (!is_el(root, "stage") || strcmp(format, STAGE_FORMAT)) return false;
   xmlNodePtr hdr = child(root, "header");
   attr(child(hdr, "source"), "file",           out->source_file,    sizeof(out->source_file));
   attr(child(hdr, "source"), "size",           out->source_size,    sizeof(out->source_size));
@@ -1934,7 +1941,6 @@ bool ledger_stage_header(const char *path, ledger_stage_header_t *out) {
   char skipped[24];
   attr(child(root, "skipped"), "tables", skipped, sizeof(skipped));
   out->skipped = atoi(skipped);
-  xmlFreeDoc(xml);
   return true;
 }
 

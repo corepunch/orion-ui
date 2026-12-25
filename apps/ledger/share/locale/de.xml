@@ -863,4 +863,16 @@ In die Datenbank importieren?</string>
   <string source="Sign in and export">Anmelden und exportieren</string>
   <string source="Reading original private book…">Ursprüngliches privates Buch wird gelesen…</string>
   <string source="Cannot recover book">Buch konnte nicht wiederhergestellt werden</string>
+  <string source="Review 1C import" where="code">1C-Import prüfen</string>
+  <string source="No changes have been made. Import the reviewed contents into this book?" where="code">Es wurde noch nichts geändert. Geprüfte Daten in dieses Buch importieren?</string>
+  <string source="Selected file: %s" where="code">Gewählte Datei: %s</string>
+  <string source="Destination: %s • %s • %s" where="code">Ziel: %s • %s • %s</string>
+  <string source="Source: %d objects, including %d catalogs and %d documents." where="code">Quelle: %d Objekte, darunter %d Katalogeinträge und %d Belege.</string>
+  <string source="Existing records are matched; unsupported objects are not posted." where="code">Vorhandene Datensätze werden zugeordnet; nicht unterstützte Objekte werden nicht gebucht.</string>
+  <string source="1CD staging • %s %s" where="code">1CD-Zwischenformat • %s %s</string>
+  <string source="Source: %d accounts, %d catalog records, %d documents, %d movements." where="code">Quelle: %d Konten, %d Katalogeinträge, %d Belege, %d Bewegungen.</string>
+  <string source="Declared source: %s • Tables outside export: %d" where="code">Angegebene Quelle: %s • Nicht exportierte Tabellen: %d</string>
+  <string source="The file cannot be read as the selected 1C format." where="code">Die Datei lässt sich nicht im gewählten 1C-Format lesen.</string>
+  <string source="Offline file" where="code">Lokale Datei</string>
+  <string source="Import" where="code">Importieren</string>
 </strings>

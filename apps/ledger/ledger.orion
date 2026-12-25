@@ -2946,5 +2946,15 @@
         <Button name="cancel" text="Cancel" />
       </StackView>
     </form>
+
+    <form name="one_c_review" title="Review 1C import" width="590" spacing="7" padding="12" focus="cancel">
+      <Label name="file" text="Selected file" />
+      <Label name="target" text="Destination" />
+      <Label name="format" text="Source format" />
+      <Label name="counts" text="Source contents" />
+      <Label name="detail" text="Source details" />
+      <Label text="No changes have been made. Import the reviewed contents into this book?" />
+      <StackView orientation="horizontal" spacing="6"><Button name="commit" text="Import"/><Button name="cancel" text="Cancel" flags="BUTTON_DEFAULT"/></StackView>
+    </form>
   </forms>
 </orion>
