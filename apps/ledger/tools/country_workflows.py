@@ -1,0 +1,235 @@
+"""Generate product coverage, not tax advice. No network, next-year extrapolation or data writes.
+
+Country rates, dates, source IDs/URLs, forms, and document types are read from
+the canonical data-only country configurations; this module owns only the
+cross-country equivalence, test links and known limitations.
+"""
+import argparse
+import difflib
+import hashlib
+import json
+import re
+import xml.etree.ElementTree as ET
+from pathlib import Path
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import country_data
+APP=Path(__file__).resolve().parents[1]
+COUNTRIES=('ru','de','gb','ie','nz','mt')
+NAMES=('Russia (internal reference)','Germany','United Kingdom','Ireland','New Zealand','Malta')
+KINDS={'tested':'A named synthetic/native test exercises the stated subset. Not certification.',
+       'authored':'A country definition exists; the mapped legal/business workflow is not independently proved.',
+       'shared':'Shared engine behavior only, not a local document or statutory workflow.',
+       'gap':'No verified local workflow for the stated purpose.'}
+# Row: stable ID, display title and relevant source categories. Countries without
+# a specific entry inherit an explicit gap, never a guess based on a tax rate.
+ROWS=[
+ ('service','Domestic service purchase / sale','vat invoice'),
+ ('goods','Goods purchase / sale and cost','accounts vat'),
+ ('expenses','Expense / employee advance','accounts cash'),
+ ('cash','Cash receipt / disbursement','cash forms'),
+ ('bank','Bank receipts / supplier payments','cash'),
+ ('journal','Opening balances / manual journal','accounts'),
+ ('advances','Advance VAT / deposit and settlement','vat invoice'),
+ ('corrections','Returns / credit and original invoice','vat invoice'),
+ ('stock','Warehouse / reserved stock movement','accounts'),
+ ('assets','Asset acquisition / depreciation','assets'),
+ ('fx','Foreign currency / exchange','accounts'),
+ ('payroll','Payroll accrual / payout','payroll'),
+ ('tax_settlement','Tax settlements / prepayments','tax vat'),
+ ('close','Period close / immutable lock','accounts reporting'),
+ ('balances','Trial balance / journal reports','reporting accounts'),
+ ('aging','Customer/supplier aging','accounts'),
+ ('invoice','Outgoing invoice / evidence form','invoice vat forms registration'),
+ ('tax_report','VAT/GST working papers / return','vat reporting'),
+ ('filing','Statutory e-filing / delivery','vat reporting'),
+]
+# status, actual country document codes, actual form IDs, independently
+# identifiable regression references, and the precise product boundary.
+def item(status,docs='',forms=(),tests=(),detail=''):
+    return (status,docs.split(),list(forms),list(tests),detail)
+CORE='tests/ledger_test.c:'
+Y='tests/year_boundary_test.py'
+EVIDENCE={c:{} for c in COUNTRIES}
+def put(codes,key,*args):
+    for c in codes.split(): EVIDENCE[c][key]=item(*args)
+put('ru','service','authored','services sale_services',(),(),'Separate bought/sold service types; no asserted 2027 statutory issue.')
+put('de','service','tested','expense_invoice outgoing_invoice',(1,9),(CORE+'test_de_2026','tests/de_structured_invoice_test.py'),'Posted service expense and domestic structured sale on fixtures; not all B2B cases.')
+reviewed={'gb':('ordinary VAT-registered B2B standard service (GBP)',Y),
+          'ie':('explicit domestic management consultancy (EUR)',Y),
+          'nz':('registered domestic supplier information; amount thresholds, not a mandatory invoice','tests/nz_supply_info_test.py'),
+          'mt':('private Article 10 on-site hourly software support (EUR), not fiscal receipts','tests/mt_art10_test.py')}
+for c,(scope,test) in reviewed.items():
+    frm=3 if c=='nz' else 1
+    put(c,'service','tested','purchase sale',(frm,),(test,),'Same-day supported 2027 purchase and sale: '+scope+'.')
+    put(c,'invoice','tested','sale',(frm,),(test,),'Actual local output: '+scope+'. Incoming does not authorize self-billing.')
+put('ru','goods','tested','receipt sale',(),(CORE+'test_cost_of_sales',CORE+'test_local_exact_trade'),'Synthetic receipt, sale, exact stock cost when an exact basis exists; no universal inventory valuation.')
+put('de','goods','tested','incoming_invoice outgoing_invoice',(),(CORE+'test_de_2026',CORE+'test_local_exact_trade'),'Synthetic 7% and 19% account mapping; product eligibility must be established separately.')
+put('ru','expenses','authored','advance_report cash_to_employee',(),(),'Authored staff cash/advance report, not a verified full expense-policies system.')
+put('de','expenses','tested','expense_invoice',(),(CORE+'test_de_2026',),'Fixture service expense retains its own expense account; employee expense and allowances not qualified.')
+put('ru','cash','tested','cash_in cash_out cash_from_bank cash_to_employee',(4,5,7,10),(CORE+'test_cash_book',),'Cash movements and national templates; signatures/complete statutory records not proved.')
+put('de','cash','authored','cash_in cash_out',(2,4),(),'Receipt and cash-book templates; fiscal hardware/GoBD completeness not established.')
+put('ru','bank','authored','bank_in bank_out tax_payment',(6,9),(),'Domestic postings/templates, not verified bank-ready transfers.')
+put('de','bank','authored','bank_in bank_out',(),(),'Domestic account documents, not bank submission/reconciliation.')
+put('gb ie nz mt','bank','authored','receipt payment',(),(),'2026 bank postings defined; these 2027 invoice-only reviews do not extend payments.')
+put('ru','journal','tested','opening operation',(),(CORE+'test_manual_operation',),'Manual entries; fixtures are not a reconciled external 1C cutover.')
+put('de','journal','authored','opening journal',(),(),'Separate opening and journal types; no accounting migration opinion.')
+put('gb ie nz mt','journal','authored','operation',(),(),'Manual journal only; no dedicated opening-balance workflow.')
+put('ru','advances','shared','',(),(CORE+'test_settlement',),'Settlement data exists. The statutory advance-VAT and adjustment-invoice sequence is incomplete.')
+put('ru','corrections','tested','return_to_supplier return_from_customer',(),('tests/ledger_home_settlements_test.c',CORE+'test_exact_correction_countries'),'Synthetic returns and linked accounting reversals; not legal electronic correction issuance.')
+put('de','corrections','tested','',(),(CORE+'test_exact_correction_countries',),'Linked accounting reversal only; not a German credit/correction invoice.')
+put('ie','corrections','tested','',(),('tests/ie_classification_audit.lua',),'Read-only historical rate/reference check; no credit-note posting or issuance.')
+put('ru','stock','tested','receipt sale writeoff',(),('tests/ledger_stock_test.c',),'Native reserve, transfers, partial/multi-line fulfillment; pooled vs location costs remain distinct.')
+put('de','stock','shared','incoming_invoice outgoing_invoice',(),(CORE+'test_local_exact_trade',),'Shared exact-trade fixture; no independent country warehouse policy signoff.')
+put('ru','assets','tested','equipment commissioning closing',(),(CORE+'test_fixed_assets',),'Fixture asset register/acquisition/depreciation, not full tax-accounting reconciliation.')
+put('de','assets','authored','asset_in closing',(),(),'Asset acquisition and close rule exist; useful life and special allowances require independent validation.')
+put('ru','fx','tested','currency_out import',(),(CORE+'test_currency',),'Foreign-amount fixture; exact local-trade path is not a general FX/tax solution.')
+put('ru','payroll','tested','payroll payout',(8,),(CORE+'test_ru_2026',),'2026 sample withholding/contributions, no complete approved payroll or filing.')
+put('de','payroll','tested','payroll payout',(3,),(CORE+'test_de_2026',),'Selected 2026 insurance/tariff example; not BMF PAP-certified wages or payroll filing.')
+put('ru','tax_settlement','authored','vat_deduction tax_payment',(9,),(),'Domestic deduction and payment templates; no bank filing or automatic reconciliation.')
+put('de','tax_settlement','authored','vat_prepayment',(),(),'VAT prepayment posting; no ELSTER submission.')
+put('ru','close','tested','closing',(),(CORE+'test_month_closing',CORE+'test_closed_period',),'Fixture close/locking; no independently signed year-end.')
+put('de','close','authored','closing',(),(),'Two authored closing rules; no complete annual financial statements.')
+put('gb ie nz mt','close','shared','',(),(),'Shared period-lock concept; no local close-rule set.')
+put('ru','balances','tested','',(14,15),(CORE+'test_unpost_and_trial_balance',),'Native trial balance/journal; no independent 1C financial cutover.')
+put('de','balances','tested','',(5,7,8),(CORE+'test_de_2026',),'Journal/balance/DATEV-format export; compatible third-party import not proven.')
+put('gb ie nz mt','balances','shared','',(),(CORE+'test_english_configurations',),'Synthetic receivable, input and output balances; no separate local statutory trial-balance template.')
+put('ru','aging','shared','',(),(CORE+'test_settlement','tests/ledger_home_settlements_test.c'),'Settlements and dashboard balances; not a validated aging-by-due-date report.')
+put('ru','invoice','tested','sale',(1,2,3),(CORE+'test_invoice_requirements',Y),'2026 native invoice and UPD checks; no future statutory output inferred from posting.')
+put('de','invoice','tested','outgoing_invoice',(1,9),('tests/de_structured_invoice_test.py',),'2026 printable and explicitly eligible 2027 structured domestic UBL; no approved transport/CIUS coverage claim.')
+put('ru','tax_report','tested','',(11,12,13),(CORE+'test_ru_2026',),'Purchase/sales books and VAT summary are working papers, not complete statutory returns.')
+put('de','tax_report','authored','',(6,),(),'VAT summary form, not a submitted UStVA.')
+put('gb ie nz mt','tax_report','authored','',(2,),(),'Internal reconciliation working paper, not the statutory VAT/GST return.')
+GAPS={
+ 'goods':'Four-country service scope excludes stock goods and their VAT treatment.',
+ 'expenses':'No verified local employee-expense or advance-report workflow.',
+ 'cash':'No localized cash-register or fiscal receipt workflow.',
+ 'advances':'No verified local advance-VAT or deposit correction workflow.',
+ 'corrections':'No verified country-specific credit-note issuance.',
+ 'stock':'No qualified local stock transaction/valuation workflow.',
+ 'assets':'No verified local asset/depreciation workflow.',
+ 'fx':'Foreign-currency invoicing and tax translation not covered.',
+ 'payroll':'No verified local payroll computation, statement or filing.',
+ 'tax_settlement':'No tax settlement document or approved payment workflow.',
+ 'aging':'No documented, tested local receivable/payable aging report.',
+ 'filing':'No verified production filing or approved e-delivery route.',
+}
+DETAIL='No mapped local workflow with evidence.'
+
+def evidence_ref(ref):
+    path,_,symbol=ref.partition(':')
+    p=APP/path
+    if not p.is_file():raise ValueError('missing evidence: '+ref)
+    if symbol and ('static void '+symbol+'(') not in p.read_text():raise ValueError('missing test: '+ref)
+    return ref
+
+def fingerprint(obj):
+    body=json.dumps(obj,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode('utf-8')
+    return hashlib.sha256(body).hexdigest()
+
+def changes(previous,current):
+    def lines(d):return json.dumps(d,ensure_ascii=False,indent=2,sort_keys=True).splitlines(keepends=True)
+    return ''.join(difflib.unified_diff(lines(previous),lines(current),fromfile='previous snapshot',tofile='current snapshot'))
+
+def active_profiles(config_dir):
+    # The catalog is the same resource that the actual welcome selector uses.
+    # A new country must be classified before publishing this matrix.
+    by_country={}
+    catalog=ET.parse(config_dir/'index.xml').getroot()
+    for node in catalog.findall('./configurations/configuration'):
+        code=node.attrib.get('code','')
+        match=re.fullmatch(r'([a-z]{2})-[a-zA-Z0-9][a-zA-Z0-9_-]*',code)
+        if not match or match[1] not in COUNTRIES:
+            raise ValueError('unmapped active country: '+code)
+        c=match[1]
+        if c in by_country:raise ValueError('multiple active profiles mapped to '+c)
+        by_country[c]=code
+    if set(by_country)!=set(COUNTRIES):raise ValueError('active country missing from catalog or matrix')
+    return by_country
+
+def snapshot(config_dir=None):
+    if config_dir is None:config_dir=APP/'share/configurations'
+    profiles=active_profiles(config_dir)
+    result={'format':1,'scope':'Product capability, not independent legal/commercial approval','countries':{}}
+    counts=('accounts','doc_types','print_forms','closing_rules','balance_rules','payroll_taxes')
+    for c,name in zip(COUNTRIES,NAMES):
+        cfg=profiles[c];p=config_dir/cfg;data=country_data.read_country(p/'configuration.lua')
+        if [r.get('code') for r in data['settings']]!=[cfg]:raise ValueError('catalog/config identity differs: '+cfg)
+        docs={r['code']:r for r in data['doc_types']}; forms={r['id']:r for r in data['print_forms']}
+        for f in forms.values():
+            if not (p/'print'/f['template']).is_file():raise ValueError('missing form '+cfg+':'+f['template'])
+        scopes=[]
+        for key,title,areas in ROWS:
+            status,dc,fs,tests,detail=EVIDENCE[c].get(key,item('gap',detail=GAPS.get(key,DETAIL)))
+            if status not in KINDS or any(d not in docs for d in dc) or any(f not in forms for f in fs):
+                raise ValueError('bad mapping '+cfg+':'+key)
+            scopes.append({'id':key,'title':title,'status':status,'documents':dc,'forms':fs,
+               'tests':[evidence_ref(t) for t in tests],'scope':detail,
+               'relevant_source_ids':[r['id'] for r in data.get('regulations',[]) if r.get('area') in areas.split()]})
+        entry={'profile':cfg,'name':name,'counts':{k:len(data.get(k,[])) for k in counts},'workflows':scopes,
+               'forms':[{k:f[k] for k in ('id','doc_type_id','report','template','valid_from','valid_to','basis') if f.get(k)} for f in forms.values()],
+               'documents':[{'id':r['id'],'code':r['code'],'name':r['name']} for r in docs.values()]}
+        # Fingerprint *all* authored data (including payroll/closing/analytics), not
+        # only counts. Source path digests detect changed rules/forms even when
+        # rate numbers and classification IDs stay unchanged. These are review
+        # signals, not authorization to adopt law or proof a test ran in CI.
+        entry['record_fingerprints']={tab:{str(r['id']):fingerprint(r) for r in rows} for tab,rows in data.items()}
+        paths={f'share/configurations/{cfg}/rules.lua':p/'rules.lua','share/stdplugs/30-invoices.lua':APP/'share/stdplugs/30-invoices.lua'}
+        paths.update({f'share/configurations/{cfg}/print/'+f['template']:p/'print'/f['template'] for f in forms.values()})
+        for w in scopes:
+            paths.update({t.split(':')[0]:APP/t.split(':')[0] for t in w['tests']})
+        entry['implementation_fingerprints']={key:hashlib.sha256(path.read_bytes()).hexdigest() for key,path in sorted(paths.items())}
+        for k in ('vat_rates','regulations','workflow_reviews','vat_class_windows','supply_evidence_reviews'):
+            entry[k]=sorted(data.get(k,[]),key=lambda r:r['id'])
+        result['countries'][c]=entry
+    return result
+
+def render(data):
+    out=['# Ledger country workflow matrix','',
+        'Generated from the six active country configurations and named regressions. **No country is certified for commercial release here.** Russia is an internal reference, not a distribution target. Counting definitions or passing a synthetic test does not grant legal coverage.',
+        '','| Profile | Accounts | Documents | Forms | Closing rules | Balance rules | Payroll rules |','|---|---:|---:|---:|---:|---:|---:|']
+    for e in data['countries'].values():out+=['| '+e['profile']+' | '+' | '.join(str(v) for v in e['counts'].values())+' |']
+    out+=['','## How to read the matrix','']+[f'- **{s}:** {d}' for s,d in KINDS.items()]
+    out+=['','Each cell links to its country section. The detailed table separates document definitions, printable forms, named tests and missing work. The machine-readable export also includes source IDs by topic, rate applicability and evidence windows. A regulator’s homepage is only a pointer, not evidence that a specific workflow complies.','',
+          '| Workflow | '+' | '.join(c.upper() for c in COUNTRIES)+' |','|'+ '---|'*(len(COUNTRIES)+1)]
+    for i,(_,title,_) in enumerate(ROWS):
+        out+=['| '+title+' | '+' | '.join(f"[{data['countries'][c]['workflows'][i]['status']}](#{data['countries'][c]['profile']})" for c in COUNTRIES)+' |']
+    for c,e in data['countries'].items():
+        cfg=e['profile'];out+=['','## '+cfg,'',f"[Country data](../share/configurations/{cfg}/configuration.lua) · [posting rules](../share/configurations/{cfg}/rules.lua) · [forms](../share/configurations/{cfg}/print).",'',
+           '| Workflow | Status / exact boundary | Local document codes; form IDs | Regression |','|---|---|---|---|']
+        for w in e['workflows']:
+            refs=[]
+            for t in w['tests']:
+                file,_,sym=t.partition(':');label=sym or file.split('/')[-1];refs.append(f'[`{label}`](../{file})')
+            mapped=', '.join('`'+d+'`' for d in w['documents'])
+            if w['forms']:mapped+=('; ' if mapped else '')+'forms '+', '.join(map(str,w['forms']))
+            out+=['| '+w['title']+' | **'+w['status']+'**: '+w['scope']+' | '+(mapped or '—')+' | '+(', '.join(refs) or '—')+' |']
+        out+=['','**Tested product date windows (not statutory effective dates):**']
+        for w in e['workflow_reviews']:
+            ids=[w[k] for k in ('rate_source_id','form_source_id','period_source_id') if w.get(k)]
+            out+=['- `'+w['code']+'`: '+w['valid_from']+' to '+w['reviewed_through']+'; reviewed '+w['reviewed_on']+'. '+w['scope']+' (source IDs '+', '.join(str(i) for i in ids)+').']
+        if not e['workflow_reviews']:out+=['- No dated workflow-review records; do not infer 2027 applicability from 2026 setup.']
+        out+=['','**Authored source register.** Dates are shown verbatim as claims in the canonical data; a checked date is not a legal effective date.']
+        for r in e['regulations']:
+            dates=[]
+            if r.get('checked_on'):dates.append('checked '+r['checked_on'])
+            if r.get('valid_from'):dates.append('authored from '+r['valid_from'])
+            if r.get('valid_to'):dates.append('authored to '+r['valid_to'])
+            out+=['- '+str(r['id'])+' · ['+r['title']+']('+r['url']+')'+(' · '+', '.join(dates) if dates else '')+'.']
+    out+=['','## Reproduce and propose a change','',
+        'From the repository root, `python3 -IB apps/ledger/tools/country_workflows.py --json` emits source URLs/IDs, authored effective limits, review windows, raw VAT/applicability rows, per-record fingerprints for all authored tables, and file fingerprints for mapped rules/forms/tests. This reads only repository data. `--compare previous.json` produces a deterministic review diff; it does not fetch remote law, apply changes, file a return or schedule a bot. A changed hash calls for review, not automatic promotion.',
+        '', 'Before promoting a country change: identify an official dated text and legal applicability; distinguish proposal/publication/entry into force, including transition rules. Keep old IDs/intervals and historical print behavior; test before/after, rejection controls and affected source postings. Refresh this page only after reviewing the diff. Passing synthetic checks is not an opinion from a local accountant.']
+    return '\n'.join(out)+'\n'
+
+def main():
+    a=argparse.ArgumentParser(description=__doc__);a.add_argument('--json',action='store_true');a.add_argument('--compare',type=Path,help='prior JSON snapshot; emits a deterministic source/policy diff only');a.add_argument('--check-doc',type=Path)
+    opt=a.parse_args();current=snapshot()
+    if opt.compare:
+        old=json.loads(opt.compare.read_bytes())
+        if old.get('format')!=1: raise ValueError('unsupported comparison snapshot')
+        sys.stdout.write(changes(old,current))
+    elif opt.check_doc:
+        if opt.check_doc.read_text()!=render(current):raise SystemExit('country workflow matrix is stale; regenerate and review the diff')
+    elif opt.json: print(json.dumps(current,indent=2,ensure_ascii=False,sort_keys=True))
+    else:sys.stdout.write(render(current))
+if __name__=='__main__':main()
