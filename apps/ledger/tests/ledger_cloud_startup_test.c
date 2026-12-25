@@ -51,8 +51,8 @@ static void startup_paths(void){
   const char *profiles[]={"ru-2003","ru-2026","de-2003","de-2026","gb-2026","ie-2026","mt-2026","nz-2026"};
   database_t *original=g_ledger->cfg;
   for(size_t i=0;i<ARRAY_LEN(profiles);i++){
-    char cfg_path[256];snprintf(cfg_path,sizeof(cfg_path),"apps/ledger/share/configurations/%s/configuration.xml",profiles[i]);
-    database_t *cfg=create_database_with_schema_readonly("policy","db_schema_xml",&ledger_cfg_schema,cfg_path);
+    char cfg_path[256];snprintf(cfg_path,sizeof(cfg_path),"apps/ledger/share/configurations/%s/configuration.lua",profiles[i]);
+    database_t *cfg=ledger_open_configuration("policy",cfg_path);
     ASSERT(cfg,"load actual country profile");g_ledger->cfg=cfg;ledger_prepare_menus();
     ASSERT(ledger_import_formats(cfg)==(i<2?15u:0u) && menu_has_import()==(i<2),"all eight profiles choose formats independently of the current UI language");
     if(i>=2){ledger_import_t ex;

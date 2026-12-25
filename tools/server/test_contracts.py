@@ -29,7 +29,7 @@ class ContractTests(unittest.TestCase):
             self.assertIsNotNone(schema)
             self.assertEqual(matrix['applications'][name]['schema'], int(schema.attrib['version']))
         for code in matrix['applications']['ledger']['configurations']:
-            self.assertTrue((ROOT / 'apps/ledger/share/configurations' / code / 'configuration.xml').is_file())
+            self.assertTrue((ROOT / 'apps/ledger/share/configurations' / code / 'configuration.lua').is_file())
         self.assertEqual(matrix['service_api'], 1)  # /v1 is the advertised wire contract.
         server = (ROOT / 'tools/orion_server.py').read_text()
         self.assertEqual(matrix['service_api'], int(re.search(r'^SERVICE_API = (\d+)', server, re.M)[1]))

@@ -27,7 +27,7 @@ class GeneratorTest(unittest.TestCase):
                     self.assertEqual([int(d.get('id')) for d in docs], list(range(1, size + 1)))
                     self.assertEqual([d.get('date') for d in docs], sorted(d.get('date') for d in docs))
                     self.assertEqual(len({d.get('number') for d in docs}), size)
-                    cfg = ET.parse(generator.CONFIGS / f'{country}-2026/configuration.xml')
+                    cfg = generator.country_data.element(generator.CONFIGS / f'{country}-2026/configuration.lua')
                     types = {t.get('id'): t.get('code') for t in cfg.findall('./doc_types/doc_type')}
                     for code in ('payroll', 'payout', 'closing'):
                         self.assertEqual(sum(types[d.get('doc_type_id')] == code for d in docs), 12)

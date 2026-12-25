@@ -41,7 +41,7 @@ static void setup(void) {
   snprintf(g_ledger->data_dir, sizeof(g_ledger->data_dir), TMP_DIR);
   axMkDir("build");
   axMkDir(TMP_DIR);
-  g_ledger->cfg = open_db("cfg", &ledger_cfg_schema, SHARE "/ru-2003/configuration.xml");
+  g_ledger->cfg = open_db("cfg", &ledger_cfg_schema, SHARE "/ru-2003/configuration.lua");
   g_ledger->ib = open_db("ib", &ledger_ib_schema, SHARE "/ru-2003/demo.xml");
   ledger_script_open(g_ledger->config_dir, TMP_DIR);
   ledger_repost_all(g_ledger->ib, g_ledger->cfg);
@@ -475,7 +475,7 @@ static void test_turnover_filters(void) {
 
 static void test_vat_half_cent(void) {
   TEST("VAT: a half cent rounds up from integer net cents");
-  database_t *cfg = ledger_test_writable_seed("vat_cfg", "db_schema_xml", &ledger_cfg_schema, SHARE "/ru-2003/configuration.xml");
+  database_t *cfg = ledger_test_writable_seed("vat_cfg", "db_schema_xml", &ledger_cfg_schema, SHARE "/ru-2003/configuration.lua");
   database_t *ib = ledger_test_writable_seed("vat_ib", "db_schema_xml", &ledger_ib_schema, SHARE "/ru-2003/demo.xml");
   ASSERT(cfg && ib, "isolated databases load");
   db_vat_rate_t rate = { .id = 9999, .rate = 7 };
@@ -594,7 +594,7 @@ static void test_russian_catalogs(void) {
 static void test_german_configuration(void) {
   TEST("de-2003: SKR 03 postings, 16 % USt and German formats from the same platform");
   database_t *cfg = g_ledger->cfg, *ib = g_ledger->ib;
-  g_ledger->cfg = open_db("cfg", &ledger_cfg_schema, SHARE "/de-2003/configuration.xml");
+  g_ledger->cfg = open_db("cfg", &ledger_cfg_schema, SHARE "/de-2003/configuration.lua");
   g_ledger->ib = open_db("ib", &ledger_ib_schema, SHARE "/de-2003/demo.xml");
   ledger_repost_all(g_ledger->ib, g_ledger->cfg);
   report_through("2003-03-31");
@@ -626,7 +626,7 @@ static void switch_configuration(const char *code, const char *tmp_ib) {
   (void)tmp_ib;
   snprintf(g_ledger->config_dir, sizeof(g_ledger->config_dir), SHARE "/%s", code);
   char path[512];
-  snprintf(path, sizeof(path), SHARE "/%s/configuration.xml", code);
+  snprintf(path, sizeof(path), SHARE "/%s/configuration.lua", code);
   g_ledger->cfg = open_db("cfg", &ledger_cfg_schema, path);
   snprintf(path, sizeof(path), SHARE "/%s/demo.xml", code);
   g_ledger->ib = open_db("ib", &ledger_ib_schema, path);
@@ -1431,8 +1431,8 @@ static void test_ru_2026_second_analytics(void) {
   TEST("ru-2026 and ru-2003: settlements carry contracts and stock carries warehouses as second analytics");
   const char *codes[] = { "ru-2026", "ru-2003" };
   for (int i = 0; i < 2; i++) {
-    char path[512]; snprintf(path, sizeof(path), SHARE "/%s/configuration.xml", codes[i]);
-    database_t *c = create_database_with_schema_readonly("cfg_second", "db_schema_xml", &ledger_cfg_schema, path);
+    char path[512]; snprintf(path, sizeof(path), SHARE "/%s/configuration.lua", codes[i]);
+    database_t *c = ledger_open_configuration("cfg_second",path);
     ASSERT_NOT_NULL(c);
     int settlement = 0, stock = 0;
     result_node_t *accounts = (void *)send_db_message(c, dbFetch, MAKEDWORD(TABLE_ACCOUNTS, 0), NULL);
@@ -2032,9 +2032,9 @@ static void test_configuration_integrity(void) {
   for (result_node_t *n = configs; n; n = n->next) {
     const db_configuration_t *c = *(db_configuration_t **)n->data;
     char path[512];
-    snprintf(path, sizeof(path), SHARE "/%s/configuration.xml", c->code);
-    database_t *cfg = create_database_with_schema_readonly("cfg_check", "db_schema_xml", &ledger_cfg_schema, path);
-    if (!cfg) { problems++; fprintf(stderr, "  %s: configuration.xml missing\n", c->code); continue; }
+    snprintf(path, sizeof(path), SHARE "/%s/configuration.lua", c->code);
+    database_t *cfg = ledger_open_configuration("cfg_check",path);
+    if (!cfg) { problems++; fprintf(stderr, "  %s: configuration.lua missing\n", c->code); continue; }
     const int account_fields[][2] = { { TABLE_DOC_TYPES, 0 }, { TABLE_PAYROLL_TAXES, 0 }, { TABLE_CLOSING_RULES, 0 }, { TABLE_BALANCE_RULES, 0 }, { TABLE_VAT_RATES, 0 }, { TABLE_SETTINGS, 0 } };
     for (size_t t = 0; t < ARRAY_LEN(account_fields); t++) {
       const db_table_schema_t *table = db_schema_table(cfg->schema, account_fields[t][0]);
@@ -2090,7 +2090,7 @@ static void test_configuration_integrity(void) {
 static void test_import_enterprisedata(void) {
   TEST("1C import: EnterpriseData catalogs and opening balances, matched records, no double import");
   ledger_import_t r;
-  ASSERT_FALSE(ledger_import_enterprisedata(g_ledger->ib, g_ledger->cfg, SHARE "/ru-2003/configuration.xml", &r));
+  ASSERT_FALSE(ledger_import_enterprisedata(g_ledger->ib, g_ledger->cfg, SHARE "/ru-2003/configuration.lua", &r));
   ASSERT(r.error[0], "a file in another format is refused");
   ledger_build_reports(g_ledger->ib, g_ledger->cfg);
   double bank = balance("51")->balance_dr;
@@ -2160,7 +2160,7 @@ static void test_infobase_extensions(void) {
   ASSERT(send_db_message(g_ledger->cfg, dbFind, MAKEDWORD(TABLE_SUBCONTO_KINDS, 0), (void *)(intptr_t)kind.id), "cfg sees the kind");
   send_db_message(g_ledger->cfg, dbDelete, TABLE_ACCOUNTS, (void *)(intptr_t)acc.id);
   send_db_message(g_ledger->cfg, dbDelete, TABLE_SUBCONTO_KINDS, (void *)(intptr_t)kind.id);
-  database_t *shared = create_database_with_schema_readonly("cfg_shared", "db_schema_xml", &ledger_cfg_schema, SHARE "/ru-2003/configuration.xml");
+  database_t *shared = ledger_open_configuration("cfg_shared",SHARE "/ru-2003/configuration.lua");
   ASSERT(shared && ledger_apply_extensions(g_ledger->ib, shared), "a read-only configuration takes the extensions");
   ASSERT(send_db_message(shared, dbFind, MAKEDWORD(TABLE_ACCOUNTS, 0), (void *)(intptr_t)acc.id), "and shows the account");
   ASSERT(!send_db_message(shared, dbInsert, TABLE_ACCOUNTS, &(db_account_t){ .id = 7 }), "ordinary writes are still refused");
@@ -2920,7 +2920,7 @@ static void test_import_digest(void) {
 
 static void test_subconto2_3_posting(void) {
   TEST("posting: slot-2/3 auto-derived from warehouse/contract subjects; turnover searches all three slots; Lua exposes new fields");
-  database_t *cfg = ledger_test_writable_seed("sub23_cfg", "db_schema_xml", &ledger_cfg_schema, SHARE "/ru-2026/configuration.xml");
+  database_t *cfg = ledger_test_writable_seed("sub23_cfg", "db_schema_xml", &ledger_cfg_schema, SHARE "/ru-2026/configuration.lua");
   database_t *fresh_ib = create_database_with_schema("sub23_ib", "db_schema_xml", &ledger_ib_schema, "");
   ASSERT(cfg && fresh_ib, "databases open");
   const db_account_t *stock   = find_by(cfg, TABLE_ACCOUNTS, "code", "41.01");
