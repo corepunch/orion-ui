@@ -511,6 +511,7 @@ Generated from `apps/ledger/ledger.orion`. Read methods return these fields as L
 | `valid_from` | `date` |  |
 | `reviewed_through` | `date` |  |
 | `reviewed_on` | `date` |  |
+| `exclusive_form_id` | `integer` | print_forms.id |
 | `rate_source_id` | `integer` | regulations.id |
 | `form_source_id` | `integer` | regulations.id |
 | `period_source_id` | `integer` | regulations.id |

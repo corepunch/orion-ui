@@ -313,7 +313,10 @@ static void print_document(window_t *parent, int doc_id) {
   int count = count_result_list(forms), selected = forms ? (*(db_print_form_t **)forms->data)->id : 0;
   free_result_list(forms);
   if (!count) { message_box(parent, ui_tr("The configuration defines no print forms for this document type."), ui_tr("Print"), MB_OK); return; }
-  if (count > 1) {
+  int required=ledger_required_output(doc);
+  if(required<0){message_box(parent,ui_tr("Ambiguous invoice output policy."),ui_tr("Print"),MB_OK);return;}
+  if(required) selected=required;
+  else if (count > 1) {
     print_picker_t picker = {doc->doc_type_id};
     selected = (int)show_dialog_from_form(&ledger_select_print_form_form, NULL, parent, print_picker_proc, &picker);
   }
