@@ -11,8 +11,9 @@
       "typed_sha256": "cf603445dd17100b2c87eaaf5841c528ab29ffb458c990d41891d6e1ac252701"
     },
     "ie-2026": {
-      "rows": 26,
-      "typed_sha256": "310054de701223e1c91e639ce3281954c675db84ee0a85d7c47ca6084c198110"
+      "rows": 39,
+      "typed_sha256": "104a49475a1f51deddae2806cda7b3e1eefd1f399708724063a544a2e2d0d48f",
+      "revision": "Reviewed Irish domestic management advice, class windows and form, 2026-12-25"
     },
     "mt-2026": {
       "rows": 26,
