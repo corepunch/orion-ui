@@ -188,10 +188,10 @@ static void test_runtime_forms_equal_compiled(void) {
 }
 
 static bool schema_same(const db_schema_def_t *g, const db_schema_def_t *r) {
-  if (!str_same(g->name, r->name) || !str_same(g->class_name, r->class_name) || g->table_count != r->table_count) DIFF("database");
+  if (!str_same(g->name, r->name) || !str_same(g->class_name, r->class_name) || g->table_count != r->table_count || g->version != r->version || g->baseline_version != r->baseline_version) DIFF("database");
   for (int i = 0; i < g->table_count; i++) {
     const db_table_schema_t *a = &g->tables[i], *b = &r->tables[i];
-    if (a->table_id != b->table_id || !str_same(a->name, b->name) || !str_same(a->model, b->model) || a->transient != b->transient)
+    if (a->table_id != b->table_id || !str_same(a->name, b->name) || !str_same(a->model, b->model) || a->transient != b->transient || a->since_version != b->since_version)
       DIFF("table %s", a->name);
     if (a->record_size != b->record_size) DIFF("table %s: record size %zu vs %zu", a->name, a->record_size, b->record_size);
     if (a->field_count != b->field_count || a->meta_count != b->meta_count || a->join_count != b->join_count) DIFF("table %s: counts", a->name);

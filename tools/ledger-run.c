@@ -9,6 +9,8 @@ ledger_t *g_ledger;
 #include "apps/ledger/ledger_script.c"
 #include "apps/ledger/posting.c"
 #include "apps/ledger/print.c"
+#include "apps/ledger/payload.c"
+#include "apps/ledger/issued_original.c"
 #include "apps/ledger/home.c"
 
 int main(int argc, char **argv) {
@@ -69,7 +71,7 @@ int main(int argc, char **argv) {
   }
   state.cfg = ledger_open_configuration("cfg",cfg_path);
   state.ib = create_database_with_schema("ib", "ledger_ib", &ledger_ib_schema, ib_path);
-  if (!state.cfg || !state.ib) {
+  if (!state.cfg || !state.ib || !ledger_originals_validate(state.ib)) {
     fprintf(stderr, "[ledger-run] cannot open databases\n");
     if (request) puts("{\"ok\":false,\"error\":\"cannot open databases\"}");
     if (state.ib) database_discard_on_destroy(state.ib);

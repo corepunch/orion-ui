@@ -305,26 +305,76 @@ static result_t print_picker_proc(window_t *win, uint32_t msg, uint32_t wparam, 
   }
 }
 
-static void print_document(window_t *parent, int doc_id) {
-  const db_document_t *doc = find_document(doc_id);
-  if (!doc) return;
-  result_node_t *forms = (result_node_t *)send_db_message(g_ledger->cfg, dbFetch,
-    MAKEDWORD(TABLE_PRINT_FORMS, ledger_field(g_ledger->cfg, TABLE_PRINT_FORMS, "doc_type_id")), (void *)(intptr_t)doc->doc_type_id);
-  int count = count_result_list(forms), selected = forms ? (*(db_print_form_t **)forms->data)->id : 0;
+static bool choose_document_output(window_t *parent,int doc_id,int *selected) {
+  const db_document_t *doc=find_document(doc_id);
+  if(!doc)return false;
+  result_node_t *forms=(void*)send_db_message(g_ledger->cfg,dbFetch,
+    MAKEDWORD(TABLE_PRINT_FORMS,ledger_field(g_ledger->cfg,TABLE_PRINT_FORMS,"doc_type_id")),(void*)(intptr_t)doc->doc_type_id);
+  int count=count_result_list(forms);*selected=forms?(*(db_print_form_t**)forms->data)->id:0;
   free_result_list(forms);
-  if (!count) { message_box(parent, ui_tr("The configuration defines no print forms for this document type."), ui_tr("Print"), MB_OK); return; }
+  if(!count){message_box(parent,ui_tr("The configuration defines no print forms for this document type."),ui_tr("Print"),MB_OK);return false;}
   int required=ledger_required_output(doc);
-  if(required<0){message_box(parent,ui_tr("Ambiguous invoice output policy."),ui_tr("Print"),MB_OK);return;}
-  if(required) selected=required;
-  else if (count > 1) {
-    print_picker_t picker = {doc->doc_type_id};
-    selected = (int)show_dialog_from_form(&ledger_select_print_form_form, NULL, parent, print_picker_proc, &picker);
+  if(required<0){message_box(parent,ui_tr("Ambiguous invoice output policy."),ui_tr("Print"),MB_OK);return false;}
+  if(required)*selected=required;
+  else if(count>1){
+    print_picker_t picker={doc->doc_type_id};
+    *selected=(int)show_dialog_from_form(&ledger_select_print_form_form,NULL,parent,print_picker_proc,&picker);
   }
-  if (!selected) return;
-  char report[2048];
-  int written = ledger_print_form(doc_id, selected, report, sizeof(report));
-  message_box(parent, report[0] ? report : ui_tr("The print form could not be completed. No incomplete file was published."),
-    written ? ui_tr("Print Forms Written") : ui_tr("Print"), MB_OK);
+  return *selected!=0;
+}
+static bool output_path(window_t *parent,const char *name,char path[LEDGER_PATH_MAX]) {
+  snprintf(path,LEDGER_PATH_MAX,"%s",name);
+  for(char *p=path;*p;p++)if((unsigned char)*p<32||strchr("/\\:\"<>|?*",*p))*p='_';
+  char filter[128];snprintf(filter,sizeof(filter),"%s%c*.*%c",ui_tr("All Files"),0,0);
+  openfilename_t ofn={.lStructSize=sizeof(ofn),.hwndOwner=parent,.lpstrFile=path,.nMaxFile=LEDGER_PATH_MAX,
+    .lpstrFilter=filter,.Flags=OFN_PATHMUSTEXIST|OFN_NOREPLACE};
+  return get_save_filename(&ofn);
+}
+static void export_original(window_t *parent,const db_issued_original_t *a) {
+  char path[LEDGER_PATH_MAX],report[512];
+  snprintf(report,sizeof(report),ui_tr("Issued original: %s\nIssued at: %s\nChoose a new file to export the exact retained bytes."),a->form_name,a->issued_utc);
+  if(message_box(parent,report,ui_tr("Export Issued Original"),MB_OKCANCEL)!=IDOK)return;
+  if(!output_path(parent,a->filename,path))return;
+  bool ok=ledger_original_export(g_ledger->ib,a->id,path);
+  message_box(parent,ui_tr(ok?"Original exported. The book has not changed.":"The original could not be exported. Check its integrity and choose an unused filename."),
+    ui_tr("Export Issued Original"),MB_OK);
+}
+static void original_document(window_t *parent,int doc_id) {
+  db_issued_original_t a;
+  int original=ledger_original_find(g_ledger->ib,doc_id,&a);
+  if(original>0){export_original(parent,&a);return;}
+  if(original<0){message_box(parent,ui_tr("The issued original could not be read."),ui_tr("Issued Original"),MB_OK);return;}
+  const db_document_t *stored=find_document(doc_id);
+  if(!stored||!stored->posted){message_box(parent,ui_tr("Post and save the document before issuing an original."),ui_tr("Issue Original"),MB_OK);return;}
+  int selected;
+  if(!choose_document_output(parent,doc_id,&selected))return;
+  if(message_box(parent,ui_tr("Issue this form once and retain the exact bytes in the book? The issued document cannot be edited or unposted; corrections use a reversal. Exporting a copy is separate."),ui_tr("Issue Original"),MB_YESNO)!=IDYES)return;
+  char error[1024]="";
+  if(!ledger_original_issue(doc_id,selected,&a,error,sizeof(error))){
+    message_box(parent,error[0]?error:ui_tr("The original could not be issued."),ui_tr("Issue Original"),MB_OK);return;
+  }
+  export_original(parent,&a);
+}
+static void print_document(window_t *parent,int doc_id) {
+  db_issued_original_t a;int original=ledger_original_find(g_ledger->ib,doc_id,&a);
+  if(original>0){export_original(parent,&a);return;}
+  if(original<0){message_box(parent,ui_tr("The issued original could not be read."),ui_tr("Print"),MB_OK);return;}
+  int selected;
+  if(!choose_document_output(parent,doc_id,&selected))return;
+  char report[2048]="";int written=0;
+  if(g_ledger->data_dir[0])written=ledger_print_form(doc_id,selected,report,sizeof(report));
+  else{
+    const db_print_form_t *form=(const void*)send_db_message(g_ledger->cfg,dbFind,TABLE_PRINT_FORMS,(void*)(intptr_t)selected);
+    const db_document_t *doc=find_document(doc_id);
+    if(!form||!doc)return;
+    char name[256],path[LEDGER_PATH_MAX];
+    snprintf(name,sizeof(name),"preview-%s-%s",doc->number,form->template);
+    if(!output_path(parent,name,path))return;
+    written=ledger_preview_form_to(doc_id,selected,path,report,sizeof(report));
+    if(written)snprintf(report,sizeof(report),"%s",ui_tr("Preview saved. It has not been issued."));
+  }
+  message_box(parent,report[0]?report:ui_tr("The print form could not be completed. No incomplete file was published."),
+    written?ui_tr("Print Forms Written"):ui_tr("Print"),MB_OK);
 }
 
 static result_t document_hook(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
@@ -356,8 +406,15 @@ static result_t document_hook(window_t *win, uint32_t msg, uint32_t wparam, void
         }
         case ID_DOCUMENT_PRINT: {
           int doc_id = db_dialog_record_id(win);
-          save_document(win, false, false);
-          print_document(win, doc_id);
+          // A posted exact document is immutable; its saved record is the
+          // source, not a non-persisted edit in a modeless window.
+          const db_document_t *stored=find_document(doc_id);
+          if ((stored&&stored->posted)||db_form_save(win,false))print_document(win,doc_id);
+          return true;
+        }
+        case ID_DOCUMENT_ORIGINAL: {
+          int doc_id=db_dialog_record_id(win);
+          original_document(win,doc_id);
           return true;
         }
       }
@@ -888,6 +945,7 @@ static int ledger_ui_selected(lua_State *L, const char *name) {
 static void ledger_ui_new_document(lua_State *L, int type, const char *date) { new_document_of(type, date); }
 static void ledger_ui_edit_document(lua_State *L, int id) { if (id) edit_document(id); }
 static void ledger_ui_print_document(lua_State *L, int id) { if (id) print_document(g_ledger->main_win, id); }
+static void ledger_ui_original_document(lua_State *L, int id) { if (id) original_document(g_ledger->main_win,id); }
 static void ledger_ui_changed(lua_State *L, int id) { after_save(id); }
 static void ledger_ui_unpost(lua_State *L, int id) {
   const db_document_t *doc = find_document(id);

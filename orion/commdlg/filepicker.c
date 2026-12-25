@@ -14,6 +14,7 @@
 #include <stdbool.h>
 
 #include "commdlg.h"
+#include "filepicker_path.h"
 #include <orion/commctl/commctl.h>
 #include <orion/user/user.h>
 #include <orion/user/messages.h>
@@ -538,52 +539,25 @@ static const char *fp_expected_extension(const fp_state_t *ps) {
   return ps->filters[ps->active_filter].extension;
 }
 
-static bool fp_name_has_extension(const char *name, const char *ext) {
-  size_t name_len;
-  size_t ext_len;
-
-  if (!name || !ext || !ext[0]) return true;
-
-  name_len = strlen(name);
-  ext_len = strlen(ext);
-  if (name_len < ext_len) return false;
-  return strcasecmp(name + name_len - ext_len, ext) == 0;
-}
-
 static bool fp_normalize_save_path(fp_state_t *ps, char *path, size_t path_sz) {
-  char dir[512] = {0};
-  char file[512] = {0};
-  const char *ext;
-
+  char dir[512] = {0}, file[512] = {0};
   if (!ps || !path || path_sz == 0 || !ps->edit_win) return false;
-  if (!ps->edit_win->title[0]) return false;
-
+  if (!fp_complete_filename(ps->edit_win->title, fp_expected_extension(ps), file, sizeof(file))) return false;
   fp_get_current_dir(ps, dir, sizeof(dir));
-  if (!dir[0]) return false;
-
-  strncpy(file, ps->edit_win->title, sizeof(file) - 1);
-  file[sizeof(file) - 1] = '\0';
-
-  ext = fp_expected_extension(ps);
-  if (ext[0] && !fp_name_has_extension(file, ext)) {
-    size_t file_len = strlen(file);
-    size_t ext_len = strlen(ext);
-    if (file_len + ext_len >= sizeof(file)) return false;
-    memcpy(file + file_len, ext, ext_len + 1);
+  if (!fp_save_full_path(dir, file, path, path_sz)) return false;
+  if (strcmp(file, ps->edit_win->title))
     set_window_item_text(get_root_window(ps->edit_win), FP_ID_FILE_EDIT, "%s", file);
-  }
-
-  if (strcmp(dir, "/") == 0)
-    snprintf(path, path_sz, "/%s", file);
-  else
-    snprintf(path, path_sz, "%s/%s", dir, file);
   return true;
 }
 
-static bool fp_confirm_overwrite(window_t *win, const char *path) {
+static bool fp_confirm_overwrite(window_t *win, const char *path, uint32_t flags) {
   char text[320];
 
   if (!path || !axPathExists(path)) return true;
+  if (flags & OFN_NOREPLACE) {
+    message_box(win, ui_tr("The output could not be saved. Choose a new filename; existing files are never replaced."), ui_tr("Confirm Save As"), MB_OK);
+    return false;
+  }
 
   snprintf(text, sizeof(text), "%s\n%s\n\n%s", ui_tr("File already exists:"), path, ui_tr("Do you want to replace it?"));
   return message_box(win, text, ui_tr("Confirm Save As"), MB_YESNO) == IDYES;
@@ -616,7 +590,7 @@ static bool fp_build_path(fp_state_t *ps, char *out, size_t out_sz) {
 
   // Otherwise the edit-box text: a typed absolute path stands on its own,
   // a name is in the current directory.
-  if (fname[0] == '/' || fname[0] == '\\' || (fname[0] && fname[1] == ':')) {
+  if (fp_path_absolute(fname)) {
     snprintf(out, out_sz, "%s", fname);
     return true;
   }
@@ -817,7 +791,8 @@ static result_t fp_proc(window_t *win, uint32_t msg,
         char full[600] = {0};
         if (!fp_build_path(ps, full, sizeof(full))) return true;
 
-        if (ps->save_mode && !fp_confirm_overwrite(win, full)) return true;
+        if (strlen(full) >= ps->ofn->nMaxFile) return true;
+        if (ps->save_mode && !fp_confirm_overwrite(win, full, ps->ofn->Flags)) return true;
 
         strncpy(ps->ofn->lpstrFile, full, ps->ofn->nMaxFile - 1);
         ps->ofn->lpstrFile[ps->ofn->nMaxFile - 1] = '\0';
@@ -868,6 +843,13 @@ static bool fp_run_native(openfilename_t *ofn, bool save_mode, const char *title
   bool accepted = (ofn->Flags & OFN_PICKFOLDER) ? axGetFolderName(&native) :
     save_mode ? axGetSaveFileName(&native) : axGetOpenFileName(&native);
   free(filters);
+  // Native panels can grant access, but an app requesting a new file never
+  // accepts an already existing destination. The writer must also use an
+  // atomic no-replace operation to handle a file appearing after the picker.
+  if (accepted && save_mode && (ofn->Flags & OFN_NOREPLACE) && axPathExists(ofn->lpstrFile)) {
+    message_box(ofn->hwndOwner, ui_tr("The output could not be saved. Choose a new filename; existing files are never replaced."), ui_tr("Confirm Save As"), MB_OK);
+    return false;
+  }
   return accepted;
 }
 

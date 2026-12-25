@@ -46,7 +46,7 @@ bool ledger_archive_bytes(const char *share,const char *code,const void *xml,siz
      snprintf(chartfile,sizeof(chartfile),"%s/account-chart.xml",dir)>=(int)sizeof(chartfile))
     return archive_fail(err,cap,"Recovery path is too long.");
   database_t *chart=ledger_open_archived_chart(source),*ib=create_database_with_schema("ib","ledger_ib",&ledger_ib_schema,"");
-  bool ok=chart && ib && db_schema_xml_open_provider(ib,xml,len,archive_deny,NULL) && ledger_apply_extensions(ib,chart);
+  bool ok=chart && ib && db_schema_xml_open_provider(ib,xml,len,archive_deny,NULL) && ledger_originals_validate(ib) && ledger_apply_extensions(ib,chart);
   if(!ok){archive_fail(err,cap,"Cannot read this book with its original chart. No files written.");goto done;}
   // mkdir is the reservation: an existing folder or symlink is never used.
   if(archive_mkdir(dir)){ok=archive_fail(err,cap,"Choose a new directory. No existing files or folders are replaced.");goto done;}
