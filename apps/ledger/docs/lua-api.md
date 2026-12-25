@@ -500,6 +500,19 @@ Generated from `apps/ledger/ledger.orion`. Read methods return these fields as L
 | `checked_on` | `date` |  |
 | `url` | `string` |  |
 
+## `cfg.vat_class_windows`
+
+| Field | XML type | Relation |
+|---|---|---|
+| `id` | `integer` |  |
+| `activity` | `string` |  |
+| `scope` | `string` |  |
+| `valid_from` | `date` |  |
+| `reviewed_through` | `date` |  |
+| `reviewed_on` | `date` |  |
+| `vat_rate_id` | `integer` | vat_rates.id |
+| `source_id` | `integer` | regulations.id |
+
 ## `cfg.workflow_reviews`
 
 | Field | XML type | Relation |
