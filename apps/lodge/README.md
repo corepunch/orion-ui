@@ -1,5 +1,7 @@
 # Orion Lodge
 
+[Approved stay handoff to Ledger review](FOLIO-HANDOFF.md): shared-service operator steps, required evidence and recovery; not an invoice.
+
 The front desk of a small hotel, guesthouse or inn: reservations, arrivals
 and departures, the room calendar, housekeeping, payments, the night audit and
 reports, in one window with a ribbon, in English, German and Russian. Lodge

@@ -15,6 +15,7 @@ local roles = {
   group_reserve = {admin = true, reception = true}, group_cancel = {admin = true, reception = true}, group_settle = {admin = true, reception = true},
   day_preview = {admin = true, reception = true, auditor = true}, close_day = {admin = true},
   configure_hotel = {admin = true},
+  ["folio.charges"] = {admin = true, reception = true, auditor = true},
 }
 local function positive_id(value)
   orion.assert(type(value) == "number" and value % 1 == 0 and value > 0, orion.tr("Choose a valid record."))
@@ -78,6 +79,10 @@ local function snapshot(role)
 end
 local function run(command, args, role)
   if command == "snapshot" then fields(args, {}); return snapshot(role) end
+  if command == "folio.charges" then
+    fields(args, {reservation_id = true})
+    return require("folio_charges")(positive_id(args.reservation_id))
+  end
   if command == "configure_hotel" then
     fields(args, {country = true, currency = true})
     local row = orion.assert(Hotel.configure_hotel(args.country, args.currency)); return {id = row.id}
