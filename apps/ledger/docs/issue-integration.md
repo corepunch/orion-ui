@@ -5,6 +5,10 @@ Marketplace and provider data never become entries just because an operator
 fetched them. Workshop is an optional local workflow, not a new application
 and not a prerequisite for the RU or DE accounting configurations.
 
+[Operator pilot protocol and local go/no-go scorecard](operator-pilot-protocol.md):
+three named jobs, 2–3 independent participants per selected track, synthetic
+records only. The protocol is defined; no independent pilot results exist here.
+
 | Issue | Implemented in this change | Still required before closing |
 | --- | --- | --- |
 | [#335](https://github.com/corepunch/orion-ui/issues/335), [#345](https://github.com/corepunch/orion-ui/issues/345) | Includes the #347 file import, catalog/analytics and attachment work, plus auditable source VAT register and book evidence. | Platform 8.0/8.1 and server extraction, native operator walkthrough and real-user migration, deletion/security policy and broader register mapping. Historical VAT evidence is not a statutory Ledger report. |
