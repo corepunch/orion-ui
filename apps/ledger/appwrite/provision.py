@@ -46,7 +46,7 @@ def api_key(path):
     if len(found)!=1 or not found[0]: raise ValueError("Expected one APPWRITE_API_KEY in the local environment file.")
     return found[0]
 
-def cli_run(binary, home, key, *, verify_only=False):
+def private_cli(binary, home, key):
     # The CLI stores the actual key only in a private ephemeral HOME. Avoid exposing it in argv,
     # debug output, project config, or the user's global Appwrite login.
     private=home/"appwrite";private.mkdir(mode=0o700)
@@ -59,6 +59,10 @@ def cli_run(binary, home, key, *, verify_only=False):
             err=(p.stderr+p.stdout).replace(key,"[redacted]").strip()
             raise RuntimeError(err[:500])
         return json.loads(p.stdout) if p.stdout.strip() else {}
+    return cli
+
+def cli_run(binary, home, key, *, verify_only=False):
+    cli=private_cli(binary,home,key)
     def get_or_create(get, create):
         try:return cli(*get)
         except RuntimeError as err:
