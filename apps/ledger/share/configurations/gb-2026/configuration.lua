@@ -42,6 +42,7 @@ return {
   workflow_reviews = {
     { id = 1, code = "gb_legacy_2026", family = "gb_domestic_vat", scope = "Original 2026 development workflows only; no new tax treatments", valid_from = "2026-01-01", reviewed_through = "2026-12-31", reviewed_on = "2026-10-28", rate_source_id = 1 },
     { id = 2, code = "gb_domestic_b2b_service", family = "gb_domestic_vat", scope = "VAT-registered GB parties; ordinary invoice-basis domestic services, GBP, standard rate, same-day supply/issue/tax point, no advance or discounted terms", valid_from = "2027-01-01", reviewed_through = "2027-12-31", reviewed_on = "2026-12-25", rate_source_id = 2, form_source_id = 3, period_source_id = 4 },
+    { id = 3, code = "gb_oneoff_sent", family = "gb_completed_service", scope = "Outgoing already delivered full invoice, one completed ordinary GB service, no prior invoice/payment, standard accounting without elections or extension; normal tax point up to 14 days after completion, reviewed delay at most 30 days", valid_from = "2027-01-01", reviewed_through = "2027-12-31", reviewed_on = "2026-12-25", rate_source_id = 2, form_source_id = 7, period_source_id = 6 },
   },
   regulations = {
     { id = 1, area = "vat", title = "VAT rates and guidance", reference = "United Kingdom tax authority; reviewed 2026-10-28", valid_from = "2026-01-01", url = "https://www.gov.uk/vat-rates" },
@@ -50,5 +51,6 @@ return {
     { id = 4, area = "vat", title = "UK Budget 2026: rate coverage across 1 January 2027", reference = "HM Treasury / HMRC Budget 2026 Annex A, VAT table: April 2026–27 and April 2027–28", evidence_only = true, checked_on = "2026-12-25", url = "https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/annex-a-rates-and-allowances" },
     { id = 5, area = "invoice", title = "Invoice particulars", reference = "Value Added Tax Regulations 1995 reg.14", evidence_only = true, checked_on = "2026-12-25", url = "https://www.legislation.gov.uk/uksi/1995/2518/regulation/14" },
     { id = 6, area = "vat", title = "Tax point: ordinary services and exceptions", reference = "Value Added Tax Act 1994 s.6; see also HMRC VAT Notice 700 §§14–15", evidence_only = true, checked_on = "2026-12-25", url = "https://www.legislation.gov.uk/ukpga/1994/23/section/6" },
+    { id = 7, area = "vat", title = "Completed services and actual issue of a VAT invoice", reference = "HMRC Notice 700 §§14.2.1–2: completion, 14 days, actual delivery, exceptions", evidence_only = true, checked_on = "2026-12-25", url = "https://www.gov.uk/guidance/vat-guide-notice-700" },
   },
 }

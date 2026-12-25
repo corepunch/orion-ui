@@ -883,6 +883,7 @@ ledger-large-test: $(BIN_DIR)/ledger-fixture-check$(EXE_EXT) $(BIN_DIR)/test_led
 	python3 -B apps/ledger/tests/country_data_test.py
 	python3 -IB apps/ledger/tests/country_workflows_test.py
 	python3 -B apps/ledger/tests/year_boundary_test.py --checker $(BIN_DIR)/ledger-fixture-check$(EXE_EXT)
+	python3 -B apps/ledger/tests/gb_completed_service_test.py --checker $(BIN_DIR)/ledger-fixture-check$(EXE_EXT)
 	python3 -IB apps/ledger/tests/country_provider_reference.py --checker $(BIN_DIR)/ledger-fixture-check$(EXE_EXT)
 	python3 -B apps/ledger/tests/mt_art10_test.py --checker $(BIN_DIR)/ledger-fixture-check$(EXE_EXT)
 	python3 -B apps/ledger/tests/nz_supply_info_test.py --checker $(BIN_DIR)/ledger-fixture-check$(EXE_EXT)
