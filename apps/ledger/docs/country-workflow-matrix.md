@@ -164,7 +164,7 @@ Each cell links to its country section. The detailed table separates document de
 
 | Workflow | Status / exact boundary | Local document codes; form IDs | Regression |
 |---|---|---|---|
-| Domestic service purchase / sale | **tested**: Same-day supported 2027 purchase and sale: ordinary VAT-registered B2B standard service (GBP). | `purchase`, `sale`; forms 1 | [`year_boundary_test.py`](../tests/year_boundary_test.py), [`country_provider_reference.py`](../tests/country_provider_reference.py) |
+| Domestic service purchase / sale | **tested**: Same-day purchase and sale; outgoing only: explicitly recorded completed service with confirmed actual issue, no advance/election and verified UK 14-day tax point. | `purchase`, `sale`; forms 1 | [`year_boundary_test.py`](../tests/year_boundary_test.py), [`country_provider_reference.py`](../tests/country_provider_reference.py), [`gb_completed_service_test.py`](../tests/gb_completed_service_test.py) |
 | Goods purchase / sale and cost | **gap**: Four-country service scope excludes stock goods and their VAT treatment. | — | — |
 | Expense / employee advance | **gap**: No verified local employee-expense or advance-report workflow. | — | — |
 | Cash receipt / disbursement | **gap**: No localized cash-register or fiscal receipt workflow. | — | — |
@@ -180,13 +180,14 @@ Each cell links to its country section. The detailed table separates document de
 | Period close / immutable lock | **shared**: Shared period-lock concept; no local close-rule set. | — | — |
 | Trial balance / journal reports | **shared**: Synthetic receivable, input and output balances; no separate local statutory trial-balance template. | — | [`test_english_configurations`](../tests/ledger_test.c) |
 | Customer/supplier aging | **gap**: No documented, tested local receivable/payable aging report. | — | — |
-| Outgoing invoice / evidence form | **tested**: Actual local output: ordinary VAT-registered B2B standard service (GBP). Incoming does not authorize self-billing. | `sale`; forms 1 | [`year_boundary_test.py`](../tests/year_boundary_test.py) |
+| Outgoing invoice / evidence form | **tested**: Full GBP invoice: supply, delivered issue and validated tax point shown separately. VAT working book by tax date; journal by booking date. No proof of transmission or statutory return. | `sale`; forms 1 | [`year_boundary_test.py`](../tests/year_boundary_test.py), [`gb_completed_service_test.py`](../tests/gb_completed_service_test.py) |
 | VAT/GST working papers / return | **authored**: Internal reconciliation working paper, not the statutory VAT/GST return. | forms 2 | — |
 | Statutory e-filing / delivery | **gap**: No verified production filing or approved e-delivery route. | — | — |
 
 **Tested product date windows (not statutory effective dates):**
 - `gb_legacy_2026`: 2026-01-01 to 2026-12-31; reviewed 2026-10-28. Original 2026 development workflows only; no new tax treatments (source IDs 1).
 - `gb_domestic_b2b_service`: 2027-01-01 to 2027-12-31; reviewed 2026-12-25. VAT-registered GB parties; ordinary invoice-basis domestic services, GBP, standard rate, same-day supply/issue/tax point, no advance or discounted terms (source IDs 2, 3, 4).
+- `gb_oneoff_sent`: 2027-01-01 to 2027-12-31; reviewed 2026-12-25. Outgoing already delivered full invoice, one completed ordinary GB service, no prior invoice/payment, standard accounting without elections or extension; normal tax point up to 14 days after completion, reviewed delay at most 30 days (source IDs 2, 7, 6).
 
 **Authored source register.** Dates are shown verbatim as claims in the canonical data; a checked date is not a legal effective date.
 - 1 · [VAT rates and guidance](https://www.gov.uk/vat-rates) · authored from 2026-01-01.
@@ -195,6 +196,7 @@ Each cell links to its country section. The detailed table separates document de
 - 4 · [UK Budget 2026: rate coverage across 1 January 2027](https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/annex-a-rates-and-allowances) · checked 2026-12-25.
 - 5 · [Invoice particulars](https://www.legislation.gov.uk/uksi/1995/2518/regulation/14) · checked 2026-12-25.
 - 6 · [Tax point: ordinary services and exceptions](https://www.legislation.gov.uk/ukpga/1994/23/section/6) · checked 2026-12-25.
+- 7 · [Completed services and actual issue of a VAT invoice](https://www.gov.uk/guidance/vat-guide-notice-700) · checked 2026-12-25.
 
 ## ie-2026
 

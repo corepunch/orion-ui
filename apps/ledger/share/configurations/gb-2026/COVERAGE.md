@@ -7,7 +7,7 @@ All examples are synthetic. The accounting chart is not a mandatory HMRC chart.
 | Document date | What Ledger has verified |
 | --- | --- |
 | 1 Jan–31 Dec 2026 | Original ordinary domestic standard-rated services, invoice-basis purchases and sales; bank receipt/payment and internal journal workflows as previously configured. |
-| 1 Jan–31 Dec 2027 | Domestic B2B **service** sale (post and print a full VAT invoice) and service purchase (post against the supplier's invoice). Positive quantities, GBP, 20% VAT, ordinary invoice basis, registered GB supplier and customer, full input-tax recovery. Supply, tax point and issue are the same date; no advance or discounted terms. One outgoing sequence starting at 1 with the configured prefix. |
+| 1 Jan–31 Dec 2027 | Domestic B2B **service** sale (post and print a full VAT invoice) and service purchase (post against the supplier's invoice). Positive quantities, GBP, 20% VAT, ordinary invoice basis, registered GB supplier and customer, full input-tax recovery. Supply, tax point and issue are the same date by default. An explicit outgoing completed-service record can use the separate timing route below. Neither covers advances or discounts. One outgoing sequence starting at 1 with the configured prefix. |
 | After 31 Dec 2027 | No reviewed VAT sales/purchase workflow. Posting or issuing the supported invoice fails closed rather than guessing future rules. Prior invoices remain printable. |
 
 The last reviewed date is a **software support boundary**, not an expiry of VAT
@@ -24,7 +24,7 @@ issued by Ledger; the 2027 slice does not issue purchase invoices.
   shows the same standard rate for 2026–27 and 2027–28.
 - [VAT Act s.6](https://www.legislation.gov.uk/ukpga/1994/23/section/6)
   distinguishes supply from special time-of-supply cases. Ledger does **not**
-  calculate tax points for deposits, continuous supplies or invoice delays.
+  calculate tax points for deposits or continuous supplies; delayed outgoing invoices are limited to the route below.
 - [VAT Regulations 1995 reg.14](https://www.legislation.gov.uk/uksi/1995/2518/regulation/14)
   and [HMRC Notice 700/21 §4.1](https://www.gov.uk/guidance/record-keeping-for-vat-notice-70021)
   specify full invoice particulars. The form shows the number, relevant dates,
@@ -36,6 +36,18 @@ foreign currency, discounted/credit notes, reverse charge, exempt/mixed
 supplies, separate numbering series, cash basis, partial exemption, payment
 workflows in the 2027 slice, payroll, annual accounts, returns or MTD filing.
 Manual internal journal entries are not statutory submissions.
+
+## Record a full invoice already sent for a one-off service
+
+Use **Supply kind → `gb_once_sent`** only when entering the outgoing invoice that was actually sent or given to the customer, not to predict its tax point from a draft. In **Comment**, give the operator's reference to that delivery (for example an outbound message or dispatch record). Ledger neither transmits the invoice nor verifies delivery. A regenerated HTML copy is not immutable evidence of issuance.
+
+1. Confirm a single completed domestic standard-rated service for two distinct VAT-registered GB businesses, ordinary **invoice accounting**. Use `ordinary` for the tax scheme. Confirm there was **no earlier invoice or payment**, including a deposit, a part payment or a payment by book entry; no cash accounting, continuous supply, self-billing, agreed extension or election out of the 14-day rule. If these facts are unknown, do not choose this mode. The code records the operator’s attestation, not a tax classification at a distance.
+2. Enter **Supply date** as completion, **Document date** as the actual issue/delivery date, and **Tax point** explicitly. Within 14 calendar days, including day 14, use the issue date. From day 15 the basic point is completion. Ledger validates rather than changing the supplied date. The product accepts up to 30 days after completion with both dates in the reviewed 2027 window. A refusal at day 31 is not a statement that tax is not due.
+3. Keep the existing full-invoice details, positive service lines, unique outgoing number, evidence reference and two distinct GB + 9-digit VAT registrations. Incoming invoices retain their own existing same-day route. The VAT working book uses the tax-point period; the accounting journal still uses the booking date. A tax point in a closed accounting window refuses a new posting: reconcile with the accountant, do not move the tax date to fit. An already posted invoice can be reprinted after closure.
+
+Example: service complete 20 March 2027. Delivered on 3 April (day 14), £20 output VAT on a £100 net service goes in the April tax period. Delivered instead on 4 April (day 15), it goes in March even though the £120 accounting entry is booked in April. These are supply records/working papers, not HMRC filing, proof of delivery or advice about amending a filed return.
+
+[VAT Act 1994 §6(3)–(6)](https://www.legislation.gov.uk/ukpga/1994/23/section/6) and [HMRC VAT Notice 700 §14.2](https://www.gov.uk/guidance/vat-guide-notice-700#time-of-supply-tax-point) distinguish service completion, actual invoice delivery, earlier payment and written elections/extensions. [HMRC Notice 700/21 §4.1](https://www.gov.uk/guidance/record-keeping-for-vat-notice-70021) is the source for full-invoice particulars. Last checked 25 December 2026.
 
 ## Updating the evidence
 
