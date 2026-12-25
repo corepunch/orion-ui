@@ -7,9 +7,42 @@ local function active(ctx)
   error("No reviewed Irish workflow covers this date")
 end
 
+-- Deliberately separate transaction eligibility from the much broader published rate lookup.
+-- An ordinary supplier sale cannot be reused as a claim for a customer's hospitality expense.
+local function served_meal(ctx)
+  local d = ctx.document
+  assert(ctx.type.code == "sale", "Table meal workflow is for the restaurant's outgoing sale only")
+  local review
+  for _,w in ipairs(ledger.fetch("cfg","workflow_reviews")) do
+    if w.family=="ie_served_meal" and d.date>=w.valid_from and d.date<=w.reviewed_through then
+      assert(not review,"Overlapping table-service reviews");review=w
+    end
+  end
+  assert(review and review.code=="ie_food_table_sale","No reviewed restaurant workflow on this date")
+  assert(d.date==d.tax_date and d.date==d.supply_date,"Only same-day food service, issue and tax point are reviewed")
+  assert(d.discount_terms=="" and d.advance_invoice_refs=="" and d.payment_reference=="" and d.correction_of==0,
+         "Discounts, advances, separate payment references and credit adjustments are outside this invoice")
+  local org,party,lines=ledger.invoice.check(ctx,{country="IE"})
+  ledger.invoice.registered_parties_and_units(org,party,lines)
+  assert(org.vat_id~=party.vat_id, "Both businesses need distinct recorded Irish VAT registrations")
+  -- No menu-name matching. The operator confirms the service; the catalogue/unit and the
+  -- historical issued line must agree on what was supplied. Don't reprice an old sale from
+  -- an editable catalogue default when the rate changes on 1 July.
+  local expected=assert(ledger.invoice.classified_rate("ie_cater_food",d.tax_date),"No food-service rate review for this date")
+  assert(#lines==1,"Single food-only service line required; mixed meals, drinks and composite prices are not supported")
+  local l=lines[1];local item=ledger.find("ib","items",l.item_id);local unit=item and ledger.find("cfg","units",item.unit_id)
+  assert(item and item.kind=="service" and unit and unit.code=="MEAL", "Choose a table-service meal item, measured in whole served meals")
+  if not d.posted then
+    assert(item.price==0 and item.vat_rate_id==0, "Use a dedicated served-meal article with no default price or VAT code; enter both on the document line")
+  end
+  assert(l.quantity==math.floor(l.quantity) and l.price>0 and l.vat_rate_id==expected,"Positive whole meals and the dated food-service VAT rate required")
+  ledger.invoice.outgoing_sequence(ctx)
+end
+
 local function validate(ctx,window)
   local d=ctx.document
   assert(d.currency_id==0, "Foreign currency is unsupported")
+  if d.supply_kind=="ie_table_meal" then return served_meal(ctx) end
   if window.code=="ie_legacy_2026" then
     if ctx.type.vat_book~=0 then
       ledger.invoice.check(ctx,{country="IE",standard_only=true})
