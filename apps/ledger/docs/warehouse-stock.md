@@ -92,3 +92,30 @@ invoice. `stock_release` cancels **only the outstanding part** of a hold.
 An ordinary accounting reversal restores sold units without recreating a
 reservation that the operator already consumed. Stock remains pooled for
 valuation; this is not a carrier label, external sync or statutory returns API.
+
+## Operator reservations on the desktop
+
+In **Items**, select one item and its named warehouse, then choose **Stock**
+(**Catalogs → Warehouse Stock**, Cmd/Ctrl+Shift+I). The workspace shows the
+native posted on-hand, reserved and available amounts and the item's currently
+configured base unit. Other channels' existing holds reduce the same available
+balance; the manual reference field only manages operator-created reservations.
+
+Enter a unique order-line reference (e.g. `PO-204/2`), enter a positive quantity
+using the interface's decimal separator and at most three decimal places, and
+choose **Review reservation**. Check the quantity and reference. **Confirm and
+save** writes through the selected book; closing review changes nothing. An
+identical reference/quantity is not reserved twice, and reusing a reference
+for another amount, SKU or warehouse is rejected. **Review release** releases
+only that reservation's current outstanding quantity. A failed/unconfirmed
+save is not acknowledged: reopen the original book and check the same reference
+before retrying. No remote marketplace order is changed. This does not add
+historical unit conversion, bin-level counts or an inventory valuation method.
+
+[Reserve review](../../../docs/ledger/img/warehouse-stock/reserve-review.png) ·
+[Release review](../../../docs/ledger/img/warehouse-stock/release-review.png).
+Reproduce on a disposable synthetic book:
+`python3 -B apps/ledger/tests/review_stock_desktop.py --app /path/to/ledger --header build/generated/apps/ledger/ledger.h`.
+A valid exact purchase is posted in the real desktop journal, immediately edited
+review is invalidated, and a new process reloads the same saved book after each
+operator decision. This test never uses real company data.
