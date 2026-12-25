@@ -94,6 +94,19 @@ records from earlier configurations retain the legacy representation. This does 
 statutory tax calculations or older records exact, and it does not establish
 that a reduced VAT rate is legally appropriate.
 
+The three distinct service types `de-2026:expense_invoice`,
+`ru-2026:services` and `ru-2026:sale_services` also accept *header-only*
+source amounts (independently entered total and VAT). They do not currently
+declare integer storage for new records. A successful itemized post or
+correct printed value is not proof of durable integer journal rows. Simply
+enabling the itemized-only exact mode made the line-based amounts exact but
+cleared a positive header's entered total and VAT before refusing the post.
+Do not enable it for these three types without a separately validated exact
+header path. Do not infer missing taxes or retrofit historical records.
+`test_service_amount_storage_probe` proves both real paths, their different
+GL mappings, independent historical values after reopening, and a linked
+reversal; these tests are not tax or invoice eligibility rules.
+
 The native regression suite exercises decimal boundary rounding, local and
 service-created integer amounts, exact stock costing and refusal of legacy
 stock, save/reload, rejected posted-document edits, rollback on invalid
