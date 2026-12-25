@@ -71,6 +71,11 @@ end)</example>
     <param name="item_id" type="integer"/><param name="warehouse_id" type="integer"/>
     <returns type="table">on_hand_milli, reserved_milli, available_milli</returns>
   </function>
+  <function name="stock_reservation" impl="l_stock_reservation">
+    <description>Read one reservation by its exact protected source key, item and named warehouse. A missing key returns nil; a conflicting item/location or unreadable history is an error. Read-only, no allocation.</description>
+    <param name="source_key" type="string"/><param name="item_id" type="integer"/><param name="warehouse_id" type="integer"/>
+    <returns type="table|nil">id, original_milli, remaining_milli when the matching hold exists.</returns>
+  </function>
   <function name="stock_reserve" impl="l_stock_reserve">
     <description>Reserve available quantity for a source order or work order. Requires a writable ledger.transaction. All stock mutation keys are unique per infobase and accept a byte-for-byte identical retry; conflicting requests fail.</description>
     <param name="source_key" type="string"/><param name="item_id" type="integer"/><param name="warehouse_id" type="integer"/><param name="quantity_milli" type="integer"/>

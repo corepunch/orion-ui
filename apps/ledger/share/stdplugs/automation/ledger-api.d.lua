@@ -109,6 +109,13 @@ function ledger.validate(table, fields, id) end
 ---@return table
 function ledger.stock_balance(item_id, warehouse_id) end
 
+---Read one reservation by its exact protected source key, item and named warehouse. A missing key returns nil; a conflicting item/location or unreadable history is an error. Read-only, no allocation.
+---@param source_key string
+---@param item_id integer
+---@param warehouse_id integer
+---@return table|nil
+function ledger.stock_reservation(source_key, item_id, warehouse_id) end
+
 ---Reserve available quantity for a source order or work order. Requires a writable ledger.transaction. All stock mutation keys are unique per infobase and accept a byte-for-byte identical retry; conflicting requests fail.
 ---@param source_key string
 ---@param item_id integer
