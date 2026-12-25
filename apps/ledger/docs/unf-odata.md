@@ -5,6 +5,19 @@ It has been exercised against synthetic fixtures, not a live УНФ tenant.
 Metadata and user permissions vary by configuration, release and publication.
 The adapter lives in Lua; it is not run by Ledger at startup or while posting.
 
+## Native Ledger (macOS and Linux)
+
+Open a Russian local or Appwrite book, choose **File → Import from 1C → Read
+catalogs from a 1C:UNF OData service**, and enter the trusted application/service
+URL and a dedicated read-only login. Ledger uses the same metadata/paging/GUID
+adapter as the CLI using only HTTPS GET, with a separate in-memory native
+transport, no redirects and a two-minute total network budget. The 1C password
+is not stored and is never sent to Appwrite. Review the record count before
+importing. Pressing No discards the in-memory stage. A successful import goes
+through the same native accounting store as file-based staged catalogs.
+Stock queries and publication-specific overrides below remain available via CLI.
+This is not a bidirectional 1C accounting provider.
+
 ## Prepare the source
 
 1. Use a trusted HTTPS publication of your УНФ application. For 1С:Фреш,
