@@ -78,6 +78,14 @@ def references(checker,workspace):
                           **dict(kwargs,edit=fractional),source=side,export_name='reference.xml')
             assert fx['posted']==1 and fx['exact_entries']==2 and fx['total_minor']==2006+vat,(cfg,side,fx)
             money_evidence(dir2/'reference.xml',2006,vat,1500,1337)
+        # These are data boundaries, not legal restrictions. Every DB write
+        # and the original historical reprint must remain honest on refusal.
+        for key,value in [('quantity','0.0001'),('price','13.375'),('quantity','10000.001'),('price','100000.01')]:
+            def bad(doc,lines,raw,key=key,value=value):
+                if base_edit:base_edit(doc,lines,raw)
+                lines[0].set(key,value)
+            result,_=probe(checker,workspace,cfg,'2027-01-01',f'refuse-{key}-{value}',**dict(kwargs,edit=bad))
+            assert result.get('line_refused')==1 and result['posted']==result['printed']==result['entries']==0 and result['historical_reprint']==1,(cfg,key,value,result)
         out[cfg]={'file':reference,'form':form,'rendering':rendering,'total_minor':total}
     return out
 

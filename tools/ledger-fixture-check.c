@@ -305,7 +305,52 @@ static int verify_country_recovery(const char *config,const char *xml,const char
   printf("%s reopened posted=1 entries=%d total_minor=%lld\n",config,n,(long long)minor);
   database_discard_on_destroy(state.ib);ledger_script_close();destroy_database(state.ib);destroy_database(state.cfg);return 0;
 }
+#ifdef LEDGER_NATIVE_APPWRITE
+// Opt-in QA only, not a feature to upload user files. The driver creates all
+// input from source-controlled teaching books and an isolated disposable owner.
+static int country_cloud_proof(const char *config,const char *path,bool create){
+  CHECK(!strcmp(config,"gb-2026") || !strcmp(config,"ie-2026") || !strcmp(config,"nz-2026") || !strcmp(config,"mt-2026"));
+  char email[320]={0},pass[512]={0};
+  CHECK(fgets(email,sizeof(email),stdin) && fgets(pass,sizeof(pass),stdin));
+  email[strcspn(email,"\r\n")]=0;pass[strcspn(pass,"\r\n")]=0;
+  const char *prefix="ledger-country-qa-";size_t plen=strlen(prefix);
+  CHECK(strlen(email)==plen+32+12 && !strncmp(email,prefix,plen) && strspn(email+plen,"0123456789abcdef")==32 &&
+        !strcmp(email+plen+32,"@example.com"));
+  ledger_t state={0};g_ledger=&state;snprintf(state.configuration,sizeof(state.configuration),"%s",config);
+  snprintf(state.config_dir,sizeof(state.config_dir),"apps/ledger/share/configurations/%s",config);
+  snprintf(state.share_dir,sizeof(state.share_dir),"apps/ledger/share");
+  DB_CLASS(db_schema_xml);DB_CLASS(ledger_ib);char cfg[2048],error[256]={0};snprintf(cfg,sizeof(cfg),"%s/configuration.lua",state.config_dir);
+  state.cfg=ledger_open_configuration("cfg",cfg);CHECK(state.cfg);register_database("cfg",state.cfg);
+  CHECK(ledger_script_open(state.config_dir,NULL) && ledger_cloud_native_auth(state.share_dir,email,pass,false,error,sizeof(error)));
+  aw_wipe(pass,sizeof(pass));const char *name="Synthetic country provider proof";
+  state.ib=open_authenticated_book(NULL,create?ID_CLOUD_LOGIN_NEW_BOOK:ID_CLOUD_LOGIN_LOGIN,name,email,pass,sizeof(pass));
+  CHECK(state.ib && !state.ib->source_path[0] && !state.data_dir[0] && ledger_cloud_active());
+  if(create){
+    CHECK(rows(state.ib,TABLE_DOCUMENTS)==0 && rows(state.ib,TABLE_ENTRIES)==0);
+    FILE *f=fopen(path,"rb");CHECK(f && !fseek(f,0,SEEK_END));long len=ftell(f);CHECK(len>0 && len<2*1024*1024);rewind(f);
+    unsigned char *buf=malloc((size_t)len);CHECK(buf && fread(buf,1,(size_t)len,f)==(size_t)len);fclose(f);
+    unregister_database("ib");database_discard_on_destroy(state.ib);destroy_database(state.ib);
+    state.ib=create_database_with_schema("ib","ledger_ib",&ledger_ib_schema,"");
+    CHECK(state.ib && db_schema_xml_open_provider(state.ib,buf,(size_t)len,persist,NULL));free(buf);
+    register_database("ib",state.ib);CHECK(ledger_apply_extensions(state.ib,state.cfg));
+    db_organization_t *org=find(state.ib,TABLE_ORGANIZATIONS,1);
+    CHECK(org && !strcmp(org->name,"Example Services (SYNTHETIC)") && !strcmp(org->tax_id,"TEST-ONLY"));
+    CHECK(rows(state.ib,TABLE_DOCUMENTS)==3);
+    const db_document_t *doc=find(state.ib,TABLE_DOCUMENTS,1001);CHECK(doc && doc->posted && doc->exact_money &&
+          !strcmp(doc->date,"2027-01-01") && !strcmp(doc->number,"SAL-0002"));
+    state.ib->dirty=true;CHECK(send_db_message(state.ib,dbSave,0,NULL));
+  }else{
+    CHECK(db_schema_xml_export_copy(state.ib,path));CHECK(!db_schema_xml_export_copy(state.ib,path));
+  }
+  CHECK(!state.ib->source_path[0] && !state.data_dir[0]);
+  database_discard_on_destroy(state.ib);ledger_script_close();destroy_database(state.ib);destroy_database(state.cfg);ledger_cloud_close();return 0;
+}
+#endif
 int main(int argc, char **argv) {
+#ifdef LEDGER_NATIVE_APPWRITE
+  if(argc==4 && (!strcmp(argv[1],"--country-qa-cloud-new") || !strcmp(argv[1],"--country-qa-cloud-reopen")))
+    return country_cloud_proof(argv[2],argv[3],!strcmp(argv[1],"--country-qa-cloud-new"));
+#endif
   if((argc==8 || argc==9) && !strcmp(argv[1],"--year-boundary")) return year_boundary_probe(argv[2],argv[3],argv[4],atoi(argv[5]),atoi(argv[6]),atoi(argv[7]),argc==9?argv[8]:NULL);
   if(argc==5 && !strcmp(argv[1],"--verify-country-recovery"))return verify_country_recovery(argv[2],argv[3],argv[4]);
   if(argc==5 && (!strcmp(argv[1],"--archive-local") || !strcmp(argv[1],"--archive-cloud"))){
