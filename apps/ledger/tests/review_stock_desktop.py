@@ -11,7 +11,7 @@ def scenario(app,header,d,evidence):
 <organizations><organization id="1" country_code="RU" name="Synthetic warehouse"/></organizations>
 <counterparties><counterparty id="1" name="Synthetic supplier"/></counterparties>
 <warehouses><warehouse id="1" name="North stockroom"/></warehouses>
-<items><item id="1" name="Blue cartridge" sku="INK-B" unit_id="1" vat_rate_id="1"/></items>
+<items><item id="1" name="Blue cartridge" kind="goods" sku="INK-B" unit_id="1" vat_rate_id="1"/></items>
 <documents><document id="1" date="2026-03-03" supply_date="2026-03-03" tax_date="2026-03-03" doc_type_id="1" warehouse_id="1" counterparty_id="1" number="SYN-1" amount="100" vat="22" total="122" exact_money="1" amount_minor="10000" vat_minor="2200" total_minor="12200" supply_kind="goods" tax_scheme="ordinary"/></documents>
 <doc_lines><doc_line id="1" document_id="1" item_id="1" quantity="10" price="10" amount="100" vat="22" total="122" quantity_milli="10000" price_minor="1000" amount_minor="10000" vat_minor="2200" total_minor="12200" vat_rate_id="1"/></doc_lines></ib>''')
     controls=ids(header)
@@ -52,6 +52,19 @@ def scenario(app,header,d,evidence):
                 assert val('UNIT').strip()!='Base unit:'
                 expected='On hand: 10     Reserved: %s     Available: %s'%((0,10) if stage in (0,1,3) else ('2.5','7.5'))
                 assert val('BALANCE')==expected,(expected,val('BALANCE'))
+                # Compare is strictly observational. Read the actual saved book
+                # around native UI actions, not our expected operation count alone.
+                before_count=target.read_bytes()
+                if stage==2:
+                    enter('OBSERVED','2');button('COMPARE')
+                    assert val('COUNT_RESULT')=='Counted: 2. Difference from on hand: -8.',val('COUNT_RESULT')
+                    assert val('COUNT_SHORTFALL')=='Reserved quantity not covered by this count: 0.5. Not saved.',val('COUNT_SHORTFALL')
+                    if evidence:take_shot(p,evidence/'stocktake-reserved-shortfall.png')
+                elif stage==0:
+                    button('COMPARE');assert 'nonnegative count' in val('COUNT_RESULT')
+                    enter('OBSERVED','0');button('COMPARE');assert 'Counted: 0. Difference from on hand: -10.' in val('COUNT_RESULT')
+                    enter('OBSERVED','11.125');button('COMPARE');assert 'Difference from on hand: 1.125.' in val('COUNT_RESULT')
+                assert target.read_bytes()==before_count,'comparison changed the financial book'
                 enter('REFERENCE','PO-204/2')
                 if stage==0:
                     enter('QUANTITY','20');button('RESERVE');assert 'Insufficient' in val('REVIEW')

@@ -128,6 +128,11 @@ int  ledger_count_references(database_t *ib, int table_id, const char *field, in
 // inventory.c — physical stock and holds over Ledger's native accounting journal.
 typedef struct { int64_t on_hand, reserved, available; } ledger_stock_t;
 bool ledger_stock_balance(database_t *ib, database_t *cfg, int item, int warehouse, ledger_stock_t *out);
+// Observation against the current authoritative book only. No correction, valuation, reservation or persisted count.
+typedef struct { int item, warehouse, unit; int64_t counted, variance, reserved_shortfall; ledger_stock_t book; } ledger_stocktake_t;
+bool ledger_stocktake_preview(database_t *ib, database_t *cfg, int item, int warehouse, int counted_unit,
+                              int64_t counted_milli, ledger_stocktake_t *out);
+
 int ledger_stock_reserve(database_t *ib, database_t *cfg, const char *key, int item, int warehouse, int64_t quantity);
 int ledger_stock_transfer(database_t *ib, database_t *cfg, const char *key, int item, int warehouse, int destination, int64_t quantity);
 int ledger_stock_release(database_t *ib, database_t *cfg, const char *key, int reservation);

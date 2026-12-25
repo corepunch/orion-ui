@@ -879,6 +879,12 @@ In die Datenbank importieren?</string>
   <string source="Stock">Bestand</string>
   <string source="Review stock and reservations">Bestände und Reservierungen prüfen</string>
   <string source="Warehouse Stock">Lagerbestand</string>
+  <string source="Physically counted:">Tatsächlich gezählt:</string>
+  <string source="Compare count">Menge vergleichen</string>
+  <string source="Count comparison only. No stock or accounts will change.">Nur Vergleich. Bestände und Konten bleiben unverändert.</string>
+  <string source="Enter a nonnegative count in the listed goods base unit (up to three decimals).">Geben Sie eine nichtnegative Menge in der angezeigten Basiseinheit ein (bis zu drei Nachkommastellen).</string>
+  <string source="Counted: %s. Difference from on hand: %s.">Gezählt: %s. Differenz zum Buchbestand: %s.</string>
+  <string source="Reserved quantity not covered by this count: %s. Not saved.">Nicht durch die Zählung gedeckte Reservierungen: %s. Nicht gespeichert.</string>
   <string source="Manage an operator reservation by its unique order-line reference.">Reservierungen anhand der eindeutigen Auftragspositionsreferenz verwalten.</string>
   <string source="Order-line reference:">Auftragspositionsreferenz:</string>
   <string source="Quantity to reserve:">Zu reservierende Menge:</string>
