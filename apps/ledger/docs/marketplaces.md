@@ -189,3 +189,25 @@ lua "$workbench" shop-work reprint-label 27-10001-00001 TRACK-01 > reprint.pdf
   a payout or fee statement, and [eBay Finances](https://developer.ebay.com/api-docs/sell/finances/overview.html)
   can require [digital signatures](https://developer.ebay.com/api-docs/static/digital-signatures.html)
   for EU/UK sellers. Ozon accrual/reconciliation is also not implemented.
+
+## eBay changed-order checkpoint (operator CLI, opt-in)
+
+A search by **creation date** misses an old order whose status changes today. The ordinary snapshot command retains its previous semantics. The workbench's optional **pull-ebay** command instead reads eBay Fulfillment's inclusive [lastmodifieddate order filter](https://developer.ebay.com/develop/api/sell/fulfillment_api/order/getOrders). Before any orders (including empty windows), the [Identity getUser endpoint](https://developer.ebay.com/develop/api/sell/identity_api/user/getUser) must return the expected **userId** for the selected environment; a local alias or display name alone is not proof of seller identity. The runtime keeps only that ID in the private checkpoint, never the identity profile, contacts, raw order, address, access token or response body. Private local state still contains the account binding and sanitized order/picking information. Do not share it. This functionality is **not enabled in the desktop app**.
+
+Use an operator's user OAuth credential authorized for Fulfillment order reads and the basic Identity read. No order modification, inventory management, payout, extended contact/address scopes or live customer data are required for the synthetic test. Configure the private header file as above. The checkpoint pull freezes its credentials for the complete multi-page request; neither the token nor a separate disk copy goes into command arguments, output or the workspace. On token expiry the whole fetch fails. No credential lookup or test seller has been performed by this change.
+
+Write a separate noncredential options file. Choose **your actual UTC start epoch** within 30 days of first use. These are placeholders, not actual credentials/account details:
+
+```json
+{"account":"shop-a","environment":"sandbox","seller_user_id":"YOUR_EBAY_IDENTITY_USER_ID","initial_from_epoch":1800000000,"page_size":50,"max_pages":10}
+```
+
+```sh
+lua apps/ledger/tools/marketplace_workbench.lua shop-work pull-ebay changed-orders.json
+lua apps/ledger/tools/marketplace_workbench.lua shop-work report
+```
+
+- A manual invocation advances at most **one day** and stops 15 minutes short of the UTC clock. Each next window rereads one hour. Re-run to catch up. These limits are deliberate product safety bounds, not provider guarantees. A checkpoint more than 30 days behind stops for separate operator reconciliation rather than pretending history was fetched. Do not delete the old workspace or its physical-pick/label evidence to bypass this limit.
+- All pages, timestamps, account identity and row counts must validate, with no API warnings. Failed page, rate limit, duplicate IDs, changed total, conflicting details at exactly the same provider timestamp, restart during fetch or failed final replacement do not advance the prior state. The same source version cannot reset partial picks. A pending/unknown cancellation is held; **the list endpoint is not a complete cancellation or refund adjudication feed**. An order omitted from a window is not a cancellation.
+- A source window and its review records become visible together in the existing atomic local state-file replacement. No scan lock is held during network I/O; after fetching the workbench reopens the latest state under its writer lock and refuses a superseded checkpoint rather than overwriting another capture. This covers process restart and concurrent use, not guaranteed power-loss durability or exactly-once events from eBay. Offset pages and delayed upstream indexing still need periodic seller-portal reconciliation.
+- Existing offline v1 workspaces stay unchanged until explicitly bound. After verifying the environment, actual seller and past physical picks locally, set `adopt_existing: true` **only** for that workspace. Previous picks/mappings stay intact. The bound v2 workspace refuses old clients' writes and plain snapshot imports; use the authenticated pull going forward. Never start a second independent active picking workspace for the same orders. Ozon has **no equivalent cursor here**. There is no automatic shipping, carrier lookup, GL posting, scheduler or external operator-pilot claim.

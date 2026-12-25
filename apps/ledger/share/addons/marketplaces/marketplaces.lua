@@ -19,6 +19,8 @@ local function date(v)
   return y>=2000 and days and d>0 and d<=days and h<24 and n<60 and s<60
 end
 
+M.valid_utc_second=date
+
 function M.options(options, json)
   assert(type(options)=="table" and getmetatable(options)==nil,"expected market options object")
   local supported = {account=true,environment=true,mode=true,page_size=true,max_pages=true,from=true,until_date=true}
