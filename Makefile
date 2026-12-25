@@ -490,7 +490,9 @@ endif
 
 $(BIN_DIR)/ledger-fixture-check$(EXE_EXT): $(LEDGER_EXECUTOR_HEADER) $(GENERATED_DIR)/apps/ledger/executor_lua.h $(LEDGER_API_HEADER) $(GENERATED_DIR)/apps/ledger/ledger.h $(call app_srcs,ledger) $(LEDGER_CATALOG)
 
-$(BIN_DIR)/ledger-run$(EXE_EXT): $(GENERATED_DIR)/apps/ledger/executor_lua.h
+$(GENERATED_DIR)/apps/ledger/service_jurisdictions.h: docs/business-platform-api.json tools/company_jurisdictions.py
+	python3 -IB tools/company_jurisdictions.py c $@
+$(BIN_DIR)/ledger-run$(EXE_EXT): $(GENERATED_DIR)/apps/ledger/executor_lua.h $(GENERATED_DIR)/apps/ledger/service_jurisdictions.h
 $(BIN_DIR)/ledger-run$(EXE_EXT): $(LEDGER_API_HEADER) $(GENERATED_DIR)/apps/ledger/ledger.h $(call app_srcs,ledger) $(LEDGER_CATALOG)
 $(BIN_DIR)/ledger$(EXE_EXT) $(GEM_DIR)/ledger.gem $(patsubst apps/ledger/tests/%.c,$(BIN_DIR)/test_%$(EXE_EXT),$(wildcard apps/ledger/tests/*.c)): $(LEDGER_API_HEADER) $(LEDGER_CATALOG)
 share: $(LEDGER_CATALOG)

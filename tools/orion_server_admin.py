@@ -97,7 +97,7 @@ def verify(bundle):
     if not isinstance(info, dict) or (type(info.get("format")) is not int or info["format"] not in (1,2)):
         raise ValueError("unsupported backup format")
     config, snapshots = info.get("company"), info.get("snapshots")
-    if not isinstance(config, dict) or server.profiles.application(config) not in server.POLICIES or config.get("country") not in ("RU", "DE"):
+    if not isinstance(config, dict) or not server.supported_identity(config):
         raise ValueError("invalid company metadata")
     if config.get("configuration") is not None and (not isinstance(config["configuration"], str) or
                                                      not server.IDENTIFIER.fullmatch(config["configuration"])):
@@ -195,7 +195,7 @@ def backup(source, destination):
     if destination.is_relative_to(source): raise ValueError("backup destination must be outside company")
     with server.exclusive(source / "server.lock"):
         config = server.decode((source / "server.json").read_bytes())
-        if server.profiles.application(config) not in server.POLICIES or config.get("country") not in ("RU", "DE"):
+        if not server.supported_identity(config):
             raise ValueError("invalid company configuration")
         db_path = source / "state.sqlite"
         # Include rollback journal/WAL and an extra database-sized copy in the estimate.

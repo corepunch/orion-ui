@@ -36,6 +36,14 @@ _folio_spec = importlib.util.spec_from_file_location("orion_lodge_handoffs", Pat
 lodge_handoffs = importlib.util.module_from_spec(_folio_spec)
 _folio_spec.loader.exec_module(lodge_handoffs)
 
+_juris_spec=importlib.util.spec_from_file_location('orion_company_jurisdictions',Path(__file__).with_name('company_jurisdictions.py'))
+jurisdictions=importlib.util.module_from_spec(_juris_spec)
+_juris_spec.loader.exec_module(jurisdictions)
+
+def supported_identity(config):
+    return isinstance(config, dict) and jurisdictions.allowed(
+        profiles.application(config), config.get("country"), config.get("configuration"))
+
 MAX_REQUEST = 1024 * 1024
 SERVICE_API = 1
 MAX_RESPONSE = 4 * 1024 * 1024
@@ -246,7 +254,7 @@ class Company:
         self.root = Path(root).resolve()
         self.config = decode((self.root / "server.json").read_bytes())
         self.kind = profiles.application(self.config)
-        if self.kind not in POLICIES or self.config["country"] not in ("RU", "DE"):
+        if self.kind not in POLICIES or not supported_identity(self.config):
             raise ValueError("unsupported application or jurisdiction")
         self.lock = threading.RLock()
         self.runner = runner or self.run_host
@@ -312,6 +320,7 @@ class Company:
             revision = self.db.execute("SELECT revision FROM current").fetchone()[0]
             return {"protocol": SERVICE_API, "application": self.kind, "country": self.config["country"],
                     "company_id": self.company_id, "revision": revision,
+                    **({"configuration": self.config["configuration"]} if self.kind == "ledger" else {}),
                     **({"business_profile":self.profile["profile"],"profile_receipt":profiles.receipt(self.config)} if self.profile else {})}
 
     def execute(self, actor, role, request):
@@ -511,8 +520,11 @@ class BusinessServer(http.server.ThreadingHTTPServer):
 
 
 def initialize(args):
-    configuration = args.configuration or ("ru-2026" if args.country == "RU" else "de-2026")
-    if args.application == "ledger" and (not IDENTIFIER.fullmatch(configuration) or not configuration.startswith(args.country.lower() + "-")):
+    if args.country not in jurisdictions.MATRIX.get(args.application, {}):
+        raise ValueError("unsupported application or country")
+    # Lodge internal config names remain backward compatible; its country/currency matrix is independent.
+    configuration = args.configuration or (jurisdictions.MATRIX["ledger"][args.country] if args.application == "ledger" else args.country.lower() + "-2026")
+    if args.application == "ledger" and not jurisdictions.allowed("ledger", args.country, configuration):
         raise ValueError("Ledger configuration must match the selected country")
     root = Path(args.state).resolve()
     if root.exists():
@@ -634,7 +646,7 @@ def main():
     init = commands.add_parser("init")
     init.add_argument("--state", required=True)
     init.add_argument("--application", choices=POLICIES, required=True)
-    init.add_argument("--country", choices=("RU", "DE"), required=True)
+    init.add_argument("--country", choices=sorted(set().union(*jurisdictions.MATRIX.values())), required=True)
     init.add_argument("--executable", required=True)
     init.add_argument("--resources", required=True)
     init.add_argument("--configuration")

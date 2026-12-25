@@ -1,5 +1,6 @@
 // Headless host for trusted local Lua. Business operations live in share/automation.
 #include "apps/ledger/ledger.h"
+#include "apps/ledger/service_jurisdictions.h"
 #include <platform/platform.h>
 
 ledger_t *g_ledger;
@@ -34,8 +35,8 @@ int main(int argc, char **argv) {
     else { fprintf(stderr, "Usage: ledger-run --data DIR (--script FILE | --request FILE [--business-profile LOCK]) [--config CODE] [--share DIR] [--write]\n"); return 2; }
   }
   if (!data || (!!script == !!request) || strchr(configuration, '/') || strchr(configuration, '\\') ||
-      (request && strcmp(configuration, "ru-2026") && strcmp(configuration, "de-2026"))) {
-    fprintf(stderr, "[ledger-run] --data and exactly one of --script or --request are required; request mode supports ru-2026 and de-2026\n");
+      (request && !ledger_request_config(configuration))) {
+    fprintf(stderr, "[ledger-run] --data and exactly one of --script or --request are required; request mode requires a published Ledger jurisdiction\n");
     if (request) puts("{\"ok\":false,\"error\":\"invalid invocation\"}"); return 2;
   }
   // Fail before even creating a new book/directory. A read-only profile is
@@ -54,6 +55,7 @@ int main(int argc, char **argv) {
   }
   if (snprintf(state.config_dir, sizeof(state.config_dir), "%s/configurations/%s", share, configuration) >= (int)sizeof(state.config_dir) ||
       snprintf(state.data_dir, sizeof(state.data_dir), "%s", data) >= (int)sizeof(state.data_dir)) return 2;
+  if (snprintf(state.configuration,sizeof(state.configuration),"%s",configuration) >= (int)sizeof(state.configuration)) return 2;
   char cfg_path[LEDGER_PATH_MAX * 2], ib_path[LEDGER_PATH_MAX * 2];
   snprintf(cfg_path, sizeof(cfg_path), "%s/configuration.lua", state.config_dir);
   snprintf(ib_path, sizeof(ib_path), "%s/infobase.xml", data);
