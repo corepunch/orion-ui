@@ -98,8 +98,11 @@ and odometer corrections retain history.
 Bookings are half-open intervals in UTC with exclusive capacity per resource.
 Adjacent reservations are permitted. A booking also cannot span a manual
 block, and a stale or failed reschedule leaves the prior booking unchanged.
-Supply UTC, converting from the desired local time before invoking the tool;
-it does not decide ambiguous DST times or recurring hours.
+The journal stores UTC minutes. For local times and conflict checks use the
+[read-only calendar](workshop-calendar.md): it requires an explicit IANA zone,
+rejects skipped hours and disambiguates repeated local minutes. All booking
+writes still go through the ordinary Workshop state machine; the calendar is
+not a reservation, company-service client or availability policy.
 
 Time rows distinguish recorded from billable minutes. Corrections before
 completion replace the active entry without deleting the original. Reports
