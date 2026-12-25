@@ -5,8 +5,9 @@
       "typed_sha256": "2426b8b433efcc73b8709e485dd2acba5b182206fae2dc5abd3feba151894301"
     },
     "gb-2026": {
-      "rows": 24,
-      "typed_sha256": "4440809ca9f0f4aac562d16e06a402d75e82e140d612706cab00ae9bf5a59e64"
+      "revision": "Source-reviewed ordinary domestic service VAT across January 2027 (2026-12-25)",
+      "rows": 31,
+      "typed_sha256": "a3898e624fe0733165962b5aae0c65d867a4d2d36b925105c3258ea51a61265c"
     },
     "ie-2026": {
       "rows": 26,

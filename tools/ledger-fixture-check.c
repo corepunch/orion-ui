@@ -208,7 +208,66 @@ static int config_parity(const char *old_xml,const char *lua_path){
   printf("rows=%d fields=%d schema_tables=%d ordered, exact native scalar/UTF-8 parity\n",records,fields,ledger_cfg_schema.table_count);
   destroy_database(now);destroy_database(old);return 0;
 }
+// Diagnostic for controlled synthetic boundary fixtures. The Python driver
+// creates the temporary book and captures the actual posting and print results.
+static int year_boundary_probe(const char *config,const char *xml,const char *dir,int original,int candidate,int form){
+  ledger_t state={0};g_ledger=&state;snprintf(state.configuration,sizeof(state.configuration),"%s",config);
+  snprintf(state.config_dir,sizeof(state.config_dir),"apps/ledger/share/configurations/%s",config);
+  snprintf(state.share_dir,sizeof(state.share_dir),"apps/ledger/share");snprintf(state.data_dir,sizeof(state.data_dir),"%s",dir);
+  DB_CLASS(db_schema_xml);DB_CLASS(ledger_ib);
+  char cfg[2048];snprintf(cfg,sizeof(cfg),"%s/configuration.lua",state.config_dir);
+  char committed[2048];snprintf(committed,sizeof(committed),"%s/original.xml",dir);
+  state.cfg=ledger_open_configuration("cfg",cfg);
+  state.ib=create_database_with_schema("ib","ledger_ib",&ledger_ib_schema,committed);
+  database_t *proposed=create_database_with_schema_readonly("proposed","db_schema_xml",&ledger_ib_schema,xml);
+  CHECK(state.cfg && state.ib && proposed);register_database("cfg",state.cfg);register_database("ib",state.ib);
+  CHECK(ledger_script_open(state.config_dir,state.data_dir) && ledger_apply_extensions(state.ib,state.cfg));
+  CHECK(ledger_repost_all(state.ib,state.cfg));
+  char why[1024];CHECK(ledger_print_form(original,form,why,sizeof(why))==1);
+  // Register the proposed catalog additions and draft only AFTER the original
+  // entries exist. A failed edit is cancelled just as an operator can cancel it.
+  CHECK(send_db_message(state.ib,dbBeginChanges,0,NULL));
+  for (int i=0;i<2;i++){
+    int t=i==0?TABLE_COUNTERPARTIES:TABLE_ITEMS;
+    void *addition=find(proposed,t,1002);
+    if(addition)CHECK(send_db_message(state.ib,dbInsert,t,addition));
+  }
+  const db_document_t *stock_receipt=find(proposed,TABLE_DOCUMENTS,1003);
+  if(stock_receipt){
+    CHECK(send_db_message(state.ib,dbInsert,TABLE_DOCUMENTS,(void*)stock_receipt));
+    const db_doc_line_t *receipt_line=find(proposed,TABLE_DOC_LINES,3000);
+    CHECK(receipt_line && send_db_message(state.ib,dbInsert,TABLE_DOC_LINES,(void*)receipt_line));
+    CHECK(ledger_post(state.ib,state.cfg,stock_receipt->id));
+  }
+  db_document_t *copy=find(proposed,TABLE_DOCUMENTS,candidate);CHECK(copy && !copy->posted);
+  db_document_t *draft=(void*)send_db_message(state.ib,dbInsert,TABLE_DOCUMENTS,copy);
+  CHECK(draft && draft->id==candidate);
+  result_node_t *lines=fetch(proposed,TABLE_DOC_LINES,"document_id",candidate);
+  for(result_node_t *it=lines;it;it=it->next)CHECK(send_db_message(state.ib,dbInsert,TABLE_DOC_LINES,*(void**)it->data));
+  free_result_list(lines);char date[16];snprintf(date,sizeof(date),"%s",draft->date);
+  int posted=ledger_post(state.ib,state.cfg,candidate);draft=find(state.ib,TABLE_DOCUMENTS,candidate);
+  CHECK(draft && draft->posted==!!posted);
+  result_node_t *entries=fetch(state.ib,TABLE_ENTRIES,"document_id",candidate);
+  int n=count_result_list(entries);
+  int64_t total_minor=0;for(result_node_t *it=entries;it;it=it->next){const db_entry_t *e=*(db_entry_t**)it->data;total_minor+=e->exact_money?e->amount_minor:(int64_t)llround(e->amount*100.0);}
+  free_result_list(entries);CHECK(posted ? n>0 : n==0);
+  int printed=ledger_print_form(candidate,form,why,sizeof(why));
+  CHECK(send_db_message(state.ib,posted?dbCommitChanges:dbRevertChanges,0,NULL));
+  const db_document_t *later=find(proposed,TABLE_DOCUMENTS,1004);
+  if(later){
+    CHECK(posted && send_db_message(state.ib,dbInsert,TABLE_DOCUMENTS,(void*)later));
+    result_node_t *following=fetch(proposed,TABLE_DOC_LINES,"document_id",later->id);
+    for(result_node_t *it=following;it;it=it->next)CHECK(send_db_message(state.ib,dbInsert,TABLE_DOC_LINES,*(void**)it->data));
+    free_result_list(following);
+    CHECK(ledger_post(state.ib,state.cfg,later->id) && ledger_print_form(later->id,form,why,sizeof(why)));
+    CHECK(ledger_print_form(candidate,form,why,sizeof(why))==1);
+  }
+  int after=ledger_print_form(original,form,why,sizeof(why));CHECK(after==1);
+  printf("%s %s draft=1 posted=%d entries=%d total_minor=%lld printed=%d historical_reprint=%d\n",config,date,posted,n,(long long)total_minor,printed,after);
+  database_discard_on_destroy(state.ib);ledger_script_close();destroy_database(proposed);destroy_database(state.ib);destroy_database(state.cfg);return 0;
+}
 int main(int argc, char **argv) {
+  if(argc==8 && !strcmp(argv[1],"--year-boundary")) return year_boundary_probe(argv[2],argv[3],argv[4],atoi(argv[5]),atoi(argv[6]),atoi(argv[7]));
   if(argc==5 && (!strcmp(argv[1],"--archive-local") || !strcmp(argv[1],"--archive-cloud"))){
     DB_CLASS(db_schema_xml);DB_CLASS(ledger_ib);char err[256]="";
     bool ok;

@@ -21,7 +21,7 @@ class CountryDataTest(unittest.TestCase):
                             if country_data.schema()[table][k]['kind'] in ('float','double'):row[k]=float(v)
                 canonical=json.dumps(data,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()
                 self.assertEqual(hashlib.sha256(canonical).hexdigest(),expected['typed_sha256'])
-        self.assertEqual(sum(x['rows'] for x in manifest.values()),441)
+        self.assertEqual(sum(x['rows'] for x in manifest.values()),448)
 
     def test_incremental_bundle_has_only_current_profiles(self):
         from prune_staged_profiles import prune
@@ -40,6 +40,25 @@ class CountryDataTest(unittest.TestCase):
             except OSError:return  # Windows accounts without symlink privileges.
             with self.assertRaises(ValueError):prune(stage,ROOT/'share/configurations')
             self.assertTrue((current/'demo.xml').is_file())
+
+    def test_dated_workflow_evidence(self):
+        from urllib.parse import urlparse
+        src=(ROOT/'share/configurations/gb-2026/configuration.lua').read_text()
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'configuration.lua'
+            for rejected in (src.replace('reviewed_through = "2027-12-31"','reviewed_through = "2026-01-01"'),
+                    src.replace('valid_from = "2027-01-01"','valid_from = "2026-12-31"'),
+                    src.replace('form_source_id = 3','form_source_id = 9999'),
+                    src.replace('rate_source_id = 2, ',''),
+                    src.replace('url = "https://www.gov.uk/guidance/','url = "http://www.gov.uk/guidance/')):
+                self.assertNotEqual(src,rejected);p.write_text(rejected)
+                with self.assertRaises(ValueError):country_data.read_country(p)
+            p.write_text(src);model=country_data.read_country(p)
+            refs={r['id']:r for r in model['regulations']}
+            w=next(w for w in model['workflow_reviews'] if w['code']=='gb_domestic_b2b_service')
+            self.assertEqual((w['valid_from'],w['reviewed_through'],w['reviewed_on']),('2027-01-01','2027-12-31','2026-12-25'))
+            for role in ('rate_source_id','form_source_id','period_source_id'):
+                self.assertIn(urlparse(refs[w[role]]['url']).hostname,('www.gov.uk','www.legislation.gov.uk'))
 
     def test_strict_data_only(self):
         src=(ROOT/'share/configurations/de-2026/configuration.lua').read_text()
