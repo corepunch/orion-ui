@@ -3,7 +3,9 @@
 Reviewed 2026-10-28 against the implementation, not an independent legal
 certification. No shipped configuration currently has complete statutory
 coverage. A passing demo or configuration-integrity test is not evidence of
-legal completeness. Russia/Germany 2003 remain historical fixtures.
+legal completeness. Existing Russian/German 2003 books retain recovery-only support; they are not current configurations or examples.
+
+For the current implementation, see the [generated country-by-country matrix](country-workflow-matrix.md): it separates authored features, named native regressions, dated limited workflows and unimplemented areas.
 
 The exact-trade, reversal and service limitations below were updated on
 2026-11-12; that update is not a new statutory audit.

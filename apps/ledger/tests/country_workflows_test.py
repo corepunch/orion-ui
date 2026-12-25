@@ -1,0 +1,92 @@
+"""Cross-country mapping is source checked, deterministic, and never an eligibility engine."""
+import importlib.util
+import shutil
+from pathlib import Path
+import tempfile
+import unittest
+import xml.etree.ElementTree as ET
+APP=Path(__file__).resolve().parents[1]
+spec=importlib.util.spec_from_file_location('workflow_matrix',APP/'tools/country_workflows.py')
+M=importlib.util.module_from_spec(spec);spec.loader.exec_module(M)
+
+class TestCountryMatrix(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.model=M.snapshot()
+
+    def test_graph_complete_and_pins_real(self):
+        countries=self.model['countries']
+        self.assertEqual(list(countries),list(M.COUNTRIES))
+        self.assertEqual(len(M.ROWS),19)
+        for key,node in countries.items():
+            raw=M.country_data.read_country(APP/'share/configurations'/node['profile']/'configuration.lua')
+            self.assertEqual(set(node['record_fingerprints']),set(raw))
+            self.assertEqual(sum(map(len,node['record_fingerprints'].values())),sum(map(len,raw.values())))
+            self.assertEqual(len(node['workflows']),19)
+            docs={r['code'] for r in raw['doc_types']}; forms={r['id'] for r in raw['print_forms']}
+            all_sources={r['id'] for r in raw['regulations']}
+            for row in node['workflows']:
+                self.assertTrue(set(row['documents'])<=docs)
+                self.assertTrue(set(row['forms'])<=forms)
+                self.assertTrue(set(row['relevant_source_ids'])<=all_sources)
+                self.assertIn(row['status'],M.KINDS)
+                if row['status']=='tested':self.assertTrue(row['tests'],(key,row['id']))
+                for ref in row['tests']:self.assertEqual(M.evidence_ref(ref),ref)
+            self.assertEqual(next(w for w in node['workflows'] if w['id']=='filing')['status'],'gap')
+        self.assertFalse(countries['ru']['workflow_reviews'])  # posting must not imply 2027 form coverage
+        self.assertTrue(all(countries[c]['workflow_reviews'] for c in M.COUNTRIES if c!='ru'))
+
+    def test_deterministic_output_and_separate_dates(self):
+        again=M.snapshot()
+        self.assertEqual(self.model,again)
+        self.assertEqual(M.changes(self.model,again),'')
+        self.assertEqual(M.render(self.model),(APP/'docs/country-workflow-matrix.md').read_text())
+        gb=self.model['countries']['gb'];recent=[r for r in gb['regulations'] if r.get('evidence_only')]
+        self.assertTrue(recent);self.assertTrue(all(r.get('checked_on') and not r.get('valid_from') for r in recent))
+        self.assertEqual([w for w in gb['workflow_reviews'] if w['code']=='gb_domestic_b2b_service'][0]['reviewed_through'],'2027-12-31')
+
+    def test_class_transition_detected_without_numeric_change(self):
+        # Change an actual canonical file only in an isolated copy. The same
+        # five numeric rate records now describe a different transition date.
+        with tempfile.TemporaryDirectory() as temp:
+            config_dir=Path(temp)/'configurations'
+            shutil.copytree(APP/'share/configurations', config_dir)
+            p=config_dir/self.model['countries']['ie']['profile']/'configuration.lua'
+            original=p.read_text()
+            self.assertEqual(original.count('valid_from = "2026-07-01"'),1)
+            p.write_text(original.replace('valid_from = "2026-07-01"','valid_from = "2026-07-02"'))
+            revised=M.snapshot(config_dir)
+        ie=self.model['countries']['ie']
+        food=[w for w in ie['vat_class_windows'] if w['activity']=='ie_cater_food']
+        self.assertEqual([w['vat_rate_id'] for w in food],[2,3])
+        self.assertEqual({r['rate'] for r in ie['vat_rates']},{0,4.8,9,13.5,23})
+        delta=M.changes(self.model,revised)
+        self.assertIn('2026-07-01',delta);self.assertIn('2026-07-02',delta)
+        self.assertEqual(ie['vat_rates'],revised['countries']['ie']['vat_rates'])
+        for c in M.COUNTRIES:
+            before=self.model['countries'][c]['record_fingerprints']
+            after=revised['countries'][c]['record_fingerprints']
+            changed=[(t,i) for t in before for i in before[t] if before[t][i]!=after[t][i]]
+            self.assertEqual(changed,[('vat_class_windows','3')] if c=='ie' else [])
+        # Same number of payroll records, but a changed authored value is
+        # independently distinguishable in a source-backed data-only snapshot.
+        a={'id':1,'rate':2};b=dict(a,rate=3)
+        self.assertNotEqual(M.fingerprint(a),M.fingerprint(b))
+        self.assertEqual(M.fingerprint(a),M.fingerprint(dict(reversed(list(a.items())))))
+
+    def test_selector_is_canonical_not_a_year_guess(self):
+        src=APP/'share/configurations/index.xml'
+        with tempfile.TemporaryDirectory() as temp:
+            d=Path(temp)
+            tree=ET.parse(src); configs=tree.find('./configurations')
+            ie=next(n for n in configs if n.attrib['code'].startswith('ie-'))
+            ie.set('code','ie-future');tree.write(d/'index.xml')
+            self.assertEqual(M.active_profiles(d)['ie'],'ie-future')
+            configs.append(ET.fromstring('<configuration code="ie-other"/>'));tree.write(d/'index.xml')
+            with self.assertRaisesRegex(ValueError,'multiple active'):M.active_profiles(d)
+            configs.remove(configs[-1]);ie.set('code','xy-2030');tree.write(d/'index.xml')
+            with self.assertRaisesRegex(ValueError,'unmapped active country'):M.active_profiles(d)
+            configs.remove(ie);tree.write(d/'index.xml')
+            with self.assertRaisesRegex(ValueError,'active country missing'):M.active_profiles(d)
+
+if __name__=='__main__':unittest.main()
