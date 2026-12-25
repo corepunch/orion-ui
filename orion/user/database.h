@@ -285,6 +285,8 @@ bool db_schema_xml_overlay_remove(database_t *db, uint32_t table_id, int id);
 
 // Switch a loaded schema XML seed to a new, exclusively locked destination.
 bool db_schema_xml_seed_to(database_t *db, const char *path);
+// Export an independent, no-clobber recovery copy without switching providers.
+bool db_schema_xml_export_copy(database_t *db, const char *path);
 // Restore the previous committed backup while holding this store's lock.
 /* Attach durable external storage to an empty in-memory schema database. On save failure
  * the live state remains dirty. No copy of provider bytes is written to the filesystem. */

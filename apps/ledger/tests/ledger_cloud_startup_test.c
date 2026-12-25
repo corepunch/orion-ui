@@ -15,13 +15,23 @@
 #include "apps/ledger/main.c"
 #undef main
 #undef BUILD_AS_GEM
-static bool aw_login_seen,aw_login_masked;
+static bool aw_login_seen,aw_login_masked,aw_welcome_seen;
 static void aw_on_create(window_t *w,uint32_t msg,uint32_t wp,void *arg,void *unused){
   (void)msg;(void)wp;(void)arg;(void)unused;
-  if(!(w->flags&WINDOW_DIALOG) || !get_window_item(w,ID_CLOUD_LOGIN_CANCEL))return;
+  if(!(w->flags&WINDOW_DIALOG))return;
+  if(get_window_item(w,ID_STORAGE_PICK_LOGIN)){
+    window_t *password=get_window_item(w,ID_STORAGE_PICK_PASSWORD);
+    aw_welcome_seen=get_window_item(w,ID_STORAGE_PICK_SIGNUP) && get_window_item(w,ID_STORAGE_PICK_LOCAL) && password && (password->flags&TEXTEDIT_PASSWORD);
+    return;
+  }
+  if(!get_window_item(w,ID_CLOUD_LOGIN_CANCEL))return;
   window_t *password=get_window_item(w,ID_CLOUD_LOGIN_PASSWORD);
   aw_login_seen=true;aw_login_masked=password && (password->flags&TEXTEDIT_PASSWORD);
-  post_message(w,evCommand,MAKEDWORD(ID_CLOUD_LOGIN_CANCEL,btnClicked),NULL);
+  // The headless modal exits without a selection; no external endpoint is contacted.
+}
+static bool menu_has_import(void){
+  for(int i=0;i<ledger_active_ribbon.menu_count;i++)if(ledger_active_ribbon.menu_items[i].id==ID_FILE_IMPORT_1C)return true;
+  return false;
 }
 static void startup_paths(void){
   TEST("local and cloud startup");
@@ -33,7 +43,13 @@ static void startup_paths(void){
   ASSERT(gem_init(6,(char **)local,0),"normal explicit local startup");
   ASSERT(g_ledger->ib && g_ledger->ib->source_path[0] && !ledger_cloud_active(),"local file provider");
   char file[180];snprintf(file,sizeof(file),"%s/infobase.xml",path);ASSERT(axPathExists(file),"native local seed saved");
+  ASSERT(menu_has_import(),"Russian menu exposes 1C import");
+  snprintf(g_ledger->configuration,sizeof(g_ledger->configuration),"de-2003");ledger_prepare_menus();ASSERT(!menu_has_import(),"German menu omits 1C import");
   gem_shutdown();
+  bool prior_running=g_ui_runtime.running;g_ui_runtime.running=false;
+  register_window_hook(evCreate,aw_on_create,NULL);
+  const char *welcome[]={"ledger"};ASSERT(!gem_init(1,(char **)welcome,0) && aw_welcome_seen && g_ledger && !g_ledger->ib && !g_ledger->data_dir[0],"normal welcome: sign in, create account or work offline, cancel creates no book");
+  deregister_window_hook(evCreate,aw_on_create,NULL);g_ui_runtime.running=prior_running;gem_shutdown();
 #ifdef LEDGER_NATIVE_APPWRITE
   register_window_hook(evCreate,aw_on_create,NULL);
   const char *cloud[]={"ledger","--appwrite","--config","de-2003","--no-assistant"};

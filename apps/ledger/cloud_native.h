@@ -7,8 +7,10 @@
 #if defined(HAVE_LUA) && ((defined(__APPLE__) && TARGET_OS_OSX) || (defined(__linux__) && !defined(__ANDROID__)))
 #define LEDGER_NATIVE_APPWRITE 1
 #endif
+typedef enum { LEDGER_BOOK_OPEN, LEDGER_BOOK_CREATE, LEDGER_BOOK_SIGNUP_CREATE, LEDGER_BOOK_EXAMPLE } ledger_cloud_action_t;
+bool ledger_cloud_native_auth(const char *share,const char *email,const char *password,bool signup,char *error,size_t cap);
 bool ledger_cloud_native_login(const char *share,const char *config,const char *name,const char *mail,
-                              const char *password,bool signup,bool example,void **snapshot,size_t *bytes,char *error,size_t cap);
+                              const char *password,ledger_cloud_action_t action,void **snapshot,size_t *bytes,char *error,size_t cap);
 bool ledger_cloud_native_save(const void *snapshot,size_t bytes,char *error,size_t cap);
 bool ledger_cloud_native_active(void);
 void ledger_cloud_native_close(void);

@@ -41,16 +41,19 @@ transport={
     return body({rows=out})
   end
 }
-local function open()
+local function open(mode,name,config)
   local s=assert(loadfile(share..'/appwrite.lua'))(share)
-  local content=s.login('de-2003','Fictional','none@example.com','test',false,false)
+  local content=s.login(config or 'de-2003',name or 'Fictional','none@example.com','test',mode or 'open')
   return s,json.decode(content)
 end
 local function fixture(name)
   local es=json.array();for i=1,28 do es[i]={id=tostring(i),amount_minor=tostring(9007199254740993+i),amount='1.125'}end
   return json.encode({{['orion-version']='8'},{organizations={{id='1',name=name}},entries=es,period_locks={{id='1'}},posting_revisions={{id='2'}}}})
 end
-local a=open();local stale=open();limited=true;a.save(fixture('A'));assert(delays==1)
+local a=open('create');local stale=open('create')
+assert(not pcall(open));limited=true;a.save(fixture('A'));assert(delays==1)
+assert(not pcall(open,'create'));assert(not pcall(open,'open','Wrong'))
+assert(not pcall(open,'open','Fictional','ru-2003'))
 local b,snap=open();assert(#snap[2].entries==28 and snap[2].entries[28].amount_minor=='9007199254741021')
 assert(not pcall(stale.save,fixture('other')))
 fail='book_revisions';assert(not pcall(b.save,fixture('B')));local _,unchanged=open();assert(unchanged[2].organizations[1].name=='A')

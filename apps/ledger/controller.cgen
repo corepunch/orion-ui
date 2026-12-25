@@ -37,6 +37,7 @@
       <arg name="title" type="string" />
     </function>
     <function name="save" lua="true" export="save" />
+    <function name="export_book" lua="true" export="export_book" />
     <function name="form" lua="true" export="form">
       <arg name="name" type="string" />
     </function>
