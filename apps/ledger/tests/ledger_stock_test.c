@@ -318,6 +318,64 @@ static void test_partial_batch(void) {
   PASS();
 }
 
+static void test_order_amendment(void) {
+  TEST("amend a partially shipped order, preserve the residual hold and grant only freed stock to another channel");
+  database_t *ib=stock_ledger.ib,*cfg=stock_ledger.cfg;
+  db_item_t article={.name="Synthetic blue cartridges",.sku="QA-AMEND",.unit_id=1};
+  db_warehouse_t place={.name="Synthetic amendment location"};
+  int sku=*(int*)send_db_message(ib,dbInsert,TABLE_ITEMS,&article);
+  int loc=*(int*)send_db_message(ib,dbInsert,TABLE_WAREHOUSES,&place);
+  int purchase=stock_trade(ib,1,loc,sku,10,"2027-07-01");
+  ASSERT(purchase>0 && ledger_post(ib,cfg,purchase),"physical ten purchased with accounting cost");
+  int market=ledger_stock_reserve(ib,cfg,"marketplace/approved-order-41/line-a",sku,loc,7500);
+  int shop=ledger_stock_reserve(ib,cfg,"workshop/repair-20/part-1",sku,loc,1500);
+  int sale=stock_trade(ib,2,loc,sku,2.0,"2027-07-02");
+  ledger_stock_allocation_t ship={market,2000};
+  ASSERT(market && shop && ledger_stock_fulfill_batch(ib,cfg,"marketplace/order-41/shipment-1",sale,&ship,1),"market sold two against the actual order hold");
+  ASSERT_TRUE(stock_equals(ib,cfg,sku,loc,8000,7000));
+  ASSERT_FALSE(ledger_stock_reserve(ib,cfg,"workshop/new-job/parts",sku,loc,2750));
+  int ops=stock_rows(ib,TABLE_STOCK_OPERATIONS), entries=stock_rows(ib,TABLE_ENTRIES),hist=stock_rows(ib,TABLE_POSTING_REVISIONS);
+  const char *amend="amend/1 market:order-41/rev-2/line-a";
+  ASSERT_FALSE(ledger_stock_release_quantity(ib,cfg,"market:order-41/rev-2",market,5500,1750)); // no accidental unversioned action
+  ASSERT_FALSE(ledger_stock_release_quantity(ib,cfg,amend,market,7500,1750)); // review predates the shipment
+  ASSERT_FALSE(ledger_stock_release_quantity(ib,cfg,amend,market,5500,5500)); // distinct cancel-all action
+  ASSERT_FALSE(ledger_stock_release_quantity(ib,cfg,amend,market,5500,5501));
+  ASSERT_FALSE(ledger_stock_release_quantity(ib,cfg,amend,shop,5500,1750));
+  ASSERT_FALSE(ledger_stock_release_quantity(ib,cfg,amend,market,5500,0));
+  ASSERT_FALSE(ledger_stock_release(ib,cfg,amend,market)); // even the legacy grammar refuses this exact key
+  ASSERT_EQUAL(ops,stock_rows(ib,TABLE_STOCK_OPERATIONS));
+  ASSERT_TRUE(send_db_message(ib,dbBeginChanges,0,NULL));
+  ASSERT(ledger_stock_release_quantity(ib,cfg,amend,market,5500,1750)>0,"staged amendment");
+  ASSERT_TRUE(send_db_message(ib,dbRevertChanges,0,NULL));
+  ASSERT_TRUE(stock_equals(ib,cfg,sku,loc,8000,7000));ASSERT_EQUAL(ops,stock_rows(ib,TABLE_STOCK_OPERATIONS));
+  int receipt=ledger_stock_release_quantity(ib,cfg,amend,market,5500,1750);
+  ASSERT(receipt>0,"releases only the reviewed 1.750, without a new reservation identity");
+  ASSERT_TRUE(stock_equals(ib,cfg,sku,loc,8000,5250));ASSERT_EQUAL(ops+1,stock_rows(ib,TABLE_STOCK_OPERATIONS));
+  ASSERT_EQUAL(entries,stock_rows(ib,TABLE_ENTRIES));ASSERT_EQUAL(hist,stock_rows(ib,TABLE_POSTING_REVISIONS));
+  ASSERT_EQUAL(receipt,ledger_stock_release_quantity(ib,cfg,amend,market,5500,1750));
+  ASSERT_FALSE(ledger_stock_release_quantity(ib,cfg,amend,market,4500,1750)); // same qty, different original expectation
+  ASSERT_FALSE(ledger_stock_release_quantity(ib,cfg,amend,market,5500,1500));
+  ASSERT_FALSE(ledger_stock_release_quantity(ib,cfg,"amend/1 market:stale-r3",market,5500,1250));
+  ASSERT_FALSE(ledger_stock_reserve(ib,cfg,"workshop/new-job/too-many",sku,loc,2751));
+  int newjob=ledger_stock_reserve(ib,cfg,"workshop/new-job/parts",sku,loc,2750);
+  ASSERT(newjob && stock_equals(ib,cfg,sku,loc,8000,8000),"only freed stock, no duplicate sale or adjustment");
+  int second=stock_trade(ib,2,loc,sku,1.25,"2027-07-03");ship.quantity_milli=1250;
+  ASSERT(ledger_stock_fulfill_batch(ib,cfg,"marketplace/order-41/shipment-2",second,&ship,1)>0,"same amended hold serves the later real shipment");
+  ASSERT_TRUE(stock_equals(ib,cfg,sku,loc,6750,6750));
+  ASSERT_TRUE(send_db_message(ib,dbSave,0,NULL));ASSERT_TRUE(send_db_message(ib,dbLoad,0,NULL));
+  ASSERT_EQUAL(receipt,ledger_stock_release_quantity(ib,cfg,amend,market,5500,1750));
+  ASSERT_FALSE(ledger_stock_release(ib,cfg,amend,market));
+  ASSERT_FALSE(ledger_stock_release_quantity(ib,cfg,amend,shop,5500,1750));
+  const char *export=getenv("ORION_STOCK_AMEND_FIXTURE"); // optional operator-selected, brand-new synthetic fixture only
+  if(export && export[0]) {FILE *exists=fopen(export,"rb");if(exists)fclose(exists);ASSERT(!exists && db_schema_xml_export_copy(ib,export),"fresh compatibility fixture");}
+  ASSERT(ledger_stock_release(ib,cfg,"marketplace/order-41/release-rest",market)>0,"legacy cancel-all still releases only 2.500");
+  ASSERT_TRUE(stock_equals(ib,cfg,sku,loc,6750,4250));
+  ASSERT_EQUAL(receipt,ledger_stock_release_quantity(ib,cfg,amend,market,5500,1750));
+  int undo=ledger_reverse_posting(ib,cfg,second,"2027-07-05","Returned actual second shipment");
+  ASSERT(undo>0 && stock_equals(ib,cfg,sku,loc,8000,4250),"financial reversal does not recreate a cancelled hold");
+  PASS();
+}
+
 static bool stock_files_match(const char *a,const char *b){
   FILE *one=fopen(a,"rb"),*two=fopen(b,"rb");bool ok=one&&two;
   if(ok){int x,y;do{x=fgetc(one);y=fgetc(two);if(x!=y){ok=false;break;}}while(x!=EOF);}
@@ -372,6 +430,7 @@ int main(void) {
   test_manual_side_rejects_use_of_held_stock();
   test_sell_imported_stock();
   test_partial_batch();
+  test_order_amendment();
   test_stocktake_preview();
   ledger_script_close();
   TEST_END();

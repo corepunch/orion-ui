@@ -136,6 +136,8 @@ bool ledger_stocktake_preview(database_t *ib, database_t *cfg, int item, int war
 int ledger_stock_reserve(database_t *ib, database_t *cfg, const char *key, int item, int warehouse, int64_t quantity);
 int ledger_stock_transfer(database_t *ib, database_t *cfg, const char *key, int item, int warehouse, int destination, int64_t quantity);
 int ledger_stock_release(database_t *ib, database_t *cfg, const char *key, int reservation);
+int ledger_stock_release_quantity(database_t *ib,database_t *cfg,const char *amendment_key,
+                                  int reservation,int64_t expected_remaining,int64_t quantity);
 int ledger_stock_reverse_transfer(database_t *ib, database_t *cfg, const char *key, int transfer);
 #define LEDGER_MAX_STOCK_ALLOCATIONS 128
 typedef struct { int reservation_id; int64_t quantity_milli; } ledger_stock_allocation_t;
@@ -147,6 +149,7 @@ bool ledger_stock_document_fulfilled(database_t *ib, int document);
 bool ledger_stock_workspace(window_t *parent, int item, int warehouse);
 // Find one original reservation by its exact source key. A zero remaining
 // amount still identifies the original, including after release/fulfillment.
+bool ledger_stock_amendment(database_t *ib,const char *key,int reservation,int *id,int64_t *quantity);
 bool ledger_stock_hold(database_t *ib, const char *key, int item, int warehouse,
                        int *id, int64_t *original, int64_t *remaining);
 

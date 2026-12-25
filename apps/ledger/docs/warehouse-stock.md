@@ -106,7 +106,7 @@ using the interface's decimal separator and at most three decimal places, and
 choose **Review reservation**. Check the quantity and reference. **Confirm and
 save** writes through the selected book; closing review changes nothing. An
 identical reference/quantity is not reserved twice, and reusing a reference
-for another amount, SKU or warehouse is rejected. **Review release** releases
+for another amount, SKU or warehouse is rejected. **Release entire remainder** releases
 only that reservation's current outstanding quantity. A failed/unconfirmed
 save is not acknowledged: reopen the original book and check the same reference
 before retrying. No remote marketplace order is changed. This does not add
@@ -127,3 +127,16 @@ In **Items**, choose the actual goods item and a named warehouse. Open **Stock**
 Difference is **counted minus on hand**, not counted minus available to sell. For example, with 10 on hand, 2.5 reserved and 7.5 available, counting 2 units gives a **−8** discrepancy and leaves **0.5** reserved units physically uncovered. Reservations are not automatically cancelled. Unknown/missing goods types, warehouses or base units are rejected, not assigned to a default location. One incoming reference is not multiplied by an inferred pack size; no bins, historical as-of date, cost, signed count audit or monetary posting is implied. Reopen or refresh the book before comparing if another operator can update it.
 
 ![Actual native window: two counted vs ten on hand, 0.5 reserved units not covered](images/stocktake-comparison.png)
+
+## Amend an order without surrendering the rest of its reservation
+
+In **Items → Stock**, enter the original operator order-line reference, the **quantity to release** in the displayed base unit, and a distinct upstream amendment reference. Choose **Review partial release**. Review the amount before and after the amendment, then **Confirm and save**. The requested amount must be positive and smaller than this particular hold’s currently outstanding amount. Use **Release entire remainder** only for an intentional full cancellation. Stock on hand, inventory cost, financial postings and bills do not change. This does not amend an external order. The desktop action manages only the operator reservation identified in this book, not another connector’s holds.
+
+Native writable extensions inside `ledger.transaction` call `ledger.stock_release_quantity("amend/1 <source-revision-line>", hold_id, expected_remaining_milli, release_milli)`. Include a stable, opaque order-revision/line identity; do not generate a new key on retry. The version tag and single space are required so *all older* unversioned stock commands reject the key instead of treating an amendment as full cancellation. Unit quantities are integers in thousandths. A stale expectation, changed amount, reused key for another hold, or lost update is rejected. An exact accepted retry returns the original receipt even after later shipments or a subsequent full cancellation. A fresh process reopening the same book sees an ordinary protected release entry on the original hold. Competing orders may reserve only the quantity now actually available; reversing a later shipment returns physical stock without re-creating cancelled holds.
+
+Reproduce current / historical native reader compatibility on a **disposable synthetic** order:
+```sh
+python3 -B apps/ledger/tests/stock_amendment_compat.py --stock-test build/bin/test_ledger_stock_test --runner build/bin/ledger-run --previous /path/to/previous/ledger-run
+```
+
+![Signed native warehouse review: release 0.75 of 2.5; keep 1.75 reserved](images/stock-partial-release.png)

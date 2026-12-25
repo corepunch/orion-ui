@@ -117,11 +117,19 @@ function ledger.stock_balance(item_id, warehouse_id) end
 ---@return integer
 function ledger.stock_reserve(source_key, item_id, warehouse_id, quantity_milli) end
 
----Release a whole reservation once, without adjusting physical inventory. Requires a writable ledger.transaction.
+---Release the entire remaining reservation once, without adjusting physical inventory. Requires a writable ledger.transaction.
 ---@param source_key string
 ---@param reservation_id integer
 ---@return integer
 function ledger.stock_release(source_key, reservation_id) end
+
+---Amend one existing hold without posting or moving physical stock. Release a positive quantity strictly smaller than the reviewed remaining quantity. Use a unique versioned key beginning with "amend/1 " (including the space) followed by the order amendment reference; legacy stock commands reject this key. An identical retry returns the original receipt even after shipment; different source data or stale remaining quantity fails. A writable ledger.transaction is required.
+---@param amendment_key string
+---@param reservation_id integer
+---@param expected_remaining_milli integer
+---@param release_milli integer
+---@return integer
+function ledger.stock_release_quantity(amendment_key, reservation_id, expected_remaining_milli, release_milli) end
 
 ---Move available physical goods between two named warehouses of the infobase. This does not change pooled monetary inventory valuation. Requires a writable ledger.transaction.
 ---@param source_key string
