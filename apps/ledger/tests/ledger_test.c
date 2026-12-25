@@ -3170,6 +3170,57 @@ static void test_import_stage_vat_books(void) {
   PASS();
 }
 
+// Open the actual XML file as a book; unlike ordinary dialog-created lines,
+// this legacy draft is missing its precomputed totals. Posting must not infer them.
+static void test_incomplete_legacy_goods(void) {
+  TEST("legacy positive goods with no stored posting amount leave the original book recoverable");
+  database_t *old = g_ledger->ib;
+  database_t *ib = open_db("ib", &ledger_ib_schema, "apps/ledger/tests/fixtures/legacy-goods-totals.xml");
+  g_ledger->ib = ib;
+  int initial = demo_record_count(TABLE_ENTRIES), history = demo_record_count(TABLE_POSTING_REVISIONS);
+  ASSERT_EQUAL(1, initial);
+  ASSERT_FALSE(ledger_post(ib, g_ledger->cfg, 1));
+  ASSERT_FALSE(ledger_preview_entries(ib, g_ledger->cfg, 1));
+  ASSERT_FALSE(ledger_post(ib, g_ledger->cfg, 4));
+  ASSERT_FALSE(ledger_post(ib, g_ledger->cfg, 6));
+  ASSERT(!strcmp(LEDGER_MISSING_GOODS_BASIS, ib->error), "specific error available to the operator");
+  ASSERT_FALSE(ledger_post(ib, g_ledger->cfg, 99999));
+  ASSERT(strcmp(ib->error, LEDGER_MISSING_GOODS_BASIS), "unrelated failures do not reuse an old document's diagnosis");
+  ASSERT_EQUAL(initial, demo_record_count(TABLE_ENTRIES));
+  ASSERT_EQUAL(history, demo_record_count(TABLE_POSTING_REVISIONS));
+  ASSERT_TRUE(send_db_message(ib, dbSave, 0, NULL)); ASSERT_TRUE(send_db_message(ib, dbLoad, 0, NULL));
+  const db_document_t *bad = (void *)send_db_message(ib, dbFind, TABLE_DOCUMENTS, (void *)(intptr_t)1);
+  const db_document_t *prior = (void *)send_db_message(ib, dbFind, TABLE_DOCUMENTS, (void *)(intptr_t)4);
+  const db_doc_line_t *bad_line = (void *)send_db_message(ib, dbFind, TABLE_DOC_LINES, (void *)(intptr_t)1);
+  const db_entry_t *original = (void *)send_db_message(ib, dbFind, TABLE_ENTRIES, (void *)(intptr_t)1);
+  ASSERT(bad && !bad->posted && bad_line && bad_line->quantity == 10 && bad_line->price == 10 &&
+         bad_line->amount == 0 && bad_line->vat == 0 && bad_line->total == 0, "input preserved, no guessed monetary value");
+  ASSERT(prior && prior->posted && original && original->document_id == 4 && original->amount == 20 &&
+         !strcmp(original->content, "Preserved original posting"), "an old posting remains untouched after failed regeneration");
+  // The actual explicit offline recovery/export path preserves the original
+  // evidence. Never overwrite another book or substitute a new profile.
+  char dir[128], path[192];
+  ASSERT_TRUE(ledger_test_directory(dir, sizeof(dir)));
+  snprintf(path, sizeof(path), "%s/recovery.xml", dir);
+  ASSERT_TRUE(db_schema_xml_export_copy(ib, path));
+  ASSERT_FALSE(db_schema_xml_export_copy(ib, path));
+  database_t *recovered = create_database_with_schema_readonly("recovered", "db_schema_xml", &ledger_ib_schema, path);
+  ASSERT_NOT_NULL(recovered);
+  const db_document_t *copy = (void *)send_db_message(recovered, dbFind, TABLE_DOCUMENTS, (void *)(intptr_t)1);
+  const db_entry_t *archive = (void *)send_db_message(recovered, dbFind, TABLE_ENTRIES, (void *)(intptr_t)1);
+  ASSERT(copy && !copy->posted && archive && archive->amount == 20 && !strcmp(archive->content, "Preserved original posting"),
+         "explicit offline recovery opens as originally recorded");
+  destroy_database(recovered);
+  ASSERT_TRUE(ledger_post(ib, g_ledger->cfg, 2));
+  ASSERT_EQUAL(2, ledger_count_references(ib, TABLE_ENTRIES, "document_id", 2));
+  ASSERT_TRUE(ledger_post(ib, g_ledger->cfg, 3));
+  ASSERT_TRUE(ledger_post(ib, g_ledger->cfg, 5));
+  ASSERT_EQUAL(0, ledger_count_references(ib, TABLE_ENTRIES, "document_id", 3));
+  ASSERT_EQUAL(0, ledger_count_references(ib, TABLE_ENTRIES, "document_id", 5));
+  destroy_database(ib); g_ledger->ib = old; register_database("ib", old);
+  PASS();
+}
+
 int main(int argc, char **argv) {
   (void)argc; (void)argv;
   TEST_START("Ledger");
@@ -3240,6 +3291,7 @@ int main(int argc, char **argv) {
   test_import_stage_assets();
   test_import_stage_attachments();
   test_import_stage_vat_books();
+  test_incomplete_legacy_goods();
   destroy_database(g_ledger->ib);
   destroy_database(g_ledger->cfg);
   ledger_script_close();

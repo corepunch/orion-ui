@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ib orion-version="8">
+  <organizations><organization id="1" name="Synthetic totals review" country_code="RU"/></organizations>
+  <counterparties><counterparty id="1" name="Synthetic supplier"/></counterparties>
+  <items><item id="1" name="Synthetic cartridge" unit_id="1" vat_rate_id="1"/></items>
+  <warehouses><warehouse id="1" name="Synthetic store"/></warehouses>
+  <documents>
+    <document id="1" doc_type_id="1" counterparty_id="1" warehouse_id="1" number="SYN-BAD" date="2026-03-03"/>
+    <document id="2" doc_type_id="1" counterparty_id="1" warehouse_id="1" number="SYN-GOOD" date="2026-03-04" amount="100" vat="22" total="122"/>
+    <document id="3" doc_type_id="1" counterparty_id="1" warehouse_id="1" number="SYN-ZERO" date="2026-03-05"/>
+    <document id="4" doc_type_id="1" counterparty_id="1" warehouse_id="1" number="SYN-OLD" date="2026-03-06" posted="1"/>
+    <document id="5" doc_type_id="1" counterparty_id="1" warehouse_id="1" number="SYN-TINY" date="2026-03-07"/>
+    <document id="6" doc_type_id="1" counterparty_id="1" warehouse_id="1" number="SYN-MIXED" date="2026-03-08"/>
+  </documents>
+  <doc_lines>
+    <doc_line id="1" document_id="1" item_id="1" quantity="10" price="10" vat_rate_id="1"/>
+    <doc_line id="2" document_id="2" item_id="1" quantity="10" price="10" vat_rate_id="1" amount="100" vat="22" total="122"/>
+    <doc_line id="3" document_id="3" item_id="1" quantity="0" price="0"/>
+    <doc_line id="4" document_id="4" item_id="1" quantity="2" price="10" vat_rate_id="1"/>
+    <doc_line id="5" document_id="5" item_id="1" quantity="0.001" price="0.01"/>
+    <doc_line id="6" document_id="6" item_id="1" quantity="1" price="10" vat_rate_id="1" amount="10" vat="2.20" total="12.20"/>
+    <doc_line id="7" document_id="6" item_id="1" quantity="1" price="10" vat_rate_id="1"/>
+  </doc_lines>
+  <entries><entry id="1" document_id="4" date="2026-03-06" debit_id="22" credit_id="34" debit_subconto_id="1" credit_subconto_id="1" amount="20" quantity="2" content="Preserved original posting"/></entries>
+</ib>

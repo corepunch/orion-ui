@@ -409,7 +409,9 @@ static result_t imported_document_hook(window_t *win, uint32_t msg, uint32_t wpa
 // OK in a document dialog saves and posts it.
 static void after_save(int doc_id) {
   if (doc_id && !ledger_post(g_ledger->ib, g_ledger->cfg, doc_id))
-    message_box(g_ledger->main_win, ui_tr("Posting failed. Previous accounting entries were restored. Check the configuration and document."), ui_tr("Posting Failed"), MB_OK);
+    message_box(g_ledger->main_win, ui_tr(!strcmp(g_ledger->ib->error, LEDGER_MISSING_GOODS_BASIS) ?
+        LEDGER_MISSING_GOODS_BASIS : "Posting failed. Previous accounting entries were restored. Check the configuration and document."),
+        ui_tr("Posting Failed"), MB_OK);
   ledger_build_reports(g_ledger->ib, g_ledger->cfg);
   ledger_refresh_views();
   ledger_assistant_books_changed();

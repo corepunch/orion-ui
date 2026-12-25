@@ -904,4 +904,5 @@ In die Datenbank importieren?</string>
   <string source="Could not start the stock change.">Bestandsänderung konnte nicht gestartet werden.</string>
   <string source="Save was not confirmed. Reopen this book and check the same reference before retrying.">Speicherung nicht bestätigt. Buch erneut öffnen und dieselbe Referenz prüfen.</string>
   <string source="Saved to this book.">In diesem Buch gespeichert.</string>
+  <string source="A priced goods line has no stored posting amount. Check it against the original document before posting. No entries were changed.">Bei einer Warenposition mit Preis fehlt der gespeicherte Buchungsbetrag. Vor dem Buchen mit dem Originalbeleg abgleichen. Keine Buchung wurde geändert.</string>
 </strings>
