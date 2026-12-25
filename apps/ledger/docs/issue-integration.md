@@ -22,6 +22,10 @@ records only. The protocol is defined; no independent pilot results exist here.
 
 [Recover an older priced goods document with missing amounts](legacy-goods-recovery.md).
 
+[Nine-sector public evidence and first three pilot priorities](research/vertical-priorities.md):
+vendor offers, Orion coverage and product hypotheses are separated. Actual
+customer budgets, willingness to pay, times and rollout readiness remain unknown.
+
 Validate on disposable data before activating any integration. Compare stock
 before and after a transfer, a cancelled hold and posting/reversing a sale.
 Review unresolved marketplace SKUs and totals; never infer stock from an
