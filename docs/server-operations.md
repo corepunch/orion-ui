@@ -153,3 +153,54 @@ path API. Remote application and plugin Lua code is trusted: code able to load
 the native remote module can inspect or clear its pending request. Do not load
 unreviewed plugins into a remote workspace. Windows shared desktop
 transport/outbox is not yet implemented.
+
+## Optional: pin a Ledger company's business modules
+
+An unconfigured company still uses its existing seven-module accounting service.
+To opt in, deploy `orion_server.py`, its installed sibling `company_profiles.py`,
+the matching native `ledger-run`, and the ordinary admin scripts. The new
+`profile` command is **offline local administration**, not an HTTP endpoint.
+First back up the existing company, record its authenticated `/v1/status`
+`company_id`, and stop the server. Use the reviewed binary to export its exact
+release lock (the offline [release planner](../apps/ledger/docs/business-modules.md)
+is another option):
+
+```sh
+/opt/orion/bin/ledger-run --print-business-profile ledger.stockdesk > stockdesk.lock
+python3 tools/orion_server.py profile --state /srv/orion/company \
+  --company-id '<recorded company_id>' --selector stockdesk.lock --expect unpinned
+```
+
+Record the returned `generation:sha256` receipt. Future changes require that
+receipt exactly; re-applying the same pin with the correct receipt is a no-op.
+To re-enable accounting, export the matching `ledger.accounting` lock and bind
+it using that receipt. The company **remains explicitly pinned**; nothing drops
+back to an unpinned default. Calls take the same exclusive server lock as backup
+and serving. Configuration and complete selector are published by one atomic
+local rename; financial data and the business revision do not change. The
+identity check prevents applying a measured receipt to the wrong company.
+Application status exposes the selected profile, receipt and only the commands
+available to that role *and* active profile.
+
+Profile changes delimit idempotency epochs. Retrying an old write cannot execute
+twice: a now-prohibited command is denied before reading a receipt; a stale key
+in a new allowed epoch is a conflict, not a resubmission. Refresh the profile
+and data and reconcile the earlier transaction before using a new request ID.
+Token revocation still takes effect immediately on HTTP requests, including
+cached responses. An authenticated operator cannot change the active profile
+through a request. No program confers protection from the OS administrator.
+
+**Backup and rollback.** Unpinned Ledger/Lodge backups stay format 1. Opt-in
+companies need format 2, which contains the public exact release closure and its
+company binding; its copied **operational** SQLite store has an independent
+binding digest. Verify checks manifest, same company ID, copied DB, snapshot
+and binding. Restore additionally asks the locally chosen native binary for the
+exact pinned closure *before* creating the destination; restores never include
+credentials. The operational DB anchor adds no financial table and is never
+written to the live DB by backup. An older host rejects the new company marker
+and an older backup tool rejects format 2 instead of silently running the full
+service. Keep the matching executable and sources with ordinary release
+archives; this feature does not download, auto-upgrade, sign, or authenticate
+a new binary, or permit editing locks to migrate an incompatible release.
+Retest the real restore on your platform. The Windows file-lock branch and
+external multi-user operator pilots remain independently unverified.

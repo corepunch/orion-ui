@@ -24,6 +24,12 @@ import sys
 import tempfile
 import threading
 import time
+import importlib.util
+
+# Load the installed sibling, not a module from the process cwd, a book or a request.
+_profile_spec=importlib.util.spec_from_file_location("orion_company_profiles",Path(__file__).with_name("company_profiles.py"))
+profiles=importlib.util.module_from_spec(_profile_spec)
+_profile_spec.loader.exec_module(profiles)
 
 MAX_REQUEST = 1024 * 1024
 SERVICE_API = 1
@@ -232,7 +238,7 @@ class Company:
     def __init__(self, root, runner=None):
         self.root = Path(root).resolve()
         self.config = decode((self.root / "server.json").read_bytes())
-        self.kind = self.config["application"]
+        self.kind = profiles.application(self.config)
         if self.kind not in POLICIES or self.config["country"] not in ("RU", "DE"):
             raise ValueError("unsupported application or jurisdiction")
         self.lock = threading.RLock()
@@ -247,6 +253,13 @@ class Company:
         if not identity or not isinstance(identity[0], str) or not re.fullmatch(r"[0-9a-f]{32}", identity[0]):
             raise ValueError("invalid company identity")
         self.company_id = identity[0]
+        try:
+            exe=self.config.get("executable")
+            if self.config["application"]==profiles.PROFILED and (not isinstance(exe,str) or not exe):
+                raise ValueError("pinned deployment requires its matching Ledger executable")
+            self.profile=profiles.get(self.config,self.company_id,exe)
+        except (ValueError,OSError):
+            self.db.close(); raise
         self.db.execute("CREATE TABLE IF NOT EXISTS receipts (actor TEXT, request_id TEXT, fingerprint TEXT, response TEXT, PRIMARY KEY(actor,request_id))")
         self.db.execute("CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, utc TEXT, actor TEXT, command TEXT, outcome TEXT, revision INTEGER, previous TEXT, digest TEXT)")
         os.chmod(self.root / "state.sqlite", 0o600)
@@ -291,7 +304,8 @@ class Company:
         with self.lock:
             revision = self.db.execute("SELECT revision FROM current").fetchone()[0]
             return {"protocol": SERVICE_API, "application": self.kind, "country": self.config["country"],
-                    "company_id": self.company_id, "revision": revision}
+                    "company_id": self.company_id, "revision": revision,
+                    **({"business_profile":self.profile["profile"],"profile_receipt":profiles.receipt(self.config)} if self.profile else {})}
 
     def execute(self, actor, role, request):
         if not isinstance(request, dict) or set(request) != {"request_id", "expected_revision", "command", "args"}:
@@ -299,10 +313,11 @@ class Company:
         key, expected, command, args = (request[k] for k in ("request_id", "expected_revision", "command", "args"))
         if not isinstance(key, str) or not IDENTIFIER.fullmatch(key) or type(expected) is not int or expected < 0 or not isinstance(command, str) or not isinstance(args, dict):
             raise Refusal(400, "Invalid request fields")
-        fingerprint = hashlib.sha256(canonical([role, request]).encode()).hexdigest()
+        binding = [self.company_id,profiles.receipt(self.config)] if self.profile else []
+        fingerprint = hashlib.sha256(canonical([role, request]+binding).encode()).hexdigest()
         with self.lock:
             revision, current, digest = self.db.execute("SELECT revision,snapshot,digest FROM current").fetchone()
-            if role not in POLICIES[self.kind].get(command, set()):
+            if role not in POLICIES[self.kind].get(command, set()) or not profiles.allows(self.profile,command,READS):
                 self.audit(actor, command[:100], "denied", revision)
                 raise Refusal(403, "Permission denied")
             receipt = self.db.execute("SELECT fingerprint,response FROM receipts WHERE actor=? AND request_id=?", (actor, key)).fetchone()
@@ -385,6 +400,10 @@ class Company:
             else:
                 command = [self.config["executable"], "--share", self.config["resources"], "--data", str(stage),
                            "--config", self.config["configuration"], "--request", str(request_path), "--write"]
+                if self.profile:
+                    lock_path=Path(directory)/"company-profile.lock"
+                    private_write(lock_path,self.config["business_profile"]["lock"])
+                    command += ["--business-profile",str(lock_path)]
             environment = os.environ.copy()
             environment.pop("ORION_PLUGIN_ROOT", None)
             result = decode(run_limited(command, environment, stage))
@@ -425,7 +444,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 with self.server.company.lock:
                     actor, role = self.server.company.authenticate(token)
                     result = {**self.server.company.status(), "actor": actor, "role": role,
-                              "commands": sorted(command for command, roles in POLICIES[self.server.company.kind].items() if role in roles)}
+                              "commands": sorted(command for command, roles in POLICIES[self.server.company.kind].items() if role in roles and profiles.allows(self.server.company.profile,command,READS))}
                 self.reply(200, result); return
             if not write or self.path != "/v1/command":
                 raise Refusal(404, "Unknown endpoint")
@@ -518,13 +537,46 @@ def initialize(args):
     sync_directory(root)
 
 
+def bind_profile(args):
+    # Local offline admin action; no endpoint or remotely supplied paths.
+    root=Path(args.state).resolve()
+    if not (root/"READY").is_file(): raise ValueError("company is not initialized")
+    selector=Path(args.selector)
+    if selector.is_symlink() or not selector.is_file() or selector.stat().st_size>=8192:
+        raise ValueError("invalid local selector file")
+    raw=selector.read_bytes().decode("ascii")
+    with exclusive(root/"server.lock"):
+        config=decode((root/"server.json").read_bytes())
+        if profiles.application(config)!="ledger": raise ValueError("profiles apply only to Ledger")
+        # Never instantiate/seed Company or mutate an accounting snapshot to inspect identity.
+        with contextlib.closing(sqlite3.connect((root/"state.sqlite").as_uri()+"?mode=ro",uri=True)) as db:
+            row=db.execute("SELECT company_id FROM company_identity WHERE id=1").fetchone()
+        if not row or row[0]!=args.company_id: raise ValueError("company identity mismatch")
+        profiles.get(config,row[0],config["executable"])
+        if profiles.receipt(config)!=args.expect: raise ValueError("previous company profile changed")
+        profiles.native_match(config["executable"],raw)
+        # Re-selecting the same release is an idempotent no-op, not a new receipt epoch.
+        old=config.get("business_profile")
+        if old and old["lock"]==raw: return profiles.receipt(config)
+        version=(old["generation"] if old else 0)+1
+        config.update(application=profiles.PROFILED,business_profile={"company_id":row[0],"generation":version,
+                      "sha256":hashlib.sha256(raw.encode("ascii")).hexdigest(),"lock":raw})
+        profiles.get(config,row[0])
+        temporary=root/("profile-"+secrets.token_hex(8)+".tmp")
+        try:
+            private_write(temporary,canonical(config));os.replace(temporary,root/"server.json");sync_directory(root)
+        finally:
+            temporary.unlink(missing_ok=True)
+        return profiles.receipt(config)
+
+
 def add_user(args):
     root = Path(args.state).resolve()
     with exclusive(root / "users.lock"):
         config = decode((root / "server.json").read_bytes())
-        if not IDENTIFIER.fullmatch(args.user) or args.role not in set().union(*POLICIES[config["application"]].values()):
+        if not IDENTIFIER.fullmatch(args.user) or args.role not in set().union(*POLICIES[profiles.application(config)].values()):
             raise ValueError("invalid user or role")
-        users = load_users(root, config["application"])
+        users = load_users(root, profiles.application(config))
         users = [user for user in users if user["id"] != args.user]
         if not args.revoke:
             token = secrets.token_urlsafe(32)
@@ -539,7 +591,7 @@ def add_user(args):
 def list_users(args):
     root = Path(args.state).resolve()
     config = decode((root / "server.json").read_bytes())
-    users = load_users(root, config["application"])
+    users = load_users(root, profiles.application(config))
     result = [{"id": user["id"], "role": user["role"]} for user in users]
     print(json.dumps(sorted(result, key=lambda user: user["id"]), ensure_ascii=False, indent=2))
 
@@ -577,6 +629,8 @@ def main():
     init.add_argument("--resources", required=True)
     init.add_argument("--configuration")
     init.add_argument("--source")
+    bind=commands.add_parser("profile",help="offline: bind a reviewed Ledger service selector to exactly one company")
+    for flag in ("state","selector","company-id","expect"): bind.add_argument("--"+flag,required=True)
     user = commands.add_parser("user", help="create/rotate or revoke a user's token")
     user.add_argument("--state", required=True)
     user.add_argument("--user", required=True)
@@ -591,7 +645,7 @@ def main():
     server.add_argument("--cert"); server.add_argument("--key")
     args = parser.parse_args()
     try:
-        {"init": initialize, "user": add_user, "users": list_users, "serve": serve}[args.action](args)
+        {"init": initialize, "profile":lambda a: print(bind_profile(a)), "user": add_user, "users": list_users, "serve": serve}[args.action](args)
     except (ValueError, OSError, sqlite3.Error) as error:
         parser.exit(1, f"[server] {error}\n")
 

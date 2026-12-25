@@ -12,6 +12,12 @@ ledger_t *g_ledger;
 #include "apps/ledger/home.c"
 
 int main(int argc, char **argv) {
+  // Offline public release metadata, no company, accounting data or network access.
+  if(argc==3 && !strcmp(argv[1],"--print-business-profile")) {
+    const ledger_builtin_t *r=service_bundle_record(ledger_builtin_profiles,argv[2]);
+    if(!r)return 2;
+    fputs(r->text,stdout);return 0;
+  }
   ledger_t state = {0};
   g_ledger = &state;
   const char *configuration = "ru-2026", *data = NULL, *script = NULL, *request = NULL, *share = NULL;
