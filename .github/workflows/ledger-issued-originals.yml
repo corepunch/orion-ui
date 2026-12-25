@@ -1,0 +1,81 @@
+name: Ledger issued originals
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'apps/ledger/**'
+      - 'orion/user/db_schema_xml.c'
+      - 'orion/user/database.h'
+      - 'orion/user/file.*'
+      - 'orion/commdlg/filepicker*'
+      - 'orion/commdlg/commdlg.h'
+      - 'tests/filepicker_test.c'
+      - 'orion/commctl/form_loader.c'
+      - 'tools/orionc.c'
+      - 'tools/ledger-fixture-check.c'
+      - '.github/workflows/ledger-issued-originals.yml'
+  push:
+    branches: [main, 'ledger-immutable-originals*']
+    paths:
+      - 'apps/ledger/**'
+      - '.github/workflows/ledger-issued-originals.yml'
+jobs:
+  issued-original-ui:
+    runs-on: ubuntu-24.04
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y liblua5.4-dev libcurl4-openssl-dev libgl1-mesa-dev libcglm-dev libx11-dev libegl-dev libxml2-dev libgl1-mesa-dri libpng-dev lua5.4 curl openssl xvfb xauth xdotool
+      - name: Native issued-original and schema tests
+        run: |
+          make -j2 share build/bin/test_ledger_test build/bin/test_ledger_runtime_forms_test build/bin/test_filepicker_test build/bin/ledger-fixture-check build/bin/ledger
+          env -u DISPLAY -u WAYLAND_DISPLAY ./build/bin/test_ledger_test
+          env -u DISPLAY -u WAYLAND_DISPLAY ./build/bin/test_ledger_runtime_forms_test
+          env -u DISPLAY -u WAYLAND_DISPLAY ./build/bin/test_filepicker_test
+      - name: Exercise actual new-document archive UI and reopen
+        run: |
+          xvfb-run -a -s "-screen 0 1280x900x24" python3 -B apps/ledger/tests/review_issued_original_desktop.py --app build/bin/ledger --checker build/bin/ledger-fixture-check --header build/generated/apps/ledger/ledger.h --proof build/issued-original-witness
+      - name: Retain native synthetic screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: issued-original-witness
+          path: build/issued-original-witness
+          if-no-files-found: warn
+
+  # Hosted macOS returned a real GLSL150 unsupported error when the platform
+  # fell back from GL3.2 Core. Do not retry every PR. Run this explicitly only
+  # after confirming the runner offers Orion's required graphics profile.
+  issued-original-macos:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-15
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - run: brew install cglm lua@5.4 libxml2
+      - name: Build and verify signed genuine native Ledger
+        run: |
+          make -j3 share build/bin/test_ledger_test build/bin/test_ledger_runtime_forms_test build/bin/test_filepicker_test build/bin/test_filepicker_native_test build/bin/ledger-fixture-check build/bin/ledger
+          codesign --force --sign - --timestamp=none build/bin/ledger
+          codesign --verify --strict --verbose=2 build/bin/ledger
+          codesign -dv --verbose=2 build/bin/ledger
+          ./build/bin/test_ledger_test
+          ./build/bin/test_ledger_runtime_forms_test
+          ./build/bin/test_filepicker_test
+          ./build/bin/test_filepicker_native_test
+      - name: Exercise signed application's actual issue and recovery UI
+        run: python3 -B apps/ledger/tests/review_issued_original_desktop.py --app build/bin/ledger --checker build/bin/ledger-fixture-check --header build/generated/apps/ledger/ledger.h --proof build/issued-original-witness-macos --visible
+      - name: Retain signed native synthetic screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: issued-original-witness-macos
+          path: build/issued-original-witness-macos
+          if-no-files-found: warn

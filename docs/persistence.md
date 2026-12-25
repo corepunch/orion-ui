@@ -47,7 +47,19 @@ other than the locked destination is rejected.
 A schema may declare `<database version="2" migration="additive">` in an
 `.orion` file. Missing version means 1; XML written by the store carries
 `orion-version`. A newer file is rejected by an older schema before records are
-made available. The additive migration accepts existing tables and fields only
+made available. A schema may separately declare `baseline-version="8"` with `version="9"`
+and mark new additive-only retained tables `since-version="9"`. Older supported
+snapshots continue writing their baseline generation without empty future tables;
+a populated retained table advances the actual saved generation and migration
+history. Deferred fields inside existing records are not supported. The older
+reader rejects the newer snapshot before handing out records. In a deferred
+schema an in-place backup restore additionally compares retained rows and
+refuses losing or changing any of them. If the primary cannot be loaded, the
+explicit restore first preserves its exact inode as a new `.pre-restore` file;
+it never overwrites an earlier recovery copy. The conventional schema restore
+behavior is unchanged.
+
+The additive migration accepts existing tables and fields only
 if they remain in the target schema; new fields receive their schema defaults.
 It cannot establish that a field's type or business meaning is compatible.
 Changing or deleting historical data requires an explicit, reviewed migration.

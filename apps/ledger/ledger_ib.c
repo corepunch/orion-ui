@@ -304,11 +304,12 @@ lresult_t ledger_ib(database_t *db, uint32_t msg, uint32_t wparam, void *lparam)
 
   if (msg == dbInsert || msg == dbUpdate || msg == dbDelete) {
     uint32_t table = LOWORD(wparam);
-    bool locked = table == TABLE_PERIOD_LOCKS || table == TABLE_PERIOD_CLOSURES || table == TABLE_POSTING_REVISIONS || table == TABLE_REVISION_ENTRIES || table == TABLE_REVISION_LINES || table == TABLE_REVERSAL_LINKS || table == TABLE_STOCK_OPERATIONS;
+    bool locked = table == TABLE_PERIOD_LOCKS || table == TABLE_PERIOD_CLOSURES || table == TABLE_POSTING_REVISIONS || table == TABLE_REVISION_ENTRIES || table == TABLE_REVISION_LINES || table == TABLE_REVERSAL_LINKS || table == TABLE_STOCK_OPERATIONS || table == TABLE_ISSUED_ORIGINALS || table == TABLE_ISSUED_ORIGINAL_CHUNKS;
     if (table == TABLE_DOCUMENTS) {
       const db_document_t *doc = msg == dbDelete ? NULL : lparam;
       int id = msg == dbDelete ? (int)(intptr_t)lparam : doc ? doc->id : 0;
       locked = (doc && ledger_period_closed(db, doc->date)) || (msg != dbInsert && locked_document(db, id));
+      if (msg != dbInsert && ledger_original_find(db, id, NULL) != 0) locked = true;
       if (!ledger_posting_active() && msg != dbInsert && (ledger_exact_posted(db, id) || ledger_reversal_linked(db, id))) locked = true;
       if (!ledger_posting_active() && msg != dbInsert && ledger_named_stock_posted(db, id)) {
         const db_document_t *old = (const void *)db_schema_xml(db, dbFind, TABLE_DOCUMENTS, (void *)(intptr_t)id);
@@ -320,6 +321,8 @@ lresult_t ledger_ib(database_t *db, uint32_t msg, uint32_t wparam, void *lparam)
         msg == dbDelete ? lparam : (void *)(intptr_t)*(const int *)lparam);
       locked = (old && locked_document(db, document_of(db, table, old))) ||
                (msg != dbDelete && lparam && locked_document(db, document_of(db, table, lparam)));
+      if ((old && ledger_original_find(db, document_of(db, table, old), NULL) != 0) ||
+          (msg != dbDelete && lparam && ledger_original_find(db, document_of(db, table, lparam), NULL) != 0)) locked = true;
       if (!ledger_posting_active() && ((old && (ledger_exact_posted(db, document_of(db, table, old)) || ledger_reversal_linked(db, document_of(db, table, old)))) ||
           (msg != dbDelete && lparam && (ledger_exact_posted(db, document_of(db, table, lparam)) || ledger_reversal_linked(db, document_of(db, table, lparam)))))) locked = true;
       if (table == TABLE_ENTRIES && !ledger_posting_active() &&

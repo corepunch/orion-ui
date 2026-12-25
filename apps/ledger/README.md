@@ -112,7 +112,9 @@ which remains available after closing Ledger so you can reopen your edits with
 
 ## Infobase migration and recovery
 
-The native Ledger application writes infobase schema version 8. It upgrades a
+The native Ledger application writes infobase schema version 8 until first explicit
+[issued-original archiving](docs/issued-originals.md), which advances the book to
+version 9 with two retained tables. Ordinary legacy books remain v8. It upgrades a
 version 1 through 7 infobase when opening it, adding period-lock and posting-history
 tables, integer trade amounts and the declared posting actor (version 6), second and
 third subkonto and per-side tax amounts on entries (version 7), and the infobase's own
@@ -131,9 +133,14 @@ build/bin/ledger --config de-2026 --data /path/to/books --restore-backup
 ```
 
 The option requires an explicit `--data` directory and replaces its primary
-with the backup, so changes since that backup are lost. Recovery does not run
-automatically. A restored version 1 backup is migrated on opening. This is a
-single previous copy, not a substitute for independent backups.
+with the backup, so ordinary changes since that backup are lost. With issued
+originals, the current client refuses a backup that drops or changes those
+records; recover such an earlier backup separately instead. If the primary
+cannot be parsed, its exact bytes are retained in a non-replacing
+`infobase.xml.pre-restore` recovery file first. Do not use an older client's
+restore override against a v9 book. Recovery does not run automatically.
+A restored version 1 backup is migrated on opening. This is not a substitute
+for independent backups.
 
 ## Features
 

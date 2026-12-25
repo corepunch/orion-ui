@@ -1,6 +1,7 @@
 -- Exercises the shipping Lua provider, with local-only requests and quota/failure injection.
 local share='apps/ledger/share';json=dofile('share/lua/orion/json.lua')
 local rows,fail,lost,limited,delays={},nil,false,false,0
+local missing_archive = false
 local sequence, template_reads=0,0
 local function hex(s)
   -- A deterministic test double only. The native bridge uses platform SHA-256.
@@ -20,6 +21,7 @@ transport={
     if path=='/account' then return body({['$id']='synthetic'})end
     if path:find('^/account/sessions/')then return body({})end
     assert(t,path)
+    if missing_archive and (t=="issued_originals" or t=="issued_original_chunks") then return 404,"{}",0 end
     if t=='example_templates' then
       assert(method=='GET');template_reads=template_reads+1
       return 404,'{}',0  -- retired SHARED fixture only; private rows still exist
@@ -83,3 +85,100 @@ for _,profile in ipairs({'ru-2003','de-2003'})do
   assert(sequence==writes and template_reads==reads+1)
 end
 print('Retired template returns 404 before writes; both original private books reopen, unchanged, without any template lookup.')
+
+-- v3 is activated only by an original with a payload. The frozen v2 reader
+-- below is the actual released 371a536f provider, not an approximation.
+local function table_count(t)
+  local n=0;for _ in pairs(t)do n=n+1 end;return n
+end
+local version2=assert(loadfile("apps/ledger/tests/fixtures/appwrite-v2.lua"))(share)
+version2.login("de-2026","Original archive","old@example.com","test","create")
+version2.save(fixture("Before issue"))
+local candidate=open("open","Original archive")
+local headcount=table_count(rows)
+candidate.save(fixture("Before issue"))
+assert(table_count(rows)==headcount,"ordinary v2 save must still be a no-op")
+local function issued(org,part,append)
+  local snapshot=json.decode(fixture(org));snapshot[1]["orion-version"]="9";snapshot[1]["orion-history"]="8,9"
+  snapshot[2].documents={{id="17",number="QA-17",date="2026-03-10",posted="1",exact_money="1",doc_type_id="1",amount_minor="400",vat_minor="76",total_minor="476"}}
+  snapshot[2].posting_revisions={{id="2",document_id="17",number="QA-17",date="2026-03-10",action="post",exact_money="1",lines_captured="1",doc_type_id="1",amount_minor="400",vat_minor="76",total_minor="476"}}
+  snapshot[2].issued_originals={{id="1",document_id="17",posting_revision_id="2",form_id="9",size="4",
+    sha256=hex(part and "WXYZ" or "ABCD"),template_sha256=hex("template"),configuration="de-2026",
+    filename="QA-17.html",document_number="QA-17",document_date="2026-03-10",issued_utc="2026-03-10T12:00:00Z"}}
+  snapshot[2].issued_original_chunks={{id="1",original_id="1",ordinal="0",data=part or "QUJDRA=="}}
+  if append then
+    snapshot[2].documents[2]={id="18",number="QA-18",date="2026-03-11",posted="1",exact_money="1",doc_type_id="1",amount_minor="400",vat_minor="76",total_minor="476"}
+    snapshot[2].posting_revisions[2]={id="3",document_id="18",number="QA-18",date="2026-03-11",action="post",exact_money="1",lines_captured="1",doc_type_id="1",amount_minor="400",vat_minor="76",total_minor="476"}
+    snapshot[2].issued_originals[2]={id="2",document_id="18",posting_revision_id="3",form_id="9",size="4",sha256=hex("EFGH"),
+      template_sha256=hex("template"),configuration="de-2026",filename="QA-18.html",document_number="QA-18",document_date="2026-03-11",issued_utc="2026-03-11T12:00:00Z"}
+    snapshot[2].issued_original_chunks[2]={id="2",original_id="2",ordinal="0",data="RUZHSA=="}
+  end
+  return json.encode(snapshot)
+end
+missing_archive=true;assert(not pcall(candidate.save,issued("Before issue")))
+assert(table_count(rows)==headcount,"unprovisioned archive must fail before staging")
+missing_archive=false
+fail="issued_original_chunks";assert(not pcall(candidate.save,issued("Before issue")))
+fail=nil
+local _,still_v2=open("open","Original archive")
+assert(still_v2[1]["orion-version"]=="8","partial v3 stages remain unreachable")
+candidate.save(issued("Before issue"))
+local v3,new=open("open","Original archive")
+assert(new[1]["orion-version"]=="9" and new[2].issued_original_chunks[1].data=="QUJDRA==")
+local count=table_count(rows)
+assert(not pcall(version2.save,fixture("Old stale save")) and table_count(rows)==count)
+local old_reopen=assert(loadfile("apps/ledger/tests/fixtures/appwrite-v2.lua"))(share)
+assert(not pcall(old_reopen.login,"de-2026","Original archive","old@example.com","test","open"))
+assert(table_count(rows)==count,"legacy v2 reopen rejects new manifest without writing")
+assert(not pcall(v3.save,issued("Changed","V1hZWg==")) and table_count(rows)==count)
+assert(not pcall(v3.save,fixture("Downgrade")) and table_count(rows)==count)
+local altered_source=json.decode(issued("Changed"));altered_source[2].documents[1].amount_minor="401"
+assert(not pcall(v3.save,json.encode(altered_source)) and table_count(rows)==count,"matching exact posting amounts are required before staging")
+altered_source=json.decode(issued("Changed"));altered_source[2].posting_revisions[1].doc_type_id="2"
+assert(not pcall(v3.save,json.encode(altered_source)) and table_count(rows)==count,"matching original document type is required")
+v3.save(issued("Changed"))
+local _,after=open("open","Original archive")
+assert(after[2].organizations[1].name=="Changed" and after[2].issued_original_chunks[1].data=="QUJDRA==")
+print("Issued-original generation: missing table preflight, failed-stage recovery, v2 writer/reader refusal, immutable bytes and ordinary v3 edits passed.")
+local function archived_rows()
+  local n=0;for k in pairs(rows)do if k:match("^issued_original")then n=n+1 end end;return n
+end
+local before=archived_rows();v3.save(issued("Changed",nil,true));assert(archived_rows()==before+2,"new issue must append one header and one payload chunk without recreating prior bytes")
+local final,contents=open("open","Original archive")
+assert(#contents[2].issued_originals==2 and #contents[2].issued_original_chunks==2 and contents[2].issued_original_chunks[1].data=="QUJDRA==" and contents[2].issued_original_chunks[2].data=="RUZHSA==")
+assert(not pcall(final.save,issued("Changed")),"cannot remove a previously published segment")
+print("Additional archive issuance appends only new immutable segments; both originals reopen.")
+
+local losing=open("create","Lost first issue")
+losing.save(fixture("Synthetic lost issue"))
+lost=true
+assert(not pcall(losing.save,issued("Synthetic lost issue")))
+local _,restored=open("open","Lost first issue")
+assert(restored[1]["orion-version"]=="9" and restored[2].issued_original_chunks[1].data=="QUJDRA==")
+local saved_count=table_count(rows)
+assert(not pcall(losing.save,issued("Synthetic changed issue","V1hZWg==")))
+assert(table_count(rows)==saved_count)
+losing.save(issued("Synthetic lost issue"))
+assert(table_count(rows)==saved_count,"identical retry after a lost v3 acknowledgement must not stage again")
+-- Corrupted ACL on a committed row is not silently accepted.
+local revision
+for k,row in pairs(rows)do
+  if k:match("^book_revisions:") and row.revision==2 and json.decode(row.manifest).v==3 then
+    -- Match the lost-ack book by its unique organization snapshot.
+    local m=json.decode(row.manifest);local id=m.tables.organizations.id
+    for rk,r in pairs(rows)do
+      if rk:match("^organizations:") and r.snapshot_id==id and r.name=="Synthetic lost issue" then revision=row;break end
+    end
+  end
+end
+assert(revision)
+local manifest=json.decode(revision.manifest)
+local target
+for k,row in pairs(rows)do
+  if k:match("^issued_original_chunks:") and row.snapshot_id==manifest.tables.issued_original_chunks.id then target=row;break end
+end
+assert(target)
+local acl=target["$permissions"];target["$permissions"]=json.array({acl[1],'update("user:synthetic")'})
+assert(not pcall(open,"open","Lost first issue"));target["$permissions"]=acl
+assert(table_count(rows)==saved_count)
+print("Lost acknowledgement on first v3 commit recovers exactly once; unexpected archive row ACL is rejected.")

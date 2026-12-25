@@ -6,6 +6,7 @@
 #include "test_framework.h"
 #include "apps/ledger/ledger.h"
 #include "apps/ledger/tests/test_databases.h"
+#include "apps/ledger/tests/fixtures/issued_original_fixture.h"
 #include <math.h>
 #include <libxml/parser.h>
 #include <libxml/tree.h>
@@ -1164,6 +1165,9 @@ static void test_infobase_migration(void) {
   doc = (const db_document_t *)send_db_message(db, dbFind, MAKEDWORD(TABLE_DOCUMENTS, 0), (void *)(intptr_t)17);
   ASSERT(doc && !strcmp(doc->number, "MIG-17"), "recovery restores and migrates v1 backup");
   destroy_database(db);
+  char preserved[192];snprintf(preserved,sizeof(preserved),"%s.pre-restore",path);
+  ASSERT(file_contains(preserved,"<broken",NULL),"unreadable original retained before explicit older backup restore");
+  ASSERT_EQUAL(remove(preserved),0);
   f = fopen(path, "wb"); ASSERT_NOT_NULL(f);
   fputs("<ib orion-version=\"3\"><posting_revisions><posting_revision id=\"1\" document_id=\"17\" action=\"post\"/></posting_revisions></ib>", f);
   ASSERT_EQUAL(fclose(f), 0);
@@ -3286,6 +3290,171 @@ static void test_incomplete_legacy_goods(void) {
   PASS();
 }
 
+typedef struct { unsigned char *bytes; size_t length; bool reject; int writes; } archive_provider_t;
+static bool archive_provider_save(void *ctx,const void *bytes,size_t n){
+  archive_provider_t *store=ctx;store->writes++;
+  if(store->reject)return false;
+  unsigned char *data=malloc(n+1);if(!data)return false;
+  memcpy(data,bytes,n);data[n]=0;free(store->bytes);store->bytes=data;store->length=n;return true;
+}
+static char *archive_read(const char *path,size_t *length){
+  FILE *f=fopen(path,"rb");if(!f)return NULL;
+  if(fseek(f,0,SEEK_END)){fclose(f);return NULL;}
+  long n=ftell(f);if(n<0||fseek(f,0,SEEK_SET)){fclose(f);return NULL;}
+  char *data=malloc((size_t)n+1);
+  if(!data||fread(data,1,(size_t)n,f)!=(size_t)n){free(data);fclose(f);return NULL;}
+  fclose(f);data[n]=0;*length=(size_t)n;return data;
+}
+
+static void test_issued_originals(void){
+  TEST("Immutable issued originals: actual validated bytes, deferred version, failure rollback, native/offline recovery, correction and no overwrite");
+  database_t *old_cfg=g_ledger->cfg,*old_ib=g_ledger->ib;
+  for(int mode=0;mode<2;mode++){
+    const char *profile=mode?"de-2026":"ru-2026";
+    switch_configuration(profile,"issued-originals.xml");
+    snprintf(g_ledger->configuration,sizeof(g_ledger->configuration),"%s",profile);
+    db_document_t *example=find_by(g_ledger->ib,TABLE_DOCUMENTS,"number",mode?"AR-0001":"РТ-0001");
+    ASSERT_NOT_NULL(example);
+    int doc_id=post_original_fixture(g_ledger,example,"2026-03-09","2026-03-10",NULL);
+    ASSERT(doc_id>0,"new exact local invoice with own exact-stock receipt");
+    db_issued_original_t a;char err[1024]="";
+    ASSERT_FALSE(ledger_original_issue(doc_id,mode?9:1,&a,err,sizeof(err)));
+    ASSERT_EQUAL(ledger_original_find(g_ledger->ib,doc_id,NULL),0);
+    ASSERT_TRUE(ledger_post(g_ledger->ib,g_ledger->cfg,doc_id));
+    ASSERT_TRUE(send_db_message(g_ledger->ib,dbSave,0,NULL));
+    char book[LEDGER_PATH_MAX],dir[128],exported[512],again[512],offline[512];
+    snprintf(book,sizeof(book),"%s",g_ledger->ib->source_path);
+    size_t book_size=0;char *saved_book=archive_read(book,&book_size);
+    ASSERT(saved_book&&strstr(saved_book,"orion-version=\"8\"")&&!strstr(saved_book,"issued_originals"),"ordinary book remains exactly v8 without archive tables");free(saved_book);
+    // A real v8-versioned native schema opens normal pre-archive snapshots.
+    db_schema_def_t legacy=ledger_ib_schema;legacy.version=8;legacy.baseline_version=0;legacy.table_count-=2;
+    database_t *old_reader=create_database_with_schema_readonly("ib","db_schema_xml",&legacy,book);
+    ASSERT_NOT_NULL(old_reader);destroy_database(old_reader);
+    ASSERT_TRUE(ledger_test_directory(dir,sizeof(dir)));
+    snprintf(exported,sizeof(exported),"%s/original",dir);
+    snprintf(again,sizeof(again),"%s/re-export",dir);
+    snprintf(offline,sizeof(offline),"%s/offline.xml",dir);
+    const db_document_t *d=(void*)send_db_message(g_ledger->ib,dbFind,TABLE_DOCUMENTS,(void*)(intptr_t)doc_id);
+    char *expected=NULL,name[256],template_sha[65];size_t expected_size=0;
+    ASSERT(ledger_render_original(d,mode?9:1,&expected,&expected_size,name,template_sha,err,sizeof(err)),err);
+    ASSERT(expected_size>LEDGER_BLOB_BYTES,"multiple payload chunks");
+    if(mode){
+      // Provider is the exact native XML book adapter. It has no local path.
+      size_t source_size;char *source=archive_read(book,&source_size);ASSERT_NOT_NULL(source);
+      archive_provider_t store={.reject=true};
+      database_t *local=g_ledger->ib;
+      database_t *cloud=create_database_with_schema("ib","ledger_ib",&ledger_ib_schema,"");
+      ASSERT(cloud&&db_schema_xml_open_provider(cloud,source,source_size,archive_provider_save,&store),"open provider v8 snapshot");
+      free(source);register_database("ib",cloud);g_ledger->ib=cloud;
+      snprintf(g_ledger->archive_actor,sizeof(g_ledger->archive_actor),"appwrite:synthetic-owner");
+      char preview[512];snprintf(preview,sizeof(preview),"%s/unissued-preview.xml",dir);
+      ASSERT(ledger_preview_form_to(doc_id,9,preview,err,sizeof(err)),err);
+      ASSERT_EQUAL(store.writes,0);ASSERT_FALSE(ledger_preview_form_to(doc_id,9,preview,err,sizeof(err)));
+      size_t preview_size=0;char *preview_bytes=archive_read(preview,&preview_size);
+      ASSERT(preview_bytes&&preview_size==expected_size&&!memcmp(preview_bytes,expected,expected_size),"explicit cloud preview output without a local infobase");
+      free(preview_bytes);
+      ASSERT_FALSE(ledger_original_issue(doc_id,9,&a,err,sizeof(err)));
+      ASSERT_EQUAL(ledger_original_find(cloud,doc_id,NULL),0);
+      ASSERT(!store.bytes&&!cloud->source_path[0],"failed archive did not publish or create a local book");
+      store.reject=false;
+      ASSERT(ledger_original_issue(doc_id,9,&a,err,sizeof(err)),err);
+      ASSERT(store.bytes&&strstr((const char*)store.bytes,"orion-version=\"9\"")&&strstr((const char*)store.bytes,"issued_original_chunks"),"provider committed v3-shaped native snapshot");
+      ASSERT_STR_EQUAL(a.actor,"appwrite:synthetic-owner");
+      ASSERT_TRUE(ledger_original_export(cloud,a.id,exported));
+      ASSERT_FALSE(ledger_original_export(cloud,a.id,exported));
+      ASSERT_TRUE(db_schema_xml_export_copy(cloud,offline));
+      ASSERT_FALSE(db_schema_xml_export_copy(cloud,offline));
+      database_discard_on_destroy(cloud);destroy_database(cloud);
+      cloud=create_database_with_schema("ib","ledger_ib",&ledger_ib_schema,"");
+      ASSERT(cloud&&db_schema_xml_open_provider(cloud,store.bytes,store.length,archive_provider_save,&store),"reopening provider archive");
+      ASSERT_TRUE(ledger_originals_validate(cloud));register_database("ib",cloud);g_ledger->ib=cloud;
+      snprintf(g_ledger->config_dir,sizeof(g_ledger->config_dir),"%s","nonexistent-template");
+      ASSERT_TRUE(ledger_original_export(cloud,a.id,again));
+      free(store.bytes);database_discard_on_destroy(cloud);destroy_database(cloud);
+      g_ledger->ib=local;register_database("ib",local);g_ledger->archive_actor[0]=0;
+      snprintf(g_ledger->config_dir,sizeof(g_ledger->config_dir),SHARE "/%s",profile);
+    }else{
+      ASSERT(ledger_original_issue(doc_id,1,&a,err,sizeof(err)),err);
+      saved_book=archive_read(book,&book_size);
+      ASSERT(saved_book&&strstr(saved_book,"orion-version=\"9\"")&&strstr(saved_book,"issued_original_chunks"),"first issue committed v9");
+      // A pre-issue backup is useful recovery evidence but cannot replace
+      // the sole issued original in the primary book, even on explicit restore.
+      ASSERT_FALSE(db_schema_xml_restore_backup(g_ledger->ib));
+      size_t after_size;char *after_restore=archive_read(book,&after_size);
+      ASSERT(after_restore&&after_size==book_size&&!memcmp(after_restore,saved_book,book_size),"refused rollback leaves the v9 book byte identical");free(after_restore);
+      char separate[512],separate_backup[544],source_backup[544];
+      snprintf(separate,sizeof(separate),"%s/restore.xml",dir);
+      snprintf(separate_backup,sizeof(separate_backup),"%s.bak",separate);
+      snprintf(source_backup,sizeof(source_backup),"%s.bak",book);
+      ASSERT_TRUE(file_write_new(separate,saved_book,book_size));
+      size_t previous_size;char *previous=archive_read(source_backup,&previous_size);
+      ASSERT(previous&&strstr(previous,"orion-version=\"8\"")&&file_write_new(separate_backup,previous,previous_size),"actual pre-issue backup retained");free(previous);
+      ASSERT_NULL(db_schema_xml_open_backup("ib","ledger_ib",&ledger_ib_schema,separate));
+      after_restore=archive_read(separate,&after_size);
+      ASSERT(after_restore&&after_size==book_size&&!memcmp(after_restore,saved_book,book_size),"explicit startup restore cannot remove issued bytes");free(after_restore);
+      ASSERT_EQUAL(remove(separate_backup),0);
+      char *altered_chunk=strstr(saved_book,"<issued_original_chunk ");ASSERT_NOT_NULL(altered_chunk);
+      char *altered_payload=strstr(altered_chunk,"data=\"");ASSERT_NOT_NULL(altered_payload);altered_payload+=6;
+      char original_char=*altered_payload;*altered_payload=original_char=='A'?'B':'A';
+      ASSERT_TRUE(file_write_new(separate_backup,saved_book,book_size));*altered_payload=original_char;
+      ASSERT_NULL(db_schema_xml_open_backup("ib","ledger_ib",&ledger_ib_schema,separate));
+      after_restore=archive_read(separate,&after_size);
+      ASSERT(after_restore&&after_size==book_size&&!memcmp(after_restore,saved_book,book_size),"a changed v9 payload backup is refused without replacing the source");free(after_restore);
+      ASSERT_EQUAL(remove(separate_backup),0);
+      ASSERT_TRUE(file_write_new(separate_backup,saved_book,book_size));
+      database_t *restored=db_schema_xml_open_backup("ib","ledger_ib",&ledger_ib_schema,separate);
+      ASSERT(restored&&ledger_originals_validate(restored),"a complete v9 backup preserving the original can still be recovered");destroy_database(restored);
+      free(saved_book);
+      ASSERT_NULL(create_database_with_schema_readonly("ib","db_schema_xml",&legacy,book));
+      ASSERT_FALSE(send_db_message(g_ledger->ib,dbUpdate,TABLE_ISSUED_ORIGINALS,&a));
+      ASSERT_FALSE(send_db_message(g_ledger->ib,dbDelete,TABLE_ISSUED_ORIGINALS,(void*)(intptr_t)a.id));
+      ASSERT_FALSE(send_db_message(g_ledger->ib,dbDelete,TABLE_DOCUMENTS,(void*)(intptr_t)doc_id));
+      ledger_unpost(g_ledger->ib,g_ledger->cfg,doc_id);
+      d=(void*)send_db_message(g_ledger->ib,dbFind,TABLE_DOCUMENTS,(void*)(intptr_t)doc_id);
+      ASSERT(d&&d->posted,"unposting is blocked");
+      ASSERT_TRUE(ledger_original_export(g_ledger->ib,a.id,exported));
+      db_issued_original_t repeat;
+      ASSERT_TRUE(ledger_original_issue(doc_id,2,&repeat,err,sizeof(err)));
+      ASSERT(repeat.id==a.id&&!strcmp(repeat.sha256,a.sha256),"retry returns the original, never a new form");
+      db_counterparty_t buyer=*(db_counterparty_t*)send_db_message(g_ledger->ib,dbFind,TABLE_COUNTERPARTIES,(void*)(intptr_t)d->counterparty_id);
+      snprintf(buyer.name,sizeof(buyer.name),"%s","Changed buyer after issue");
+      ASSERT_TRUE(send_db_message(g_ledger->ib,dbUpdate,TABLE_COUNTERPARTIES,&buyer));
+      ASSERT(ledger_reverse_posting(g_ledger->ib,g_ledger->cfg,doc_id,"2026-04-04","Original correction by reversal")>0,"new reversal retains original");
+      ASSERT_TRUE(send_db_message(g_ledger->ib,dbSave,0,NULL));
+      ASSERT_TRUE(db_schema_xml_export_copy(g_ledger->ib,offline));
+      ASSERT_FALSE(db_schema_xml_export_copy(g_ledger->ib,offline));
+      snprintf(g_ledger->config_dir,sizeof(g_ledger->config_dir),"%s","nonexistent-template");
+      ASSERT_TRUE(ledger_original_export(g_ledger->ib,a.id,again));
+      snprintf(g_ledger->config_dir,sizeof(g_ledger->config_dir),SHARE "/%s",profile);
+    }
+    ASSERT_FALSE(ledger_original_export(g_ledger->ib,a.id,exported));
+    database_t *recovered=create_database_with_schema_readonly("ib","ledger_ib",&ledger_ib_schema,offline);
+    ASSERT(recovered&&ledger_originals_validate(recovered),"offline copy contains valid archive");
+    char recovered_name[512];snprintf(recovered_name,sizeof(recovered_name),"%s/recovered",dir);
+    ASSERT_TRUE(ledger_original_export(recovered,a.id,recovered_name));
+    char corrupt_name[512];snprintf(corrupt_name,sizeof(corrupt_name),"%s/corrupt.xml",dir);
+    destroy_database(recovered);
+    size_t offsize;char *corrupt=archive_read(offline,&offsize);ASSERT_NOT_NULL(corrupt);
+    // Flip one encoded byte without altering the manifest metadata.
+    char *chunk=strstr(corrupt,"<issued_original_chunk ");ASSERT_NOT_NULL(chunk);
+    char *payload=strstr(chunk,"data=\"");ASSERT_NOT_NULL(payload);payload+=6;
+    *payload=*payload=='A'?'B':'A';ASSERT_TRUE(file_write_new(corrupt_name,corrupt,offsize));free(corrupt);
+    database_t *bad=create_database_with_schema_readonly("ib","ledger_ib",&ledger_ib_schema,corrupt_name);
+    ASSERT(bad&&!ledger_originals_validate(bad),"corrupted source rejected before accepting edits");
+    ASSERT_FALSE(ledger_original_export(bad,a.id,exported));destroy_database(bad);
+    const char *paths[]={exported,again,recovered_name};
+    for(int q=0;q<3;q++){
+      size_t actual_size;char *bytes=archive_read(paths[q],&actual_size);
+      ASSERT(bytes&&actual_size==expected_size&&!memcmp(expected,bytes,expected_size),"issued/exported/recovered file exactly matches original renderer bytes");
+      char hash[65];ledger_sha256((const unsigned char*)bytes,actual_size,hash);ASSERT_STR_EQUAL(hash,a.sha256);free(bytes);
+    }
+    free(expected);
+    restore_configuration(old_cfg,old_ib);
+  }
+  PASS();
+}
+
+
 int main(int argc, char **argv) {
   (void)argc; (void)argv;
   TEST_START("Ledger");
@@ -3358,6 +3527,7 @@ int main(int argc, char **argv) {
   test_import_stage_attachments();
   test_import_stage_vat_books();
   test_incomplete_legacy_goods();
+  test_issued_originals();
   destroy_database(g_ledger->ib);
   destroy_database(g_ledger->cfg);
   ledger_script_close();

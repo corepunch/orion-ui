@@ -4,6 +4,7 @@
 // Shared syntax, filters and escaping live in Orion's Lua template plugins.
 #include "ledger.h"
 #include <libxml/parser.h>
+#include <limits.h>
 #include <orion/user/file.h>
 #include <orion/script/template.h>
 
@@ -97,7 +98,7 @@ static bool print_rows(void *userdata, const char *name, int parent, script_temp
   int by_doc = db_schema_field_index(table, "document_id");
   result_node_t *rows = (result_node_t *)send_db_message(g_ledger->ib, dbFetch,
     MAKEDWORD(table->table_id, ctx->doc && by_doc >= 0 ? by_doc : 0), (void *)(intptr_t)(ctx->doc && by_doc >= 0 ? ctx->doc->id : 0));
-  bool ok = true;
+  bool ok = rows || !g_ledger->ib->error[0];
   for (result_node_t *node = rows; node && ok; node = node->next) {
     const void *record = *(void **)node->data;
     if (tax) {
@@ -129,7 +130,7 @@ static char *read_file(const char *path) {
   long n = ftell(f);
   fseek(f, 0, SEEK_SET);
   char *text = n >= 0 ? malloc((size_t)n + 1) : NULL;
-  if (text && fread(text, 1, (size_t)n, f) != (size_t)n) { free(text); text = NULL; }
+  if (text && (fread(text, 1, (size_t)n, f) != (size_t)n || memchr(text, 0, (size_t)n))) { free(text); text = NULL; }
   if (text) text[n] = '\0';
   fclose(f);
   return text;
@@ -145,45 +146,64 @@ static void filename_part(const char *input, char *out, size_t size) {
   out[n] = '\0';
 }
 
-static bool write_form(const db_print_form_t *form, const db_document_t *doc, const char *dir,
-                       char *report, size_t report_sz) {
-  char src[LEDGER_PATH_MAX * 2], dst[LEDGER_PATH_MAX * 2], temp[LEDGER_PATH_MAX * 2 + 8], number[128];
+// One canonical renderer for ordinary print output and immutable issuance.
+// The original is the bytes emitted now, not a reconstruction from today's data.
+static bool render_form(const db_print_form_t *form, const db_document_t *doc,
+                        char **bytes, size_t *length, char template_hash[65], char *error, size_t cap) {
+  char src[LEDGER_PATH_MAX * 2];
+  *bytes = NULL; *length = 0;
   if (!form->template[0] || strpbrk(form->template, "/\\") || strstr(form->template, "..")) {
-    fprintf(stderr, "[ledger] unsafe print template path: %s\n", form->template);
-    return false;
+    snprintf(error, cap, "%s", ui_tr("Invalid print template path.")); return false;
   }
   snprintf(src, sizeof(src), "%s/print/%s", g_ledger->config_dir, form->template);
-  filename_part(doc && doc->number[0] ? doc->number : "draft", number, sizeof(number));
-  if (doc) snprintf(dst, sizeof(dst), "%s/%s-%s", dir, number, form->template);
-  else snprintf(dst, sizeof(dst), "%s/%s", dir, form->template);
-  snprintf(temp, sizeof(temp), "%s.tmp", dst);
   char *text = read_file(src);
-  FILE *out = text ? fopen(temp, "wb") : NULL;
-  if (!out) {
-    fprintf(stderr, "[ledger] print form failed: template=%s output=%s\n", src, temp);
-    free(text);
-    return false;
-  }
+  if (!text) { snprintf(error, cap, "%s", ui_tr("Print template is unavailable.")); return false; }
+  if (template_hash) ledger_sha256((const unsigned char *)text, strlen(text), template_hash);
   print_ctx_t ctx = {.doc = doc};
   const script_template_source_t source = {&ctx, print_value, print_rows, print_filter};
   const char *ext = strrchr(form->template, '.');
   const char *format = ext && !strcmp(ext, ".csv") ? "csv" :
     ext && (!strcmp(ext, ".html") || !strcmp(ext, ".htm") || !strcmp(ext, ".xml")) ? "html" : "none";
-  char *rendered = NULL, error[1024];
-  bool failed = !script_template_render(text, format, &source, &rendered, error, sizeof(error));
-  if (!failed) failed = fwrite(rendered, 1, strlen(rendered), out) != strlen(rendered);
-  if (fclose(out)) failed = true;
+  char *rendered = NULL;
+  bool ok = script_template_render(text, format, &source, &rendered, error, cap);
   for (int i = 0; i < ctx.count; i++) if (ctx.rows[i].owned) free((void *)ctx.rows[i].record);
-  free(ctx.rows); free(rendered); free(text);
-  const char *extension = strrchr(form->template, '.');
-  if (!failed && extension && !strcmp(extension, ".xml")) {
-    xmlDocPtr xml = xmlReadFile(temp, NULL, XML_PARSE_NONET);
-    if (xml) xmlFreeDoc(xml); else failed = true;
+  free(ctx.rows); free(text);
+  if (ok) {
+    *length = strlen(rendered);
+    if (ext && !strcmp(ext, ".xml")) {
+      xmlDocPtr xml = *length > INT_MAX ? NULL : xmlReadMemory(rendered, (int)*length, NULL, NULL, XML_PARSE_NONET);
+      if (!xml || xml->intSubset || xml->extSubset) ok = false;
+      if (xml) xmlFreeDoc(xml);
+    }
   }
-  if (!failed && !file_replace(temp, dst)) failed = true;
-  if (failed) {
-    remove(temp);
-    snprintf(report, report_sz, "%s", ui_tr("The print form could not be completed. No incomplete file was published."));
+  if (!ok) {
+    if (!error[0]) snprintf(error, cap, "%s", ui_tr("The print form could not be completed. No incomplete file was published."));
+    free(rendered); return false;
+  }
+  *bytes = rendered;
+  return true;
+}
+
+static bool write_form(const db_print_form_t *form, const db_document_t *doc, const char *dir,
+                       char *report, size_t report_sz) {
+  char dst[LEDGER_PATH_MAX * 2], temp[LEDGER_PATH_MAX * 2 + 8], number[128], error[1024] = "";
+  filename_part(doc && doc->number[0] ? doc->number : "draft", number, sizeof(number));
+  if (doc) snprintf(dst, sizeof(dst), "%s/%s-%s", dir, number, form->template);
+  else snprintf(dst, sizeof(dst), "%s/%s", dir, form->template);
+  snprintf(temp, sizeof(temp), "%s.tmp", dst);
+  char *bytes = NULL; size_t length = 0;
+  bool ok = render_form(form, doc, &bytes, &length, NULL, error, sizeof(error));
+  FILE *out = ok ? fopen(temp, "wb") : NULL;
+  if (!out) ok = false;
+  if (out) {
+    if (fwrite(bytes, 1, length, out) != length) ok = false;
+    if (fclose(out)) ok = false;
+  }
+  free(bytes);
+  if (ok) ok = file_replace(temp, dst);
+  if (!ok) {
+    if (out) remove(temp);
+    snprintf(report, report_sz, "%s", error[0] ? error : ui_tr("The print form could not be completed. No incomplete file was published."));
     return false;
   }
   size_t used = strlen(report);
@@ -206,6 +226,33 @@ int ledger_required_output(const db_document_t *doc) {
   }
   free_result_list(rows);
   return required;
+}
+
+static bool validate_form(const db_document_t *doc, const db_print_form_t *form, char *error, size_t cap) {
+  if (doc && ((form->valid_from[0] && strcmp(doc->date, form->valid_from) < 0) ||
+              (form->valid_to[0] && strcmp(doc->date, form->valid_to) > 0))) {
+    snprintf(error, cap, "%s", ui_tr("No verified print form covers this document date.")); return false;
+  }
+  const db_doc_type_t *type = doc ? (const db_doc_type_t *)send_db_message(g_ledger->cfg, dbFind, TABLE_DOC_TYPES, (void *)(intptr_t)doc->doc_type_id) : NULL;
+  ledger_post_t p = { g_ledger->ib, g_ledger->cfg, (db_document_t *)doc, type, doc && doc->currency_id ? doc->rate : 1 };
+  return ledger_script_print(&p, form, error, cap);
+}
+
+bool ledger_render_original(const db_document_t *doc, int form_id, char **bytes, size_t *length,
+                            char filename[256], char template_hash[65], char *error, size_t cap) {
+  if (!doc || !doc->posted || !doc->number[0]) return false;
+  const db_print_form_t *form = (const void *)send_db_message(g_ledger->cfg, dbFind, TABLE_PRINT_FORMS, (void *)(intptr_t)form_id);
+  int required = ledger_required_output(doc);
+  // Only forms with a declared validator are eligible for irreversible issuance.
+  if (!form || form->doc_type_id != doc->doc_type_id || !form->validate_script[0] ||
+      required < 0 || (required && required != form_id)) {
+    snprintf(error, cap, "%s", ui_tr("No verified original output is available for this document and date.")); return false;
+  }
+  if (!validate_form(doc, form, error, cap)) return false;
+  char number[128]; filename_part(doc->number, number, sizeof(number));
+  int n = snprintf(filename, 256, "%s-%s", number, form->template);
+  if (n <= 0 || n >= 256) { snprintf(error, cap, "%s", ui_tr("Original filename is too long.")); return false; }
+  return render_form(form, doc, bytes, length, template_hash, error, cap);
 }
 
 // Writes the forms of the document's type (doc) or the report forms (NULL)
@@ -234,15 +281,7 @@ static int print_forms(const db_document_t *doc, int selected_form, char *report
     const db_print_form_t *form = *(db_print_form_t **)n->data;
     if (selected_form && form->id != selected_form) { skip[index] = true; continue; }
     char error[512] = "";
-    bool valid = true;
-    if (doc && ((form->valid_from[0] && strcmp(doc->date, form->valid_from) < 0) ||
-                (form->valid_to[0] && strcmp(doc->date, form->valid_to) > 0))) {
-      snprintf(error, sizeof(error), "%s", ui_tr("No verified print form covers this document date."));
-      valid = false;
-    }
-    const db_doc_type_t *type = doc ? (const db_doc_type_t *)send_db_message(g_ledger->cfg, dbFind, TABLE_DOC_TYPES, (void *)(intptr_t)doc->doc_type_id) : NULL;
-    ledger_post_t p = { g_ledger->ib, g_ledger->cfg, (db_document_t *)doc, type, doc && doc->currency_id ? doc->rate : 1 };
-    if (valid) valid = ledger_script_print(&p, form, error, sizeof(error));
+    bool valid = validate_form(doc, form, error, sizeof(error));
     if (!valid) {
       fprintf(stderr, "[ledger] print rejected: form=%d: %s\n", form->id, error);
       if (!form->optional || form->id==required) {
@@ -264,6 +303,24 @@ static int print_forms(const db_document_t *doc, int selected_form, char *report
   free(skip);
   free_result_list(forms);
   return written;
+}
+
+// Save an ordinary (unissued) rendering directly to an explicit destination,
+// even for a private cloud book. It does not create a second active database.
+bool ledger_preview_form_to(int doc_id,int form_id,const char *path,char *error,size_t cap) {
+  if(!error||!cap)return false;
+  error[0]=0;
+  const db_document_t *doc=(const void*)send_db_message(g_ledger->ib,dbFind,TABLE_DOCUMENTS,(void*)(intptr_t)doc_id);
+  const db_print_form_t *form=(const void*)send_db_message(g_ledger->cfg,dbFind,TABLE_PRINT_FORMS,(void*)(intptr_t)form_id);
+  int required=ledger_required_output(doc);
+  if(!doc||!form||form->doc_type_id!=doc->doc_type_id||required<0||(required&&required!=form_id)||
+      ledger_original_find(g_ledger->ib,doc_id,NULL)!=0)return false;
+  if(!validate_form(doc,form,error,cap))return false;
+  char *bytes=NULL;size_t length=0;
+  if(!render_form(form,doc,&bytes,&length,NULL,error,cap))return false;
+  bool ok=file_write_new(path,bytes,length);free(bytes);
+  if(!ok)snprintf(error,cap,"%s",ui_tr("The output could not be saved. Choose a new filename; existing files are never replaced."));
+  return ok;
 }
 
 int ledger_print_form(int doc_id, int form_id, char *report, size_t report_sz) {

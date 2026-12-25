@@ -964,6 +964,11 @@ static void emit_database_schema(FILE *f, xmlNodePtr db, const char *prefix) {
   char *db_name = attr(db, "name"), *klass = attr(db, "class"), *source = attr(db, "source");
   char *version = attr(db, "version"), *migration = attr(db, "migration"), *end = NULL;
   unsigned long v = version ? strtoul(version, &end, 10) : 1;
+  char *base = attr(db, "baseline-version"), *base_end = NULL;
+  unsigned long baseline = base ? strtoul(base, &base_end, 10) : 0;
+  if (base && (!*base || *base_end || !baseline || baseline >= v || !migration)) {
+    fprintf(stderr, "orionc: invalid deferred database baseline\n"); exit(1);
+  }
   if ((version && (!*version || *end || !v || v > 4294967295UL)) ||
       (migration && strcmp(migration, "additive"))) {
     fprintf(stderr, "orionc: invalid database version or migration in %s\n", nz(db_name, "db"));
@@ -1016,19 +1021,24 @@ static void emit_database_schema(FILE *f, xmlNodePtr db, const char *prefix) {
     int join_count = 0;
     EACH_ELEMENT(field, t) if (elem(field, "field")) { char *rel = attr(field, "relation"); if (rel && strchr(rel, '.')) join_count++; free(rel); }
     if (join_count) snprintf(joins, sizeof(joins), "%s_%s_joins, %d", db_id, lower, join_count);
-    char *transient = attr(t, "transient");
-    OUT("  { TABLE_%s, \"%s\", %s%s%s, %s_%s_schema_fields, ARRAY_LEN(%s_%s_schema_fields), %s, sizeof(%s), %s_fields, ARRAY_LEN(%s_fields), %s },\n",
+    char *transient = attr(t, "transient"), *since = attr(t, "since-version"), *since_end = NULL;
+    unsigned long intro = since ? strtoul(since, &since_end, 10) : 0;
+    if (since && (!*since || *since_end || !baseline || intro <= baseline || intro > v ||
+                  (transient && (eq(transient, "true") || eq(transient, "1"))))) {
+      fprintf(stderr, "orionc: invalid deferred table %s\n", table); exit(1);
+    }
+    OUT("  { TABLE_%s, \"%s\", %s%s%s, %s_%s_schema_fields, ARRAY_LEN(%s_%s_schema_fields), %s, sizeof(%s), %s_fields, ARRAY_LEN(%s_fields), %s, %lu },\n",
         up, table, model ? "\"" : "", model ? model : "NULL", model ? "\"" : "", db_id, lower, db_id, lower, joins, type, meta, meta,
-        transient && (eq(transient, "true") || eq(transient, "1")) ? "true" : "false");
-    free(transient);
+        transient && (eq(transient, "true") || eq(transient, "1")) ? "true" : "false", intro);
+    free(transient); free(since);
     free(table); free(model);
   }
   LINE("};\n");
   char klassq[ORIONC_STRING_SIZE], sourceq[ORIONC_STRING_SIZE]; cstr(klassq, sizeof(klassq), klass); cstr(sourceq, sizeof(sourceq), source);
-  OUT("static const db_schema_def_t %s_%s_schema = { \"%s\", %s, %s, %s_%s_tables, ARRAY_LEN(%s_%s_tables), %lu, %s };\n\n",
+  OUT("static const db_schema_def_t %s_%s_schema = { \"%s\", %s, %s, %s_%s_tables, ARRAY_LEN(%s_%s_tables), %lu, %s, %lu };\n\n",
       prefix, db_id, nz(db_name, "db"), klassq, sourceq, prefix, db_id, prefix, db_id, v,
-      migration ? "db_schema_xml_migrate_additive" : "NULL");
-  free(db_name); free(klass); free(source); free(version); free(migration);
+      migration ? "db_schema_xml_migrate_additive" : "NULL", baseline);
+  free(db_name); free(klass); free(source); free(version); free(migration); free(base);
 }
 
 // Emits one <database> block. `primary` selects the original, unqualified

@@ -488,6 +488,8 @@ LEDGER_CLOUD_TARGETS = $(BIN_DIR)/ledger$(EXE_EXT) $(GEM_DIR)/ledger.gem $(BIN_D
 LIBS += $(if $(filter $(LEDGER_CLOUD_TARGETS),$@),$(LEDGER_CLOUD_LINK))
 endif
 
+$(BIN_DIR)/ledger-fixture-check$(EXE_EXT) $(BIN_DIR)/test_ledger_test$(EXE_EXT): apps/ledger/tests/fixtures/issued_original_fixture.h
+
 $(BIN_DIR)/ledger-fixture-check$(EXE_EXT): $(LEDGER_EXECUTOR_HEADER) $(GENERATED_DIR)/apps/ledger/executor_lua.h $(LEDGER_API_HEADER) $(GENERATED_DIR)/apps/ledger/ledger.h $(call app_srcs,ledger) $(LEDGER_CATALOG)
 
 $(BIN_DIR)/ledger-run$(EXE_EXT): $(GENERATED_DIR)/apps/ledger/executor_lua.h
