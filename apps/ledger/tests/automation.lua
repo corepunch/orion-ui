@@ -22,7 +22,7 @@ assert(ledger.account("41.01"))
 assert(ledger.find("ib", "items", 999999) == nil)
 assert(ledger.field("ib", "items", 1, "name") ~= "")
 approx(ledger.round2(-1.125), -1.13)
-approx(ledger.rate(1, "2003-03-17"), 31.5)
+approx(ledger.rate(1, "2026-03-17"), 80.9)
 fails(function() ledger.entry({debit="41.01",credit="60.01",amount=1}) end, "outside a posting")
 fails(function() ledger.turnover("41.01") end, "outside a posting")
 fails(function() ledger.insert("items", {sku="X"}) end, "require a writable")
@@ -86,22 +86,22 @@ assert(#ledger.fetch("ib", "items", "sku", "ROLLBACK") == 0)
 for _, fields in ipairs({{name=string.rep("x", 200)}, {price=0/0}, {price=-1}, {id=3}, {unknown="x"}, {unit_id="1"}, {name="a\0b"}}) do
   fails(function() ledger.transaction(function() ledger.update("items", added.id, fields) end) end)
 end
-fails(function() ledger.transaction(function() ledger.insert("rates", {currency_id=1,date="2003-02-29",rate=1}) end) end, "ISO date")
+fails(function() ledger.transaction(function() ledger.insert("rates", {currency_id=1,date="2026-02-29",rate=1}) end) end, "ISO date")
 fails(function() ledger.transaction(function() ledger.insert("documents", {}) end) end, "not an automation write target")
 fails(function() ledger.transaction(function() ledger.update("items", 999999, {}) end) end, "missing record")
 local x, y = ledger.transaction(function() return 12, "ok" end)
 assert(x == 12 and y == "ok")
 
-local stock = A.preview("report.stock", {accounts={"41.01"},date_to="2003-03-31"})
+local stock = A.preview("report.stock", {accounts={"41.01"},date_to="2026-03-31"})
 local monitor
 for _, row in ipairs(stock) do if row.item_id == 3 then monitor = row end end
 assert(monitor and monitor.quantity == 1)
-approx(monitor.amount, 6200)
+approx(monitor.amount, 24000)
 fails(function() A.preview("report.stock", {accounts={"60.01"}}) end, "incompatible analytics")
-local settlements = A.preview("report.settlements", {accounts={"60.01"},date_from="2003-03-01",date_to="2003-03-31",counterparty_id=1})
+local settlements = A.preview("report.settlements", {accounts={"60.01"},date_from="2026-03-01",date_to="2026-03-31",counterparty_id=1})
 assert(#settlements == 1)
-approx(settlements[1].closing, -14400)
-assert(type(A.preview("check.month", {date_from="2003-03-01",date_to="2003-03-31"})) == "table")
+approx(settlements[1].closing, -73200)
+assert(type(A.preview("check.month", {date_from="2026-03-01",date_to="2026-03-31"})) == "table")
 
 -- The same import assembled from typed nodes; deliberately not topological order.
 local graph = {nodes={
