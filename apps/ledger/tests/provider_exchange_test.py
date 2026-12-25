@@ -1,6 +1,8 @@
 """Offline contract tests for Ledger provider review tools."""
 
 import contextlib
+import copy
+import hashlib
 from decimal import Decimal
 import io
 import json
@@ -121,6 +123,76 @@ class ProviderExchangeTest(TestCase):
         fetch, _ = pages(dict(Documents=[doc(), doc(Title="Changed")], TotalCount=1))
         with self.assertRaises(exchange.ExchangeError):
             exchange.edi_report(fetch, BOX)
+
+    def test_offline_partial_remittance_proposals_reuse_ordinary_settlement_evaluator(self):
+        # Actual provider adapter contract, including pagination and deduplication
+        # of an equal upstream row, but no real provider or remote account.
+        third="bbbbbbbb-d22e-4c38-886f-098d83c5ff93"
+        refund="cccccccc-d22e-4c38-886f-098d83c5ff93"
+        advance="dddddddd-d22e-4c38-886f-098d83c5ff93"
+        first=operation(OP1,accountAmount=40.01)
+        second=operation(OP2,accountAmount=24.99)
+        fetch,_=pages(dict(operations=[first,second],nextCursor="next"),
+                      dict(operations=[second,operation(third,accountAmount=4.25,payPurpose="INV-OTHER"),
+                        operation(refund,accountAmount=2.45,typeOfOperation="Debit"),
+                        operation(advance,accountAmount=5,payPurpose="Advance INV-25")]))
+        data=exchange.bank_report(fetch,"sandbox",BANK_ACCOUNT,START,END)
+        raw=json.dumps(data).encode()
+        selected=dict(format="ledger-partial-payment-selection-v1",statement_sha256=hashlib.sha256(raw).hexdigest(),
+            account=BANK_ACCOUNT,environment="sandbox",currency="RUB",book_ref="synthetic-books",actor="reviewer-1",
+            invoice=dict(ledger_id="invoice-25",payment_reference="INV-25",configuration="ru-2026",
+                    counterparty_inn=INN,currency="RUB",tax_scheme="ordinary",tax_date="2026-10-25",
+                    opening_at=START,opening_outstanding_minor=10000),selections=[])
+        def choose(key,cents,**opts):
+            r=next(r for r in data["rows"] if r["source_id"]==key)
+            return dict(dict(source_id=key,kind="ordinary_invoice_receipt",amount_minor=cents,accounting_date=r["operation_at"][:10]),**opts)
+        selected["selections"]=[choose(OP1,4001),choose(OP2,2499)]
+        review=lambda s:exchange.bank_review_partial(raw,json.dumps(s).encode())
+        result=review(selected)
+        self.assertEqual((6500,6500,3500),(result["selected_incoming_minor"],result["proposed_applied_minor"],result["proposed_outstanding_minor"]))
+        self.assertEqual([third,refund,advance],result["unallocated_source_ids"])
+        self.assertEqual(0,len([k for k in ("account","counterparty_inn","purpose","name") if k in result]))
+        full=copy.deepcopy(selected);full["invoice"]["opening_outstanding_minor"]=6500
+        self.assertEqual((0,6500),(review(full)["proposed_outstanding_minor"],review(full)["proposed_applied_minor"]))
+        excess=copy.deepcopy(selected);excess["invoice"]["opening_outstanding_minor"]=6499
+        over=review(excess)
+        self.assertEqual((6499,0,"over_opening_unallocated"),(over["proposed_outstanding_minor"],over["proposed_applied_minor"],over["status"]))
+        self.assertEqual(set(over["unallocated_source_ids"]),{OP1,OP2,third,refund,advance})
+        only=copy.deepcopy(selected);only["selections"]=only["selections"][:1]
+        self.assertEqual(5999,review(only)["proposed_outstanding_minor"])
+        for bad in ([choose(OP1,4001)]*2,[choose(OP1,4000)],[choose(OP1,4001,accounting_date="2022-01-01")],
+                    [choose(OP1,4001,kind="advance")],[choose(third,425)],[choose(refund,245)],[choose(advance,500)]):
+            changed=copy.deepcopy(selected);changed["selections"]=bad
+            with self.assertRaises(exchange.ExchangeError):review(changed)
+        for k,v in (("currency","EUR"),("environment","production"),("account","1"*20),("statement_sha256","0"*64)):
+            with self.assertRaises(exchange.ExchangeError):review(dict(selected,**{k:v}))
+        for k,v in (("counterparty_inn","0"*10),("opening_at",END),("tax_date","2026-12-01"),
+                    ("payment_reference","INV"),("currency","EUR"),("tax_scheme","advance"),("opening_outstanding_minor",True)):
+            changed=copy.deepcopy(selected);changed["invoice"][k]=v
+            with self.assertRaises(exchange.ExchangeError):review(changed)
+        for purpose in ("INV-25 INV-24","Refund INV-25","advance for invoice INV-25","INV-250",""):
+            changed=copy.deepcopy(data);changed["rows"][0]["purpose"]=purpose
+            modified=json.dumps(changed).encode(); choice=dict(selected,statement_sha256=hashlib.sha256(modified).hexdigest())
+            with self.assertRaises(exchange.ExchangeError):exchange.bank_review_partial(modified,json.dumps(choice).encode())
+        dup=copy.deepcopy(data);dup["rows"].append(copy.deepcopy(dup["rows"][0]));dup["rows"][-1]["amount_minor"]=1
+        modified=json.dumps(dup).encode()
+        with self.assertRaisesRegex(exchange.ExchangeError,"duplicate operation"):
+            exchange.bank_review_partial(modified,json.dumps(dict(selected,statement_sha256=hashlib.sha256(modified).hexdigest())).encode())
+
+        with tempfile.TemporaryDirectory() as path:
+            d=Path(path);sfile=d/"statement.json";choice=d/"selection.json";out=d/"review.json"
+            sfile.write_bytes(raw);choice.write_text(json.dumps(selected));before=(sfile.read_bytes(),choice.read_bytes())
+            cmd=["review-partial","--statement",str(sfile),"--selection",str(choice),"--output",str(out)]
+            def forbidden(*_):self.fail("offline review must not request credentials or open a provider")
+            self.assertEqual(exchange.main(cmd,connect=forbidden,read_token=forbidden),0)
+            self.assertEqual(json.loads(out.read_bytes()),result)
+            if os.name=="posix":self.assertEqual(stat.S_IMODE(out.stat().st_mode),0o600)
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(exchange.main(cmd,connect=forbidden,read_token=forbidden),1)
+                # Changed bytes after review: no output, no mutation.
+                sfile.write_bytes(raw+b" ");self.assertEqual(exchange.main(cmd[:-1]+[str(d/"bad")],connect=forbidden,read_token=forbidden),1)
+            self.assertFalse((d/"bad").exists());self.assertEqual(before[0]+b" ",sfile.read_bytes())
+            self.assertEqual(before[1],choice.read_bytes())
 
     def test_transport_fixed_get_encoded_cursor_and_no_redirect(self):
         class FakeResponse(io.BytesIO):
