@@ -1,7 +1,7 @@
 -- Accounting data only. Posting behaviour is separate in rules.lua.
 return {
   settings = {
-    { id = 1, code = "ie-2026", name = "Ireland 2026 (development)", country = "Ireland", currency = "EUR", currency_code = "EUR", language = "en", tax_name = "VAT", tax_id_name = "VAT registration number", version = "0.1.2026", cash_account_id = 1, opening_account_id = 9, basis = "Development profile for domestic service invoices on invoice basis. Not a complete statutory accounting or filing solution. See COVERAGE.md. Reviewed 2026-10-28." },
+    { id = 1, code = "ie-2026", name = "Ireland 2026 (development)", country = "Ireland", currency = "EUR", currency_code = "EUR", language = "en", tax_name = "VAT", tax_id_name = "VAT registration number", version = "0.2.2026", cash_account_id = 1, opening_account_id = 9, basis = "Development. 2026 domestic-service profile; 2027 explicitly classified domestic management consultancy only. Not a filing solution. See COVERAGE.md; reviewed 2026-12-25." },
   },
   import_options = {
     { id = 1, enterprise_data_xml = false, onecd_file = false, onecd_stage_xml = false, unf_odata_catalogs = false },
@@ -24,7 +24,7 @@ return {
     { id = 1, code = "HUR", name = "hour" },
   },
   vat_rates = {
-    { id = 1, code = "standard", name = "VAT 23%", rate = 23, treatment = "standard", valid_from = "2026-01-01", valid_to = "2026-12-31", revenue_id = 7, expense_id = 8, output_tax_id = 5, input_tax_id = 3 },
+    { id = 1, code = "standard", name = "VAT 23%", rate = 23, treatment = "standard", valid_from = "2026-01-01", valid_to = "2027-12-31", revenue_id = 7, expense_id = 8, output_tax_id = 5, input_tax_id = 3 },
     { id = 2, code = "reduced_13.5", name = "VAT 13.5%", rate = 13.5, treatment = "reduced", valid_from = "2026-01-01", valid_to = "2026-12-31", revenue_id = 7, expense_id = 8, output_tax_id = 5, input_tax_id = 3 },
     { id = 3, code = "reduced_9", name = "VAT 9%", rate = 9, treatment = "reduced", valid_from = "2026-01-01", valid_to = "2026-12-31", revenue_id = 7, expense_id = 8, output_tax_id = 5, input_tax_id = 3 },
     { id = 4, code = "reduced_4.8", name = "VAT 4.8%", rate = 4.8, treatment = "reduced", valid_from = "2026-01-01", valid_to = "2026-12-31", revenue_id = 7, expense_id = 8, output_tax_id = 5, input_tax_id = 3 },
@@ -38,10 +38,27 @@ return {
     { id = 5, code = "operation", name = "Manual journal", prefix = "JRN-", form = "operation" },
   },
   print_forms = {
-    { id = 1, doc_type_id = 2, name = "Service tax invoice", template = "invoice.html", validate_script = "validate_invoice", valid_from = "2026-01-01", valid_to = "2026-12-31", basis = "Domestic service invoice; see COVERAGE.md" },
+    { id = 1, doc_type_id = 2, name = "Service tax invoice", template = "invoice.html", validate_script = "validate_invoice", valid_from = "2026-01-01", valid_to = "2027-12-31", basis = "2026 domestic service; 2027 only the reviewed management-consultancy workflow. See COVERAGE.md." },
     { id = 2, doc_type_id = 0, report = "vat_summary", name = "VAT working paper (not a return)", template = "tax-working-paper.html", basis = "Internal reconciliation only; no statutory return mapping" },
+  },
+  workflow_reviews = {
+    { id = 1, code = "ie_legacy_2026", family = "ie_domestic_vat", scope = "Original 2026 development workflows; no new tax treatments", valid_from = "2026-01-01", reviewed_through = "2026-12-31", reviewed_on = "2026-10-28", rate_source_id = 1 },
+    { id = 2, code = "ie_mgmt_2027", family = "ie_domestic_vat", scope = "Explicit management consultancy only, private Irish VAT-registered B2B, EUR invoice basis, full recovery, same-day supply and issue; no discounts or advances", valid_from = "2027-01-01", reviewed_through = "2027-12-31", reviewed_on = "2026-12-25", rate_source_id = 2, form_source_id = 4, period_source_id = 6 },
+  },
+  vat_class_windows = {
+    { id = 1, activity = "ie_mgmt", scope = "Management consultancy (not all advisory services)", valid_from = "2027-01-01", reviewed_through = "2027-12-31", reviewed_on = "2026-12-25", vat_rate_id = 1, source_id = 3 },
+    { id = 2, activity = "ie_cater_food", scope = "Reference only: qualifying on-premises food-only catering. Excludes takeaway goods, alcohol, soft drinks and bottled water.", valid_from = "2026-01-01", reviewed_through = "2026-06-30", reviewed_on = "2026-12-25", vat_rate_id = 2, source_id = 7 },
+    { id = 3, activity = "ie_cater_food", scope = "Reference only: same qualifying food service after the statutory change; not an authorization to issue this invoice.", valid_from = "2026-07-01", reviewed_through = "2026-12-31", reviewed_on = "2026-12-25", vat_rate_id = 3, source_id = 8 },
   },
   regulations = {
     { id = 1, area = "vat", title = "VAT rates and guidance", reference = "Ireland tax authority; reviewed 2026-10-28", valid_from = "2026-01-01", url = "https://www.revenue.ie/en/vat/vat-rates/search-vat-rates/current-vat-rates.aspx" },
+    { id = 2, area = "vat", title = "VATCA 2010 section 46", reference = "Ordinary standard rate, s46(1)(a); not every consultancy is standard-rated", evidence_only = true, checked_on = "2026-12-25", url = "https://revisedacts.lawreform.ie/eli/2010/act/31/section/46/revised/en/html" },
+    { id = 3, area = "vat", title = "Revenue: management consultancy services", reference = "Activity-specific standard-rate classification", evidence_only = true, checked_on = "2026-12-25", url = "https://www.revenue.ie/en/vat/vat-rates/search-vat-rates/M/management-consultancy-services.aspx" },
+    { id = 4, area = "invoice", title = "Revenue: VAT invoice particulars", reference = "Sequential unique series, names/addresses, extent, unit price, rates and tax totals", evidence_only = true, checked_on = "2026-12-25", url = "https://www.revenue.ie/en/vat/vat-records-invoices-credit-notes/invoices/information-required-vat-invoice.aspx" },
+    { id = 5, area = "status", title = "2026 Acts signed by the President", reference = "Finance (No. 2) Act 2026, No. 46, signed 22 December; enactment record, not full statutory text", evidence_only = true, checked_on = "2026-12-25", url = "https://president.ie/en/the-president/2026-legislation" },
+    { id = 6, area = "vat", title = "Finance (No. 2) Bill 2026 as passed", reference = "Final print §§57,61: farm compensation and particular livestock vaccines do not reclassify management advice", evidence_only = true, checked_on = "2026-12-25", url = "https://data.oireachtas.ie/ie/oireachtas/bill/2026/98/eng/ver_c/b98c26d.pdf" },
+    { id = 7, area = "vat", title = "Revenue: restaurant and catering", reference = "Food-only qualifying service; explicit exclusions and separate takeaway treatment", evidence_only = true, checked_on = "2026-12-25", url = "https://www.revenue.ie/en/vat/vat-on-services/restaurant-catering-and-canteen-services/index.aspx" },
+    { id = 8, area = "vat", title = "Finance Act 2025: changes to section 46(1)(cb)", reference = "Qualifying Schedule 3 supplies; applicability changes from 1 July 2026", evidence_only = true, checked_on = "2026-12-25", url = "https://www.irishstatutebook.ie/eli/2025/act/18/enacted/en/print.html" },
+    { id = 9, area = "invoice", title = "Revenue: VAT credit-note particulars", reference = "Issued adjustment must refer to the original invoice and its rates; no credit-note issuance in this slice", evidence_only = true, checked_on = "2026-12-25", url = "https://www.revenue.ie/en/vat/vat-records-invoices-credit-notes/credit-notes/information-required.aspx" },
   },
 }
