@@ -115,6 +115,31 @@ function M.read(source, schema, chart_only)
   local opts=result.import_options
   if not opts or #opts~=1 or opts[1].id~=1 then fail("one import_options row (id=1) required") end
   for k in pairs(schema.import_options) do if opts[1][k]==nil then fail("explicit import flag required: " .. k) end end
+  -- Validate references before a package can be selected. A scanner can
+  -- propose evidence updates; dates or unlinked URLs alone cannot grant a rule.
+  local refs = {}
+  for _, r in ipairs(result.regulations or {}) do refs[r.id]=r end
+  local windows = {}
+  for _, w in ipairs(result.workflow_reviews or {}) do
+    for _, k in ipairs({"code","family","scope","valid_from","reviewed_through","reviewed_on"}) do
+      if not w[k] or not w[k]:match("%S") then fail("missing workflow_reviews." .. k) end
+    end
+    if w.valid_from>w.reviewed_through then fail("invalid workflow review window") end
+    -- These are mutually exclusive versions of a particular workflow family.
+    for _, other in ipairs(windows) do
+      if w.family==other.family and w.valid_from<=other.reviewed_through and other.valid_from<=w.reviewed_through then
+        fail("overlapping workflow review windows")
+      end
+    end
+    windows[#windows+1]=w
+    if not w.rate_source_id then fail("missing workflow rate source") end
+    for _, k in ipairs({"rate_source_id","form_source_id","period_source_id"}) do
+      if w[k] then
+        local r=refs[w[k]]
+        if not r or not r.url or not r.url:match("^https://[%w%.%-]+/") then fail("invalid workflow source: " .. k) end
+      end
+    end
+  end
   return result
 end
 return M
