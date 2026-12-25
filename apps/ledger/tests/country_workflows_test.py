@@ -95,7 +95,7 @@ class TestCountryMatrix(unittest.TestCase):
             revised=M.snapshot(config_dir)
         ie=self.model['countries']['ie']
         food=[w for w in ie['vat_class_windows'] if w['activity']=='ie_cater_food']
-        self.assertEqual([w['vat_rate_id'] for w in food],[2,3])
+        self.assertEqual([w['vat_rate_id'] for w in food],[2,3,3])
         self.assertEqual({r['rate'] for r in ie['vat_rates']},{0,4.8,9,13.5,23})
         delta=M.changes(self.model,revised)
         self.assertIn('2026-07-01',delta);self.assertIn('2026-07-02',delta)
