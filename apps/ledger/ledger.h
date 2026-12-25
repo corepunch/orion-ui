@@ -138,6 +138,11 @@ int ledger_stock_fulfill_batch(database_t *ib, database_t *cfg, const char *key,
 int ledger_stock_fulfill(database_t *ib, database_t *cfg, const char *key, int reservation, int document);
 bool ledger_stock_validate_posting(database_t *ib, database_t *cfg, const db_document_t *doc, bool remove);
 bool ledger_stock_document_fulfilled(database_t *ib, int document);
+bool ledger_stock_workspace(window_t *parent, int item, int warehouse);
+// Find one original reservation by its exact source key. A zero remaining
+// amount still identifies the original, including after release/fulfillment.
+bool ledger_stock_hold(database_t *ib, const char *key, int item, int warehouse,
+                       int *id, int64_t *original, int64_t *remaining);
 
 // home.c — the start page: the books' checks, money, settlements, documents
 // to create and the latest documents, into ib.home_rows and recent_documents.

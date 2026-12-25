@@ -61,6 +61,7 @@
       <item name="edit_item" label="Edit Item..." />
       <item name="delete_item" label="Delete Item..." />
       <item name="labels" label="Print Item Labels..." />
+      <item name="stock" label="Warehouse Stock..." />
       <Separator />
       <item name="new_employee" label="New Employee..." />
       <item name="edit_employee" label="Edit Employee..." />
@@ -191,6 +192,7 @@
       <Group label="Items">
         <Button command="catalog.new_item" icon="ledger-nav-items" text="New" size="large" tooltip="New item" />
         <Button command="catalog.edit_item" icon="ledger-edit" text="Edit" tooltip="Edit item" />
+        <Button command="catalog.stock" icon="package" text="Stock" tooltip="Review stock and reservations" />
         <Button command="catalog.labels" icon="ledger-print" text="Labels" tooltip="Print item labels" />
         <Button command="catalog.delete_item" icon="ledger-delete" text="Delete" tooltip="Delete item" />
       </Group>
@@ -293,6 +295,7 @@
       <Group label="Item">
         <Button command="catalog.new_item" icon="ledger-nav-items" text="New Item" size="large" />
         <Button command="catalog.edit_item" icon="ledger-edit" text="Edit" tooltip="Edit item" />
+        <Button command="catalog.stock" icon="package" text="Stock" tooltip="Review stock and reservations" />
         <Button command="catalog.delete_item" icon="ledger-delete" text="Delete" tooltip="Delete item" />
       </Group>
       <Group label="Add">
@@ -1528,6 +1531,7 @@
       <Toolbar>
         <Button command="catalog.new_item" icon="ledger-new" text="New" tooltip="New item" />
         <Button command="catalog.edit_item" icon="ledger-edit" text="Edit" tooltip="Edit item" />
+        <Button command="catalog.stock" icon="package" text="Stock" tooltip="Review stock and reservations" />
         <Button command="catalog.new_warehouse" icon="ledger-new" text="Warehouse" tooltip="New warehouse" />
         <spacer />
         <Button command="catalog.delete_item" icon="ledger-delete" text="Delete" tooltip="Delete item" />
@@ -2355,6 +2359,30 @@
         </StackView><StackView orientation="horizontal" spacing="4">
         <Button name="example" text="Create example book"/>
         <Button name="cancel" text="Cancel"/>
+      </StackView>
+    </form>
+
+    <form name="warehouse_stock" title="Warehouse Stock" focus="reference" width="570" spacing="7" padding="12">
+      <Label name="item" />
+      <Label name="location" />
+      <Separator />
+      <Label name="balance" />
+      <Label name="unit" />
+      <Separator />
+      <Label text="Manage an operator reservation by its unique order-line reference." />
+      <GridView spacing="5"><Column width="auto">
+        <Label text="Order-line reference:"/><Label text="Quantity to reserve:"/>
+      </Column><Column>
+        <TextBox name="reference"/><TextBox name="quantity"/>
+      </Column></GridView>
+      <StackView orientation="horizontal" spacing="6">
+        <Button name="reserve" text="Review reservation"/>
+        <Button name="release" text="Review release"/>
+      </StackView>
+      <Label name="review" />
+      <StackView orientation="horizontal" spacing="6">
+        <Space/><Button name="confirm" text="Confirm and save"/>
+        <Button name="close" text="Close" flags="BUTTON_DEFAULT"/>
       </StackView>
     </form>
 

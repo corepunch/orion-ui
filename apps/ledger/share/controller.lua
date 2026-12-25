@@ -37,7 +37,7 @@ local commands = {
   ["file.save"] = ui.save, ["file.export_book"] = ui.export_book, ["file.configuration"] = ui.configuration, ["file.language"] = ui.language,
   ["file.import_1c"] = ui.import, ["file.addon"] = ui.addon, ["file.recipes"] = ui.recipes, ["file.marketplace"] = ui.marketplace,
   ["file.imported_attachments"] = function() ui.form("imported_attachments") end,
-  ["catalog.labels"] = ui.labels,
+  ["catalog.labels"] = ui.labels, ["catalog.stock"] = ui.stock,
   ["file.organization"] = function() ui.form("organization") end,
   ["catalog.reference"] = function() ui.form("reference_catalogs") end,
   ["file.quit"] = function() ui.window("quit") end,
