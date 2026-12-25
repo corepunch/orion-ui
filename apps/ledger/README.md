@@ -5,7 +5,7 @@
 Double-entry bookkeeping in the spirit of the early-2000s desktop accounting
 suites (1C:Accounting 7.7, its German contemporaries), with six country configurations for 2026: **Russia 2026**, **Germany 2026 (SKR 03)**,
 and four development profiles (**United Kingdom, Ireland, New Zealand, Malta 2026**). These are not complete
-statutory accounting solutions; see [the readiness audit](docs/compliance-readiness.md)
+statutory accounting solutions; see the [country workflow and evidence matrix](docs/country-workflow-matrix.md), [the readiness audit](docs/compliance-readiness.md)
 and each new profile's `COVERAGE.md` before using real company data. Each is usable in Russian, German and
 English. [COMPLIANCE.md](COMPLIANCE.md) records the legal basis of the 2026
 configurations and the yearly process of refreshing them.

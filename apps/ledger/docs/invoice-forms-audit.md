@@ -4,6 +4,8 @@ Review date: 2026-10-28. This audit concerns printable invoices and the stated
 UBL subset. It is not a claim that payroll, every tax regime, statutory
 returns, bank submission or retention/audit controls are production-complete.
 
+The [current country workflow matrix](country-workflow-matrix.md) lists the separate, narrow 2027 workflows and their date and source checks. For New Zealand, the reviewed path produces amount-tiered taxable supply information when requested; a document titled “tax invoice” is not required. The table below describes the earlier printable implementations.
+
 ## Corrected invoice workflows
 
 | Jurisdiction | Official requirement checked | Implementation |

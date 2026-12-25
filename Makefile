@@ -881,6 +881,7 @@ list-devices:
 .PHONY: ledger-large-test
 ledger-large-test: $(BIN_DIR)/ledger-fixture-check$(EXE_EXT) $(BIN_DIR)/test_ledger_cloud_startup_test$(EXE_EXT)
 	python3 -B apps/ledger/tests/country_data_test.py
+	python3 -IB apps/ledger/tests/country_workflows_test.py
 	python3 -B apps/ledger/tests/year_boundary_test.py --checker $(BIN_DIR)/ledger-fixture-check$(EXE_EXT)
 	python3 -B apps/ledger/tests/mt_art10_test.py --checker $(BIN_DIR)/ledger-fixture-check$(EXE_EXT)
 	python3 -B apps/ledger/tests/nz_supply_info_test.py --checker $(BIN_DIR)/ledger-fixture-check$(EXE_EXT)
