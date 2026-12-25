@@ -1,7 +1,7 @@
 -- Accounting data only. Posting behaviour is separate in rules.lua.
 return {
   settings = {
-    { id = 1, code = "nz-2026", name = "New Zealand 2026 (development)", country = "New Zealand", currency = "NZD", currency_code = "NZD", language = "en", tax_name = "GST", tax_id_name = "GST registration number", version = "0.1.2026", cash_account_id = 1, opening_account_id = 9, basis = "Development profile for domestic service invoices on invoice basis. Not a complete statutory accounting or filing solution. See COVERAGE.md. Reviewed 2026-10-28." },
+    { id = 1, code = "nz-2026", name = "New Zealand 2026 (development)", country = "New Zealand", currency = "NZD", currency_code = "NZD", language = "en", tax_name = "GST", tax_id_name = "GST registration number", version = "0.2.2026", cash_account_id = 1, opening_account_id = 9, basis = "Development profile: historical 2026 service invoices plus reviewed 2027 ordinary supplier-issued domestic NZD service evidence. Not a complete filing solution; see COVERAGE.md." },
   },
   import_options = {
     { id = 1, enterprise_data_xml = false, onecd_file = false, onecd_stage_xml = false, unf_odata_catalogs = false },
@@ -24,7 +24,7 @@ return {
     { id = 1, code = "HUR", name = "hour" },
   },
   vat_rates = {
-    { id = 1, code = "standard", name = "GST 15%", rate = 15, treatment = "standard", valid_from = "2026-01-01", valid_to = "2026-12-31", revenue_id = 7, expense_id = 8, output_tax_id = 5, input_tax_id = 3 },
+    { id = 1, code = "standard", name = "GST 15%", rate = 15, treatment = "standard", valid_from = "2026-01-01", valid_to = "2027-12-31", revenue_id = 7, expense_id = 8, output_tax_id = 5, input_tax_id = 3 },
     { id = 2, code = "zero", name = "GST 0%", rate = 0, treatment = "zero", valid_from = "2026-01-01", valid_to = "2026-12-31", revenue_id = 7, expense_id = 8, output_tax_id = 5, input_tax_id = 3 },
   },
   doc_types = {
@@ -34,11 +34,24 @@ return {
     { id = 4, code = "payment", name = "Supplier payment", prefix = "PAY-", form = "document", base = "total", debit_id = 4, credit_id = 1, vat_debit_id = 0, vat_credit_id = 0, vat_book = 0, auto_accounts = false, validate_script = "validate_domestic_service" },
     { id = 5, code = "operation", name = "Manual journal", prefix = "JRN-", form = "operation" },
   },
+  workflow_reviews = {
+    { id = 1, code = "nz_legacy_2026", family = "nz_tsi", scope = "Original 2026 development workflows only", valid_from = "2026-01-01", reviewed_through = "2026-12-31", reviewed_on = "2026-10-28", rate_source_id = 1 },
+    { id = 2, code = "nz_service_tsi", family = "nz_tsi", scope = "Ordinary domestic taxable services; NZD, registered private B2B buyer notified, full recovery, supplier-issued, invoice basis, no advance/discount", valid_from = "2027-01-01", reviewed_through = "2027-12-31", reviewed_on = "2026-12-25", rate_source_id = 2, form_source_id = 3, period_source_id = 5, exclusive_form_id = 3 },
+  },
+  supply_evidence_reviews = {
+    { id = 1, workflow_id = 2, currency = "NZD", seller_registration_above_minor = 20000, buyer_identification_above_minor = 100000, source_id = 4 },
+  },
   print_forms = {
     { id = 1, doc_type_id = 2, name = "Service tax invoice", template = "invoice.html", validate_script = "validate_invoice", valid_from = "2026-01-01", valid_to = "2026-12-31", basis = "Domestic service invoice; see COVERAGE.md" },
+    { id = 3, doc_type_id = 2, name = "Taxable supply information", template = "taxable-supply-info.html", validate_script = "validate_invoice", valid_from = "2027-01-01", valid_to = "2027-12-31", basis = "One possible supplier-issued record of an ordinary NZ domestic taxable service, not a mandatory tax invoice" },
     { id = 2, doc_type_id = 0, report = "vat_summary", name = "GST working paper (not a return)", template = "tax-working-paper.html", basis = "Internal reconciliation only; no statutory return mapping" },
   },
   regulations = {
     { id = 1, area = "vat", title = "GST rates and guidance", reference = "New Zealand tax authority; reviewed 2026-10-28", valid_from = "2026-01-01", url = "https://www.ird.govt.nz/gst" },
+    { id = 2, area = "vat", title = "IRD: charging GST", reference = "Standard 15% for ordinary domestic taxable services, not exempt, zero-rated or special supplies", evidence_only = true, checked_on = "2026-12-25", url = "https://www.ird.govt.nz/charging-gst" },
+    { id = 3, area = "invoice", title = "IRD: taxable supply information since April 2023", reference = "Single documents or a collection of records are permitted; this route offers one supplier-issued record", evidence_only = true, checked_on = "2026-12-25", url = "https://www.ird.govt.nz/gst/tax-invoices-for-gst" },
+    { id = 4, area = "invoice", title = "IRD: GST-inclusive supply information thresholds", reference = "Up to $200; over $200 through $1,000; over $1,000: recipient identity after registration disclosed", evidence_only = true, checked_on = "2026-12-25", url = "https://www.ird.govt.nz/gst/tax-invoices-for-gst/how-tax-invoices-for-gst-work" },
+    { id = 5, area = "act", title = "2026 No 8: GST Act amendments", reference = "Sections 158 and 159: registered recipient notification and identifying details; see GST Act sections 19E and 19K(8B)", evidence_only = true, checked_on = "2026-12-25", url = "https://www.legislation.govt.nz/act/public/2026/8/en/latest/" },
+    { id = 6, area = "vat", title = "GST Act 1985: supply, timing, records", reference = "Sections 8, 9 (ordinarily earlier of invoice or payment), 19E, 19F and 19K. No prepayment in this workflow", evidence_only = true, checked_on = "2026-12-25", url = "https://www.legislation.govt.nz/act/public/1985/141/en/latest/" },
   },
 }

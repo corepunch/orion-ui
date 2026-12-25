@@ -1,6 +1,6 @@
 # New Zealand 2026 — development profile
 
-Reviewed: 2026-10-28. Status: **development, not production compliance**.
+2026 profile reviewed 2026-10-28; the scoped 2027 workflow reviewed 2026-12-25. Status: **development, not production compliance**.
 
 The working subset is domestic standard-rated service purchases and sales,
 invoice-basis recognition, amounts excluding tax, full input-tax recovery,
@@ -17,7 +17,7 @@ All sample entities, addresses and identifiers are synthetic.
 
 Other published rates are catalogued for future implementation, but automatic
 posting rejects them until classification and reporting rules are implemented.
-Foreign currency, negative lines/credit notes and dates outside 2026 are rejected.
+Foreign currency and negative lines/corrections are rejected. The original generic 2026 route is unchanged. For 2027 use the explicit workflow below.
 No payroll document types or guessed payroll rates are installed.
 
 Not implemented: special schemes, cash/payment basis, partial exemption,
@@ -34,3 +34,61 @@ Manual journals are not a statutory filing workflow.
 Monitor legislation and authority guidance as well as schema/API releases.
 Preserve old rate IDs, add effective-dated revisions, verify boundary dates,
 and validate official return mappings before claiming filing support.
+
+## 2027: taxable supply information, not a mandatory tax invoice
+
+Open a service purchase or sale. Set **Supply kind: `nz_b2b_tsi`** only after
+confirming an ordinary domestic taxable service, supplier and buyer both GST
+registered, amount in NZ dollars on invoice basis and full input recovery.
+This code is the operator's attestation; Ledger does not query IRD or prove
+registration/notice. The supply is assumed not prepaid, with same-day supply,
+issue and tax point. Enter the actual supplier's reference on purchase: the
+app does not issue a record in that supplier's name. On sale, Print produces
+one itemized supplier-issued **Taxable supply information** record. Since
+1 April 2023 a single document called a tax invoice is not prescribed: several
+held records may satisfy the obligation. No output is a tax return, network
+exchange or substitute for retention of the underlying records.
+
+Thresholds apply to the **GST-inclusive** consideration in NZD, with strict
+“greater than” boundaries. Enter the seller's name or trade name, dated
+service description and complete amounts; 15% for the ordinary supported case.
+
+| Amount including GST | Evidence for this registered B2B route |
+|---|---|
+| Up to and including $200 | Do not demand the seller GST number or buyer identifier for this band. Keep transaction records. |
+| More than $200, up to and including $1,000 | Require the seller GST number; show net, GST and gross. |
+| More than $1,000 | Also require the notified registered recipient's name and identifying detail. The app supports physical/postal address or contact phone for a counterparty. For the operator's own organization use its address. No buyer GST number is mandatory in this route. |
+
+A registered recipient above $1,000 must tell the supplier its registration
+status and provide recipient details. Other legally possible identifiers are
+outside this implementation. The 28-day-on-request rule for a registered
+buyer's supplies above $200 (or another agreed date) is **not** an automatic
+delivery, timer or proof of service. Self-billing, undisclosed/unregistered
+recipients, cash basis, earlier payments, mixed/zero/exempt supplies,
+buyer/agent-issued information, grouped suppliers, exports, secondhand/imported
+goods, land, discounts/corrections, filing and electronic transmission remain
+outside the reviewed path. `2027-12-31` is a product review boundary, not a
+legal expiry. Historical 2026 documents retain their form and rules.
+
+### Review sources and tests
+
+- [GST Act 1985](https://www.legislation.govt.nz/act/public/1985/141/en/latest/):
+  ordinary supplies/rate (§8), general earlier-of invoice/payment rule (§9),
+  taxable supply information and records (§§19E–19F), provision (§19K).
+  [IRD charging GST](https://www.ird.govt.nz/charging-gst) clarifies 15% and
+  excluded/zero-rated categories. No change to special schemes is assumed.
+- [2026 No. 8](https://www.legislation.govt.nz/act/public/2026/8/en/latest/),
+  §§158–159, amended §§19E(2)(a)(ii) and 19K(8B) on 31 March 2026:
+  high-value recipient detail and recipient notification are linked to
+  registration, not a new unqualified demand for every buyer's GST number.
+- [IRD: taxable supply information](https://www.ird.govt.nz/gst/tax-invoices-for-gst),
+  [required information by band and on request](https://www.ird.govt.nz/gst/tax-invoices-for-gst/how-tax-invoices-for-gst-work),
+  and [GST workshop: record keeping](https://www.ird.govt.nz/about-us/webinars/gst-workshop/record-keeping).
+- The effective workflow, source IDs, currency and **integer minor-unit** limits
+  live in `configuration.lua` under `workflow_reviews` and
+  `supply_evidence_reviews`. Rates are not evidence thresholds. Schema, source
+  and overlapping/invalid bounds are checked before loading.
+  `apps/ledger/tests/nz_supply_info_test.py` exercises both actual posting
+  directions and the printed document at $199.99, $200.00, $200.01, $999.99,
+  $1,000.00 and $1,000.01, with qualifying and missing fields. Only synthetic
+  documents and prices are used.
