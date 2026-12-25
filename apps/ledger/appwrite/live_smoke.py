@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Exercise the real account API with generated synthetic users; administrative key only for cleanup.
 This electrical smoke uses generated test records. Run native_smoke.py for the real, bundled demo books."""
-import argparse, secrets, sys, uuid
+import argparse, json, secrets, sys, uuid
 from pathlib import Path
 import urllib.request
 from provision import ROOT, api_key
 from seed_examples import NoRedirect
 sys.path.insert(0,str(ROOT/"share"))
 from ledger_appwrite import Appwrite, Books, ApiFailure, Failure, DB, ENDPOINT, PROJECT, as_xml, parse_xml, model
-def smoke(env):
+def smoke(env,admin_users=False):
     key=api_key(env);opener=urllib.request.build_opener(NoRedirect(),urllib.request.ProxyHandler({}))
     def cleanup(path):
         req=urllib.request.Request(ENDPOINT+path,method="DELETE",headers={"X-Appwrite-Project":PROJECT,"X-Appwrite-Key":key})
@@ -20,9 +20,16 @@ def smoke(env):
     try:
         for i in range(2):
             api=Tracked();mail="ledger-qa-"+uuid.uuid4().hex+"@example.com";pw=secrets.token_urlsafe(34)
-            user=api.request("POST","/account",{"userId":"unique()","email":mail,"password":pw})["$id"];users.append(user)
+            payload={"userId":"unique()","email":mail,"password":pw}
+            if admin_users:
+                request=urllib.request.Request(ENDPOINT+"/users",method="POST",data=json.dumps(payload).encode(),
+                    headers={"X-Appwrite-Project":PROJECT,"X-Appwrite-Key":key,"Content-Type":"application/json"})
+                with opener.open(request,timeout=30) as reply:user=json.load(reply)["$id"]
+            else:user=api.request("POST","/account",payload)["$id"]
+            users.append(user)
             assert api.login(mail,pw,False)==user;clients.append(api)
         a,b=clients;x,y=users
+        assert a.namespace and b.namespace and a.namespace!=b.namespace
         def denied(f):
             try:f()
             except ApiFailure as e:
@@ -30,6 +37,8 @@ def smoke(env):
                 raise
             raise Failure("Expected access denial.")
         public=Appwrite()
+        denied(lambda:public.request("POST","/functions/ledger-namespace/executions",{"async":False,"method":"POST"}))
+        print("Unrelated users have distinct private namespaces; guest execution denied.",flush=True)
         for cfg in ("ru-2003","de-2003"):
             demo=Books(a,x,cfg,"new").example()
             assert demo==(ROOT/"share"/"configurations"/cfg/"demo.xml").read_bytes()
@@ -61,5 +70,5 @@ def smoke(env):
         if bad: raise Failure(f"Cleanup of {len(bad)} synthetic resources failed.")
         print("Removed all tracked QA records and accounts.",flush=True)
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--env-file",required=True);args=p.parse_args()
-    smoke(args.env_file)
+    p=argparse.ArgumentParser();p.add_argument("--env-file",required=True);p.add_argument("--admin-users",action="store_true",help="Use operator setup for test accounts rather than exercising public signup.");args=p.parse_args()
+    smoke(args.env_file,args.admin_users)

@@ -7,7 +7,7 @@ sys.path[:0]=[str(ROOT/"share"),str(ROOT/"appwrite")]
 import ledger_appwrite as cloud
 import provision
 class Fake:
-    def __init__(self): self.rows={}; self.fail=None; self.drop=False
+    def __init__(self): self.namespace="a"*64; self.rows={}; self.fail=None; self.drop=False
     def create(self,t,k,data,permissions):
         if self.fail==t: raise cloud.Failure("unavailable")
         if (t,k) in self.rows: raise cloud.ApiFailure(409,"row_already_exists")
@@ -32,6 +32,14 @@ class Tests(unittest.TestCase):
         data={"organizations":[{"id":1,"name":org}],"entries":[{"id":i+1,"amount_minor":9007199254740993+i} for i in range(104)]}
         if with_lock: data.update({"period_locks":[{"id":1}],"posting_revisions":[{"id":2}]})
         return cloud.as_xml({"orion-version":"8"},data)
+    def test_private_namespace_and_simultaneous_open(self):
+        same=self.open()
+        self.assertEqual(self.book.rev_id(1),same.rev_id(1))
+        other=Fake();other.namespace="b"*64
+        different=cloud.Books(other,"qa","ru-2003","my book")
+        self.assertNotEqual(different.rev_id(1),self.book.rev_id(1))
+        self.book.save(self.xml())
+        self.assertRaises(cloud.Failure,same.save,self.xml("different"))
     def test_schema(self):
         self.assertEqual(self.schema,{t:{k:f["type"] for k,f in fs.items()} for t,fs in provision.native_types().items()})
         self.assertEqual(len(self.schema),35)
