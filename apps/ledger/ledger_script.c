@@ -306,7 +306,9 @@ static int l_service_access(lua_State *L) {
 static bool service_review_required(void) {
   // Fail closed for a later configuration added to the transport allowlist.
   // Only the two pre-existing trade profiles have the legacy contract.
-  return !g_ledger || (strcmp(g_ledger->configuration,"ru-2026") && strcmp(g_ledger->configuration,"de-2026"));
+  database_t *cfg=get_database_by_name("cfg");
+  const db_setting_t *settings=cfg?(const void*)send_db_message(cfg,dbFind,TABLE_SETTINGS,(void*)(intptr_t)1):NULL;
+  return !settings || (strcmp(settings->code,"ru-2026") && strcmp(settings->code,"de-2026"));
 }
 static void service_validate_terms(lua_State *L,database_t *ib,database_t *cfg,int id);
 static bool service_trading_type(database_t *cfg, int id) {

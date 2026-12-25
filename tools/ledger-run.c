@@ -55,7 +55,6 @@ int main(int argc, char **argv) {
   }
   if (snprintf(state.config_dir, sizeof(state.config_dir), "%s/configurations/%s", share, configuration) >= (int)sizeof(state.config_dir) ||
       snprintf(state.data_dir, sizeof(state.data_dir), "%s", data) >= (int)sizeof(state.data_dir)) return 2;
-  if (snprintf(state.configuration,sizeof(state.configuration),"%s",configuration) >= (int)sizeof(state.configuration)) return 2;
   char cfg_path[LEDGER_PATH_MAX * 2], ib_path[LEDGER_PATH_MAX * 2];
   snprintf(cfg_path, sizeof(cfg_path), "%s/configuration.lua", state.config_dir);
   snprintf(ib_path, sizeof(ib_path), "%s/infobase.xml", data);
@@ -70,6 +69,12 @@ int main(int argc, char **argv) {
     puts("{\"ok\":false,\"error\":\"new infobase requires write mode\"}"); return 0;
   }
   state.cfg = ledger_open_configuration("cfg",cfg_path);
+  if (request && state.cfg) {
+    const db_setting_t *settings=(const void*)send_db_message(state.cfg,dbFind,TABLE_SETTINGS,(void*)(intptr_t)1);
+    if(!settings || strcmp(settings->code,configuration)) {
+      destroy_database(state.cfg);puts("{\"ok\":false,\"error\":\"configuration identity mismatch\"}");return 2;
+    }
+  }
   state.ib = create_database_with_schema("ib", "ledger_ib", &ledger_ib_schema, ib_path);
   if (!state.cfg || !state.ib) {
     fprintf(stderr, "[ledger-run] cannot open databases\n");
