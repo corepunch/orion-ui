@@ -84,7 +84,7 @@ def inspect_database(path):
                 raise ValueError("audit chain is broken")
             prior, last_id = expected, row_id
             count += 1
-        return revision, current, digest, previous, prior, count
+        return revision, current, digest, previous, prior, count, identities[0][1]
 
 
 def verify(bundle):
@@ -94,10 +94,10 @@ def verify(bundle):
     if manifest_path.is_symlink() or not manifest_path.is_file(): raise ValueError("missing backup manifest")
     if manifest_path.stat().st_size > server.MAX_REQUEST: raise ValueError("backup manifest too large")
     info = server.decode(manifest_path.read_bytes())
-    if not isinstance(info, dict) or info.get("format") != 1:
+    if not isinstance(info, dict) or (type(info.get("format")) is not int or info["format"] not in (1,2)):
         raise ValueError("unsupported backup format")
     config, snapshots = info.get("company"), info.get("snapshots")
-    if not isinstance(config, dict) or config.get("application") not in server.POLICIES or config.get("country") not in ("RU", "DE"):
+    if not isinstance(config, dict) or server.profiles.application(config) not in server.POLICIES or config.get("country") not in ("RU", "DE"):
         raise ValueError("invalid company metadata")
     if config.get("configuration") is not None and (not isinstance(config["configuration"], str) or
                                                      not server.IDENTIFIER.fullmatch(config["configuration"])):
@@ -113,7 +113,16 @@ def verify(bundle):
     database = bundle / "state.sqlite"
     if database.is_symlink() or not database.is_file() or hash_file(database) != info.get("database_sha256"):
         raise ValueError("state database checksum mismatch")
-    revision, current, digest, previous, audit_head, audit_count = inspect_database(database)
+    revision, current, digest, previous, audit_head, audit_count, company_id = inspect_database(database)
+    pinned=server.profiles.get(config,company_id)
+    if (info["format"]==2)!=bool(pinned): raise ValueError("backup profile format mismatch")
+    # A v2 backup's copied operational DB contains an independent binding
+    # anchor. An accidentally mixed older manifest may not unpin the backup.
+    with contextlib.closing(open_readonly(database)) as anchored:
+        has=anchored.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='backup_deployment_profile'").fetchone()
+        rows=anchored.execute("SELECT id,digest FROM backup_deployment_profile").fetchall() if has else []
+        expected=[(1,hashlib.sha256(server.canonical(config["business_profile"]).encode()).hexdigest())] if pinned else []
+        if rows!=expected or bool(has)!=bool(pinned): raise ValueError("backup deployment binding mismatch")
     expected_names = {current} | ({previous} if previous else set())
     if set(snapshots) != expected_names:
         raise ValueError("metadata references do not match backup snapshots")
@@ -145,7 +154,7 @@ def diagnose_backup(bundle):
         report["failure"] = known.get(str(error), "invalid_or_unavailable")
         return report
     report["verification"] = "passed"
-    report["application"] = info["company"]["application"]
+    report["application"] = server.profiles.application(info["company"])
     report["country"] = info["company"]["country"]
     report["backup_format"] = info["format"]
     return report
@@ -186,7 +195,7 @@ def backup(source, destination):
     if destination.is_relative_to(source): raise ValueError("backup destination must be outside company")
     with server.exclusive(source / "server.lock"):
         config = server.decode((source / "server.json").read_bytes())
-        if config.get("application") not in server.POLICIES or config.get("country") not in ("RU", "DE"):
+        if server.profiles.application(config) not in server.POLICIES or config.get("country") not in ("RU", "DE"):
             raise ValueError("invalid company configuration")
         db_path = source / "state.sqlite"
         # Include rollback journal/WAL and an extra database-sized copy in the estimate.
@@ -209,12 +218,22 @@ def backup(source, destination):
                     server.copy_company(snapshot_path(source, name), target)
                 with contextlib.closing(sqlite3.connect(staging / "state.sqlite")) as copy:
                     live.backup(copy)
+                    pinned=config["application"]==server.profiles.PROFILED
+                    # Add backup-only metadata to the COPIED server store. Never
+                    # change the live server/financial DB to make a backup.
+                    if pinned:
+                        copy.execute("CREATE TABLE IF NOT EXISTS backup_deployment_profile(id INTEGER PRIMARY KEY CHECK(id=1),digest TEXT NOT NULL)")
+                        value=hashlib.sha256(server.canonical(config["business_profile"]).encode()).hexdigest()
+                        copy.execute("INSERT OR REPLACE INTO backup_deployment_profile(id,digest) VALUES(1,?)",(value,))
+                        copy.commit()
                 os.chmod(staging / "state.sqlite", 0o600)
                 with (staging / "state.sqlite").open("rb") as handle: os.fsync(handle.fileno())
-                revision, current, digest, previous, audit_head, audit_count = inspect_database(staging / "state.sqlite")
+                revision, current, digest, previous, audit_head, audit_count, company_id = inspect_database(staging / "state.sqlite")
+                pinned=server.profiles.get(config,company_id)
                 hashes = {name: digest_snapshot(snapshot_path(staging, name)) for name in names}
                 if hashes[current] != digest: raise ValueError("current snapshot integrity check failed")
-                info = {"format": 1, "company": {"application": config["application"], "country": config["country"],
+                info = {"format": 2 if pinned else 1, "company": {"application": config["application"], "country": config["country"],
+                        **({"business_profile":config["business_profile"]} if pinned else {}),
                         "configuration": config.get("configuration")}, "revision": revision,
                         "database_sha256": hash_file(staging / "state.sqlite"), "snapshots": hashes,
                         "audit_head": audit_head, "audit_count": audit_count}
@@ -232,6 +251,10 @@ def restore(bundle, destination, executable, resources):
     info = verify(bundle)
     executable, resources = Path(executable).resolve(strict=True), Path(resources).resolve(strict=True)
     if not executable.is_file() or not resources.exists(): raise ValueError("invalid executable or resources")
+    if info["format"]==2:
+        # Format verification is executable-independent; restore must additionally
+        # prove that the *chosen installed binary* contains this exact closure.
+        server.profiles.native_match(executable,info["company"]["business_profile"]["lock"])
     total = (bundle / "state.sqlite").stat().st_size
     for name in info["snapshots"]:
         total += sum(p.stat().st_size for p in server.files(snapshot_path(bundle, name)))
