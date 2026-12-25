@@ -15,6 +15,7 @@ int main(int argc, char **argv) {
   ledger_t state = {0};
   g_ledger = &state;
   const char *configuration = "ru-2026", *data = NULL, *script = NULL, *request = NULL, *share = NULL;
+  const char *profile_file=NULL;
   bool write = false;
   for (int i = 1; i < argc; i++) {
     if (!strcmp(argv[i], "--write")) write = true;
@@ -22,14 +23,23 @@ int main(int argc, char **argv) {
     else if (i + 1 < argc && !strcmp(argv[i], "--data")) data = argv[++i];
     else if (i + 1 < argc && !strcmp(argv[i], "--script")) script = argv[++i];
     else if (i + 1 < argc && !strcmp(argv[i], "--request")) request = argv[++i];
+    else if (i + 1 < argc && !strcmp(argv[i], "--business-profile") && !profile_file) profile_file=argv[++i];
     else if (i + 1 < argc && !strcmp(argv[i], "--share")) share = argv[++i];
-    else { fprintf(stderr, "Usage: ledger-run --data DIR --script FILE [--config CODE] [--share DIR] [--write]\n"); return 2; }
+    else { fprintf(stderr, "Usage: ledger-run --data DIR (--script FILE | --request FILE [--business-profile LOCK]) [--config CODE] [--share DIR] [--write]\n"); return 2; }
   }
   if (!data || (!!script == !!request) || strchr(configuration, '/') || strchr(configuration, '\\') ||
       (request && strcmp(configuration, "ru-2026") && strcmp(configuration, "de-2026"))) {
     fprintf(stderr, "[ledger-run] --data and exactly one of --script or --request are required; request mode supports ru-2026 and de-2026\n");
     if (request) puts("{\"ok\":false,\"error\":\"invalid invocation\"}"); return 2;
   }
+  // Fail before even creating a new book/directory. A read-only profile is
+  // a ceiling, independent of the authorized caller's role and --write.
+  const ledger_builtin_t *selected=service_profile_from_file(profile_file);
+  if (!selected || (profile_file && !request)) {
+    if(request) puts("{\"ok\":false,\"error\":\"unrecognized shipped profile lock\"}");
+    return 2;
+  }
+  if(selected->read_only) write=false;
   char default_share[LEDGER_PATH_MAX * 2];
   if (!share) {
     snprintf(default_share, sizeof(default_share), "%s/../share/ledger", ui_get_exe_dir());
@@ -71,9 +81,8 @@ int main(int argc, char **argv) {
   }
   char error[1024] = "cannot open script runtime";
   char *response = request ? calloc(1, 1024 * 1024) : NULL;
-  char service[LEDGER_PATH_MAX * 2]; snprintf(service, sizeof(service), "%s/service.lua", share);
   bool ok = ledger_script_open(state.config_dir, state.data_dir) &&
-            (request ? response && ledger_script_service(service, request, write, response, 1024 * 1024) :
+            (request ? response && ledger_script_service_with_profile(selected->text, request, write, response, 1024 * 1024) :
                        ledger_script_run(script, write, error, sizeof(error)));
   if (!ok && !request) fprintf(stderr, "[ledger-run] %s\n", error);
   if (ok && write && state.ib->dirty && !send_db_message(state.ib, dbSave, 0, NULL)) {
