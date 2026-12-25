@@ -46,7 +46,10 @@ static void reports(void) {
 // Compare the real posting/report engine on bundled historical samples and a remote
 // readback. Explicit file IO below is the fixture harness, never the cloud provider.
 static bool refused_write(void *unused, const void *data, size_t length) { return false; }
-static int cloud_sample(const char *config, const char *path, bool readback, bool live) {
+static bool fixture_write(void *path,const void *bytes,size_t n) {
+  FILE *fp=fopen(path,"wb");if(!fp)return false; bool ok=fwrite(bytes,1,n,fp)==n;return !fclose(fp) && ok;
+}
+static int cloud_sample(const char *config, const char *path, bool readback, bool live, bool memory_fixture) {
   CHECK(!strcmp(config,"ru-2003") || !strcmp(config,"de-2003"));
   ledger_t state = {0}; g_ledger = &state;
   snprintf(state.config_dir,sizeof(state.config_dir),"apps/ledger/share/configurations/%s",config);
@@ -54,6 +57,8 @@ static int cloud_sample(const char *config, const char *path, bool readback, boo
   snprintf(sample,sizeof(sample),"%s/demo.xml",state.config_dir);
   DB_CLASS(db_schema_xml); DB_CLASS(ledger_ib);
   state.cfg=create_database_with_schema_readonly("cfg","db_schema_xml",&ledger_cfg_schema,cfg);
+  snprintf(state.configuration,sizeof(state.configuration),"%s",config);
+  snprintf(state.share_dir,sizeof(state.share_dir),"apps/ledger/share");
   if(live) {
 #ifndef _WIN32
     char email[320]={0},password[512]={0}; CHECK(fgets(email,sizeof(email),stdin) && fgets(password,sizeof(password),stdin));
@@ -66,17 +71,17 @@ static int cloud_sample(const char *config, const char *path, bool readback, boo
 #else
     return 2;
 #endif
-  } else if(readback) {
-    FILE *f=fopen(path,"rb"); CHECK(f && !fseek(f,0,SEEK_END));
+  } else if(readback || memory_fixture) {
+    FILE *f=fopen(memory_fixture?sample:path,"rb"); CHECK(f && !fseek(f,0,SEEK_END));
     long count=ftell(f); CHECK(count>0 && count<8*1024*1024); rewind(f);
     unsigned char *data=malloc((size_t)count); CHECK(data && fread(data,1,(size_t)count,f)==(size_t)count); fclose(f);
     state.ib=create_database_with_schema("ib","ledger_ib",&ledger_ib_schema,"");
-    CHECK(state.ib && db_schema_xml_open_provider(state.ib,data,(size_t)count,refused_write,NULL));
+    CHECK(state.ib && db_schema_xml_open_provider(state.ib,data,(size_t)count,memory_fixture?fixture_write:refused_write,(void *)path));
     free(data);
   } else state.ib=create_database_with_schema_readonly("ib","ledger_ib",&ledger_ib_schema,sample);
   CHECK(state.cfg && state.ib); register_database("cfg",state.cfg); register_database("ib",state.ib);
   if (!live) {CHECK(ledger_script_open(state.config_dir,NULL)); CHECK(ledger_apply_extensions(state.ib,state.cfg));}
-  if(!readback && !live) {CHECK(db_schema_xml_seed_to(state.ib,path)); CHECK(ledger_repost_all(state.ib,state.cfg)); CHECK(send_db_message(state.ib,dbSave,0,NULL));}
+  if(!readback && !live) {if(!memory_fixture)CHECK(db_schema_xml_seed_to(state.ib,path)); else state.ib->dirty=true; CHECK(ledger_repost_all(state.ib,state.cfg)); CHECK(send_db_message(state.ib,dbSave,0,NULL));}
   ledger_build_reports(state.ib,state.cfg);
   long long dr=0,cr=0; result_node_t *list=(void *)send_db_message(state.ib,dbFetch,MAKEDWORD(TABLE_BALANCES,0),NULL);
   for(result_node_t *n=list;n;n=n->next){db_balance_t *b=*(db_balance_t **)n->data;if(!b->subaccount){
@@ -88,8 +93,9 @@ static int cloud_sample(const char *config, const char *path, bool readback, boo
   database_discard_on_destroy(state.ib); ledger_script_close(); destroy_database(state.ib);destroy_database(state.cfg);ledger_cloud_close();return 0;
 }
 int main(int argc, char **argv) {
-  if(argc==4 && (!strcmp(argv[1],"--cloud-fixture") || !strcmp(argv[1],"--cloud-readback"))) return cloud_sample(argv[2],argv[3],!strcmp(argv[1],"--cloud-readback"),false);
-  if(argc==4 && (!strcmp(argv[1],"--cloud-create") || !strcmp(argv[1],"--cloud-open"))) return cloud_sample(argv[2],argv[3],!strcmp(argv[1],"--cloud-open"),true);
+  if(argc==4 && (!strcmp(argv[1],"--cloud-fixture") || !strcmp(argv[1],"--cloud-readback"))) return cloud_sample(argv[2],argv[3],!strcmp(argv[1],"--cloud-readback"),false,false);
+  if(argc==4 && !strcmp(argv[1],"--cloud-memory-example")) return cloud_sample(argv[2],argv[3],false,false,true);
+  if(argc==4 && (!strcmp(argv[1],"--cloud-create") || !strcmp(argv[1],"--cloud-open"))) return cloud_sample(argv[2],argv[3],!strcmp(argv[1],"--cloud-open"),true,false);
   CHECK(argc == 4 || argc == 5);
   CHECK(!strcmp(argv[1], "ru-2026") || !strcmp(argv[1], "de-2026"));
   bool materialize = argc == 5 && !strcmp(argv[4], "--materialize");
