@@ -895,5 +895,12 @@ ledger-large-test: $(BIN_DIR)/ledger-fixture-check$(EXE_EXT) $(BIN_DIR)/test_led
 	python3 apps/ledger/tests/large_infobase_test.py
 	python3 apps/ledger/tools/check_large_infobases.py --checker $(BIN_DIR)/ledger-fixture-check$(EXE_EXT)
 
+# Current native reader/writer replay. Maintainers may additionally exercise an
+# actual pre-amendment executable via the optional --previous test argument.
+ledger-large-test: ledger-stock-amendment-check
+.PHONY: ledger-stock-amendment-check
+ledger-stock-amendment-check: $(BIN_DIR)/test_ledger_stock_test$(EXE_EXT) $(BIN_DIR)/ledger-run$(EXE_EXT)
+	python3 -B apps/ledger/tests/stock_amendment_compat.py --stock-test $(BIN_DIR)/test_ledger_stock_test$(EXE_EXT) --runner $(BIN_DIR)/ledger-run$(EXE_EXT)
+
 # Included schemas are inputs to the generated test/native schema metadata.
 $(GENERATED_DIR)/apps/lodge/lodge.h: apps/lodge/share/schema.orion

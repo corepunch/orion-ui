@@ -50,7 +50,7 @@ def scenario(app,header,d,evidence):
                 key(73,mods|1);window('Warehouse Stock')
                 assert 'Blue cartridge' in val('ITEM') and 'North stockroom' in val('LOCATION')
                 assert val('UNIT').strip()!='Base unit:'
-                expected='On hand: 10     Reserved: %s     Available: %s'%((0,10) if stage in (0,1,3) else ('2.5','7.5'))
+                expected='On hand: 10     Reserved: %s     Available: %s'%((0,10) if stage in (0,1,3,7) else ('1.75','8.25') if stage==6 else ('2.5','7.5'))
                 assert val('BALANCE')==expected,(expected,val('BALANCE'))
                 # Compare is strictly observational. Read the actual saved book
                 # around native UI actions, not our expected operation count alone.
@@ -84,12 +84,42 @@ def scenario(app,header,d,evidence):
                     if evidence:take_shot(p,evidence/'release-review.png')
                     button('CONFIRM');assert 'Saved to this book' in val('REVIEW')
                     assert len(operations())==2 and operations()[1]['original_id']==operations()[0]['id']
-                else:
+                elif stage==3:
                     button('RELEASE');assert 'No outstanding' in val('REVIEW');assert len(operations())==2
+                    enter('REFERENCE','PO-205/1');enter('QUANTITY','2.5');button('RESERVE');button('CONFIRM')
+                    assert val('BALANCE')=='On hand: 10     Reserved: 2.5     Available: 7.5'
+                elif stage in (4,5,6):
+                    enter('REFERENCE','PO-205/1');enter('QUANTITY','0.75');button('PARTIAL')
+                    assert 'amendment reference' in val('REVIEW')
+                    enter('AMENDMENT','ORDER-205-REV2');before=target.read_bytes();button('PARTIAL')
+                    if stage in (4,5):
+                        assert val('REVIEW')=='Release 0.75 of 2.5? 1.75 will remain reserved.',val('REVIEW')
+                        if evidence and stage==4:take_shot(p,evidence/'partial-release-review.png')
+                        if stage==4:
+                            enter('QUANTITY','2.5');assert not val('REVIEW').strip()
+                            button('PARTIAL');assert 'Full cancellation is a separate action' in val('REVIEW')
+                            button('CLOSE');assert target.read_bytes()==before
+                            return stage,'cancelled a reviewed amendment without a stock change'
+                        button('CONFIRM');assert 'Saved to this book' in val('REVIEW')
+                        assert val('BALANCE')=='On hand: 10     Reserved: 1.75     Available: 8.25'
+                        changes=operations()
+                        assert len(changes)==4 and changes[-1]['quantity_milli']=='750'
+                        assert changes[-1]['original_id']==changes[-2]['id'] and changes[-1]['source_key'].startswith('amend/1 operator:')
+                    else:
+                        assert 'Amendment already saved. Still reserved: 1.75.' in val('REVIEW')
+                        enter('QUANTITY','1');button('PARTIAL');assert 'already released a different quantity' in val('REVIEW')
+                        assert target.read_bytes()==before
+                        button('RELEASE');assert 'Release 1.75' in val('REVIEW')
+                        button('CONFIRM');assert 'Saved to this book' in val('REVIEW')
+                        assert len(operations())==5 and operations()[-1]['quantity_milli']=='1750'
+                else:
+                    enter('REFERENCE','PO-205/1');button('RELEASE');assert 'No outstanding' in val('REVIEW');assert len(operations())==5
+                    enter('AMENDMENT','ORDER-205-REV2');enter('QUANTITY','0.75');button('PARTIAL')
+                    assert 'Amendment already saved. Still reserved: 0.' in val('REVIEW')
                 return stage,val('BALANCE') if stage else 'cancelled without stock movement'
             finally:
                 if proc.poll() is None:proc.terminate();proc.wait(timeout=4)
-    for stage in range(-1,4): print('Native operator stock stage',*native(stage),sep=' | ')
+    for stage in range(-1,8): print('Native operator stock stage',*native(stage),sep=' | ')
 
 if __name__=='__main__':
     a=argparse.ArgumentParser(description=__doc__);a.add_argument('--app',type=Path,required=True);a.add_argument('--header',type=Path,required=True);a.add_argument('--evidence-dir',type=Path);args=a.parse_args()

@@ -2396,13 +2396,14 @@
       <Separator />
       <Label text="Manage an operator reservation by its unique order-line reference." />
       <GridView spacing="5"><Column width="auto">
-        <Label text="Order-line reference:"/><Label text="Quantity to reserve:"/>
+        <Label text="Order-line reference:"/><Label text="Quantity (base units):"/><Label text="Amendment reference:"/>
       </Column><Column>
-        <TextBox name="reference"/><TextBox name="quantity"/>
+        <TextBox name="reference"/><TextBox name="quantity"/><TextBox name="amendment"/>
       </Column></GridView>
       <StackView orientation="horizontal" spacing="6">
         <Button name="reserve" text="Review reservation"/>
-        <Button name="release" text="Review release"/>
+        <Button name="partial" text="Review partial release"/>
+        <Button name="release" text="Release entire remainder"/>
       </StackView>
       <Label name="review" />
       <StackView orientation="horizontal" spacing="6">

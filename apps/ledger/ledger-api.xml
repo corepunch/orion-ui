@@ -77,9 +77,14 @@ end)</example>
     <returns type="integer">Reservation operation ID.</returns>
   </function>
   <function name="stock_release" impl="l_stock_release">
-    <description>Release a whole reservation once, without adjusting physical inventory. Requires a writable ledger.transaction.</description>
+    <description>Release the entire remaining reservation once, without adjusting physical inventory. Requires a writable ledger.transaction.</description>
     <param name="source_key" type="string"/><param name="reservation_id" type="integer"/>
     <returns type="integer">Release operation ID.</returns>
+  </function>
+  <function name="stock_release_quantity" impl="l_stock_release_quantity">
+    <description>Amend one existing hold without posting or moving physical stock. Release a positive quantity strictly smaller than the reviewed remaining quantity. Use a unique versioned key beginning with "amend/1 " (including the space) followed by the order amendment reference; legacy stock commands reject this key. An identical retry returns the original receipt even after shipment; different source data or stale remaining quantity fails. A writable ledger.transaction is required.</description>
+    <param name="amendment_key" type="string"/><param name="reservation_id" type="integer"/><param name="expected_remaining_milli" type="integer"/><param name="release_milli" type="integer"/>
+    <returns type="integer">Immutable partial-release operation ID.</returns>
   </function>
   <function name="stock_transfer" impl="l_stock_transfer">
     <description>Move available physical goods between two named warehouses of the infobase. This does not change pooled monetary inventory valuation. Requires a writable ledger.transaction.</description>
