@@ -24,30 +24,32 @@ reservations and check-in/out. It shares small, portable
 [Lua plugins](docs/plugins.md) with Ledger: manifests declare versioned,
 cycle-checked dependencies, while forms and native controls stay in Orion.
 
-[Ledger](apps/ledger/README.md) is double-entry bookkeeping in a 1.7 MB
-download: configurations for Russia and Germany (2003 and 2026), documents
-posted by each type's rules, payroll, month-end closing, reports and print
-forms, and import from 1C. Its rules are data and Lua, and add-ons are a `.orion`
-form plus a Lua script, so it is extended without C.
+[Ledger](apps/ledger/README.md) is a native double-entry bookkeeping application.
+Its current catalog has six country profiles, with independent March 2026 Russian
+and German teaching books. Choose a local file or a private Appwrite book.
+Import from 1C is available in the Russian profile. Coverage varies by country;
+see the [readiness matrix](apps/ledger/docs/compliance-readiness.md). The common
+posting engine reads country data and Lua rules rather than duplicating business
+logic for each storage provider.
 
 ![A Lua add-on over Ledger's document journal: penalties on overdue receivables, calculated and ready to post](docs/screenshots/ledger_addon_penalties.jpg)
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/ledger/img/ru/document.png" alt="A sales document with its lines, tax and totals"></td>
+    <td width="50%"><img src="docs/ledger/img/ru/document.png" alt="Document journal for the March 2026 Russian example"></td>
     <td width="50%"><img src="docs/ledger/img/ru/reports.png" alt="The trial balance among Ledger's reports"></td>
   </tr>
   <tr>
-    <td>A document: lines, tax and totals, posted on OK</td>
+    <td>Synthetic sales, purchases and settlements in the document journal</td>
     <td>Reports: trial balance, account card, analysis, VAT books</td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/ledger/img/de/print-rechnung.png" alt="A German invoice printed from the de configuration"></td>
-    <td width="50%"><img src="docs/ledger/img/ru/payroll.png" alt="A payroll document with tax and contributions per employee"></td>
+    <td width="50%"><img src="docs/ledger/img/de/book-picker.png" alt="German private-book picker (existing, new, or teaching example)"></td>
+    <td width="50%"><img src="docs/ledger/img/ru/entries.png" alt="Posting journal in the current Russian teaching book"></td>
   </tr>
   <tr>
-    <td>Print forms from HTML templates: a Rechnung under § 14 UStG</td>
-    <td>Payroll: tax and contributions computed per employee</td>
+    <td>Open an existing private book or create a separate example</td>
+    <td>Review debits and credits in the actual posting journal</td>
   </tr>
 </table>
 
