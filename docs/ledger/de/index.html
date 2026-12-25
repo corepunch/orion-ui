@@ -60,7 +60,7 @@
       </div>
     </div>
     <div class="hero-shot">
-      <img src="../img/de/hero.png" width="2560" height="1600" alt="Ledger-Startseite der Musterfirma GmbH mit offenen Aufgaben, Kassen- und Bankbeständen, offenen Posten und den letzten Belegen">
+      <img src="../img/de/hero.png" width="1280" height="800" alt="Ledger-Startseite der Musterfirma GmbH mit offenen Aufgaben, Kassen- und Bankbeständen, offenen Posten und den letzten Belegen">
     </div>
   </div>
 </section>
@@ -203,196 +203,65 @@ print(#result)</pre>
 </section>
 
 <section class="band" id="config">
-  <div class="wrap row">
-    <div class="copy">
-      <div class="eyebrow">Konfiguration</div>
-      <h2>Buchungsregeln sind Tabellen, kein Programm</h2>
-      <p>Ledger trennt die <strong>Plattform</strong> von der <strong>Konfiguration</strong>. Die Konfiguration sind Daten: Kontenrahmen, Steuersätze, Belegarten mit ihren Buchungen, Lohnabgaben und die Schritte des Monatsabschlusses. Ändert sich ein Satz, ändern Sie eine Zahl. Für ein anderes Land legen Sie einen Ordner an.</p>
-      <ul class="ticks">
-        <li>Die Plattform kennt keine einzige Kontonummer und keinen Steuersatz</li>
-        <li>Mitgeliefert: „Deutschland 2003 (SKR 03)“ und „Russland 2003“</li>
-        <li>Jede Belegart sagt selbst, was im Soll und im Haben steht und was gedruckt wird</li>
-      </ul>
-    </div>
-    <div class="shots">
-      <pre class="code" aria-label="Ausschnitt der Konfiguration"><span class="c">-- configuration.lua, gekürzt</span>
-<span class="k">return</span> {
-  payroll_taxes = {
-    { id = 1, code = "lst", rate = 18, withheld = true },
-    { id = 2, code = "sv_an", rate = 21, withheld = true },
-    { id = 3, code = "sv_ag", rate = 21, withheld = false },
-  },
-}</pre>
-      <figure class="shot natural">
-        <img src="../img/de/doctypes.png" width="1390" height="660" alt="Ledger-Einstellungen mit Belegarten, ihren Präfixen, Buchungskonten und Formularen" loading="lazy">
-        <figcaption>Die Belegarten kommen samt Buchungsregeln aus der Konfiguration.</figcaption>
-      </figure>
-    </div>
+  <div class="wrap">
+    <div class="head"><div class="eyebrow">Konfiguration</div><h2>Sechs Länderprofile, eine Buchungslogik</h2><p>Kontenrahmen, Belegarten und Druckformulare kommen aus der jeweiligen configuration.lua. Deutschland und Russland bringen eigene Beispieldaten für März 2026 mit. Großbritannien, Irland, Malta und Neuseeland haben bewusst engere Entwicklungsprofile.</p></div>
+    <figure class="shot wide"><img src="../img/de/doctypes.png" alt="Konfiguration der Musterfirma: Belegarten und Einstellungen." loading="lazy"><figcaption>Konfiguration der Musterfirma: Belegarten und Einstellungen.</figcaption></figure>
   </div>
 </section>
 
 <section class="band alt" id="features">
-  <div class="wrap row flip">
-    <div class="copy">
-      <div class="eyebrow">Belege</div>
-      <h2>Der Beleg bucht sich selbst</h2>
-      <p>Sie erfassen die Rechnung wie gewohnt: Geschäftspartner, Artikel, Menge, Preis. Mit „Buchen und schließen“ berechnet Ledger Umsatzsteuer, Erlös und Wareneinsatz zum Durchschnittspreis und schreibt die Buchungen. Nummer, Summen und der Titel „Ausgangsrechnung AR-0001 vom 10.03.2003“ entstehen von selbst.</p>
-      <ul class="ticks">
-        <li>Nummernkreise je Belegart, Summen rechnen bei jeder Positionsänderung neu</li>
-        <li>Fremdwährungsbelege buchen zum Tageskurs und behalten beide Beträge</li>
-        <li>„Abbrechen“ verwirft einen neuen Beleg samt Positionen</li>
-      </ul>
-    </div>
-    <div class="shots">
-      <figure class="shot"><img src="../img/de/document.png" width="1640" height="1158" alt="Beleg „Ausgangsrechnung AR-0001 vom 10.03.2003“ mit zwei Positionen, 603,00 netto, 96,48 USt, 699,48 gesamt und Schaltfläche „Buchen und schließen“" loading="lazy"></figure>
-    </div>
-  </div>
   <div class="wrap">
-    <figure class="shot wide"><img src="../img/de/doc-entries.png" width="2092" height="436" alt="Buchungen des Belegs AR-0001: 1400 an 8400 Erlös und 1400 an 1775 Umsatzsteuer je Position, Geschäftspartner Hans Meier e.K." loading="lazy"><figcaption>Der Reiter „Buchungen“ im Belegjournal zeigt Erlös und Umsatzsteuer je Rechnungsposition.</figcaption></figure>
+    <div class="head"><div class="eyebrow">Belege</div><h2>Vom Beleg zur Buchung</h2><p>Im Belegjournal der fiktiven Musterfirma GmbH stehen zehn Belege. Öffnen Sie AR-0001 vom 10. März und vergleichen Sie die Positionen mit den Buchungen. Der zweite Rechnungsentwurf wird nicht als gebuchter Umsatz gezählt.</p></div>
+    <figure class="shot wide"><img src="../img/de/document.png" alt="Belegjournal des deutschen Beispiels, März 2026." loading="lazy"><figcaption>Belegjournal des deutschen Beispiels, März 2026.</figcaption></figure>
   </div>
 </section>
 
 <section class="band" id="analytics">
   <div class="wrap">
-    <div class="split">
-      <div class="copy">
-        <div class="eyebrow">Buchungen und Objekte</div>
-        <h2>Jede Buchung weiß, wer und was</h2>
-        <p>Jedes Konto hat eine Objektart: Geschäftspartner, Artikel, Mitarbeiter oder Anlagen. Die Buchung hält das Objekt getrennt für Soll und Haben fest, daher entstehen Kontoblatt und offene Posten ohne Nebenbücher.</p>
-      </div>
-      <ul class="ticks">
-        <li>Menge und Fremdwährungsbetrag neben dem Euro-Betrag</li>
-        <li>Umbuchungen für alles, was in keinen Beleg passt</li>
-        <li>Von jeder Buchung mit einem Klick zum Beleg</li>
-      </ul>
-    </div>
-    <figure class="shot wide"><img src="../img/de/entries.png" width="2092" height="784" alt="Buchungsjournal mit Datum, Beleg, Soll und Haben, Betrag und Buchungstext sowie Eröffnungsbuchungen und Rechnungsbuchungen" loading="lazy"></figure>
+    <div class="head"><div class="eyebrow">Buchungen</div><h2>Vom Konteneintrag zurück zum Beleg</h2><p>Soll und Haben behalten ihren Bezug zu Geschäftspartnern, Artikeln und Mitarbeitern. Die Buchungsliste zeigt, welcher Beleg die Bewegung ausgelöst hat.</p></div>
+    <figure class="shot wide"><img src="../img/de/entries.png" alt="Buchungsjournal des deutschen Beispiels." loading="lazy"><figcaption>Buchungsjournal des deutschen Beispiels.</figcaption></figure>
   </div>
 </section>
 
 <section class="band alt" id="payroll">
-  <div class="wrap row flip">
-    <div class="copy">
-      <div class="eyebrow">Lohn</div>
-      <h2>Lohnabrechnung per „Füllen“</h2>
-      <p>Mitarbeiter mit Gehalt und Freibetrag stehen in den Stammdaten. „Füllen“ erstellt die Abrechnung für alle, berechnet Lohnsteuer und die Anteile von Arbeitnehmer und Arbeitgeber nach den Sätzen der Konfiguration. Die Lohnzahlung gleicht aus, was offen ist, das Lohnjournal druckt aus demselben Beleg.</p>
-      <ul class="ticks">
-        <li>Abzüge und Arbeitgeberanteile als eigene Buchungen je Mitarbeiter</li>
-        <li>Das Aufwandskonto kommt aus den Mitarbeiterdaten</li>
-        <li>Sätze ändern sich in der Tabelle, ohne Update</li>
-      </ul>
-    </div>
-    <div class="shots">
-      <figure class="shot"><img src="../img/de/payroll.png" width="1280" height="894" alt="Beleg „Lohnabrechnung LA-0001 vom 31.03.2003“: zwei Mitarbeiter mit Betrag, Einbehalten, AG-Anteil und Netto, Gesamt 4.700,00" loading="lazy"></figure>
-    </div>
-  </div>
   <div class="wrap">
-    <figure class="shot wide"><img src="../img/de/payroll-entries.png" width="2092" height="436" alt="Buchungen der Lohnabrechnung: 4120 an 1740 Gehalt, 1740 an 1741 Lohnsteuer, 1740 an 1742 Sozialversicherung Arbeitnehmeranteil, 4130 an 1742 Arbeitgeberanteil je Mitarbeiter" loading="lazy"><figcaption>Lohnsteuer und Sozialversicherung je Mitarbeiter auf 1741 und 1742.</figcaption></figure>
+    <div class="head"><div class="eyebrow">Personal</div><h2>Lohn als nachvollziehbares Beispiel</h2><p>LA-0001 und LZ-0001 zeigen Abrechnung und Auszahlung im selben Buch. Das sind Testfälle für Buchungen, kein zertifizierter Lohnlauf.</p></div>
+
   </div>
 </section>
 
 <section class="band" id="close">
   <div class="wrap">
-    <div class="split">
-      <div class="copy">
-        <div class="eyebrow">Monatsabschluss</div>
-        <h2>Monatsabschluss in einem Beleg</h2>
-        <p>Strg+E, und Ledger bucht die AfA, bewertet Fremdwährungskonten neu und rechnet den Monat ab. Die Abschlussschritte stehen in der Konfiguration, ihre Reihenfolge ist sichtbar und ohne Programmierer änderbar.</p>
-      </div>
-      <ul class="ticks">
-        <li>Lineare AfA ab dem Monat der Anschaffung</li>
-        <li>Kursdifferenzen auf 2660 und 2150</li>
-        <li>F5 bucht alle Belege nach Datum neu und baut die Auswertungen auf</li>
-      </ul>
-    </div>
-    <figure class="shot wide"><img src="../img/de/closing.png" width="2092" height="436" alt="Buchungen des Monatsabschlusses: 4830 an 0490 AfA auf PC Fujitsu Siemens Scenic, 2150 an 1210 Kursdifferenz" loading="lazy"></figure>
+    <div class="head"><div class="eyebrow">Monatsabschluss</div><h2>Den März abschließen</h2><p>Im Beispieldatensatz steht MA-0001 für den Monatsabschluss. Buchungen und Auswertungen lassen sich im selben Profil nachvollziehen; ein neues Geschäftsjahr wird nicht automatisch als geprüft behandelt.</p></div>
+
   </div>
 </section>
 
 <section class="band alt" id="reports">
   <div class="wrap">
-    <div class="split">
-      <div class="copy">
-        <div class="eyebrow">Auswertungen</div>
-        <h2>Eine Summen- und Saldenliste, die aufgeht</h2>
-        <p>Alle Auswertungen gelten für den Zeitraum aus den Einstellungen und enden mit einer Summenzeile. Soll und Haben stimmen überein, Unterkonten stehen in eigenen Zeilen.</p>
-      </div>
-      <ul class="ticks">
-        <li>Summen- und Saldenliste, Kontoblatt, offene Posten nach Partner</li>
-        <li>Umsatzsteuer und Vorsteuer, Kassenbuch</li>
-        <li>Anlagevermögen und Lohnkonten</li>
-      </ul>
-    </div>
-    <figure class="shot wide"><img src="../img/de/reports.png" width="2092" height="1242" alt="Summen- und Saldenliste nach SKR 03 mit Eröffnungswerten, Soll- und Habenumsätzen und Endsalden pro Konto" loading="lazy"></figure>
+    <div class="head"><div class="eyebrow">Auswertungen</div><h2>Soll und Haben prüfen</h2><p>Die 48 Buchungen der Musterfirma ergeben in der Summen- und Saldenliste auf jeder Seite 73.208,49 EUR Umsatz. Der native Vergleich verwendet Centbeträge und zählt Unterkonten nicht doppelt.</p></div>
+    <figure class="shot wide"><img src="../img/de/reports.png" alt="Summen- und Saldenliste, Musterfirma GmbH." loading="lazy"><figcaption>Summen- und Saldenliste, Musterfirma GmbH.</figcaption></figure>
   </div>
 </section>
 
 <section class="band" id="print">
   <div class="wrap">
-    <div class="head">
-      <div class="eyebrow">Druckformulare</div>
-      <h2>Rechnung nach § 14 UStG aus einer HTML-Vorlage</h2>
-      <p>Ein Druckformular ist eine normale HTML-Datei mit Platzhaltern. Steuernummer, USt-IdNr., Lieferdatum, Positionen und Betrag in Worten setzt Ledger selbst ein. Ein eigenes Briefpapier ist in jedem Editor an einem Abend fertig.</p>
-    </div>
-    <figure class="shot natural"><img src="../img/de/print-rechnung.png" width="1215" height="365" alt="Rechnung AR-0001 an Hans Meier e.K. mit Rechnungsnummer, Rechnungsdatum, Lieferdatum, Steuernummer und USt-IdNr., zwei Positionen, Summe netto 603,00 EUR, Umsatzsteuer 96,48 EUR, Rechnungsbetrag 699,48 EUR" loading="lazy"><figcaption>Rechnung mit den Pflichtangaben, gefüllt aus Beleg und Stammdaten.</figcaption></figure>
-    <div class="two">
-      <figure class="shot natural"><img src="../img/de/print-quittung.png" width="632" height="221" alt="Quittung Nr. KE-0001 über 699,48 EUR, Betrag in Worten „Sechshundertneunundneunzig Euro 48 Cent“" loading="lazy"><figcaption>Quittung mit Betrag in Worten.</figcaption></figure>
-      <div class="tbl-wrap">
-        <table class="tbl">
-          <thead><tr><th>Platzhalter</th><th>Ergebnis</th></tr></thead>
-          <tbody>
-            <tr><td>{{total|words}}</td><td>Sechshundertneunundneunzig Euro 48 Cent</td></tr>
-            <tr><td>{{org.tax_id}}</td><td>27/123/45678</td></tr>
-            <tr><td>{{#lines}} … {{/lines}}</td><td>Eine Tabellenzeile je Belegposition</td></tr>
-            <tr><td>{{doc_type.debit.code}}</td><td>Sollkonto aus der Konfiguration, z. B. 1400</td></tr>
-            <tr><td>{{date|dmy}}</td><td>10.03.2003</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-    <p style="margin-top:18px;color:var(--muted)">Mitgeliefert: Rechnung, Quittung, Lohnjournal und Kassenbuch.</p>
+    <div class="head"><div class="eyebrow">Druck und Export</div><h2>Das Formular zum Belegdatum</h2><p>Rechnung und UBL-Export prüfen die Felder und die Gültigkeit des Formulars. Für einen nicht geprüften Zeitraum gibt Ledger eine Fehlermeldung aus, statt eine aktuelle Vorlage rückzudatieren. Die abgedeckten und offenen Anforderungen stehen im Projekt unter apps/ledger/docs/compliance-readiness.md.</p></div>
+
   </div>
 </section>
 
 <section class="band alt" id="migrate">
-  <div class="wrap row">
-    <div class="copy">
-      <div class="eyebrow">Umstieg aus 1C</div>
-      <h2>Stammdaten und Salden aus 1C in einer Datei</h2>
-      <p>Arbeitet Ihre Firma oder Ihre Muttergesellschaft mit 1C:Enterprise 8? Exportieren Sie die Daten im Format EnterpriseData und öffnen Sie die Datei in Ledger. Geschäftspartner, Artikel, Mitarbeiter, Anlagen, Währungen und Eröffnungssalden landen auf den richtigen Konten.</p>
-      <ul class="ticks">
-        <li>Geprüft mit einem echten Export aus 1C:Handelsverwaltung 11: 10.153 Eröffnungsbuchungen, 5.747 Artikel, 67 Geschäftspartner</li>
-        <li>Derselbe Export wird nie doppelt eingelesen</li>
-        <li>Eine fehlerhafte Datei hinterlässt keinen einzigen Datensatz</li>
-      </ul>
-      <p><strong>1C:Unternehmensverwaltung (УНФ).</strong> Ein separates Kommandozeilenwerkzeug liest Artikel, Geschäftspartner und Lager aus einer freigegebenen OData-v3-Schnittstelle. Bestandsmengen werden separat zur Prüfung ausgegeben. Es werden keine Buchungen erzeugt und keine Daten in 1C geändert. Geprüft mit Testdaten, nicht mit einer produktiven УНФ-Instanz.</p>
-      <p><a href="https://github.com/corepunch/orion-ui/blob/main/apps/ledger/docs/unf-odata.md">OData-Verbindung zu УНФ einrichten</a></p>
-    </div>
-    <div class="shots">
-      <figure class="shot natural"><img src="../img/de/import-command.png" width="822" height="346" alt="In der Ledger-Befehlssuche ist „Aus 1C importieren“ ausgewählt" loading="lazy"><figcaption>Der Befehl „Aus 1C importieren“ in der Ledger-Befehlssuche.</figcaption></figure>
-    </div>
+  <div class="wrap">
+    <div class="head"><div class="eyebrow">Datenquelle</div><h2>Lokal arbeiten oder ein privates Cloud-Buch öffnen</h2><p>Die Speicherwahl ist von der Sprache unabhängig. Das russische Rechnungswesenprofil kann 1C-Daten in die gewählte lokale oder private Appwrite-Buchhaltung importieren. Das deutsche Profil bietet diesen Import nicht an. Ein Import ersetzt keine Verbindung zu einem produktiven 1C-Schreibserver.</p></div>
+    <figure class="shot wide"><img src="../img/de/book-picker.png" alt="Deutsches privates Buch: öffnen, neu anlegen oder Beispiel kopieren." loading="lazy"><figcaption>Deutsches privates Buch: öffnen, neu anlegen oder Beispiel kopieren.</figcaption></figure>
   </div>
 </section>
 
 <section class="band" id="countries">
   <div class="wrap">
-    <div class="head">
-      <div class="eyebrow">Länder und Sprachen</div>
-      <h2>Eine Plattform für mehrere Länder</h2>
-      <p>Neben SKR 03 läuft auf derselben Plattform eine russische Konfiguration mit eigenem Kontenplan, Formularen und Lohnabgaben. Die Oberfläche wird über Textkataloge übersetzt, nationale Begriffe benennt die Konfiguration selbst um: Aus „Tax ID“ wird hier „Steuernummer“, aus BIK wird „BLZ“.</p>
-    </div>
-    <div class="tbl-wrap">
-      <table class="tbl">
-        <thead><tr><th>Bereich</th><th>Deutschland 2003</th><th>Russland 2003</th></tr></thead>
-        <tbody>
-          <tr><td>Kontenrahmen</td><td>DATEV SKR 03 (Auszug)</td><td>Kontenplan nach Erlass Nr. 94n</td></tr>
-          <tr><td>Umsatzsteuer</td><td>16 % und 7 %</td><td>20 %, 10 %, 0 %</td></tr>
-          <tr><td>Lohn</td><td>Lohnsteuer, Sozialversicherung</td><td>Einkommensteuer 13 %, Einheitliche Sozialsteuer</td></tr>
-          <tr><td>Druck</td><td>Rechnung, Quittung, Lohnjournal, Kassenbuch</td><td>Lieferschein TORG-12, Umsatzsteuerbeleg, Kassenbelege</td></tr>
-          <tr><td>Sprachen</td><td colspan="2">Deutsch, Russisch, Englisch in jeder Konfiguration</td></tr>
-        </tbody>
-      </table>
-    </div>
+    <div class="head"><div class="eyebrow">Länder</div><h2>Was im Beispieldatensatz steckt</h2><p>Deutschland: 34 Konten, 14 Belegarten, 9 Druck- und Exportdefinitionen. Russland: 83 Konten, 25 Belegarten, 15 Definitionen. Beide Lehrbücher sind synthetisch. Die vier weiteren Länderprofile decken derzeit nur einen begrenzten Satz inländischer Geschäftsvorfälle ab. Keine Aussage über die vollständige Einhaltung nationaler Vorschriften.</p></div>
+
   </div>
 </section>
 
@@ -403,7 +272,7 @@ print(#result)</pre>
       <h2>Was schon läuft und was kommt</h2>
     </div>
     <ul class="road">
-      <li class="done"><span class="when">Fertig</span><h3>Komplette Buchführung</h3><p>Belege, Buchungen mit Objekten, Lohn, Anlagen, Währungen, Monatsabschluss, Auswertungen, Druckformulare, EnterpriseData-Import.</p></li>
+      <li class="done"><span class="when">Fertig</span><h3>Buchungsgrundlagen</h3><p>Belege, Buchungen mit Objekten, Lohn, Anlagen, Währungen, Monatsabschluss, Auswertungen, Druckformulare, EnterpriseData-Import.</p></li>
       <li class="done"><span class="when">Im Quellcode</span><h3>18 Automationsrezepte</h3><p>Schlagwortsuche, Vorschau, Etiketten und Artikelkarten, Kommissionierung und Kontoauszüge.</p></li>
       <li><span class="when">Danach</span><h3>Visueller Baukasten</h3><p>Belege, Bedingungen, Skripte, Buchungen und Druck als Bausteine, mit der Maus verbunden.</p></li>
     </ul>
@@ -411,12 +280,13 @@ print(#result)</pre>
 </section>
 
 <section class="final">
+  <p class="wrap">Die folgenden Beispiele beziehen sich auf den aktuellen Quellstand. Ältere Downloads können abweichen.</p>
   <div class="wrap">
     <h2>Mit dem Demo-Mandanten ausprobieren</h2>
     <p>Die Musterfirma GmbH ist schon gebucht: Eröffnungsbilanz, Einkauf, Verkauf, Kasse, Lohn für März und Monatsabschluss. Für Lasttests gibt es fertige Mandanten mit 10.000 Buchungen.</p>
 <pre class="code"><span class="c"># oder aus dem Quellcode bauen</span>
 make build/bin/ledger share
-build/bin/ledger --config de-2003 --lang de</pre>
+build/bin/ledger --config de-2026 --lang de</pre>
     <div class="cta-row">
       <a class="btn btn-primary" href="#download">Für Windows, macOS oder Linux laden</a>
       <!-- Phosphor core github-logo (regular), rev. 2b75f3a. MIT (see PHOSPHOR-LICENSE in docs/ledger). -->
