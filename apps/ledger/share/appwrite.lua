@@ -8,7 +8,7 @@ local function read(path)
 end
 local schema = J.decode(read(share .. '/ledger_appwrite_schema.json'))
 local M = {}
-local account, acl, key, revision, manifest, pending, authenticated
+local account, acl, key, revision, manifest, pending, authenticated, namespace
 local function err(s) error(s, 0) end
 local function request(method,path,body)
   local encoded=body and J.encode(body) or nil
@@ -122,8 +122,7 @@ local function load_book()
   end
   return T.xmlMake(manifest.root,all)
 end
-function M.login(config,name,email,password,signup,example)
-  if #name<1 or #name>256 or name:find('%c')then err('Enter a nonempty book name without control characters.')end
+function M.auth(email,password,signup)
   if signup then check('POST','/account',{userId='unique()',email=email,password=password})end
   check('POST','/account/sessions/email',{email=email,password=password});authenticated=true
   account=check('GET','/account')['$id']
@@ -131,15 +130,28 @@ function M.login(config,name,email,password,signup,example)
   assert(exec.status=='completed' and exec.responseStatusCode==200,'Private namespace service unavailable.')
   local ns=J.decode(exec.responseBody).namespace
   assert(type(ns)=='string' and #ns==64 and ns:match('^[a-f0-9]+$'),'Invalid private namespace.')
-  acl='read("user:'..account..'")';key=id({'book-v2',ns,config,name})
+  acl='read("user:'..account..'")';namespace=ns
+end
+function M.book(config,name,mode)
+  assert(namespace and authenticated,"Sign in to open a book.")
+  assert(mode=="open" or mode=="create" or mode=="signup" or mode=="example","Unknown cloud book action.")
+  if #name<1 or #name>256 or name:find('%c')then err('Enter a nonempty book name without control characters.')end
+  key=id({'book-v2',namespace,config,name});pending=nil
   local xml=load_book()
-  if not example then return xml end
-  if revision~=0 then err('That private book already exists. Choose a new name for the example.')end
+  if mode=='open' then
+    if revision==0 then err('No private book with this name and configuration exists. Nothing was created.')end
+    return xml
+  end
+  if revision~=0 then err('That private book already exists. Choose a new name.')end
+  if mode~='example' then return xml end
   assert(config=='ru-2003' or config=='de-2003','Use ru-2003 or de-2003 for a teaching example.')
   local r=check('GET',path('example_templates')..'/'..config)
   assert(#r['$permissions']==1 and r['$permissions'][1]=='read("users")' and r.config==config and
          T.sha(r.source)==r.sha256 and r.source==read(share..'/configurations/'..config..'/demo.xml'),'Example does not match the shipped fixture.')
   return r.source
+end
+function M.login(config,name,email,password,mode)
+  M.auth(email,password,mode=="signup");return M.book(config,name,mode)
 end
 function M.save(xml)
   local root,tables=normalize(xml);local current,actual=head()

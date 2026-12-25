@@ -27,14 +27,40 @@ tutorials. See [Orion Help](../../docs/help.md) for the book format.
 See [Ledger backlog integration and acceptance](docs/issue-integration.md) for
 operator entry points, verification and outstanding pilot requirements.
 
+## Storage and 1C import
+
+A normal launch welcomes you with **Sign in**, **Create account** or **Work offline**.
+Next choose the country configuration and open an existing book, create a new
+book or copy a teaching example. Explicit CLI flags bypass the welcome for automation.
+Only Russian configurations expose **File → Import from 1C**. Select a local or Appwrite destination, then the
+exchange XML, 1CD or staging file. The same importer and accounting rules run
+against the selected book. The existing [1C OData v3 connector](docs/unf-odata.md)
+can produce a supported catalog stage from a configured read-only UNF service.
+1C network write-back is not implemented. Raw 1CD conversion still needs the
+existing Python reader; Appwrite storage itself does not. Cloud raw conversion
+uses a private temporary directory and removes its intermediates on normal exit.
+
+CLI: `--storage local`, `--storage appwrite`, `--storage 1c` (asks for its
+destination) or `--storage appwrite --import-1c`. **File → Import from 1C** is
+available after opening a Russian book.
+
 ## Optional Appwrite storage
 
 On macOS or Linux, launch `build/bin/ledger --appwrite --config ru-2003`
 (or `de-2003`). Choose a private book name and sign in or create an account.
-**Sign in + create example** copies the published ООО «Ромашка» or Musterfirma
+**Create example book** copies the published ООО «Ромашка» or Musterfirma
 GmbH teaching book into a new private book and runs the normal native posting rules.
 It refuses to replace an existing book. To reopen it, use the same account,
-configuration and book name, then **Sign in**.
+configuration and book name, then **Open existing book**. An incorrect name or
+configuration never silently creates a book. **Create empty book** creates a
+separate book; **New account + empty book** registers and creates in one step.
+
+For independent offline recovery, choose **File → Export Offline Book Copy** and
+save as `infobase.xml` in a new private directory. Reopen offline with
+`build/bin/ledger --config <same-configuration> --data <that-directory>`. The
+export includes every persistent native table, including attachments, posting
+history and period locks. It is an unencrypted snapshot of the current in-memory
+book, not another active provider or a replacement for tested backups.
 
 The default remains local and offline. Appwrite is a separate authoritative
 provider, not background replication. It does not open or upload an existing

@@ -652,7 +652,7 @@ static void import_stage_file(const char *path) {
   ledger_stage_import_t *r = calloc(1, sizeof(*r));
   char text[1024], report[LEDGER_PATH_MAX + 16];
   if (!r) return;
-  if (!ledger_import_stage(g_ledger->ib, g_ledger->cfg, path, r)) {
+  if (!ledger_import_publish(g_ledger->ib, g_ledger->cfg, path, NULL, r)) {
     message_box(g_ledger->main_win, r->error, ui_tr("Import from 1C"), MB_OK);
     free(r); return;
   }
@@ -696,11 +696,7 @@ static result_t ledger_read_1cd_proc(window_t *win, uint32_t msg, uint32_t wpara
   }
 }
 
-static bool convert_1cd_to_stage(const char *path_1cd, const char *manifest, char *stage_path, size_t stage_sz) {
-  if (!g_ledger->data_dir[0]) {
-    message_box(g_ledger->main_win, ui_tr("Raw 1CD conversion requires local staging. Use a local book for this importer."), ui_tr("Import from 1C"), MB_OK);
-    return false;
-  }
+static bool convert_1cd_to_stage(const char *stage_dir,const char *path_1cd, const char *manifest, char *stage_path, size_t stage_sz) {
   char script[LEDGER_PATH_MAX * 2];
   snprintf(script, sizeof(script), "%s/tools/inspect_1cd.py", g_ledger->share_dir);
   if (!axPathExists(script)) snprintf(script, sizeof(script), "%s/../tools/inspect_1cd.py", g_ledger->share_dir);
@@ -717,7 +713,7 @@ static bool convert_1cd_to_stage(const char *path_1cd, const char *manifest, cha
   int pid = (int)getpid();
 #endif
   int length = snprintf(stage_path, stage_sz, "%s/.import-1cd-%d-%lld-%u.xml",
-                        g_ledger->data_dir, pid, (long long)time(NULL), ++sequence);
+                        stage_dir, pid, (long long)time(NULL), ++sequence);
   if (length < 0 || (size_t)length >= stage_sz) {
     message_box(g_ledger->main_win, ui_tr("The import folder path is too long."), ui_tr("Import from 1C"), MB_OK);
     return false;
@@ -786,18 +782,30 @@ static void import_from_1c(void) {
     (path[plen-1] == 'D' || path[plen-1] == 'd');
   if (is_1cd) {
     char stage_path[LEDGER_PATH_MAX], manifest[LEDGER_PATH_MAX] = "";
-    if (!convert_1cd_to_stage(path, NULL, stage_path, sizeof(stage_path))) return;
+    const char *stage_dir=g_ledger->data_dir;
+#ifndef _WIN32
+    char private_tmp[]="/tmp/orion-ledger-1cd-XXXXXX";
+    if(!stage_dir[0]){
+      stage_dir=mkdtemp(private_tmp); // 0700, only during the explicit conversion
+      if(!stage_dir){message_box(g_ledger->main_win,ui_tr("Cannot create private conversion workspace."),ui_tr("Import from 1C"),MB_OK);return;}
+    }
+#endif
+    if (!convert_1cd_to_stage(stage_dir,path, NULL, stage_path, sizeof(stage_path))) goto conversion_done;
     if (pick_attachment_manifest(stage_path, manifest, sizeof(manifest))) {
       remove(stage_path);
-      if (!convert_1cd_to_stage(path, manifest, stage_path, sizeof(stage_path))) return;
+      if (!convert_1cd_to_stage(stage_dir,path, manifest, stage_path, sizeof(stage_path))) goto conversion_done;
     }
     import_stage_file(stage_path);
     remove(stage_path);
+conversion_done:
+#ifndef _WIN32
+    if(stage_dir==private_tmp)rmdir(private_tmp);
+#endif
     return;
   }
   if (ledger_file_is_stage(path)) { import_stage_file(path); return; }
   ledger_import_t r;
-  if (!ledger_import_enterprisedata(g_ledger->ib, g_ledger->cfg, path, &r)) {
+  if (!ledger_import_publish(g_ledger->ib, g_ledger->cfg, path, &r, NULL)) {
     message_box(g_ledger->main_win, r.error, ui_tr("Import from 1C"), MB_OK);
     return;
   }
@@ -876,6 +884,18 @@ static void ledger_ui_lock_period(lua_State *L) {
 static bool ledger_ui_repost(lua_State *L) { return ledger_repost_all(g_ledger->ib, g_ledger->cfg); }
 static bool ledger_ui_confirm(lua_State *L, const char *text, const char *title) { return message_box(g_ledger->main_win, text, title, MB_YESNO) == IDYES; }
 static void ledger_ui_message(lua_State *L, const char *text, const char *title) { message_box(g_ledger->main_win, text, title, MB_OK); }
+// Explicit recovery export, from the currently open in-memory view even after a
+// network failure. Opening the resulting local copy is a separate user action.
+static void ledger_ui_export_book(lua_State *L) {
+  (void)L;char path[LEDGER_PATH_MAX]="infobase.xml";
+  const char filters[]="Ledger XML (*.xml)\0*.xml\0";
+  openfilename_t file={.lStructSize=sizeof(file),.hwndOwner=g_ledger->main_win,
+    .lpstrFile=path,.nMaxFile=sizeof(path),.lpstrFilter=filters,.Flags=OFN_PATHMUSTEXIST};
+  if(!get_save_filename(&file))return;
+  if(!db_schema_xml_export_copy(g_ledger->ib,path))
+    message_box(g_ledger->main_win,ui_tr("The copy could not be written. Choose a new filename; existing books are never replaced."),ui_tr("Export Offline Book Copy"),MB_OK);
+  else message_box(g_ledger->main_win,ui_tr("Offline copy saved. Store it privately. Your open book and its storage provider have not changed."),ui_tr("Export Offline Book Copy"),MB_OK);
+}
 static void ledger_ui_save(lua_State *L) {
   window_t *document = mdi_active_document(view(ID_MAIN_WINDOW_DOCUMENTS_CLIENT));
   if (document) {
@@ -997,7 +1017,7 @@ static void ledger_ui_window(lua_State *L, const char *operation) {
 }
 static void ledger_ui_configuration(lua_State *L) { select_configuration(); }
 static void ledger_ui_language(lua_State *L) { select_language(); }
-static void ledger_ui_import(lua_State *L) { import_from_1c(); }
+static void ledger_ui_import(lua_State *L) { if(ledger_config_allows_1c(g_ledger->configuration))import_from_1c(); }
 static void ledger_ui_addon(lua_State *L) { ledger_open_addon(); }
 static void ledger_ui_labels(lua_State *L) {
   char path[LEDGER_PATH_MAX + 48], error[1024] = "";
@@ -1145,7 +1165,7 @@ void ledger_ui_close(void) {
   script_runtime_close(g_ledger->runtime); g_ledger->runtime = NULL;
 }
 void ledger_command(uint16_t id) {
-  if (!g_ledger) return;
+  if (!g_ledger || (id==ID_FILE_IMPORT_1C && !ledger_config_allows_1c(g_ledger->configuration))) return;
   if (!g_ledger->runtime && !ledger_ui_open(g_ledger->share_dir)) return;
   const char *name = id == ID_HOME_PAGE_ALL_DOCUMENTS ? "view.journal" : NULL;
   for (int i = 0; !name && i < ledger_action_meta_count; i++) if (ledger_action_meta[i].id == id) name = ledger_action_meta[i].name;

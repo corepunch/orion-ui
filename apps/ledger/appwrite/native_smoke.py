@@ -23,12 +23,12 @@ def run(args):
     try:
         assert api.login(email,pw,False)==uid
         with tempfile.TemporaryDirectory() as home:
-            for config in ("ru-2003","de-2003"):
-                dest=Path(home)/(config+".xml")
-                cmds=[["--cloud-fixture",config,str(dest)],["--cloud-create",config,"Fictional teaching book"],["--cloud-open",config,"Fictional teaching book"]]
+            for config in (() if args.only_import else ("ru-2003","de-2003")):
+                dest=Path(home)/(config+".xml");recovery=Path(home)/(config+"-explicit-offline-copy.xml")
+                cmds=[["--cloud-fixture",config,str(dest)],["--cloud-create",config,"Fictional teaching book"],["--cloud-open",config,"Fictional teaching book",str(recovery)],["--offline-recover",config,str(recovery)]]
                 outputs=[];at_create=None;start=datetime.now(timezone.utc)-timedelta(seconds=2)
                 for command in cmds:
-                    proc=subprocess.run([str(args.checker.resolve()),*command],input=(email+"\n"+pw+"\n") if command!=cmds[0] else "",text=True,capture_output=True,timeout=1000,
+                    proc=subprocess.run([str(args.checker.resolve()),*command],input=(email+"\n"+pw+"\n") if command[0] in ("--cloud-create","--cloud-open") else "",text=True,capture_output=True,timeout=1000,
                                         cwd=ROOT.parents[1],env={"PATH":"/no-external-programs","HOME":home,"LANG":"C"})
                     if proc.returncode:raise RuntimeError(f"Native {command[0]} failed: "+proc.stderr[-1500:])
                     outputs.append(proc.stdout.strip())
@@ -38,6 +38,7 @@ def run(args):
                 if len(set(outputs))!=1: raise RuntimeError("The native accounting reports differ.")
                 book=Books(api,uid,config,"Fictional teaching book"); loaded=book.load()
                 native=parse_xml(dest.read_bytes(),model());remote=parse_xml(loaded,model())
+                assert parse_xml(recovery.read_bytes(),model())==remote
                 assert remote==at_create  # Including verbatim native UTC audit timestamps after a fresh login.
                 # Independent real postings have different wall-clock times. Validate (never change)
                 # the audit timestamp in both runs, then compare every remaining native field.
@@ -49,7 +50,32 @@ def run(args):
                     raise RuntimeError("Independent native postings differ in "+",".join(t for t in native[1] if native[1][t]!=remote[1][t]))
                 assert sum(len(v) for v in native[1].values())>100
                 assert not list(Path(home).rglob("infobase.xml"))
-                print(f"{outputs[0]} | native fresh, cloud save and cloud reopen matched all 35 tables",flush=True)
+                print(f"{outputs[0]} | native fresh, cloud save, cloud reopen, explicit recovery export and offline reopen matched all 35 tables",flush=True)
+            def native(args_,auth=True):
+                proc=subprocess.run([str(args.checker.resolve()),*args_],input=(email+"\n"+pw+"\n") if auth else "",
+                    text=True,capture_output=True,timeout=1000,cwd=ROOT.parents[1],
+                    env={"PATH":"/no-external-programs","HOME":home,"LANG":"C"})
+                if proc.returncode:raise RuntimeError("Native "+args_[0]+" failed: "+proc.stderr[-850:])
+                return proc.stdout.strip()
+            paths=[Path(home)/("1c-"+n+".xml") for n in ("local","cloud","reopen")]
+            start=datetime.now(timezone.utc)-timedelta(seconds=2)
+            local=native(["--1c-qa-local",str(paths[0])],False)
+            assert native(["--1c-qa-cloud",str(paths[1])])==local
+            b=Books(api,uid,"ru-2003","1C import verification");prior=b.head()
+            native(["--cloud-not-found","ru-2003","Wrong book"]);native(["--cloud-not-found","de-2003","1C import verification"])
+            assert prior==b.head() and Books(api,uid,"ru-2003","Wrong book").head()==(0,None)
+            assert Books(api,uid,"de-2003","1C import verification").head()==(0,None)
+            native(["--1c-qa-reopen",str(paths[2])])
+            snapshots=[parse_xml(p.read_bytes(),model()) for p in paths]
+            assert snapshots[1]==snapshots[2]  # exact historical timestamps and every typed field
+            for snap in snapshots[:2]:
+                for row in snap[1]["posting_revisions"]+snap[1]["period_closures"]:
+                    ts=datetime.fromisoformat(row.pop("recorded_utc").replace("Z","+00:00"))
+                    assert start<=ts<=datetime.now(timezone.utc)+timedelta(seconds=2)
+            if snapshots[0]!=snapshots[1]:
+                raise RuntimeError("1C local/cloud difference in: "+",".join(t for t in model() if snapshots[0][1][t]!=snapshots[1][1][t]))
+            assert not list(Path(home).rglob("infobase.xml"))
+            print(local+" | EnterpriseData and 1CD staging, repeats, invalid input, wrong name/config, full typed parity and fresh account reopen verified.",flush=True)
     finally:
         # Use the synthetic client's restricted row listing: cleanup cannot discover any other user's business data.
         for table in [META,*model()]:
@@ -62,4 +88,4 @@ def run(args):
         api.logout();cleanup("/users/"+uid)
         print("Removed native test account and all its rows.",flush=True)
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--env-file",required=True);p.add_argument("--checker",type=Path,required=True); run(p.parse_args())
+    p=argparse.ArgumentParser();p.add_argument("--env-file",required=True);p.add_argument("--checker",type=Path,required=True); p.add_argument("--only-import",action="store_true");run(p.parse_args())
