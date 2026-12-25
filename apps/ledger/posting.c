@@ -847,8 +847,25 @@ bool ledger_document_imported(const db_document_t *doc) {
   return doc && !strncmp(doc->import_source, "1cd:", 4);
 }
 
+// A legacy XML draft may store quantity/price but no calculated line amounts.
+// post_goods consumes the stored net/gross basis. A later dbUpdate would
+// recalculate totals only *after* writing the journal, so never let it turn a
+// material purchase/sale into an apparently posted zero entry. Do not repair
+// or price historical data here: manual corrections must be reviewed.
+static bool missing_legacy_goods_basis(const post_t *p, const db_doc_line_t *line) {
+  if (p->doc->exact_money || p->doc->correction_of || p->type->settlement_reversal ||
+      p->type->script[0] || !form_is(p->type, "document") || line->quantity <= 0 || line->price <= 0)
+    return false;
+  double basis = !strcmp(p->type->base, "net") ? line->amount : line->total;
+  // At present the native goods pipeline posts to two decimal places. Preserve
+  // a genuinely zero price/quantity or a sub-minor-unit line rounding to zero.
+  return basis == 0 && (long double)line->quantity * (long double)line->price >= 0.005L;
+}
+
 // Posting hooks and entry replacement share one nested database change scope.
 static bool post_document(database_t *ib, database_t *cfg, int doc_id, bool preview) {
+  // A later rejection for another document must not display this earlier diagnostic.
+  if (ib && !strcmp(ib->error, LEDGER_MISSING_GOODS_BASIS)) ib->error[0] = 0;
   post_t p;
   if (!posting_of(ib, cfg, doc_id, &p, preview ? "preview" : "post")) return false;
   if (!ledger_valid_date(p.doc->date) || (p.doc->tax_date[0] && !ledger_valid_date(p.doc->tax_date))) {
@@ -871,10 +888,11 @@ static bool post_document(database_t *ib, database_t *cfg, int doc_id, bool prev
     return false;
   }
   result_node_t *lines = fetch(ib, TABLE_DOC_LINES, "document_id", doc_id);
-  bool valid = true, has_line = false;
+  bool valid = true, has_line = false, missing_basis = false;
   int64_t exact_amount = 0, exact_vat = 0;
   EACH_RECORD(db_doc_line_t, line, lines) {
     has_line = true;
+    if (missing_legacy_goods_basis(&p, line)) missing_basis = true;
     const db_vat_rate_t *rate = find(cfg, TABLE_VAT_RATES, line->vat_rate_id);
     if ((line->vat_rate_id && !rate) || (rate &&
         ((rate->valid_from[0] && strcmp(p.doc->tax_date[0] ? p.doc->tax_date : p.doc->date, rate->valid_from) < 0) ||
@@ -898,6 +916,12 @@ static bool post_document(database_t *ib, database_t *cfg, int doc_id, bool prev
     }
   }
   free_result_list(lines);
+  if (missing_basis) {
+    snprintf(ib->error, sizeof(ib->error), "%s", LEDGER_MISSING_GOODS_BASIS);
+    fprintf(stderr, "[ledger] %s rejected: old goods draft has no stored posting amount (document=%d)\n",
+            preview ? "preview" : "post", doc_id);
+    return false;
+  }
   if (p.doc->exact_money && !p.doc->correction_of) {
     int64_t exact_total = 0;
     if (!has_line || !money_add(exact_amount, exact_vat, &exact_total) ||
