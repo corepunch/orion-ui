@@ -16,6 +16,8 @@ and not a prerequisite for the RU or DE accounting configurations.
 | [#356–#358](https://github.com/corepunch/orion-ui/issues/356), [#361](https://github.com/corepunch/orion-ui/issues/361) | [Workshop pilot](workshop.md): vehicle/ownership history, schedules, estimates and work orders, actual materials, recorded/billable work, print and CSV. | Desktop integration, shared persistent transactions, local timezone/DST presentation, role-scoped exports, statutory invoices, native stock adapter and pilot validation. |
 | [#349](https://github.com/corepunch/orion-ui/issues/349), [#362](https://github.com/corepunch/orion-ui/issues/362), [#365](https://github.com/corepunch/orion-ui/issues/365) | Ledger-side components, no Lodge product change. | App-specific Lodge work and real operator pilots; these are not claimed by the Ledger PR. |
 
+[Recover an older priced goods document with missing amounts](legacy-goods-recovery.md).
+
 Validate on disposable data before activating any integration. Compare stock
 before and after a transfer, a cancelled hold and posting/reversing a sale.
 Review unresolved marketplace SKUs and totals; never infer stock from an

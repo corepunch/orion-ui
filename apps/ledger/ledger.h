@@ -19,6 +19,7 @@
 #define LEDGER_SCREEN_H   800
 #define LEDGER_PATH_MAX   1024
 #define LEDGER_DEFAULT_CONFIGURATION "ru-2026"
+#define LEDGER_MISSING_GOODS_BASIS "A priced goods line has no stored posting amount. Check it against the original document before posting. No entries were changed."
 
 typedef struct {
   script_runtime_t *runtime;
