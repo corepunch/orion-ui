@@ -1,0 +1,173 @@
+// Fixed-origin Ledger transport. No JSON numbers pass through double unless the
+// native schema declares them doubles. No subprocess, on-disk cookies or server key.
+#include "cloud_native.h"
+#ifdef LEDGER_NATIVE_APPWRITE
+#include <curl/curl.h>
+#include <libxml/tree.h>
+#include <libxml/parser.h>
+#include <lua.h>
+#include <lualib.h>
+#include <lauxlib.h>
+#include <stdint.h>
+#include <time.h>
+#include <unistd.h>
+#ifdef __APPLE__
+#include <CommonCrypto/CommonDigest.h>
+#include <stdlib.h>
+#else
+#include <openssl/evp.h>
+#include <sys/random.h>
+#endif
+
+#define AW_ORIGIN "https://fra.cloud.appwrite.io/v1"
+#define AW_PROJECT "6b2eb951002b271cdaaa"
+#define AW_MAX (192u * 1024u * 1024u)
+typedef struct { char *bytes; size_t len, cap; } aw_buffer;
+static struct { lua_State *lua; CURL *curl; int module; } ledger_aw;
+static void aw_wipe(void *out,size_t n){volatile unsigned char *p=out;while(n--)*p++=0;}
+static size_t aw_receive(char *p,size_t width,size_t count,void *ctx){
+  aw_buffer *b=ctx;size_t n=width*count;
+  if((width && n/width!=count) || n>1048576u-b->len)return 0;
+  if(b->len+n+1>b->cap){size_t cap=(b->len+n+1)*2;char *mem=realloc(b->bytes,cap);if(!mem)return 0;b->bytes=mem;b->cap=cap;}
+  memcpy(b->bytes+b->len,p,n);b->len+=n;b->bytes[b->len]=0;return n;
+}
+static int aw_http(lua_State *L){
+  const char *method=luaL_checkstring(L,1),*path=luaL_checkstring(L,2);
+  if((strcmp(method,"GET")&&strcmp(method,"POST")&&strcmp(method,"DELETE")) ||
+     path[0]!='/' || strchr(path,'\r') || strchr(path,'\n'))return luaL_error(L,"Invalid cloud request.");
+  size_t pathlen=strlen(path);if(pathlen>16384)return luaL_error(L,"Query too large.");
+  char *url=malloc(sizeof(AW_ORIGIN)+pathlen);if(!url)return luaL_error(L,"Out of memory.");
+  strcpy(url,AW_ORIGIN);strcat(url,path);
+  size_t n=0;const char *payload=lua_isnoneornil(L,3)?NULL:luaL_checklstring(L,3,&n);
+  CURL *c=ledger_aw.curl;curl_easy_reset(c);struct curl_slist *hs=NULL;
+  const char *required[]={("X-Appwrite-Project: " AW_PROJECT),"Content-Type: application/json","Accept: application/json","Expect:"};
+  bool ok=true;
+  for(size_t i=0;i<sizeof(required)/sizeof(*required);i++){
+    struct curl_slist *next=curl_slist_append(hs,required[i]);if(!next){ok=false;break;}hs=next;
+  }
+  aw_buffer b={0};long code=0;curl_off_t retry=0;
+#define AW_OPT(name,value) do {if(curl_easy_setopt(c,name,value)!=CURLE_OK)ok=false;}while(0)
+  AW_OPT(CURLOPT_URL,url);AW_OPT(CURLOPT_HTTPHEADER,hs);AW_OPT(CURLOPT_CUSTOMREQUEST,method);
+  AW_OPT(CURLOPT_COOKIEFILE,"");AW_OPT(CURLOPT_PROXY,"");AW_OPT(CURLOPT_FOLLOWLOCATION,0L);
+  AW_OPT(CURLOPT_SSL_VERIFYPEER,1L);AW_OPT(CURLOPT_SSL_VERIFYHOST,2L);AW_OPT(CURLOPT_NOSIGNAL,1L);
+  AW_OPT(CURLOPT_CONNECTTIMEOUT,6L);AW_OPT(CURLOPT_TIMEOUT,25L);AW_OPT(CURLOPT_WRITEFUNCTION,aw_receive);AW_OPT(CURLOPT_WRITEDATA,&b);
+  if(payload){AW_OPT(CURLOPT_POSTFIELDS,payload);AW_OPT(CURLOPT_POSTFIELDSIZE_LARGE,(curl_off_t)n);}
+  if(ok)ok=curl_easy_perform(c)==CURLE_OK && curl_easy_getinfo(c,CURLINFO_RESPONSE_CODE,&code)==CURLE_OK;
+#if LIBCURL_VERSION_NUM >= 0x074200
+  if(ok)curl_easy_getinfo(c,CURLINFO_RETRY_AFTER,&retry);
+#endif
+#undef AW_OPT
+  curl_easy_reset(c);free(url);curl_slist_free_all(hs);
+  if(!ok){if(b.bytes){aw_wipe(b.bytes,b.len);free(b.bytes);}return luaL_error(L,"Appwrite connection failed. No local copy was substituted.");}
+  lua_pushinteger(L,code);lua_pushlstring(L,b.bytes?b.bytes:"",b.len);lua_pushinteger(L,retry);
+  if(b.bytes){aw_wipe(b.bytes,b.len);free(b.bytes);}return 3;
+}
+static int aw_sha(lua_State *L){size_t n;const char *p=luaL_checklstring(L,1,&n);unsigned char out[32];
+#ifdef __APPLE__
+  CC_SHA256(p,(CC_LONG)n,out);
+#else
+  unsigned int z=0;if(!EVP_Digest(p,n,out,&z,EVP_sha256(),NULL)||z!=32)return luaL_error(L,"Digest unavailable.");
+#endif
+  char text[65];for(int i=0;i<32;i++)snprintf(text+2*i,3,"%02x",out[i]);lua_pushstring(L,text);return 1;
+}
+static int aw_id(lua_State *L){unsigned char raw[16];
+#ifdef __APPLE__
+  arc4random_buf(raw,sizeof(raw));
+#else
+  size_t i=0;while(i<sizeof(raw)){ssize_t n=getrandom(raw+i,sizeof(raw)-i,0);if(n<=0)return luaL_error(L,"Random IDs unavailable.");i+=(size_t)n;}
+#endif
+  char text[33];for(int j=0;j<16;j++)snprintf(text+2*j,3,"%02x",raw[j]);lua_pushstring(L,text);return 1;
+}
+static int aw_wait(lua_State *L){lua_Integer s=luaL_checkinteger(L,1);if(s<1||s>121)return luaL_error(L,"Invalid retry delay.");sleep((unsigned)s);return 0;}
+static void aw_fields(lua_State *L,xmlNodePtr row){
+  lua_newtable(L);
+  for(xmlAttrPtr a=row->properties;a;a=a->next){xmlChar *v=xmlGetProp(row,a->name);lua_pushstring(L,v?(char*)v:"");lua_setfield(L,-2,(char*)a->name);xmlFree(v);}
+}
+static int aw_parse_xml(lua_State *L){
+  size_t n;const char *p=luaL_checklstring(L,1,&n);
+  if(!n||n>AW_MAX)return luaL_error(L,"Invalid book size.");
+  xmlDocPtr d=xmlReadMemory(p,(int)n,NULL,NULL,XML_PARSE_NONET);xmlNodePtr root=d?xmlDocGetRootElement(d):NULL;
+  if(!root||d->intSubset||d->extSubset||xmlStrcmp(root->name,BAD_CAST "ib")){if(d)xmlFreeDoc(d);return luaL_error(L,"Invalid infobase.");}
+  aw_fields(L,root);lua_newtable(L);
+  for(xmlNodePtr t=root->children;t;t=t->next)if(t->type==XML_ELEMENT_NODE){
+    lua_getfield(L,-1,(char*)t->name);bool duplicate=!lua_isnil(L,-1);lua_pop(L,1);
+    if(duplicate){xmlFreeDoc(d);return luaL_error(L,"Duplicate native table.");}
+    lua_newtable(L);int i=0;
+    for(xmlNodePtr r=t->children;r;r=r->next)if(r->type==XML_ELEMENT_NODE){
+      aw_fields(L,r);
+      for(xmlNodePtr f=r->children;f;f=f->next)if(f->type==XML_ELEMENT_NODE){xmlChar *v=xmlNodeGetContent(f);lua_pushstring(L,v?(char*)v:"");lua_setfield(L,-2,(char*)f->name);xmlFree(v);}
+      lua_rawseti(L,-2,++i);
+    }
+    lua_setfield(L,-2,(char*)t->name);
+  }
+  xmlFreeDoc(d);return 2;
+}
+static bool aw_attrs(lua_State *L,int at,xmlNodePtr node){
+  if(!node)return false;
+  at=lua_absindex(L,at);lua_pushnil(L);
+  while(lua_next(L,at)){
+    const char *value=luaL_tolstring(L,-1,NULL);
+    bool ok=xmlSetProp(node,BAD_CAST lua_tostring(L,-3),BAD_CAST value)!=NULL;
+    lua_pop(L,2);if(!ok){lua_pop(L,1);return false;}
+  }
+  return true;
+}
+static int aw_make_xml(lua_State *L){
+  luaL_checktype(L,1,LUA_TTABLE);luaL_checktype(L,2,LUA_TTABLE);
+  xmlDocPtr d=xmlNewDoc(BAD_CAST "1.0");xmlNodePtr root=xmlNewNode(NULL,BAD_CAST "ib");
+  if(!d||!root){if(d)xmlFreeDoc(d);if(root)xmlFreeNode(root);return luaL_error(L,"Out of memory.");}
+  xmlDocSetRootElement(d,root);if(!aw_attrs(L,1,root))goto no_memory;
+  lua_pushnil(L);while(lua_next(L,2)){
+    xmlNodePtr t=xmlNewChild(root,NULL,BAD_CAST lua_tostring(L,-2),NULL);size_t n=lua_rawlen(L,-1);
+    if(!t)goto no_memory;
+    for(size_t i=1;i<=n;i++){lua_rawgeti(L,-1,(lua_Integer)i);xmlNodePtr r=xmlNewChild(t,NULL,BAD_CAST "row",NULL);
+      if(!aw_attrs(L,-1,r))goto no_memory;
+      lua_pop(L,1);
+    }
+    lua_pop(L,1);
+  }
+  xmlChar *p=NULL;int n=0;xmlDocDumpFormatMemoryEnc(d,&p,&n,"UTF-8",0);xmlFreeDoc(d);
+  if(!p||n<1||(size_t)n>AW_MAX){xmlFree(p);return luaL_error(L,"Infobase snapshot too large.");}
+  lua_pushlstring(L,(char*)p,(size_t)n);xmlFree(p);return 1;
+no_memory:
+  xmlFreeDoc(d);return luaL_error(L,"Unable to reconstruct cloud book; no data was saved.");
+}
+static bool aw_do(lua_State *L,int nargs,int results,char *err,size_t cap){
+  if(lua_pcall(L,nargs,results,0)==LUA_OK)return true;
+  const char *m=lua_tostring(L,-1);snprintf(err,cap,"%s",m?m:"Appwrite error.");lua_pop(L,1);return false;
+}
+static void aw_fn(const char *s){lua_rawgeti(ledger_aw.lua,LUA_REGISTRYINDEX,ledger_aw.module);lua_getfield(ledger_aw.lua,-1,s);lua_remove(ledger_aw.lua,-2);}
+static bool aw_begin(const char *share,char *err,size_t cap){
+  const char *keylog=getenv("SSLKEYLOGFILE");if(keylog&&*keylog){snprintf(err,cap,"TLS key logging must be disabled.");return false;}
+  ledger_aw.curl=curl_easy_init();ledger_aw.lua=luaL_newstate();lua_State *L=ledger_aw.lua;
+  if(!L||!ledger_aw.curl){snprintf(err,cap,"Native cloud services unavailable.");return false;}
+  luaL_openlibs(L);lua_newtable(L);
+  const luaL_Reg regs[]={{"http",aw_http},{"sha",aw_sha},{"id",aw_id},{"wait",aw_wait},{"xmlParse",aw_parse_xml},{"xmlMake",aw_make_xml},{NULL,NULL}};
+  luaL_setfuncs(L,regs,0);lua_setglobal(L,"transport");
+  char path[2048];const char *patterns[]={"%s/../orion/lua/orion/json.lua","%s/../../../share/lua/orion/json.lua"};
+  bool found=false;for(size_t i=0;i<2;i++){snprintf(path,sizeof(path),patterns[i],share);if(luaL_loadfile(L,path)==LUA_OK){found=true;break;}lua_pop(L,1);}
+  if(!found || !aw_do(L,0,1,err,cap)){if(!found)snprintf(err,cap,"The Orion JSON codec is missing.");return false;}
+  lua_setglobal(L,"json");snprintf(path,sizeof(path),"%s/appwrite.lua",share);
+  if(luaL_loadfile(L,path)!=LUA_OK){lua_pop(L,1);snprintf(err,cap,"Appwrite storage module is missing.");return false;}
+  lua_pushstring(L,share);if(!aw_do(L,1,1,err,cap))return false;
+  ledger_aw.module=luaL_ref(L,LUA_REGISTRYINDEX);return true;
+}
+bool ledger_cloud_native_login(const char *share,const char *config,const char *name,const char *email,
+    const char *password,bool signup,bool example,void **xml,size_t *len,char *err,size_t cap){
+  *xml=NULL;*len=0;if(!aw_begin(share,err,cap))return false;
+  lua_State *L=ledger_aw.lua;aw_fn("login");lua_pushstring(L,config);lua_pushstring(L,name);lua_pushstring(L,email);lua_pushstring(L,password);lua_pushboolean(L,signup);lua_pushboolean(L,example);
+  if(!aw_do(L,6,1,err,cap))return false;
+  const char *data=lua_tolstring(L,-1,len);if(!data||!*len||!(*xml=malloc(*len))){snprintf(err,cap,"Invalid cloud response.");lua_pop(L,1);return false;}
+  memcpy(*xml,data,*len);lua_pop(L,1);lua_gc(L,LUA_GCCOLLECT);return true;
+}
+bool ledger_cloud_native_save(const void *xml,size_t bytes,char *err,size_t cap){
+  if(!ledger_aw.lua){snprintf(err,cap,"No cloud session.");return false;}lua_State *L=ledger_aw.lua;
+  aw_fn("save");lua_pushlstring(L,xml,bytes);bool ok=aw_do(L,1,0,err,cap);lua_gc(L,LUA_GCCOLLECT);return ok;
+}
+bool ledger_cloud_native_active(void){return ledger_aw.lua!=NULL;}
+void ledger_cloud_native_close(void){
+  if(ledger_aw.lua){if(ledger_aw.module>0){char error[80];aw_fn("logout");aw_do(ledger_aw.lua,0,0,error,sizeof(error));}lua_close(ledger_aw.lua);}
+  if(ledger_aw.curl)curl_easy_cleanup(ledger_aw.curl);
+  memset(&ledger_aw,0,sizeof(ledger_aw));
+}
+#endif
