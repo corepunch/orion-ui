@@ -48,3 +48,16 @@ This is the ordinary desktop Orion picker in an ad-hoc-signed build, not a Mac
 App Store sandbox picker or notarization test. Real source-system reports,
 licensed-1C reconciliation, backed-up customer schema upgrade, independent
 proof of tax/currency/valuation at cutover and operator acceptance remain open.
+
+### Warehouse: partial, multi-line fulfillment (part of #367)
+
+The [warehouse stock service](warehouse-stock.md) can atomically post one
+ordinary sale against explicit quantities from multiple reservations. Native
+fixtures use real purchased stock, two channels, repeated SKU lines and two
+different reservations for the same SKU. They verify residual holds, application
+rollback after a costing error, idempotent retry after save/reopen, competing
+availability, return and cancellation. The public Lua path is exercised in a
+trusted transaction; a read-only script cannot mutate a book. No supplier
+account, fake stock, or schema migration is necessary. A channel workflow still
+needs to choose the right real order and allocations; this is not evidence of
+a live marketplace, workshop deployment, or operator acceptance.

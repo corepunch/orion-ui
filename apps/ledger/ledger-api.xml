@@ -96,4 +96,9 @@ end)</example>
     <param name="source_key" type="string"/><param name="reservation_id" type="integer"/><param name="document_id" type="integer"/>
     <returns type="integer">Fulfillment operation ID.</returns>
   </function>
+  <function name="stock_fulfill_batch" impl="l_stock_fulfill_batch">
+    <description>Ship exactly one draft goods sale from one named warehouse against one to 128 distinct reservation allocations. A partial quantity leaves the rest held. The entire invoice must match the allocated items and quantities. A retry in any allocation order returns the same receipt without posting again; changing the payload fails. Requires a writable ledger.transaction. No marketplace writes.</description>
+    <param name="source_key" type="string"/><param name="document_id" type="integer"/><param name="allocations" type="table">Dense array of {reservation_id, quantity_milli} records with integer values.</param>
+    <returns type="integer">First append-only stock-operation ID of the shipment.</returns>
+  </function>
 </lua-api>
