@@ -57,7 +57,7 @@ Native builds require Lua and libxml2 development files, alongside the platform'
 graphics dependencies. On Debian/Ubuntu, install the same dependencies as CI:
 
 ```bash
-sudo apt-get install liblua5.4-dev libxml2-dev libcglm-dev libgl1-mesa-dev libx11-dev libegl-dev libpng-dev
+sudo apt-get install liblua5.4-dev libxml2-dev libcurl4-openssl-dev libssl-dev libcglm-dev libgl1-mesa-dev libx11-dev libegl-dev libpng-dev
 ```
 
 On macOS:

@@ -1,0 +1,15 @@
+#ifndef LEDGER_CLOUD_NATIVE_H
+#define LEDGER_CLOUD_NATIVE_H
+#include "ledger.h"
+#ifdef __APPLE__
+#include <TargetConditionals.h>
+#endif
+#if defined(HAVE_LUA) && ((defined(__APPLE__) && TARGET_OS_OSX) || (defined(__linux__) && !defined(__ANDROID__)))
+#define LEDGER_NATIVE_APPWRITE 1
+#endif
+bool ledger_cloud_native_login(const char *share,const char *config,const char *name,const char *mail,
+                              const char *password,bool signup,bool example,void **snapshot,size_t *bytes,char *error,size_t cap);
+bool ledger_cloud_native_save(const void *snapshot,size_t bytes,char *error,size_t cap);
+bool ledger_cloud_native_active(void);
+void ledger_cloud_native_close(void);
+#endif

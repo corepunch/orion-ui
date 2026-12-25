@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/"share"),str(ROOT/"appwrite")]
-import ledger_appwrite as cloud
+import reference_client as cloud
 import provision
 class Fake:
     def __init__(self): self.namespace="a"*64; self.rows={}; self.fail=None; self.drop=False
