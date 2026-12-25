@@ -239,6 +239,8 @@ static int year_boundary_probe(const char *config,const char *xml,const char *di
     CHECK(receipt_line && send_db_message(state.ib,dbInsert,TABLE_DOC_LINES,(void*)receipt_line));
     CHECK(ledger_post(state.ib,state.cfg,stock_receipt->id));
   }
+  const db_period_lock_t *requested_lock=find(proposed,TABLE_PERIOD_LOCKS,1002);
+  if(requested_lock)CHECK(ledger_close_through(state.ib,requested_lock->closed_through));
   db_document_t *copy=find(proposed,TABLE_DOCUMENTS,candidate);CHECK(copy && !copy->posted);
   db_document_t *draft=(void*)send_db_message(state.ib,dbInsert,TABLE_DOCUMENTS,copy);
   CHECK(draft && draft->id==candidate);
@@ -279,6 +281,30 @@ static int year_boundary_probe(const char *config,const char *xml,const char *di
     CHECK(ledger_post(state.ib,state.cfg,later->id) && ledger_print_form(later->id,form,why,sizeof(why)));
     CHECK(ledger_print_form(candidate,form,why,sizeof(why))==1);
   }
+  // Calendar-quarter proof uses genuine report rows, not string inspection of the invoice.
+  const db_document_t *gb=find(state.ib,TABLE_DOCUMENTS,candidate);
+  if(posted && gb && !strcmp(config,"gb-2026") && !strcmp(gb->supply_kind,"gb_once_sent")){
+    const char *from[]={"2027-01-01","2027-04-01","2027-07-01","2027-10-01"};
+    const char *to[]={"2027-03-31","2027-06-30","2027-09-30","2027-12-31"};
+    int tax_quarter=0,booking_quarter=0;
+    for(int q=0;q<4;q++){
+      db_report_setting_t *settings=ledger_report_settings(state.ib,state.cfg);CHECK(settings);
+      snprintf(settings->date_from,sizeof(settings->date_from),"%s",from[q]);
+      snprintf(settings->date_to,sizeof(settings->date_to),"%s",to[q]);
+      ledger_build_reports(state.ib,state.cfg);
+      result_node_t *vat=fetch(state.ib,TABLE_VAT_BOOK,"document_id",candidate);
+      if(vat){const db_vat_book_t *v=*(db_vat_book_t**)vat->data;
+        CHECK(!vat->next && !tax_quarter && v->book==1 && !strcmp(v->date,gb->tax_date));
+        CHECK(llround(v->vat*100)==gb->vat_minor && llround(v->amount*100)==gb->amount_minor);tax_quarter=q+1;}
+      free_result_list(vat);result_node_t *journal=fetch(state.ib,TABLE_JOURNAL_ROWS,"document_id",candidate);
+      if(journal){CHECK(!booking_quarter && count_result_list(journal)==2);booking_quarter=q+1;}
+      free_result_list(journal);
+    }
+    CHECK(tax_quarter>0 && booking_quarter>0);
+    printf("vat_quarter=%d journal_quarter=%d ",tax_quarter,booking_quarter);
+    // Later closure must not make an already-posted full invoice unprintable.
+    CHECK(ledger_close_through(state.ib,gb->date) && ledger_print_form(candidate,form,why,sizeof(why))==1);
+  }
   int after=ledger_print_form(original,form,why,sizeof(why));CHECK(after==1);
   printf("%s %s draft=1 posted=%d entries=%d exact_entries=%d total_minor=%lld printed=%d historical_reprint=%d\n",config,date,posted,n,exact_entries,(long long)total_minor,printed,after);
   if(export_copy){CHECK(posted && db_schema_xml_export_copy(state.ib,export_copy));}
@@ -286,7 +312,7 @@ static int year_boundary_probe(const char *config,const char *xml,const char *di
 }
 // A fresh process opens the explicit synthetic offline copy and reprints the
 // existing posted document. It never reposts, inserts a row or changes a book.
-static int verify_country_recovery(const char *config,const char *xml,const char *output){
+static int verify_country_recovery(const char *config,const char *xml,const char *output,const char *expected_date){
   CHECK(!strcmp(config,"gb-2026") || !strcmp(config,"ie-2026") || !strcmp(config,"nz-2026") || !strcmp(config,"mt-2026"));
   ledger_t state={0};g_ledger=&state;snprintf(state.configuration,sizeof(state.configuration),"%s",config);
   snprintf(state.config_dir,sizeof(state.config_dir),"apps/ledger/share/configurations/%s",config);
@@ -296,7 +322,7 @@ static int verify_country_recovery(const char *config,const char *xml,const char
   state.cfg=ledger_open_configuration("cfg",cfg);state.ib=create_database_with_schema_readonly("ib","ledger_ib",&ledger_ib_schema,xml);
   CHECK(state.cfg && state.ib);register_database("cfg",state.cfg);register_database("ib",state.ib);
   CHECK(ledger_script_open(state.config_dir,state.data_dir) && ledger_apply_extensions(state.ib,state.cfg));
-  const db_document_t *doc=find(state.ib,TABLE_DOCUMENTS,1001);CHECK(doc && doc->posted && !strcmp(doc->date,"2027-01-01") && !strcmp(doc->number,"SAL-0002"));
+  const db_document_t *doc=find(state.ib,TABLE_DOCUMENTS,1001);CHECK(doc && doc->posted && !strcmp(doc->date,expected_date) && !strcmp(doc->number,"SAL-0002"));
   int64_t minor=0;result_node_t *list=fetch(state.ib,TABLE_ENTRIES,"document_id",1001);
   int n=count_result_list(list);CHECK(n==2);
   for(result_node_t *it=list;it;it=it->next){const db_entry_t *e=*(db_entry_t**)it->data;
@@ -352,7 +378,7 @@ int main(int argc, char **argv) {
     return country_cloud_proof(argv[2],argv[3],!strcmp(argv[1],"--country-qa-cloud-new"));
 #endif
   if((argc==8 || argc==9) && !strcmp(argv[1],"--year-boundary")) return year_boundary_probe(argv[2],argv[3],argv[4],atoi(argv[5]),atoi(argv[6]),atoi(argv[7]),argc==9?argv[8]:NULL);
-  if(argc==5 && !strcmp(argv[1],"--verify-country-recovery"))return verify_country_recovery(argv[2],argv[3],argv[4]);
+  if((argc==5 || argc==6) && !strcmp(argv[1],"--verify-country-recovery"))return verify_country_recovery(argv[2],argv[3],argv[4],argc==6?argv[5]:"2027-01-01");
   if(argc==5 && (!strcmp(argv[1],"--archive-local") || !strcmp(argv[1],"--archive-cloud"))){
     DB_CLASS(db_schema_xml);DB_CLASS(ledger_ib);char err[256]="";
     bool ok;
