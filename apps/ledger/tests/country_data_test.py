@@ -21,7 +21,7 @@ class CountryDataTest(unittest.TestCase):
                             if country_data.schema()[table][k]['kind'] in ('float','double'):row[k]=float(v)
                 canonical=json.dumps(data,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()
                 self.assertEqual(hashlib.sha256(canonical).hexdigest(),expected['typed_sha256'])
-        self.assertEqual(sum(x['rows'] for x in manifest.values()),451)
+        self.assertEqual(sum(x['rows'] for x in manifest.values()),464)
 
     def test_incremental_bundle_has_only_current_profiles(self):
         from prune_staged_profiles import prune
@@ -79,6 +79,24 @@ class CountryDataTest(unittest.TestCase):
             for case in bad:
                 p.write_text(case)
                 with self.assertRaises(ValueError):country_data.read_country(p)
+
+    def test_irish_classifications_are_reviewed_not_issuance_permissions(self):
+        import shutil,subprocess
+        src=(ROOT/"share/configurations/ie-2026/configuration.lua").read_text()
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/"configuration.lua"
+            for bad in (src.replace('reviewed_through = "2026-06-30"','reviewed_through = "2026-07-01"'),
+                        src.replace('vat_rate_id = 3, source_id = 8','vat_rate_id = 15, source_id = 8'),
+                        src.replace('vat_rate_id = 2, source_id = 7','vat_rate_id = 2, source_id = 9999'),
+                        src.replace('activity = "ie_mgmt", scope =','activity = "", scope ='),
+                        src.replace('reviewed_through = "2026-06-30"','reviewed_through = "2027-12-31"')):
+                self.assertNotEqual(bad,src);p.write_text(bad)
+                with self.assertRaises(ValueError):country_data.read_country(p)
+            p.write_text(src);model=country_data.read_country(p)
+        lua=next(x for name in ('lua5.4','lua5.5','lua') if (x:=shutil.which(name)))
+        subprocess.run([lua,'-E',str(ROOT/'tests/ie_classification_audit.lua'),str(ROOT)],
+                       input=json.dumps(model),text=True,check=True)
+        self.assertEqual(len([w for w in model['workflow_reviews'] if 'cater' in w['code']]),0)
 
     def test_strict_data_only(self):
         src=(ROOT/'share/configurations/de-2026/configuration.lua').read_text()
