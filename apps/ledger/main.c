@@ -153,19 +153,19 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   svg_add_icons_dir(hinstance, path);
   register_commctl_classes();
 
-  snprintf(path, sizeof(path), "%s/configuration.xml", g_ledger->config_dir);
+  snprintf(path, sizeof(path), "%s/configuration.lua", g_ledger->config_dir);
   if (!cloud_mode && !choose && !storage.import_1c && !axPathExists(path) && strcmp(g_ledger->configuration, LEDGER_DEFAULT_CONFIGURATION)) {
     // A remembered configuration that was removed or renamed: open the default one.
     fprintf(stderr, "[ledger] configuration '%s' not found at %s; opening %s\n", g_ledger->configuration, path, LEDGER_DEFAULT_CONFIGURATION);
     snprintf(g_ledger->configuration, sizeof(g_ledger->configuration), "%s", LEDGER_DEFAULT_CONFIGURATION);
     snprintf(g_ledger->config_dir, sizeof(g_ledger->config_dir), "%.900s/configurations/%s", share, g_ledger->configuration);
-    snprintf(path, sizeof(path), "%s/configuration.xml", g_ledger->config_dir);
+    snprintf(path, sizeof(path), "%s/configuration.lua", g_ledger->config_dir);
   }
   if (!axPathExists(path)) {
     fprintf(stderr, "[ledger] configuration '%s' not found at %s\n", g_ledger->configuration, path);
     return false;
   }
-  g_ledger->cfg = create_database_with_schema_readonly("cfg", "db_schema_xml", &ledger_cfg_schema, path);
+  g_ledger->cfg = ledger_open_configuration("cfg",path);
   if (!g_ledger->catalog || !g_ledger->cfg) return false;
   register_database("cfg", g_ledger->cfg);
   if(storage.import_1c && !ledger_import_formats(g_ledger->cfg)){

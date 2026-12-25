@@ -18,8 +18,8 @@ static void open_configuration(const char *code) {
   snprintf(g_ledger->configuration,sizeof(g_ledger->configuration),"%s",code);
   snprintf(g_ledger->config_dir,sizeof(g_ledger->config_dir),SHARE "/configurations/%s",code);
   char path[LEDGER_PATH_MAX*2];
-  snprintf(path,sizeof(path),"%s/configuration.xml",g_ledger->config_dir);
-  g_ledger->cfg=create_database_with_schema_readonly("cfg","db_schema_xml",&ledger_cfg_schema,path);
+  snprintf(path,sizeof(path),"%s/configuration.lua",g_ledger->config_dir);
+  g_ledger->cfg=ledger_open_configuration("cfg",path);
   register_database("cfg",g_ledger->cfg);
   ledger_script_close(); ledger_script_open(g_ledger->config_dir,"build");
   snprintf(path,sizeof(path),"%s/demo.xml",g_ledger->config_dir);
@@ -70,8 +70,8 @@ static void test_imported_1cd_assistant(void) {
   if (g_ledger->cfg) { unregister_database("cfg"); destroy_database(g_ledger->cfg); }
   snprintf(g_ledger->configuration, sizeof(g_ledger->configuration), "ru-2003");
   snprintf(g_ledger->config_dir, sizeof(g_ledger->config_dir), SHARE "/configurations/ru-2003");
-  snprintf(config, sizeof(config), "%s/configuration.xml", g_ledger->config_dir);
-  g_ledger->cfg = create_database_with_schema_readonly("cfg", "db_schema_xml", &ledger_cfg_schema, config);
+  snprintf(config, sizeof(config), "%s/configuration.lua", g_ledger->config_dir);
+  g_ledger->cfg = ledger_open_configuration("cfg",config);
   ASSERT_NOT_NULL(g_ledger->cfg);
   register_database("cfg", g_ledger->cfg);
   ASSERT_TRUE(ledger_script_open(g_ledger->config_dir, "build"));

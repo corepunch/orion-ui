@@ -7,6 +7,11 @@ import json
 from pathlib import Path
 import random
 import xml.etree.ElementTree as ET
+# Also works under python -I and the importlib-based fixture suite.
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import country_data
+
 
 CONFIGS = Path(__file__).resolve().parents[1] / 'share' / 'configurations'
 SIZES = {'small': 1000, 'medium': 10000, 'large': 50000}
@@ -15,7 +20,7 @@ SIZES = {'small': 1000, 'medium': 10000, 'large': 50000}
 def generate(country, documents=10000, seed=2026):
     if country not in ('ru', 'de') or not 100 <= documents <= 1000000:
         raise ValueError('country must be ru/de and documents must be 100..1000000')
-    cfg = ET.parse(CONFIGS / f'{country}-2026/configuration.xml').getroot()
+    cfg = country_data.element(CONFIGS / f'{country}-2026/configuration.lua')
     types = {r.get('code'): r.attrib for r in cfg.findall('./doc_types/doc_type')}
     accounts = {r.get('code'): r.get('id') for r in cfg.findall('./accounts/account')}
     setting = cfg.find('./settings/setting')
@@ -135,7 +140,7 @@ def main():
     manifest = {'generator_version': 1, 'configuration': f'{args.country}-2026', 'seed': args.seed,
                 'documents': args.documents if args.documents is not None else SIZES[args.size],
                 'sha256': hashlib.sha256(data).hexdigest(),
-                'configuration_sha256': hashlib.sha256((CONFIGS / f'{args.country}-2026/configuration.xml').read_bytes()).hexdigest(),
+                'configuration_sha256': hashlib.sha256((CONFIGS / f'{args.country}-2026/configuration.lua').read_bytes()).hexdigest(),
                 'state': 'requires materialization'}
     (args.output / 'synthetic.json').write_text(json.dumps(manifest, indent=2) + '\n')
     print(json.dumps(manifest))

@@ -40,6 +40,7 @@ typedef struct {
 } ledger_t;
 
 extern ledger_t *g_ledger;
+database_t *ledger_open_configuration(const char *name,const char *path);
 // Source conventions belong to the book configuration, not the language or primary store.
 typedef enum { LEDGER_IMPORT_EXCHANGE=1, LEDGER_IMPORT_ONECD=2, LEDGER_IMPORT_STAGE=4, LEDGER_IMPORT_ODATA=8 } ledger_import_format_t;
 #define LEDGER_IMPORT_FILES (LEDGER_IMPORT_EXCHANGE|LEDGER_IMPORT_ONECD|LEDGER_IMPORT_STAGE)

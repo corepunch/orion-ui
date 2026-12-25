@@ -1,0 +1,115 @@
+-- Restricted country-configuration data reader. Never load/execute the input as Lua.
+-- Grammar: return { table = { { field = scalar, ... }, ... }, ... }. Names are
+-- identifiers; scalars are quoted UTF-8 strings, finite decimal numbers or booleans.
+local M = {}
+function M.read(source, schema)
+  assert(type(source) == "string" and #source <= 2 * 1024 * 1024 and utf8.len(source), "invalid configuration size or UTF-8")
+  local pos, size, rows = 1, #source, 0
+  local function fail(msg) error(("configuration byte %d: %s"):format(pos, msg), 0) end
+  local function ws()
+    while pos <= size do
+      local c = source:byte(pos)
+      if c == 32 or c == 9 or c == 10 or c == 13 then pos = pos + 1
+      elseif source:sub(pos,pos+1) == "--" then pos = (source:find("\n",pos+2,true) or size) + 1
+      else break end
+    end
+  end
+  local function take(c)
+    ws()
+    if source:sub(pos,pos+#c-1) ~= c then return false end
+    pos = pos + #c
+    return true
+  end
+  local function must(c) if not take(c) then fail("expected " .. c) end end
+  local function name()
+    ws()
+    local s, e = source:find("^[a-z_][a-z0-9_]*",pos)
+    if s ~= pos or e-s > 95 then fail("expected identifier") end
+    pos = e+1
+    return source:sub(s,e)
+  end
+  local escapes={n="\n",r="\r",t="\t",['"']='"',["\\"]="\\"}
+  local function scalar()
+    ws()
+    if take('"') then
+      local chunks, first = {}, pos
+      while pos <= size do
+        local c=source:sub(pos,pos)
+        if c=='"' then chunks[#chunks+1]=source:sub(first,pos-1);pos=pos+1;return table.concat(chunks)
+        elseif c=="\\" then
+          chunks[#chunks+1]=source:sub(first,pos-1);pos=pos+1
+          local v=escapes[source:sub(pos,pos)]
+          if not v then fail("invalid string escape") end
+          chunks[#chunks+1]=v;pos=pos+1;first=pos
+        elseif c:byte()<32 then fail("control byte in string")
+        else pos=pos+1 end
+      end
+      fail("unterminated string")
+    end
+    if take("true") then return true end
+    if take("false") then return false end
+    ws()
+    local s,e=source:find("^-?%d+%.?%d*[eE][+-]?%d+",pos)
+    if s~=pos then s,e=source:find("^-?%d+%.?%d*",pos) end
+    if s~=pos or e-s>100 then fail("expected literal, not executable Lua") end
+    local v=tonumber(source:sub(s,e))
+    if not v or v~=v or v==math.huge or v==-math.huge then fail("invalid or nonfinite number") end
+    pos=e+1;return v
+  end
+  local function check_value(t,k,v,f)
+    local n=f.kind
+    if n=="boolean" then return type(v)=="boolean" end
+    if n=="integer" then return math.type(v)=="integer" and v>=-2147483648 and v<=2147483647 end
+    if n=="int64" then return math.type(v)=="integer" end
+    if n=="float" or n=="double" then return type(v)=="number" and (n=="double" or math.abs(v)<=3.4028234e38) end
+    if type(v)~="string" or v:find("%z") then return false end
+    if n=="date" then
+      if v=="" then return true end
+      local y,m,d=v:match("^(%d%d%d%d)%-(%d%d)%-(%d%d)$");y,m,d=tonumber(y),tonumber(m),tonumber(d)
+      if not y or m<1 or m>12 then return false end
+      local leap = y%4==0 and (y%100~=0 or y%400==0)
+      local days={31,leap and 29 or 28,31,30,31,30,31,31,30,31,30,31}
+      return d>=1 and d<=days[m]
+    end
+    if n=="string" then return #v<f.length end
+    fail("unknown declared field type " .. t .. "." .. k)
+  end
+  local function block(entry)
+    must("{")
+    if take("}") then return end
+    while true do
+      entry()
+      if take("}") then return end
+      must(",");if take("}") then return end
+    end
+  end
+  must("return")
+  local result={}
+  block(function()
+    local t=name();local fields=schema[t]
+    if not fields or result[t] then fail("unknown or repeated table " .. t) end
+    must("=")
+    local list,ids={},{}
+    result[t]=list
+    block(function()
+      rows=rows+1;if rows>50000 then fail("too many rows") end
+      local row={}
+      block(function()
+        local k=name();local f=fields[k]
+        if not f or row[k]~=nil then fail("unknown or repeated field " .. t .. "." .. k) end
+        must("=");local v=scalar()
+        if not check_value(t,k,v,f) then fail("wrong type/range/width for " .. t .. "." .. k) end
+        row[k]=v
+      end)
+      if math.type(row.id)~="integer" or row.id<1 or ids[row.id] then fail("missing or duplicate positive id in " .. t) end
+      ids[row.id]=true;list[#list+1]=row
+    end)
+  end)
+  ws();if pos<=size then fail("unexpected content after return table") end
+  if not result.settings or #result.settings~=1 or result.settings[1].id~=1 then fail("one settings row (id=1) required") end
+  local opts=result.import_options
+  if not opts or #opts~=1 or opts[1].id~=1 then fail("one import_options row (id=1) required") end
+  for k in pairs(schema.import_options) do if opts[1][k]==nil then fail("explicit import flag required: " .. k) end end
+  return result
+end
+return M
