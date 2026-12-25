@@ -56,7 +56,11 @@ class CountryDataTest(unittest.TestCase):
                 'onecd_file':False,'onecd_stage_xml':False,'unf_odata_catalogs':False}])
             before=target.read_bytes()
             self.assertNotEqual(run().returncode,0);self.assertEqual(target.read_bytes(),before)
-            target.unlink();old.write_text('<infobase><settings /></infobase>')
-            self.assertNotEqual(run().returncode,0);self.assertFalse(target.exists())
+            target.unlink()
+            for rejected in ('<infobase><settings /></infobase>',
+                             '<cfg><settings><unexpected id="1" /></settings></cfg>',
+                             '<cfg><settings><setting id="1"><external_data /></setting></settings></cfg>'):
+                old.write_text(rejected)
+                self.assertNotEqual(run().returncode,0);self.assertFalse(target.exists())
 
 if __name__=='__main__':unittest.main()
