@@ -176,23 +176,36 @@ static bool stock_valid_key(const char *key) {
   return true;
 }
 
+// A distinct versioned key grammar is deliberate: old stock APIs rejected
+// ALL keys containing a space. An older client can read the ordinary release
+// row accurately, but can never execute this exact key as a full cancellation.
+static bool stock_amend_key(const char *key) {
+  static const char tag[]="amend/1 ";
+  return key && !strncmp(key,tag,sizeof(tag)-1) &&
+    strlen(key)<sizeof(((db_stock_operation_t*)0)->source_key) && stock_valid_key(key+sizeof(tag)-1);
+}
+
 static result_node_t *stock_receipt(database_t *ib,const char *key) {
   return (void*)send_db_message(ib,dbFetch,MAKEDWORD(TABLE_STOCK_OPERATIONS,ledger_field(ib,TABLE_STOCK_OPERATIONS,"source_key")),(void*)key);
 }
 
 // Remaining units of a particular reservation, never pooled by item or source key.
-static bool stock_remaining(database_t *ib,const db_stock_operation_t *hold,int64_t *remaining) {
+static bool stock_remaining_before(database_t *ib,const db_stock_operation_t *hold,int before_id,int64_t *remaining) {
   if (!hold || hold->action!=STOCK_RESERVE || hold->quantity_milli<=0) return false;
-  *remaining=hold->quantity_milli;
+  int64_t total=hold->quantity_milli;*remaining=total;
   result_node_t *rows=inventory_rows(ib,TABLE_STOCK_OPERATIONS,"original_id",hold->id);
   bool ok=!ib->error[0];
   for (result_node_t *n=rows;ok && n;n=n->next) {
     const db_stock_operation_t *op=STOCK_RECORD(db_stock_operation_t,n);
     ok=(op->action==STOCK_RELEASE || op->action==STOCK_FULFILL) && op->item_id==hold->item_id &&
-      op->warehouse_id==hold->warehouse_id && op->quantity_milli>0 && op->quantity_milli<=*remaining;
-    if(ok) *remaining-=op->quantity_milli;
+      op->id>hold->id && op->warehouse_id==hold->warehouse_id && op->quantity_milli>0 && op->quantity_milli<=total;
+    if(ok) {total-=op->quantity_milli;if(!before_id || op->id<before_id)*remaining-=op->quantity_milli;}
   }
   free_result_list(rows);return ok;
+}
+
+static bool stock_remaining(database_t *ib,const db_stock_operation_t *hold,int64_t *remaining) {
+  return stock_remaining_before(ib,hold,0,remaining);
 }
 
 bool ledger_stock_hold(database_t *ib, const char *key, int item, int warehouse,
@@ -210,10 +223,31 @@ bool ledger_stock_hold(database_t *ib, const char *key, int item, int warehouse,
   return ok;
 }
 
+// A retry after later operations can still show the original amendment receipt.
+bool ledger_stock_amendment(database_t *ib, const char *key, int reservation,
+                            int *id, int64_t *quantity) {
+  if (!ib || !stock_amend_key(key) || reservation<=0 || !id || !quantity) return false;
+  *id=0; *quantity=0;
+  result_node_t *rows=stock_receipt(ib,key);
+  if (!rows) return !ib->error[0];
+  const db_stock_operation_t *op=STOCK_RECORD(db_stock_operation_t,rows);
+  const db_stock_operation_t *hold=inventory_record(ib,TABLE_STOCK_OPERATIONS,reservation);
+  int64_t before=0;
+  bool ok=!ib->error[0] && !rows->next && op->action==STOCK_RELEASE && op->original_id==reservation &&
+          !op->document_id && !op->destination_id && stock_remaining_before(ib,hold,op->id,&before) &&
+          op->quantity_milli<before;
+  if (ok) { *id=op->id; *quantity=op->quantity_milli; }
+  free_result_list(rows);
+  return ok;
+}
+
 // Idempotency key scopes are set by callers. Only explicit, writable commands
 // may append operations; the datasource denies ordinary insert/update/delete.
-static int inventory_apply(database_t *ib, database_t *cfg, const char *key, db_stock_operation_t op) {
-  if (!ib || !cfg || !stock_valid_key(key) || ledger_posting_active()) return 0;
+static int inventory_apply_expected(database_t *ib, database_t *cfg, const char *key,
+                                    db_stock_operation_t op,int64_t expected_before) {
+  const bool partial=expected_before>0;
+  if (!ib || !cfg || !(partial?stock_amend_key(key):stock_valid_key(key)) || ledger_posting_active()) return 0;
+  if (partial && (op.action!=STOCK_RELEASE || op.quantity_milli<=0 || op.quantity_milli>=expected_before)) return 0;
   if (!send_db_message(ib, dbBeginChanges, 0, NULL)) return 0;
   memcpy(op.source_key, key, strlen(key) + 1);
   ib->error[0] = 0;
@@ -223,7 +257,14 @@ static int inventory_apply(database_t *ib, database_t *cfg, const char *key, db_
   if (ib->error[0]) { free_result_list(prior);goto done; }
   if (stored) {
     // A non-batch request cannot replay a subset of a grouped receipt.
-    if (!prior->next && inventory_same_payload(stored,&op)) id=stored->id;
+    if (!prior->next && inventory_same_payload(stored,&op)) {
+      int64_t at_receipt=0;
+      const db_stock_operation_t *hold=partial?inventory_record(ib,TABLE_STOCK_OPERATIONS,op.original_id):NULL;
+      // The order of protected append-only row IDs reconstructs the exact
+      // expectation on this particular hold, even after later shipments.
+      if(!partial || (stock_remaining_before(ib,hold,stored->id,&at_receipt) && at_receipt==expected_before))
+        id=stored->id;
+    }
     free_result_list(prior);goto done;
   }
   if (!inventory_record(ib, TABLE_ITEMS, op.item_id) || !inventory_record(ib, TABLE_WAREHOUSES, op.warehouse_id) ||
@@ -233,7 +274,7 @@ static int inventory_apply(database_t *ib, database_t *cfg, const char *key, db_
   if (op.action==STOCK_RELEASE) {
     int64_t remaining;
     const db_stock_operation_t *hold=inventory_record(ib,TABLE_STOCK_OPERATIONS,op.original_id);
-    if(!stock_remaining(ib,hold,&remaining) || remaining!=op.quantity_milli) goto done;
+    if(!stock_remaining(ib,hold,&remaining) || remaining!=(partial?expected_before:op.quantity_milli)) goto done;
   } else if (op.original_id) {
     result_node_t *cancel = inventory_rows(ib, TABLE_STOCK_OPERATIONS, "original_id", op.original_id);
     bool consumed = cancel != NULL || ib->error[0];
@@ -257,6 +298,10 @@ done:
   if (id && send_db_message(ib, dbCommitChanges, 0, NULL)) return id;
   send_db_message(ib, dbRevertChanges, 0, NULL);
   return 0;
+}
+
+static int inventory_apply(database_t *ib,database_t *cfg,const char *key,db_stock_operation_t op) {
+  return inventory_apply_expected(ib,cfg,key,op,0);
 }
 
 int ledger_stock_reserve(database_t *ib, database_t *cfg, const char *key, int item, int warehouse, int64_t quantity) {
@@ -293,6 +338,17 @@ static int inventory_complete(database_t *ib, database_t *cfg, const char *key, 
 
 int ledger_stock_release(database_t *ib, database_t *cfg, const char *key, int reservation) {
   return inventory_complete(ib, cfg, key, reservation, 0, STOCK_RELEASE);
+}
+
+int ledger_stock_release_quantity(database_t *ib,database_t *cfg,const char *amendment_key,
+                                  int reservation,int64_t expected_remaining,int64_t quantity) {
+  if(!ib || !cfg || expected_remaining<=0 || quantity<=0 || quantity>=expected_remaining || !stock_amend_key(amendment_key))
+    return 0;
+  const db_stock_operation_t *hold=inventory_record(ib,TABLE_STOCK_OPERATIONS,reservation);
+  if(!hold || hold->action!=STOCK_RESERVE)return 0;
+  return inventory_apply_expected(ib,cfg,amendment_key,(db_stock_operation_t){
+    .action=STOCK_RELEASE,.item_id=hold->item_id,.warehouse_id=hold->warehouse_id,
+    .quantity_milli=quantity,.original_id=reservation},expected_remaining);
 }
 
 int ledger_stock_reverse_transfer(database_t *ib, database_t *cfg, const char *key, int transfer) {
