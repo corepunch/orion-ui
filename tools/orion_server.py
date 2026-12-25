@@ -31,6 +31,11 @@ _profile_spec=importlib.util.spec_from_file_location("orion_company_profiles",Pa
 profiles=importlib.util.module_from_spec(_profile_spec)
 _profile_spec.loader.exec_module(profiles)
 
+# Only the trusted sibling shipped with this server is an adapter.
+_folio_spec = importlib.util.spec_from_file_location("orion_lodge_handoffs", Path(__file__).with_name("lodge_handoffs.py"))
+lodge_handoffs = importlib.util.module_from_spec(_folio_spec)
+_folio_spec.loader.exec_module(lodge_handoffs)
+
 MAX_REQUEST = 1024 * 1024
 SERVICE_API = 1
 MAX_RESPONSE = 4 * 1024 * 1024
@@ -44,6 +49,8 @@ POLICIES = {
         "set_room_cleaning": {"admin", "housekeeping"},
         "day_preview": {"admin", "reception", "auditor"}, "close_day": {"admin"},
         "configure_hotel": {"admin"},
+        "folio.charges": {"admin", "reception", "auditor"}, "folio.bind": {"admin"},
+        "folio.preview": {"admin", "reception", "auditor"}, "folio.approve": {"admin"}, "folio.export": {"admin", "auditor"},
     },
     "ledger": {
         **{c: {"admin", "accountant", "auditor"} for c in ("capabilities.list", "stock.balance", "documents.list", "documents.lines", "documents.history", "documents.history_entries", "documents.history_lines", "journal.list", "catalogs.list", "period.history")},
@@ -53,7 +60,7 @@ POLICIES = {
 }
 for _commands in POLICIES.values():
     _commands["maintenance.upgrade"] = {"admin"}
-READS = {"capabilities.list", "stock.balance", "snapshot", "day_preview", "documents.list", "documents.lines", "documents.history", "documents.history_entries", "documents.history_lines", "journal.list", "catalogs.list", "period.history", "period.preview_close"}
+READS = lodge_handoffs.READS | {"folio.charges", "capabilities.list", "stock.balance", "snapshot", "day_preview", "documents.list", "documents.lines", "documents.history", "documents.history_entries", "documents.history_lines", "journal.list", "catalogs.list", "period.history", "period.preview_close"}
 
 
 def canonical(value):
@@ -345,7 +352,10 @@ class Company:
                         raise Refusal(400, "Group settlement requires a stable request_key of 1–70 ASCII letters, digits, dots, underscores or hyphens")
                     host_args["request_key"] = "srv-" + hashlib.sha256(canonical([actor, group_key]).encode()).hexdigest()
                 payload = {"command": command, "args": host_args, "actor": actor, "role": role}
-                response = self.runner(stage, payload)
+                if self.kind == "lodge" and command in lodge_handoffs.COMMANDS:
+                    response = lodge_handoffs.run(self, stage, payload, revision, key)
+                else:
+                    response = self.runner(stage, payload)
                 if not isinstance(response, dict) or type(response.get("ok")) is not bool:
                     raise Refusal(502, "Invalid business host response")
                 if not response["ok"]:
