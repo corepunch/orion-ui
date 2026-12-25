@@ -251,7 +251,14 @@ static int year_boundary_probe(const char *config,const char *xml,const char *di
   int n=count_result_list(entries);
   int64_t total_minor=0;for(result_node_t *it=entries;it;it=it->next){const db_entry_t *e=*(db_entry_t**)it->data;total_minor+=e->exact_money?e->amount_minor:(int64_t)llround(e->amount*100.0);}
   free_result_list(entries);CHECK(posted ? n>0 : n==0);
-  int printed=ledger_print_form(candidate,form,why,sizeof(why));
+  // Exercise explicit and default routes separately: a rejected legacy form must not
+  // become a silent fallback when the new policy chooses a structured original.
+  int required=ledger_required_output(draft);
+  int selected=ledger_print_form(candidate,form,why,sizeof(why));
+  int issued=ledger_print_document(candidate,why,sizeof(why));
+  int printed=required>0?issued:selected;
+  if(required>0)CHECK(!selected && issued<=1);
+  printf("selected_form=%d default_outputs=%d required_form=%d ",selected,issued,required);
   CHECK(send_db_message(state.ib,posted?dbCommitChanges:dbRevertChanges,0,NULL));
   const db_document_t *later=find(proposed,TABLE_DOCUMENTS,1004);
   if(later){

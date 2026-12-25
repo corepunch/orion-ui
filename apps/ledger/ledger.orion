@@ -605,6 +605,7 @@
         <field name="valid_from" type="date" />
         <field name="reviewed_through" type="date" />
         <field name="reviewed_on" type="date" />
+        <field name="exclusive_form_id" type="integer" relation="print_forms.id" />
         <field name="rate_source_id" type="integer" relation="regulations.id" />
         <field name="form_source_id" type="integer" relation="regulations.id" />
         <field name="period_source_id" type="integer" relation="regulations.id" />

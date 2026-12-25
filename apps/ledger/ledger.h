@@ -174,6 +174,8 @@ bool ledger_script_event(const char *event, const ledger_post_t *p);
 lresult_t ledger_ib(database_t *db, uint32_t msg, uint32_t wparam, void *lparam);
 
 // print.c — fills the configuration's HTML print-form templates.
+// A dated output policy may require a particular form. -1 means invalid policy.
+int ledger_required_output(const db_document_t *doc);
 int  ledger_print_form(int doc_id, int form_id, char *report, size_t report_sz);
 int  ledger_print_document(int doc_id, char *report, size_t report_sz);
 // Writes the configuration's report forms (cash book) for the report period.
