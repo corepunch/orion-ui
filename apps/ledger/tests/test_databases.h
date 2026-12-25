@@ -23,7 +23,8 @@ static bool ledger_test_directory(char *dir, size_t size) {
 }
 
 static database_t *ledger_test_writable_seed(const char *name, const char *class_name, const db_schema_def_t *schema, const char *seed) {
-  database_t *db = create_database_with_schema_readonly(name, class_name, schema, seed);
+  database_t *db = schema==&ledger_cfg_schema ? ledger_open_configuration(name,seed) :
+                  create_database_with_schema_readonly(name, class_name, schema, seed);
   char dir[128], path[160];
   if (!db || !ledger_test_directory(dir, sizeof(dir))) {
     fprintf(stderr, "[ledger-test] cannot open seed or create temporary directory: %s\n", seed);

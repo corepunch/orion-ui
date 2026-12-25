@@ -146,8 +146,7 @@ structured contracts and action generation are future work.
 
 Use `.orion` for forms, schemas, menu/toolbar contributions and references to
 stable actions. Use Lua for calculations and workflows. Avoid inventing an XML
-expression language alongside Lua. The existing country `configuration.xml`
-files remain configuration data; extension packages can supply additional
+expression language alongside Lua. Country `configuration.lua` files are parsed as typed literals and never executed; extension packages can supply additional
 `.orion` schemas/forms without duplicating them in C.
 
 A future package could contain:

@@ -11,7 +11,7 @@ static void stock_setup(void) {
   DB_CLASS(db_schema_xml);
   DB_CLASS(ledger_ib);
   g_ledger = &stock_ledger;
-  stock_ledger.cfg = ledger_test_writable_seed("cfg", "db_schema_xml", &ledger_cfg_schema, STOCK_CFG "/configuration.xml");
+  stock_ledger.cfg = ledger_test_writable_seed("cfg", "db_schema_xml", &ledger_cfg_schema, STOCK_CFG "/configuration.lua");
   stock_ledger.ib = ledger_test_infobase(STOCK_CFG "/demo.xml");
   register_database("cfg", stock_ledger.cfg);
   register_database("ib", stock_ledger.ib);

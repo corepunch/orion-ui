@@ -63,7 +63,7 @@ int main(void) {
   static ledger_t fixture;
   g_ledger = &fixture;
   fixture.cfg = ledger_test_writable_seed("cfg", "db_schema_xml", &ledger_cfg_schema,
-      "apps/ledger/share/configurations/ru-2003/configuration.xml");
+      "apps/ledger/share/configurations/ru-2003/configuration.lua");
   fixture.ib = ledger_test_infobase("apps/ledger/share/configurations/ru-2003/demo.xml");
   register_database("cfg", fixture.cfg);
   register_database("ib", fixture.ib);

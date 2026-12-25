@@ -8,19 +8,24 @@ import subprocess
 import tempfile
 import time
 import xml.etree.ElementTree as ET
+# Also works under python -I and the importlib-based fixture suite.
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import country_data
+
 from generate_large_infobase import CONFIGS, generate
 
 
 def snapshot(path, movement_ids=True):
-    root = ET.parse(path).getroot()
+    root = country_data.element(path)
     # Ignore serialization whitespace; compare every persisted field and record.
     return {table.tag: sorted(tuple(sorted((k, v) for k, v in row.attrib.items()
                                        if movement_ids or table.tag != 'entries' or k != 'id')) for row in table) for table in root}
 
 
 def check_invoices(path, country):
-    root = ET.parse(path).getroot()
-    cfg = ET.parse(CONFIGS / f'{country}-2026/configuration.xml')
+    root = country_data.element(path)
+    cfg = country_data.element(CONFIGS / f'{country}-2026/configuration.lua')
     rates = {r.get('id'): Decimal(r.get('rate')) for r in cfg.findall('./vat_rates/vat_rate')}
     docs = {d.get('id'): d for d in root.findall('./documents/document')}
     cent = Decimal('.01')

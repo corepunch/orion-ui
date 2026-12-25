@@ -16,7 +16,7 @@ All figures below were verified against the sources listed in October 2026.
 ## How rules are represented
 
 The platform (`ledger.orion`, `*.c`) carries no national figure. Everything
-that changes with the law is a row in `share/configurations/<code>/configuration.xml`:
+that changes with the law is a row in `share/configurations/<code>/configuration.lua`:
 
 | Rule | Where | How it is kept current |
 |---|---|---|
