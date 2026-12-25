@@ -1,0 +1,13 @@
+#ifndef LEDGER_STORAGE_PROVIDER_H
+#define LEDGER_STORAGE_PROVIDER_H
+#include "ledger.h"
+typedef enum { LEDGER_STORAGE_LOCAL, LEDGER_STORAGE_APPWRITE } ledger_storage_kind_t;
+typedef enum { LEDGER_LOCAL_LEGACY, LEDGER_LOCAL_OPEN, LEDGER_LOCAL_EMPTY, LEDGER_LOCAL_EXAMPLE } ledger_local_action_t;
+typedef struct { ledger_storage_kind_t primary; bool import_1c; ledger_local_action_t local; char path[LEDGER_PATH_MAX]; } ledger_storage_choice_t;
+// Source formats and authoritative stores are different: one source may feed either store.
+bool ledger_choose_storage(ledger_storage_choice_t *choice,bool importing);
+bool ledger_choose_local(ledger_storage_choice_t *choice);
+bool ledger_choose_configuration(void);
+database_t *ledger_open_storage(const ledger_storage_choice_t *choice,bool restore_backup);
+void ledger_storage_closed(ledger_storage_kind_t primary);
+#endif

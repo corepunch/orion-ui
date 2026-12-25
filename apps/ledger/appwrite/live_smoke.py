@@ -25,6 +25,13 @@ def smoke(env,admin_users=False,checker=None):
                 request=urllib.request.Request(ENDPOINT+"/users",method="POST",data=json.dumps(payload).encode(),
                     headers={"X-Appwrite-Project":PROJECT,"X-Appwrite-Key":key,"Content-Type":"application/json"})
                 with opener.open(request,timeout=30) as reply:user=json.load(reply)["$id"]
+            elif checker:
+                with tempfile.TemporaryDirectory() as home:
+                    created=subprocess.run([str(checker.resolve()),"--cloud-native-signup"],input=mail+"\n"+pw+"\n",
+                        cwd=ROOT.parents[1],env={"PATH":"/no-external-programs","HOME":home},text=True,capture_output=True,timeout=140)
+                    if created.returncode:raise Failure("Native signup: "+created.stderr[-400:])
+                    assert not list(Path(home).rglob("infobase.xml"))
+                user=api.login(mail,pw,False);api.logout()
             else:user=api.request("POST","/account",payload)["$id"]
             users.append(user);logins.append((mail,pw))
             assert api.login(mail,pw,False)==user;clients.append(api)

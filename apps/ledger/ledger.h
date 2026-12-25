@@ -39,6 +39,7 @@ typedef struct {
 } ledger_t;
 
 extern ledger_t *g_ledger;
+bool ledger_config_allows_1c(const char *config);
 
 void ledger_sha256(const unsigned char *data, size_t len, char hex[65]);
 bool ledger_attachment_export(database_t *ib, int attachment_id, const char *path);
@@ -198,6 +199,9 @@ typedef struct {
   char error[256];
 } ledger_stage_import_t;
 bool ledger_import_stage(database_t *ib, database_t *cfg, const char *path, ledger_stage_import_t *out);
+// A single import transaction targets the already-open provider; exactly one report is supplied.
+bool ledger_import_publish(database_t *ib, database_t *cfg, const char *path,
+                           ledger_import_t *exchange, ledger_stage_import_t *stage);
 bool ledger_file_is_stage(const char *path);  // the file's first line names the staging format
 // The report as text: the totals alone when summary, else a line per 1C type and every note.
 size_t ledger_stage_report(const ledger_stage_import_t *r, char *buf, size_t sz, bool summary);
