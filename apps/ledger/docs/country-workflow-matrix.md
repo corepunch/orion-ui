@@ -22,14 +22,14 @@ Generated from the six active country configurations and named regressions. **No
 
 Posting or printing the right total does not prove that the document, journal and saved revisions store integer minor units. These columns read the actual document-type declarations, not the value displayed on the invoice. An integer declaration alone is not a storage test. Existing books are not converted by changing a declaration.
 
-| Profile | Service purchase: new record | Service sale: new record |
-|---|---|---|
-| ru-2026 | `services`: **legacy floating-point; no stored-integer guarantee** | `sale_services`: **legacy floating-point; no stored-integer guarantee** |
-| de-2026 | `expense_invoice`: **legacy floating-point; no stored-integer guarantee** | `outgoing_invoice`: integer minor units declared |
-| gb-2026 | `purchase`: **legacy floating-point; no stored-integer guarantee** | `sale`: **legacy floating-point; no stored-integer guarantee** |
-| ie-2026 | `purchase`: **legacy floating-point; no stored-integer guarantee** | `sale`: **legacy floating-point; no stored-integer guarantee** |
-| nz-2026 | `purchase`: **legacy floating-point; no stored-integer guarantee** | `sale`: **legacy floating-point; no stored-integer guarantee** |
-| mt-2026 | `purchase`: **legacy floating-point; no stored-integer guarantee** | `sale`: **legacy floating-point; no stored-integer guarantee** |
+| Profile | Service purchase: new record | Service sale: new record | Separate storage evidence |
+|---|---|---|---|
+| ru-2026 | `services`: **legacy floating-point; no stored-integer guarantee** | `sale_services`: **legacy floating-point; no stored-integer guarantee** | Not covered by the four-country storage replay. |
+| de-2026 | `expense_invoice`: **legacy floating-point; no stored-integer guarantee** | `outgoing_invoice`: integer minor units declared | Not covered by the four-country storage replay. |
+| gb-2026 | `purchase`: integer minor units declared | `sale`: integer minor units declared | [Native purchase and sale](../tests/country_provider_reference.py); [live outgoing cloud, 35 tables + offline reopen](exact-service-records.md). |
+| ie-2026 | `purchase`: integer minor units declared | `sale`: integer minor units declared | [Native purchase and sale](../tests/country_provider_reference.py); [live outgoing cloud, 35 tables + offline reopen](exact-service-records.md). |
+| nz-2026 | `purchase`: integer minor units declared | `sale`: integer minor units declared | [Native purchase and sale](../tests/country_provider_reference.py); [live outgoing cloud, 35 tables + offline reopen](exact-service-records.md). |
+| mt-2026 | `purchase`: integer minor units declared | `sale`: integer minor units declared | [Native purchase and sale](../tests/country_provider_reference.py); [live outgoing cloud, 35 tables + offline reopen](exact-service-records.md). |
 
 Each cell links to its country section. The detailed table separates document definitions, printable forms, named tests and missing work. The machine-readable export also includes source IDs by topic, rate applicability and evidence windows. A regulator’s homepage is only a pointer, not evidence that a specific workflow complies.
 
@@ -164,7 +164,7 @@ Each cell links to its country section. The detailed table separates document de
 
 | Workflow | Status / exact boundary | Local document codes; form IDs | Regression |
 |---|---|---|---|
-| Domestic service purchase / sale | **tested**: Same-day supported 2027 purchase and sale: ordinary VAT-registered B2B standard service (GBP). | `purchase`, `sale`; forms 1 | [`year_boundary_test.py`](../tests/year_boundary_test.py) |
+| Domestic service purchase / sale | **tested**: Same-day supported 2027 purchase and sale: ordinary VAT-registered B2B standard service (GBP). | `purchase`, `sale`; forms 1 | [`year_boundary_test.py`](../tests/year_boundary_test.py), [`country_provider_reference.py`](../tests/country_provider_reference.py) |
 | Goods purchase / sale and cost | **gap**: Four-country service scope excludes stock goods and their VAT treatment. | — | — |
 | Expense / employee advance | **gap**: No verified local employee-expense or advance-report workflow. | — | — |
 | Cash receipt / disbursement | **gap**: No localized cash-register or fiscal receipt workflow. | — | — |
@@ -202,7 +202,7 @@ Each cell links to its country section. The detailed table separates document de
 
 | Workflow | Status / exact boundary | Local document codes; form IDs | Regression |
 |---|---|---|---|
-| Domestic service purchase / sale | **tested**: Same-day supported 2027 purchase and sale: explicit domestic management consultancy (EUR). | `purchase`, `sale`; forms 1 | [`year_boundary_test.py`](../tests/year_boundary_test.py) |
+| Domestic service purchase / sale | **tested**: Same-day supported 2027 purchase and sale: explicit domestic management consultancy (EUR). | `purchase`, `sale`; forms 1 | [`year_boundary_test.py`](../tests/year_boundary_test.py), [`country_provider_reference.py`](../tests/country_provider_reference.py) |
 | Goods purchase / sale and cost | **gap**: Four-country service scope excludes stock goods and their VAT treatment. | — | — |
 | Expense / employee advance | **gap**: No verified local employee-expense or advance-report workflow. | — | — |
 | Cash receipt / disbursement | **gap**: No localized cash-register or fiscal receipt workflow. | — | — |
@@ -243,7 +243,7 @@ Each cell links to its country section. The detailed table separates document de
 
 | Workflow | Status / exact boundary | Local document codes; form IDs | Regression |
 |---|---|---|---|
-| Domestic service purchase / sale | **tested**: Same-day supported 2027 purchase and sale: registered domestic supplier information; amount thresholds, not a mandatory invoice. | `purchase`, `sale`; forms 3 | [`nz_supply_info_test.py`](../tests/nz_supply_info_test.py) |
+| Domestic service purchase / sale | **tested**: Same-day supported 2027 purchase and sale: registered domestic supplier information; amount thresholds, not a mandatory invoice. | `purchase`, `sale`; forms 3 | [`nz_supply_info_test.py`](../tests/nz_supply_info_test.py), [`country_provider_reference.py`](../tests/country_provider_reference.py) |
 | Goods purchase / sale and cost | **gap**: Four-country service scope excludes stock goods and their VAT treatment. | — | — |
 | Expense / employee advance | **gap**: No verified local employee-expense or advance-report workflow. | — | — |
 | Cash receipt / disbursement | **gap**: No localized cash-register or fiscal receipt workflow. | — | — |
@@ -281,7 +281,7 @@ Each cell links to its country section. The detailed table separates document de
 
 | Workflow | Status / exact boundary | Local document codes; form IDs | Regression |
 |---|---|---|---|
-| Domestic service purchase / sale | **tested**: Same-day supported 2027 purchase and sale: private Article 10 on-site hourly software support (EUR), not fiscal receipts. | `purchase`, `sale`; forms 1 | [`mt_art10_test.py`](../tests/mt_art10_test.py) |
+| Domestic service purchase / sale | **tested**: Same-day supported 2027 purchase and sale: private Article 10 on-site hourly software support (EUR), not fiscal receipts. | `purchase`, `sale`; forms 1 | [`mt_art10_test.py`](../tests/mt_art10_test.py), [`country_provider_reference.py`](../tests/country_provider_reference.py) |
 | Goods purchase / sale and cost | **gap**: Four-country service scope excludes stock goods and their VAT treatment. | — | — |
 | Expense / employee advance | **gap**: No verified local employee-expense or advance-report workflow. | — | — |
 | Cash receipt / disbursement | **gap**: No localized cash-register or fiscal receipt workflow. | — | — |
