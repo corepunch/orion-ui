@@ -49,6 +49,19 @@ class GeneratorTest(unittest.TestCase):
                     for table in ('organizations', 'counterparties', 'employees', 'items'):
                         self.assertTrue(all(r.get('name').startswith('SYNTHETIC') for r in root.find(table)))
 
+    def test_posted_business_xml_is_not_country_lua(self):
+        import check_large_infobases as workload
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/'infobase.xml'
+            path.write_text('<ib><documents><document id="1" amount="10" vat="0" total="10" /></documents>'
+                            '<doc_lines><doc_line document_id="1" quantity="2" price="5" vat_rate_id="3" /></doc_lines>'
+                            '<payroll_lines><payroll_line amount="100" withheld="1" /></payroll_lines></ib>')
+            rates=generator.country_data.element(generator.CONFIGS/'de-2026/configuration.lua')
+            zero=next(x.get('id') for x in rates.findall('./vat_rates/vat_rate') if float(x.get('rate'))==0)
+            path.write_text(path.read_text().replace('vat_rate_id="3"',f'vat_rate_id="{zero}"'))
+            workload.check_invoices(path,'de')
+            self.assertEqual(len(workload.snapshot(path)['documents']),1)
+
     def test_cli_refuses_overwrite(self):
         with tempfile.TemporaryDirectory() as directory:
             command = [sys.executable, str(PATH), '--country', 'de', '--documents', '100', '--output', directory]
