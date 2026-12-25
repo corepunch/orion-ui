@@ -148,8 +148,8 @@ int main(void) {
   DB_CLASS(ledger_ib);
   g_ledger=&market_fixture;
   market_fixture.cfg=ledger_test_writable_seed("cfg","db_schema_xml",&ledger_cfg_schema,
-    MARKET_SHARE "/configurations/ru-2003/configuration.lua");
-  market_fixture.ib=ledger_test_infobase(MARKET_SHARE "/configurations/ru-2003/demo.xml");
+    MARKET_SHARE "/configurations/ru-2026/configuration.lua");
+  market_fixture.ib=ledger_test_infobase(MARKET_SHARE "/configurations/ru-2026/demo.xml");
   register_database("cfg",market_fixture.cfg);
   register_database("ib",market_fixture.ib);
   snprintf(g_ledger->share_dir,sizeof(g_ledger->share_dir),"%s",MARKET_SHARE);

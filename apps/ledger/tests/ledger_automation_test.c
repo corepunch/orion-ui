@@ -9,11 +9,11 @@ static void test_local_automation(void) {
   DB_CLASS(db_schema_xml);
   DB_CLASS(ledger_ib);
   g_ledger = &automation_test_ledger;
-  snprintf(g_ledger->config_dir, sizeof(g_ledger->config_dir), "apps/ledger/share/configurations/ru-2003");
+  snprintf(g_ledger->config_dir, sizeof(g_ledger->config_dir), "apps/ledger/share/configurations/ru-2026");
   snprintf(g_ledger->data_dir, sizeof(g_ledger->data_dir), "build/test-ledger-automation");
   axMkDir(g_ledger->data_dir);
-  g_ledger->cfg = ledger_open_configuration("cfg","apps/ledger/share/configurations/ru-2003/configuration.lua");
-  g_ledger->ib = ledger_test_infobase("apps/ledger/share/configurations/ru-2003/demo.xml");
+  g_ledger->cfg = ledger_open_configuration("cfg","apps/ledger/share/configurations/ru-2026/configuration.lua");
+  g_ledger->ib = ledger_test_infobase("apps/ledger/share/configurations/ru-2026/demo.xml");
   ASSERT_NOT_NULL(g_ledger->cfg);
   ASSERT_NOT_NULL(g_ledger->ib);
   register_database("cfg", g_ledger->cfg);
