@@ -916,6 +916,18 @@ static void ledger_ui_reverse(lua_State *L, int id) {
   snprintf(message, sizeof(message), ui_tr("Reversal %s was posted and saved."), result ? result->number : "");
   message_box(g_ledger->main_win, message, ui_tr("Reverse Posting"), MB_OK);
 }
+static void ledger_ui_stock(lua_State *L) {
+  (void)L;
+  const db_item_t *item = selected(ID_ITEMS_PAGE_ITEMS);
+  const db_warehouse_t *warehouse = selected(ID_ITEMS_PAGE_WAREHOUSES);
+  if (!item || !warehouse) {
+    message_box(g_ledger->main_win, ui_tr("On the Items page, select an item and a warehouse first."),
+                ui_tr("Warehouse Stock"), MB_OK);
+    return;
+  }
+  if (ledger_stock_workspace(g_ledger->main_win, item->id, warehouse->id)) after_save(0);
+}
+
 static void ledger_ui_lock_period(lua_State *L) {
   if (show_dialog_from_form(&ledger_lock_period_form, NULL, g_ledger->main_win, lock_period_proc, NULL)) after_save(0);
 }
