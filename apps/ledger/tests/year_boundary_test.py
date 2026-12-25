@@ -11,12 +11,13 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tools'))
 import country_data
 CASE_NUMBER="SAL-0002"
-def probe(exe, base, cfg, date, label, edit=None, source='sale'):
+def probe(exe, base, cfg, date, label, edit=None, source='sale', base_book=None):
     source_dir=ROOT/'share/configurations'/cfg
     model=country_data.read_country(source_dir/'configuration.lua')
     # Pick the first actually printable named document, not a fictional canonical type.
     form=next(r for r in model['print_forms'] if r.get('doc_type_id',0) and r.get('valid_from'))
-    root=ET.parse(source_dir/'demo.xml').getroot()
+    original_path=base_book or source_dir/'demo.xml'
+    root=ET.parse(original_path).getroot()
     original=next(d for d in root.find('documents') if d.get('doc_type_id')==str(form['doc_type_id']))
     candidate=original
     if source=='purchase':
@@ -64,7 +65,7 @@ def probe(exe, base, cfg, date, label, edit=None, source='sale'):
             root.find('doc_lines').append(ln)
     if edit:edit(new,lines,root)
     dst=base/(cfg+'-'+label);dst.mkdir();data=dst/'fictional.xml'
-    shutil.copyfile(source_dir/'demo.xml',dst/'original.xml')
+    shutil.copyfile(original_path,dst/'original.xml')
     ET.ElementTree(root).write(data,encoding='utf-8',xml_declaration=True)
     proc=subprocess.run([str(exe),'--year-boundary',cfg,str(data),str(dst),original.get('id'),'1001',str(form['id'])],cwd=ROOT.parents[1],text=True,capture_output=True,timeout=100)
     if proc.returncode:raise AssertionError((cfg,date,proc.stdout,proc.stderr))
