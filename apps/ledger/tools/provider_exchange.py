@@ -3,14 +3,16 @@
 
 import argparse
 from collections import Counter
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 import getpass
+import hashlib
 import json
 import os
 from pathlib import Path
 import re
 import sys
+import subprocess
 import tempfile
 import warnings
 from urllib import error, parse, request
@@ -181,6 +183,122 @@ def invoice_matches(report, raw):
                          "ambiguous" if ids else "unmatched")) for op, ids in candidates]
 
 
+def bounded_file(path):
+    with path.open("rb") as stream:
+        raw = stream.read(MAX_JSON + 1)
+    require(len(raw) <= MAX_JSON, "local review file exceeds size limit")
+    return raw
+
+
+def exact_keys(row, names):
+    require(type(row) is dict and set(row) == set(names.split()), "unexpected or missing review fields")
+
+
+def bank_review_partial(statement_bytes, selection_bytes, lua="lua"):
+    """Read-only bridge from saved booked rows into the shared settlement calculator.
+    Starting amount is a reviewed opening receivable, not the original invoice face."""
+    statement = json_data(statement_bytes)
+    selection = json_data(selection_bytes)
+    exact_keys(selection, "format statement_sha256 environment account currency book_ref actor invoice selections")
+    require(type(statement) is dict and statement.get("format") == "ledger-bank-review-v1" and
+            statement.get("provider") == "tbank" and selection["format"] == "ledger-partial-payment-selection-v1",
+            "expected one T-Bank booked statement and one reviewed payment selection")
+    require(selection["statement_sha256"] == hashlib.sha256(statement_bytes).hexdigest(),
+            "selected statement bytes differ; review the original source again")
+    account = identity(selection["account"], r"[0-9]{20}", "selected bank account")
+    env = selection["environment"]
+    require(env in BANK and env == statement.get("environment") and account == statement.get("account") and
+            statement.get("currency") == selection["currency"] == "RUB", "statement identity mismatch")
+    start, end = utc(statement.get("period_start")), utc(statement.get("period_end_exclusive"))
+    require(start < end, "invalid saved statement period")
+    book = identity(selection["book_ref"], r"[A-Za-z0-9_.:-]{1,100}", "reviewed book reference")
+    actor = identity(selection["actor"], r"[A-Za-z0-9_.:-]{1,100}", "review actor reference")
+    inv = selection["invoice"]
+    exact_keys(inv, "ledger_id payment_reference counterparty_inn configuration currency tax_scheme tax_date opening_at opening_outstanding_minor")
+    invoice = identity(inv["ledger_id"], r"[A-Za-z0-9_.:-]{1,100}", "invoice ID")
+    reference = identity(inv["payment_reference"], r"[A-Za-z0-9][A-Za-z0-9./_-]{0,98}[A-Za-z0-9]|[A-Za-z0-9]",
+                         "invoice remittance reference")
+    party = identity(inv["counterparty_inn"], r"[0-9]{10}(?:[0-9]{2})?", "counterparty INN")
+    require(inv["configuration"] == "ru-2026" and inv["currency"] == "RUB" and inv["tax_scheme"] == "ordinary"
+            and utc(inv["opening_at"]) == start, "require an ordinary domestic RUB invoice opening at the statement start")
+    tax = identity(inv["tax_date"], r"[0-9]{4}-[0-9]{2}-[0-9]{2}", "supplied invoice tax date")
+    try:
+        # This is an opening receivable. New invoices raised inside the
+        # statement window and unapplied receipts/advances are outside scope.
+        require(date.fromisoformat(tax) <= start.date(), "invoice was not outstanding at the start")
+    except ValueError:
+        raise ExchangeError("invalid or later opening invoice tax date") from None
+    opening = inv["opening_outstanding_minor"]
+    require(type(opening) is int and 0 < opening <= 99999999999999, "invalid opening outstanding minor units")
+    rows = statement.get("rows")
+    require(type(rows) is list and len(rows) <= MAX_PAGES*200, "invalid or oversized booked statement rows")
+    by_id = {}
+    for row in rows:
+        require(type(row) is dict, "malformed booked statement row")
+        key = identity(row.get("source_id"), UUID, "operation ID").lower()
+        require(type(row.get("amount_minor")) is int and 0 < row["amount_minor"] <= 99999999999999 and
+                row.get("direction") in ("incoming","outgoing"), "invalid booked row amount or direction")
+        ts = text_field(row.get("operation_at"), 32, "booked timestamp", required=True)
+        require(ts.endswith("+00:00") and start <= utc(ts[:-6] + "Z") < end, "booked timestamp outside statement interval")
+        text_field(row.get("purpose"),4096,"bank purpose")
+        require(isinstance(row.get("counterparty_inn"), str) and
+                (not row["counterparty_inn"] or re.fullmatch(r"[0-9]{10}(?:[0-9]{2})?",row["counterparty_inn"])),
+                "invalid saved payer identity")
+        # Export already coalesces identical duplicates. An edited/conflicting
+        # report is not equivalent to a clean saved export, even for an unselected row.
+        require(key not in by_id, "duplicate operation in saved statement")
+        by_id[key] = row
+    selected = selection["selections"]
+    require(type(selected) is list and 0 < len(selected) <= len(rows), "select one or more distinct booked payments")
+    seen, events = set(), []
+    for item in selected:
+        exact_keys(item, "source_id amount_minor kind accounting_date")
+        key = identity(item["source_id"], UUID, "selected operation ID").lower()
+        require(key not in seen and key in by_id, "missing or repeated selected operation ID")
+        row = by_id[key]
+        require(item["kind"] == "ordinary_invoice_receipt" and row["direction"] == "incoming" and
+                row["counterparty_inn"] == party and type(item["amount_minor"]) is int and item["amount_minor"] == row["amount_minor"],
+                "selected payment direction, party, amount or classification disagrees")
+        # Strict whole-purpose forms, not substring inference. Descriptions
+        # containing another invoice, credit, advance or separate supply are not eligible.
+        require(row["purpose"] in (reference, "Payment for invoice " + reference,
+                                    "Оплата по счету " + reference, "Оплата по счету " + reference + "."),
+                "ambiguous or unsupported payment purpose; leave unallocated")
+        day = identity(item["accounting_date"], r"[0-9]{4}-[0-9]{2}-[0-9]{2}", "reviewed local accounting date")
+        try:
+            delta = (date.fromisoformat(day) - datetime.fromisoformat(row["operation_at"]).date()).days
+        except ValueError:
+            raise ExchangeError("invalid reviewed local date") from None
+        require(abs(delta) <= 1 and day >= tax, "reviewed local date is not consistent with the booked timestamp")
+        seen.add(key)
+        events.append(dict(invoice_ref=invoice,currency="RUB",kind="payment",source=f"tbank:{env}:{account}",
+                           request_key=key,actor=actor,date=day,amount_minor=row["amount_minor"]))
+    events.sort(key=lambda e:(e["date"],e["request_key"]))
+    query=dict(snapshot=dict(invoice_ref=invoice,configuration="ru-2026",currency="RUB",tax_scheme="ordinary",
+                             tax_date=tax,total_minor=opening),events=events)
+    try:
+        proc=subprocess.run([lua,str(Path(__file__).with_name("review_settlement_evidence.lua"))],
+                            input=json.dumps(query).encode(),capture_output=True,timeout=20)
+        require(proc.returncode == 0, "shared settlement evaluator refused the evidence; no report written")
+        shared=json_data(proc.stdout)
+    except (subprocess.TimeoutExpired,OSError):
+        raise ExchangeError("local settlement evaluator unavailable; no report written") from None
+    # Deliberately never split/allocate an overpayment for the user. Distinguish
+    # a proposed evidence comparison from a confirmed settlement in the book.
+    over = shared["advance_minor"] > 0
+    return dict(format="ledger-partial-payment-review-v1",status="over_opening_unallocated" if over else "review_only",
+                statement_sha256=selection["statement_sha256"],selection_sha256=hashlib.sha256(selection_bytes).hexdigest(),
+                book_ref=book,invoice_ref=invoice,environment=env,currency="RUB",opening_at=inv["opening_at"],
+                opening_outstanding_minor=opening,selected_incoming_minor=shared["paid_minor"],
+                proposed_applied_minor=0 if over else shared["applied_minor"],
+                proposed_outstanding_minor=opening if over else shared["outstanding_minor"],
+                unallocated_source_ids=sorted(by_id if over else set(by_id)-seen),
+                reviewed_source_ids=sorted(seen),reviewed_rows=[
+                    dict(source_id=e["request_key"],amount_minor=e["amount_minor"],booked_at=by_id[e["request_key"]]["operation_at"],
+                         reviewed_local_date=e["date"]) for e in events],
+                actor=actor,authorization="none: no Ledger, bank or EDI write")
+
+
 def edi_box(value):
     return identity(value, rf"(?:{UUID}|[0-9A-Fa-f]{{32}}@diadoc\.ru)", "Diadoc box ID")
 
@@ -293,11 +411,19 @@ def main(argv=None, *, connect=transport, read_token=getpass.getpass):
         command.add_argument("--box", required=True)
     d.add_argument("--message", required=True)
     d.add_argument("--entity", required=True)
-    for command in (b, i, d):
+    partial = commands.add_parser("review-partial", help="offline review of selected booked incoming invoice payments")
+    partial.add_argument("--statement",required=True,type=Path)
+    partial.add_argument("--selection",required=True,type=Path)
+    partial.add_argument("--lua",default="lua")
+    for command in (b, i, d, partial):
         command.add_argument("--output", required=True, help="new owner-only output file")
     args = parser.parse_args(argv)
     try:
         require(not os.path.lexists(args.output), "output file already exists")
+        if args.command=="review-partial":
+            data=bank_review_partial(bounded_file(args.statement),bounded_file(args.selection),args.lua)
+            private_output(args.output,(json.dumps(data,ensure_ascii=False,indent=2)+"\n").encode())
+            return 0
         with warnings.catch_warnings():
             warnings.simplefilter("error", getpass.GetPassWarning)
             token = read_token("Provider bearer token (input hidden): ")
