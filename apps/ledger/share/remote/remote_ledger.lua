@@ -1,6 +1,7 @@
 local orion = require("orion")
 local Remote = require("orion.remote")
 local json = require("orion.json")
+local request_countries = require("orion.ledger_jurisdictions")
 
 local Ledger = {form = "remote_ledger", title = orion.tr("Ledger — Shared Company")}
 local controls = {"post", "prepare_delete", "delete_draft", "load_draft", "update", "replace_lines", "reverse", "create", "add_line", "remove_line", "prepare_copy_lines", "copy_lines",
@@ -9,6 +10,19 @@ local controls = {"post", "prepare_delete", "delete_draft", "load_draft", "updat
   "name", "sku", "tax_id", "unit_id", "catalog_vat_id", "close_date", "load_catalog_entry", "update_catalog_entry"}
 local inputs = {"type_id", "draft_party_id", "draft_date", "item_id", "vat_id", "quantity", "price",
   "document_date", "counterparty_id", "reversal_date", "reason", "name", "sku", "tax_id", "unit_id", "catalog_vat_id", "close_date", "history_document_id"}
+
+-- Eligibility is never derived from location or VAT rate.  The operator
+-- checks this once per new draft after reading the country-specific terms.
+local reviewed = {
+  GB={kind="gb_once_sent", note="Completed GB business service; ordinary accounting. The invoice was sent on the issue date. No earlier invoice, payment, special election or extension."},
+  IE={kind="ie_table_meal", note="Irish restaurant sale to a registered business. One hot food-only table service; no drinks, takeaway, prepayment or discount. Ordinary invoice accounting."}
+}
+local review_inputs={"source_attested","source_reference","source_supply","source_tax","source_due"}
+for _,k in ipairs(review_inputs) do inputs[#inputs+1]=k;controls[#controls+1]=k end
+local function reset_review(self)
+  self.fields.source_attested=false
+  for _,k in ipairs({"source_reference","source_supply","source_tax","source_due"}) do self.fields[k]="" end
+end
 
 local function decimal_separator() return orion.formatNumber(1.5, 1):match("1(.-)5") or "." end
 local function minor(value, fallback)
@@ -51,6 +65,7 @@ function Ledger:init()
   self.remote = Remote.new(self.app.handle, "ledger")
   self.fields = {draft_date = orion.today(), document_date = orion.today(), reversal_date = orion.today(),
                  close_date = orion.today(), quantity = "1" .. decimal_separator() .. "000", price = "0" .. decimal_separator() .. "00"}
+  reset_review(self)
   self.lines, self.doc_offset, self.catalog_offset, self.journal_offset = {}, 0, 0, 0
   self.history_offset, self.posting_history_offset = 0, 0
   self.document_lines_document, self.document_lines_offset, self.document_lines_count = nil, 0, 0
@@ -103,6 +118,7 @@ end
 
 function Ledger:connect(values)
   self:remember(values)
+  reset_review(self) -- never reuse a prior book’s authorization or source reference
   self.closing_date, self.closing_revision = nil, nil
   self.catalog_edit = nil
   self.draft_edit, self.delete_review = nil, nil
@@ -110,7 +126,12 @@ function Ledger:connect(values)
   self.document_lines_revision, self.copy_review = nil, nil
   local ok, err = self.remote:refresh(function(status, failure)
     if failure then self.connected, self.role, self.error = false, "", failure; return end
-    if status.application ~= "ledger" or (status.country ~= "RU" and status.country ~= "DE") then
+    -- Older RU/DE servers predate the optional explicit configuration field.
+    -- The new profiles must always identify their actual installed rules.
+    local expected=request_countries[status.country]
+    if status.application ~= "ledger" or not expected or
+       (status.configuration~=nil and status.configuration~=expected) or
+       (reviewed[status.country] and status.configuration~=expected) then
       self.connected, self.role = false, ""
       self.error = orion.tr("This server is not a supported Ledger company.")
       return
@@ -383,7 +404,17 @@ function Ledger:create(v)
   local args = {doc_type_id = integer(v.type_id, orion.tr("Enter a document type ID.")),
     counterparty_id = integer(v.draft_party_id, orion.tr("Enter a counterparty ID.")),
     date = orion.assert(v.draft_date, orion.tr("Enter a valid document date.")), lines = self:line_arguments()}
+  local route=reviewed[self.country]
+  if route then
+    orion.assert(v.source_attested==true,orion.tr("Review and confirm this supply before creating a draft."))
+    orion.assert(type(v.source_reference)=="string" and v.source_reference:match("%S"),orion.tr("Enter the source reference you reviewed."))
+    orion.assert(type(v.source_supply)=="string" and v.source_supply~="" and type(v.source_tax)=="string" and v.source_tax~="",orion.tr("Enter both the actual supply date and the tax point."))
+    args.supply_facts={kind=route.kind,scheme="ordinary",reference=v.source_reference}
+    args.supply_date,args.tax_date=v.source_supply,v.source_tax
+    if type(v.source_due)=="string" and v.source_due~="" then args.due_date=v.source_due end
+  end
   self:request("documents.create", args, function(result)
+    reset_review(self)
     self.notice = string.format(orion.tr("Draft %d created."), result.document_id)
     self.lines = {}; self:publish_lines(); self:load_documents(0)
   end)
@@ -514,7 +545,10 @@ function Ledger:data()
   disabled.next_revision_entries = blocked or not self.revision_entries_revision or self.revision_entries_count ~= 200
   local status = self.connected and string.format(orion.tr("Country: %s · Role: %s · Revision: %d"), self.country, self.role, state.revision or 0) or orion.tr("Not connected")
   local titles = {doc_types = "Document types", vat_rates = "VAT rates", units = "Units", items = "Items", counterparties = "Counterparties"}
-  local values = {connection = status, notice = self.notice, error = self.error, catalog_title = orion.tr(titles[self.catalog_kind]),
+  local route=self.connected and reviewed[self.country]
+  -- Unsupported corrections must not appear usable on the narrow company routes.
+  if route then disabled.reverse=true end
+  local values = {review_note=route and orion.tr(route.note) or "",connection = status, notice = self.notice, error = self.error, catalog_title = orion.tr(titles[self.catalog_kind]),
     delete_review_title = self.delete_review and string.format(orion.tr("Delete draft ID %d and its lines? Confirm to continue."), self.delete_review.id) or orion.tr("Select an exact draft to review deletion."),
     draft_edit_title = self.draft_edit and string.format(orion.tr("Editing draft ID %d"), self.draft_edit.id) or orion.tr("Select a draft to edit its details."),
     catalog_edit_title = self.catalog_edit and string.format(orion.tr(self.catalog_edit.kind == "items" and "Editing item ID %d" or "Editing counterparty ID %d"), self.catalog_edit.id) or orion.tr("Select an item or counterparty to edit."),
@@ -525,6 +559,6 @@ function Ledger:data()
       (self.revision_lines_available and string.format(orion.tr("Source lines for posting snapshot ID %d"), self.revision_lines_revision) or orion.tr("Source lines were not captured for this snapshot.")),
     revision_entries_title = self.revision_entries_revision and string.format(orion.tr("Entries for posting snapshot ID %d"), self.revision_entries_revision) or orion.tr("Select a posting snapshot to show its entries.")}
   for key, value in pairs(self.fields) do values[key] = value end
-  return {values = values, disabled = disabled}
+  return {values = values, disabled = disabled, hidden = {review_panel=not route}}
 end
 return Ledger

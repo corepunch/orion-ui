@@ -75,3 +75,13 @@ function validate_invoice(ctx)
   local org=assert(ledger.find("ib","organizations",1))
   ledger.invoice.required(org.vat_id,"Supplier VAT registration number")
 end
+
+-- Restricted shared-company authoring, not a general permission to issue or
+-- correct invoices. Reuse the ordinary country validation, including lines.
+function validate_company_service_facts(ctx)
+  local d=ctx.document
+  assert(ctx.type.code=="sale" and d.supply_kind=="ie_table_meal" and d.tax_scheme=="ordinary",
+         "Unreviewed shared-company service or tax scheme")
+  ledger.invoice.required(d.comment,"Source review reference")
+  validate_domestic_service(ctx)
+end
