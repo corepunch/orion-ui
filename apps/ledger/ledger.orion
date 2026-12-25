@@ -2246,6 +2246,20 @@
       </StackView>
     </form>
 
+    <form name="cloud_login" title="Appwrite cloud book" focus="email" width="510" spacing="6" padding="8">
+      <Label text="Your book is stored in Appwrite. No local book is opened or uploaded." />
+      <Label text="Email" /><TextBox name="email"/>
+      <Label text="Password" /><TextBox name="password" flags="TEXTEDIT_PASSWORD"/>
+      <Label text="Private book name" /><TextBox name="book"/>
+      <Label text="Create example copies the bundled ru-2003 or de-2003 book to a new name." />
+      <StackView orientation="horizontal" spacing="4">
+        <Button name="login" text="Sign in" flags="BUTTON_DEFAULT"/>
+        <Button name="signup" text="Create account"/>
+        <Button name="example" text="Sign in + create example"/>
+        <Button name="cancel" text="Cancel"/>
+      </StackView>
+    </form>
+
     <form name="lock_period" title="Close Accounting Period" focus="date" width="520" spacing="6" padding="8">
       <Label text="Closing is permanent. Reversals must use a later open date." />
       <GridView spacing="4"><Column width="auto"><Label text="Close through:" /></Column><Column><TextBox name="date" /></Column></GridView>
