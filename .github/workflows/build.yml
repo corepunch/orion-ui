@@ -75,6 +75,7 @@ jobs:
         lua5.4 apps/ledger/tests/workshop_test.lua
         sh apps/ledger/tests/workshop_cli_test.sh lua5.4
         python3 -B apps/ledger/tests/workshop_calendar_test.py -v
+        python3 -IB apps/ledger/tests/pilot_scorecard_test.py -v
 
     - name: Check developer SDK
       run: python3 -m unittest discover -s tools/sdk -p 'test_*.py' -v
