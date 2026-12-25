@@ -1,7 +1,7 @@
 """Generate disposable draft→post→print witnesses from the bundled synthetic books.
 
-Only the UK's newly reviewed domestic B2B service slice is an acceptance contract.
-The other five Jan-1 results are observed as distinct posting/printing gaps, not
+Reviewed domestic UK/DE/IE slices have independent acceptance contracts.
+Unreviewed Jan-1 results are observed as distinct posting/printing gaps, not
 assertions that the gaps should persist. Historical invoices must stay printable.
 """
 import argparse, copy, json, re, shutil, subprocess, sys, tempfile
@@ -44,7 +44,14 @@ def probe(exe, base, cfg, date, label, edit=None, source='sale'):
         receipt.set('posted','0');root.find('documents').append(receipt)
         ET.SubElement(root.find('doc_lines'),'doc_line',id='3000',document_id='1003',item_id='1002',vat_rate_id='1',quantity='100',price='10')
         for row in lines:row.set('item_id','1002');row.set('vat_rate_id','1')
-    if cfg=='gb-2026' and date=='2027-01-01' and label==date:
+    if cfg=='ie-2026' and date >= '2027-01-01':
+        # The old teaching book intentionally contains dummy names/registrations.
+        # Add a new distinct synthetic recipient AND explicitly select the work
+        # type, never infer a VAT class from the description or legacy default.
+        cp=copy.deepcopy(next(r for r in root.find('counterparties') if r.get('id')==new.get('counterparty_id')))
+        cp.set('id','1002');cp.set('vat_id','IE-SYNTHETIC-B');root.find('counterparties').append(cp)
+        new.set('counterparty_id','1002');new.set('supply_kind','ie_mgmt')
+    if cfg in ('gb-2026','ie-2026') and date=='2027-01-01' and label==date:
         # A second issued number must not stop reprinting its predecessor.
         later=copy.deepcopy(new);later.set('id','1004');later.set('number','SAL-0003')
         root.find('documents').append(later)
@@ -74,6 +81,13 @@ def run(exe):
                     if date=='2027-01-01':assert (dst/'print'/'SAL-0003-invoice.html').is_file()
                     for text in [CASE_NUMBER,date,'VAT INVOICE','Example Services (SYNTHETIC)','Synthetic customer address','GB999999973','Consulting services','100.00','20.00','120.00','GBP','VAT 20%']:
                         assert text in html,text
+                if cfg=='ie-2026':
+                    assert val['posted']==val['printed']==1 and val['entries']==2 and val['total_minor']==12300,val
+                    html=(dst/'print'/f'{CASE_NUMBER}-invoice.html').read_text()
+                    for value in [date,CASE_NUMBER,'VAT INVOICE','IE9999999W','Synthetic customer address','hour','Consulting services','100.00','23.00','123.00','EUR','VAT 23%']:
+                        assert value in html,value
+                    if date=='2027-01-01':
+                        assert 'IE-SYNTHETIC-B' in html and (dst/'print'/'SAL-0003-invoice.html').is_file()
                 if cfg=='de-2026' and date=='2027-01-01':
                     assert val['posted']==val['printed']==1 and val['selected_form']==0 and val['required_form']==9,val
                     assert val['default_outputs']==1 and val['total_minor']==75033
@@ -117,6 +131,28 @@ def run(exe):
         for name,edit in cases.items():
             val,_=probe(exe,base,'gb-2026','2027-01-01',name,edit)
             assert val['posted']==val['printed']==0,(name,val)
+        for date,posted in [('2027-12-31',1),('2028-01-01',0)]:
+            v,_=probe(exe,base,'ie-2026',date,'limit-'+date)
+            assert v['posted']==v['printed']==posted and v['total_minor']==posted*12300,v
+        v,_=probe(exe,base,'ie-2026','2027-01-01','purchase',source='purchase')
+        assert v['posted']==1 and v['entries']==2 and v['total_minor']==4920,v
+        ie=dict(cases)
+        # Edit only newly inserted synthetic objects. The genuine prior-year
+        # invoice and customer stay byte-for-byte unchanged on every rejection.
+        def ie_party(key,value):
+            return lambda d,l,r: next(p for p in r.find('counterparties') if p.get('id')=='1002').set(key,value)
+        ie.update({'zero':lambda d,l,r:l[0].set('vat_rate_id','5'),
+                   'cross-border':ie_party('country_code','GB'), 'no-registration':ie_party('vat_id',''),
+                   'unregistered':ie_party('registration_kind','none'),
+                   'same-registration':ie_party('vat_id','IE9999999W'),
+                   'legacy-generic':lambda d,l,r:d.set('supply_kind','services'),
+                   'catering':lambda d,l,r:d.set('supply_kind','ie_cater_food'),
+                   'farm-advice':lambda d,l,r:d.set('supply_kind','farm_advice'),
+                   'reverse-charge':lambda d,l,r:d.set('tax_scheme','reverse')})
+        for name,edit in ie.items():
+            val,_=probe(exe,base,'ie-2026','2027-01-01',name,edit)
+            assert val['posted']==val['printed']==0,(name,val)
+        print(f'IE: 100+23=123 EUR sale, 40+9.20=49.20 purchase, {len(ie)} unsupported controls, sequential and historical reprints.')
         print('GB: exact 100+20=120 GBP sale and 40+8=48 GBP purchase; source-backed window, 14 unsupported controls and historical reprints verified.')
 if __name__=='__main__':
     a=argparse.ArgumentParser(description=__doc__);a.add_argument('--checker',required=True,type=Path);run(a.parse_args().checker.resolve())
