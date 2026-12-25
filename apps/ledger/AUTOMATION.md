@@ -71,8 +71,7 @@ build/bin/ledger-run --data /tmp/my-ledger --script apps/ledger/share/stdplugs/a
 build/bin/ledger-run --data /tmp/my-ledger --script apps/ledger/share/stdplugs/automation/examples/graph.lua
 ```
 
-The headless host defaults to `ru-2026`; use `--config de-2026`, `ru-2003` or
-`de-2003` as needed. The default resources are `apps/ledger/share` relative to the
+The headless host defaults to `ru-2026`; choose another installed 2026 profile with `--config de-2026`, for example. The default resources are `apps/ledger/share` relative to the
 working directory; `--share DIR` selects installed resources (for example
 `/opt/orion/share/ledger`). `--data` is mandatory. A missing infobase starts
 empty, without demo data. Existing infobases are opened through `ledger_ib`.

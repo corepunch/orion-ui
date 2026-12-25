@@ -14,6 +14,7 @@
 
 #include "ledger.h"
 #include "cloud_store.h"
+#include "book_recovery.h"
 #include "storage_provider.h"
 static ledger_storage_kind_t ledger_opened_store;
 #include <orion/gem.h>
@@ -130,6 +131,18 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
     return false;
   }
   snprintf(g_ledger->share_dir, sizeof(g_ledger->share_dir), "%s", share);
+  // Explicit read-only recovery only: never load current rules for an old private identity.
+  if(argc>1 && (!strcmp(argv[1],"--recover-cloud") || !strcmp(argv[1],"--recover-local"))){
+    if(argc!=5 || !ledger_retired_profile(argv[2])){fprintf(stderr,"Usage: Ledger --recover-local|--recover-cloud RETIRED_PROFILE EXISTING_FILE_OR_NAME NEW_EXPORT_DIRECTORY\n");return false;}
+    DB_CLASS(db_schema_xml);DB_CLASS(ledger_ib);register_commctl_classes();choose_ui_language(NULL,share);
+    char reason[256]="Recovery cancelled.";
+    bool ok=!strcmp(argv[1],"--recover-local") ? ledger_archive_local(share,argv[2],argv[3],argv[4],reason,sizeof(reason)) :
+        ledger_archive_prompt(share,argv[2],argv[3],argv[4],reason,sizeof(reason));
+    g_ledger=NULL;
+    if(!ok){fprintf(stderr,"[ledger] %s\n",reason);return false;}
+    fprintf(stderr,"[ledger] Recovered original book and chart without posting, modifying or replacing any data.\n");
+    ui_request_quit();return true;
+  }
   if(choose || select_target){
     register_commctl_classes();
     choose_ui_language(language,share);
@@ -154,12 +167,9 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   register_commctl_classes();
 
   snprintf(path, sizeof(path), "%s/configuration.lua", g_ledger->config_dir);
-  if (!cloud_mode && !choose && !storage.import_1c && !axPathExists(path) && strcmp(g_ledger->configuration, LEDGER_DEFAULT_CONFIGURATION)) {
-    // A remembered configuration that was removed or renamed: open the default one.
-    fprintf(stderr, "[ledger] configuration '%s' not found at %s; opening %s\n", g_ledger->configuration, path, LEDGER_DEFAULT_CONFIGURATION);
-    snprintf(g_ledger->configuration, sizeof(g_ledger->configuration), "%s", LEDGER_DEFAULT_CONFIGURATION);
-    snprintf(g_ledger->config_dir, sizeof(g_ledger->config_dir), "%.900s/configurations/%s", share, g_ledger->configuration);
-    snprintf(path, sizeof(path), "%s/configuration.lua", g_ledger->config_dir);
+  if(ledger_retired_profile(g_ledger->configuration)){
+    fprintf(stderr,"[ledger] Profile %s is retired. Use --recover-local or --recover-cloud with the original profile, book and a new export directory. No current profile was substituted.\n",g_ledger->configuration);
+    return false;
   }
   if (!axPathExists(path)) {
     fprintf(stderr, "[ledger] configuration '%s' not found at %s\n", g_ledger->configuration, path);

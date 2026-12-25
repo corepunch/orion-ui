@@ -17,9 +17,7 @@ local round2 = money.round
 
 -- Where each chart-of-accounts configuration keeps revenue and receivables.
 local ACCOUNTS = {
-    ["ru-2003"] = {revenue = "90.01", vat = "90.03", receivable = "62.01", labor_revenue = "90.01"},
     ["ru-2026"] = {revenue = "90.01", vat = "90.03", receivable = "62.01", labor_revenue = "90.01"},
-    ["de-2003"] = {revenue = "8400",                 receivable = "1400"},
     ["de-2026"] = {revenue = "8400",                 receivable = "1400"},
 }
 
