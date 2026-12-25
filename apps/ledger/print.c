@@ -194,6 +194,7 @@ static bool write_form(const db_print_form_t *form, const db_document_t *doc, co
 // Writes the forms of the document's type (doc) or the report forms (NULL)
 // into <data_dir>/print and lists the written files in report.
 static int print_forms(const db_document_t *doc, int selected_form, char *report, size_t report_sz) {
+  if (!g_ledger->data_dir[0]) { snprintf(report, report_sz, "%s", ui_tr("This print workflow requires a local output directory.")); return 0; }
   char dir[LEDGER_PATH_MAX + 8];
   snprintf(dir, sizeof(dir), "%s/print", g_ledger->data_dir);
   axMkDir(dir);
