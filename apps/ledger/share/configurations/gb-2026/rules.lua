@@ -99,3 +99,13 @@ function validate_invoice(ctx)
   assert((ctx.document.supply_kind == "services" or ctx.document.supply_kind == "gb_once_sent"), "This profile supports domestic services; goods need inventory and classification rules")
   if newer then ledger.invoice.registered_parties_and_units(org, party, lines); ledger.invoice.outgoing_sequence(ctx) end
 end
+
+-- Restricted shared-company authoring, not a general permission to issue or
+-- correct invoices. Reuse the ordinary country validation, including lines.
+function validate_company_service_facts(ctx)
+  local d=ctx.document
+  assert(ctx.type.code=="sale" and d.supply_kind=="gb_once_sent" and d.tax_scheme=="ordinary",
+         "Unreviewed shared-company service or tax scheme")
+  ledger.invoice.required(d.comment,"Source review reference")
+  validate_domestic_service(ctx)
+end

@@ -119,6 +119,16 @@
             <Column width="auto"><Label text="Document type ID:" /><Label text="Counterparty ID:" /><Label text="Date:" /></Column>
             <Column><TextBox name="type_id" type="integer" /><TextBox name="draft_party_id" type="integer" /><TextBox name="draft_date" type="date" /></Column>
           </GridView>
+          <StackView name="review_panel" spacing="3">
+            <Label name="review_note" />
+            <CheckBox name="source_attested" text="I have checked these conditions against the source." />
+            <GridView spacing="4">
+              <Column width="auto"><Label text="Evidence reference:" /><Label text="Supply date:" /></Column>
+              <Column><TextBox name="source_reference" /><TextBox name="source_supply" /></Column>
+              <Column width="auto"><Label text="Tax point:" /><Label text="Due date (optional):" /></Column>
+              <Column><TextBox name="source_tax" /><TextBox name="source_due" /></Column>
+            </GridView>
+          </StackView>
           <GridView spacing="4">
             <Column width="auto"><Label text="Item ID:" /><Label text="VAT rate ID:" /><Label text="Quantity:" /><Label text="Unit price:" /></Column>
             <Column><TextBox name="item_id" type="integer" /><TextBox name="vat_id" type="integer" />
