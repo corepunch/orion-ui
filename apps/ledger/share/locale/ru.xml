@@ -904,4 +904,5 @@
   <string source="Could not start the stock change.">Не удалось начать изменение резерва.</string>
   <string source="Save was not confirmed. Reopen this book and check the same reference before retrying.">Сохранение не подтверждено. Откройте базу заново и проверьте тот же код.</string>
   <string source="Saved to this book.">Сохранено в этой базе.</string>
+  <string source="A priced goods line has no stored posting amount. Check it against the original document before posting. No entries were changed.">В товарной строке с ценой нет сохранённой суммы проводки. До проведения сверьте строку с исходным документом. Проводки не изменены.</string>
 </strings>
