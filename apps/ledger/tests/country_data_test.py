@@ -21,7 +21,7 @@ class CountryDataTest(unittest.TestCase):
                             if country_data.schema()[table][k]['kind'] in ('float','double'):row[k]=float(v)
                 canonical=json.dumps(data,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()
                 self.assertEqual(hashlib.sha256(canonical).hexdigest(),expected['typed_sha256'])
-        self.assertEqual(sum(x['rows'] for x in manifest.values()),480)
+        self.assertEqual(sum(x['rows'] for x in manifest.values()),482)
 
     def test_incremental_bundle_has_only_current_profiles(self):
         from prune_staged_profiles import prune
@@ -55,6 +55,8 @@ class CountryDataTest(unittest.TestCase):
                 with self.assertRaises(ValueError):country_data.read_country(p)
             p.write_text(src);model=country_data.read_country(p)
             refs={r['id']:r for r in model['regulations']}
+            timing=next(w for w in model['workflow_reviews'] if w['code']=='gb_oneoff_sent')
+            self.assertEqual((timing['family'],refs[timing['period_source_id']]['url'],refs[timing['form_source_id']]['url']),('gb_completed_service','https://www.legislation.gov.uk/ukpga/1994/23/section/6','https://www.gov.uk/guidance/vat-guide-notice-700'))
             w=next(w for w in model['workflow_reviews'] if w['code']=='gb_domestic_b2b_service')
             self.assertEqual((w['valid_from'],w['reviewed_through'],w['reviewed_on']),('2027-01-01','2027-12-31','2026-12-25'))
             from check_configuration import check

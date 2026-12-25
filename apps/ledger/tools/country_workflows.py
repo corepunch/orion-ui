@@ -63,6 +63,8 @@ for c,(scope,test) in reviewed.items():
     frm=3 if c=='nz' else 1
     put(c,'service','tested','purchase sale',(frm,),(test,'tests/country_provider_reference.py'),'Same-day supported 2027 purchase and sale: '+scope+'.')
     put(c,'invoice','tested','sale',(frm,),(test,),'Actual local output: '+scope+'. Incoming does not authorize self-billing.')
+put('gb','service','tested','purchase sale',(1,),(Y,'tests/country_provider_reference.py','tests/gb_completed_service_test.py'),'Same-day purchase and sale; outgoing only: explicitly recorded completed service with confirmed actual issue, no advance/election and verified UK 14-day tax point.')
+put('gb','invoice','tested','sale',(1,),(Y,'tests/gb_completed_service_test.py'),'Full GBP invoice: supply, delivered issue and validated tax point shown separately. VAT working book by tax date; journal by booking date. No proof of transmission or statutory return.')
 put('ru','goods','tested','receipt sale',(),(CORE+'test_cost_of_sales',CORE+'test_local_exact_trade'),'Synthetic receipt, sale, exact stock cost when an exact basis exists; no universal inventory valuation.')
 put('de','goods','tested','incoming_invoice outgoing_invoice',(),(CORE+'test_de_2026',CORE+'test_local_exact_trade'),'Synthetic 7% and 19% account mapping; product eligibility must be established separately.')
 put('ru','expenses','authored','advance_report cash_to_employee',(),(),'Authored staff cash/advance report, not a verified full expense-policies system.')
