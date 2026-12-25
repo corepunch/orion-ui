@@ -106,3 +106,8 @@ fonts/
 
 # Gradle state for the Android packaging project
 packaging/android/project/.gradle/
+
+# Local-only Appwrite provisioning credentials; never ship in the runtime.
+/apps/ledger/.env
+/apps/ledger/.env.*
+!/apps/ledger/.env.example

@@ -128,6 +128,8 @@ typedef struct dbs_scope_s {
 
 typedef struct {
   int lock_fd;
+  db_xml_write_fn write_provider;
+  void *provider_context;
   unsigned delete_depth;
   char history[512];
   char locked_path[sizeof(((database_t *)0)->source_path)];
@@ -364,16 +366,7 @@ static xmlChar *dbs_field_xml_value(xmlNodePtr row, const db_field_meta_t *field
   return value;
 }
 
-static bool dbs_load(database_t *db, dbs_context_t *ctx) {
-  dbs_clear(db, ctx);
-  if (!db->source_path[0]) return true;
-  struct stat st;
-  if (stat(db->source_path, &st) != 0) {
-    if (errno == ENOENT && !db->read_only) return true;
-    fprintf(stderr, "[db_schema_xml] cannot inspect db=%s path=%s: %s\n", db->name, db->source_path, strerror(errno));
-    fflush(stderr); db->open_failed = true; return false;
-  }
-  xmlDocPtr doc = xmlReadFile(db->source_path, NULL, XML_PARSE_NONET);
+static bool dbs_parse_document(database_t *db, dbs_context_t *ctx, xmlDocPtr doc) {
   xmlNodePtr root = doc ? xmlDocGetRootElement(doc) : NULL;
   xmlChar *version = root ? xmlGetProp(root, BAD_CAST "orion-version") : NULL;
   unsigned current = db->schema->version ? db->schema->version : 1, found = 1;
@@ -510,9 +503,40 @@ static bool dbs_load(database_t *db, dbs_context_t *ctx) {
   return true;
 }
 
+static bool dbs_load(database_t *db, dbs_context_t *ctx) {
+  if (ctx->write_provider) return false; // Reload through a fresh provider session, never erase a live book.
+  dbs_clear(db, ctx);
+  if (!db->source_path[0]) return true;
+  struct stat st;
+  if (stat(db->source_path, &st) != 0) {
+    if (errno == ENOENT && !db->read_only) return true;
+    fprintf(stderr, "[db_schema_xml] cannot inspect db=%s path=%s: %s\n", db->name, db->source_path, strerror(errno));
+    fflush(stderr); db->open_failed = true; return false;
+  }
+  return dbs_parse_document(db, ctx, xmlReadFile(db->source_path, NULL, XML_PARSE_NONET));
+}
+
+
+bool db_schema_xml_open_provider(database_t *db, const void *bytes, size_t length,
+                                 db_xml_write_fn write_fn, void *context) {
+  dbs_context_t *ctx = db ? db->userdata : NULL;
+  if (!ctx || !bytes || !length || length > INT_MAX || !write_fn || db->read_only ||
+      db->open_failed || db->dirty || db->source_path[0] || ctx->scope || ctx->write_provider) return false;
+  for (int i=0;i<db->schema->table_count;i++) if (ctx->tables[i].count) return false;
+  xmlDocPtr document = xmlReadMemory(bytes, (int)length, NULL, NULL, XML_PARSE_NONET);
+  if (!document || document->intSubset || document->extSubset) {
+    if (document) xmlFreeDoc(document);
+    return false;
+  }
+  dbs_clear(db, ctx);
+  if (!dbs_parse_document(db,ctx,document)) return false;
+  ctx->write_provider = write_fn; ctx->provider_context = context;
+  return true;
+}
+
 static bool dbs_save(database_t *db, dbs_context_t *ctx) {
-  if (!db->source_path[0]) return false;
-  if (strcmp(db->source_path, ctx->locked_path)) {
+  if (!ctx->write_provider && !db->source_path[0]) return false;
+  if (!ctx->write_provider && strcmp(db->source_path, ctx->locked_path)) {
     fprintf(stderr, "[db_schema_xml] unlocked destination db=%s path=%s\n", db->name, db->source_path);
     fflush(stderr);
     return false;
@@ -546,6 +570,15 @@ static bool dbs_save(database_t *db, dbs_context_t *ctx) {
   if (!xmlSetProp(root, BAD_CAST "orion-version", BAD_CAST version) ||
       (ctx->history[0] && !xmlSetProp(root, BAD_CAST "orion-history", BAD_CAST ctx->history))) {
     xmlFreeDoc(doc); return false;
+  }
+  if (ctx->write_provider) {
+    xmlChar *data = NULL; int length = 0;
+    xmlDocDumpFormatMemoryEnc(doc, &data, &length, "UTF-8", 0);
+    bool ok = data && length > 0 && ctx->write_provider(ctx->provider_context, data, (size_t)length);
+    if (data) xmlFree(data);
+    xmlFreeDoc(doc);
+    if (ok) db->dirty = false;
+    return ok;
   }
   char temporary[sizeof(db->source_path) + 32], backup[sizeof(db->source_path) + 32];
   snprintf(temporary, sizeof(temporary), "%s.tmp.XXXXXX", db->source_path);
