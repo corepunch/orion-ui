@@ -21,7 +21,7 @@ class CountryDataTest(unittest.TestCase):
                             if country_data.schema()[table][k]['kind'] in ('float','double'):row[k]=float(v)
                 canonical=json.dumps(data,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()
                 self.assertEqual(hashlib.sha256(canonical).hexdigest(),expected['typed_sha256'])
-        self.assertEqual(sum(x['rows'] for x in manifest.values()),448)
+        self.assertEqual(sum(x['rows'] for x in manifest.values()),451)
 
     def test_incremental_bundle_has_only_current_profiles(self):
         from prune_staged_profiles import prune
@@ -66,6 +66,19 @@ class CountryDataTest(unittest.TestCase):
             self.assertTrue(any('checked date' in msg for msg in check(str(testpkg))))
             for role in ('rate_source_id','form_source_id','period_source_id'):
                 self.assertIn(urlparse(refs[w[role]]['url']).hostname,('www.gov.uk','www.legislation.gov.uk'))
+
+    def test_mandatory_output_must_exist_for_entire_window(self):
+        src=(ROOT/'share/configurations/de-2026/configuration.lua').read_text()
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'configuration.lua'
+            row=next(line for line in src.splitlines() if 'exclusive_form_id = 9' in line)
+            bad=(src.replace('exclusive_form_id = 9','exclusive_form_id = 999'),
+                 src.replace('exclusive_form_id = 9','exclusive_form_id = 1'),
+                 src.replace(row,row+'\n'+row.replace('id = 1, code =','id = 2, code =',1)
+                             .replace('family = "de_issued_domestic_invoice"','family = "different"')))
+            for case in bad:
+                p.write_text(case)
+                with self.assertRaises(ValueError):country_data.read_country(p)
 
     def test_strict_data_only(self):
         src=(ROOT/'share/configurations/de-2026/configuration.lua').read_text()
