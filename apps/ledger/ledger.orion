@@ -61,7 +61,7 @@
       <item name="edit_item" label="Edit Item..." />
       <item name="delete_item" label="Delete Item..." />
       <item name="labels" label="Print Item Labels..." />
-      <item name="stock" label="Warehouse Stock..." />
+      <item name="stock" label="Warehouse Stock..." shortcut="Ctrl+Shift+I" />
       <Separator />
       <item name="new_employee" label="New Employee..." />
       <item name="edit_employee" label="Edit Employee..." />
