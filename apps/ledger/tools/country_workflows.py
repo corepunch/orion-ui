@@ -168,7 +168,8 @@ def snapshot(config_dir=None):
                'relevant_source_ids':[r['id'] for r in data.get('regulations',[]) if r.get('area') in areas.split()]})
         entry={'profile':cfg,'name':name,'counts':{k:len(data.get(k,[])) for k in counts},'workflows':scopes,
                'forms':[{k:f[k] for k in ('id','doc_type_id','report','template','valid_from','valid_to','basis') if f.get(k)} for f in forms.values()],
-               'documents':[{'id':r['id'],'code':r['code'],'name':r['name']} for r in docs.values()]}
+               'documents':[{'id':r['id'],'code':r['code'],'name':r['name'],
+                             'new_record_money':'integer-minor-units' if r.get('exact_money')==1 else 'legacy-floating-point'} for r in docs.values()]}
         # Fingerprint *all* authored data (including payroll/closing/analytics), not
         # only counts. Source path digests detect changed rules/forms even when
         # rate numbers and classification IDs stay unchanged. These are review
@@ -190,6 +191,15 @@ def render(data):
         '','| Profile | Accounts | Documents | Forms | Closing rules | Balance rules | Payroll rules |','|---|---:|---:|---:|---:|---:|---:|']
     for e in data['countries'].values():out+=['| '+e['profile']+' | '+' | '.join(str(v) for v in e['counts'].values())+' |']
     out+=['','## How to read the matrix','']+[f'- **{s}:** {d}' for s,d in KINDS.items()]
+    out+=['','### How new service documents store money','',
+          'Posting or printing the right total does not prove that the document, journal and saved revisions store integer minor units. These columns read the actual document-type declarations, not the value displayed on the invoice. An integer declaration alone is not a storage test. Existing books are not converted by changing a declaration.','',
+          '| Profile | Service purchase: new record | Service sale: new record |','|---|---|---|']
+    for e in data['countries'].values():
+        codes=next(w['documents'] for w in e['workflows'] if w['id']=='service')
+        assert len(codes)==2
+        by_code={r['code']:r['new_record_money'] for r in e['documents']}
+        statuses={'integer-minor-units':'integer minor units declared','legacy-floating-point':'**legacy floating-point; no stored-integer guarantee**'}
+        out+=['| '+e['profile']+' | '+' | '.join('`'+d+'`: '+statuses[by_code[d]] for d in codes)+' |']
     out+=['','Each cell links to its country section. The detailed table separates document definitions, printable forms, named tests and missing work. The machine-readable export also includes source IDs by topic, rate applicability and evidence windows. A regulator’s homepage is only a pointer, not evidence that a specific workflow complies.','',
           '| Workflow | '+' | '.join(c.upper() for c in COUNTRIES)+' |','|'+ '---|'*(len(COUNTRIES)+1)]
     for i,(_,title,_) in enumerate(ROWS):

@@ -18,6 +18,19 @@ Generated from the six active country configurations and named regressions. **No
 - **shared:** Shared engine behavior only, not a local document or statutory workflow.
 - **gap:** No verified local workflow for the stated purpose.
 
+### How new service documents store money
+
+Posting or printing the right total does not prove that the document, journal and saved revisions store integer minor units. These columns read the actual document-type declarations, not the value displayed on the invoice. An integer declaration alone is not a storage test. Existing books are not converted by changing a declaration.
+
+| Profile | Service purchase: new record | Service sale: new record |
+|---|---|---|
+| ru-2026 | `services`: **legacy floating-point; no stored-integer guarantee** | `sale_services`: **legacy floating-point; no stored-integer guarantee** |
+| de-2026 | `expense_invoice`: **legacy floating-point; no stored-integer guarantee** | `outgoing_invoice`: integer minor units declared |
+| gb-2026 | `purchase`: **legacy floating-point; no stored-integer guarantee** | `sale`: **legacy floating-point; no stored-integer guarantee** |
+| ie-2026 | `purchase`: **legacy floating-point; no stored-integer guarantee** | `sale`: **legacy floating-point; no stored-integer guarantee** |
+| nz-2026 | `purchase`: **legacy floating-point; no stored-integer guarantee** | `sale`: **legacy floating-point; no stored-integer guarantee** |
+| mt-2026 | `purchase`: **legacy floating-point; no stored-integer guarantee** | `sale`: **legacy floating-point; no stored-integer guarantee** |
+
 Each cell links to its country section. The detailed table separates document definitions, printable forms, named tests and missing work. The machine-readable export also includes source IDs by topic, rate applicability and evidence windows. A regulator’s homepage is only a pointer, not evidence that a specific workflow complies.
 
 | Workflow | RU | DE | GB | IE | NZ | MT |
