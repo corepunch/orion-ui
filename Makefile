@@ -345,6 +345,7 @@ tools: $(TOOLS_BINS)
 
 .PHONY: business-server-check
 business-server-check: share $(BIN_DIR)/orion-service$(EXE_EXT) $(BIN_DIR)/ledger-run$(EXE_EXT)
+	python3 -IB apps/ledger/tests/builtin_profiles_test.py --runner $(BIN_DIR)/ledger-run$(EXE_EXT) -v
 	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tools/server -p 'test_*.py' -v
 
 $(BIN_DIR)/%$(EXE_EXT): tools/%.c $(CORE_LIBS) | $(BIN_DIR)
@@ -466,11 +467,16 @@ share: $(LEDGER_EXECUTOR_LUA)
 $(BIN_DIR)/ledger-run$(EXE_EXT) $(BIN_DIR)/ledger$(EXE_EXT) $(GEM_DIR)/ledger.gem $(patsubst apps/ledger/tests/%.c,$(BIN_DIR)/test_%$(EXE_EXT),$(wildcard apps/ledger/tests/*.c)): $(LEDGER_EXECUTOR_HEADER)
 
 # The native and offline authoring tools read the same non-executing Lua data grammar.
+# Pin and embed the trusted Ledger service, seven shipped factories and helper.
+# No runtime package download, external loader, Python or digest library.
+LEDGER_BUILTIN_BUNDLE = $(GENERATED_DIR)/apps/ledger/business_bundle.h
+$(LEDGER_BUILTIN_BUNDLE): apps/ledger/tools/builtin_profiles.py apps/ledger/share/service.lua apps/ledger/share/business/shipped.json $(wildcard apps/ledger/share/business/*.lua)
+	python3 -IB apps/ledger/tools/builtin_profiles.py header $@
 LEDGER_CONFIG_PARSER = $(GENERATED_DIR)/apps/ledger/config_data.h
 $(LEDGER_CONFIG_PARSER): apps/ledger/config_data.lua tools/embed_text.py
 	@mkdir -p $(@D)
 	@python3 tools/embed_text.py $< ledger_config_data_parser > $@
-$(BIN_DIR)/ledger$(EXE_EXT) $(GEM_DIR)/ledger.gem $(BIN_DIR)/ledger-run$(EXE_EXT) $(BIN_DIR)/ledger-fixture-check$(EXE_EXT) $(patsubst apps/ledger/tests/%.c,$(BIN_DIR)/test_%$(EXE_EXT),$(wildcard apps/ledger/tests/*.c)): $(LEDGER_CONFIG_PARSER)
+$(BIN_DIR)/ledger$(EXE_EXT) $(GEM_DIR)/ledger.gem $(BIN_DIR)/ledger-run$(EXE_EXT) $(BIN_DIR)/ledger-fixture-check$(EXE_EXT) $(patsubst apps/ledger/tests/%.c,$(BIN_DIR)/test_%$(EXE_EXT),$(wildcard apps/ledger/tests/*.c)): $(LEDGER_CONFIG_PARSER) $(LEDGER_BUILTIN_BUNDLE)
 
 # Ledger's in-process Appwrite provider uses system HTTPS, not a Python subprocess.
 # Other games/apps do not link these libraries. macOS ships CommonCrypto; Linux

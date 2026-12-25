@@ -1,0 +1,115 @@
+{
+  "api": 1,
+  "packages": [
+    {
+      "conflicts": [],
+      "dependencies": {
+        "ledger.counterparties": "1.0.0",
+        "ledger.items": "1.0.0"
+      },
+      "id": "ledger.catalogs",
+      "publisher": "org.corepunch",
+      "sha256": "6bc8bd5fbcc38d384aec11c90e74caa5ad3274a300ab2e3eea449af10aafae92",
+      "source": "catalogs",
+      "version": "1.0.0"
+    },
+    {
+      "conflicts": [],
+      "dependencies": {},
+      "id": "ledger.counterparties",
+      "publisher": "org.corepunch",
+      "sha256": "cde8ca993d6154f891f56bb23daa8086e98626baca375a9ce07f5d843b78a143",
+      "source": "counterparties",
+      "version": "1.0.0"
+    },
+    {
+      "conflicts": [],
+      "dependencies": {
+        "ledger.counterparties": "1.0.0",
+        "ledger.items": "1.0.0"
+      },
+      "id": "ledger.documents",
+      "publisher": "org.corepunch",
+      "sha256": "76c6a5cb5b8f2296eb35b2428f0c606b98f07d244b2da469eb89e82bd41d7f49",
+      "source": "documents",
+      "version": "1.0.0"
+    },
+    {
+      "conflicts": [],
+      "dependencies": {},
+      "id": "ledger.items",
+      "publisher": "org.corepunch",
+      "sha256": "b8751fd3a8471fcdb85efe1127e5d74c05cea3208e48e1008c6b474afb6d08da",
+      "source": "items",
+      "version": "1.0.0"
+    },
+    {
+      "conflicts": [],
+      "dependencies": {
+        "ledger.documents": "1.0.0"
+      },
+      "id": "ledger.journal",
+      "publisher": "org.corepunch",
+      "sha256": "bf79d2bf7910781a8f5ef9954c2f9ba11c05201534509678392ff9fc956e9b8e",
+      "source": "journal",
+      "version": "1.0.0"
+    },
+    {
+      "conflicts": [],
+      "dependencies": {},
+      "id": "ledger.period",
+      "publisher": "org.corepunch",
+      "sha256": "4577610c1f9575b9a5fb929311814bbc40336949155f67d515f76c865f8b19ae",
+      "source": "period",
+      "version": "1.0.0"
+    },
+    {
+      "conflicts": [],
+      "dependencies": {
+        "ledger.catalogs": "1.0.0",
+        "ledger.items": "1.0.0"
+      },
+      "id": "ledger.stock",
+      "publisher": "org.corepunch",
+      "sha256": "d684bdf1930cd1f26bd40bf169469c7405197bb765707a9e94b501b96a2ddd29",
+      "source": "stock",
+      "version": "1.0.0"
+    }
+  ],
+  "profiles": [
+    {
+      "access": "standard",
+      "id": "ledger.accounting",
+      "roots": {
+        "ledger.catalogs": "1.0.0",
+        "ledger.documents": "1.0.0",
+        "ledger.journal": "1.0.0",
+        "ledger.period": "1.0.0",
+        "ledger.stock": "1.0.0"
+      }
+    },
+    {
+      "access": "read",
+      "id": "ledger.stockdesk",
+      "roots": {
+        "ledger.stock": "1.0.0"
+      }
+    }
+  ],
+  "publisher": "org.corepunch",
+  "shared": [
+    {
+      "sha256": "24a7bea71faf744107a44e12b9425673cdef954ce59820f371eca35b6b65d766",
+      "source": "service"
+    },
+    {
+      "sha256": "55eb15ad2cb2c1b6c7c2ef234b67d689a64dbef64d9f4769422bee21c1e008b0",
+      "source": "registry"
+    },
+    {
+      "sha256": "e91a93f4233b3cd1af074fb3427f0544dedf82d9e7402ef732faab984155b267",
+      "source": "catalog_write"
+    }
+  ],
+  "version": "1.0.0"
+}
