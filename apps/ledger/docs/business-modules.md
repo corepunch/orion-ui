@@ -72,6 +72,8 @@ or upload packages. No external publisher/dependency solver, distributed install
 local script sandbox, live service authentication, schema migration or invoice
 issuance is provided by this feature.
 
+See [reviewed source drafts](reviewed-source-drafts.md) for exact booking, supply, tax and due dates, ordinary net-price inputs, native authorization tests, and why an approved source is not an issued invoice.
+
 ## Adding a shipped capability
 
 A trusted file under `share/business` returns a factory given the host's
