@@ -135,9 +135,7 @@ form gaps, not the remaining production blockers above.
 `gb-2026`, `ie-2026`, `nz-2026`, `mt-2026` have separate development infobases,
 English terminology, currency, tax rate catalogs, sources, service invoices,
 synthetic examples and internal tax working papers. Each `COVERAGE.md` lists
-restrictions and omissions. Only the standard-rated domestic service example
-is exercised. Reduced/zero rates are catalogued but automatic posting rejects
-them pending legal classification. Payroll and statutory filing are not
+restrictions and omissions. The standard-rated domestic service cases and one explicitly classified **outgoing Irish food-only table service** are exercised. Outside reviewed windows and classes, published reduced/zero rates are not permission to post. See [Irish scope and exclusions](../share/configurations/ie-2026/COVERAGE.md). Payroll and statutory filing are not
 implemented. No working paper is labelled a statutory return.
 
 ## Official sources for implementation and refresh

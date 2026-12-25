@@ -1,6 +1,6 @@
 # Ireland 2026 — development profile
 
-Historical workflow reviewed 2026-10-28. Management-consultancy workflow reviewed 2026-12-25. Status: **development, not production compliance**.
+Historical workflow reviewed 2026-10-28. Management-consultancy and table-served meal workflows reviewed 2026-12-25. Status: **development, not production compliance**.
 
 The working subset is domestic standard-rated service purchases and sales,
 invoice-basis recognition, amounts excluding tax, full input-tax recovery,
@@ -17,7 +17,7 @@ All sample entities, addresses and identifiers are synthetic.
 
 Other published rates are catalogued for future implementation, but automatic
 posting rejects them until classification and reporting rules are implemented.
-Foreign currency and negative lines/credit notes are rejected. The generic `services` workflow ends 2026-12-31; only the separately reviewed activity below is supported during 2027.
+Foreign currency and negative lines/credit notes are rejected. The generic `services` workflow ends 2026-12-31; only the separately reviewed activities below are supported during 2027.
 No payroll document types or guessed payroll rates are installed.
 
 Not implemented: special schemes, cash/payment basis, partial exemption,
@@ -82,10 +82,20 @@ guidance page changed. The 2026 teaching document remains printable.
   a qualifying food-only restaurant service changes from 13.5% to 9% on
   1 July 2026. Both percentages existed beforehand. Takeaway goods, alcohol,
   soft drinks and bottled water must not inherit that inference. These are
-  **reference-only** classification rows, not restaurant accounting support.
+  rate-classification rows; on their own they do not enable posting. Only the narrower supplier workflow below is allowed.
   [Revenue's rate-change guidance](https://www.revenue.ie/en/vat/vat-rates/what-happens-when-the-vat-rate-changes/index.aspx)
   and [credit-note particulars](https://www.revenue.ie/en/vat/vat-records-invoices-credit-notes/credit-notes/information-required.aspx)
   require an issued B2B VAT adjustment to relate to its original invoice and
   rates. A July credit against a qualifying June invoice references 13.5%,
   not July's 9%. An incorrect original tax rate is a separate correction case,
   not permission to reprice old rows. No credit-note posting/issuance is enabled.
+
+## Irish restaurant: one food-only table-service sale
+
+Use **Supply kind: `ie_table_meal`** only for the restaurant's own outgoing full business VAT invoice, in EUR, for a hot prepared meal eaten immediately **at a staffed table on the supplier's premises**. The operator confirms the facts; the app does not classify an item by searching its name. Both parties must be Irish VAT-registered businesses, under ordinary invoice accounting, with the same actual supply, invoice and tax-point date. No advance, discount or subsequent credit is covered.
+
+Create a dedicated `service` article in the **`MEAL` (served meal)** unit. Leave catalogue price and default VAT absent/zero; enter **both** the agreed net price and VAT code on the actual invoice line. Otherwise the ordinary catalog workflow can fill omitted line values, and this route refuses to post. Use one positive, separately priced food-only service line and a whole number of meals. If a beverage, gratuity, cover charge, bundle/discount, delivery, takeaway, event-catering package, hotel room or another service is present, **do not use this route**. A broader legal possibility is not product support. This does not claim that a business buyer may deduct restaurant/entertainment VAT, process a cash till, treat a staff canteen or issue credit notes.
+
+**Date and evidence.** For a qualifying Irish food-only table service, 30 June 2026 uses **13.5%**, whereas 1 July 2026 uses **9%**. The product review covers 1 January 2026–31 December 2027, not a purported expiry of either statute. Two meals at €24.99 net produce €49.98 net and €6.75 VAT on 30 June, or €4.50 on 1 July. Ledger validates the operator-selected line rate for the actual date, posts the two exact supplier journal entries and prints the rate on the original invoice. A catalogue price/VAT default changed later cannot reprice that booked line or its reprint. Do not repair a June charge by copying July's rate.
+
+[Finance Act 2025 §71](https://www.irishstatutebook.ie/eli/2025/act/18/section/71/enacted/en/html) amends the relevant Schedule 3 supplies from 1 July 2026. [Revenue’s notes on §71](https://www.revenue.ie/en/tax-professionals/documents/notes-for-guidance/vat/vat-guidance-notes-fa2025.pdf) and [the restaurant-services manual, §1](https://www.revenue.ie/en/tax-professionals/tdm/value-added-tax/part03-taxable-transactions-goods-ica-services/Services/services-vat-treatment-of-restaurant-and-catering-services.pdf) explain the consumption/service conditions and exclusions. See also [Revenue's current rate table](https://www.revenue.ie/en/vat/vat-rates/search-vat-rates/current-vat-rates.aspx) and [invoice particulars](https://www.revenue.ie/en/vat/vat-records-invoices-credit-notes/invoices/information-required-vat-invoice.aspx). Sources checked 25 December 2026, including the limited 2026 Act evidence noted above. No filing or professional signoff is claimed.
