@@ -77,6 +77,9 @@ jobs:
         python3 -B apps/ledger/tests/workshop_calendar_test.py -v
         python3 -IB apps/ledger/tests/pilot_scorecard_test.py -v
 
+    - name: Verify the Ledger public source register
+      run: python3 -IB apps/ledger/tests/vertical_research_test.py -v
+
     - name: Check developer SDK
       run: python3 -m unittest discover -s tools/sdk -p 'test_*.py' -v
 

@@ -1,0 +1,415 @@
+{
+  "schema": "orion-public-vertical-research-v1",
+  "observation_kind": "first_party_public_offers_only",
+  "sectors": [
+    {
+      "id": "commerce",
+      "sector": "Multichannel commerce / small warehouse",
+      "pilot_rank": 1,
+      "buyer_hypothesis": "Owner-operator or warehouse lead at a small merchant.",
+      "manual_task_hypothesis": "Check a channel order against physical stock, record a hold, cancel/release and reconstruct the original action after a restart.",
+      "orion_tested_or_adjacent": "Native warehouse review/reserve/release and partial fulfillment; order-to-pick workbench is a separate surface.",
+      "release_blocker": "No proven real seller-to-reservation-to-carrier loop, camera acceptance or fee/return reconciliation. Keep provider writes off.",
+      "portability_check": "Export a synthetic order with two lines, a cancellation and repeated SKU; preserve order, line and pick IDs. A summary CSV cannot prove stock ownership.",
+      "privacy_boundary": "Restrict shipment addresses, order details and marketplace credentials to the right company; no terms or live seller data in a pilot.",
+      "required_integrations": "Channel order feed, protected warehouse mutation, carrier label and financial settlement are separate gates.",
+      "repo_evidence": [
+        "apps/ledger/tests/review_stock_desktop.py",
+        "apps/ledger/tests/ledger_stock_test.c",
+        "apps/ledger/docs/marketplaces.md"
+      ],
+      "willingness_to_pay": "unmeasured",
+      "sources": [
+        {
+          "id": "billbee-price",
+          "publisher": "Billbee",
+          "url": "https://www.billbee.io/en/pricing",
+          "checked_utc": "2026-12-25",
+          "observation": "The German-market service prices by billable order volume; no orders still incurs a net base charge."
+        },
+        {
+          "id": "billbee-order",
+          "publisher": "Billbee",
+          "url": "https://www.billbee.io/order-management",
+          "checked_utc": "2026-12-25",
+          "observation": "The vendor connects marketplace orders, stock, payments and shipping, so a sale-price comparison with an isolated picking screen would be misleading."
+        },
+        {
+          "id": "shopify-export",
+          "publisher": "Shopify",
+          "url": "https://help.shopify.com/en/manual/fulfillment/managing-orders/exporting-orders",
+          "checked_utc": "2026-12-25",
+          "observation": "Merchants can export orders and transaction history to CSV; this is not evidence that every shipping label or local audit record survives a move."
+        }
+      ],
+      "offers": [
+        {
+          "id": "billbee-zero",
+          "source": "billbee-price",
+          "market": "Germany",
+          "currency": "EUR",
+          "fixed_minor": 900,
+          "period": "month",
+          "variable_basis_points": 0,
+          "terms": "Net base when zero orders are processed; active stores pay by volume, not a quoted all-in price.",
+          "kind": "public_numeric"
+        }
+      ]
+    },
+    {
+      "id": "hospitality",
+      "sector": "Small independent hotel / guesthouse",
+      "pilot_rank": 2,
+      "buyer_hypothesis": "Hotel owner or front-office manager; accountant separately reviews any receiving document.",
+      "manual_task_hypothesis": "Reconcile actual nightly prices after checkout, confirm the legal payer and recover an approved stay handoff without sending it twice.",
+      "orion_tested_or_adjacent": "Lodge has a native reservation/payment lifecycle and recoverable source approval; gross stay handoff is not an invoice.",
+      "release_blocker": "Distribution/channel sync and downstream receipted invoice issuance remain separate. No proof for extra charges or split/group folios in this handoff.",
+      "portability_check": "Restore the full company backup including source identity and receipts; compare both night amounts and prior approval. An iCal feed is not a bookkeeping backup.",
+      "privacy_boundary": "Keep stay dates and named guest details out of exports unless independently essential and authorized; never transfer payment details.",
+      "required_integrations": "OTA channel manager, payment processor, local tax/folio rules and destination accounting acceptance.",
+      "repo_evidence": [
+        "apps/lodge/FOLIO-HANDOFF.md",
+        "apps/lodge/tests/approved_handoff_test.py"
+      ],
+      "willingness_to_pay": "unmeasured",
+      "sources": [
+        {
+          "id": "sirvoy-price",
+          "publisher": "Sirvoy",
+          "url": "https://sirvoy.com/pricing/",
+          "checked_utc": "2026-12-25",
+          "observation": "Its room-based calculator separates direct-booking tools from OTA channel management; Pro includes the latter."
+        },
+        {
+          "id": "sirvoy-pms",
+          "publisher": "Sirvoy",
+          "url": "https://sirvoy.com/property-management-system/",
+          "checked_utc": "2026-12-25",
+          "observation": "The vendor describes export and switching support; no staff or actual hotel account was contacted to verify a full-fidelity migration."
+        }
+      ],
+      "offers": [
+        {
+          "id": "sirvoy-free",
+          "source": "sirvoy-price",
+          "market": "EUR display",
+          "currency": "EUR",
+          "fixed_minor": 0,
+          "period": "month",
+          "variable_basis_points": 0,
+          "terms": "Free for one room/up to five extras. Not a paid multiroom or OTA plan; paid totals depend on the room count.",
+          "kind": "public_numeric"
+        }
+      ]
+    },
+    {
+      "id": "workshop",
+      "sector": "Vehicle workshop / seasonal tire storage",
+      "pilot_rank": 3,
+      "buyer_hypothesis": "Owner or service adviser at a 2–5-bay garage; the tire-storage operator may be a separate buyer.",
+      "manual_task_hypothesis": "Compare estimate vs actual parts/labor, book a resource, approve only completed work; separately identify and return a customer-owned wheel set.",
+      "orion_tested_or_adjacent": "Shop journal, estimate/actuals, calendar and source handoff are tested. Customer-owned tires are not interchangeable goods available for sale.",
+      "release_blocker": "CLI is not a shared desktop garage workflow. No custody-grade tire rack/slot, per-wheel condition, dual handover or licensed labor guide.",
+      "portability_check": "Restore work-order revisions with vehicle and part IDs. For tires export custody, all wheel positions, season, receipt and rack, not just invoices.",
+      "privacy_boundary": "Do not collect VIN, plates, photos, signatures, or customer/technician history for a generic synthetic rehearsal.",
+      "required_integrations": "Inspection, licensed parts/labor catalog, tire labels and optional consent-based reminders; fiscal output is separate.",
+      "repo_evidence": [
+        "apps/ledger/tests/workshop_handoff_test.lua",
+        "apps/ledger/tests/workshop_calendar_test.py",
+        "apps/ledger/docs/workshop.md"
+      ],
+      "willingness_to_pay": "unmeasured",
+      "sources": [
+        {
+          "id": "shopmonkey-basic",
+          "publisher": "Shopmonkey",
+          "url": "https://www.shopmonkey.io/pricing/",
+          "checked_utc": "2026-12-25",
+          "observation": "The displayed Basic listing couples inspection, estimates and a calendar; higher tiers add labor/parts guides and inventory, so these are not like-for-like subscriptions."
+        },
+        {
+          "id": "wagenpuls-tyres",
+          "publisher": "wagenpuls",
+          "url": "https://wagenpuls.de/funktionen/reifeneinlagerung",
+          "checked_utc": "2026-12-25",
+          "observation": "The separately priced module records a specific customer wheel set, place and condition; printed/signed handoff and seasonal retrieval are materially different from merchant stock."
+        }
+      ],
+      "offers": [
+        {
+          "id": "shopmonkey-basic-month",
+          "source": "shopmonkey-basic",
+          "market": "US dollar listing",
+          "currency": "USD",
+          "fixed_minor": 23900,
+          "period": "month",
+          "variable_basis_points": 0,
+          "terms": "Basic displayed monthly rate; annual-plan indication differs. Not a German invoicing offer or willingness-to-pay study.",
+          "kind": "public_numeric"
+        },
+        {
+          "id": "wagenpuls-addon",
+          "source": "wagenpuls-tyres",
+          "market": "Germany",
+          "currency": "EUR",
+          "fixed_minor": 1990,
+          "period": "month",
+          "variable_basis_points": 0,
+          "terms": "Tire-storage add-on, not total workshop price; base subscription and tax treatment not established in this record.",
+          "kind": "public_numeric"
+        }
+      ]
+    },
+    {
+      "id": "electronics",
+      "sector": "Electronics repair",
+      "pilot_rank": null,
+      "buyer_hypothesis": "Repair store manager or bench supervisor.",
+      "manual_task_hypothesis": "Check in a device, authorize a quote, link a consumed part to its ticket, track return or warranty repair.",
+      "orion_tested_or_adjacent": "Workshop actual-parts concept is adjacent; no verified device-specific ticket lifecycle.",
+      "release_blocker": "Need device/serial custody, repeat repair and warranty/return state, real ticket-to-parts controls and independent acceptance.",
+      "portability_check": "Import/export synthetic device, ticket, estimate revision, consumed serial/part and return links; catalog-only migration is insufficient.",
+      "privacy_boundary": "Never store unlock codes, personal files or identity photos in an ordinary repair journal.",
+      "required_integrations": "Parts/POS, shipping for mail-in repair and approved service-ticket printing.",
+      "repo_evidence": [],
+      "willingness_to_pay": "unmeasured",
+      "sources": [
+        {
+          "id": "repairdesk-plan",
+          "publisher": "RepairDesk",
+          "url": "https://www.repairdesk.co/cell-phone-repair-shop-software/",
+          "checked_utc": "2026-12-25",
+          "observation": "An entry plan is priced per store and bundles repair tickets, stock and POS. These are vendor feature claims, not validation of a transfer to Orion."
+        }
+      ],
+      "offers": [
+        {
+          "id": "repairdesk-store",
+          "source": "repairdesk-plan",
+          "market": "US dollar listing",
+          "currency": "USD",
+          "fixed_minor": 9900,
+          "period": "month",
+          "variable_basis_points": 0,
+          "terms": "Starting subscription per store; number of users, extras and annual billing may affect price.",
+          "kind": "public_numeric"
+        }
+      ]
+    },
+    {
+      "id": "rentals",
+      "sector": "Equipment rentals",
+      "pilot_rank": null,
+      "buyer_hypothesis": "Rental counter manager or equipment fleet owner.",
+      "manual_task_hypothesis": "Reserve a specific asset for a date range; process pickup, late/partial return, damage and any deposit.",
+      "orion_tested_or_adjacent": "Warehouse stock and Lodge nights are adjacent but neither provides an asset rental contract.",
+      "release_blocker": "Missing future asset availability, serialized custody, condition/damage, overlapping extensions and deposit reversals.",
+      "portability_check": "Booqable describes CSV/Excel import and customer/order/inventory/report export. Test item IDs, date ranges, loss and partial returns separately.",
+      "privacy_boundary": "Use dummy serials; no identity documents, card tokens, deposits or signatures in feasibility tests.",
+      "required_integrations": "Booking inventory/calendar, payments and refundable deposits, contract/signature workflow.",
+      "repo_evidence": [],
+      "willingness_to_pay": "unmeasured",
+      "sources": [
+        {
+          "id": "booqable-start",
+          "publisher": "Booqable",
+          "url": "https://booqable.com/pricing/",
+          "checked_utc": "2026-12-25",
+          "observation": "The vendor presents Start monthly and discounted annual prices, availability planning, pickup/return, imports and exports. Deposits are not ordinary sales."
+        }
+      ],
+      "offers": [
+        {
+          "id": "booqable-month",
+          "source": "booqable-start",
+          "market": "USD display",
+          "currency": "USD",
+          "fixed_minor": 3500,
+          "period": "month",
+          "variable_basis_points": 0,
+          "terms": "Start billed monthly; annual alternative advertised at USD 29/month, no FX conversion.",
+          "kind": "public_numeric"
+        }
+      ]
+    },
+    {
+      "id": "salons",
+      "sector": "Salon / barber studio",
+      "pilot_rank": null,
+      "buyer_hypothesis": "Salon proprietor with a bookable team.",
+      "manual_task_hypothesis": "Find a practitioner and service duration; reschedule a client and separate cancellation, tips and sales.",
+      "orion_tested_or_adjacent": "Workshop resource availability is adjacent; no demonstrated salon appointment, no-show or commission path.",
+      "release_blocker": "Need consumer booking, consent, no-show/appointment changes and role-scoped commission before a salon pilot.",
+      "portability_check": "Fresha documents permission-controlled client CSV/Excel and appointment export. Verify recoverable booking history, not just contacts.",
+      "privacy_boundary": "Exclude medical, allergy and treatment notes from generic customer profiles; never infer permission to market from a booking.",
+      "required_integrations": "Client booking portal, messaging consent and payment terminal/tip reconciliation.",
+      "repo_evidence": [],
+      "willingness_to_pay": "unmeasured",
+      "sources": [
+        {
+          "id": "fresha-plan",
+          "publisher": "Fresha",
+          "url": "https://www.fresha.com/pricing",
+          "checked_utc": "2026-12-25",
+          "observation": "The vendor distinguishes a single practitioner from per-bookable-team-member subscriptions and additional marketplace or payment charges."
+        },
+        {
+          "id": "fresha-export",
+          "publisher": "Fresha",
+          "url": "https://www.fresha.com/help-center/knowledge-base/clients/58-export-your-client-list",
+          "checked_utc": "2026-12-25",
+          "observation": "Export requires the client-download permission and supports Excel or CSV; appointment records are separately exportable."
+        }
+      ],
+      "offers": [
+        {
+          "id": "fresha-independent",
+          "source": "fresha-plan",
+          "market": "US dollar display",
+          "currency": "USD",
+          "fixed_minor": 1995,
+          "period": "month",
+          "variable_basis_points": 0,
+          "terms": "Independent one-bookable-person plan; marketplace introduction, messages or payment processing can add charges.",
+          "kind": "public_numeric"
+        }
+      ]
+    },
+    {
+      "id": "sport",
+      "sector": "Sports clubs / associations",
+      "pilot_rank": null,
+      "buyer_hypothesis": "Volunteer treasurer and membership secretary, not necessarily a fitness studio owner.",
+      "manual_task_hypothesis": "Reconcile recurring dues and event fees, a guardian paying for two members, refunds and who may read the roster.",
+      "orion_tested_or_adjacent": "Generic accounting entries alone do not prove household permissions, season membership or fee splits.",
+      "release_blocker": "No membership/guardian model, consent controls, dues processor or refund-to-member reconciliation proved.",
+      "portability_check": "Spond documents payment export. Require season/member IDs and household relationship permissions in a portability test, not only payout totals.",
+      "privacy_boundary": "Do not use minors, guardian details or health records in a synthetic product feasibility exercise.",
+      "required_integrations": "Payment collections, scheduling/registration and guardian/member identity with strict audience separation.",
+      "repo_evidence": [],
+      "willingness_to_pay": "unmeasured",
+      "sources": [
+        {
+          "id": "spond-fees",
+          "publisher": "Spond",
+          "url": "https://help.spond.com/club/en/articles/58192-what-is-the-transaction-fee-in-spond-club",
+          "checked_utc": "2026-12-25",
+          "observation": "Club payment fees vary by currency and may be borne by the club or member; this is a transaction fee, not a subscription."
+        },
+        {
+          "id": "spond-export",
+          "publisher": "Spond",
+          "url": "https://help.spond.com/club/en/articles/197545-managing-club-accounts-and-payment-exports-in-spond-club",
+          "checked_utc": "2026-12-25",
+          "observation": "The vendor documents club payout accounts and payment exports, not a blanket right to export every member record."
+        }
+      ],
+      "offers": [
+        {
+          "id": "spond-eur",
+          "source": "spond-fees",
+          "market": "DE/IE and other listed EUR markets",
+          "currency": "EUR",
+          "fixed_minor": 20,
+          "period": "transaction",
+          "variable_basis_points": 250,
+          "terms": "Payment fee per collected transaction: fixed sum plus the listed percentage; not a monthly plan.",
+          "kind": "public_numeric"
+        }
+      ]
+    },
+    {
+      "id": "field",
+      "sector": "Field service / construction trades",
+      "pilot_rank": null,
+      "buyer_hypothesis": "Owner-dispatcher or operations manager at a small trade contractor, not a general contractor managing large projects.",
+      "manual_task_hypothesis": "Quote a site visit, assign a crew, account for change orders and completed labor/materials before billing.",
+      "orion_tested_or_adjacent": "Workshop scheduling and itemized approval offer adjacent concepts; no field dispatch, route optimization or construction contract case validated.",
+      "release_blocker": "Need mobile/offline job events, time corrections, change-order approval, handling of partial acceptance; specialist construction tax not covered.",
+      "portability_check": "Jobber exports clients and reports, documents individually as PDF and products/services as CSV. Verify changes and job IDs round-trip.",
+      "privacy_boundary": "Site addresses, door codes, geolocation and crew payroll should not enter generic prototype records.",
+      "required_integrations": "Dispatch/calendar, mobile check-in, approved estimate changes and local invoicing.",
+      "repo_evidence": [],
+      "willingness_to_pay": "unmeasured",
+      "sources": [
+        {
+          "id": "jobber-core",
+          "publisher": "Jobber",
+          "url": "https://www.getjobber.com/faq/",
+          "checked_utc": "2026-12-25",
+          "observation": "Vendor FAQ lists annual starting prices and differentiates team plans. The comparison is for field-service management, not full construction project accounting."
+        },
+        {
+          "id": "jobber-exports",
+          "publisher": "Jobber",
+          "url": "https://help.getjobber.com/en/articles/export-your-data-from-jobber/",
+          "checked_utc": "2026-12-25",
+          "observation": "Products/services and reports are exportable; PDFs and emailed files do not establish round-trip reconstruction."
+        }
+      ],
+      "offers": [
+        {
+          "id": "jobber-annual",
+          "source": "jobber-core",
+          "market": "US dollar listing",
+          "currency": "USD",
+          "fixed_minor": 2900,
+          "period": "month_equivalent_annual",
+          "variable_basis_points": 0,
+          "terms": "Core starting monthly equivalent on annual billing; not a flexible monthly or a guaranteed regional quote.",
+          "kind": "public_numeric"
+        }
+      ]
+    },
+    {
+      "id": "cleaning",
+      "sector": "Residential/commercial cleaning",
+      "pilot_rank": null,
+      "buyer_hypothesis": "Owner-dispatcher managing recurring visits and substitute cleaners.",
+      "manual_task_hypothesis": "Move one recurring visit, replace an unavailable cleaner, reconcile the performed visit without shifting the rest of the series.",
+      "orion_tested_or_adjacent": "Workshop resource intervals are adjacent; no recurring cleaning series or dispatch/payout workflow validated.",
+      "release_blocker": "Need per-visit exception rules, crew access, recurring change/replay and actual visit charge reconciliation.",
+      "portability_check": "ZenMaid documents permission-gated CSV for appointments, assignments, charges and contacts. Check preserved visit IDs and series exceptions.",
+      "privacy_boundary": "Use synthetic sites only; restrict door codes, household routines and worker times; no geographic tracking by default.",
+      "required_integrations": "Recurring scheduler, restricted field assignment, opt-in communications and accounting export.",
+      "repo_evidence": [],
+      "willingness_to_pay": "unmeasured",
+      "sources": [
+        {
+          "id": "zenmaid-starter",
+          "publisher": "ZenMaid",
+          "url": "https://zenmaid.com/answers/en/articles/2423512-how-much-does-zenmaid-cost",
+          "checked_utc": "2026-12-25",
+          "observation": "The US-dollar Starter rate includes owner only and up to 40 appointments per month; extra active users cost more."
+        },
+        {
+          "id": "zenmaid-current",
+          "publisher": "ZenMaid",
+          "url": "https://get.zenmaid.com/pricing",
+          "checked_utc": "2026-12-25",
+          "observation": "Public plan overview corroborates the Starter base and appointment limit; paid add-ons and larger teams are not comparable to one owner."
+        },
+        {
+          "id": "zenmaid-exports",
+          "publisher": "ZenMaid",
+          "url": "https://zenmaid.com/answers/en/articles/5085915-how-to-run-exports-from-zenmaid",
+          "checked_utc": "2026-12-25",
+          "observation": "The help center explains CSV reports for separate categories with export permissions."
+        }
+      ],
+      "offers": [
+        {
+          "id": "zenmaid-base",
+          "source": "zenmaid-starter",
+          "market": "USD billing",
+          "currency": "USD",
+          "fixed_minor": 1900,
+          "period": "month",
+          "variable_basis_points": 0,
+          "terms": "Starter, owner only, up to 40 appointments monthly; additional active profiles USD 4/month on this plan.",
+          "kind": "public_numeric"
+        }
+      ]
+    }
+  ]
+}
