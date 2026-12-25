@@ -73,7 +73,7 @@ profile to production or describe it as compliant until its supported scope
 has the evidence above. Existing RU/DE payroll remains demonstrative; this
 revision does not replace it with an official payroll calculation engine.
 
-New domestic trading documents created locally or through the service store
+The specifically configured new domestic trading documents created locally or through the service store
 quantities in thousandths and money in signed integer minor units. Goods net
 and tax amounts round halves away from zero using checked integer operations;
 the existing doubles remain compatibility and display fields. Exact stock-cost
@@ -85,9 +85,11 @@ with zero quantity. This can prevent reversal of a receipt after mixed-cost sale
 there is no automatic revaluation or correction of subsequent cost postings. The
 supplied DE configuration does not post stock cost in this workflow. There is no automatic
 conversion of historic balances. Inputs are bounded to
-10,000 units per line and 100,000 currency units per unit price. Exact mode is
-limited to domestic receipt and sale types in `ru-2026` and `de-2026`;
-the exact path rejects foreign currency. Existing foreign-currency records and
+10,000 units per line and 100,000 currency units per unit price. Exact mode applies only to declared document types: domestic receipt and sale types in
+`ru-2026` and `de-2026`, and the two ordinary domestic service types (`purchase` and `sale`)
+in each of `gb-2026`, `ie-2026`, `nz-2026`, and `mt-2026`. The [evidence](exact-service-records.md)
+separates eight local purchase/sale cases from four outgoing live cloud round trips. RU service
+purchase/sale and DE service purchase remain legacy. The exact path rejects foreign currency. Existing foreign-currency records and
 records from earlier configurations retain the legacy representation. This does not make reports, payroll, foreign exchange,
 statutory tax calculations or older records exact, and it does not establish
 that a reduced VAT rate is legally appropriate.
