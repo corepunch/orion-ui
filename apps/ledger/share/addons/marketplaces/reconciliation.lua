@@ -62,14 +62,22 @@ function M.new()
   return {schema=schema,orders={},mappings={}}
 end
 function M.open(value)
-  assert(type(value)=="table" and value.schema==schema and type(value.orders)=="table"
+  assert(type(value)=="table" and (value.schema==schema or value.schema=="orion-market-picks-v2") and type(value.orders)=="table"
     and type(value.mappings)=="table","unknown marketplace workspace format")
+  if value.schema=="orion-market-picks-v2" then
+    local c=value.ebay_checkpoint
+    assert(type(c)=="table" and c.kind=="ebay-lastmodified-v1" and c.scope==value.scope and
+      type(c.principal)=="string" and c.principal:match("^[!-~]+$") and #c.principal<=512 and
+      math.type(c.start)=="integer" and math.type(c.through)=="integer" and c.through>c.start,
+      "invalid marketplace change checkpoint")
+  else assert(not value.ebay_checkpoint,"unexpected checkpoint in legacy workspace") end
   return value
 end
 
 -- Build changes separately so a bad row never leaves a partly-applied import.
 -- "observed" is capture start time, not a provider's revision or date filter.
-function M.sync(state,snapshot,observed,json)
+function M.sync(state,snapshot,observed,json,verified_modified)
+  assert(state.schema==schema or verified_modified,"use the authenticated modification pull for this bound workspace")
   assert(type(snapshot)=="table" and snapshot.schema=="orion-marketplace-v1","unknown marketplace snapshot format")
   assert(snapshot.mode=="orders" or snapshot.mode=="both","snapshot does not contain orders")
   local identity=scope(snapshot)
@@ -102,7 +110,7 @@ function M.sync(state,snapshot,observed,json)
         previous_picks=row and row.previous_picks or nil, archived_labels=row and row.archived_labels or nil,
         cancelled=is_cancelled(src) or row and row.cancelled or false,
         pick_epoch=row and row.pick_epoch or 1}
-      if row and (row.review or next(row.picked) or next(row.labels) or row.stage~="open") then
+      if row and (row.review or row.source.hold_reason=="cancellation_unknown_or_pending" or next(row.picked) or next(row.labels) or row.stage~="open") then
         -- Never interpret a changed upstream line as the same physical item;
         -- operator must review the discrepancy before restarting the pick.
         copy.review=true
@@ -122,6 +130,38 @@ function M.sync(state,snapshot,observed,json)
   end
   state.scope=identity
   for id, row in pairs(changes) do state.orders[id]=row end
+  return counts
+end
+
+-- Apply a complete response only against the exact prior account/window.
+-- Ordinary scan/pack activity made during a network fetch stays on the newest
+-- state. The outer CLI publishes these rows and their checkpoint in one rename.
+function M.apply_modified(state,capture,json)
+  local c=capture.checkpoint;local prior=state.ebay_checkpoint
+  assert((not prior and not capture.previous) or prior and capture.previous and
+    prior.scope==capture.previous.scope and prior.principal==capture.previous.principal and
+    prior.start==capture.previous.start and prior.through==capture.previous.through,
+    "marketplace checkpoint changed during fetch; restart the pull")
+  assert(not state.scope or state.scope==c.scope,"workspace belongs to a different account")
+  assert(prior or not state.scope or capture.adopt,"existing offline picks require explicit reviewed adoption")
+  local snapshot=capture.snapshot;local accepted=json.array();local stale=0
+  for _,raw in ipairs(snapshot.orders) do
+    local old=state.orders[raw.id];local stamp=assert(capture.stamps[raw.id],"missing order timestamp")
+    if old and old.provider_modified and stamp<old.provider_modified then stale=stale+1
+    else
+      if old and old.provider_modified==stamp then
+        assert(json.encode(old.source)==json.encode(source_order(raw,json)),
+          "conflicting order details at the same provider modification time; reconcile without advancing")
+      end
+      assert(not old or capture.observed>=old.observed,"local observation clock moved backwards; cursor not advanced")
+      accepted[#accepted+1]=raw
+    end
+  end
+  local subset={};for k,v in pairs(snapshot)do subset[k]=v end;subset.orders=accepted
+  local counts=M.sync(state,subset,capture.observed,json,true)
+  for _,raw in ipairs(accepted) do state.orders[raw.id].provider_modified=capture.stamps[raw.id] end
+  state.schema="orion-market-picks-v2";state.ebay_checkpoint=c
+  counts.stale=counts.stale+stale;counts.through=c.through
   return counts
 end
 
@@ -245,6 +285,9 @@ function M.report(state,json)
   local out={scope=state.scope,orders=json.array(),
     finance="unknown: no fee, return or payout feed connected",
     stock="not reconciled: marketplace availability is not physical Ledger stock"}
+  if state.ebay_checkpoint then
+    out.modified_through=state.ebay_checkpoint.through -- never export the identity profile in a report
+  end
   for _, id in ipairs(sorted_keys(state.orders)) do
     local row=state.orders[id]
     local item={id=id,remote_status=row.source.status,hold_reason=row.source.hold_reason,
