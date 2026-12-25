@@ -1,5 +1,7 @@
 # Ledger / Appwrite
 
+**Preview:** requires Python 3 on the end user’s machine; not a self-contained shipping package.
+
 Runtime: Python 3 standard library over HTTPS and the native Ledger application on macOS/Linux.
 No API key, account ID, password or service credential belongs in the build. The endpoint and project
 ID identify the project; the account is the authenticated user returned by Appwrite, not the console account.
@@ -14,6 +16,7 @@ From the repository root, install the **official Appwrite CLI** (verified with 2
     python3 -I apps/ledger/appwrite/provision.py --env-file apps/ledger/.env
     python3 -I apps/ledger/appwrite/provision.py --env-file apps/ledger/.env --verify-only
     python3 -B apps/ledger/appwrite/seed_examples.py apps/ledger/.env
+    python3 -B apps/ledger/appwrite/provision_namespace.py --env-file apps/ledger/.env
 
 The local ignored file contains APPWRITE_API_KEY. Never upload it. The CLI uses a short-lived private
 configuration directory, never the user's global login. Use a short-lived key with only database/table,
@@ -30,6 +33,28 @@ The separate book_revisions table records a private book's committed revisions. 
 **no table-level permissions**: exactly two synthetic examples have row-level authenticated read permission.
 They are versioned source fixtures, not a public directory of user books. Each is pinned to the exact
 bundled file before native migration/posting. Re-running the seed command cannot replace a modified fixture.
+
+## Private namespaces and operator recovery
+
+`ledger-namespace` is a small Appwrite Function with **zero resource scopes** and no SDK
+or dependencies. Only authenticated users can execute it; execution logging is disabled. It asks
+Appwrite to verify the invoking session's JWT and derives one opaque namespace per authenticated
+identity using HMAC-SHA-256. It has no financial row access, and does not accept a user id or
+book name from the request. This prevents unrelated accounts from computing revision identifiers
+and lets two clients for the same account agree on the very first book revision.
+
+Function provisioning requires function/deployment and function-variable administration. The first
+setup generates a 32-byte secret, stores it as a secret Appwrite variable, and saves an operator
+recovery copy in `.env.namespace` **alongside the supplied .env**, mode 0600. Both files are ignored.
+Back up that secret in your private credential vault, never in the app or Git. Re-running provisioning
+does not overwrite it. `--deploy` publishes a new version of the function without rotating its key.
+
+**Do not rotate this variable in place.** A lost or replaced secret changes the computed namespaces;
+the rows still exist, but old books cannot be addressed normally. For disaster recovery, restore the
+original `.env.namespace` from the vault before reprovisioning a missing variable. If a changed
+variable still exists, restore its **original** value via the Appwrite console's secret field and
+redeploy. Do not initialize a new secret for a project with existing books. A planned rotation
+requires an explicitly verified migration of existing book mappings; that migration is not built in.
 
 ## Runtime guarantees and current limits
 
