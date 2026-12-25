@@ -6,7 +6,7 @@
 #include <inttypes.h>
 
 typedef struct {
-  int item, warehouse;
+  int item, warehouse, unit;
   int action, hold;
   int64_t quantity;
   char reference[65];
@@ -42,9 +42,9 @@ static bool text_input(window_t *win, int control, char *out, size_t cap) {
   return true;
 }
 
-static bool read_quantity(window_t *win, int64_t *value) {
+static bool read_quantity(window_t *win, int control, bool allow_zero, int64_t *value) {
   char text[48];
-  if (!text_input(win, ID_WAREHOUSE_STOCK_QUANTITY, text, sizeof(text))) return false;
+  if (!text_input(win, control, text, sizeof(text))) return false;
   char sep = fraction_separator();
   bool fractional = false;
   unsigned places = 0;
@@ -52,7 +52,7 @@ static bool read_quantity(window_t *win, int64_t *value) {
     if (*p == sep && !fractional && p != text && p[1]) { *p = '.'; fractional = true; }
     else if (*p < '0' || *p > '9' || (fractional && ++places > 3)) return false;
   }
-  return money_parse_decimal(text, 3, value) && *value > 0;
+  return money_parse_decimal(text, 3, value) && (allow_zero ? *value >= 0 : *value > 0);
 }
 
 static bool read_ref(window_t *win, char out[65]) {
@@ -75,10 +75,11 @@ static bool show_balance(window_t *win, stock_window_t *s) {
   const db_item_t *item = row(g_ledger->ib, TABLE_ITEMS, s->item);
   const db_warehouse_t *wh = row(g_ledger->ib, TABLE_WAREHOUSES, s->warehouse);
   const db_unit_t *unit = item ? row(g_ledger->cfg, TABLE_UNITS, item->unit_id) : NULL;
-  if (!item || !wh || !unit || !ledger_stock_balance(g_ledger->ib, g_ledger->cfg, s->item, s->warehouse, &stock)) {
+  if (!item || !wh || !unit || (s->unit && s->unit!=unit->id) || !ledger_stock_balance(g_ledger->ib, g_ledger->cfg, s->item, s->warehouse, &stock)) {
     invalidate(win, s, "A named warehouse, item and base unit are required. No stock has changed.");
     return false;
   }
+  s->unit=unit->id;
   char on[48], held[48], avail[48];
   qty_text(stock.on_hand, on); qty_text(stock.reserved, held); qty_text(stock.available, avail);
   set_window_item_text(win, ID_WAREHOUSE_STOCK_ITEM, ui_tr("Item: %s (%s)"), item->name, item->sku);
@@ -86,6 +87,24 @@ static bool show_balance(window_t *win, stock_window_t *s) {
   set_window_item_text(win, ID_WAREHOUSE_STOCK_UNIT, ui_tr("Base unit: %s"), unit->name);
   set_window_item_text(win, ID_WAREHOUSE_STOCK_BALANCE, ui_tr("On hand: %s     Reserved: %s     Available: %s"), on, held, avail);
   return true;
+}
+
+static void compare_count(window_t *win, stock_window_t *s) {
+  // Clear a separately pending reservation before showing a non-mutating
+  // result so Confirm can never be mistaken for accepting an adjustment.
+  invalidate(win,s,"");
+  set_window_item_text(win,ID_WAREHOUSE_STOCK_COUNT_SHORTFALL,"%s","");
+  int64_t counted;
+  ledger_stocktake_t row;
+  if (!read_quantity(win,ID_WAREHOUSE_STOCK_OBSERVED,true,&counted) ||
+      !ledger_stocktake_preview(g_ledger->ib,g_ledger->cfg,s->item,s->warehouse,s->unit,counted,&row)) {
+    set_window_item_text(win,ID_WAREHOUSE_STOCK_COUNT_RESULT,"%s",ui_tr("Enter a nonnegative count in the listed goods base unit (up to three decimals)."));
+    return;
+  }
+  char qty[48],delta[48],shortage[48];
+  qty_text(row.counted,qty);qty_text(row.variance,delta);qty_text(row.reserved_shortfall,shortage);
+  set_window_item_text(win,ID_WAREHOUSE_STOCK_COUNT_RESULT,ui_tr("Counted: %s. Difference from on hand: %s."),qty,delta);
+  set_window_item_text(win,ID_WAREHOUSE_STOCK_COUNT_SHORTFALL,ui_tr("Reserved quantity not covered by this count: %s. Not saved."),shortage);
 }
 
 static bool review(window_t *win, stock_window_t *s, int action, bool confirming) {
@@ -102,7 +121,7 @@ static bool review(window_t *win, stock_window_t *s, int action, bool confirming
     return false;
   }
   if (action == ID_WAREHOUSE_STOCK_RESERVE) {
-    if (!read_quantity(win, &q)) {
+    if (!read_quantity(win, ID_WAREHOUSE_STOCK_QUANTITY, false, &q)) {
       invalidate(win, s, "Enter a positive quantity with at most three decimal places and no grouping.");
       return false;
     }
@@ -166,6 +185,8 @@ static void confirm_stock(window_t *win, stock_window_t *s) {
     enable_window(get_window_item(win, ID_WAREHOUSE_STOCK_RELEASE), false);
     return;
   }
+  set_window_item_text(win,ID_WAREHOUSE_STOCK_COUNT_SHORTFALL,"%s","");
+  set_window_item_text(win,ID_WAREHOUSE_STOCK_COUNT_RESULT,"%s",ui_tr("Count comparison only. No stock or accounts will change."));
   s->changed = true;
   invalidate(win, s, "Saved to this book.");
   show_balance(win, s);
@@ -176,6 +197,7 @@ static result_t stock_proc(window_t *win, uint32_t msg, uint32_t wp, void *arg) 
   if (msg == evCreate) {
     win->userdata = s = arg;
     bool ok = show_balance(win, s);
+    enable_window(get_window_item(win, ID_WAREHOUSE_STOCK_COMPARE), ok);
     enable_window(get_window_item(win, ID_WAREHOUSE_STOCK_RESERVE), ok);
     enable_window(get_window_item(win, ID_WAREHOUSE_STOCK_RELEASE), ok);
     enable_window(get_window_item(win, ID_WAREHOUSE_STOCK_CONFIRM), false);
@@ -187,9 +209,16 @@ static result_t stock_proc(window_t *win, uint32_t msg, uint32_t wp, void *arg) 
   if ((HIWORD(wp) == ednChange || HIWORD(wp) == edUpdate) && (id == ID_WAREHOUSE_STOCK_REFERENCE || id == ID_WAREHOUSE_STOCK_QUANTITY)) {
     invalidate(win, s, ""); return true;
   }
+  if ((HIWORD(wp)==ednChange || HIWORD(wp)==edUpdate) && id==ID_WAREHOUSE_STOCK_OBSERVED) {
+    invalidate(win,s,"");
+    set_window_item_text(win,ID_WAREHOUSE_STOCK_COUNT_SHORTFALL,"%s","");
+    set_window_item_text(win,ID_WAREHOUSE_STOCK_COUNT_RESULT,"%s",ui_tr("Count comparison only. No stock or accounts will change."));
+    return true;
+  }
   if (HIWORD(wp) != btnClicked) return false;
   if (id == ID_WAREHOUSE_STOCK_CLOSE) end_dialog(win, 0);
   else if (id == ID_WAREHOUSE_STOCK_RESERVE || id == ID_WAREHOUSE_STOCK_RELEASE) review(win, s, id, false);
+  else if (id == ID_WAREHOUSE_STOCK_COMPARE) compare_count(win,s);
   else if (id == ID_WAREHOUSE_STOCK_CONFIRM) confirm_stock(win, s);
   else return false;
   return true;
