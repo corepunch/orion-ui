@@ -11,7 +11,8 @@ local function rate(activity,date)
 end
 assert(rate("ie_cater_food","2026-06-30")==13.5)
 assert(rate("ie_cater_food","2026-07-01")==9)
-assert(rate("ie_cater_food","2027-01-01")==nil)
+assert(rate("ie_cater_food","2027-01-01")==9)
+assert(rate("ie_cater_food","2028-01-01")==nil)
 assert(rate("ie_mgmt","2027-01-01")==23)
 for _,activity in ipairs({"takeaway","alcohol","bottled_water","soft_drinks","livestock","farm_compensation"}) do
   assert(not rate(activity,"2026-07-01"))

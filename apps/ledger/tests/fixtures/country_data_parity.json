@@ -11,9 +11,9 @@
       "typed_sha256": "71b71d4f7f36e9a50f5c4948dde78e899ec741aca5d4ade28968ba509b10e2ae"
     },
     "ie-2026": {
-      "rows": 39,
-      "typed_sha256": "78cd5dae12d98008b658dd8f5d57aba6c430e12b5f24e0bcfb4e3dc4eab6bfc3",
-      "revision": "Reviewed Irish domestic management advice, class windows and form, 2026-12-25; new native service documents now persist exact cents/milli"
+      "rows": 44,
+      "typed_sha256": "bcffcd57e8a166ec7e5a3ae537f13447f1f3f8c3761eefcc13c88108e3128966",
+      "revision": "2027 ordinary exact service support; separately qualified whole table-service meals from 2026 including July applicability change (reviewed 2026-12-25)"
     },
     "mt-2026": {
       "rows": 33,
