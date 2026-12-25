@@ -132,4 +132,13 @@ class CountryServiceTests(unittest.TestCase):
             target=self.root/('bad-'+cfg)
             r=subprocess.run([RUNNER,'--data',target,'--config',cfg,'--request',self.root/'nonexistent.json','--write'],capture_output=True,timeout=8)
             self.assertEqual(r.returncode,2);self.assertFalse(target.exists())
+        # A mispackaged resource directory cannot turn UK commands into a
+        # German book. Host checks the source's own canonical accounting ID.
+        resources=self.root/'wrong-share'
+        cfg=resources/'configurations/gb-2026/configuration.lua';cfg.parent.mkdir(parents=True)
+        cfg.write_bytes((SHARE/'configurations/de-2026/configuration.lua').read_bytes())
+        target=self.root/'mismatch-source'
+        r=subprocess.run([RUNNER,'--data',target,'--config','gb-2026','--request',self.root/'not-a-command','--share',resources,'--write'],capture_output=True,timeout=8)
+        self.assertEqual(r.returncode,2);self.assertEqual(json.loads(r.stdout)['error'],'configuration identity mismatch')
+        self.assertFalse((target/'infobase.xml').exists())
 if __name__=='__main__':unittest.main()
