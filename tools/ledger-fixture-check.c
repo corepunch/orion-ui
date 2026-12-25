@@ -13,6 +13,9 @@ ledger_t *g_ledger;
 #include "apps/ledger/home.c"
 #include "apps/ledger/cloud_native.c"
 #include "apps/ledger/cloud_store.c"
+#include "apps/ledger/import_1c.c"
+#include "apps/ledger/import_stage.c"
+#include "apps/ledger/import_publish.c"
 
 #define CHECK(x) do { if (!(x)) { fprintf(stderr, "fixture check failed: %s:%d: %s\n", __FILE__, __LINE__, #x); exit(1); } } while (0)
 static double elapsed(clock_t start) { return (double)(clock() - start) / CLOCKS_PER_SEC; }
@@ -50,7 +53,7 @@ static bool refused_write(void *unused, const void *data, size_t length) { retur
 static bool fixture_write(void *path,const void *bytes,size_t n) {
   FILE *fp=fopen(path,"wb");if(!fp)return false; bool ok=fwrite(bytes,1,n,fp)==n;return !fclose(fp) && ok;
 }
-static int cloud_sample(const char *config, const char *path, bool readback, bool live, bool memory_fixture) {
+static int cloud_sample(const char *config, const char *path, bool readback, bool live, bool memory_fixture, const char *recovery) {
   CHECK(!strcmp(config,"ru-2003") || !strcmp(config,"de-2003"));
   ledger_t state = {0}; g_ledger = &state;
   snprintf(state.config_dir,sizeof(state.config_dir),"apps/ledger/share/configurations/%s",config);
@@ -67,11 +70,16 @@ static int cloud_sample(const char *config, const char *path, bool readback, boo
     snprintf(state.configuration,sizeof(state.configuration),"%s",config);
     snprintf(state.share_dir,sizeof(state.share_dir),"apps/ledger/share");
     register_database("cfg",state.cfg);CHECK(ledger_script_open(state.config_dir,NULL));
+    char error[256];CHECK(ledger_cloud_native_auth(state.share_dir,email,password,false,error,sizeof(error)));
+    aw_wipe(password,sizeof(password)); // same two-step path as Welcome -> choose configuration -> open book
     state.ib=open_authenticated_book(NULL,readback?ID_CLOUD_LOGIN_LOGIN:ID_CLOUD_LOGIN_EXAMPLE,path,email,password,sizeof(password));
     CHECK(state.ib && !state.ib->source_path[0] && !state.data_dir[0]);
 #else
     return 2;
 #endif
+  } else if(recovery){
+    state.ib=create_database_with_schema("ib","ledger_ib",&ledger_ib_schema,path);
+    CHECK(state.ib && state.ib->source_path[0] && !ledger_cloud_active());
   } else if(readback || memory_fixture) {
     FILE *f=fopen(memory_fixture?sample:path,"rb"); CHECK(f && !fseek(f,0,SEEK_END));
     long count=ftell(f); CHECK(count>0 && count<8*1024*1024); rewind(f);
@@ -90,7 +98,12 @@ static int cloud_sample(const char *config, const char *path, bool readback, boo
   }} free_result_list(list); CHECK(dr>0 && dr==cr);
   printf("%s documents=%d counterparties=%d products=%d entries=%d debit_minor=%lld credit_minor=%lld\n",config,
     rows(state.ib,TABLE_DOCUMENTS),rows(state.ib,TABLE_COUNTERPARTIES),rows(state.ib,TABLE_ITEMS),rows(state.ib,TABLE_ENTRIES),dr,cr);
-  if(readback && !live){state.ib->dirty=true; CHECK(!send_db_message(state.ib,dbSave,0,NULL) && state.ib->dirty);}
+  if(recovery && live){
+    CHECK(db_schema_xml_export_copy(state.ib,recovery));
+    CHECK(!db_schema_xml_export_copy(state.ib,recovery)); // never replace a recovery copy
+    CHECK(!state.ib->source_path[0] && ledger_cloud_active());
+  }
+  if(readback && !live && !recovery){state.ib->dirty=true; CHECK(!send_db_message(state.ib,dbSave,0,NULL) && state.ib->dirty);}
   database_discard_on_destroy(state.ib); ledger_script_close(); destroy_database(state.ib);destroy_database(state.cfg);ledger_cloud_close();return 0;
 }
 // Signed native data crosses both the C database and the real session-bound provider.
@@ -100,8 +113,10 @@ static int cloud_precision(bool owner,const char *name){
   char email[320],password[512],error[256];void *xml=NULL;size_t len=0;
   CHECK(fgets(email,sizeof(email),stdin) && fgets(password,sizeof(password),stdin));
   email[strcspn(email,"\r\n")]=password[strcspn(password,"\r\n")]=0;
-  bool ok=ledger_cloud_native_login("apps/ledger/share","ru-2003",name,email,password,false,false,&xml,&len,error,sizeof(error));
-  aw_wipe(password,sizeof(password));CHECK(ok);
+  bool ok=ledger_cloud_native_login("apps/ledger/share","ru-2003",name,email,password,LEDGER_BOOK_OPEN,&xml,&len,error,sizeof(error));
+  aw_wipe(password,sizeof(password));
+  if(!owner){CHECK(!ok && strstr(error,"No private book"));ledger_cloud_native_close();return 0;}
+  CHECK(ok);
   DB_CLASS(db_schema_xml);DB_CLASS(ledger_ib);
   database_t *ib=create_database_with_schema("ib","ledger_ib",&ledger_ib_schema,"");
   CHECK(ib && db_schema_xml_open_provider(ib,xml,len,refused_write,NULL));free(xml);
@@ -114,14 +129,80 @@ static int cloud_precision(bool owner,const char *name){
   free_result_list(entries);database_discard_on_destroy(ib);destroy_database(ib);ledger_cloud_native_close();return 0;
 }
 #endif
-int main(int argc, char **argv) {
+// Only fixed, repository-owned fictional fixtures: no customer-supplied 1C data.
+static int check_import_target(bool live,bool reopen,const char *path){
+  static const char *exchange="apps/ledger/tests/enterprisedata_sample.xml";
+  static const char *stage="apps/ledger/tests/fixtures/onecd/stage_documents.xml";
+  ledger_t state={0};g_ledger=&state;snprintf(state.configuration,sizeof(state.configuration),"ru-2003");
+  snprintf(state.share_dir,sizeof(state.share_dir),"apps/ledger/share");
+  snprintf(state.config_dir,sizeof(state.config_dir),"apps/ledger/share/configurations/ru-2003");
+  DB_CLASS(db_schema_xml);DB_CLASS(ledger_ib);
+  state.cfg=create_database_with_schema_readonly("cfg","db_schema_xml",&ledger_cfg_schema,"apps/ledger/share/configurations/ru-2003/configuration.xml");
+  CHECK(state.cfg);register_database("cfg",state.cfg);CHECK(ledger_script_open(state.config_dir,NULL));
+  if(live){
 #ifdef LEDGER_NATIVE_APPWRITE
+    char email[320],pass[512];CHECK(fgets(email,sizeof(email),stdin) && fgets(pass,sizeof(pass),stdin));
+    email[strcspn(email,"\r\n")]=pass[strcspn(pass,"\r\n")]=0;
+    state.ib=open_authenticated_book(NULL,reopen ? ID_CLOUD_LOGIN_LOGIN : ID_CLOUD_LOGIN_NEW_BOOK,"1C import verification",email,pass,sizeof(pass));
+#else
+    return 2;
+#endif
+  }else{
+    FILE *f=fopen(path,"wx");CHECK(f);
+    CHECK(fputs("<ib orion-version=\"8\"><organizations><row id=\"1\" name=\"My Organization\"/></organizations></ib>",f)>=0 && !fclose(f));
+    state.ib=create_database_with_schema("ib","ledger_ib",&ledger_ib_schema,path);
+    register_database("ib",state.ib);CHECK(ledger_apply_extensions(state.ib,state.cfg));
+    ledger_build_reports(state.ib,state.cfg);CHECK(send_db_message(state.ib,dbSave,0,NULL));
+  }
+  CHECK(state.ib);
+  if(reopen){
+    CHECK(ledger_period_closed(state.ib,"1999-12-31") && !ledger_period_closed(state.ib,"2000-01-01"));
+    CHECK(rows(state.ib,TABLE_DOCUMENTS)==5 && rows(state.ib,TABLE_ENTRIES)==11 && rows(state.ib,TABLE_IMPORT_SOURCES)==19);
+    CHECK(db_schema_xml_export_copy(state.ib,path));database_discard_on_destroy(state.ib);
+    ledger_script_close();destroy_database(state.ib);destroy_database(state.cfg);ledger_cloud_close();return 0;
+  }
+  ledger_import_t ex;ledger_stage_import_t *st=calloc(1,sizeof(*st));CHECK(st);
+  CHECK(ledger_import_publish(state.ib,state.cfg,exchange,&ex,NULL));
+  CHECK(ex.entries==6);
+  CHECK(ledger_import_publish(state.ib,state.cfg,stage,NULL,st));CHECK(st->entries==5);
+  int doc=rows(state.ib,TABLE_DOCUMENTS),entry=rows(state.ib,TABLE_ENTRIES),sources=rows(state.ib,TABLE_IMPORT_SOURCES);
+  CHECK(doc>1 && entry>=11 && sources>0);
+  CHECK(ledger_import_publish(state.ib,state.cfg,exchange,&ex,NULL));CHECK(ex.entries==0);
+  CHECK(ledger_import_publish(state.ib,state.cfg,stage,NULL,st));
+  CHECK(rows(state.ib,TABLE_DOCUMENTS)==doc && rows(state.ib,TABLE_ENTRIES)==entry && rows(state.ib,TABLE_IMPORT_SOURCES)==sources);
+  CHECK(!ledger_import_publish(state.ib,state.cfg,"apps/ledger/tests/fixtures/unf/invalid-stage.xml",NULL,st));
+  CHECK(rows(state.ib,TABLE_DOCUMENTS)==doc && rows(state.ib,TABLE_ENTRIES)==entry && rows(state.ib,TABLE_IMPORT_SOURCES)==sources);
+  CHECK(ledger_close_through(state.ib,"1999-12-31") && send_db_message(state.ib,dbSave,0,NULL));
+  printf("1C documents=%d entries=%d GUID mappings=%d locked=1999-12-31\n",doc,entry,sources);
+  if(live){CHECK(!state.ib->source_path[0] && db_schema_xml_export_copy(state.ib,path));}
+  free(st);database_discard_on_destroy(state.ib);ledger_script_close();destroy_database(state.ib);destroy_database(state.cfg);ledger_cloud_close();return 0;
+}
+int main(int argc, char **argv) {
+  if(argc==3 && !strcmp(argv[1],"--1c-qa-local"))return check_import_target(false,false,argv[2]);
+  if(argc==3 && !strcmp(argv[1],"--1c-qa-cloud"))return check_import_target(true,false,argv[2]);
+  if(argc==3 && !strcmp(argv[1],"--1c-qa-reopen"))return check_import_target(true,true,argv[2]);
+#ifdef LEDGER_NATIVE_APPWRITE
+  if(argc==2 && !strcmp(argv[1],"--cloud-native-signup")){
+    char email[320],pass[512],err[256];CHECK(fgets(email,sizeof(email),stdin) && fgets(pass,sizeof(pass),stdin));
+    email[strcspn(email,"\r\n")]=pass[strcspn(pass,"\r\n")]=0;
+    bool ok=ledger_cloud_native_auth("apps/ledger/share",email,pass,true,err,sizeof(err));aw_wipe(pass,sizeof(pass));
+    if(!ok)fprintf(stderr,"Native signup failed: %s\n",err);
+    CHECK(ok);ledger_cloud_native_close();return 0;
+  }
+  if(argc==4 && !strcmp(argv[1],"--cloud-not-found")){
+    char email[320],pass[512],err[256];void *data=NULL;size_t len=0;
+    CHECK(fgets(email,sizeof(email),stdin) && fgets(pass,sizeof(pass),stdin));email[strcspn(email,"\r\n")]=pass[strcspn(pass,"\r\n")]=0;
+    CHECK(!ledger_cloud_native_login("apps/ledger/share",argv[2],argv[3],email,pass,LEDGER_BOOK_OPEN,&data,&len,err,sizeof(err)) && strstr(err,"No private book"));
+    aw_wipe(pass,sizeof(pass));CHECK(!data && !len);ledger_cloud_native_close();return 0;
+  }
   if(argc==3 && !strcmp(argv[1],"--cloud-private-owner"))return cloud_precision(true,argv[2]);
   if(argc==3 && !strcmp(argv[1],"--cloud-private-unrelated"))return cloud_precision(false,argv[2]);
 #endif
-  if(argc==4 && (!strcmp(argv[1],"--cloud-fixture") || !strcmp(argv[1],"--cloud-readback"))) return cloud_sample(argv[2],argv[3],!strcmp(argv[1],"--cloud-readback"),false,false);
-  if(argc==4 && !strcmp(argv[1],"--cloud-memory-example")) return cloud_sample(argv[2],argv[3],false,false,true);
-  if(argc==4 && (!strcmp(argv[1],"--cloud-create") || !strcmp(argv[1],"--cloud-open"))) return cloud_sample(argv[2],argv[3],!strcmp(argv[1],"--cloud-open"),true,false);
+  if(argc==4 && (!strcmp(argv[1],"--cloud-fixture") || !strcmp(argv[1],"--cloud-readback"))) return cloud_sample(argv[2],argv[3],!strcmp(argv[1],"--cloud-readback"),false,false,NULL);
+  if(argc==4 && !strcmp(argv[1],"--cloud-memory-example")) return cloud_sample(argv[2],argv[3],false,false,true,NULL);
+  if(argc==4 && (!strcmp(argv[1],"--cloud-create") || !strcmp(argv[1],"--cloud-open"))) return cloud_sample(argv[2],argv[3],!strcmp(argv[1],"--cloud-open"),true,false,NULL);
+  if(argc==5 && !strcmp(argv[1],"--cloud-open"))return cloud_sample(argv[2],argv[3],true,true,false,argv[4]);
+  if(argc==4 && !strcmp(argv[1],"--offline-recover"))return cloud_sample(argv[2],argv[3],true,false,false,"explicit");
   CHECK(argc == 4 || argc == 5);
   CHECK(!strcmp(argv[1], "ru-2026") || !strcmp(argv[1], "de-2026"));
   bool materialize = argc == 5 && !strcmp(argv[4], "--materialize");

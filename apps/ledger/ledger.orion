@@ -19,6 +19,7 @@
   <menus var="kLedgerMenus" count="kLedgerMenuCount">
     <menu name="file" label="File">
       <item name="save" label="Save" shortcut="Ctrl+S" />
+      <item name="export_book" label="Export Offline Book Copy..." />
       <Separator />
       <item name="organization" label="Organization Details..." />
       <item name="configuration" label="Select Configuration..." />
@@ -2246,16 +2247,49 @@
       </StackView>
     </form>
 
+    <form name="choose_country" title="Choose country and configuration" width="460" spacing="6" padding="8">
+      <Label text="Select the accounting rules for this book. Existing books must use the same configuration."/>
+      <ComboBox name="configuration" field="catalog.choices.configuration_id" source="catalog.configurations" display="name" value="id"/>
+      <StackView orientation="horizontal" spacing="4">
+        <Button name="ok" text="Continue" action="catalog.choices.update" flags="BUTTON_DEFAULT"/><Button name="cancel" text="Cancel"/>
+      </StackView>
+    </form>
+    <form name="local_book" title="Offline Ledger book" width="430" spacing="6" padding="8">
+      <Label text="No sign-in or cloud connection is needed."/>
+      <Button name="open" text="Open existing file" flags="BUTTON_DEFAULT"/>
+      <Button name="create" text="Create empty book"/>
+      <Button name="example" text="Create example book"/>
+      <Button name="cancel" text="Cancel"/>
+    </form>
+    <form name="storage_pick" title="Welcome to Ledger" width="460" spacing="6" padding="10">
+      <Label text="Sign in for private cloud books or work offline without an account."/>
+      <Label text="Email"/><TextBox name="email"/>
+      <Label text="Password"/><TextBox name="password" flags="TEXTEDIT_PASSWORD"/>
+      <StackView orientation="horizontal" spacing="5">
+        <Button name="login" text="Sign in" flags="BUTTON_DEFAULT"/><Button name="signup" text="Create account"/>
+      </StackView>
+      <Button name="local" text="Work offline"/>
+      <Button name="cancel" text="Cancel"/>
+    </form>
+    <form name="storage_import_pick" title="Import from 1C" width="500" spacing="6" padding="10">
+      <Label text="Choose the destination book for your 1C exchange, 1CD or staged OData file."/>
+      <Button name="local" text="Import into a local file" flags="BUTTON_DEFAULT"/>
+      <Button name="appwrite" text="Import into a private Appwrite book"/>
+      <Button name="cancel" text="Cancel"/>
+    </form>
+
     <form name="cloud_login" title="Appwrite cloud book" focus="email" width="510" spacing="6" padding="8">
       <Label text="Your book is stored in Appwrite. No local book is opened or uploaded." />
-      <Label text="Email" /><TextBox name="email"/>
-      <Label text="Password" /><TextBox name="password" flags="TEXTEDIT_PASSWORD"/>
+      <Label name="mail_label" text="Email" /><TextBox name="email"/>
+      <Label name="pass_label" text="Password" /><TextBox name="password" flags="TEXTEDIT_PASSWORD"/>
       <Label text="Private book name" /><TextBox name="book"/>
-      <Label text="Create example copies the bundled ru-2003 or de-2003 book to a new name." />
+      <Label text="A cloud operation may take up to 5 minutes. An example copies a teaching book, never your local data." />
       <StackView orientation="horizontal" spacing="4">
-        <Button name="login" text="Sign in" flags="BUTTON_DEFAULT"/>
-        <Button name="signup" text="Create account"/>
-        <Button name="example" text="Sign in + create example"/>
+        <Button name="login" text="Open existing book" flags="BUTTON_DEFAULT"/>
+        <Button name="new_book" text="Create empty book"/>
+        <Button name="signup" text="New account + empty book"/>
+        </StackView><StackView orientation="horizontal" spacing="4">
+        <Button name="example" text="Create example book"/>
         <Button name="cancel" text="Cancel"/>
       </StackView>
     </form>

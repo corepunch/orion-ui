@@ -34,7 +34,7 @@ function Controller:status()
 end
 local forms = {new = "document", new_operation = "operation", new_payroll = "payroll", new_assets = "assets", close_month = "closing"}
 local commands = {
-  ["file.save"] = ui.save, ["file.configuration"] = ui.configuration, ["file.language"] = ui.language,
+  ["file.save"] = ui.save, ["file.export_book"] = ui.export_book, ["file.configuration"] = ui.configuration, ["file.language"] = ui.language,
   ["file.import_1c"] = ui.import, ["file.addon"] = ui.addon, ["file.recipes"] = ui.recipes, ["file.marketplace"] = ui.marketplace,
   ["file.imported_attachments"] = function() ui.form("imported_attachments") end,
   ["catalog.labels"] = ui.labels,

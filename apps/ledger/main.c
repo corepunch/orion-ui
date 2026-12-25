@@ -7,11 +7,15 @@
 //   --data DIR      infobase directory (default: <settings>/ledger/CODE)
 //   --lang CODE     UI language (default: last selected, the configuration's,
 //                   then the system's)
+//   --storage local|appwrite|1c|choose   choose a primary store or import source
+//   --import-1c     choose a 1C input after opening the selected primary store
 //   --appwrite      account-owned online book (macOS/Linux); never opens a local infobase
 //   --restore-backup  explicitly restore infobase.xml.bak; requires --data
 
 #include "ledger.h"
 #include "cloud_store.h"
+#include "storage_provider.h"
+static ledger_storage_kind_t ledger_opened_store;
 #include <orion/gem.h>
 #include <orion/script/application.h>
 #include <orion/script/remote.h>
@@ -31,37 +35,6 @@ static bool find_share_dir(char *out, size_t sz) {
   return axPathExists(out);
 }
 
-// A new infobase starts from the configuration's demo data, posted.
-static database_t *open_infobase(bool restore_backup) {
-  char path[LEDGER_PATH_MAX * 2], demo[LEDGER_PATH_MAX * 2];
-  snprintf(path, sizeof(path), "%s/infobase.xml", g_ledger->data_dir);
-  bool fresh = !axPathExists(path);
-  snprintf(demo, sizeof(demo), "%s/demo.xml", g_ledger->config_dir);
-  const db_schema_def_t *schema = &ledger_ib_schema;
-  database_t *ib = restore_backup ? db_schema_xml_open_backup("ib", "ledger_ib", schema, path) :
-                   fresh ? create_database_with_schema_readonly("ib", "ledger_ib", schema, demo) :
-                           create_database_with_schema("ib", "ledger_ib", schema, path);
-  if (!ib) return NULL;
-  register_database("ib", ib);
-  if (!ledger_apply_extensions(ib, g_ledger->cfg)) { destroy_database(ib); return NULL; }
-  if (fresh && !restore_backup) {
-    if (!db_schema_xml_seed_to(ib, path)) { destroy_database(ib); return NULL; }
-    if (!send_db_message(ib, dbFind, MAKEDWORD(TABLE_ORGANIZATIONS, 0), (void *)(intptr_t)1)) {
-      db_organization_t org = { .id = 1 };
-      snprintf(org.name, sizeof(org.name), "My Organization");
-      send_db_message(ib, dbInsert, TABLE_ORGANIZATIONS, &org);
-    }
-    if (!ledger_repost_all(ib, g_ledger->cfg) || !send_db_message(ib, dbSave, 0, NULL)) {
-      database_discard_on_destroy(ib); destroy_database(ib); return NULL;
-    }
-  } else {
-    bool migrated = ib->dirty;
-    ledger_build_reports(ib, g_ledger->cfg);
-    ib->dirty = migrated;  // reports are derived; preserve a pending migration
-  }
-  return ib;
-}
-
 // String catalogs stack: framework, Ledger's own, then the configuration's,
 // which renames national terms ("Tax ID" -> "ИНН") and may do so in any language.
 static void choose_ui_language(const char *requested, const char *share) {
@@ -77,6 +50,22 @@ static void choose_ui_language(const char *requested, const char *share) {
   ui_add_string_catalog_dir(path);
   snprintf(path, sizeof(path), "%s/locale", g_ledger->config_dir);
   ui_add_string_catalog_dir(path);
+}
+
+// A generated menu is immutable. Filter the one country-specific command in
+// a session-owned copy; German/other configurations cannot invoke it indirectly.
+static menu_def_t ledger_active_menus[ARRAY_LEN(kLedgerMenus)];
+static menu_item_t ledger_active_file[ARRAY_LEN(MENU_FILE_ITEMS)];
+static ribbon_def_t ledger_active_ribbon;
+static void ledger_prepare_menus(void){
+  memcpy(ledger_active_menus,kLedgerMenus,sizeof(ledger_active_menus));ledger_active_ribbon=ledger_ribbon;
+  if(ledger_config_allows_1c(g_ledger->configuration))return;
+  int count=0;for(size_t i=0;i<ARRAY_LEN(MENU_FILE_ITEMS);i++)
+    if(MENU_FILE_ITEMS[i].id!=ID_FILE_IMPORT_1C)ledger_active_file[count++]=MENU_FILE_ITEMS[i];
+  for(size_t i=0;i<ARRAY_LEN(ledger_active_menus);i++)if(ledger_active_menus[i].items==MENU_FILE_ITEMS){
+    ledger_active_menus[i].items=ledger_active_file;ledger_active_menus[i].item_count=count;
+  }
+  ledger_active_ribbon.menu_items=ledger_active_file;ledger_active_ribbon.menu_count=count;
 }
 
 bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
@@ -108,7 +97,8 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   g_ledger->hinstance = hinstance;
 
   const char *data_dir = NULL, *language = NULL;
-  bool cloud_mode = false;
+  ledger_storage_choice_t storage={LEDGER_STORAGE_LOCAL,false};
+  bool choose=argc==1,select_target=false,explicit_store=false;
   bool show_assistant = true, open_assistant = false, restore_backup = false;
   size_t loaded = 0;
   if (!axSettingsLoad("ledger_assistant", &g_ledger->assistant_index, sizeof(g_ledger->assistant_index), &loaded) ||
@@ -116,7 +106,18 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   if (!axSettingsLoad("ledger_configuration", g_ledger->configuration, sizeof(g_ledger->configuration) - 1, &loaded) || !loaded)
     snprintf(g_ledger->configuration, sizeof(g_ledger->configuration), "%s", LEDGER_DEFAULT_CONFIGURATION);
   for (int i = 1; i < argc; i++) {
-    if (!strcmp(argv[i], "--appwrite")) cloud_mode = true;
+    if(!strcmp(argv[i],"--appwrite")){
+      if(explicit_store)return false;
+      storage.primary=LEDGER_STORAGE_APPWRITE;explicit_store=true;
+    }else if(!strcmp(argv[i],"--storage")){
+      if(i+1>=argc || explicit_store)return false;
+      const char *name=argv[++i];explicit_store=true;
+      if(!strcmp(name,"local"))storage.primary=LEDGER_STORAGE_LOCAL;
+      else if(!strcmp(name,"appwrite"))storage.primary=LEDGER_STORAGE_APPWRITE;
+      else if(!strcmp(name,"1c")){storage.import_1c=true;select_target=true;}
+      else if(!strcmp(name,"choose"))choose=true;
+      else return false;
+    }else if(!strcmp(argv[i],"--import-1c"))storage.import_1c=true;
     else if (!strcmp(argv[i], "--assistant")) open_assistant = true;
     else if (!strcmp(argv[i], "--restore-backup")) restore_backup = true;
     else if (!strcmp(argv[i], "--no-assistant")) show_assistant = false;
@@ -124,20 +125,42 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
     else if (i + 1 < argc && !strcmp(argv[i], "--data")) data_dir = argv[++i];
     else if (i + 1 < argc && !strcmp(argv[i], "--lang")) language = argv[++i];
   }
-  if (cloud_mode && (data_dir || restore_backup)) { fprintf(stderr, "[ledger] --appwrite cannot be combined with local storage options\n"); return false; }
-  if (restore_backup && !data_dir) {
-    fprintf(stderr, "[ledger] --restore-backup requires an explicit --data directory\n"); fflush(stderr); return false;
-  }
-
   char share[LEDGER_PATH_MAX], path[LEDGER_PATH_MAX * 3];
   if (!find_share_dir(share, sizeof(share))) {
     fprintf(stderr, "[ledger] share directory not found (run `make share`)\n");
     return false;
   }
   snprintf(g_ledger->share_dir, sizeof(g_ledger->share_dir), "%s", share);
+  if(choose || select_target){
+    register_commctl_classes();
+    if(language)ui_set_language(language);
+    if(!ledger_choose_storage(&storage,select_target || storage.import_1c))return false;
+  }
+  bool cloud_mode=storage.primary==LEDGER_STORAGE_APPWRITE;
+  ledger_opened_store=storage.primary;
+  if (cloud_mode && (data_dir || restore_backup)) { fprintf(stderr, "[ledger] --appwrite cannot be combined with local storage options\n"); return false; }
+  if (restore_backup && !data_dir) {
+    fprintf(stderr, "[ledger] --restore-backup requires an explicit --data directory\n"); fflush(stderr); return false;
+  }
+
+  DB_CLASS(db_schema_xml);DB_CLASS(ledger_ib);
+  snprintf(path, sizeof(path), "%s/configurations/index.xml", share);
+  g_ledger->catalog = create_database_with_schema_readonly("catalog", "db_schema_xml", &ledger_catalog_schema, path);
+  if(!g_ledger->catalog){ledger_storage_closed(ledger_opened_store);return false;}
+  register_database("catalog",g_ledger->catalog);
+  if(choose && !ledger_choose_configuration()){ledger_storage_closed(ledger_opened_store);return false;}
+  if(storage.import_1c && !ledger_config_allows_1c(g_ledger->configuration)){
+    fprintf(stderr,"[ledger] 1C import requires a Russian accounting configuration.\n");return false;
+  }
+  if(choose && !cloud_mode && !ledger_choose_local(&storage))return false;
   snprintf(g_ledger->config_dir, sizeof(g_ledger->config_dir), "%.900s/configurations/%s", share, g_ledger->configuration);
   if (!cloud_mode) {
-    if (data_dir) snprintf(g_ledger->data_dir, sizeof(g_ledger->data_dir), "%s", data_dir);
+    if(storage.path[0]){
+      snprintf(g_ledger->data_dir,sizeof(g_ledger->data_dir),"%s",storage.path);
+      char *slash=strrchr(g_ledger->data_dir,'/'),*back=strrchr(g_ledger->data_dir,'\\');
+      if(!slash || (back && back>slash))slash=back;
+      if(slash){if(slash==g_ledger->data_dir)slash[1]=0;else *slash=0;}else strcpy(g_ledger->data_dir,".");
+    } else if (data_dir) snprintf(g_ledger->data_dir, sizeof(g_ledger->data_dir), "%s", data_dir);
     else snprintf(g_ledger->data_dir, sizeof(g_ledger->data_dir), "%.900s/ledger/%s", axSettingsDirectory(), g_ledger->configuration);
     snprintf(path, sizeof(path), "%s/ledger", axSettingsDirectory());
     axMkDir(path);
@@ -147,11 +170,7 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   snprintf(path, sizeof(path), "%s/icons", share);
   svg_add_icons_dir(hinstance, path);
   register_commctl_classes();
-  DB_CLASS(db_schema_xml);
-  DB_CLASS(ledger_ib);
 
-  snprintf(path, sizeof(path), "%s/configurations/index.xml", share);
-  g_ledger->catalog = create_database_with_schema_readonly("catalog", "db_schema_xml", &ledger_catalog_schema, path);
   snprintf(path, sizeof(path), "%s/configuration.xml", g_ledger->config_dir);
   if (!cloud_mode && !axPathExists(path) && strcmp(g_ledger->configuration, LEDGER_DEFAULT_CONFIGURATION)) {
     // A remembered configuration that was removed or renamed: open the default one.
@@ -168,19 +187,19 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   }
   g_ledger->cfg = create_database_with_schema_readonly("cfg", "db_schema_xml", &ledger_cfg_schema, path);
   if (!g_ledger->catalog || !g_ledger->cfg) return false;
-  register_database("catalog", g_ledger->catalog);
   register_database("cfg", g_ledger->cfg);
   ledger_script_open(g_ledger->config_dir, g_ledger->data_dir);  // rules.lua and plugins
   ledger_addons_init();
   choose_ui_language(language, share);
-  if (!(g_ledger->ib = (cloud_mode ? ledger_open_appwrite() : open_infobase(restore_backup)))) return false;
+  if (!(g_ledger->ib = ledger_open_storage(&storage,restore_backup))) {ledger_storage_closed(ledger_opened_store);return false;}
   if (!ledger_ui_open(share)) return false;
+  ledger_prepare_menus();
 
 #ifdef BUILD_AS_GEM
-  g_ledger->menubar_win = set_app_menu(ledger_ribbon_proc, kLedgerMenus, kLedgerMenuCount,
+  g_ledger->menubar_win = set_app_menu(ledger_ribbon_proc, ledger_active_menus, kLedgerMenuCount,
                                        ledger_command, hinstance);
 #else
-  g_ledger->chrome_win = create_ribbon_chrome("Ledger Chrome", ledger_ribbon_proc, &ledger_ribbon,
+  g_ledger->chrome_win = create_ribbon_chrome("Ledger Chrome", ledger_ribbon_proc, &ledger_active_ribbon,
                                             ledger_quick_access_proc, hinstance);
   if (!g_ledger->chrome_win) return false;
   g_ledger->menubar_win = app_chrome_menubar(g_ledger->chrome_win);
@@ -190,7 +209,7 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
     send_message(g_ledger->menubar_win, kMenuBarMessageSetAccelerators, 0, g_ledger->accel);
 #ifndef BUILD_AS_GEM
   // Every menu goes to the operating system's menu bar where it has one; the ribbon keeps the rest.
-  send_message(g_ledger->menubar_win, kMenuBarMessageSetMenus, kLedgerMenuCount, (void *)kLedgerMenus);
+  send_message(g_ledger->menubar_win, kMenuBarMessageSetMenus, kLedgerMenuCount, (void *)ledger_active_menus);
 #endif
 
   irect16_t workspace = R(0, MENUBAR_HEIGHT, 0, 0);   // a gem's shell keeps the menu row
@@ -203,6 +222,7 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   show_window(win, true);
   if (show_assistant || open_assistant) ledger_show_assistant();
   if (open_assistant) ledger_open_assistant();
+  if(storage.import_1c)ledger_command(ID_FILE_IMPORT_1C);
   return true;
 }
 
@@ -216,7 +236,7 @@ void gem_shutdown(void) {
   ledger_close_assistant();
   ledger_ui_close();
   destroy_database(g_ledger->ib);  // saves when modified
-  ledger_cloud_close();
+  ledger_storage_closed(ledger_opened_store);
   ledger_script_close();
   destroy_database(g_ledger->cfg);
   destroy_database(g_ledger->catalog);

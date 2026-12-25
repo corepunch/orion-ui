@@ -458,7 +458,7 @@ bool ledger_import_enterprisedata(database_t *ib, database_t *cfg, const char *p
   xmlNodePtr root = xml ? xmlDocGetRootElement(xml) : NULL, body = ed_child(root, "Body");
   char format[160] = "";
   ed_text(ed_descendant(root, "Format"), format, sizeof(format));
-  if (!body || !strstr(format, "EnterpriseData")) {
+  if (!body || xml->intSubset || xml->extSubset || !strstr(format, "EnterpriseData")) {
     snprintf(out->error, sizeof(out->error), "%s", ui_tr("The file is not a 1C exchange file in the EnterpriseData format."));
     if (xml) xmlFreeDoc(xml);
     return false;

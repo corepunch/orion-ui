@@ -534,13 +534,8 @@ bool db_schema_xml_open_provider(database_t *db, const void *bytes, size_t lengt
   return true;
 }
 
-static bool dbs_save(database_t *db, dbs_context_t *ctx) {
-  if (!ctx->write_provider && !db->source_path[0]) return false;
-  if (!ctx->write_provider && strcmp(db->source_path, ctx->locked_path)) {
-    fprintf(stderr, "[db_schema_xml] unlocked destination db=%s path=%s\n", db->name, db->source_path);
-    fflush(stderr);
-    return false;
-  }
+// A portable snapshot of persisted typed fields only. Reports are derived on reopen.
+static xmlDocPtr dbs_snapshot_document(database_t *db,dbs_context_t *ctx) {
   xmlDocPtr doc = xmlNewDoc((const xmlChar *)"1.0");
   xmlNodePtr root = xmlNewNode(NULL, (const xmlChar *)db->name);
   if (!doc || !root) {
@@ -548,7 +543,7 @@ static bool dbs_save(database_t *db, dbs_context_t *ctx) {
     if (root) xmlFreeNode(root);
     fprintf(stderr, "[db_schema_xml] document allocation failed db=%s\n", db->name);
     fflush(stderr);
-    return false;
+    return NULL;
   }
   xmlDocSetRootElement(doc, root);
   for (int i = 0; i < db->schema->table_count; i++) {
@@ -557,10 +552,10 @@ static bool dbs_save(database_t *db, dbs_context_t *ctx) {
     char tag[128];
     dbs_row_tag(t->name, tag, sizeof(tag));
     xmlNodePtr tn = xmlNewChild(root, NULL, (const xmlChar *)t->name, NULL);
-    if (!tn) { xmlFreeDoc(doc); return false; }
+    if (!tn) { xmlFreeDoc(doc); return NULL; }
     for (int r = 0; r < ctx->tables[i].count; r++) {
       xmlNodePtr row = db_save_record_to_xml(tn, tag, ctx->tables[i].rows[r], t->meta, t->meta_count);
-      if (!row) { xmlFreeDoc(doc); return false; }
+      if (!row) { xmlFreeDoc(doc); return NULL; }
       for (int f = 0; f < t->field_count; f++)
         if (t->fields[f].computed && *t->fields[f].computed) xmlUnsetProp(row, BAD_CAST t->fields[f].name);
     }
@@ -569,8 +564,44 @@ static bool dbs_save(database_t *db, dbs_context_t *ctx) {
   snprintf(version, sizeof(version), "%u", db->schema->version ? db->schema->version : 1);
   if (!xmlSetProp(root, BAD_CAST "orion-version", BAD_CAST version) ||
       (ctx->history[0] && !xmlSetProp(root, BAD_CAST "orion-history", BAD_CAST ctx->history))) {
-    xmlFreeDoc(doc); return false;
+    xmlFreeDoc(doc); return NULL;
   }
+  return doc;
+}
+
+// Copy, never "Save As": this neither changes the active provider nor clears dirty
+// state. Publish a completed file without replacing an existing backup or book.
+bool db_schema_xml_export_copy(database_t *db,const char *path) {
+  dbs_context_t *ctx=db ? db->userdata : NULL;
+  if(!ctx || !db->schema || ctx->scope || db->open_failed || !path || !*path) return false;
+  char tmp[sizeof(db->source_path)+32];
+  int nch=snprintf(tmp,sizeof(tmp),"%s.tmp.XXXXXX",path);
+  if(nch<0 || (size_t)nch>=sizeof(tmp) || access(path,F_OK)==0)return false;
+  xmlDocPtr doc=dbs_snapshot_document(db,ctx);if(!doc)return false;
+  xmlChar *data=NULL;int len=0;xmlDocDumpFormatMemoryEnc(doc,&data,&len,"UTF-8",1);xmlFreeDoc(doc);
+  if(!data || len<=0){xmlFree(data);return false;}
+  int fd=dbs_temporary(tmp,sizeof(tmp));bool ok=fd>=0;
+  for(int off=0;ok && off<len;){
+    ssize_t n=write(fd,data+off,(size_t)(len-off));
+    if(n<0 && errno==EINTR)continue;
+    if(n<=0)ok=false;else off+=(int)n;
+  }
+  xmlFree(data);
+  if(ok && dbs_sync_file(fd)!=0)ok=false;
+  if(fd>=0 && close(fd)!=0)ok=false;
+  if(ok)ok=dbs_link(tmp,path)==0 && dbs_sync_directory(path);
+  if(fd>=0)unlink(tmp);
+  return ok;
+}
+
+static bool dbs_save(database_t *db, dbs_context_t *ctx) {
+  if (!ctx->write_provider && !db->source_path[0]) return false;
+  if (!ctx->write_provider && strcmp(db->source_path, ctx->locked_path)) {
+    fprintf(stderr, "[db_schema_xml] unlocked destination db=%s path=%s\n", db->name, db->source_path);
+    fflush(stderr);
+    return false;
+  }
+  xmlDocPtr doc=dbs_snapshot_document(db,ctx);if(!doc)return false;
   if (ctx->write_provider) {
     xmlChar *data = NULL; int length = 0;
     xmlDocDumpFormatMemoryEnc(doc, &data, &length, "UTF-8", 0);
