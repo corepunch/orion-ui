@@ -21,7 +21,7 @@ class CountryDataTest(unittest.TestCase):
                             if country_data.schema()[table][k]['kind'] in ('float','double'):row[k]=float(v)
                 canonical=json.dumps(data,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()
                 self.assertEqual(hashlib.sha256(canonical).hexdigest(),expected['typed_sha256'])
-        self.assertEqual(sum(x['rows'] for x in manifest.values()),482)
+        self.assertEqual(sum(x['rows'] for x in manifest.values()),487)
 
     def test_incremental_bundle_has_only_current_profiles(self):
         from prune_staged_profiles import prune
@@ -98,7 +98,8 @@ class CountryDataTest(unittest.TestCase):
         lua=next(x for name in ('lua5.4','lua5.5','lua') if (x:=shutil.which(name)))
         subprocess.run([lua,'-E',str(ROOT/'tests/ie_classification_audit.lua'),str(ROOT)],
                        input=json.dumps(model),text=True,check=True)
-        self.assertEqual(len([w for w in model['workflow_reviews'] if 'cater' in w['code']]),0)
+        self.assertFalse(any(w['code']=='ie_cater_food' for w in model['workflow_reviews']))
+        self.assertEqual([w['code'] for w in model['workflow_reviews'] if w['family']=='ie_served_meal'],['ie_food_table_sale'])
 
     def test_supply_evidence_thresholds_belong_to_one_currency_and_workflow(self):
         src=(ROOT/'share/configurations/nz-2026/configuration.lua').read_text()

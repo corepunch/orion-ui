@@ -204,7 +204,7 @@ Each cell links to its country section. The detailed table separates document de
 
 | Workflow | Status / exact boundary | Local document codes; form IDs | Regression |
 |---|---|---|---|
-| Domestic service purchase / sale | **tested**: Same-day supported 2027 purchase and sale: explicit domestic management consultancy (EUR). | `purchase`, `sale`; forms 1 | [`year_boundary_test.py`](../tests/year_boundary_test.py), [`country_provider_reference.py`](../tests/country_provider_reference.py) |
+| Domestic service purchase / sale | **tested**: Management consultancy purchase/sale; separate outgoing food-only table-service invoice at dated 13.5%/9%. No hospitality input deduction. | `purchase`, `sale`; forms 1 | [`year_boundary_test.py`](../tests/year_boundary_test.py), [`country_provider_reference.py`](../tests/country_provider_reference.py), [`ie_table_meal_test.py`](../tests/ie_table_meal_test.py) |
 | Goods purchase / sale and cost | **gap**: Four-country service scope excludes stock goods and their VAT treatment. | — | — |
 | Expense / employee advance | **gap**: No verified local employee-expense or advance-report workflow. | — | — |
 | Cash receipt / disbursement | **gap**: No localized cash-register or fiscal receipt workflow. | — | — |
@@ -220,13 +220,14 @@ Each cell links to its country section. The detailed table separates document de
 | Period close / immutable lock | **shared**: Shared period-lock concept; no local close-rule set. | — | — |
 | Trial balance / journal reports | **shared**: Synthetic receivable, input and output balances; no separate local statutory trial-balance template. | — | [`test_english_configurations`](../tests/ledger_test.c) |
 | Customer/supplier aging | **gap**: No documented, tested local receivable/payable aging report. | — | — |
-| Outgoing invoice / evidence form | **tested**: Actual local output: explicit domestic management consultancy (EUR). Incoming does not authorize self-billing. | `sale`; forms 1 | [`year_boundary_test.py`](../tests/year_boundary_test.py) |
+| Outgoing invoice / evidence form | **tested**: Full itemized EUR invoice; qualifying in-house served meal only, versioned June/July rate and historical reprint. No drinks, takeaway, bundles or amended invoice. | `sale`; forms 1 | [`year_boundary_test.py`](../tests/year_boundary_test.py), [`ie_table_meal_test.py`](../tests/ie_table_meal_test.py) |
 | VAT/GST working papers / return | **authored**: Internal reconciliation working paper, not the statutory VAT/GST return. | forms 2 | — |
 | Statutory e-filing / delivery | **gap**: No verified production filing or approved e-delivery route. | — | — |
 
 **Tested product date windows (not statutory effective dates):**
 - `ie_legacy_2026`: 2026-01-01 to 2026-12-31; reviewed 2026-10-28. Original 2026 development workflows; no new tax treatments (source IDs 1).
 - `ie_mgmt_2027`: 2027-01-01 to 2027-12-31; reviewed 2026-12-25. Explicit management consultancy only, private Irish VAT-registered B2B, EUR invoice basis, full recovery, same-day supply and issue; no discounts or advances (source IDs 2, 4, 6).
+- `ie_food_table_sale`: 2026-01-01 to 2027-12-31; reviewed 2026-12-25. Sale only: one separately priced class of hot prepared food served at table on the Irish supplier premises for immediate consumption. Whole meals only; no beverages, takeaway, tips, bundles, lodging or input VAT claim. (source IDs 8, 4, 10).
 
 **Authored source register.** Dates are shown verbatim as claims in the canonical data; a checked date is not a legal effective date.
 - 1 · [VAT rates and guidance](https://www.revenue.ie/en/vat/vat-rates/search-vat-rates/current-vat-rates.aspx) · authored from 2026-01-01.
@@ -238,6 +239,8 @@ Each cell links to its country section. The detailed table separates document de
 - 7 · [Revenue: restaurant and catering](https://www.revenue.ie/en/vat/vat-on-services/restaurant-catering-and-canteen-services/index.aspx) · checked 2026-12-25.
 - 8 · [Finance Act 2025: changes to section 46(1)(cb)](https://www.irishstatutebook.ie/eli/2025/act/18/enacted/en/print.html) · checked 2026-12-25.
 - 9 · [Revenue: VAT credit-note particulars](https://www.revenue.ie/en/vat/vat-records-invoices-credit-notes/credit-notes/information-required.aspx) · checked 2026-12-25.
+- 10 · [Finance Act 2025 §71 as enacted](https://www.irishstatutebook.ie/eli/2025/act/18/section/71/enacted/en/html) · checked 2026-12-25.
+- 11 · [Finance Act 2025 VAT notes §71](https://www.revenue.ie/en/tax-professionals/documents/notes-for-guidance/vat/vat-guidance-notes-fa2025.pdf) · checked 2026-12-25.
 
 ## nz-2026
 
