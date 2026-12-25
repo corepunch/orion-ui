@@ -875,4 +875,33 @@ In die Datenbank importieren?</string>
   <string source="The file cannot be read as the selected 1C format." where="code">Die Datei lässt sich nicht im gewählten 1C-Format lesen.</string>
   <string source="Offline file" where="code">Lokale Datei</string>
   <string source="Import" where="code">Importieren</string>
+  <string source="Warehouse Stock...">Lagerbestand...</string>
+  <string source="Stock">Bestand</string>
+  <string source="Review stock and reservations">Bestände und Reservierungen prüfen</string>
+  <string source="Warehouse Stock">Lagerbestand</string>
+  <string source="Manage an operator reservation by its unique order-line reference.">Reservierungen anhand der eindeutigen Auftragspositionsreferenz verwalten.</string>
+  <string source="Order-line reference:">Auftragspositionsreferenz:</string>
+  <string source="Quantity to reserve:">Zu reservierende Menge:</string>
+  <string source="Review reservation">Reservierung prüfen</string>
+  <string source="Review release">Freigabe prüfen</string>
+  <string source="Confirm and save">Bestätigen und speichern</string>
+  <string source="On the Items page, select an item and a warehouse first.">Zuerst auf der Artikelseite einen Artikel und ein Lager auswählen.</string>
+  <string source="A named warehouse, item and base unit are required. No stock has changed.">Lager, Artikel und Basiseinheit sind erforderlich. Keine Bestandsänderung.</string>
+  <string source="Item: %s (%s)">Artikel: %s (%s)</string>
+  <string source="Warehouse: %s">Lager: %s</string>
+  <string source="Base unit: %s">Basiseinheit: %s</string>
+  <string source="On hand: %s     Reserved: %s     Available: %s">Bestand: %s     Reserviert: %s     Verfügbar: %s</string>
+  <string source="Use a unique reference of 1–64 letters A–Z, digits, or - _ . / :">Eindeutige Referenz: 1–64 ASCII-Buchstaben, Ziffern oder - _ . / :</string>
+  <string source="That reference belongs to a different item or warehouse, or its history cannot be read.">Referenz gehört zu anderem Artikel/Lager oder Historie ist nicht lesbar.</string>
+  <string source="Enter a positive quantity with at most three decimal places and no grouping.">Positive Menge mit bis zu drei Nachkommastellen ohne Gruppierung eingeben.</string>
+  <string source="That reference already has a different quantity. No change was made.">Referenz hat bereits eine andere Menge. Keine Änderung.</string>
+  <string source="Already recorded; outstanding: %s. No change was made.">Bereits erfasst; noch reserviert: %s. Keine Änderung.</string>
+  <string source="Insufficient available stock. No change was made.">Verfügbarer Bestand reicht nicht. Keine Änderung.</string>
+  <string source="No outstanding operator reservation matches that reference.">Keine offene manuelle Reservierung zu dieser Referenz.</string>
+  <string source="The reservation changed. Review it again before confirming.">Reservierung geändert. Vor Bestätigung erneut prüfen.</string>
+  <string source="Reserve %s for %s?">%s für %s reservieren?</string>
+  <string source="Release %s remaining on %s?">Restmenge %s für %s freigeben?</string>
+  <string source="Could not start the stock change.">Bestandsänderung konnte nicht gestartet werden.</string>
+  <string source="Save was not confirmed. Reopen this book and check the same reference before retrying.">Speicherung nicht bestätigt. Buch erneut öffnen und dieselbe Referenz prüfen.</string>
+  <string source="Saved to this book.">In diesem Buch gespeichert.</string>
 </strings>
