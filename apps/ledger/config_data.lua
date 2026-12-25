@@ -119,6 +119,24 @@ function M.read(source, schema, chart_only)
   -- propose evidence updates; dates or unlinked URLs alone cannot grant a rule.
   local refs = {}
   for _, r in ipairs(result.regulations or {}) do refs[r.id]=r end
+  local classes = {}
+  for _,c in ipairs(result.vat_class_windows or {}) do
+    for _,k in ipairs({"activity","scope","valid_from","reviewed_through","reviewed_on"}) do
+      if not c[k] or not c[k]:match("%S") then fail("missing vat_class_windows." .. k) end
+    end
+    local source=refs[c.source_id];local rate
+    for _,r in ipairs(result.vat_rates or {}) do if r.id==c.vat_rate_id then rate=r end end
+    if not source or not source.url or not source.url:match("^https://[%w%.%-]+/") or
+       not rate or c.valid_from>c.reviewed_through or
+       (rate.valid_from and rate.valid_from>c.valid_from) or
+       (rate.valid_to and rate.valid_to<c.reviewed_through) then fail("invalid VAT classification window/rate/source") end
+    for _,other in ipairs(classes) do
+      if c.activity==other.activity and c.valid_from<=other.reviewed_through and other.valid_from<=c.reviewed_through then
+        fail("overlapping VAT classification windows")
+      end
+    end
+    classes[#classes+1]=c
+  end
   local windows = {}
   for _, w in ipairs(result.workflow_reviews or {}) do
     for _, k in ipairs({"code","family","scope","valid_from","reviewed_through","reviewed_on"}) do
