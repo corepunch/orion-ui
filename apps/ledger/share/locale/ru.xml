@@ -879,6 +879,12 @@
   <string source="Stock">Остатки</string>
   <string source="Review stock and reservations">Проверить остатки и резервы</string>
   <string source="Warehouse Stock">Складские остатки</string>
+  <string source="Physically counted:">Фактически насчитано:</string>
+  <string source="Compare count">Сверить количество</string>
+  <string source="Count comparison only. No stock or accounts will change.">Только сверка. Остатки и проводки не изменятся.</string>
+  <string source="Enter a nonnegative count in the listed goods base unit (up to three decimals).">Введите неотрицательное количество товара в указанной единице (до трёх знаков после запятой).</string>
+  <string source="Counted: %s. Difference from on hand: %s.">Насчитано: %s. Разница с учётным остатком: %s.</string>
+  <string source="Reserved quantity not covered by this count: %s. Not saved.">Резерв, не покрытый фактическим остатком: %s. Не сохранено.</string>
   <string source="Manage an operator reservation by its unique order-line reference.">Для резерва укажите уникальный код строки заказа.</string>
   <string source="Order-line reference:">Код строки заказа:</string>
   <string source="Quantity to reserve:">Количество для резерва:</string>
