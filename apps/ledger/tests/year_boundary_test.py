@@ -11,7 +11,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tools'))
 import country_data
 CASE_NUMBER="SAL-0002"
-def probe(exe, base, cfg, date, label, edit=None, source='sale', base_book=None):
+def probe(exe, base, cfg, date, label, edit=None, source='sale', base_book=None, export_name=None):
     source_dir=ROOT/'share/configurations'/cfg
     model=country_data.read_country(source_dir/'configuration.lua')
     # Pick the first actually printable named document, not a fictional canonical type.
@@ -67,9 +67,9 @@ def probe(exe, base, cfg, date, label, edit=None, source='sale', base_book=None)
     dst=base/(cfg+'-'+label);dst.mkdir();data=dst/'fictional.xml'
     shutil.copyfile(original_path,dst/'original.xml')
     ET.ElementTree(root).write(data,encoding='utf-8',xml_declaration=True)
-    proc=subprocess.run([str(exe),'--year-boundary',cfg,str(data),str(dst),original.get('id'),'1001',str(form['id'])],cwd=ROOT.parents[1],text=True,capture_output=True,timeout=100)
+    proc=subprocess.run([str(exe),'--year-boundary',cfg,str(data),str(dst),original.get('id'),'1001',str(form['id']),*([str(dst/export_name)] if export_name else [])],cwd=ROOT.parents[1],text=True,capture_output=True,timeout=100)
     if proc.returncode:raise AssertionError((cfg,date,proc.stdout,proc.stderr))
-    values={k:int(v) for k,v in re.findall(r'(draft|posted|entries|total_minor|printed|historical_reprint|selected_form|default_outputs|required_form)=(\d+)',proc.stdout)}
+    values={k:int(v) for k,v in re.findall(r'(draft|posted|exact_entries|entries|total_minor|printed|historical_reprint|selected_form|default_outputs|required_form|line_refused)=(\d+)',proc.stdout)}
     assert values['draft']==values['historical_reprint']==1,values
     if values['posted']==0:assert values['entries']==values['total_minor']==0,values
     return values,dst

@@ -6,24 +6,24 @@
       "revision": "Source-reviewed structured domestic B2B issue route for 2027 (2026-12-25)"
     },
     "gb-2026": {
-      "revision": "Source-reviewed ordinary domestic service VAT across January 2027 (2026-12-25)",
+      "revision": "Source-reviewed ordinary domestic service VAT across January 2027 (2026-12-25); new native service documents now persist exact cents/milli",
       "rows": 31,
-      "typed_sha256": "cf603445dd17100b2c87eaaf5841c528ab29ffb458c990d41891d6e1ac252701"
+      "typed_sha256": "0390bc89d29cdcdff6b617241c94a5f7297a6b5c9ca1ec571471cd5ef31f9f07"
     },
     "ie-2026": {
       "rows": 39,
-      "typed_sha256": "104a49475a1f51deddae2806cda7b3e1eefd1f399708724063a544a2e2d0d48f",
-      "revision": "Reviewed Irish domestic management advice, class windows and form, 2026-12-25"
+      "typed_sha256": "78cd5dae12d98008b658dd8f5d57aba6c430e12b5f24e0bcfb4e3dc4eab6bfc3",
+      "revision": "Reviewed Irish domestic management advice, class windows and form, 2026-12-25; new native service documents now persist exact cents/milli"
     },
     "mt-2026": {
       "rows": 33,
-      "typed_sha256": "ce9dcba53b104701687b387389246d4b943709768f07fbf570624478775cc5d0",
-      "revision": "Reviewed Malta Article 10 private domestic software-support service, 2026-12-25"
+      "typed_sha256": "9e6b9c93203f0c3a5a49a0029d046519cf0431de9b74c0d282daf301e6c92556",
+      "revision": "Reviewed Malta Article 10 private domestic software-support service, 2026-12-25; new native service documents now persist exact cents/milli"
     },
     "nz-2026": {
       "rows": 32,
-      "typed_sha256": "0f1d2503e17d4a0ffdd2e143728832a5cb8760cb116d151e137a620ab1abb08f",
-      "revision": "Reviewed NZ supplier-issued domestic taxable supply information through 2027, 2026-12-25"
+      "typed_sha256": "37345022e3c936582e1f8fa7e6e1e092b9305fe36caba73d5eeee6adc2e58ee3",
+      "revision": "Reviewed NZ supplier-issued domestic taxable supply information through 2027, 2026-12-25; new native service documents now persist exact cents/milli"
     },
     "ru-2026": {
       "rows": 217,

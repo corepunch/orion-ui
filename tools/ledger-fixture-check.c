@@ -210,7 +210,7 @@ static int config_parity(const char *old_xml,const char *lua_path){
 }
 // Diagnostic for controlled synthetic boundary fixtures. The Python driver
 // creates the temporary book and captures the actual posting and print results.
-static int year_boundary_probe(const char *config,const char *xml,const char *dir,int original,int candidate,int form){
+static int year_boundary_probe(const char *config,const char *xml,const char *dir,int original,int candidate,int form,const char *export_copy){
   ledger_t state={0};g_ledger=&state;snprintf(state.configuration,sizeof(state.configuration),"%s",config);
   snprintf(state.config_dir,sizeof(state.config_dir),"apps/ledger/share/configurations/%s",config);
   snprintf(state.share_dir,sizeof(state.share_dir),"apps/ledger/share");snprintf(state.data_dir,sizeof(state.data_dir),"%s",dir);
@@ -243,13 +243,23 @@ static int year_boundary_probe(const char *config,const char *xml,const char *di
   db_document_t *draft=(void*)send_db_message(state.ib,dbInsert,TABLE_DOCUMENTS,copy);
   CHECK(draft && draft->id==candidate);
   result_node_t *lines=fetch(proposed,TABLE_DOC_LINES,"document_id",candidate);
-  for(result_node_t *it=lines;it;it=it->next)CHECK(send_db_message(state.ib,dbInsert,TABLE_DOC_LINES,*(void**)it->data));
+  bool accepted_lines=true;
+  for(result_node_t *it=lines;it;it=it->next)if(!send_db_message(state.ib,dbInsert,TABLE_DOC_LINES,*(void**)it->data)){accepted_lines=false;break;}
   free_result_list(lines);char date[16];snprintf(date,sizeof(date),"%s",draft->date);
+  if(!accepted_lines){
+    CHECK(!export_copy); // a rejected input can never become a recoverable "success"
+    CHECK(send_db_message(state.ib,dbRevertChanges,0,NULL) && !find(state.ib,TABLE_DOCUMENTS,candidate));
+    result_node_t *residue=fetch(state.ib,TABLE_ENTRIES,"document_id",candidate);
+    CHECK(count_result_list(residue)==0);free_result_list(residue);
+    CHECK(ledger_print_form(original,form,why,sizeof(why))==1);
+    printf("%s %s draft=1 line_refused=1 posted=0 entries=0 exact_entries=0 total_minor=0 selected_form=0 default_outputs=0 required_form=0 printed=0 historical_reprint=1\n",config,date);
+    database_discard_on_destroy(state.ib);ledger_script_close();destroy_database(proposed);destroy_database(state.ib);destroy_database(state.cfg);return 0;
+  }
   int posted=ledger_post(state.ib,state.cfg,candidate);draft=find(state.ib,TABLE_DOCUMENTS,candidate);
   CHECK(draft && draft->posted==!!posted);
   result_node_t *entries=fetch(state.ib,TABLE_ENTRIES,"document_id",candidate);
   int n=count_result_list(entries);
-  int64_t total_minor=0;for(result_node_t *it=entries;it;it=it->next){const db_entry_t *e=*(db_entry_t**)it->data;total_minor+=e->exact_money?e->amount_minor:(int64_t)llround(e->amount*100.0);}
+  int exact_entries=0;int64_t total_minor=0;for(result_node_t *it=entries;it;it=it->next){const db_entry_t *e=*(db_entry_t**)it->data;if(e->exact_money)++exact_entries;total_minor+=e->exact_money?e->amount_minor:(int64_t)llround(e->amount*100.0);}
   free_result_list(entries);CHECK(posted ? n>0 : n==0);
   // Exercise explicit and default routes separately: a rejected legacy form must not
   // become a silent fallback when the new policy chooses a structured original.
@@ -270,11 +280,34 @@ static int year_boundary_probe(const char *config,const char *xml,const char *di
     CHECK(ledger_print_form(candidate,form,why,sizeof(why))==1);
   }
   int after=ledger_print_form(original,form,why,sizeof(why));CHECK(after==1);
-  printf("%s %s draft=1 posted=%d entries=%d total_minor=%lld printed=%d historical_reprint=%d\n",config,date,posted,n,(long long)total_minor,printed,after);
+  printf("%s %s draft=1 posted=%d entries=%d exact_entries=%d total_minor=%lld printed=%d historical_reprint=%d\n",config,date,posted,n,exact_entries,(long long)total_minor,printed,after);
+  if(export_copy){CHECK(posted && db_schema_xml_export_copy(state.ib,export_copy));}
   database_discard_on_destroy(state.ib);ledger_script_close();destroy_database(proposed);destroy_database(state.ib);destroy_database(state.cfg);return 0;
 }
+// A fresh process opens the explicit synthetic offline copy and reprints the
+// existing posted document. It never reposts, inserts a row or changes a book.
+static int verify_country_recovery(const char *config,const char *xml,const char *output){
+  CHECK(!strcmp(config,"gb-2026") || !strcmp(config,"ie-2026") || !strcmp(config,"nz-2026") || !strcmp(config,"mt-2026"));
+  ledger_t state={0};g_ledger=&state;snprintf(state.configuration,sizeof(state.configuration),"%s",config);
+  snprintf(state.config_dir,sizeof(state.config_dir),"apps/ledger/share/configurations/%s",config);
+  snprintf(state.share_dir,sizeof(state.share_dir),"apps/ledger/share");snprintf(state.data_dir,sizeof(state.data_dir),"%s",output);
+  DB_CLASS(db_schema_xml);DB_CLASS(ledger_ib);
+  char cfg[2048];snprintf(cfg,sizeof(cfg),"%s/configuration.lua",state.config_dir);
+  state.cfg=ledger_open_configuration("cfg",cfg);state.ib=create_database_with_schema_readonly("ib","ledger_ib",&ledger_ib_schema,xml);
+  CHECK(state.cfg && state.ib);register_database("cfg",state.cfg);register_database("ib",state.ib);
+  CHECK(ledger_script_open(state.config_dir,state.data_dir) && ledger_apply_extensions(state.ib,state.cfg));
+  const db_document_t *doc=find(state.ib,TABLE_DOCUMENTS,1001);CHECK(doc && doc->posted && !strcmp(doc->date,"2027-01-01") && !strcmp(doc->number,"SAL-0002"));
+  int64_t minor=0;result_node_t *list=fetch(state.ib,TABLE_ENTRIES,"document_id",1001);
+  int n=count_result_list(list);CHECK(n==2);
+  for(result_node_t *it=list;it;it=it->next){const db_entry_t *e=*(db_entry_t**)it->data;
+    CHECK(e->exact_money && e->amount_minor>0);minor+=e->amount_minor;}
+  free_result_list(list);char why[512];CHECK(ledger_print_document(1001,why,sizeof(why))==1);
+  printf("%s reopened posted=1 entries=%d total_minor=%lld\n",config,n,(long long)minor);
+  database_discard_on_destroy(state.ib);ledger_script_close();destroy_database(state.ib);destroy_database(state.cfg);return 0;
+}
 int main(int argc, char **argv) {
-  if(argc==8 && !strcmp(argv[1],"--year-boundary")) return year_boundary_probe(argv[2],argv[3],argv[4],atoi(argv[5]),atoi(argv[6]),atoi(argv[7]));
+  if((argc==8 || argc==9) && !strcmp(argv[1],"--year-boundary")) return year_boundary_probe(argv[2],argv[3],argv[4],atoi(argv[5]),atoi(argv[6]),atoi(argv[7]),argc==9?argv[8]:NULL);
+  if(argc==5 && !strcmp(argv[1],"--verify-country-recovery"))return verify_country_recovery(argv[2],argv[3],argv[4]);
   if(argc==5 && (!strcmp(argv[1],"--archive-local") || !strcmp(argv[1],"--archive-cloud"))){
     DB_CLASS(db_schema_xml);DB_CLASS(ledger_ib);char err[256]="";
     bool ok;
