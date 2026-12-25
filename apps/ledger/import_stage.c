@@ -1767,10 +1767,22 @@ bool ledger_attachment_export(database_t *ib, int attachment_id, const char *pat
 
 // ── Entry point ──────────────────────────────────────────────────────────────
 static bool import_stage_doc(database_t *ib,database_t *cfg,xmlDocPtr xml,ledger_stage_import_t *out);
-bool ledger_import_stage(database_t *ib, database_t *cfg, const char *path, ledger_stage_import_t *out) {
+static bool stage_allowed(database_t *cfg,ledger_import_format_t kind,ledger_stage_import_t *out){
+  if(ledger_import_allowed(cfg,kind))return true;
+  memset(out,0,sizeof(*out));snprintf(out->error,sizeof(out->error),"%s",ui_tr(LEDGER_IMPORT_DISABLED));return false;
+}
+static bool import_stage_path(database_t *ib,database_t *cfg,const char *path,ledger_stage_import_t *out,ledger_import_format_t kind){
+  if(!stage_allowed(cfg,kind,out))return false;
   return import_stage_doc(ib,cfg,path ? xmlReadFile(path,NULL,XML_PARSE_NONET|XML_PARSE_NOBLANKS|XML_PARSE_HUGE):NULL,out);
 }
+bool ledger_import_stage(database_t *ib,database_t *cfg,const char *path,ledger_stage_import_t *out){
+  return import_stage_path(ib,cfg,path,out,LEDGER_IMPORT_STAGE);
+}
+bool ledger_import_converted_1cd(database_t *ib,database_t *cfg,const char *path,ledger_stage_import_t *out){
+  return import_stage_path(ib,cfg,path,out,LEDGER_IMPORT_ONECD);
+}
 bool ledger_import_stage_memory(database_t *ib,database_t *cfg,const void *bytes,size_t n,ledger_stage_import_t *out){
+  if(!stage_allowed(cfg,LEDGER_IMPORT_ODATA,out))return false;
   return import_stage_doc(ib,cfg,(bytes && n && n<=32*1024*1024) ? xmlReadMemory(bytes,(int)n,NULL,NULL,XML_PARSE_NONET|XML_PARSE_NOBLANKS):NULL,out);
 }
 static bool import_stage_doc(database_t *ib,database_t *cfg,xmlDocPtr xml,ledger_stage_import_t *out){

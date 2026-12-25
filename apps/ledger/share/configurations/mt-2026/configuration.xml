@@ -3,6 +3,9 @@
   <settings>
     <setting id="1" code="mt-2026" name="Malta 2026 (development)" country="Malta" currency="EUR" currency_code="EUR" language="en" tax_name="VAT" tax_id_name="VAT registration number" version="0.1.2026" cash_account_id="1" opening_account_id="9" basis="Development profile for domestic service invoices on invoice basis. Not a complete statutory accounting or filing solution. See COVERAGE.md. Reviewed 2026-10-28." />
   </settings>
+  <import_options>
+    <import_option id="1" enterprise_data_xml="0" onecd_file="0" onecd_stage_xml="0" unf_odata_catalogs="0"/>
+  </import_options>
   <subconto_kinds>
     <subconto_kind id="1" code="counterparty" name="Counterparty" table="counterparties" />
   </subconto_kinds>

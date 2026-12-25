@@ -62,7 +62,7 @@ static result_t provider_dialog(window_t *w,uint32_t msg,uint32_t wp,void *arg){
   (void)arg;
   if(msg==evCreate){
     window_t *box=get_window_item(w,ID_LOCAL_BOOK_IMPORT_1C);
-    if(box)show_window(box,ledger_config_allows_1c(g_ledger->configuration));
+    if(box)show_window(box,ledger_import_formats(g_ledger->cfg)!=0);
     return false;
   }
   if(msg==evClose){end_dialog(w,0);return true;}
@@ -70,7 +70,7 @@ static result_t provider_dialog(window_t *w,uint32_t msg,uint32_t wp,void *arg){
   uint16_t cmd=LOWORD(wp);
   if(cmd==ID_LOCAL_BOOK_IMPORT_1C)return true;
   if(cmd==ID_LOCAL_BOOK_OPEN || cmd==ID_LOCAL_BOOK_CREATE || cmd==ID_LOCAL_BOOK_EXAMPLE)
-    g_ledger->import_on_open=ledger_config_allows_1c(g_ledger->configuration) &&
+    g_ledger->import_on_open=ledger_import_formats(g_ledger->cfg)!=0 &&
       send_message(get_window_item(w,ID_LOCAL_BOOK_IMPORT_1C),btnGetCheck,0,NULL)!=0;
   if(cmd==ID_STORAGE_PICK_LOGIN || cmd==ID_STORAGE_PICK_SIGNUP){
 #ifdef LEDGER_NATIVE_APPWRITE
@@ -105,7 +105,6 @@ bool ledger_choose_storage(ledger_storage_choice_t *choice,bool importing){
   return false;
 }
 
-bool ledger_config_allows_1c(const char *config){return config && !strncmp(config,"ru-",3);}
 
 bool ledger_choose_local(ledger_storage_choice_t *c){
   int action=show_dialog_from_form(&ledger_local_book_form,NULL,NULL,provider_dialog,NULL);

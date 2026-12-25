@@ -448,6 +448,7 @@ static void ed_balances(ed_import_t *im, xmlNodePtr doc) {
 
 bool ledger_import_enterprisedata(database_t *ib, database_t *cfg, const char *path, ledger_import_t *out) {
   memset(out, 0, sizeof(*out));
+  if(!ledger_import_allowed(cfg,LEDGER_IMPORT_EXCHANGE)){snprintf(out->error,sizeof(out->error),"%s",ui_tr(LEDGER_IMPORT_DISABLED));return false;}
   FILE *f = path ? fopen(path, "rb") : NULL;
   if (!f) {
     snprintf(out->error, sizeof(out->error), ui_tr("Cannot open the file %s."), path ? path : "");
