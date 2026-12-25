@@ -155,6 +155,23 @@ local function stock_rows(raw, add)
   end
 end
 
+-- Only the explicitly selected checkpoint path uses a modification-date feed.
+-- Existing interactive/stateless order searches retain their creation window.
+function M.fetch_modified(opts,request)
+  local origin=assert(origins[opts.environment],"invalid eBay environment")
+  assert(opts.mode=="orders" and opts.from and opts.until_date,"a bounded modification window is required")
+  local result={orders={},availability={},warnings={}}
+  local stamps={}
+  collect(request,origin,ORDER,"orders",opts,"lastmodifieddate:["..opts.from..".."..opts.until_date.."]",function(raw)
+    local row=order_row(raw)
+    assert(not stamps[row.id],"duplicate eBay order across pages; retry")
+    assert(type(raw.lastModifiedDate)=="string","eBay returned an order without its modification time")
+    stamps[row.id]=raw.lastModifiedDate
+    result.orders[#result.orders+1]=row
+  end,result.warnings)
+  return result,stamps
+end
+
 function M.fetch(opts, request)
   local origin = assert(origins[opts.environment],"invalid eBay environment")
   local result, order_ids, stock_ids = {orders={},availability={},warnings={}}, {}, {}
