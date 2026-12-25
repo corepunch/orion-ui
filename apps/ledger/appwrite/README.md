@@ -76,10 +76,13 @@ requires an explicitly verified migration of existing book mappings; that migrat
   expose a partially committed **book**. Older revisions are retained. Automatic garbage collection,
   collaboration, real-time cross-device updates and continuous local/cloud replication are not implemented.
   Initial uploads are proportional to book size, and a change rewrites only the affected tables. The
-  client honors rate limits rather than embedding a privileged key. Large first saves can take minutes;
+  client honors rate limits rather than embedding a privileged key. Each synchronous cloud open or save has a
+  five-minute total monotonic wall-clock budget, including quota backoff, and each individual HTTP
+  request is limited to 25 seconds. Large first saves can take minutes;
   this release does not provide background progress or an offline write queue.
 - Appwrite mode requires a network connection; Windows native transport is not yet
-  implemented. Raw 1CD conversion and legacy filesystem print workflows require local mode or a
+  implemented. Raw 1CD conversion uses a short-lived private staging directory on native cloud imports;
+  legacy filesystem print workflows require local mode or a
   separate explicit export. Local or remote mode behavior is unchanged.
 
 ## Verification

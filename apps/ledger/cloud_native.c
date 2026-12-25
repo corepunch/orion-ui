@@ -23,7 +23,9 @@
 #define AW_PROJECT "6b2eb951002b271cdaaa"
 #define AW_MAX (192u * 1024u * 1024u)
 typedef struct { char *bytes; size_t len, cap; } aw_buffer;
-static struct { lua_State *lua; CURL *curl; int module; } ledger_aw;
+static struct { lua_State *lua; CURL *curl; int module; time_t deadline; } ledger_aw;
+static time_t aw_now(void){struct timespec t;return clock_gettime(CLOCK_MONOTONIC,&t)==0?t.tv_sec:0;}
+static void aw_budget(unsigned seconds){ledger_aw.deadline=aw_now()+(time_t)seconds;}
 static void aw_wipe(void *out,size_t n){volatile unsigned char *p=out;while(n--)*p++=0;}
 static size_t aw_receive(char *p,size_t width,size_t count,void *ctx){
   aw_buffer *b=ctx;size_t n=width*count;
@@ -39,6 +41,8 @@ static int aw_http(lua_State *L){
   char *url=malloc(sizeof(AW_ORIGIN)+pathlen);if(!url)return luaL_error(L,"Out of memory.");
   strcpy(url,AW_ORIGIN);strcat(url,path);
   size_t n=0;const char *payload=lua_isnoneornil(L,3)?NULL:luaL_checklstring(L,3,&n);
+  time_t remaining=ledger_aw.deadline-aw_now();
+  if(remaining<1){free(url);return luaL_error(L,"Operation timed out. Reopen to check its last committed revision.");}
   CURL *c=ledger_aw.curl;curl_easy_reset(c);struct curl_slist *hs=NULL;
   const char *required[]={("X-Appwrite-Project: " AW_PROJECT),"Content-Type: application/json","Accept: application/json","Expect:"};
   bool ok=true;
@@ -50,7 +54,7 @@ static int aw_http(lua_State *L){
   AW_OPT(CURLOPT_URL,url);AW_OPT(CURLOPT_HTTPHEADER,hs);AW_OPT(CURLOPT_CUSTOMREQUEST,method);
   AW_OPT(CURLOPT_COOKIEFILE,"");AW_OPT(CURLOPT_PROXY,"");AW_OPT(CURLOPT_FOLLOWLOCATION,0L);
   AW_OPT(CURLOPT_SSL_VERIFYPEER,1L);AW_OPT(CURLOPT_SSL_VERIFYHOST,2L);AW_OPT(CURLOPT_NOSIGNAL,1L);
-  AW_OPT(CURLOPT_CONNECTTIMEOUT,6L);AW_OPT(CURLOPT_TIMEOUT,25L);AW_OPT(CURLOPT_WRITEFUNCTION,aw_receive);AW_OPT(CURLOPT_WRITEDATA,&b);
+  AW_OPT(CURLOPT_CONNECTTIMEOUT,6L);AW_OPT(CURLOPT_TIMEOUT,(long)(remaining<25?remaining:25));AW_OPT(CURLOPT_WRITEFUNCTION,aw_receive);AW_OPT(CURLOPT_WRITEDATA,&b);
   if(payload){AW_OPT(CURLOPT_POSTFIELDS,payload);AW_OPT(CURLOPT_POSTFIELDSIZE_LARGE,(curl_off_t)n);}
   if(ok)ok=curl_easy_perform(c)==CURLE_OK && curl_easy_getinfo(c,CURLINFO_RESPONSE_CODE,&code)==CURLE_OK;
 #if LIBCURL_VERSION_NUM >= 0x074200
@@ -78,7 +82,7 @@ static int aw_id(lua_State *L){unsigned char raw[16];
 #endif
   char text[33];for(int j=0;j<16;j++)snprintf(text+2*j,3,"%02x",raw[j]);lua_pushstring(L,text);return 1;
 }
-static int aw_wait(lua_State *L){lua_Integer s=luaL_checkinteger(L,1);if(s<1||s>121)return luaL_error(L,"Invalid retry delay.");sleep((unsigned)s);return 0;}
+static int aw_wait(lua_State *L){lua_Integer s=luaL_checkinteger(L,1);if(s<1||s>121||s>=ledger_aw.deadline-aw_now())return luaL_error(L,"Operation exceeded its retry budget; reopen before retrying.");sleep((unsigned)s);return 0;}
 static void aw_fields(lua_State *L,xmlNodePtr row){
   lua_newtable(L);
   for(xmlAttrPtr a=row->properties;a;a=a->next){xmlChar *v=xmlGetProp(row,a->name);lua_pushstring(L,v?(char*)v:"");lua_setfield(L,-2,(char*)a->name);xmlFree(v);}
@@ -152,21 +156,29 @@ static bool aw_begin(const char *share,char *err,size_t cap){
   lua_pushstring(L,share);if(!aw_do(L,1,1,err,cap))return false;
   ledger_aw.module=luaL_ref(L,LUA_REGISTRYINDEX);return true;
 }
+bool ledger_cloud_native_auth(const char *share,const char *email,const char *password,bool signup,char *err,size_t cap){
+  if(ledger_aw.lua){snprintf(err,cap,"A different cloud session is already open.");return false;}
+  aw_budget(70);if(!aw_begin(share,err,cap))return false;
+  lua_State *L=ledger_aw.lua;aw_fn("auth");lua_pushstring(L,email);lua_pushstring(L,password);lua_pushboolean(L,signup);
+  bool ok=aw_do(L,3,0,err,cap);lua_gc(L,LUA_GCCOLLECT);return ok;
+}
 bool ledger_cloud_native_login(const char *share,const char *config,const char *name,const char *email,
-    const char *password,bool signup,bool example,void **xml,size_t *len,char *err,size_t cap){
-  *xml=NULL;*len=0;if(!aw_begin(share,err,cap))return false;
-  lua_State *L=ledger_aw.lua;aw_fn("login");lua_pushstring(L,config);lua_pushstring(L,name);lua_pushstring(L,email);lua_pushstring(L,password);lua_pushboolean(L,signup);lua_pushboolean(L,example);
-  if(!aw_do(L,6,1,err,cap))return false;
+    const char *password,ledger_cloud_action_t action,void **xml,size_t *len,char *err,size_t cap){
+  *xml=NULL;*len=0;
+  if(!ledger_aw.lua && !ledger_cloud_native_auth(share,email,password,action==LEDGER_BOOK_SIGNUP_CREATE,err,cap))return false;
+  aw_budget(300);lua_State *L=ledger_aw.lua;aw_fn("book");lua_pushstring(L,config);lua_pushstring(L,name);
+  const char *modes[]={"open","create","signup","example"};lua_pushstring(L,modes[action]);
+  if(!aw_do(L,3,1,err,cap))return false;
   const char *data=lua_tolstring(L,-1,len);if(!data||!*len||!(*xml=malloc(*len))){snprintf(err,cap,"Invalid cloud response.");lua_pop(L,1);return false;}
   memcpy(*xml,data,*len);lua_pop(L,1);lua_gc(L,LUA_GCCOLLECT);return true;
 }
 bool ledger_cloud_native_save(const void *xml,size_t bytes,char *err,size_t cap){
   if(!ledger_aw.lua){snprintf(err,cap,"No cloud session.");return false;}lua_State *L=ledger_aw.lua;
-  aw_fn("save");lua_pushlstring(L,xml,bytes);bool ok=aw_do(L,1,0,err,cap);lua_gc(L,LUA_GCCOLLECT);return ok;
+  aw_budget(300);aw_fn("save");lua_pushlstring(L,xml,bytes);bool ok=aw_do(L,1,0,err,cap);lua_gc(L,LUA_GCCOLLECT);return ok;
 }
 bool ledger_cloud_native_active(void){return ledger_aw.lua!=NULL;}
 void ledger_cloud_native_close(void){
-  if(ledger_aw.lua){if(ledger_aw.module>0){char error[80];aw_fn("logout");aw_do(ledger_aw.lua,0,0,error,sizeof(error));}lua_close(ledger_aw.lua);}
+  if(ledger_aw.lua){if(ledger_aw.module>0){char error[80];aw_budget(6);aw_fn("logout");aw_do(ledger_aw.lua,0,0,error,sizeof(error));}lua_close(ledger_aw.lua);}
   if(ledger_aw.curl)curl_easy_cleanup(ledger_aw.curl);
   memset(&ledger_aw,0,sizeof(ledger_aw));
 }
