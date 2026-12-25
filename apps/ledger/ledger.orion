@@ -601,6 +601,7 @@
         <field name="code" type="string" length="32" />
         <field name="name" type="string" length="128" />
         <field name="country" type="string" length="64" />
+        <field name="cloud_example" type="boolean" />
       </table>
       <table name="languages">
         <field name="id" type="integer" key="YES" />
@@ -2282,6 +2283,13 @@
         <Button name="login" text="Sign in" flags="BUTTON_DEFAULT"/><Button name="signup" text="Create account"/>
       </StackView>
       <Button name="local" text="Work offline"/>
+      <Button name="cancel" text="Cancel"/>
+    </form>
+    <form name="retired_book" title="Recover existing private book" width="460" spacing="6" padding="10">
+      <Label text="Sign in to export this retired book and its original chart. No book is created or changed."/>
+      <Label text="Email"/><TextBox name="email"/>
+      <Label text="Password"/><TextBox name="password" flags="TEXTEDIT_PASSWORD"/>
+      <Button name="export" text="Sign in and export" flags="BUTTON_DEFAULT"/>
       <Button name="cancel" text="Cancel"/>
     </form>
     <form name="one_c_source" title="Import from 1C" width="475" spacing="6" padding="8">

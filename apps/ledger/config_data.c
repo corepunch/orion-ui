@@ -37,7 +37,7 @@ static void cfg_set(const db_field_meta_t *f,void *row,lua_State *L){
     }
   }
 }
-database_t *ledger_open_configuration(const char *name,const char *path){
+static database_t *cfg_read_data(const char *name,const char *path,bool chart_only){
   FILE *fp=fopen(path,"rb");unsigned char *src=NULL;size_t n=0;database_t *db=NULL;lua_State *L=NULL;
   if(!fp)goto done;
   if(fseek(fp,0,SEEK_END))goto done;
@@ -54,8 +54,8 @@ database_t *ledger_open_configuration(const char *name,const char *path){
   luaL_requiref(L,LUA_UTF8LIBNAME,luaopen_utf8,1);lua_pop(L,1);
   if(luaL_loadbufferx(L,ledger_config_data_parser,sizeof(ledger_config_data_parser)-1,"embedded-country-data-reader","t")!=LUA_OK ||
      lua_pcall(L,0,1,0)!=LUA_OK)goto fail;
-  lua_getfield(L,-1,"read");lua_pushlstring(L,(const char*)src,n);cfg_schema_arg(L);
-  if(lua_pcall(L,2,1,0)!=LUA_OK)goto fail;
+  lua_getfield(L,-1,"read");lua_pushlstring(L,(const char*)src,n);cfg_schema_arg(L);lua_pushboolean(L,chart_only);
+  if(lua_pcall(L,3,1,0)!=LUA_OK)goto fail;
   db=create_database_with_schema_readonly(name,"db_schema_xml",&ledger_cfg_schema,"");
   if(!db)goto done;
   for(int i=0;i<ledger_cfg_schema.table_count;i++){
@@ -76,4 +76,11 @@ database_t *ledger_open_configuration(const char *name,const char *path){
 discard:destroy_database(db);db=NULL;goto done;
 fail:fprintf(stderr,"[ledger] invalid configuration %s: %s\n",path,lua_tostring(L,-1));
 done:if(fp)fclose(fp);free(src);if(L)lua_close(L);return db;
+}
+
+database_t *ledger_open_configuration(const char *name,const char *path){
+  return cfg_read_data(name,path,false);
+}
+database_t *ledger_open_archived_chart(const char *path){
+  return cfg_read_data("cfg",path,true);
 }

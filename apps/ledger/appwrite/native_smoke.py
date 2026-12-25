@@ -23,7 +23,7 @@ def run(args):
     try:
         assert api.login(email,pw,False)==uid
         with tempfile.TemporaryDirectory() as home:
-            for config in (() if args.only_import else ("ru-2003","de-2003")):
+            for config in (() if args.only_import else ("ru-2026","de-2026")):
                 dest=Path(home)/(config+".xml");recovery=Path(home)/(config+"-explicit-offline-copy.xml")
                 cmds=[["--cloud-fixture",config,str(dest)],["--cloud-create",config,"Fictional teaching book"],["--cloud-open",config,"Fictional teaching book",str(recovery)],["--offline-recover",config,str(recovery)]]
                 outputs=[];at_create=None;start=datetime.now(timezone.utc)-timedelta(seconds=2)
@@ -51,6 +51,28 @@ def run(args):
                 assert sum(len(v) for v in native[1].values())>100
                 assert not list(Path(home).rglob("infobase.xml"))
                 print(f"{outputs[0]} | native fresh, cloud save, cloud reopen, explicit recovery export and offline reopen matched all 35 tables",flush=True)
+            if not args.only_import:
+                # A pre-existing synthetic private book under its ORIGINAL retired key,
+                # not a copy reinterpreted under current tax rules. Only explicit archives are written.
+                sys.path.insert(0,str(ROOT/"tests"))
+                from retired_recovery_test import SAMPLE,verify_chart
+                for code in ("ru-2003","de-2003"):
+                    archive=Books(api,uid,code,"Private retired QA");archive.load();archive.save(SAMPLE)
+                    oldhead=archive.head()
+                    with tempfile.TemporaryDirectory() as external:
+                        dest=Path(external)/"recovery"
+                        def recover(cfg):
+                            return subprocess.run([str(args.checker.resolve()),"--archive-cloud",cfg,"Private retired QA",str(dest)],
+                                input=email+"\n"+pw+"\n",text=True,capture_output=True,timeout=420,
+                                cwd=ROOT.parents[1],env={"PATH":"/no-external-programs","HOME":home})
+                        wrong=recover(code.replace("2003","2026"));assert wrong.returncode and not dest.exists()
+                        check=recover(code)
+                        if check.returncode:raise RuntimeError("Retired private recovery failed: "+check.stderr[-600:])
+                        assert parse_xml((dest/"infobase.xml").read_bytes(),model())==parse_xml(SAMPLE,model())
+                        verify_chart(dest/"account-chart.xml",code)
+                        assert recover(code).returncode and archive.head()==oldhead
+                        assert Books(api,uid,code.replace("2003","2026"),"Private retired QA").head()==(0,None)
+                print("Both old private identities exported, original base and private chart, unchanged revision; no current alias or overwrite.",flush=True)
             def native(args_,auth=True):
                 proc=subprocess.run([str(args.checker.resolve()),*args_],input=(email+"\n"+pw+"\n") if auth else "",
                     text=True,capture_output=True,timeout=1000,cwd=ROOT.parents[1],
@@ -61,10 +83,10 @@ def run(args):
             start=datetime.now(timezone.utc)-timedelta(seconds=2)
             local=native(["--1c-qa-local",str(paths[0])],False)
             assert native(["--1c-qa-cloud",str(paths[1])])==local
-            b=Books(api,uid,"ru-2003","1C import verification");prior=b.head()
-            native(["--cloud-not-found","ru-2003","Wrong book"]);native(["--cloud-not-found","de-2003","1C import verification"])
-            assert prior==b.head() and Books(api,uid,"ru-2003","Wrong book").head()==(0,None)
-            assert Books(api,uid,"de-2003","1C import verification").head()==(0,None)
+            b=Books(api,uid,"ru-2026","1C import verification");prior=b.head()
+            native(["--cloud-not-found","ru-2026","Wrong book"]);native(["--cloud-not-found","de-2026","1C import verification"])
+            assert prior==b.head() and Books(api,uid,"ru-2026","Wrong book").head()==(0,None)
+            assert Books(api,uid,"de-2026","1C import verification").head()==(0,None)
             native(["--1c-qa-reopen",str(paths[2])])
             snapshots=[parse_xml(p.read_bytes(),model()) for p in paths]
             assert snapshots[1]==snapshots[2]  # exact historical timestamps and every typed field

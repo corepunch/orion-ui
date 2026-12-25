@@ -15,9 +15,7 @@ local DocTypes = Model:extend("cfg.doc_types")
 
 -- Where each configuration keeps receivables and accrues the penalty.
 local ACCOUNTS = {
-	["ru-2003"] = {receivable = "62", debit = "76", credit = "91.01"},
 	["ru-2026"] = {receivable = "62", debit = "76", credit = "91.01"},
-	["de-2003"] = {receivable = "1400", debit = "1400"},
 	["de-2026"] = {receivable = "1400", debit = "1400", credit = "2650"},
 }
 
