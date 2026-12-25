@@ -207,7 +207,7 @@ def bank_review_partial(statement_bytes, selection_bytes, lua="lua"):
             "selected statement bytes differ; review the original source again")
     account = identity(selection["account"], r"[0-9]{20}", "selected bank account")
     env = selection["environment"]
-    require(env in BANK and env == statement.get("environment") and account == statement.get("account") and
+    require(isinstance(env,str) and env in BANK and env == statement.get("environment") and account == statement.get("account") and
             statement.get("currency") == selection["currency"] == "RUB", "statement identity mismatch")
     start, end = utc(statement.get("period_start")), utc(statement.get("period_end_exclusive"))
     require(start < end, "invalid saved statement period")
@@ -240,7 +240,8 @@ def bank_review_partial(statement_bytes, selection_bytes, lua="lua"):
                 row.get("direction") in ("incoming","outgoing"), "invalid booked row amount or direction")
         ts = text_field(row.get("operation_at"), 32, "booked timestamp", required=True)
         require(ts.endswith("+00:00") and start <= utc(ts[:-6] + "Z") < end, "booked timestamp outside statement interval")
-        text_field(row.get("purpose"),4096,"bank purpose")
+        require(isinstance(row.get("purpose"), str), "missing saved remittance purpose")
+        text_field(row["purpose"],4096,"bank purpose")
         require(isinstance(row.get("counterparty_inn"), str) and
                 (not row["counterparty_inn"] or re.fullmatch(r"[0-9]{10}(?:[0-9]{2})?",row["counterparty_inn"])),
                 "invalid saved payer identity")
