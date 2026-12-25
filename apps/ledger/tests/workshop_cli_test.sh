@@ -32,3 +32,9 @@ printf '%s\n' '{"request_id":"bay-1","expected_revision":2,"actor":"operator-1",
 "$lua" "$tool" apply "$dir/open.json" "$dir/bay.json" > "$dir/resources.json"
 "$lua" "$tool" report-csv "$dir/resources.json" 100000 100060 | grep -Fxq 'bay-1,100000,100060,0,0,'
 printf '%s\n' "Workshop CLI passed"
+"$lua" apps/ledger/tests/workshop_handoff_test.lua "$dir/reviewed-source.json" "$dir/expect-handoff.json"
+"$lua" "$tool" handoff "$dir/reviewed-source.json" repair-1 > "$dir/export-1.json"
+"$lua" "$tool" handoff "$dir/reviewed-source.json" repair-1 > "$dir/export-2.json"
+cmp "$dir/expect-handoff.json" "$dir/export-1.json"; cmp "$dir/export-1.json" "$dir/export-2.json"
+if "$lua" "$tool" handoff "$dir/open.json" order-1 > "$dir/unapproved.json" 2> "$dir/refusal"; then exit 1;fi
+test ! -s "$dir/unapproved.json";grep -q 'no approved handoff' "$dir/refusal"

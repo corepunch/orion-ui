@@ -3,7 +3,7 @@
 The Workshop module runs service-work orders without creating a new executable
 or writing Ledger accounts. It is an opt-in local command-line pilot, not a
 production multi-user repair shop. It covers a first slice of #356, #357, #358
-and #361. It also exports a reviewable invoice intent for #360, not an invoice.
+and #361. It can export an explicitly reviewed, source-audited Workshop handoff for #360. This never issues an invoice or posts to Ledger.
 
 ## Local operator workflow
 
@@ -85,7 +85,7 @@ and odometer corrections retain history.
 | `resource.block` | `id`, `resource`, `start_min`, `end_min`, `reason` |
 | `resource.unblock` | original block `id`, `reason` |
 | `order.open` | `id`, `vehicle`, `complaint` |
-| `order.quote` | `id`, `currency`, `lines`: `kind` (`part` or `labor`), `reference`, `description`, integer `quantity`, integer `unit_minor` |
+| `order.quote` | `id`, `currency`, `lines`: `kind` (`part` or `labor`), `reference`, `description`, integer `quantity`, integer `unit_minor`. To permit a later invoice handoff, specify `price_basis` (`net` or `gross`) and an explicit `billing_unit` per line (`piece`, `job` or `hour`). |
 | `order.approve` | `id`, current `estimate_version` |
 | `order.schedule` | `id`, `start_min`, `end_min`, `resources`; repeat to reschedule before start |
 | `order.start` | `id` |
@@ -93,7 +93,9 @@ and odometer corrections retain history.
 | `time.log` | order `id`, `entry`, assigned `worker`, `start_min`, `end_min`, `billable_min` |
 | `time.correct` | order `id`, original `entry`, new `replacement`, `worker`, `start_min`, `end_min`, `billable_min`, `reason` |
 | `order.cancel` | `id`, `reason`; releases its appointment |
-| `order.complete` | `id`, `inspection`; produces one stable invoice-intent reference |
+| `order.complete` | `id`, `inspection`; produces an order-local **review requirement**, not authorization to issue or export an invoice |
+| `accounting.bind` | Once per source journal: `source_uuid` (a new UUIDv4 per independent workshop), `configuration` (`de-2026`/`ru-2026`), `book` (the precise intended destination) |
+| `order.approve_handoff` | Separate operator review: repeat the bound identity, order/estimate, destination counterparty, explicit date/currency/price basis and each matched line. See below. |
 
 Bookings are half-open intervals in UTC with exclusive capacity per resource.
 Adjacent reservations are permitted. A booking also cannot span a manual
@@ -117,6 +119,71 @@ The invoice intent keeps approved prices, currency and observed parts separately
 It needs accountant review even when there is no discrepancy. Part quantities
 do not reserve, consume or return Ledger stock. Missing actual usage does not
 mean zero. Do not import estimates as stock or post intents automatically.
+
+## Review and export an approved handoff
+
+1. Bind the journal to the intended destination company book. Generate a new
+   UUIDv4 (for example `uuidgen -r`) for each independent workshop. A backup
+   or restored copy keeps the **same** UUID and must not become an independent
+   writer. A second shop can also have `repair-1` without sharing its handoff
+   identity. Do not fork two writable journals from the same bound source.
+2. Quote the price basis and billing units explicitly, and perform the ordinary
+   quote approval, physical parts recording, work completion and inspection.
+   Older estimates with unspecified net/gross basis or labor units remain
+   readable as originally approved **but cannot become billable by inference**.
+3. An operator checks the original quote and actuals against the intended
+   destination book, party, item IDs, tax code and dates, then runs the separate
+   `order.approve_handoff` command. Example `args` (the enclosing request also
+   carries a new idempotency key and the reviewing actor/revision/UTC minute):
+
+```json
+{
+  "id":"repair-1", "source_uuid":"336e5868-9dd4-4eb6-84ef-68710ea447a9",
+  "book":"Synthetic Workshop books", "configuration":"de-2026", "counterparty_id":9,
+  "estimate_version":1, "currency":"EUR", "price_basis":"net", "issue_date":"2026-12-22",
+  "supply_date":"2026-12-21", "tax_date":"2026-12-21", "due_date":"2027-01-21",
+  "lines":[
+    {"kind":"part","reference":"pads","item_id":83,"quantity_milli":2000,"tax_code":"standard","reason":"One approved part not needed"},
+    {"kind":"labor","reference":"repair","item_id":84,"quantity_milli":1000,"tax_code":"standard","reason":"One fixed job completed"}
+  ]
+}
+```
+
+4. Export **after** review to a new private file, separately from the input
+   journal. Use a protected directory and no-overwrite shell option:
+
+```sh
+(umask 077; set -C; lua5.4 apps/ledger/tools/workshop.lua handoff workshop.json repair-1 > approved-handoff.json)
+```
+
+Every quoted line must be accounted for once. A missing parts observation is
+not zero. Billed pieces must equal the recorded quantity; a change from the
+quote requires a reason. Fixed jobs are whole units. Hourly labor only works
+when the order has one identifiable labor line, recorded time, and billable
+minutes exactly representable in thousandths of an hour. It does not silently
+split minutes between tasks or round one minute into a different charge. An
+operator may never approve above the authorized quote. Zero quantities remain
+visible. A partial minor currency unit in an extended line amount rounds
+half-up; `reviewed_minor` is always labelled with the quoted **net or gross**
+basis. There is no inferred tax, rate lookup, invoice number or payment.
+
+The version-1 JSON preserves the UUID/order ID, original source customer
+reference, destination/company and IDs, quote version, price basis and exact
+minor units, recorded approver/UTC minute, request identity, source revision,
+reviewed dates and line decisions. It excludes VIN, registration, technician
+notes and the customer complaint. Repeat an identical approval after a restart
+to get the original receipt; changed/repeated approval is rejected. Exporting
+again is read-only and byte-identical. Use a corrected, reviewed work order if
+new facts arrive; do not silently edit or reuse the same approval identity.
+
+The local actor is **recorded**, not authenticated by this CLI. A future
+receiving Ledger service must authenticate its own approver, verify the exact
+company, mappings, applicable currency and taxes, then atomically persist a
+protected `(source UUID, order ID, approval payload, document, revision)`
+receipt with any posting. This handoff is not such a receiver: **no fiscal
+invoice, journal entry, inventory debit, remote write or email is produced**.
+Only the RU/RUB and DE/EUR destination pairs are recognized; this does not
+establish statutory compliance or extend any supported dates in Ledger.
 
 ## Scope still open
 

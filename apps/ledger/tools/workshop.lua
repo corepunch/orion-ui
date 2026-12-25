@@ -16,9 +16,9 @@ local function main()
   local action, path = arg[1], arg[2]
   assert((action == "init" and #arg == 1)
       or (action == "show" and #arg == 2)
-      or ((action == "apply" or action == "find" or action == "history" or action == "print") and #arg == 3)
+      or ((action == "apply" or action == "find" or action == "history" or action == "print" or action == "handoff") and #arg == 3)
       or ((action == "report" or action == "report-csv") and #arg == 4),
-    "usage: lua apps/ledger/tools/workshop.lua init | apply JOURNAL COMMAND | show JOURNAL | find JOURNAL QUERY | history JOURNAL VEHICLE | print JOURNAL ORDER | report|report-csv JOURNAL START_MIN END_MIN")
+    "usage: lua apps/ledger/tools/workshop.lua init | apply JOURNAL COMMAND | show JOURNAL | find JOURNAL QUERY | history JOURNAL VEHICLE | print JOURNAL ORDER | handoff JOURNAL ORDER | report|report-csv JOURNAL START_MIN END_MIN")
   local workshop = Workshop.open(json, path and read(path))
   local result, printable
   if action == "apply" then
@@ -30,6 +30,7 @@ local function main()
   elseif action == "report" or action == "report-csv" then
     result = workshop.activity(tonumber(arg[3]), tonumber(arg[4]))
     if action == "report-csv" then printable = output.activity_csv(result) end
+  elseif action == "handoff" then result = workshop.approved_handoff(arg[3])
   elseif action == "print" then
     local snapshot = workshop.snapshot()
     local order = assert(snapshot.orders[arg[3]], "unknown work order")
