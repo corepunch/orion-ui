@@ -2388,6 +2388,11 @@
       <Separator />
       <Label name="balance" />
       <Label name="unit" />
+      <StackView orientation="horizontal" spacing="6">
+        <Label text="Physically counted:"/><TextBox name="observed"/><Button name="compare" text="Compare count"/>
+      </StackView>
+      <Label name="count_result" text="Count comparison only. No stock or accounts will change." />
+      <Label name="count_shortfall" />
       <Separator />
       <Label text="Manage an operator reservation by its unique order-line reference." />
       <GridView spacing="5"><Column width="auto">

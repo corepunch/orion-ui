@@ -119,3 +119,11 @@ Reproduce on a disposable synthetic book:
 A valid exact purchase is posted in the real desktop journal, immediately edited
 review is invalidated, and a new process reloads the same saved book after each
 operator decision. This test never uses real company data.
+
+## Compare a physical count (read-only)
+
+In **Items**, choose the actual goods item and a named warehouse. Open **Stock**, enter the amount actually counted in the displayed base unit, and click **Compare count**. Zero is a valid observation; an empty entry is not zero. Up to three decimal places are supported. The comparison never confirms an adjustment or saves a physical-count receipt. A separately prepared reservation is cleared to prevent the wrong confirmation.
+
+Difference is **counted minus on hand**, not counted minus available to sell. For example, with 10 on hand, 2.5 reserved and 7.5 available, counting 2 units gives a **−8** discrepancy and leaves **0.5** reserved units physically uncovered. Reservations are not automatically cancelled. Unknown/missing goods types, warehouses or base units are rejected, not assigned to a default location. One incoming reference is not multiplied by an inferred pack size; no bins, historical as-of date, cost, signed count audit or monetary posting is implied. Reopen or refresh the book before comparing if another operator can update it.
+
+![Actual native window: two counted vs ten on hand, 0.5 reserved units not covered](images/stocktake-comparison.png)

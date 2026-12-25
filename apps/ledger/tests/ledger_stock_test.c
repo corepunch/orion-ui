@@ -318,6 +318,51 @@ static void test_partial_batch(void) {
   PASS();
 }
 
+static bool stock_files_match(const char *a,const char *b){
+  FILE *one=fopen(a,"rb"),*two=fopen(b,"rb");bool ok=one&&two;
+  if(ok){int x,y;do{x=fgetc(one);y=fgetc(two);if(x!=y){ok=false;break;}}while(x!=EOF);}
+  if(one){if(ferror(one))ok=false;fclose(one);}if(two){if(ferror(two))ok=false;fclose(two);}
+  return ok;
+}
+
+static void test_stocktake_preview(void){
+  TEST("stocktake compares counted base units to real on-hand, not sellable; no persistence or automatic adjustments");
+  database_t *ib=stock_ledger.ib,*cfg=stock_ledger.cfg;
+  // Same display labels, intentionally distinct identities and base units.
+  db_item_t product={.name="Counted stock",.kind="goods",.sku="COUNT-A",.unit_id=1}, weighted=product,service=product;
+  strcpy(weighted.sku,"COUNT-B");weighted.unit_id=3;strcpy(service.kind,"service");strcpy(service.sku,"COUNT-S");
+  db_warehouse_t wh={.name="Countroom"};
+  int a=*(int*)send_db_message(ib,dbInsert,TABLE_ITEMS,&product),kg=*(int*)send_db_message(ib,dbInsert,TABLE_ITEMS,&weighted);
+  int svc=*(int*)send_db_message(ib,dbInsert,TABLE_ITEMS,&service);
+  int w=*(int*)send_db_message(ib,dbInsert,TABLE_WAREHOUSES,&wh),other=*(int*)send_db_message(ib,dbInsert,TABLE_WAREHOUSES,&wh);
+  int ar=stock_trade(ib,1,w,a,10,"2027-05-04"),br=stock_trade(ib,1,w,kg,2.125,"2027-05-04");
+  ASSERT(ar>0&&br>0&&ledger_post(ib,cfg,ar)&&ledger_post(ib,cfg,br),"actual posted receipts");
+  ASSERT(ledger_stock_reserve(ib,cfg,"qa-count/held",a,w,6000)>0,"six held units");
+  int moved=ledger_stock_transfer(ib,cfg,"qa-count/transfer",a,w,other,1500);ASSERT(moved>0,"real named-site transfer");
+  ASSERT_TRUE(send_db_message(ib,dbSave,0,NULL));
+  ledger_stocktake_t v={0};char dir[128],before[180],after[180];
+  ASSERT_TRUE(ledger_test_directory(dir,sizeof(dir)));snprintf(before,sizeof(before),"%s/before.xml",dir);snprintf(after,sizeof(after),"%s/after.xml",dir);
+  ASSERT_TRUE(db_schema_xml_export_copy(ib,before));
+  ASSERT_TRUE(ledger_stocktake_preview(ib,cfg,a,w,1,7000,&v));
+  ASSERT(v.book.on_hand==8500&&v.book.reserved==6000&&v.book.available==2500&&v.variance==-1500&&v.reserved_shortfall==0,"7 physically counted vs 8.5 on hand is -1.5, never +4.5");
+  ASSERT_TRUE(ledger_stocktake_preview(ib,cfg,a,w,1,0,&v));ASSERT(v.variance==-8500&&v.reserved_shortfall==6000,"explicit zero count and reserved-shortfall are distinct");
+  ASSERT_TRUE(ledger_stocktake_preview(ib,cfg,a,other,1,2000,&v));ASSERT(v.book.on_hand==1500&&v.variance==500&&v.reserved_shortfall==0,"independent overflow at other same-named location");
+  ASSERT_TRUE(ledger_stocktake_preview(ib,cfg,kg,w,3,2000,&v));ASSERT(v.variance==-125&&v.book.on_hand==2125&&v.unit==3,"kilogram count is exact to .001");
+  ASSERT_TRUE(ledger_stocktake_preview(ib,cfg,kg,other,3,0,&v));ASSERT_EQUAL(v.variance,0);
+  ledger_stocktake_t sentinel=v;
+  ASSERT_FALSE(ledger_stocktake_preview(ib,cfg,kg,w,1,2000,&v));ASSERT_FALSE(ledger_stocktake_preview(ib,cfg,a,w,2,2000,&v));
+  ASSERT_FALSE(ledger_stocktake_preview(ib,cfg,svc,w,1,0,&v));ASSERT_FALSE(ledger_stocktake_preview(ib,cfg,a,0,1,1,&v));
+  ASSERT_FALSE(ledger_stocktake_preview(ib,cfg,a,999999,1,1,&v));ASSERT_FALSE(ledger_stocktake_preview(ib,cfg,999999,w,1,1,&v));
+  ASSERT_FALSE(ledger_stocktake_preview(ib,cfg,a,w,1,-1,&v));ASSERT(!memcmp(&sentinel,&v,sizeof(v)),"unreadable or invalid comparison never publishes a false zero");
+  ASSERT_TRUE(db_schema_xml_export_copy(ib,after));ASSERT(stock_files_match(before,after)&&!ib->dirty,"all financial tables and reservations byte-identical across every comparison");
+  ASSERT_TRUE(ledger_stock_reverse_transfer(ib,cfg,"qa-count/reverse-transfer",moved)>0);
+  ASSERT_TRUE(ledger_stocktake_preview(ib,cfg,a,w,1,10000,&v));ASSERT(v.book.on_hand==10000&&v.variance==0&&v.book.reserved==6000,"reversed transfer updates the authoritative read");
+  ASSERT_TRUE(send_db_message(ib,dbSave,0,NULL));
+  database_t *read=create_database_with_schema_readonly("stocktake_reopen","ledger_ib",&ledger_ib_schema,ib->source_path);
+  ASSERT_NOT_NULL(read);ASSERT_TRUE(ledger_stocktake_preview(read,cfg,a,w,1,5000,&v));ASSERT(v.variance==-5000&&v.reserved_shortfall==1000,"same compare works on a real read-only reopen");destroy_database(read);
+  PASS();
+}
+
 int main(void) {
   TEST_START("Ledger warehouse stock");
   stock_setup();
@@ -327,6 +372,7 @@ int main(void) {
   test_manual_side_rejects_use_of_held_stock();
   test_sell_imported_stock();
   test_partial_batch();
+  test_stocktake_preview();
   ledger_script_close();
   TEST_END();
 }

@@ -115,6 +115,25 @@ bool ledger_stock_balance(database_t *ib, database_t *cfg, int item, int warehou
 
 // A named warehouse must not go below its current active holds. Preview leaves
 // the operational ledger untouched. Bucket zero is legacy/unassigned stock.
+// Compare physically observed stock to total on hand, not to the sellable
+// subset. A named site and the exact base unit are required; never convert
+// pieces to packs, count a service, or reinterpret an absent count as zero.
+bool ledger_stocktake_preview(database_t *ib, database_t *cfg, int item_id, int site, int unit_id,
+                              int64_t counted, ledger_stocktake_t *out) {
+  if (!ib || !cfg || !out || item_id <= 0 || site <= 0 || unit_id <= 0 || counted < 0) return false;
+  const db_item_t *item=(const void*)send_db_message(ib,dbFind,TABLE_ITEMS,(void*)(intptr_t)item_id);
+  if (!item || strcmp(item->kind,"goods") || item->unit_id!=unit_id ||
+      !send_db_message(cfg,dbFind,TABLE_UNITS,(void*)(intptr_t)unit_id) ||
+      !send_db_message(ib,dbFind,TABLE_WAREHOUSES,(void*)(intptr_t)site)) return false;
+  ledger_stocktake_t v={.item=item_id,.warehouse=site,.unit=unit_id,.counted=counted};
+  if (!ledger_stock_balance(ib,cfg,item_id,site,&v.book) ||
+      (v.book.on_hand<0 && counted>INT64_MAX+v.book.on_hand) || v.book.reserved<0) return false;
+  v.variance=counted-v.book.on_hand;
+  v.reserved_shortfall=v.book.reserved>counted?v.book.reserved-counted:0;
+  *out=v;
+  return true;
+}
+
 bool ledger_stock_validate_posting(database_t *ib, database_t *cfg, const db_document_t *doc, bool remove) {
   result_node_t *types = inventory_rows(cfg, TABLE_DOC_TYPES, NULL, 0);
   result_node_t *own = inventory_rows(ib, TABLE_ENTRIES, "document_id", doc->id);
