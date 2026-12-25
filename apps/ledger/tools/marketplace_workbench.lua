@@ -7,6 +7,7 @@ local limit=1048576
 local usage=[[
 usage: lua apps/ledger/tools/marketplace_workbench.lua WORKSPACE COMMAND ...
   sync SNAPSHOT.json [CAPTURE_EPOCH]   Import a complete fetched snapshot
+  pull-ebay OPTIONS.json                Review changed orders with a durable authenticated checkpoint
   report                              Print local state and unresolved lines
   map SELLER_SKU VARIANT ITEM_ID BARCODE   Use an empty string for no variant
   scan ORDER_ID BARCODE UNIQUE_EVENT_ID
@@ -29,7 +30,7 @@ local function command_ok(command)
   local status=os.execute(command)
   return status==true or status==0
 end
-local forms={sync={3,4},report={2},map={6},scan={5},pack={3},restart={4},
+local forms={sync={3,4},["pull-ebay"]={3},report={2},map={6},scan={5},pack={3},restart={4},
   ["pick-html"]={2},["attach-label"]={5},["reprint-label"]={4}}
 local command=arg[2]
 if arg[1]=="--help" then io.write(usage); return end
@@ -59,7 +60,16 @@ local function run()
     if command=="reprint-label" then return market.label(data,arg[3],arg[4]) end
     return pick.pick_list(pick.plan(market.picks(data,json),json))
   end
-  local snapshot,epoch,pdf
+  local snapshot,epoch,pdf,capture
+  if command=="pull-ebay" then
+    local folder=repo.."apps/ledger/share/addons/marketplaces/"
+    local api=dofile(folder.."marketplaces.lua");local ebay=dofile(folder.."ebay.lua")
+    local options=json.decode(read(arg[3],32768))
+    assert(type(options)=="table","invalid options")
+    local http=dofile(folder.."transport.lua").new("ebay",options.environment or "production",os.getenv("ORION_EBAY_HEADERS"),json,true)
+    -- Do not exclude a physical scanner/operator while waiting for the network.
+    capture=dofile(folder.."ebay_changes.lua")(api,ebay,json).capture(state(),options,os.time(),http)
+  end
   if command=="sync" then
     snapshot=json.decode(read(arg[3],limit))
     if arg[4] then epoch=assert(tonumber(arg[4]),"invalid capture epoch") end
@@ -70,7 +80,8 @@ local function run()
   local ok,result=pcall(function()
     local data=state()
     local output
-    if command=="sync" then output=market.sync(data,snapshot,epoch,json)
+    if command=="pull-ebay" then output=market.apply_modified(data,capture,json)
+    elseif command=="sync" then output=market.sync(data,snapshot,epoch,json)
     elseif command=="map" then market.map(data,arg[3],arg[4]~="" and arg[4] or nil,arg[5],arg[6])
     elseif command=="scan" then output=market.scan(data,arg[3],arg[4],arg[5])
     elseif command=="pack" then market.pack(data,arg[3])
