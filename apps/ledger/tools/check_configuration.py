@@ -114,7 +114,11 @@ def check(directory, today=None):
     if root.find("payroll_taxes") is not None and list(root.iter("payroll_tax")) and not covered:
         problems.append(f"no payroll tax row is in force on {today.year}-01-01: the yearly refresh is due")
     for rule in root.iter("regulation"):
-        if not rule.get("reference") or not rule.get("valid_from"):
+        if rule.get("evidence_only") == "1":
+            if not (rule.get("reference") and rule.get("checked_on") and
+                    re.fullmatch(r"https://[A-Za-z0-9.-]+/[^\s]+",rule.get("url",""))):
+                problems.append(f"regulation id={rule.get('id')}: a citation needs its source, HTTPS URL and checked date")
+        elif not rule.get("reference") or not rule.get("valid_from"):
             problems.append(f"regulation id={rule.get('id')}: needs a reference and valid_from")
     functions = lua_functions(directory)
     for tag in ("doc_type", "payroll_tax", "closing_rule", "print_form"):

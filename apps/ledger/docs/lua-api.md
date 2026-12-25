@@ -484,6 +484,8 @@ Generated from `apps/ledger/ledger.orion`. Read methods return these fields as L
 | `title` | `string` |  |
 | `reference` | `string` |  |
 | `valid_from` | `date` |  |
+| `evidence_only` | `boolean` |  |
+| `checked_on` | `date` |  |
 | `url` | `string` |  |
 
 ## `cfg.workflow_reviews`

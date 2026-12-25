@@ -46,9 +46,9 @@ return {
   regulations = {
     { id = 1, area = "vat", title = "VAT rates and guidance", reference = "United Kingdom tax authority; reviewed 2026-10-28", valid_from = "2026-01-01", url = "https://www.gov.uk/vat-rates" },
     { id = 2, area = "vat", title = "VAT standard rate: 20%", reference = "Value Added Tax Act 1994 s.2(1); ordinary taxable supplies only", valid_from = "2011-01-04", url = "https://www.legislation.gov.uk/ukpga/1994/23/section/2" },
-    { id = 3, area = "invoice", title = "Full VAT invoice: required fields", reference = "VAT Regulations 1995 reg.14; HMRC Notice 700/21 §4.1", url = "https://www.gov.uk/guidance/record-keeping-for-vat-notice-70021" },
-    { id = 4, area = "vat", title = "UK Budget 2026: rate coverage across 1 January 2027", reference = "HM Treasury / HMRC Budget 2026 Annex A, VAT table: April 2026–27 and April 2027–28", url = "https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/annex-a-rates-and-allowances" },
-    { id = 5, area = "invoice", title = "Invoice particulars", reference = "Value Added Tax Regulations 1995 reg.14", url = "https://www.legislation.gov.uk/uksi/1995/2518/regulation/14" },
-    { id = 6, area = "vat", title = "Tax point: ordinary services and exceptions", reference = "Value Added Tax Act 1994 s.6; see also HMRC VAT Notice 700 §§14–15", url = "https://www.legislation.gov.uk/ukpga/1994/23/section/6" },
+    { id = 3, area = "invoice", title = "Full VAT invoice: required fields", reference = "VAT Regulations 1995 reg.14; HMRC Notice 700/21 §4.1", evidence_only = true, checked_on = "2026-12-25", url = "https://www.gov.uk/guidance/record-keeping-for-vat-notice-70021" },
+    { id = 4, area = "vat", title = "UK Budget 2026: rate coverage across 1 January 2027", reference = "HM Treasury / HMRC Budget 2026 Annex A, VAT table: April 2026–27 and April 2027–28", evidence_only = true, checked_on = "2026-12-25", url = "https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/annex-a-rates-and-allowances" },
+    { id = 5, area = "invoice", title = "Invoice particulars", reference = "Value Added Tax Regulations 1995 reg.14", evidence_only = true, checked_on = "2026-12-25", url = "https://www.legislation.gov.uk/uksi/1995/2518/regulation/14" },
+    { id = 6, area = "vat", title = "Tax point: ordinary services and exceptions", reference = "Value Added Tax Act 1994 s.6; see also HMRC VAT Notice 700 §§14–15", evidence_only = true, checked_on = "2026-12-25", url = "https://www.legislation.gov.uk/ukpga/1994/23/section/6" },
   },
 }

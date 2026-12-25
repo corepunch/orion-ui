@@ -590,6 +590,9 @@
         <field name="title" type="string" length="160" />
         <field name="reference" type="string" length="160" />
         <field name="valid_from" type="date" />
+        <!-- A source citation is not itself a dated statutory rule. -->
+        <field name="evidence_only" type="boolean" />
+        <field name="checked_on" type="date" />
         <field name="url" type="string" length="160" />
       </table>
       <!-- Review coverage is a product-support limit, never an invented expiry of tax law.
