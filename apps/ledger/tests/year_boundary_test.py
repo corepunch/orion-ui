@@ -51,6 +51,10 @@ def probe(exe, base, cfg, date, label, edit=None, source='sale'):
         cp=copy.deepcopy(next(r for r in root.find('counterparties') if r.get('id')==new.get('counterparty_id')))
         cp.set('id','1002');cp.set('vat_id','IE-SYNTHETIC-B');root.find('counterparties').append(cp)
         new.set('counterparty_id','1002');new.set('supply_kind','ie_mgmt')
+    if cfg=='nz-2026' and date >= '2027-01-01':
+        cp=copy.deepcopy(next(r for r in root.find('counterparties') if r.get('id')==new.get('counterparty_id')))
+        cp.set('id','1002');cp.set('vat_id','NZ-SYNTHETIC-B');root.find('counterparties').append(cp)
+        new.set('counterparty_id','1002');new.set('supply_kind','nz_b2b_tsi')
     if cfg in ('gb-2026','ie-2026') and date=='2027-01-01' and label==date:
         # A second issued number must not stop reprinting its predecessor.
         later=copy.deepcopy(new);later.set('id','1004');later.set('number','SAL-0003')
