@@ -3,6 +3,7 @@
 #include <platform/platform.h>
 
 ledger_t *g_ledger;
+#include "apps/ledger/config_data.c"
 #include "apps/ledger/ledger_ib.c"
 #include "apps/ledger/inventory.c"
 #include "apps/ledger/ledger_script.c"
@@ -38,7 +39,7 @@ int main(int argc, char **argv) {
   if (snprintf(state.config_dir, sizeof(state.config_dir), "%s/configurations/%s", share, configuration) >= (int)sizeof(state.config_dir) ||
       snprintf(state.data_dir, sizeof(state.data_dir), "%s", data) >= (int)sizeof(state.data_dir)) return 2;
   char cfg_path[LEDGER_PATH_MAX * 2], ib_path[LEDGER_PATH_MAX * 2];
-  snprintf(cfg_path, sizeof(cfg_path), "%s/configuration.xml", state.config_dir);
+  snprintf(cfg_path, sizeof(cfg_path), "%s/configuration.lua", state.config_dir);
   snprintf(ib_path, sizeof(ib_path), "%s/infobase.xml", data);
   if (!axPathExists(cfg_path) || (write && !axMkDir(data) && !axPathExists(data))) {
     fprintf(stderr, "[ledger-run] configuration or data directory unavailable\n");
@@ -50,7 +51,7 @@ int main(int argc, char **argv) {
   if (request && fresh && !write) {
     puts("{\"ok\":false,\"error\":\"new infobase requires write mode\"}"); return 0;
   }
-  state.cfg = create_database_with_schema_readonly("cfg", "db_schema_xml", &ledger_cfg_schema, cfg_path);
+  state.cfg = ledger_open_configuration("cfg",cfg_path);
   state.ib = create_database_with_schema("ib", "ledger_ib", &ledger_ib_schema, ib_path);
   if (!state.cfg || !state.ib) {
     fprintf(stderr, "[ledger-run] cannot open databases\n");

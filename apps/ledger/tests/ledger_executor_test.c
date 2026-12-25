@@ -24,7 +24,7 @@ static void setup_executor(void) {
   DB_CLASS(ledger_ib);
   g_ledger = &executor_test;
   snprintf(g_ledger->config_dir,sizeof(g_ledger->config_dir),"apps/ledger/share/configurations/ru-2003");
-  g_ledger->cfg = create_database_with_schema_readonly("cfg","db_schema_xml",&ledger_cfg_schema,"apps/ledger/share/configurations/ru-2003/configuration.xml");
+  g_ledger->cfg = ledger_open_configuration("cfg","apps/ledger/share/configurations/ru-2003/configuration.lua");
   g_ledger->ib = ledger_test_infobase("apps/ledger/share/configurations/ru-2003/demo.xml");
   register_database("cfg",g_ledger->cfg); register_database("ib",g_ledger->ib);
   ledger_script_open(g_ledger->config_dir,NULL);

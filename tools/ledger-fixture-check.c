@@ -5,6 +5,7 @@
 #include <time.h>
 
 ledger_t *g_ledger;
+#include "apps/ledger/config_data.c"
 #include "apps/ledger/ledger_ib.c"
 #include "apps/ledger/inventory.c"
 #include "apps/ledger/ledger_script.c"
@@ -61,10 +62,10 @@ static int cloud_sample(const char *config, const char *path, bool readback, boo
   CHECK(!strcmp(config,"ru-2003") || !strcmp(config,"de-2003"));
   ledger_t state = {0}; g_ledger = &state;
   snprintf(state.config_dir,sizeof(state.config_dir),"apps/ledger/share/configurations/%s",config);
-  char cfg[2048],sample[2048]; snprintf(cfg,sizeof(cfg),"%s/configuration.xml",state.config_dir);
+  char cfg[2048],sample[2048]; snprintf(cfg,sizeof(cfg),"%s/configuration.lua",state.config_dir);
   snprintf(sample,sizeof(sample),"%s/demo.xml",state.config_dir);
   DB_CLASS(db_schema_xml); DB_CLASS(ledger_ib);
-  state.cfg=create_database_with_schema_readonly("cfg","db_schema_xml",&ledger_cfg_schema,cfg);
+  state.cfg=ledger_open_configuration("cfg",cfg);
   snprintf(state.configuration,sizeof(state.configuration),"%s",config);
   snprintf(state.share_dir,sizeof(state.share_dir),"apps/ledger/share");
   if(live) {
@@ -141,7 +142,7 @@ static int check_import_target(bool live,bool reopen,const char *path){
   snprintf(state.share_dir,sizeof(state.share_dir),"apps/ledger/share");
   snprintf(state.config_dir,sizeof(state.config_dir),"apps/ledger/share/configurations/ru-2003");
   DB_CLASS(db_schema_xml);DB_CLASS(ledger_ib);
-  state.cfg=create_database_with_schema_readonly("cfg","db_schema_xml",&ledger_cfg_schema,"apps/ledger/share/configurations/ru-2003/configuration.xml");
+  state.cfg=ledger_open_configuration("cfg","apps/ledger/share/configurations/ru-2003/configuration.lua");
   CHECK(state.cfg);register_database("cfg",state.cfg);CHECK(ledger_script_open(state.config_dir,NULL));
   if(live){
 #ifdef LEDGER_NATIVE_APPWRITE
@@ -181,7 +182,33 @@ static int check_import_target(bool live,bool reopen,const char *path){
   if(live){CHECK(!state.ib->source_path[0] && db_schema_xml_export_copy(state.ib,path));}
   free(st);database_discard_on_destroy(state.ib);ledger_script_close();destroy_database(state.ib);destroy_database(state.cfg);ledger_cloud_close();return 0;
 }
+// Migration-only comparison against an explicitly supplied old project fixture.
+static int config_parity(const char *old_xml,const char *lua_path){
+  DB_CLASS(db_schema_xml);
+  database_t *old=create_database_with_schema_readonly("cfg-legacy","db_schema_xml",&ledger_cfg_schema,old_xml);
+  database_t *now=ledger_open_configuration("cfg-new",lua_path);CHECK(old && now && now->read_only);
+  int records=0,fields=0;
+  for(int i=0;i<ledger_cfg_schema.table_count;i++){
+    const db_table_schema_t *t=&ledger_cfg_schema.tables[i];result_node_t *ls=(void*)send_db_message(old,dbFetch,MAKEDWORD(t->table_id,0),NULL);
+    result_node_t *rs=(void*)send_db_message(now,dbFetch,MAKEDWORD(t->table_id,0),NULL),*a=ls,*b=rs;
+    for(;a&&b;a=a->next,b=b->next){
+      const char *x=*(const char**)a->data,*y=*(const char**)b->data;
+      for(int f=0;f<t->meta_count;f++){
+        const db_field_meta_t *m=&t->meta[f];const char *v=x+m->offset,*w=y+m->offset;size_t len=0;
+        switch(m->type){case DB_TYPE_INT:len=sizeof(int);break;case DB_TYPE_INT64:len=sizeof(int64_t);break;
+          case DB_TYPE_BOOL:len=sizeof(bool);break;case DB_TYPE_FLOAT:len=sizeof(float);break;case DB_TYPE_DOUBLE:len=sizeof(double);break;
+          case DB_TYPE_DATE:case DB_TYPE_STRING:break;}
+        if(len ? memcmp(v,w,len)!=0 : strcmp(v,w)!=0){fprintf(stderr,"config parity mismatch %s.%s\n",t->name,m->name);return 1;}
+        fields++;
+      }records++;
+    }
+    CHECK(!a && !b);free_result_list(ls);free_result_list(rs);
+  }
+  printf("rows=%d fields=%d schema_tables=%d ordered, exact native scalar/UTF-8 parity\n",records,fields,ledger_cfg_schema.table_count);
+  destroy_database(now);destroy_database(old);return 0;
+}
 int main(int argc, char **argv) {
+  if(argc==4 && !strcmp(argv[1],"--compare-country-config"))return config_parity(argv[2],argv[3]);
 #ifdef LEDGER_NATIVE_APPWRITE
   if(argc==5 && !strcmp(argv[1],"--1c-qa-loopback")){
     CHECK(!strncmp(argv[2],"https://localhost:",18));
@@ -227,12 +254,12 @@ int main(int argc, char **argv) {
   CHECK(snprintf(state.config_dir, sizeof(state.config_dir), "apps/ledger/share/configurations/%s", argv[1]) < (int)sizeof(state.config_dir));
   CHECK(snprintf(state.data_dir, sizeof(state.data_dir), "%s", argv[2]) < (int)sizeof(state.data_dir));
   char cfg_path[LEDGER_PATH_MAX * 2], ib_path[LEDGER_PATH_MAX * 2];
-  snprintf(cfg_path, sizeof(cfg_path), "%s/configuration.xml", state.config_dir);
+  snprintf(cfg_path, sizeof(cfg_path), "%s/configuration.lua", state.config_dir);
   snprintf(ib_path, sizeof(ib_path), "%s/infobase.xml", state.data_dir);
   CHECK(axPathExists(ib_path));
   DB_CLASS(db_schema_xml); DB_CLASS(ledger_ib);
   clock_t start = clock();
-  state.cfg = create_database_with_schema_readonly("cfg", "db_schema_xml", &ledger_cfg_schema, cfg_path);
+  state.cfg = ledger_open_configuration("cfg",cfg_path);
   state.ib = create_database_with_schema("ib", "ledger_ib", &ledger_ib_schema, ib_path);
   CHECK(state.cfg && state.ib);
   register_database("cfg", state.cfg); register_database("ib", state.ib);

@@ -326,9 +326,15 @@ build/bin/orionc --input apps/ledger/ledger.orion --strings apps/ledger/share/lo
 
 ## Import from 1C
 
+### Country profile source
+
+Only `configuration.lua` is authored or shipped for each country. It returns literal data, **not executable business logic**. Use named tables containing ordered lists of records: `settings = { { id = 1, … } }`. Record fields are validated against the generated `cfg` schema: exact integer/boolean/number types, valid dates, UTF-8 byte widths, positive unique IDs and known field names. Expressions, function calls, globals and trailing code are not accepted. The app reads these files directly into its immutable typed in-memory configuration; there is no intermediate configuration XML or external Lua process. Posting behavior stays in each configuration’s separate `rules.lua` and plugins.
+
+Existing user books, 1C exchange/staging documents, print templates and example books retain their original formats. For an older **external country profile**, use `python3 -I apps/ledger/tools/migrate_country_config.py /path/to/old/country.xml --output /new/path/configuration.lua`. This offline developer tool requires Lua 5.4+ on PATH, validates before writing, and never overwrites the original or an existing destination. For a legacy profile with no import policy, the new file gets four explicit `false` flags; no country or locale is used to infer permissions.
+
 ### Where each country declares support
 
-The authoritative settings are in `apps/ledger/share/configurations/<profile>/configuration.xml`, in the single `<import_options><import_option id="1" …/></import_options>` row. Each field must be explicitly 0 or 1. This describes the built-in **1C import** sources, not generic plugin file formats or a writable 1C provider.
+The authoritative settings are in `apps/ledger/share/configurations/<profile>/configuration.lua`, in the single `import_options` row with `id = 1`. Every flag must explicitly be `true` or `false`. This describes the built-in **1C import** sources, not generic plugin file formats or a writable 1C provider.
 
 | Accounting profiles | `enterprise_data_xml` | `onecd_file` | `onecd_stage_xml` | `unf_odata_catalogs` |
 |---|---:|---:|---:|---:|
@@ -570,7 +576,7 @@ on the same date. Its texts are in `share/addons/penalties/locale/`.
 ## Adding a configuration
 
 1. Copy `share/configurations/ru-2026` to `share/configurations/<code>`.
-2. Edit `configuration.xml`: `settings` (currency names for amounts in
+2. Edit `configuration.lua`: `settings` (currency names for amounts in
    words, the national currency's ISO code, cash, payroll and opening-balance
    accounts), `subconto_kinds`, `accounts`, `units`, `vat_rates` (a rate
    may name its own revenue, expense and tax accounts, used by document

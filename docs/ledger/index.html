@@ -215,14 +215,14 @@ print(#result)</pre>
       </ul>
     </div>
     <div class="shots">
-      <pre class="code" aria-label="Фрагмент конфигурации"><span class="c">&lt;!-- configuration.xml, сокращено --&gt;</span>
-&lt;<span class="k">payroll_tax</span> name=<span class="s">"НДФЛ"</span> rate=<span class="s">"13"</span> withheld=<span class="s">"1"</span> /&gt;
-&lt;<span class="k">payroll_tax</span> name=<span class="s">"ЕСН в федеральный бюджет"</span> rate=<span class="s">"28"</span> /&gt;
-&lt;<span class="k">payroll_tax</span> name=<span class="s">"ЕСН в ФСС"</span> rate=<span class="s">"4"</span> /&gt;
-
-&lt;<span class="k">closing_rule</span> kind=<span class="s">"depreciation"</span> name=<span class="s">"Амортизация ОС"</span> /&gt;
-&lt;<span class="k">closing_rule</span> kind=<span class="s">"revaluation"</span> name=<span class="s">"Курсовая разница"</span> /&gt;
-&lt;<span class="k">closing_rule</span> kind=<span class="s">"transfer"</span> name=<span class="s">"Закрытие счета 26"</span> /&gt;</pre>
+      <pre class="code" aria-label="Фрагмент конфигурации"><span class="c">-- configuration.lua, сокращено</span>
+<span class="k">return</span> {
+  payroll_taxes = {
+    { id = 1, code = "ndfl", rate = 13, withheld = true },
+    { id = 2, code = "esn_fb", rate = 28, withheld = false },
+    { id = 3, code = "esn_fss", rate = 4, withheld = false },
+  },
+}</pre>
       <figure class="shot natural">
         <img src="img/ru/doctypes.png" width="1386" height="848" alt="Настройки Ledger, раздел «Виды документов» с префиксами, счетами проводок и формами" loading="lazy">
         <figcaption>Виды документов приходят из конфигурации вместе со своими проводками.</figcaption>
