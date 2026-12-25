@@ -326,6 +326,24 @@ build/bin/orionc --input apps/ledger/ledger.orion --strings apps/ledger/share/lo
 
 ## Import from 1C
 
+### Where each country declares support
+
+The authoritative settings are in `apps/ledger/share/configurations/<profile>/configuration.xml`, in the single `<import_options><import_option id="1" …/></import_options>` row. Each field must be explicitly 0 or 1. This describes the built-in **1C import** sources, not generic plugin file formats or a writable 1C provider.
+
+| Accounting profiles | `enterprise_data_xml` | `onecd_file` | `onecd_stage_xml` | `unf_odata_catalogs` |
+|---|---:|---:|---:|---:|
+| Russia 2003, 2026 | 1 | 1 | 1 | 1 |
+| Germany 2003, 2026 | 0 | 0 | 0 | 0 |
+| United Kingdom, Ireland, New Zealand, Malta 2026 | 0 | 0 | 0 | 0 |
+
+- **EnterpriseData XML** imports a 1C exchange document.
+- **Offline .1CD** reads a consistent offline database copy, converts to staging, and imports to the selected book. The converter needs its existing Python tooling; native Appwrite itself does not.
+- **Staged XML** reads the existing `orion-1cd-stage-v1` format.
+- **1C:UNF OData catalogs** only reads the supported item, counterparty and warehouse catalogs over HTTPS. It does not write back to 1C or import a remote accounting journal.
+
+The welcome checkbox, menu, source picker, CLI and import APIs all read the same typed declaration. Only enabled choices appear; an unconfigured or disabled source fails closed before it can modify a book. UI language and choice of local/Appwrite storage do not determine the policy. To edit a profile, change the declaration and run `python3 -I apps/ledger/tools/check_configuration.py --all apps/ledger/share/configurations`. The native startup test exercises all eight profiles and custom single-format policies.
+
+
 For read-only 1С:УНФ online catalog export and warehouse quantity previews,
 see [the OData connector](docs/unf-odata.md).
 

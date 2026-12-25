@@ -633,7 +633,7 @@ static bool save_stage_report(const ledger_stage_import_t *r, char *path, size_t
 }
 
 // A 1CD staging file (inspect_1cd.py export-stage): preview, then import.
-static void import_stage_file(const char *path) {
+static void import_stage_file(const char *path,bool converted) {
   ledger_stage_header_t hdr;
   if (!ledger_stage_header(path, &hdr)) {
     message_box(g_ledger->main_win, ui_tr("Unable to read the 1C import preview."), ui_tr("Import from 1C"), MB_OK);
@@ -654,7 +654,7 @@ static void import_stage_file(const char *path) {
   ledger_stage_import_t *r = calloc(1, sizeof(*r));
   char text[1024], report[LEDGER_PATH_MAX + 16];
   if (!r) return;
-  if (!ledger_import_publish(g_ledger->ib, g_ledger->cfg, path, NULL, r)) {
+  if (!(converted ? ledger_publish_converted_1cd(g_ledger->ib,g_ledger->cfg,path,r) : ledger_import_publish(g_ledger->ib, g_ledger->cfg, path, NULL, r))) {
     message_box(g_ledger->main_win, r->error, ui_tr("Import from 1C"), MB_OK);
     free(r); return;
   }
@@ -769,11 +769,11 @@ static bool pick_attachment_manifest(const char *stage_path, char *path, size_t 
 // Catalogs and opening balances from a 1C:Enterprise 8 exchange file, with a
 // summary of what was added, found, and left out; a 1CD staging file; or a
 // raw 1CD database converted to staging by inspect_1cd.py export-stage.
-static void import_from_1c(void) {
+static void import_from_1c(ledger_import_format_t selected) {
+  if(!ledger_import_allowed(g_ledger->cfg,selected))return;
   char path[LEDGER_PATH_MAX] = "", money_dr[32], money_cr[32], text[1024], filters[512];
-  snprintf(filters, sizeof(filters), "%s%c*.1cd%c%s%c*.xml%c%s%c*.*%c",
-           ui_tr("1C infobases (*.1CD)"), 0, 0, ui_tr("1C XML files (*.xml)"), 0, 0,
-           ui_tr("All Files"), 0, 0);
+  bool binary=(selected==LEDGER_IMPORT_ONECD);
+  snprintf(filters,sizeof(filters),"%s%c%s%c",binary?ui_tr("1C infobases (*.1CD)"):ui_tr("1C XML files (*.xml)"),0,binary?"*.1cd":"*.xml",0);
   openfilename_t ofn = { .lStructSize = sizeof(ofn), .hwndOwner = g_ledger->main_win, .lpstrFile = path, .nMaxFile = sizeof(path),
                          .lpstrFilter = filters, .Flags = OFN_FILEMUSTEXIST };
   if (!get_open_filename(&ofn)) return;
@@ -782,6 +782,11 @@ static void import_from_1c(void) {
   bool is_1cd = plen > 4 && path[plen-4] == '.' &&
     (path[plen-3] == '1') && (path[plen-2] == 'C' || path[plen-2] == 'c') &&
     (path[plen-1] == 'D' || path[plen-1] == 'd');
+  ledger_import_format_t kind=is_1cd ? LEDGER_IMPORT_ONECD : ledger_file_is_stage(path) ? LEDGER_IMPORT_STAGE : LEDGER_IMPORT_EXCHANGE;
+  if(kind!=selected){message_box(g_ledger->main_win,ui_tr("This file does not match the selected import format."),ui_tr("Import from 1C"),MB_OK);return;}
+  if(!ledger_import_allowed(g_ledger->cfg,kind)){
+    message_box(g_ledger->main_win,ui_tr(LEDGER_IMPORT_DISABLED),ui_tr("Import from 1C"),MB_OK);return;
+  }
   if (is_1cd) {
     char stage_path[LEDGER_PATH_MAX], manifest[LEDGER_PATH_MAX] = "";
     const char *stage_dir=g_ledger->data_dir;
@@ -797,7 +802,7 @@ static void import_from_1c(void) {
       remove(stage_path);
       if (!convert_1cd_to_stage(stage_dir,path, manifest, stage_path, sizeof(stage_path))) goto conversion_done;
     }
-    import_stage_file(stage_path);
+    import_stage_file(stage_path,true);
     remove(stage_path);
 conversion_done:
 #ifndef _WIN32
@@ -805,7 +810,7 @@ conversion_done:
 #endif
     return;
   }
-  if (ledger_file_is_stage(path)) { import_stage_file(path); return; }
+  if (kind==LEDGER_IMPORT_STAGE) { import_stage_file(path,false); return; }
   ledger_import_t r;
   if (!ledger_import_publish(g_ledger->ib, g_ledger->cfg, path, &r, NULL)) {
     message_box(g_ledger->main_win, r.error, ui_tr("Import from 1C"), MB_OK);
@@ -1021,6 +1026,12 @@ static void ledger_ui_configuration(lua_State *L) { select_configuration(); }
 static void ledger_ui_language(lua_State *L) { select_language(); }
 static result_t one_c_source_proc(window_t *w,uint32_t msg,uint32_t wp,void *arg){
   (void)arg;
+  if(msg==evCreate){
+    show_window(get_window_item(w,ID_ONE_C_SOURCE_EXCHANGE),ledger_import_allowed(g_ledger->cfg,LEDGER_IMPORT_EXCHANGE));
+    show_window(get_window_item(w,ID_ONE_C_SOURCE_ONECD),ledger_import_allowed(g_ledger->cfg,LEDGER_IMPORT_ONECD));
+    show_window(get_window_item(w,ID_ONE_C_SOURCE_STAGE),ledger_import_allowed(g_ledger->cfg,LEDGER_IMPORT_STAGE));
+    show_window(get_window_item(w,ID_ONE_C_SOURCE_ODATA),ledger_import_allowed(g_ledger->cfg,LEDGER_IMPORT_ODATA));return true;
+  }
   if(msg==evClose){end_dialog(w,0);return true;}
   if(msg==evCommand && HIWORD(wp)==btnClicked){end_dialog(w,LOWORD(wp));return true;}return false;
 }
@@ -1052,10 +1063,12 @@ static result_t odata_login_proc(window_t *w,uint32_t msg,uint32_t wp,void *arg)
   after_save(0);ledger_update_status();message_box(w,summary,ui_tr("1C catalogs imported"),MB_OK);end_dialog(w,1);return true;
 }
 static void ledger_ui_import(lua_State *L) {
-  (void)L;if(!ledger_config_allows_1c(g_ledger->configuration))return;
+  (void)L;if(!ledger_import_formats(g_ledger->cfg))return;
   int pick=show_dialog_from_form(&ledger_one_c_source_form,NULL,g_ledger->main_win,one_c_source_proc,NULL);
-  if(pick==ID_ONE_C_SOURCE_FILE)import_from_1c();
-  else if(pick==ID_ONE_C_SOURCE_ODATA)show_dialog_from_form(&ledger_odata_login_form,NULL,g_ledger->main_win,odata_login_proc,NULL);
+  if(pick==ID_ONE_C_SOURCE_EXCHANGE)import_from_1c(LEDGER_IMPORT_EXCHANGE);
+  else if(pick==ID_ONE_C_SOURCE_ONECD)import_from_1c(LEDGER_IMPORT_ONECD);
+  else if(pick==ID_ONE_C_SOURCE_STAGE)import_from_1c(LEDGER_IMPORT_STAGE);
+  else if(pick==ID_ONE_C_SOURCE_ODATA && ledger_import_allowed(g_ledger->cfg,LEDGER_IMPORT_ODATA))show_dialog_from_form(&ledger_odata_login_form,NULL,g_ledger->main_win,odata_login_proc,NULL);
 }
 static void ledger_ui_addon(lua_State *L) { ledger_open_addon(); }
 static void ledger_ui_labels(lua_State *L) {
@@ -1204,7 +1217,7 @@ void ledger_ui_close(void) {
   script_runtime_close(g_ledger->runtime); g_ledger->runtime = NULL;
 }
 void ledger_command(uint16_t id) {
-  if (!g_ledger || (id==ID_FILE_IMPORT_1C && !ledger_config_allows_1c(g_ledger->configuration))) return;
+  if (!g_ledger || (id==ID_FILE_IMPORT_1C && !ledger_import_formats(g_ledger->cfg))) return;
   if (!g_ledger->runtime && !ledger_ui_open(g_ledger->share_dir)) return;
   const char *name = id == ID_HOME_PAGE_ALL_DOCUMENTS ? "view.journal" : NULL;
   for (int i = 0; !name && i < ledger_action_meta_count; i++) if (ledger_action_meta[i].id == id) name = ledger_action_meta[i].name;
