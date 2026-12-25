@@ -1766,9 +1766,15 @@ bool ledger_attachment_export(database_t *ib, int attachment_id, const char *pat
 }
 
 // ── Entry point ──────────────────────────────────────────────────────────────
+static bool import_stage_doc(database_t *ib,database_t *cfg,xmlDocPtr xml,ledger_stage_import_t *out);
 bool ledger_import_stage(database_t *ib, database_t *cfg, const char *path, ledger_stage_import_t *out) {
-  memset(out, 0, sizeof(*out));
-  xmlDocPtr xml = path ? xmlReadFile(path, NULL, XML_PARSE_NONET | XML_PARSE_NOBLANKS | XML_PARSE_HUGE) : NULL;
+  return import_stage_doc(ib,cfg,path ? xmlReadFile(path,NULL,XML_PARSE_NONET|XML_PARSE_NOBLANKS|XML_PARSE_HUGE):NULL,out);
+}
+bool ledger_import_stage_memory(database_t *ib,database_t *cfg,const void *bytes,size_t n,ledger_stage_import_t *out){
+  return import_stage_doc(ib,cfg,(bytes && n && n<=32*1024*1024) ? xmlReadMemory(bytes,(int)n,NULL,NULL,XML_PARSE_NONET|XML_PARSE_NOBLANKS):NULL,out);
+}
+static bool import_stage_doc(database_t *ib,database_t *cfg,xmlDocPtr xml,ledger_stage_import_t *out){
+  memset(out,0,sizeof(*out));
   xmlNodePtr root = xml ? xmlDocGetRootElement(xml) : NULL;
   char format[64];
   attr(root, "format", format, sizeof(format));

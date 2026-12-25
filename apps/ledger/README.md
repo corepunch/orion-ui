@@ -14,10 +14,15 @@ configurations and the yearly process of refreshing them.
 
 ```bash
 make build/bin/ledger share
-build/bin/ledger                       # last selected configuration (ru-2026)
+build/bin/ledger                       # Sign in, Create account, or Work offline
 build/bin/ledger --config de-2026 --lang de --data /tmp/books
 python3 -I apps/ledger/tools/check_configuration.py --all apps/ledger/share/configurations
 ```
+
+[Welcome screen](docs/images/storage-welcome.png) ·
+[Russian cloud book](docs/images/storage-cloud-ru.png) · [German cloud book](docs/images/storage-cloud-de.png) ·
+[Russian offline book](docs/images/storage-offline-ru.png) · [German offline book](docs/images/storage-offline-de.png).
+These are actual native dialogs. In a Russian configuration, select **Import from 1C after opening this book** or use File → Import from 1C later.
 
 **Help → Help Topics** (F1) opens the illustrated Ledger guide in English,
 Russian, or German according to the app language. The Help tab
@@ -35,7 +40,11 @@ book or copy a teaching example. Explicit CLI flags bypass the welcome for autom
 Only Russian configurations expose **File → Import from 1C**. Select a local or Appwrite destination, then the
 exchange XML, 1CD or staging file. The same importer and accounting rules run
 against the selected book. The existing [1C OData v3 connector](docs/unf-odata.md)
-can produce a supported catalog stage from a configured read-only UNF service.
+is available directly from the Russian **File → Import from 1C → Read catalogs**
+flow, without a staging file: enter the trusted HTTPS URL and a dedicated
+read-only service account, then review the fetched count before uploading anything
+to the selected book. It reads catalogs, not all accounting documents. The
+existing CLI can also produce a supported catalog stage.
 1C network write-back is not implemented. Raw 1CD conversion still needs the
 existing Python reader; Appwrite storage itself does not. Cloud raw conversion
 uses a private temporary directory and removes its intermediates on normal exit.

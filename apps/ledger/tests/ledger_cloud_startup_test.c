@@ -69,5 +69,17 @@ static void startup_paths(void){
 #endif
   PASS();
 }
-int main(void){TEST_START("Native Ledger startup");startup_paths();TEST_END();
+int main(int argc,char **argv){
+#ifdef LEDGER_NATIVE_APPWRITE
+  // Optional offscreen walkthrough. Only loopback Orion QA control; never capture a desktop.
+  if((argc==3 || argc==4) && !strcmp(argv[1],"--visual-qa")){
+    int port=atoi(argv[2]);if(port<1024 || port>65535)return 2;
+    if(!ui_init_graphics(UI_INIT_HIDDEN,"Ledger synthetic visual QA",900,620))return 2;
+    set_appearance(APPEARANCE_LIGHT);if(!axRCStart((uint16_t)port))return 2;
+    char *args[]={"ledger","--storage","choose","--config",argc==4?argv[3]:NULL,"--no-assistant",NULL};
+    if(gem_init(argc==4?6:1,args,0)){ui_event_t e;while(ui_is_running()){while(get_message(&e))dispatch_message(&e);repost_messages();}}
+    gem_shutdown();axRCStop();ui_shutdown_graphics();return 0;
+  }
+#endif
+  TEST_START("Native Ledger startup");startup_paths();TEST_END();
 }
