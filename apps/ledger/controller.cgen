@@ -79,6 +79,7 @@
       <arg name="params" type="string" />
       <returns type="nresults" />
     </function>
+    <function name="stock" lua="true" export="stock" />
     <function name="labels" lua="true" export="labels" />
     <function name="save_print_html" lua="true" export="save_print_html">
       <arg name="html" type="string" />
