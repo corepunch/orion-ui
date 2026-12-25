@@ -47,6 +47,7 @@ def run(exe):
         for dt,success in [('2026-12-31',True),('2027-12-31',True),('2028-01-01',False)]:
             v,_=probe(exe,base,cfg,dt,'boundary-'+dt)
             assert bool(v['posted'])==success and bool(v['printed'])==success and v['total_minor']==(11500 if success else 0)
+            assert v['default_outputs']==int(success),v  # 2026 legacy default must still emit its only selected form.
     print('NZ native: 6 exact GST-inclusive cents at both thresholds, both directions, address/phone and rejection controls; 30 disposable draft→post→output/reprint runs.')
 if __name__=='__main__':
     a=argparse.ArgumentParser(description=__doc__);a.add_argument('--checker',required=True,type=Path);run(a.parse_args().checker.resolve())
