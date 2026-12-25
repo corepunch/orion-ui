@@ -215,13 +215,14 @@ print(#result)</pre>
       </ul>
     </div>
     <div class="shots">
-      <pre class="code" aria-label="Ausschnitt der Konfiguration"><span class="c">&lt;!-- configuration.xml, gekürzt --&gt;</span>
-&lt;<span class="k">payroll_tax</span> name=<span class="s">"Lohnsteuer (vereinfacht)"</span> rate=<span class="s">"18"</span> withheld=<span class="s">"1"</span> /&gt;
-&lt;<span class="k">payroll_tax</span> name=<span class="s">"SV Arbeitnehmeranteil"</span> rate=<span class="s">"21"</span> withheld=<span class="s">"1"</span> /&gt;
-&lt;<span class="k">payroll_tax</span> name=<span class="s">"SV Arbeitgeberanteil"</span> rate=<span class="s">"21"</span> /&gt;
-
-&lt;<span class="k">closing_rule</span> kind=<span class="s">"depreciation"</span> name=<span class="s">"AfA"</span> start=<span class="s">"same"</span> /&gt;
-&lt;<span class="k">closing_rule</span> kind=<span class="s">"revaluation"</span> name=<span class="s">"Kursdifferenz"</span> /&gt;</pre>
+      <pre class="code" aria-label="Ausschnitt der Konfiguration"><span class="c">-- configuration.lua, gekürzt</span>
+<span class="k">return</span> {
+  payroll_taxes = {
+    { id = 1, code = "lst", rate = 18, withheld = true },
+    { id = 2, code = "sv_an", rate = 21, withheld = true },
+    { id = 3, code = "sv_ag", rate = 21, withheld = false },
+  },
+}</pre>
       <figure class="shot natural">
         <img src="../img/de/doctypes.png" width="1390" height="660" alt="Ledger-Einstellungen mit Belegarten, ihren Präfixen, Buchungskonten und Formularen" loading="lazy">
         <figcaption>Die Belegarten kommen samt Buchungsregeln aus der Konfiguration.</figcaption>

@@ -21,10 +21,16 @@ Run it after a compliance refresh (see apps/ledger/COMPLIANCE.md). It reports:
 Exit status 1 when anything is wrong.
 """
 import datetime
+from pathlib import Path
 import os
 import re
 import sys
 import xml.etree.ElementTree as ET
+# Also works under python -I and the importlib-based fixture suite.
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import country_data
+
 
 REPORT_TABLES = {"balances", "card", "analysis_rows", "vat_book", "vat_summary", "journal_rows",
                  "cash_book", "asset_rows", "payroll_rows"}
@@ -41,10 +47,10 @@ ACCOUNT_FIELDS = {
 def check(directory, today=None):
     today = today or datetime.date.today()
     problems = []
-    path = os.path.join(directory, "configuration.xml")
+    path = os.path.join(directory, "configuration.lua")
     try:
-        root = ET.parse(path).getroot()
-    except (ET.ParseError, OSError) as e:
+        root = country_data.element(path)
+    except (ValueError, ET.ParseError, OSError) as e:
         return [f"{path}: {e}"]
     # Schema version 8 is the *book* schema. Import policy belongs to the read-only country profile.
     opts = root.findall("./import_options/import_option")

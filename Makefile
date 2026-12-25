@@ -465,6 +465,13 @@ ledger-api-check: ledger-executor-check
 share: $(LEDGER_EXECUTOR_LUA)
 $(BIN_DIR)/ledger-run$(EXE_EXT) $(BIN_DIR)/ledger$(EXE_EXT) $(GEM_DIR)/ledger.gem $(patsubst apps/ledger/tests/%.c,$(BIN_DIR)/test_%$(EXE_EXT),$(wildcard apps/ledger/tests/*.c)): $(LEDGER_EXECUTOR_HEADER)
 
+# The native and offline authoring tools read the same non-executing Lua data grammar.
+LEDGER_CONFIG_PARSER = $(GENERATED_DIR)/apps/ledger/config_data.h
+$(LEDGER_CONFIG_PARSER): apps/ledger/config_data.lua tools/embed_text.py
+	@mkdir -p $(@D)
+	@python3 tools/embed_text.py $< ledger_config_data_parser > $@
+$(BIN_DIR)/ledger$(EXE_EXT) $(GEM_DIR)/ledger.gem $(BIN_DIR)/ledger-run$(EXE_EXT) $(BIN_DIR)/ledger-fixture-check$(EXE_EXT) $(patsubst apps/ledger/tests/%.c,$(BIN_DIR)/test_%$(EXE_EXT),$(wildcard apps/ledger/tests/*.c)): $(LEDGER_CONFIG_PARSER)
+
 # Ledger's in-process Appwrite provider uses system HTTPS, not a Python subprocess.
 # Other games/apps do not link these libraries. macOS ships CommonCrypto; Linux
 # uses the OpenSSL already required by the platform HTTPS build.
@@ -521,6 +528,10 @@ share: $(HELP_BOOKS) | $(SHARE_DIR)
 	  variant=$$(basename $$(dirname "$$dir")); name=$$(basename $$(dirname $$(dirname "$$dir"))); \
 	  mkdir -p $(SHARE_DIR)/$$name/$$variant; \
 	  cp -R $$dir/. $(SHARE_DIR)/$$name/$$variant/; \
+	done
+	@# Clean stale metadata only for the eight bundled profiles when upgrading an existing build tree.
+	@for profile in $(APPS)/ledger/share/configurations/*/configuration.lua; do \
+	  code=$$(basename "$$(dirname "$$profile")"); rm -f "$(SHARE_DIR)/ledger/configurations/$$code/configuration.xml"; \
 	done
 	@cp $(LEDGER_ASSISTANT_VOCABULARY) $(SHARE_DIR)/ledger/addons/assistant/vocabulary.lua
 	@mkdir -p $(SHARE_DIR)/ledger/tools/vendor/onecreader
@@ -861,6 +872,7 @@ list-devices:
 
 .PHONY: ledger-large-test
 ledger-large-test: $(BIN_DIR)/ledger-fixture-check$(EXE_EXT)
+	python3 -B apps/ledger/tests/country_data_test.py
 	python3 apps/ledger/tests/large_infobase_test.py
 	python3 apps/ledger/tools/check_large_infobases.py --checker $(BIN_DIR)/ledger-fixture-check$(EXE_EXT)
 

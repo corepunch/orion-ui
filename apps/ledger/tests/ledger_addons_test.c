@@ -24,8 +24,8 @@ static void open_configuration(const char *code) {
   if (g_ledger->cfg) { unregister_database("cfg"); destroy_database(g_ledger->cfg); }
   snprintf(g_ledger->configuration, sizeof(g_ledger->configuration), "%s", code);
   snprintf(g_ledger->config_dir, sizeof(g_ledger->config_dir), SHARE "/configurations/%s", code);
-  snprintf(path, sizeof(path), "%s/configuration.xml", g_ledger->config_dir);
-  g_ledger->cfg = create_database_with_schema_readonly("cfg", "db_schema_xml", &ledger_cfg_schema, path);
+  snprintf(path, sizeof(path), "%s/configuration.lua", g_ledger->config_dir);
+  g_ledger->cfg = ledger_open_configuration("cfg",path);
   register_database("cfg", g_ledger->cfg);
   ledger_script_close();
   ledger_script_open(g_ledger->config_dir, "build");

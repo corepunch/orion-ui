@@ -1,8 +1,8 @@
--- Regeln der Konfiguration de-2026, die über die Tabellen von configuration.xml
+-- Regeln der Konfiguration de-2026, die über die Tabellen von configuration.lua
 -- hinausgehen. Die Plattform ruft die Funktionen über die Felder script= von
 -- Belegtypen, Lohnabzügen und Abschlussregeln auf (apps/ledger/ledger_script.c,
 -- COMPLIANCE.md). Gesetzesänderungen sind Änderungen dieser Datei und der
--- configuration.xml, kein neuer Programmstand.
+-- configuration.lua, kein neuer Programmstand.
 
 -- Solidaritätszuschlag 5,5 % der Lohnsteuer (§§ 3, 4 SolZG). Freigrenze 2026:
 -- 20.350 € Jahreslohnsteuer in Steuerklasse I, monatlich 1.695,83 €;
