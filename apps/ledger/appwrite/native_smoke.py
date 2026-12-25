@@ -7,7 +7,7 @@ from datetime import datetime, timezone, timedelta
 from provision import ROOT,api_key
 from seed_examples import NoRedirect
 sys.path.insert(0,str(ROOT/"share"))
-from ledger_appwrite import Appwrite, Books, ENDPOINT,PROJECT,META,model,parse_xml,q
+from reference_client import Appwrite, Books, ENDPOINT,PROJECT,META,model,parse_xml,q
 def run(args):
     api=Appwrite();email="ledger-native-qa-"+uuid.uuid4().hex+"@example.com";pw=secrets.token_urlsafe(34); key=api_key(args.env_file)
     opener=urllib.request.build_opener(NoRedirect(),urllib.request.ProxyHandler({}))
@@ -29,7 +29,7 @@ def run(args):
                 outputs=[];at_create=None;start=datetime.now(timezone.utc)-timedelta(seconds=2)
                 for command in cmds:
                     proc=subprocess.run([str(args.checker.resolve()),*command],input=(email+"\n"+pw+"\n") if command!=cmds[0] else "",text=True,capture_output=True,timeout=1000,
-                                        cwd=ROOT.parents[1],env={"PATH":os.environ["PATH"],"HOME":home,"LANG":"C"})
+                                        cwd=ROOT.parents[1],env={"PATH":"/no-external-programs","HOME":home,"LANG":"C"})
                     if proc.returncode:raise RuntimeError(f"Native {command[0]} failed: "+proc.stderr[-1500:])
                     outputs.append(proc.stdout.strip())
                     if command[0]=="--cloud-create":

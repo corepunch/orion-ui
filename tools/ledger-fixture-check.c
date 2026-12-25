@@ -11,6 +11,7 @@ ledger_t *g_ledger;
 #include "apps/ledger/posting.c"
 #include "apps/ledger/print.c"
 #include "apps/ledger/home.c"
+#include "apps/ledger/cloud_native.c"
 #include "apps/ledger/cloud_store.c"
 
 #define CHECK(x) do { if (!(x)) { fprintf(stderr, "fixture check failed: %s:%d: %s\n", __FILE__, __LINE__, #x); exit(1); } } while (0)
@@ -60,7 +61,7 @@ static int cloud_sample(const char *config, const char *path, bool readback, boo
   snprintf(state.configuration,sizeof(state.configuration),"%s",config);
   snprintf(state.share_dir,sizeof(state.share_dir),"apps/ledger/share");
   if(live) {
-#ifndef _WIN32
+#ifdef LEDGER_NATIVE_APPWRITE
     char email[320]={0},password[512]={0}; CHECK(fgets(email,sizeof(email),stdin) && fgets(password,sizeof(password),stdin));
     email[strcspn(email,"\r\n")]=0;password[strcspn(password,"\r\n")]=0;
     snprintf(state.configuration,sizeof(state.configuration),"%s",config);
@@ -92,7 +93,32 @@ static int cloud_sample(const char *config, const char *path, bool readback, boo
   if(readback && !live){state.ib->dirty=true; CHECK(!send_db_message(state.ib,dbSave,0,NULL) && state.ib->dirty);}
   database_discard_on_destroy(state.ib); ledger_script_close(); destroy_database(state.ib);destroy_database(state.cfg);ledger_cloud_close();return 0;
 }
+// Signed native data crosses both the C database and the real session-bound provider.
+// No posting code is run for these deliberately artificial numeric boundary rows.
+#ifdef LEDGER_NATIVE_APPWRITE
+static int cloud_precision(bool owner,const char *name){
+  char email[320],password[512],error[256];void *xml=NULL;size_t len=0;
+  CHECK(fgets(email,sizeof(email),stdin) && fgets(password,sizeof(password),stdin));
+  email[strcspn(email,"\r\n")]=password[strcspn(password,"\r\n")]=0;
+  bool ok=ledger_cloud_native_login("apps/ledger/share","ru-2003",name,email,password,false,false,&xml,&len,error,sizeof(error));
+  aw_wipe(password,sizeof(password));CHECK(ok);
+  DB_CLASS(db_schema_xml);DB_CLASS(ledger_ib);
+  database_t *ib=create_database_with_schema("ib","ledger_ib",&ledger_ib_schema,"");
+  CHECK(ib && db_schema_xml_open_provider(ib,xml,len,refused_write,NULL));free(xml);
+  result_node_t *entries=(void *)send_db_message(ib,dbFetch,MAKEDWORD(TABLE_ENTRIES,0),NULL);
+  CHECK(count_result_list(entries)==(owner ? 1:0));
+  if(owner){db_entry_t *e=*(db_entry_t **)entries->data;CHECK(e->amount_minor==INT64_C(9007199254740993));
+    const char revised[]="<ib orion-version=\"8\"><entries><row id=\"1\" amount_minor=\"-9007199254740995\"/></entries></ib>";
+    CHECK(ledger_cloud_native_save(revised,sizeof(revised)-1,error,sizeof(error)));
+  }
+  free_result_list(entries);database_discard_on_destroy(ib);destroy_database(ib);ledger_cloud_native_close();return 0;
+}
+#endif
 int main(int argc, char **argv) {
+#ifdef LEDGER_NATIVE_APPWRITE
+  if(argc==3 && !strcmp(argv[1],"--cloud-private-owner"))return cloud_precision(true,argv[2]);
+  if(argc==3 && !strcmp(argv[1],"--cloud-private-unrelated"))return cloud_precision(false,argv[2]);
+#endif
   if(argc==4 && (!strcmp(argv[1],"--cloud-fixture") || !strcmp(argv[1],"--cloud-readback"))) return cloud_sample(argv[2],argv[3],!strcmp(argv[1],"--cloud-readback"),false,false);
   if(argc==4 && !strcmp(argv[1],"--cloud-memory-example")) return cloud_sample(argv[2],argv[3],false,false,true);
   if(argc==4 && (!strcmp(argv[1],"--cloud-create") || !strcmp(argv[1],"--cloud-open"))) return cloud_sample(argv[2],argv[3],!strcmp(argv[1],"--cloud-open"),true,false);

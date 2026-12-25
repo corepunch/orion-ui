@@ -1,8 +1,10 @@
 # Ledger / Appwrite
 
-**Preview:** requires Python 3 on the end user’s machine; not a self-contained shipping package.
-
-Runtime: Python 3 standard library over HTTPS and the native Ledger application on macOS/Linux.
+Runtime: native Ledger on macOS and Linux. The existing embedded Lua VM runs the
+provider in process using Orion’s exact-int64 JSON codec, libxml, platform SHA-256,
+and a fixed-origin libcurl transport. No end-user Python, shell command, or child
+process is required. The Python files here are operator tools and independent QA
+clients; they are not installed as application resources.
 No API key, account ID, password or service credential belongs in the build. The endpoint and project
 ID identify the project; the account is the authenticated user returned by Appwrite, not the console account.
 The native password control is masked. Passwords and session cookies stay in memory; closing the book revokes
@@ -76,20 +78,23 @@ requires an explicitly verified migration of existing book mappings; that migrat
   Initial uploads are proportional to book size, and a change rewrites only the affected tables. The
   client honors rate limits rather than embedding a privileged key. Large first saves can take minutes;
   this release does not provide background progress or an offline write queue.
-- Appwrite mode requires Python 3 and a network connection; Windows native transport is not yet
+- Appwrite mode requires a network connection; Windows native transport is not yet
   implemented. Raw 1CD conversion and legacy filesystem print workflows require local mode or a
   separate explicit export. Local or remote mode behavior is unchanged.
 
 ## Verification
 
+    lua apps/ledger/tests/appwrite_storage_test.lua
     python3 -B apps/ledger/tests/test_appwrite.py
     make -j2 build/bin/ledger build/bin/ledger-fixture-check
-    python3 -B apps/ledger/appwrite/live_smoke.py --env-file apps/ledger/.env
+    python3 -B apps/ledger/appwrite/live_smoke.py --env-file apps/ledger/.env --checker build/bin/ledger-fixture-check
     python3 -B apps/ledger/appwrite/native_smoke.py --env-file apps/ledger/.env --checker build/bin/ledger-fixture-check
 
 The live tests require permission to create **temporary synthetic users** and clean up only their
 test rows/accounts. They never open a real local infobase or accept a path to personal bookkeeping
 data in the native smoke. The native test launches the same transport and storage entry as the
 account dialog, creates and reopens both examples, compares every persistent table to the posting
-engine on a new local fixture, and verifies debit and credit turnover. GUI interaction itself is
-not driven by this fixture.
+engine on a new local fixture, and verifies debit and credit turnover. The native test forbids external programs on PATH. The session-isolation test also sends
+a signed 64-bit amount across the C/Lua/Appwrite boundary in both directions and checks
+that an unrelated account opening the same book name sees no entries. The separate
+ledger_cloud_startup_test enters both real application startup paths and inspects the masked sign-in dialog.
