@@ -346,6 +346,7 @@ tools: $(TOOLS_BINS)
 .PHONY: business-server-check
 business-server-check: share $(BIN_DIR)/orion-service$(EXE_EXT) $(BIN_DIR)/ledger-run$(EXE_EXT)
 	python3 -IB apps/ledger/tests/builtin_profiles_test.py --runner $(BIN_DIR)/ledger-run$(EXE_EXT) -v
+	python3 -IB apps/lodge/tests/approved_handoff_test.py
 	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tools/server -p 'test_*.py' -v
 
 $(BIN_DIR)/%$(EXE_EXT): tools/%.c $(CORE_LIBS) | $(BIN_DIR)
