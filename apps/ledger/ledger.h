@@ -31,6 +31,7 @@ typedef struct {
   window_t      *menubar_win;
   window_t      *chrome_win;
   accel_table_t *accel;
+  bool import_on_open;                  // explicit one-time welcome choice, never persisted
   uint8_t assistant_index;              // user preference, independent of the books
   char configuration[32];               // active configuration code
   char config_dir[LEDGER_PATH_MAX];     // share/configurations/<code>
@@ -202,6 +203,8 @@ bool ledger_import_stage(database_t *ib, database_t *cfg, const char *path, ledg
 // A single import transaction targets the already-open provider; exactly one report is supplied.
 bool ledger_import_publish(database_t *ib, database_t *cfg, const char *path,
                            ledger_import_t *exchange, ledger_stage_import_t *stage);
+bool ledger_import_stage_memory(database_t *ib,database_t *cfg,const void *bytes,size_t n,ledger_stage_import_t *report);
+bool ledger_publish_catalog_stage(database_t *ib,database_t *cfg,const void *bytes,size_t n,ledger_stage_import_t *report);
 bool ledger_file_is_stage(const char *path);  // the file's first line names the staging format
 // The report as text: the totals alone when summary, else a line per 1C type and every note.
 size_t ledger_stage_report(const ledger_stage_import_t *r, char *buf, size_t sz, bool summary);
