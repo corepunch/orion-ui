@@ -321,7 +321,7 @@ static void test_partial_batch(void) {
 static void test_order_amendment(void) {
   TEST("amend a partially shipped order, preserve the residual hold and grant only freed stock to another channel");
   database_t *ib=stock_ledger.ib,*cfg=stock_ledger.cfg;
-  db_item_t article={.name="Synthetic blue cartridges",.sku="QA-AMEND",.unit_id=1};
+  db_item_t article={.name="Synthetic blue cartridges",.sku="QA-AMEND",.kind="goods",.unit_id=1};
   db_warehouse_t place={.name="Synthetic amendment location"};
   int sku=*(int*)send_db_message(ib,dbInsert,TABLE_ITEMS,&article);
   int loc=*(int*)send_db_message(ib,dbInsert,TABLE_WAREHOUSES,&place);

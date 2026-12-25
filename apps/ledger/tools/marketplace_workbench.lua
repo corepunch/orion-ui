@@ -9,6 +9,7 @@ usage: lua apps/ledger/tools/marketplace_workbench.lua WORKSPACE COMMAND ...
   sync SNAPSHOT.json [CAPTURE_EPOCH]   Import a complete fetched snapshot
   pull-ebay OPTIONS.json                Review changed orders with a durable authenticated checkpoint
   report                              Print local state and unresolved lines
+  stock-review ORDER_ID                Read one eligible order and its exact mapping; no native book access
   map SELLER_SKU VARIANT ITEM_ID BARCODE   Use an empty string for no variant
   scan ORDER_ID BARCODE UNIQUE_EVENT_ID
   pack ORDER_ID
@@ -30,7 +31,7 @@ local function command_ok(command)
   local status=os.execute(command)
   return status==true or status==0
 end
-local forms={sync={3,4},["pull-ebay"]={3},report={2},map={6},scan={5},pack={3},restart={4},
+local forms={sync={3,4},["pull-ebay"]={3},report={2},["stock-review"]={3},map={6},scan={5},pack={3},restart={4},
   ["pick-html"]={2},["attach-label"]={5},["reprint-label"]={4}}
 local command=arg[2]
 if arg[1]=="--help" then io.write(usage); return end
@@ -41,7 +42,7 @@ local function run()
   -- Prefix all relative paths so a directory beginning with '-' is never a flag.
   if dir:sub(1,1)~="/" then dir="./"..dir end
   local path, lock=dir.."/state.json",dir.."/.writer"
-  local readonly={report=true,["pick-html"]=true,["reprint-label"]=true}
+  local readonly={report=true,["stock-review"]=true,["pick-html"]=true,["reprint-label"]=true}
   local function state()
     local f,_,errno=io.open(path,"rb")
     if not f then
@@ -56,6 +57,7 @@ local function run()
   if readonly[command] then
     local data=state()
     assert(data.scope,"no marketplace snapshot in this workspace")
+    if command=="stock-review" then return json.encode(market.stock_review(data,arg[3],json)).."\n" end
     if command=="report" then return json.encode(market.report(data,json)).."\n" end
     if command=="reprint-label" then return market.label(data,arg[3],arg[4]) end
     return pick.pick_list(pick.plan(market.picks(data,json),json))
