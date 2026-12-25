@@ -4,7 +4,7 @@ for _, row in ipairs(ledger.fetch("ib", "documents")) do if row.number == "EXEC-
 assert(doc)
 local plan = ledger.executor.execute("payroll.fill", doc.id)
 assert(#plan.replace.payroll_lines == 3)
-assert(ledger.find("ib","documents",doc.id).total == 36000)
+assert(ledger.find("ib","documents",doc.id).total == 360000)
 local ok, err = pcall(ledger.executor.register,"documents.number",function() return {} end)
 assert(not ok and err:find("startup",1,true))
 ok, err = pcall(ledger.executor.execute,"unknown",doc.id)

@@ -1,6 +1,7 @@
 // ledger_test.c — schema-driven database, posting rules, payroll, fixed
 // assets, currencies, month-end closing, reports and print forms, exercised
-// on the ru-2003, de-2003, ru-2026 and de-2026 configurations and their demo infobases.
+// on the current RU/DE configurations and demos, with isolated boundary records.
+// Historical 1C imports below deliberately retain their source dates.
 
 #include "test_framework.h"
 #include "apps/ledger/ledger.h"
@@ -37,15 +38,15 @@ static void setup(void) {
   DB_CLASS(ledger_ib);
   memset(&g_test_ledger, 0, sizeof(g_test_ledger));
   g_ledger = &g_test_ledger;
-  snprintf(g_ledger->config_dir, sizeof(g_ledger->config_dir), SHARE "/ru-2003");
+  snprintf(g_ledger->config_dir, sizeof(g_ledger->config_dir), SHARE "/ru-2026");
   snprintf(g_ledger->data_dir, sizeof(g_ledger->data_dir), TMP_DIR);
   axMkDir("build");
   axMkDir(TMP_DIR);
-  g_ledger->cfg = open_db("cfg", &ledger_cfg_schema, SHARE "/ru-2003/configuration.lua");
-  g_ledger->ib = open_db("ib", &ledger_ib_schema, SHARE "/ru-2003/demo.xml");
+  g_ledger->cfg = open_db("cfg", &ledger_cfg_schema, SHARE "/ru-2026/configuration.lua");
+  g_ledger->ib = open_db("ib", &ledger_ib_schema, SHARE "/ru-2026/demo.xml");
   ledger_script_open(g_ledger->config_dir, TMP_DIR);
   ledger_repost_all(g_ledger->ib, g_ledger->cfg);
-  report_through("2003-03-31");
+  report_through("2026-03-31");
 }
 
 static void *find_by(database_t *db, int table, const char *field, const char *value) {
@@ -62,7 +63,7 @@ static const db_balance_t *balance(const char *code) {
 static bool approx(double a, double b) { return fabs(a - b) < 0.005; }
 
 static void test_configuration_loads(void) {
-  TEST("configuration: chart of accounts, rates and document types load from XML");
+  TEST("configuration: chart of accounts, rates and document types load from Lua");
   result_node_t *accounts = (result_node_t *)send_db_message(g_ledger->cfg, dbFetch, MAKEDWORD(TABLE_ACCOUNTS, 0), NULL);
   int n = count_result_list(accounts);
   free_result_list(accounts);
@@ -71,7 +72,7 @@ static void test_configuration_loads(void) {
   ASSERT_NOT_NULL(goods);
   ASSERT_STR_EQUAL(goods->name, "Товары на складах");
   db_vat_rate_t *vat = (db_vat_rate_t *)send_db_message(g_ledger->cfg, dbFind, MAKEDWORD(TABLE_VAT_RATES, 0), (void *)(intptr_t)1);
-  ASSERT(vat && approx(vat->rate, 20), "2003 VAT rate is 20%");
+  ASSERT(vat && approx(vat->rate, 22), "2026 standard VAT rate is 22%");
   PASS();
 }
 
@@ -85,10 +86,10 @@ static void test_joins_cross_databases(void) {
   ASSERT_TRUE(db_get_field_text(g_ledger->ib, TABLE_DOCUMENTS, doc, "doc_type.debit.code", buf, sizeof(buf)));
   ASSERT_STR_EQUAL(buf, "41.01");
   ASSERT_TRUE(db_get_field_text(g_ledger->ib, TABLE_DOCUMENTS, doc, "total", buf, sizeof(buf)));
-  ASSERT_STR_EQUAL(buf, "51120.00");
+  ASSERT_STR_EQUAL(buf, "213880.00");
   db_doc_line_t *line = (db_doc_line_t *)send_db_message(g_ledger->ib, dbFind, MAKEDWORD(TABLE_DOC_LINES, 0), (void *)(intptr_t)1);
   ASSERT_TRUE(db_get_field_text(g_ledger->ib, TABLE_DOC_LINES, line, "item.unit.code", buf, sizeof(buf)));
-  ASSERT_STR_EQUAL(buf, "728");
+  ASSERT_STR_EQUAL(buf, "778");
   ASSERT_TRUE(db_get_field_text(g_ledger->ib, TABLE_DOC_LINES, line, "quantity", buf, sizeof(buf)));
   ASSERT_STR_EQUAL(buf, "100.000");
   PASS();
@@ -98,17 +99,17 @@ static void test_posting_rules(void) {
   TEST("posting: receipt lines write Dt 41.01 Kt 60.01 and Dt 19.03 Kt 60.01 with subconto");
   db_document_t *doc = find_by(g_ledger->ib, TABLE_DOCUMENTS, "number", "ПТ-0001");
   ASSERT(doc && doc->posted, "demo receipt is posted");
-  ASSERT(approx(doc->amount, 42600) && approx(doc->vat, 8520) && approx(doc->total, 51120), "receipt totals");
+  ASSERT(approx(doc->amount, 100*450 + 10*5200 + 3*24000 + 20*350) && approx(doc->vat, 169000*.22 + 7000*.10) && approx(doc->total, 213880), "receipt totals");
   result_node_t *entries = (result_node_t *)send_db_message(g_ledger->ib, dbFetch,
     MAKEDWORD(TABLE_ENTRIES, ledger_field(g_ledger->ib, TABLE_ENTRIES, "document_id")), (void *)(intptr_t)doc->id);
-  ASSERT_EQUAL(count_result_list(entries), 6);  // goods and tax entry per line
+  ASSERT_EQUAL(count_result_list(entries), 8);  // goods and tax entry per line
   char dr[16], cr[16], item[64], party[64];
   db_entry_t *e = *(db_entry_t **)entries->data;
   db_get_field_text(g_ledger->ib, TABLE_ENTRIES, e, "debit.code", dr, sizeof(dr));
   db_get_field_text(g_ledger->ib, TABLE_ENTRIES, e, "credit.code", cr, sizeof(cr));
   db_get_field_text(g_ledger->ib, TABLE_ENTRIES, e, "debit_subconto.sku", item, sizeof(item));
   db_get_field_text(g_ledger->ib, TABLE_ENTRIES, e, "credit_subconto.tax_id", party, sizeof(party));
-  bool ok = !strcmp(dr, "41.01") && !strcmp(cr, "60.01") && approx(e->amount, 9500) && approx(e->quantity, 100) &&
+  bool ok = !strcmp(dr, "41.01") && !strcmp(cr, "60.01") && approx(e->amount, 45000) && approx(e->quantity, 100) &&
             !strcmp(item, "00001") && !strcmp(party, "7705123456");
   free_result_list(entries);
   ASSERT(ok, "net amount entry carries the item on the debit side and the supplier on the credit side");
@@ -132,9 +133,9 @@ static double entry_sum(const char *debit, const char *credit) {
 
 static void test_cost_of_sales(void) {
   TEST("sale: goods leave 41.01 for 90.02 at average cost, item and quantity on the credit side");
-  ASSERT(approx(entry_sum("90.02", "41.01"), 2 * 6200 + 150), "two monitors at 6 200 and a keyboard from opening stock");
+  ASSERT(approx(entry_sum("90.02", "41.01"), 2 * 24000 + 1500 + 5 * 350), "two monitors at 24 000, opening-stock keyboard at 1 500 and five books at 350");
   const db_balance_t *goods = balance("41.01");
-  ASSERT(goods && approx(goods->balance_dr, 1500 + 42600 + 15750 - 12550), "stock after the sale");
+  ASSERT(goods && approx(goods->balance_dr, 7500 + 176000 + 500 * 80.9 - 51250), "stock after the sale");
   PASS();
 }
 
@@ -146,34 +147,34 @@ static void test_settlement(void) {
   const db_document_t *deduction = find_by(g_ledger->ib, TABLE_DOCUMENTS, "number", "ВН-0001");
   ASSERT(sale && equipment && deduction, "demo documents");
   ASSERT_TRUE(ledger_document_settlement(g_ledger->ib, g_ledger->cfg, sale->id, &due, &paid));
-  ASSERT(approx(due, 16656) && approx(paid, 16656), "РТ-0001 is paid by ПКО-0001");
+  ASSERT(approx(due, 73938) && approx(paid, 73938), "РТ-0001 is paid by ПКО-0001");
   ASSERT_TRUE(ledger_document_settlement(g_ledger->ib, g_ledger->cfg, equipment->id, &due, &paid));
-  ASSERT(approx(due, 14400) && approx(paid, 0), "the printer is still owed to the supplier");
+  ASSERT(approx(due, 73200) && approx(paid, 0), "the printer is still owed to the supplier");
   ASSERT_FALSE(ledger_document_settlement(g_ledger->ib, g_ledger->cfg, deduction->id, &due, &paid));
   PASS();
 }
 
 static void test_payroll(void) {
-  TEST("payroll: accrual with income tax withheld and unified social tax; payout of net pay; fill");
+  TEST("payroll: accrual with income tax withheld and contributions; bank payout of net pay; fill");
   db_document_t *accrual = find_by(g_ledger->ib, TABLE_DOCUMENTS, "number", "НЗ-0001");
-  ASSERT(accrual && approx(accrual->total, 36000), "gross payroll");
+  ASSERT(accrual && approx(accrual->total, 360000), "gross payroll");
   db_payroll_line_t *line = (db_payroll_line_t *)send_db_message(g_ledger->ib, dbFind, MAKEDWORD(TABLE_PAYROLL_LINES, 0), (void *)(intptr_t)1);
-  ASSERT(line && approx(line->withheld, (15000 - 400) * 0.13) && approx(line->contributions, 15000 * 0.356) && approx(line->net, 13102),
-         "13 % after the 400 allowance; 35.6 % on top");
-  ASSERT(approx(balance("68.01")->balance_cr, 4524) && approx(balance("69")->balance_cr, 12816), "taxes owed");
-  ASSERT(approx(balance("70")->balance_cr, 0) && approx(balance("70")->debit_turnover, 36000), "net pay paid out from the till");
+  ASSERT(line && approx(line->withheld, 150000 * 0.13) && approx(line->contributions, 150000 * 0.302) && approx(line->net, 130500),
+         "13 % for first bracket; 30 % plus 0.2 % contributions");
+  ASSERT(approx(balance("68.01")->balance_cr, 19500 + 15418 + 11154) && approx(balance("69")->balance_cr, 360000 * .302), "taxes owed");
+  ASSERT(approx(balance("70")->balance_cr, 0) && approx(balance("70")->debit_turnover, 360000), "net pay paid through the bank");
   char buf[128];
   result_node_t *rows = (result_node_t *)send_db_message(g_ledger->ib, dbFetch, MAKEDWORD(TABLE_PAYROLL_ROWS, 0), NULL);
   ASSERT(count_result_list(rows) == 3, "payroll statement per employee");
   db_get_field_text(g_ledger->ib, TABLE_PAYROLL_ROWS, *(void **)rows->data, "employee.position", buf, sizeof(buf));
   free_result_list(rows);
   ASSERT_STR_EQUAL(buf, "Генеральный директор");
-  db_document_t blank = { .doc_type_id = 10 };
-  snprintf(blank.date, sizeof(blank.date), "2003-04-30");
+  db_document_t blank = { .doc_type_id = 11 };
+  snprintf(blank.date, sizeof(blank.date), "2026-04-30");
   db_document_t *april = (db_document_t *)send_db_message(g_ledger->ib, dbInsert, TABLE_DOCUMENTS, &blank);
   int id = april->id;
   ledger_fill_payroll(g_ledger->ib, g_ledger->cfg, id);
-  ASSERT(ledger_count_references(g_ledger->ib, TABLE_PAYROLL_LINES, "document_id", id) == 3 && approx(april->total, 36000), "filled with salaries");
+  ASSERT(ledger_count_references(g_ledger->ib, TABLE_PAYROLL_LINES, "document_id", id) == 3 && approx(april->total, 360000), "filled with salaries");
   send_db_message(g_ledger->ib, dbDelete, TABLE_DOCUMENTS, (void *)(intptr_t)id);
   ASSERT_EQUAL(ledger_count_references(g_ledger->ib, TABLE_PAYROLL_LINES, "document_id", id), 0);
   PASS();
@@ -198,43 +199,43 @@ static void test_polymorphic_analytics(void) {
 static void test_fixed_assets(void) {
   TEST("fixed assets: put into service, straight-line depreciation from the next month");
   db_asset_t *printer = (db_asset_t *)send_db_message(g_ledger->ib, dbFind, MAKEDWORD(TABLE_ASSETS, 0), (void *)(intptr_t)2);
-  ASSERT_STR_EQUAL(printer->commissioned, "2003-03-14");
-  ASSERT(approx(balance("01")->balance_dr, 48000) && approx(balance("02")->balance_cr, 3000), "computer depreciated for March only");
+  ASSERT_STR_EQUAL(printer->commissioned, "2026-03-14");
+  ASSERT(approx(balance("01")->balance_dr, 180000+60000) && approx(balance("02")->balance_cr, 10000+5000), "computer carries January-February depreciation and its March charge");
   result_node_t *rows = (result_node_t *)send_db_message(g_ledger->ib, dbFetch, MAKEDWORD(TABLE_ASSET_ROWS, 0), NULL);
   db_asset_row_t *computer = *(db_asset_row_t **)rows->data, *second = *(db_asset_row_t **)((result_node_t *)rows->next)->data;
-  bool ok = approx(computer->depreciation, 3000) && approx(computer->residual, 33000) && approx(second->monthly, 500) && approx(second->depreciation, 0);
+  bool ok = approx(computer->depreciation, 15000) && approx(computer->residual, 165000) && approx(second->monthly, 2500) && approx(second->depreciation, 0);
   free_result_list(rows);
   ASSERT(ok, "asset register");
-  db_entry_t reversal = { .document_id = 8, .debit_id = 2, .debit_subconto_id = 1, .credit_id = 60, .amount = 500 };
-  snprintf(reversal.date, sizeof(reversal.date), "2003-03-31");
+  db_entry_t reversal = { .document_id = 16, .debit_id = 5, .debit_subconto_id = 1, .credit_id = 78, .amount = 500 };
+  snprintf(reversal.date, sizeof(reversal.date), "2026-03-31");
   db_entry_t *stored = (db_entry_t *)send_db_message(g_ledger->ib, dbInsert, TABLE_ENTRIES, &reversal);
   ASSERT_NOT_NULL(stored);
   int reversal_id = stored->id;
-  report_through("2003-03-31");
+  report_through("2026-03-31");
   db_asset_row_t *reversed = (db_asset_row_t *)send_db_message(g_ledger->ib, dbFind,
     MAKEDWORD(TABLE_ASSET_ROWS, ledger_field(g_ledger->ib, TABLE_ASSET_ROWS, "asset_id")), (void *)(intptr_t)1);
-  ASSERT(reversed && approx(reversed->depreciation, 2500) && approx(reversed->residual, 33500), "debit reversals reduce accumulated depreciation");
+  ASSERT(reversed && approx(reversed->depreciation, 14500) && approx(reversed->residual, 165500), "debit reversals reduce accumulated depreciation");
   send_db_message(g_ledger->ib, dbDelete, TABLE_ENTRIES, (void *)(intptr_t)reversal_id);
-  db_document_t blank = { .doc_type_id = 14 };
-  snprintf(blank.date, sizeof(blank.date), "2003-04-30");
+  db_document_t blank = { .doc_type_id = 15 };
+  snprintf(blank.date, sizeof(blank.date), "2026-04-30");
   db_document_t *april = (db_document_t *)send_db_message(g_ledger->ib, dbInsert, TABLE_DOCUMENTS, &blank);
   int id = april->id;
   ASSERT_TRUE(ledger_post(g_ledger->ib, g_ledger->cfg, id));
-  report_through("2003-04-30");
-  ASSERT(approx(balance("02")->balance_cr, 3000 + 1000 + 500), "April charges both assets");
+  report_through("2026-04-30");
+  ASSERT(approx(balance("02")->balance_cr, 15000 + 5000 + 2500), "April charges both assets");
   send_db_message(g_ledger->ib, dbDelete, TABLE_DOCUMENTS, (void *)(intptr_t)id);
-  report_through("2003-03-31");
+  report_through("2026-03-31");
   PASS();
 }
 
 static void test_currency(void) {
   TEST("currencies: documents post at the day's rate; closing revalues currency accounts");
   db_document_t *import = find_by(g_ledger->ib, TABLE_DOCUMENTS, "number", "ПИ-0001");
-  ASSERT(import && approx(import->rate, 31.5) && approx(import->total, 500), "rate on the document date");
-  ASSERT(approx(entry_sum("41.01", "60.21"), 15750), "500 USD at 31.50");
+  ASSERT(import && approx(import->rate, 80.9) && approx(import->total, 500), "rate on the document date");
+  ASSERT(approx(entry_sum("41.01", "60.21"), 500 * 80.9), "500 USD at 80.90");
   const db_balance_t *account = balance("52");
-  ASSERT(account && approx(account->balance_dr, 500 * 31.38), "500 USD left, restated at the month-end rate");
-  ASSERT(approx(entry_sum("91.02", "52"), 165) && approx(entry_sum("60.21", "91.01"), 25), "exchange differences");
+  ASSERT(account && approx(account->balance_dr, 500 * 80.2), "500 USD left, restated at the month-end rate");
+  ASSERT(approx(entry_sum("91.02", "52"), 81500 - 500 * 80.6 - 500 * 80.2) && approx(entry_sum("60.21", "91.01"), 500 * (80.9 - 80.6)), "exchange differences");
   ASSERT(approx(balance("60.21")->balance_dr, 0) && approx(balance("60.21")->balance_cr, 0), "settled supplier");
   PASS();
 }
@@ -243,43 +244,57 @@ static void test_month_closing(void) {
   TEST("closing: expenses close to 90, the month's result to 99");
   ASSERT(approx(balance("26")->balance_dr, 0) && approx(balance("44")->balance_dr, 0), "26 and 44 closed");
   ASSERT(approx(balance("90")->balance_dr, 0) && approx(balance("90")->balance_cr, 0), "90 nets to zero");
-  ASSERT(approx(entry_sum("99", "90.09"), 48486) && approx(entry_sum("99", "91.09"), 140), "loss from sales and other expenses");
+  ASSERT(approx(entry_sum("99.01", "90.09"), 51250 + 60000 + 360000 + 108720 + 5000 - 60900) && approx(entry_sum("99.01", "91.09"), 1100 - 150), "loss from sales and other expenses");
   PASS();
 }
 
 static void test_cash_book(void) {
   TEST("cash book: day opening, cash orders with payee, day totals; KO-4 report form");
+  // The current demo pays salaries through the bank. Add one cash supplier payment
+  // on a third day to exercise the expense column and daily totals independently.
+  db_document_t payment = { .doc_type_id = 5, .counterparty_id = 1, .total = 1000 };
+  snprintf(payment.date, sizeof(payment.date), "2026-03-12");
+  db_document_t *doc = (void *)send_db_message(g_ledger->ib, dbInsert, TABLE_DOCUMENTS, &payment);
+  ASSERT_NOT_NULL(doc);
+  int payment_id = doc->id;
+  ASSERT_TRUE(ledger_post(g_ledger->ib, g_ledger->cfg, payment_id));
+  ledger_build_reports(g_ledger->ib, g_ledger->cfg);
   result_node_t *rows = (result_node_t *)send_db_message(g_ledger->ib, dbFetch, MAKEDWORD(TABLE_CASH_BOOK, 0), NULL);
   int count = count_result_list(rows);
   db_cash_book_t *last = NULL;
-  double receipts = 0;  // what the totals row adds up: the orders, not the day rows
+  double receipts = 0, expenses = 0;
+  bool payer = false;
   for (result_node_t *n = rows; n; n = n->next) {
     last = *(db_cash_book_t **)n->data;
-    if (!last->summary) receipts += last->receipt;
+    if (!last->summary) { receipts += last->receipt; expenses += last->expense; }
+    if (last->document_id == payment_id) payer = last->subconto_id == 1 && approx(last->expense, 1000);
   }
-  bool ok = count == 12 && last && last->summary && approx(last->balance, 18656) && approx(last->receipt, 31476) && approx(last->expense, 31476);
+  bool ok = count == 9 && payer && last && last->summary && approx(last->balance, 20000 + 73938 - 1000) &&
+            approx(last->receipt, 0) && approx(last->expense, 1000);
   free_result_list(rows);
-  ASSERT(ok, "three days with movements");
-  ASSERT(approx(receipts, 2000 + 16656 + 31476), "orders alone sum to the receipts");
-  char report[1024];
-  ASSERT_EQUAL(ledger_print_reports(report, sizeof(report)), 1);
+  ASSERT(ok, "three days with movements, including the supplier's cash expense");
+  ASSERT(approx(receipts, 20000 + 73938) && approx(expenses, 1000), "orders alone sum to receipts and expenses");
+  char report[4096];
+  ASSERT_EQUAL(ledger_print_reports(report, sizeof(report)), 6);
   FILE *f = fopen(TMP_DIR "/print/cash-book.html", "rb");
   ASSERT_NOT_NULL(f);
   static char html[65536];
   size_t n = fread(html, 1, sizeof(html) - 1, f);
   fclose(f);
   html[n] = '\0';
-  ASSERT(strstr(html, "КАССОВАЯ КНИГА") && strstr(html, "Сидорова Анна Викторовна") && !strstr(html, "{{"), "filled cash book");
+  ASSERT(strstr(html, "КАССОВАЯ КНИГА") && strstr(html, "Торговый дом Альфа") && !strstr(html, "{{"), "filled cash book");
+  ASSERT_TRUE(send_db_message(g_ledger->ib, dbDelete, TABLE_DOCUMENTS, (void *)(intptr_t)payment_id));
+  ledger_build_reports(g_ledger->ib, g_ledger->cfg);
   PASS();
 }
 
 static void test_unpost_and_trial_balance(void) {
   TEST("trial balance: subaccounts roll up; opening balances; unposting removes entries");
   const db_balance_t *bank = balance("51"), *goods = balance("41"), *vat = balance("68"), *aux = balance("000");
-  ASSERT(bank && approx(bank->balance_dr, 100000 + 60000 - 51120 - 31476), "bank balance");
+  ASSERT(bank && approx(bank->balance_dr, 1500000 + 600000 - 213880 - 313928), "bank balance");
   ASSERT(aux && approx(aux->balance_dr, 0) && approx(aux->balance_cr, 0), "opening entries balance through 000");
-  ASSERT(goods && approx(goods->debit_turnover, 1500 + 42600 + 15750), "41 includes 41.01");
-  ASSERT(vat && approx(vat->debit_turnover, 8520) && approx(vat->credit_turnover, 2776 + 4524), "68.02 and 68.01 roll into 68");
+  ASSERT(goods && approx(goods->debit_turnover, 7500 + 176000 + 500 * 80.9), "41 includes 41.01");
+  ASSERT(vat && approx(vat->debit_turnover, 37880) && approx(vat->credit_turnover, 13038 + 46072), "68.02 and 68.01 roll into 68");
   // The totals row counts top-level accounts only: debit and credit agree.
   double dr = 0, cr = 0, open_dr = 0, open_cr = 0, close_dr = 0, close_cr = 0;
   result_node_t *rows = (result_node_t *)send_db_message(g_ledger->ib, dbFetch, MAKEDWORD(TABLE_BALANCES, 0), NULL);
@@ -296,10 +311,10 @@ static void test_unpost_and_trial_balance(void) {
   ASSERT(sale && !sale->posted, "second sale is a draft");
   ASSERT_TRUE(ledger_post(g_ledger->ib, g_ledger->cfg, sale->id));
   ledger_build_reports(g_ledger->ib, g_ledger->cfg);
-  ASSERT(approx(balance("90.01")->credit_turnover, 16656 + sale->total), "revenue includes the new sale");
+  ASSERT(approx(balance("90.01")->credit_turnover, 73938 + sale->total), "revenue includes the new sale");
   ledger_unpost(g_ledger->ib, g_ledger->cfg, sale->id);
   ledger_build_reports(g_ledger->ib, g_ledger->cfg);
-  ASSERT(approx(balance("90.01")->credit_turnover, 16656), "unpost restores revenue");
+  ASSERT(approx(balance("90.01")->credit_turnover, 73938), "unpost restores revenue");
   PASS();
 }
 
@@ -314,43 +329,43 @@ static void set_period(const char *from, const char *to, const char *account) {
 
 static void test_period_reports(void) {
   TEST("reports: period opening/turnover, account card, analysis by counterparty, VAT books");
-  set_period("2003-03-05", "2003-03-31", "51");
+  set_period("2026-03-05", "2026-03-31", "51");
   const db_balance_t *bank = balance("51");
-  ASSERT(bank && approx(bank->opening_dr, 100000 + 60000 - 51120) && approx(bank->debit_turnover, 0), "bank opens with earlier movements");
+  ASSERT(bank && approx(bank->opening_dr, 1500000 + 600000 - 213880) && approx(bank->debit_turnover, 0), "bank opens with earlier movements");
   result_node_t *card = (result_node_t *)send_db_message(g_ledger->ib, dbFetch, MAKEDWORD(TABLE_CARD, 0), NULL);
-  ASSERT_EQUAL(count_result_list(card), 1);  // cash drawn for the payroll
+  ASSERT_EQUAL(count_result_list(card), 3);  // net salaries sent to three employees
   free_result_list(card);
-  set_period("", "2003-03-31", "60");
+  set_period("", "2026-03-31", "60");
   card = (result_node_t *)send_db_message(g_ledger->ib, dbFetch, MAKEDWORD(TABLE_CARD, 0), NULL);
   double last = -1; int rows = count_result_list(card);
   for (result_node_t *n = card; n; n = n->next) last = (*(db_card_t **)n->data)->balance;
   free_result_list(card);
-  ASSERT(rows == 12 && approx(last, -14400), "supplier card: receipts, payments, the unpaid printer");
+  ASSERT(rows == 16 && approx(last, -(73200 + 73200)), "supplier card: receipts, payments, the unpaid printer");
   result_node_t *rows_ = (result_node_t *)send_db_message(g_ledger->ib, dbFetch, MAKEDWORD(TABLE_ANALYSIS_ROWS, 0), NULL);
   db_analysis_row_t *alfa = rows_ ? *(db_analysis_row_t **)rows_->data : NULL;
   char name[128] = "";
   if (alfa) db_get_field_text(g_ledger->ib, TABLE_ANALYSIS_ROWS, alfa, "subconto.name", name, sizeof(name));
-  bool ok = count_result_list(rows_) == 2 && alfa && approx(alfa->credit_turnover, 51120 + 14400) && approx(alfa->debit_turnover, 51120) &&
+  bool ok = count_result_list(rows_) == 3 && alfa && approx(alfa->credit_turnover, 213880 + 73200) && approx(alfa->debit_turnover, 213880) &&
             !strcmp(name, "ООО \"Торговый дом Альфа\"");
   free_result_list(rows_);
   ASSERT(ok, "analysis of 60 lists the suppliers");
   int sales = ledger_count_references(g_ledger->ib, TABLE_VAT_BOOK, "book", 1);
   int purchases = ledger_count_references(g_ledger->ib, TABLE_VAT_BOOK, "book", 2);
-  ASSERT(sales == 1 && purchases == 2, "posted sale, goods and equipment receipts are in the books");
+  ASSERT(sales == 2 && purchases == 4, "one mixed-rate sale and mixed-rate goods, service and equipment receipts are split by VAT rate");
   PASS();
 }
 
 static void test_manual_operation(void) {
   TEST("manual operation: typed entries count while posted and stay when unposted");
   db_document_t *op = find_by(g_ledger->ib, TABLE_DOCUMENTS, "number", "ВО-0001");
-  ASSERT(op && op->posted && approx(op->total, 342160), "opening balances total their entries");
+  ASSERT(op && op->posted && approx(op->total, 1500000 + 20000 + 81500 + 7500 + 180000 + 10000 + 100000 + 1679000), "opening balances total their entries");
   ledger_unpost(g_ledger->ib, g_ledger->cfg, op->id);
   ASSERT_EQUAL(ledger_count_references(g_ledger->ib, TABLE_ENTRIES, "document_id", op->id), 8);
   ledger_build_reports(g_ledger->ib, g_ledger->cfg);
-  ASSERT(approx(balance("51")->balance_cr, 51120 + 31476 - 60000), "unposted operation leaves the reports");
+  ASSERT(approx(balance("51")->balance_dr, 600000 - 213880 - 313928), "unposted operation leaves the reports");
   ledger_post(g_ledger->ib, g_ledger->cfg, op->id);
   ledger_build_reports(g_ledger->ib, g_ledger->cfg);
-  ASSERT(approx(balance("51")->balance_dr, 100000 + 60000 - 51120 - 31476), "posted again");
+  ASSERT(approx(balance("51")->balance_dr, 1500000 + 600000 - 213880 - 313928), "posted again");
   PASS();
 }
 
@@ -372,16 +387,16 @@ static void test_transient_tables(void) {
 static void test_numbering_and_delete(void) {
   TEST("documents: numbering by configuration prefix, cascading delete");
   db_document_t blank = { .doc_type_id = 2 };
-  snprintf(blank.date, sizeof(blank.date), "2003-03-20");
+  snprintf(blank.date, sizeof(blank.date), "2026-03-20");
   db_document_t *doc = (db_document_t *)send_db_message(g_ledger->ib, dbInsert, TABLE_DOCUMENTS, &blank);
   ASSERT_NOT_NULL(doc);
   int id = doc->id;
   ledger_number_document(g_ledger->ib, g_ledger->cfg, id);
-  ASSERT_STR_EQUAL(doc->number, "РТ-0007");
+  ASSERT_STR_EQUAL(doc->number, "РТ-0003");
   db_doc_line_t line = { .document_id = id, .item_id = 2, .quantity = 2 };
   ASSERT_NOT_NULL((void *)send_db_message(g_ledger->ib, dbInsert, TABLE_DOC_LINES, &line));
   ledger_recalc_document(g_ledger->ib, g_ledger->cfg, id);
-  ASSERT(approx(doc->amount, 2900) && approx(doc->vat, 580), "line takes the item's price and tax rate");
+  ASSERT(approx(doc->amount, 2 * 6500) && approx(doc->vat, 2 * 6500 * .22), "line takes the item's price and tax rate");
   ledger_post(g_ledger->ib, g_ledger->cfg, id);
   send_db_message(g_ledger->ib, dbDelete, TABLE_DOCUMENTS, (void *)(intptr_t)id);
   ASSERT_EQUAL(ledger_count_references(g_ledger->ib, TABLE_DOC_LINES, "document_id", id), 0);
@@ -397,21 +412,21 @@ static void test_record_lifecycle(void) {
   ASSERT(strlen(blank.date) == 10 && !blank.number[0], "date defaults to today");
   ASSERT_TRUE(send_db_message(ib, dbBeginChanges, 0, NULL));
   blank.doc_type_id = 1;  // receipt
-  snprintf(blank.date, sizeof(blank.date), "2003-03-25");
+  snprintf(blank.date, sizeof(blank.date), "2026-03-25");
   db_document_t *doc = (db_document_t *)send_db_message(ib, dbInsert, TABLE_DOCUMENTS, &blank);
-  ASSERT(doc && !strcmp(doc->number, "ПТ-0005"), "numbered when inserted");
+  ASSERT(doc && !strcmp(doc->number, "ПТ-0002"), "numbered when inserted");
   int id = doc->id;
   db_doc_line_t line;
   send_db_message(ib, dbInitRecord, TABLE_DOC_LINES, &line);
   ASSERT(approx(line.quantity, 1), "quantity defaults to one");
   line.document_id = id; line.item_id = 1;
   send_db_message(ib, dbInsert, TABLE_DOC_LINES, &line);
-  ASSERT(approx(doc->amount, 95) && approx(doc->vat, 19), "a new line recalculates its document");
+  ASSERT(approx(doc->amount, 550) && approx(doc->vat, 550*.22), "a new line recalculates its document");
   ASSERT_TRUE(send_db_message(ib, dbRevertChanges, 0, NULL));
   ASSERT(!send_db_message(ib, dbFind, MAKEDWORD(TABLE_DOCUMENTS, 0), (void *)(intptr_t)id), "revert removes the document");
   ASSERT_EQUAL(ledger_count_references(ib, TABLE_DOC_LINES, "document_id", id), 0);
   db_document_t *receipt = find_by(ib, TABLE_DOCUMENTS, "number", "ПТ-0001");
-  ASSERT(receipt && approx(receipt->total, 51120), "surviving records keep their address and contents");
+  ASSERT(receipt && approx(receipt->total, 213880), "surviving records keep their address and contents");
   int referrers = (int)send_db_message(ib, dbCountReferrers, TABLE_COUNTERPARTIES, (void *)(intptr_t)1);
   ASSERT(referrers >= 3, "documents refer to the supplier");
   ASSERT_FALSE(send_db_message(ib, dbDelete, TABLE_COUNTERPARTIES, (void *)(intptr_t)1));  // on-delete="deny"
@@ -422,8 +437,8 @@ static void test_record_lifecycle(void) {
   ASSERT_EQUAL(ledger_count_references(ib, TABLE_DOC_LINES, "document_id", receipt_id), 0);
   ASSERT_EQUAL(ledger_count_references(ib, TABLE_ENTRIES, "document_id", receipt_id), 0);
   send_db_message(ib, dbRevertChanges, 0, NULL);
-  ASSERT_EQUAL(ledger_count_references(ib, TABLE_DOC_LINES, "document_id", receipt_id), 3);
-  ASSERT_EQUAL(ledger_count_references(ib, TABLE_ENTRIES, "document_id", receipt_id), 6);
+  ASSERT_EQUAL(ledger_count_references(ib, TABLE_DOC_LINES, "document_id", receipt_id), 4);
+  ASSERT_EQUAL(ledger_count_references(ib, TABLE_ENTRIES, "document_id", receipt_id), 8);
   PASS();
 }
 
@@ -437,13 +452,13 @@ static void test_turnover_filters(void) {
   const db_doc_type_t *closing = find_by(g_ledger->cfg, TABLE_DOC_TYPES, "code", "closing");
   ASSERT(stock && parent && bank && closing, "test configuration accounts and closing type");
   db_document_t docs[] = {
-    { .id = 10, .doc_type_id = 1, .date = "2003-03-09", .posted = true },
-    { .id = 19, .doc_type_id = 1, .date = "2003-03-10", .posted = true },
-    { .id = 20, .doc_type_id = 1, .date = "2003-03-10", .posted = false },
-    { .id = 21, .doc_type_id = 1, .date = "2003-03-10", .posted = true },
-    { .id = 30, .doc_type_id = 1, .date = "2003-03-11", .posted = true },
-    { .id = 11, .doc_type_id = 1, .date = "2003-03-08", .posted = false },
-    { .id = 1, .doc_type_id = closing->id, .date = "2003-03-10", .posted = true }
+    { .id = 10, .doc_type_id = 1, .date = "2026-03-09", .posted = true },
+    { .id = 19, .doc_type_id = 1, .date = "2026-03-10", .posted = true },
+    { .id = 20, .doc_type_id = 1, .date = "2026-03-10", .posted = false },
+    { .id = 21, .doc_type_id = 1, .date = "2026-03-10", .posted = true },
+    { .id = 30, .doc_type_id = 1, .date = "2026-03-11", .posted = true },
+    { .id = 11, .doc_type_id = 1, .date = "2026-03-08", .posted = false },
+    { .id = 1, .doc_type_id = closing->id, .date = "2026-03-10", .posted = true }
   };
   for (size_t i = 0; i < sizeof(docs) / sizeof(*docs); i++)
     ASSERT_TRUE(send_db_message(ib, dbInsert, TABLE_DOCUMENTS, &docs[i]));
@@ -475,8 +490,8 @@ static void test_turnover_filters(void) {
 
 static void test_vat_half_cent(void) {
   TEST("VAT: a half cent rounds up from integer net cents");
-  database_t *cfg = ledger_test_writable_seed("vat_cfg", "db_schema_xml", &ledger_cfg_schema, SHARE "/ru-2003/configuration.lua");
-  database_t *ib = ledger_test_writable_seed("vat_ib", "db_schema_xml", &ledger_ib_schema, SHARE "/ru-2003/demo.xml");
+  database_t *cfg = ledger_test_writable_seed("vat_cfg", "db_schema_xml", &ledger_cfg_schema, SHARE "/ru-2026/configuration.lua");
+  database_t *ib = ledger_test_writable_seed("vat_ib", "db_schema_xml", &ledger_ib_schema, SHARE "/ru-2026/demo.xml");
   ASSERT(cfg && ib, "isolated databases load");
   db_vat_rate_t rate = { .id = 9999, .rate = 7 };
   ASSERT_TRUE(send_db_message(cfg, dbInsert, TABLE_VAT_RATES, &rate));
@@ -499,10 +514,10 @@ static void test_save_and_reload(void) {
   ASSERT_NOT_NULL(copy);
   db_document_t *doc = (db_document_t *)send_db_message(copy, dbFind,
     MAKEDWORD(TABLE_DOCUMENTS, ledger_field(copy, TABLE_DOCUMENTS, "number")), (void *)"ПТ-0001");
-  bool ok = doc && approx(doc->total, 51120) && doc->posted;
+  bool ok = doc && approx(doc->total, 213880) && doc->posted;
   db_document_t fresh = { .doc_type_id = 1 };
   db_document_t *added = (db_document_t *)send_db_message(copy, dbInsert, TABLE_DOCUMENTS, &fresh);
-  ok = ok && added && added->id > 7;
+  ok = ok && added && added->id > 16;
   destroy_database(copy);
   ASSERT(ok, "reloaded infobase matches");
   PASS();
@@ -519,24 +534,24 @@ static void test_print_forms(void) {
   size_t n = fread(html, 1, sizeof(html) - 1, f);
   fclose(f);
   html[n] = '\0';
-  ASSERT(strstr(html, "СЧЕТ-ФАКТУРА № РТ-0001 от 10.03.2003"), "header with number and date");
-  ASSERT(strstr(html, "Монитор 17&quot; Samsung SyncMaster 753s"), "escaped line item");
+  ASSERT(strstr(html, "СЧЕТ-ФАКТУРА № РТ-0001 от 10.03.2026"), "header with number and date");
+  ASSERT(strstr(html, "Монитор 27&quot; Samsung S27C390"), "escaped line item");
   ASSERT(strstr(html, "7701234567/770101001"), "seller tax id and KPP");
   ASSERT(!strstr(html, "{{"), "no unfilled tags");
-  f = fopen(TMP_DIR "/print/РТ-0001-goods-delivery-note.html", "rb");
+  f = fopen(TMP_DIR "/print/РТ-0001-invoice.html", "rb");
   ASSERT_NOT_NULL(f);
   n = fread(html, 1, sizeof(html) - 1, f);
   fclose(f);
   html[n] = '\0';
-  ASSERT(strstr(html, "Шестнадцать тысяч шестьсот пятьдесят шесть рублей 00 копеек"), "amount in words, in Russian whatever the UI language");
+  ASSERT(strstr(html, "Семьдесят три тысячи девятьсот тридцать восемь рублей 00 копеек"), "amount in words, in Russian whatever the UI language");
   db_document_t *payroll = find_by(g_ledger->ib, TABLE_DOCUMENTS, "number", "НЗ-0001");
   ASSERT_EQUAL(ledger_print_document(payroll->id, report, sizeof(report)), 1);
-  f = fopen(TMP_DIR "/print/НЗ-0001-payroll-payment-statement.html", "rb");
+  f = fopen(TMP_DIR "/print/НЗ-0001-payroll-statement.html", "rb");
   ASSERT_NOT_NULL(f);
   n = fread(html, 1, sizeof(html) - 1, f);
   fclose(f);
   html[n] = '\0';
-  ASSERT(strstr(html, "Кузнецова Елена Николаевна") && strstr(html, "Тридцать шесть тысяч рублей 00 копеек"), "T-49 lists employees");
+  ASSERT(strstr(html, "Кузнецова Елена Николаевна") && strstr(html, "Триста шестьдесят тысяч рублей 00 копеек"), "T-51 lists employees");
   db_document_t *cash_in = find_by(g_ledger->ib, TABLE_DOCUMENTS, "number", "ПКО-0001");
   ASSERT_EQUAL(ledger_print_document(cash_in->id, report, sizeof(report)), 1);
   f = fopen(TMP_DIR "/print/ПКО-0001-cash-receipt-order.html", "rb");
@@ -578,35 +593,36 @@ static void test_russian_catalogs(void) {
   ui_set_language("ru");
   ui_add_string_catalog_dir("apps/ledger/share/locale");
   ASSERT_STR_EQUAL(ui_tr("Tax ID:"), "Налоговый номер:");
-  ui_add_string_catalog_dir(SHARE "/ru-2003/locale");
+  ui_add_string_catalog_dir(SHARE "/ru-2026/locale");
   ASSERT_STR_EQUAL(ui_tr("Tax ID:"), "ИНН:");
   ASSERT_STR_EQUAL(ui_tr("Trial Balance"), "Оборотно-сальдовая ведомость");
   char buf[64];
   db_document_t *doc_rec = find_by(g_ledger->ib, TABLE_DOCUMENTS, "number", "ПТ-0001");
   ASSERT_TRUE(db_get_field_text(g_ledger->ib, TABLE_DOCUMENTS, doc_rec, "total", buf, sizeof(buf)));
-  ASSERT_STR_EQUAL(buf, "51 120,00");
+  ASSERT_STR_EQUAL(buf, "213 880,00");
   ASSERT_TRUE(db_get_field_text(g_ledger->ib, TABLE_DOCUMENTS, doc_rec, "date", buf, sizeof(buf)));
-  ASSERT_STR_EQUAL(buf, "03.03.2003");
+  ASSERT_STR_EQUAL(buf, "03.03.2026");
   ui_set_language("en");
   PASS();
 }
 
 static void test_german_configuration(void) {
-  TEST("de-2003: SKR 03 postings, 16 % USt and German formats from the same platform");
+  TEST("de-2026: SKR 03 postings, 19 % USt and German formats from the same platform");
   database_t *cfg = g_ledger->cfg, *ib = g_ledger->ib;
-  g_ledger->cfg = open_db("cfg", &ledger_cfg_schema, SHARE "/de-2003/configuration.lua");
-  g_ledger->ib = open_db("ib", &ledger_ib_schema, SHARE "/de-2003/demo.xml");
+  g_ledger->cfg = open_db("cfg", &ledger_cfg_schema, SHARE "/de-2026/configuration.lua");
+  g_ledger->ib = open_db("ib", &ledger_ib_schema, SHARE "/de-2026/demo.xml");
+  ledger_script_open(SHARE "/de-2026", TMP_DIR);
   ledger_repost_all(g_ledger->ib, g_ledger->cfg);
-  report_through("2003-03-31");
-  const db_balance_t *bank = balance("1200"), *ust = balance("1775"), *receivables = balance("1400");
-  bool ok = bank && approx(bank->balance_dr, 25000 - 2003.32 - 1633.54 - 1450.54) && ust && approx(ust->balance_cr, 96.48) &&
+  report_through("2026-03-31");
+  const db_balance_t *bank = balance("1200"), *ust = balance("1776"), *receivables = balance("1400");
+  bool ok = bank && approx(bank->balance_dr, 25000 - 1557.53 - 1790.34 - 1613.12) && ust && approx(ust->balance_cr, 99.35) &&
             receivables && approx(receivables->balance_dr, 0);
-  ok = ok && approx(balance("1741")->balance_cr, (2500 - 603 + 2200 - 603) * 0.18) && approx(balance("1740")->balance_cr, 0);
+  ok = ok && approx(balance("1741")->balance_cr, 180.91 + 121.58) && approx(balance("1740")->balance_cr, 0);
   ok = ok && approx(balance("4830")->balance_dr, 41.67) && approx(balance("0490")->balance_dr, 1500 - 166.68 - 41.67);  // AfA from the month of purchase
   ok = ok && approx(balance("1210")->balance_dr, 2000 * 0.917) && approx(balance("2150")->balance_dr, 1852 - 1834);
   ui_set_language("de");
   ui_add_string_catalog_dir("apps/ledger/share/locale");
-  ui_add_string_catalog_dir(SHARE "/de-2003/locale");
+  ui_add_string_catalog_dir(SHARE "/de-2026/locale");
   char buf[64];
   ok = ok && !strcmp(ui_tr("Tax ID:"), "Steuernummer:") && !strcmp(ui_tr("Tax"), "USt") &&
        !strcmp(ui_tr("Trial Balance"), "Summen- und Saldenliste");
@@ -617,6 +633,7 @@ static void test_german_configuration(void) {
   g_ledger->cfg = cfg; g_ledger->ib = ib;
   register_database("cfg", cfg);
   register_database("ib", ib);
+  ledger_script_open(SHARE "/ru-2026", TMP_DIR);
   ASSERT(ok, "German books balance and speak German");
   PASS();
 }
@@ -640,7 +657,7 @@ static void restore_configuration(database_t *cfg, database_t *ib) {
   g_ledger->cfg = cfg; g_ledger->ib = ib;
   register_database("cfg", cfg);
   register_database("ib", ib);
-  snprintf(g_ledger->config_dir, sizeof(g_ledger->config_dir), SHARE "/ru-2003");
+  snprintf(g_ledger->config_dir, sizeof(g_ledger->config_dir), SHARE "/ru-2026");
   ledger_script_open(g_ledger->config_dir, TMP_DIR);
 }
 
@@ -690,25 +707,47 @@ static int ledger_account_id(const char *code) {
   return a ? a->id : -1;
 }
 
-static void test_april_demo(const char *code) {
-  bool ru = !strcmp(code, "ru-2003");
-  TEST(ru ? "ru-2003 demo: April purchases, VAT, stock costs and payments" : "de-2003 demo: April purchases, VAT and payments");
-  database_t *cfg = g_ledger->cfg, *ib = g_ledger->ib;
-  switch_configuration(code, ru ? "demo-april-ru.xml" : "demo-april-de.xml");
-  bool ok = demo_record_count(TABLE_DOCUMENTS) == (ru ? 32 : 18) &&
-            demo_record_count(TABLE_COUNTERPARTIES) == (ru ? 8 : 6) && demo_record_count(TABLE_ITEMS) == (ru ? 10 : 8);
-  typedef struct { int id; double total, vat; } demo_document_t;
-  const demo_document_t russian[] = {{17, 9480, 1580}, {20, 4068, 678}, {22, 19260, 3210}, {25, 9780, 1630},
-                                     {27, 4140, 690}, {30, 2448, 408}, {32, 3036, 506}};
-  const demo_document_t german[] = {{10, 332.92, 45.92}, {12, 166.46, 22.96}, {14, 887.4, 122.4},
-                                    {16, 469.8, 64.8}, {18, 131.89, 18.19}};
-  const demo_document_t *expected = ru ? russian : german;
-  int expected_count = ru ? ARRAY_LEN(russian) : ARRAY_LEN(german);
-  for (int i = 0; i < expected_count; i++) {
-    const db_document_t *doc = (const db_document_t *)send_db_message(g_ledger->ib, dbFind, MAKEDWORD(TABLE_DOCUMENTS, 0),
-                                                                      (void *)(intptr_t)expected[i].id);
-    ok &= doc && approx(doc->total, expected[i].total) && approx(doc->vat, expected[i].vat);
+// A small second-period scenario complements the current one-month demos. A
+// new item avoids mixing old-format opening stock with exact-money local lines.
+static int april_document(int type, int counterparty, const char *date, double total,
+                          int item, double quantity, double price, bool post) {
+  db_document_t value = { .doc_type_id = type, .counterparty_id = counterparty, .total = total };
+  snprintf(value.date, sizeof(value.date), "%s", date);
+  db_document_t *doc = (void *)send_db_message(g_ledger->ib, dbInsert, TABLE_DOCUMENTS, &value);
+  if (!doc) return 0;
+  int id = doc->id;
+  if (item) {
+    db_doc_line_t line = { .document_id = id, .item_id = item, .vat_rate_id = 1, .quantity = quantity, .price = price };
+    if (!send_db_message(g_ledger->ib, dbInsert, TABLE_DOC_LINES, &line)) return 0;
   }
+  return !post || ledger_post(g_ledger->ib, g_ledger->cfg, id) ? id : 0;
+}
+
+static void test_april_demo(const char *code) {
+  bool ru = !strcmp(code, "ru-2026");
+  TEST(ru ? "ru-2026: April purchases, VAT, stock costs and payments" : "de-2026: April purchases, VAT and payments");
+  database_t *cfg = g_ledger->cfg, *ib = g_ledger->ib;
+  switch_configuration(code, "april-boundary.xml");
+  bool ok = demo_record_count(TABLE_DOCUMENTS) == (ru ? 16 : 10) &&
+            demo_record_count(TABLE_COUNTERPARTIES) == (ru ? 5 : 4) && demo_record_count(TABLE_ITEMS) == (ru ? 7 : 6);
+  db_item_t product = { .unit_id = 1, .vat_rate_id = 1, .price = ru ? 550 : 5.9 };
+  snprintf(product.name, sizeof(product.name), "April period test item");
+  snprintf(product.sku, sizeof(product.sku), "TEST-APRIL");
+  const db_item_t *item = (void *)send_db_message(g_ledger->ib, dbInsert, TABLE_ITEMS, &product);
+  ASSERT_NOT_NULL(item); int item_id = item->id;
+  double buy_net = ru ? 4500 : 45, buy_vat = ru ? 990 : 8.55;
+  double sale_net = ru ? 2200 : 23.6, sale_vat = ru ? 484 : 4.48;
+  int purchase = april_document(1, 1, "2026-04-02", 0, item_id, 10, ru ? 450 : 4.5, true);
+  int supplier = april_document(ru ? 6 : 5, 1, "2026-04-03", buy_net + buy_vat, 0, 0, 0, true);
+  int sale = april_document(2, 3, "2026-04-04", 0, item_id, 4, ru ? 550 : 5.9, true);
+  int customer = april_document(ru ? 7 : 6, 3, "2026-04-05", sale_net + sale_vat, 0, 0, 0, true);
+  int deduction = ru ? april_document(8, 1, "2026-04-06", buy_vat, 0, 0, 0, true) : 1;
+  int draft = april_document(2, 2, "2026-04-07", 0, item_id, 1, ru ? 550 : 5.9, false);
+  ASSERT(purchase && supplier && sale && customer && deduction && draft, "isolated April transactions post and a draft survives");
+  const db_document_t *receipt = (void *)send_db_message(g_ledger->ib, dbFind, MAKEDWORD(TABLE_DOCUMENTS, 0), (void *)(intptr_t)purchase);
+  const db_document_t *invoice = (void *)send_db_message(g_ledger->ib, dbFind, MAKEDWORD(TABLE_DOCUMENTS, 0), (void *)(intptr_t)sale);
+  ok &= receipt && approx(receipt->total, buy_net + buy_vat) && approx(receipt->vat, buy_vat);
+  ok &= invoice && approx(invoice->total, sale_net + sale_vat) && approx(invoice->vat, sale_vat);
   result_node_t *docs = (result_node_t *)send_db_message(g_ledger->ib, dbFetch, MAKEDWORD(TABLE_DOCUMENTS, 0), NULL);
   int drafts = 0;
   for (result_node_t *n = docs; n; n = n->next) {
@@ -719,20 +758,24 @@ static void test_april_demo(const char *code) {
   }
   free_result_list(docs);
   ok &= drafts == 2;
-  set_period("2003-04-01", "2003-04-30", ru ? "51" : "1200");
+  set_period("2026-04-01", "2026-04-30", ru ? "51" : "1200");
   const db_balance_t *bank = balance(ru ? "51" : "1200"), *cash = balance(ru ? "50.01" : "1000");
-  ok &= bank && approx(bank->opening_dr, ru ? 77404 : 19912.6) && approx(bank->debit_turnover, ru ? 13848 : 636.26) &&
-        approx(bank->credit_turnover, ru ? 28740 : 1220.32) && approx(bank->balance_dr, ru ? 62512 : 19328.54);
-  ok &= cash && approx(cash->balance_dr, ru ? 16964 : 699.48);
+  double march_bank = ru ? 1500000 + 600000 - 213880 - 313928 : 25000 - 1557.53 - 1790.34 - 1613.12;
+  double april_bank = march_bank - buy_net - buy_vat + sale_net + sale_vat;
+  double cash_total = ru ? 20000 + 73938 : 750.33;
+  ok &= bank && approx(bank->opening_dr, march_bank) && approx(bank->debit_turnover, sale_net + sale_vat) &&
+        approx(bank->credit_turnover, buy_net + buy_vat) && approx(bank->balance_dr, april_bank);
+  ok &= cash && approx(cash->balance_dr, cash_total);
   if (ru) {
     const db_balance_t *goods = balance("41.01"), *vat = balance("68.02");
-    ok &= goods && approx(goods->opening_dr, 47300) && approx(goods->debit_turnover, 27400) &&
-          approx(goods->credit_turnover, 10052) && approx(goods->balance_dr, 64648);
-    ok &= vat && approx(vat->debit_turnover, 5480) && approx(vat->credit_turnover, 2716);
+    double march_goods = 7500 + 176000 + 500 * 80.9 - 51250;
+    ok &= goods && approx(goods->opening_dr, march_goods) && approx(goods->debit_turnover, buy_net) &&
+          approx(goods->credit_turnover, 4 * 450) && approx(goods->balance_dr, march_goods + buy_net - 4 * 450);
+    ok &= vat && approx(vat->debit_turnover, buy_vat) && approx(vat->credit_turnover, sale_vat);
   } else {
-    const db_balance_t *purchases = balance("3400"), *input = balance("1575"), *output = balance("1775");
-    ok &= purchases && approx(purchases->debit_turnover, 1052) && input && approx(input->debit_turnover, 168.32) &&
-          output && approx(output->credit_turnover, 87.76);
+    const db_balance_t *purchases = balance("3400"), *input = balance("1576"), *output = balance("1776");
+    ok &= purchases && approx(purchases->debit_turnover, buy_net) && input && approx(input->debit_turnover, buy_vat) &&
+          output && approx(output->credit_turnover, sale_vat);
   }
   double debit = 0, credit = 0;
   result_node_t *rows = (result_node_t *)send_db_message(g_ledger->ib, dbFetch, MAKEDWORD(TABLE_BALANCES, 0), NULL);
@@ -742,27 +785,28 @@ static void test_april_demo(const char *code) {
   }
   free_result_list(rows);
   ok &= debit > 0 && approx(debit, credit);
-  // Home: money as the trial balance holds it, and the books' checks.
-  ok &= approx(home_amount(2, "money", ledger_account_id(ru ? "51" : "1200")), bank ? bank->balance_dr : -1);
-  ok &= approx(home_amount(2, "money", ledger_account_id(ru ? "50.01" : "1000")), cash ? cash->balance_dr : -1);
+  ok &= approx(home_amount(2, "money", ledger_account_id(ru ? "51" : "1200")), april_bank);
+  ok &= approx(home_amount(2, "money", ledger_account_id(ru ? "50.01" : "1000")), cash_total);
   ok &= approx(home_amount(1, "draft", 0), 2) && home_amount(1, "month", 0) == 0 && home_count(1, "month") == 1;
   if (ru) {
-    ok &= approx(home_total(2), 95166) && home_count(1, "tip") == 1 && approx(home_amount(3, "advance", 0), 60000);
+    ok &= approx(home_total(2), april_bank + cash_total + 500 * 80.2) &&
+          home_count(1, "tip") == 2 && approx(home_amount(3, "advance", 0), 600000) &&
+          approx(home_amount(3, "payable", 0), 73200 + 73200);
     ok &= home_count(1, "error") == 0;
-    // Posting the March draft after March was closed leaves 90 open: the closing is out of date until reposted.
-    result_node_t *all = (result_node_t *)send_db_message(g_ledger->ib, dbFetch, MAKEDWORD(TABLE_DOCUMENTS, 0), NULL);
-    for (result_node_t *n = all; n; n = n->next) {
-      const db_document_t *doc = *(db_document_t **)n->data;
-      if (!doc->posted) ledger_post(g_ledger->ib, g_ledger->cfg, doc->id);
-    }
-    free_result_list(all);
+    // Posting the March draft after closing invalidates the closing. That
+    // earlier draft was authored before exact-money transactions existed.
+    const db_document_t *march = find_by(g_ledger->ib, TABLE_DOCUMENTS, "number", "РТ-0002");
+    ASSERT(march && ledger_post(g_ledger->ib, g_ledger->cfg, march->id), "post the March draft");
+    ASSERT_TRUE(ledger_post(g_ledger->ib, g_ledger->cfg, draft));
     ledger_build_reports(g_ledger->ib, g_ledger->cfg);
-    ok &= home_count(1, "draft") == 0 && home_count(1, "error") == 1 && approx(home_amount(3, "advance", 0), 44100);
+    // Both sales reduce the same customer's advance: 60 000 * 1.22 and 550 * 1.22.
+    ok &= home_count(1, "draft") == 0 && home_count(1, "error") == 1 &&
+          approx(home_amount(3, "advance", 0), 600000 - 60000 * 1.22 - 550 * 1.22);
     ledger_repost_all(g_ledger->ib, g_ledger->cfg);
     ok &= home_count(1, "error") == 0;
   }
   restore_configuration(cfg, ib);
-  ASSERT(ok, "expanded demos post purchases and paid sales, retain drafts, and balance across March and April");
+  ASSERT(ok, "second-period purchases and paid sales retain drafts, balance and report consistent totals");
   PASS();
 }
 
@@ -1393,7 +1437,7 @@ static void test_contract_bank_warehouse_catalogs(void) {
   ASSERT_TRUE(send_db_message(ib, dbBeginChanges, 0, NULL));
   blank.doc_type_id = 1; blank.counterparty_id = 1;
   blank.contract_id = contract_id; blank.bank_account_id = account_id; blank.warehouse_id = warehouse_id;
-  snprintf(blank.date, sizeof(blank.date), "2003-03-25");
+  snprintf(blank.date, sizeof(blank.date), "2026-03-25");
   const db_document_t *doc = (void *)send_db_message(ib, dbInsert, TABLE_DOCUMENTS, &blank);
   ASSERT(doc && doc->contract_id == contract_id && doc->bank_account_id == account_id && doc->warehouse_id == warehouse_id, "document refers to its catalogs");
   ASSERT_FALSE(send_db_message(ib, dbDelete, TABLE_CONTRACTS, (void *)(intptr_t)contract_id));
@@ -1428,24 +1472,20 @@ static void test_legacy_configuration_analytics(void) {
 }
 
 static void test_ru_2026_second_analytics(void) {
-  TEST("ru-2026 and ru-2003: settlements carry contracts and stock carries warehouses as second analytics");
-  const char *codes[] = { "ru-2026", "ru-2003" };
-  for (int i = 0; i < 2; i++) {
-    char path[512]; snprintf(path, sizeof(path), SHARE "/%s/configuration.lua", codes[i]);
-    database_t *c = ledger_open_configuration("cfg_second",path);
-    ASSERT_NOT_NULL(c);
-    int settlement = 0, stock = 0;
-    result_node_t *accounts = (void *)send_db_message(c, dbFetch, MAKEDWORD(TABLE_ACCOUNTS, 0), NULL);
-    EACH_RECORD(db_account_t, a, accounts) {
-      const char *table2 = ledger_subconto_slot_table(c, a->id, 2);
-      if (!strcmp(ledger_subconto_slot_table(c, a->id, 1), "counterparties") && !strncmp(a->code, "60", 2)) settlement += !strcmp(table2, "contracts");
-      if (!strcmp(ledger_subconto_slot_table(c, a->id, 1), "items") && !strncmp(a->code, "41", 2)) stock += !strcmp(table2, "warehouses");
-      ASSERT_EQUAL(a->subconto3_kind_id, 0);
-    }
-    free_result_list(accounts);
-    ASSERT(settlement > 0 && stock > 0, "second analytics configured");
-    destroy_database(c);
+  TEST("ru-2026: settlements carry contracts and stock carries warehouses as second analytics");
+  database_t *c = ledger_open_configuration("cfg_second", SHARE "/ru-2026/configuration.lua");
+  ASSERT_NOT_NULL(c);
+  int settlement = 0, stock = 0;
+  result_node_t *accounts = (void *)send_db_message(c, dbFetch, MAKEDWORD(TABLE_ACCOUNTS, 0), NULL);
+  EACH_RECORD(db_account_t, a, accounts) {
+    const char *table2 = ledger_subconto_slot_table(c, a->id, 2);
+    if (!strcmp(ledger_subconto_slot_table(c, a->id, 1), "counterparties") && !strncmp(a->code, "60", 2)) settlement += !strcmp(table2, "contracts");
+    if (!strcmp(ledger_subconto_slot_table(c, a->id, 1), "items") && !strncmp(a->code, "41", 2)) stock += !strcmp(table2, "warehouses");
+    ASSERT_EQUAL(a->subconto3_kind_id, 0);
   }
+  free_result_list(accounts);
+  ASSERT(settlement > 0 && stock > 0, "second analytics configured");
+  destroy_database(c);
   PASS();
 }
 
@@ -2082,15 +2122,15 @@ static void test_configuration_integrity(void) {
   }
   free_result_list(configs);
   destroy_database(catalog);
-  ledger_script_open(SHARE "/ru-2003", TMP_DIR);
-  ASSERT(checked >= 4 && problems == 0, "all configurations consistent");
+  ledger_script_open(SHARE "/ru-2026", TMP_DIR);
+  ASSERT(checked == 6 && problems == 0, "all six current configurations consistent");
   PASS();
 }
 
 static void test_import_enterprisedata(void) {
   TEST("1C import: EnterpriseData catalogs and opening balances, matched records, no double import");
   ledger_import_t r;
-  ASSERT_FALSE(ledger_import_enterprisedata(g_ledger->ib, g_ledger->cfg, SHARE "/ru-2003/configuration.lua", &r));
+  ASSERT_FALSE(ledger_import_enterprisedata(g_ledger->ib, g_ledger->cfg, SHARE "/ru-2026/configuration.lua", &r));
   ASSERT(r.error[0], "a file in another format is refused");
   ledger_build_reports(g_ledger->ib, g_ledger->cfg);
   double bank = balance("51")->balance_dr;
@@ -2103,7 +2143,9 @@ static void test_import_enterprisedata(void) {
   db_counterparty_t *gamma = find_by(g_ledger->ib, TABLE_COUNTERPARTIES, "tax_id", "7714000001");
   ASSERT(gamma && strstr(gamma->address, "Арбат") && !strcmp(gamma->phone, "(095) 241-00-01"), "contact information read");
   db_item_t *toner = find_by(g_ledger->ib, TABLE_ITEMS, "sku", "00077");
-  ASSERT(toner && toner->unit_id == 1 && toner->vat_rate_id == 1, "unit by OKEI code, VAT rate by value");
+  const db_vat_rate_t *historic_vat = toner ? (void *)send_db_message(g_ledger->cfg, dbFind, MAKEDWORD(TABLE_VAT_RATES, 0), (void *)(intptr_t)toner->vat_rate_id) : NULL;
+  ASSERT(toner && toner->unit_id == 1 && historic_vat && approx(historic_vat->rate, 20) && !strcmp(historic_vat->valid_to, "2025-12-31"),
+         "unit by OKEI code and historical 20 % VAT by value; no reassignment to 22 %");
   db_item_t *paper = find_by(g_ledger->ib, TABLE_ITEMS, "name", "Бумага SvetoCopy A4");
   ASSERT(paper && !paper->sku[0] && paper->unit_id == 1 && paper->vat_rate_id && paper->vat_rate_id != toner->vat_rate_id,
          "an item created from a balance row takes the row's unit and VAT rate, not its group's code");
@@ -2160,7 +2202,7 @@ static void test_infobase_extensions(void) {
   ASSERT(send_db_message(g_ledger->cfg, dbFind, MAKEDWORD(TABLE_SUBCONTO_KINDS, 0), (void *)(intptr_t)kind.id), "cfg sees the kind");
   send_db_message(g_ledger->cfg, dbDelete, TABLE_ACCOUNTS, (void *)(intptr_t)acc.id);
   send_db_message(g_ledger->cfg, dbDelete, TABLE_SUBCONTO_KINDS, (void *)(intptr_t)kind.id);
-  database_t *shared = ledger_open_configuration("cfg_shared",SHARE "/ru-2003/configuration.lua");
+  database_t *shared = ledger_open_configuration("cfg_shared",SHARE "/ru-2026/configuration.lua");
   ASSERT(shared && ledger_apply_extensions(g_ledger->ib, shared), "a read-only configuration takes the extensions");
   ASSERT(send_db_message(shared, dbFind, MAKEDWORD(TABLE_ACCOUNTS, 0), (void *)(intptr_t)acc.id), "and shows the account");
   ASSERT(!send_db_message(shared, dbInsert, TABLE_ACCOUNTS, &(db_account_t){ .id = 7 }), "ordinary writes are still refused");
@@ -2652,7 +2694,7 @@ static void test_import_stage_reports(void) {
   ASSERT(bal && bal->debit_turnover > 0, "imported account appears in the trial balance with debit turnover");
   ASSERT(turnovers_reconcile(stage), "trial balance per-account totals match the stage file");
   ledger_import_stage(g_ledger->ib, g_ledger->cfg, "apps/ledger/tests/fixtures/onecd/stage_documents_deleted.xml", &r);
-  report_through("2003-03-31");
+  report_through("2026-03-31");
   PASS();
 }
 
@@ -2719,7 +2761,7 @@ static void test_import_external_stage(void) {
   ASSERT(turnovers_reconcile(path), "turnovers per account equal those of the staging file");
   ledger_build_reports(g_ledger->ib, g_ledger->cfg);
   ASSERT(approx(home_amount(1, "draft", 0), native_drafts), "historical 1C drafts do not ask the user to post them");
-  const char *save_to = getenv("LEDGER_TEST_1CD_SAVE_TO");  // an infobase to open in the app: Ledger --config ru-2003 --data DIR
+  const char *save_to = getenv("LEDGER_TEST_1CD_SAVE_TO");  // an infobase to open in the app: Ledger --config ru-2026 --data DIR
   if (save_to && *save_to) {
     char target[1024], cmd[2200];
     snprintf(target, sizeof(target), "%s/infobase.xml", save_to);
@@ -3109,8 +3151,8 @@ int main(int argc, char **argv) {
   (void)argc; (void)argv;
   TEST_START("Ledger");
   setup();
-  test_april_demo("ru-2003");
-  test_april_demo("de-2003");
+  test_april_demo("ru-2026");
+  test_april_demo("de-2026");
   test_configuration_loads();
   test_joins_cross_databases();
   test_posting_rules();

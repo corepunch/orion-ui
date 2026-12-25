@@ -68,15 +68,15 @@ static void test_imported_1cd_assistant(void) {
   ledger_script_close();
   if (g_ledger->ib) { unregister_database("ib"); destroy_database(g_ledger->ib); }
   if (g_ledger->cfg) { unregister_database("cfg"); destroy_database(g_ledger->cfg); }
-  snprintf(g_ledger->configuration, sizeof(g_ledger->configuration), "ru-2003");
-  snprintf(g_ledger->config_dir, sizeof(g_ledger->config_dir), SHARE "/configurations/ru-2003");
+  snprintf(g_ledger->configuration, sizeof(g_ledger->configuration), "ru-2026");
+  snprintf(g_ledger->config_dir, sizeof(g_ledger->config_dir), SHARE "/configurations/ru-2026");
   snprintf(config, sizeof(config), "%s/configuration.lua", g_ledger->config_dir);
   g_ledger->cfg = ledger_open_configuration("cfg",config);
   ASSERT_NOT_NULL(g_ledger->cfg);
   register_database("cfg", g_ledger->cfg);
   ASSERT_TRUE(ledger_script_open(g_ledger->config_dir, "build"));
   for (int i = 0; i < cases; i++) {
-    g_ledger->ib = ledger_test_infobase(SHARE "/configurations/ru-2003/demo.xml");
+    g_ledger->ib = ledger_test_infobase(SHARE "/configurations/ru-2026/demo.xml");
     register_database("ib", g_ledger->ib);
     int before_items = count_rows("ib", TABLE_ITEMS), before_parties = count_rows("ib", TABLE_COUNTERPARTIES);
     int before_docs = count_rows("ib", TABLE_DOCUMENTS), before_entries = count_rows("ib", TABLE_ENTRIES);
@@ -759,7 +759,7 @@ static void count_close_prompt(window_t *win, uint32_t msg, uint32_t wp, void *l
 }
 static void test_untouched_document_close(void) {
   TEST("Ledger: every untouched new document closes without a save prompt or persisted draft");
-  open_configuration("ru-2003");
+  open_configuration("ru-2026");
   window_t *frame = create_window_from_form(&ledger_main_window_form, 10, 30, NULL, ledger_main_proc, 0, NULL);
   ASSERT_NOT_NULL(frame);
   window_t *client = get_window_item(frame, ID_MAIN_WINDOW_DOCUMENTS_CLIENT);
@@ -793,7 +793,7 @@ static void press(window_t *document, uint32_t id) {
 }
 static void test_document_postings_preview(void) {
   TEST("Ledger document form: entries preview in the editing context; Write keeps a draft out of the books, Post writes it");
-  open_configuration("ru-2003");
+  open_configuration("ru-2026");
   int doc_id = 0;
   result_node_t *rows = (result_node_t *)send_db_message(g_ledger->ib, dbFetch, TABLE_DOCUMENTS, NULL);
   for (result_node_t *n = rows; n && !doc_id; n = n->next) {
