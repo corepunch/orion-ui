@@ -592,6 +592,20 @@
         <field name="valid_from" type="date" />
         <field name="url" type="string" length="160" />
       </table>
+      <!-- Review coverage is a product-support limit, never an invented expiry of tax law.
+           These records live in the read-only country package, not in private books. -->
+      <table name="workflow_reviews">
+        <field name="id" type="integer" key="YES" />
+        <field name="code" type="string" length="64" />
+        <field name="family" type="string" length="64" />
+        <field name="scope" type="string" length="255" />
+        <field name="valid_from" type="date" />
+        <field name="reviewed_through" type="date" />
+        <field name="reviewed_on" type="date" />
+        <field name="rate_source_id" type="integer" relation="regulations.id" />
+        <field name="form_source_id" type="integer" relation="regulations.id" />
+        <field name="period_source_id" type="integer" relation="regulations.id" />
+      </table>
     </database>
 
     <!-- Index of installed configurations (share/configurations/index.xml). -->
