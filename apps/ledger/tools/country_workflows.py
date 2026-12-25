@@ -61,7 +61,7 @@ reviewed={'gb':('ordinary VAT-registered B2B standard service (GBP)',Y),
           'mt':('private Article 10 on-site hourly software support (EUR), not fiscal receipts','tests/mt_art10_test.py')}
 for c,(scope,test) in reviewed.items():
     frm=3 if c=='nz' else 1
-    put(c,'service','tested','purchase sale',(frm,),(test,),'Same-day supported 2027 purchase and sale: '+scope+'.')
+    put(c,'service','tested','purchase sale',(frm,),(test,'tests/country_provider_reference.py'),'Same-day supported 2027 purchase and sale: '+scope+'.')
     put(c,'invoice','tested','sale',(frm,),(test,),'Actual local output: '+scope+'. Incoming does not authorize self-billing.')
 put('ru','goods','tested','receipt sale',(),(CORE+'test_cost_of_sales',CORE+'test_local_exact_trade'),'Synthetic receipt, sale, exact stock cost when an exact basis exists; no universal inventory valuation.')
 put('de','goods','tested','incoming_invoice outgoing_invoice',(),(CORE+'test_de_2026',CORE+'test_local_exact_trade'),'Synthetic 7% and 19% account mapping; product eligibility must be established separately.')
@@ -170,6 +170,18 @@ def snapshot(config_dir=None):
                'forms':[{k:f[k] for k in ('id','doc_type_id','report','template','valid_from','valid_to','basis') if f.get(k)} for f in forms.values()],
                'documents':[{'id':r['id'],'code':r['code'],'name':r['name'],
                              'new_record_money':'integer-minor-units' if r.get('exact_money')==1 else 'legacy-floating-point'} for r in docs.values()]}
+        # A declaration does not prove a backend persisted it. Link precisely the
+        # test artifact for the named direction: both directions were tested
+        # locally, but the live private-provider run compared outgoing books only.
+        entry['service_record_evidence']={}
+        if c in reviewed:
+            for code in ('purchase','sale'):
+                entry['service_record_evidence'][code]={
+                    'native_local_regression':evidence_ref('tests/country_provider_reference.py'),
+                    'expected_mode':'integer-minor-units',
+                    'cloud_round_trip':('2026-12-25: synthetic outgoing v2 revision; 35 typed tables and explicit offline reopen'
+                                        if code=='sale' else 'not separately exercised for incoming invoices in the live provider run'),
+                    'report':'docs/exact-service-records.md'}
         # Fingerprint *all* authored data (including payroll/closing/analytics), not
         # only counts. Source path digests detect changed rules/forms even when
         # rate numbers and classification IDs stay unchanged. These are review
@@ -193,13 +205,20 @@ def render(data):
     out+=['','## How to read the matrix','']+[f'- **{s}:** {d}' for s,d in KINDS.items()]
     out+=['','### How new service documents store money','',
           'Posting or printing the right total does not prove that the document, journal and saved revisions store integer minor units. These columns read the actual document-type declarations, not the value displayed on the invoice. An integer declaration alone is not a storage test. Existing books are not converted by changing a declaration.','',
-          '| Profile | Service purchase: new record | Service sale: new record |','|---|---|---|']
+          '| Profile | Service purchase: new record | Service sale: new record | Separate storage evidence |','|---|---|---|---|']
     for e in data['countries'].values():
         codes=next(w['documents'] for w in e['workflows'] if w['id']=='service')
         assert len(codes)==2
         by_code={r['code']:r['new_record_money'] for r in e['documents']}
         statuses={'integer-minor-units':'integer minor units declared','legacy-floating-point':'**legacy floating-point; no stored-integer guarantee**'}
-        out+=['| '+e['profile']+' | '+' | '.join('`'+d+'`: '+statuses[by_code[d]] for d in codes)+' |']
+        evidence=e['service_record_evidence']
+        if not evidence:
+            proof='Not covered by the four-country storage replay.'
+        elif all(by_code[k]==row['expected_mode'] for k,row in evidence.items()):
+            proof='[Native purchase and sale](../tests/country_provider_reference.py); [live outgoing cloud, 35 tables + offline reopen](exact-service-records.md).'
+        else:
+            proof='Source no longer matches the mode required by the named native storage regression; reverify.'
+        out+=['| '+e['profile']+' | '+' | '.join('`'+d+'`: '+statuses[by_code[d]] for d in codes)+' | '+proof+' |']
     out+=['','Each cell links to its country section. The detailed table separates document definitions, printable forms, named tests and missing work. The machine-readable export also includes source IDs by topic, rate applicability and evidence windows. A regulator’s homepage is only a pointer, not evidence that a specific workflow complies.','',
           '| Workflow | '+' | '.join(c.upper() for c in COUNTRIES)+' |','|'+ '---|'*(len(COUNTRIES)+1)]
     for i,(_,title,_) in enumerate(ROWS):

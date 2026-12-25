@@ -67,6 +67,21 @@ class TestCountryMatrix(unittest.TestCase):
         self.assertIn('| gb-2026 | `purchase`: integer minor units declared',M.render(exact))
         self.assertEqual(legacy['countries']['gb']['workflows'],exact['countries']['gb']['workflows'])
 
+    def test_real_reference_evidence_is_separate_from_source_declarations(self):
+        for c,group in self.model['countries'].items():
+            proof=group['service_record_evidence']
+            if c in ('ru','de'):
+                self.assertEqual(proof,{})
+                continue
+            self.assertEqual(set(proof),{'purchase','sale'})
+            docs={r['code']:r['new_record_money'] for r in group['documents']}
+            for code,row in proof.items():
+                self.assertEqual(docs[code],row['expected_mode'])
+                self.assertIn(row['native_local_regression'],group['implementation_fingerprints'])
+                self.assertTrue((APP/row['report']).is_file())
+            self.assertIn('outgoing v2 revision',proof['sale']['cloud_round_trip'])
+            self.assertIn('not separately exercised',proof['purchase']['cloud_round_trip'])
+
     def test_class_transition_detected_without_numeric_change(self):
         # Change an actual canonical file only in an isolated copy. The same
         # five numeric rate records now describe a different transition date.
