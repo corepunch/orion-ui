@@ -1,5 +1,5 @@
 """Exercise the actual operator stock workspace, exclusively on a synthetic disposable local book."""
-import argparse, os, re, subprocess, sys, tempfile, time
+import argparse, os, subprocess, sys, tempfile, time
 from pathlib import Path
 import xml.etree.ElementTree as ET
 from review_1c_desktop import ids, port, rc, wait, take_shot
@@ -12,9 +12,9 @@ def scenario(app,header,d,evidence):
 <counterparties><counterparty id="1" name="Synthetic supplier"/></counterparties>
 <warehouses><warehouse id="1" name="North stockroom"/></warehouses>
 <items><item id="1" name="Blue cartridge" sku="INK-B" unit_id="1" vat_rate_id="1"/></items>
-<documents><document id="1" date="2026-03-03" supply_date="2026-03-03" tax_date="2026-03-03" doc_type_id="1" warehouse_id="1" counterparty_id="1" number="SYN-1" supply_kind="goods" tax_scheme="ordinary"/></documents>
-<doc_lines><doc_line id="1" document_id="1" item_id="1" quantity="10" price="10" vat_rate_id="1"/></doc_lines></ib>''')
-    controls=ids(header); stockcommand=2000+int(re.search(r'#define ID_CATALOG_STOCK \(ID_COMMAND_BASE \+ (\d+)\)',header.read_text())[1])
+<documents><document id="1" date="2026-03-03" supply_date="2026-03-03" tax_date="2026-03-03" doc_type_id="1" warehouse_id="1" counterparty_id="1" number="SYN-1" amount="100" vat="22" total="122" exact_money="1" amount_minor="10000" vat_minor="2200" total_minor="12200" supply_kind="goods" tax_scheme="ordinary"/></documents>
+<doc_lines><doc_line id="1" document_id="1" item_id="1" quantity="10" price="10" amount="100" vat="22" total="122" quantity_milli="10000" price_minor="1000" amount_minor="10000" vat_minor="2200" total_minor="12200" vat_rate_id="1"/></doc_lines></ib>''')
+    controls=ids(header)
     env=dict(os.environ,HOME=str(home),CFFIXED_USER_HOME=str(home),XDG_CONFIG_HOME=str(home))
     p=port();mods=8 if sys.platform=='darwin' else 2
     def operations():
@@ -34,15 +34,20 @@ def scenario(app,header,d,evidence):
                 def val(k):return command('get_text %d Warehouse Stock'%controls['ID_WAREHOUSE_STOCK_'+k]).splitlines()[0].removeprefix('text ')
                 def button(k):ctrl('ID_WAREHOUSE_STOCK_'+k,'Warehouse Stock');time.sleep(.1)
                 def enter(k,value):
-                    button(k);key(65,mods);command('type '+value);time.sleep(.1)
+                    old=val(k);button(k);key(152)
+                    for _ in old:key(127)
+                    command('type '+value);time.sleep(.12)
+                    assert val(k)==value,(k,val(k),value)
                 window('Home')
-                if stage==0:
+                if stage==-1:
                     key(49,mods);window('Document Journal');row('ID_JOURNAL_PAGE_DOCUMENTS','Document Journal')
-                    key(143);time.sleep(.3);key(83,mods);time.sleep(.2)
-                    assert len(ET.parse(target).find('entries'))>0,('actual purchase must be posted first',command('list_windows'),(d/'app.log').read_text()[-600:])
+                    key(129);time.sleep(.12);key(143);time.sleep(.25);command('stop');proc.wait(timeout=8)
+                    result=ET.parse(target).getroot()
+                    assert result.find('documents')[0].get('posted')=='1' and len(result.find('entries'))>0,('actual purchase was not posted',result.find('documents')[0].attrib,(d/'app.log').read_text()[-600:])
+                    return stage,'posted and saved the ordinary financial purchase'
                 key(51,mods);window('Items')
                 row('ID_ITEMS_PAGE_ITEMS','Items');row('ID_ITEMS_PAGE_WAREHOUSES','Items')
-                ctrl(stockcommand,'Items');window('Warehouse Stock')
+                key(73,mods|1);window('Warehouse Stock')
                 assert 'Blue cartridge' in val('ITEM') and 'North stockroom' in val('LOCATION')
                 assert val('UNIT').strip()!='Base unit:'
                 expected='On hand: 10     Reserved: %s     Available: %s'%((0,10) if stage in (0,1,3) else ('2.5','7.5'))
@@ -50,11 +55,11 @@ def scenario(app,header,d,evidence):
                 enter('REFERENCE','PO-204/2')
                 if stage==0:
                     enter('QUANTITY','20');button('RESERVE');assert 'Insufficient' in val('REVIEW')
-                    enter('QUANTITY','2.5');button('RESERVE');assert 'Reserve 2.5' in val('REVIEW')
+                    enter('QUANTITY','2.5');button('RESERVE');assert 'Reserve 2.5' in val('REVIEW'),(val('REVIEW'),val('QUANTITY'),val('REFERENCE'),val('BALANCE'))
                     enter('QUANTITY','3');assert not val('REVIEW').strip()
                     button('CLOSE');assert not operations()
                 elif stage==1:
-                    enter('QUANTITY','2.5');button('RESERVE');assert 'Reserve 2.5' in val('REVIEW')
+                    enter('QUANTITY','2.5');button('RESERVE');assert 'Reserve 2.5' in val('REVIEW'),(val('REVIEW'),val('QUANTITY'),val('REFERENCE'),val('BALANCE'))
                     if evidence:take_shot(p,evidence/'reserve-review.png')
                     button('CONFIRM');assert 'Saved to this book' in val('REVIEW')
                     assert val('BALANCE')=='On hand: 10     Reserved: 2.5     Available: 7.5',val('BALANCE')
@@ -71,7 +76,7 @@ def scenario(app,header,d,evidence):
                 return stage,val('BALANCE') if stage else 'cancelled without stock movement'
             finally:
                 if proc.poll() is None:proc.terminate();proc.wait(timeout=4)
-    for stage in range(4): print('Native operator stock stage',*native(stage),sep=' | ')
+    for stage in range(-1,4): print('Native operator stock stage',*native(stage),sep=' | ')
 
 if __name__=='__main__':
     a=argparse.ArgumentParser(description=__doc__);a.add_argument('--app',type=Path,required=True);a.add_argument('--header',type=Path,required=True);a.add_argument('--evidence-dir',type=Path);args=a.parse_args()

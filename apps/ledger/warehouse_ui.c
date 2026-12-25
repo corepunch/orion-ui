@@ -152,10 +152,18 @@ static void confirm_stock(window_t *win, stock_window_t *s) {
   int receipt = action == ID_WAREHOUSE_STOCK_RESERVE ?
     ledger_stock_reserve(ib, g_ledger->cfg, key, s->item, s->warehouse, s->quantity) :
     ledger_stock_release(ib, g_ledger->cfg, key, s->hold);
-  bool ok = receipt && send_db_message(ib, dbSave, 0, NULL) && send_db_message(ib, dbCommitChanges, 0, NULL);
+  if (!receipt) {
+    send_db_message(ib, dbRevertChanges, 0, NULL);
+    invalidate(win, s, "The reservation changed. Review it again before confirming.");
+    show_balance(win, s);
+    return;
+  }
+  bool ok = send_db_message(ib, dbSave, 0, NULL) && send_db_message(ib, dbCommitChanges, 0, NULL);
   if (!ok) {
     send_db_message(ib, dbRevertChanges, 0, NULL);
     invalidate(win, s, "Save was not confirmed. Reopen this book and check the same reference before retrying.");
+    enable_window(get_window_item(win, ID_WAREHOUSE_STOCK_RESERVE), false);
+    enable_window(get_window_item(win, ID_WAREHOUSE_STOCK_RELEASE), false);
     return;
   }
   s->changed = true;
@@ -176,7 +184,7 @@ static result_t stock_proc(window_t *win, uint32_t msg, uint32_t wp, void *arg) 
   if (msg == evClose) { end_dialog(win, 0); return true; }
   if (msg != evCommand || !s) return false;
   int id = LOWORD(wp);
-  if (HIWORD(wp) == edUpdate && (id == ID_WAREHOUSE_STOCK_REFERENCE || id == ID_WAREHOUSE_STOCK_QUANTITY)) {
+  if ((HIWORD(wp) == ednChange || HIWORD(wp) == edUpdate) && (id == ID_WAREHOUSE_STOCK_REFERENCE || id == ID_WAREHOUSE_STOCK_QUANTITY)) {
     invalidate(win, s, ""); return true;
   }
   if (HIWORD(wp) != btnClicked) return false;
