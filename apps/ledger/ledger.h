@@ -234,6 +234,13 @@ typedef struct {
 } ledger_stage_header_t;
 bool ledger_stage_header(const char *path, ledger_stage_header_t *out);
 
+// A review owns one parsed snapshot; confirm or discard it without reopening the selected path.
+typedef struct ledger_import_review_s ledger_import_review_t;
+typedef struct { ledger_stage_header_t stage; char format[160]; int objects, catalogs, documents; } ledger_import_summary_t;
+ledger_import_review_t *ledger_import_review_open(database_t *ib,database_t *cfg,const char *path,ledger_import_format_t kind,ledger_import_summary_t *summary);
+void ledger_import_review_close(ledger_import_review_t *review);
+bool ledger_import_review_publish(database_t *ib,database_t *cfg,ledger_import_review_t *review,ledger_import_t *exchange,ledger_stage_import_t *stage);
+
 // ledger_addons.c — external processings: an add-on's .orion form driven by
 // its Lua script, with the "ledger" module for accounts, turnovers and posting.
 void ledger_addons_init(void);

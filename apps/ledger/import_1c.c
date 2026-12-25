@@ -14,7 +14,7 @@
 // being added again. The import is one editing context: a file that fails
 // leaves the infobase as it was.
 
-#include "ledger.h"
+#include "import_internal.h"
 #include <libxml/parser.h>
 #include <libxml/tree.h>
 
@@ -446,20 +446,29 @@ static void ed_balances(ed_import_t *im, xmlNodePtr doc) {
 
 // ── Entry point ──────────────────────────────────────────────────────────────
 
-bool ledger_import_enterprisedata(database_t *ib, database_t *cfg, const char *path, ledger_import_t *out) {
-  memset(out, 0, sizeof(*out));
-  if(!ledger_import_allowed(cfg,LEDGER_IMPORT_EXCHANGE)){snprintf(out->error,sizeof(out->error),"%s",ui_tr(LEDGER_IMPORT_DISABLED));return false;}
-  FILE *f = path ? fopen(path, "rb") : NULL;
-  if (!f) {
-    snprintf(out->error, sizeof(out->error), ui_tr("Cannot open the file %s."), path ? path : "");
-    return false;
+bool ledger_ed_summary(xmlDocPtr xml, ledger_import_summary_t *out) {
+  if (!xml || xml->intSubset || xml->extSubset || !out) return false;
+  xmlNodePtr root=xmlDocGetRootElement(xml), body=ed_child(root,"Body");
+  ed_text(ed_descendant(root,"Format"),out->format,sizeof(out->format));
+  if(!body || !strstr(out->format,"EnterpriseData"))return false;
+  for(xmlNodePtr obj=body->children;obj;obj=obj->next)if(obj->type==XML_ELEMENT_NODE){
+    const char *type=(const char *)obj->name;
+    out->objects++;
+    out->catalogs+=!strncmp(type,"Справочник.",strlen("Справочник."));
+    out->documents+=!strncmp(type,"Документ.",strlen("Документ."));
   }
-  fclose(f);
-  xmlDocPtr xml = xmlReadFile(path, NULL, XML_PARSE_NONET | XML_PARSE_NOBLANKS | XML_PARSE_HUGE);
+  return true;
+}
+bool ledger_import_enterprisedata(database_t *ib,database_t *cfg,const char *path,ledger_import_t *out) {
+  memset(out,0,sizeof(*out));
+  if(!ledger_import_allowed(cfg,LEDGER_IMPORT_EXCHANGE)){snprintf(out->error,sizeof(out->error),"%s",ui_tr(LEDGER_IMPORT_DISABLED));return false;}
+  return ledger_ed_take(ib,cfg,path ? xmlReadFile(path,NULL,XML_PARSE_NONET|XML_PARSE_NOBLANKS|XML_PARSE_HUGE):NULL,out);
+}
+bool ledger_ed_take(database_t *ib,database_t *cfg,xmlDocPtr xml,ledger_import_t *out) {
+  memset(out,0,sizeof(*out));
   xmlNodePtr root = xml ? xmlDocGetRootElement(xml) : NULL, body = ed_child(root, "Body");
-  char format[160] = "";
-  ed_text(ed_descendant(root, "Format"), format, sizeof(format));
-  if (!body || xml->intSubset || xml->extSubset || !strstr(format, "EnterpriseData")) {
+  ledger_import_summary_t summary={0};
+  if (!ledger_ed_summary(xml,&summary)) {
     snprintf(out->error, sizeof(out->error), "%s", ui_tr("The file is not a 1C exchange file in the EnterpriseData format."));
     if (xml) xmlFreeDoc(xml);
     return false;

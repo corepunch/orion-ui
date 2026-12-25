@@ -632,29 +632,58 @@ static bool save_stage_report(const ledger_stage_import_t *r, char *path, size_t
   return ok;
 }
 
-// A 1CD staging file (inspect_1cd.py export-stage): preview, then import.
-static void import_stage_file(const char *path,bool converted) {
-  ledger_stage_header_t hdr;
-  if (!ledger_stage_header(path, &hdr)) {
-    message_box(g_ledger->main_win, ui_tr("Unable to read the 1C import preview."), ui_tr("Import from 1C"), MB_OK);
-    return;
+// A modal review never owns or changes either store. The caller retains the
+// parsed document until this explicit decision and does not reopen the file.
+typedef struct {
+  const char *selected;
+  ledger_import_format_t kind;
+  ledger_import_summary_t summary;
+} import_review_ui_t;
+static result_t import_review_proc(window_t *w,uint32_t msg,uint32_t wp,void *arg){
+  if(msg==evCreate){
+    import_review_ui_t *ui=arg;
+    const ledger_stage_header_t *h=&ui->summary.stage;
+    const char *base=ui->selected;
+    for(const char *p=base;*p;p++)if(*p=='/' || *p=='\\')base=p+1;
+    const db_organization_t *org=(void *)send_db_message(g_ledger->ib,dbFind,MAKEDWORD(TABLE_ORGANIZATIONS,0),(void *)(intptr_t)1);
+    set_window_item_text(w,ID_ONE_C_REVIEW_FILE,ui_tr("Selected file: %s"),base);
+    set_window_item_text(w,ID_ONE_C_REVIEW_TARGET,ui_tr("Destination: %s • %s • %s"),org ? org->name : "",g_ledger->configuration,ledger_cloud_active() ? "Appwrite" : ui_tr("Offline file"));
+    if(ui->kind==LEDGER_IMPORT_EXCHANGE){
+      const char *version=strrchr(ui->summary.format,'/');
+      set_window_item_text(w,ID_ONE_C_REVIEW_FORMAT,"EnterpriseData • %s",version ? version+1 : ui->summary.format);
+      set_window_item_text(w,ID_ONE_C_REVIEW_COUNTS,ui_tr("Source: %d objects, including %d catalogs and %d documents."),ui->summary.objects,ui->summary.catalogs,ui->summary.documents);
+      set_window_item_text(w,ID_ONE_C_REVIEW_DETAIL,"%s",ui_tr("Existing records are matched; unsupported objects are not posted."));
+    }else{
+      set_window_item_text(w,ID_ONE_C_REVIEW_FORMAT,ui_tr("1CD staging • %s %s"),h->config_name,h->config_version);
+      set_window_item_text(w,ID_ONE_C_REVIEW_COUNTS,ui_tr("Source: %d accounts, %d catalog records, %d documents, %d movements."),h->accounts,h->records,h->documents,h->movements);
+      set_window_item_text(w,ID_ONE_C_REVIEW_DETAIL,ui_tr("Declared source: %s • Tables outside export: %d"),h->source_file[0] ? h->source_file : ui_tr("(unknown)"),h->skipped);
+    }
+    return true;
   }
-  char preview[1024];
-  char accounts[32], records[32], documents[32], movements[32], skipped[32];
-  snprintf(preview, sizeof(preview),
-    ui_tr("Configuration: %s %s\nSource: %s\n\nExtracted from 1C: %s accounts, %s catalog records, %s documents and %s movements.\nTables outside the export: %s.\n\nImport into the infobase?"),
-    hdr.config_name[0] ? hdr.config_name : ui_tr("(unknown)"), hdr.config_version,
-    hdr.source_file[0] ? hdr.source_file : path,
-    ui_format_number(hdr.accounts, 0, accounts, sizeof(accounts)),
-    ui_format_number(hdr.records, 0, records, sizeof(records)),
-    ui_format_number(hdr.documents, 0, documents, sizeof(documents)),
-    ui_format_number(hdr.movements, 0, movements, sizeof(movements)),
-    ui_format_number(hdr.skipped, 0, skipped, sizeof(skipped)));
-  if (message_box(g_ledger->main_win, preview, ui_tr("Import from 1C"), MB_YESNO) != IDYES) return;
+  if(msg==evClose){end_dialog(w,0);return true;}
+  if(msg==evCommand && HIWORD(wp)==btnClicked && (LOWORD(wp)==ID_ONE_C_REVIEW_CANCEL || LOWORD(wp)==ID_ONE_C_REVIEW_COMMIT)){
+    end_dialog(w,LOWORD(wp)==ID_ONE_C_REVIEW_COMMIT);return true;
+  }
+  return false;
+}
+static ledger_import_review_t *confirm_import(const char *parsed,const char *selected,ledger_import_format_t kind){
+  import_review_ui_t ui={.selected=selected,.kind=kind};
+  ledger_import_review_t *review=ledger_import_review_open(g_ledger->ib,g_ledger->cfg,parsed,kind,&ui.summary);
+  if(!review){message_box(g_ledger->main_win,ui_tr("The file cannot be read as the selected 1C format."),ui_tr("Import from 1C"),MB_OK);return NULL;}
+  if(!show_dialog_from_form(&ledger_one_c_review_form,NULL,g_ledger->main_win,import_review_proc,&ui)){
+    ledger_import_review_close(review);return NULL;
+  }
+  return review;
+}
+static void import_stage_file(const char *path,const char *original,ledger_import_format_t kind) {
+  ledger_import_review_t *review=confirm_import(path,original,kind);
+  if(!review)return;
   ledger_stage_import_t *r = calloc(1, sizeof(*r));
   char text[1024], report[LEDGER_PATH_MAX + 16];
-  if (!r) return;
-  if (!(converted ? ledger_publish_converted_1cd(g_ledger->ib,g_ledger->cfg,path,r) : ledger_import_publish(g_ledger->ib, g_ledger->cfg, path, NULL, r))) {
+  if (!r){ledger_import_review_close(review);return;}
+  bool ok=ledger_import_review_publish(g_ledger->ib,g_ledger->cfg,review,NULL,r);
+  ledger_import_review_close(review);
+  if(!ok){
     message_box(g_ledger->main_win, r->error, ui_tr("Import from 1C"), MB_OK);
     free(r); return;
   }
@@ -782,11 +811,9 @@ static void import_from_1c(ledger_import_format_t selected) {
   bool is_1cd = plen > 4 && path[plen-4] == '.' &&
     (path[plen-3] == '1') && (path[plen-2] == 'C' || path[plen-2] == 'c') &&
     (path[plen-1] == 'D' || path[plen-1] == 'd');
-  ledger_import_format_t kind=is_1cd ? LEDGER_IMPORT_ONECD : ledger_file_is_stage(path) ? LEDGER_IMPORT_STAGE : LEDGER_IMPORT_EXCHANGE;
-  if(kind!=selected){message_box(g_ledger->main_win,ui_tr("This file does not match the selected import format."),ui_tr("Import from 1C"),MB_OK);return;}
-  if(!ledger_import_allowed(g_ledger->cfg,kind)){
-    message_box(g_ledger->main_win,ui_tr(LEDGER_IMPORT_DISABLED),ui_tr("Import from 1C"),MB_OK);return;
-  }
+  // The XML document itself is checked once by the selected format's parser.
+  if(is_1cd!=binary){message_box(g_ledger->main_win,ui_tr("This file does not match the selected import format."),ui_tr("Import from 1C"),MB_OK);return;}
+  ledger_import_format_t kind=selected;
   if (is_1cd) {
     char stage_path[LEDGER_PATH_MAX], manifest[LEDGER_PATH_MAX] = "";
     const char *stage_dir=g_ledger->data_dir;
@@ -802,7 +829,7 @@ static void import_from_1c(ledger_import_format_t selected) {
       remove(stage_path);
       if (!convert_1cd_to_stage(stage_dir,path, manifest, stage_path, sizeof(stage_path))) goto conversion_done;
     }
-    import_stage_file(stage_path,true);
+    import_stage_file(stage_path,path,LEDGER_IMPORT_ONECD);
     remove(stage_path);
 conversion_done:
 #ifndef _WIN32
@@ -810,9 +837,13 @@ conversion_done:
 #endif
     return;
   }
-  if (kind==LEDGER_IMPORT_STAGE) { import_stage_file(path,false); return; }
-  ledger_import_t r;
-  if (!ledger_import_publish(g_ledger->ib, g_ledger->cfg, path, &r, NULL)) {
+  if (kind==LEDGER_IMPORT_STAGE) { import_stage_file(path,path,LEDGER_IMPORT_STAGE); return; }
+  ledger_import_review_t *review=confirm_import(path,path,kind);
+  if(!review)return;
+  ledger_import_t r={0};
+  bool ok=ledger_import_review_publish(g_ledger->ib,g_ledger->cfg,review,&r,NULL);
+  ledger_import_review_close(review);
+  if(!ok){
     message_box(g_ledger->main_win, r.error, ui_tr("Import from 1C"), MB_OK);
     return;
   }

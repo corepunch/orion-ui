@@ -2775,6 +2775,29 @@ static void test_import_external_stage(void) {
   PASS();
 }
 
+// A review is an immutable, book-scoped capability, not a pathname reopened on OK.
+static void test_import_review_contract(void) {
+  TEST("1C source review validates format, summarizes both sources, and is bound to the reviewed book");
+  const char *ed="apps/ledger/tests/enterprisedata_sample.xml";
+  const char *stage="apps/ledger/tests/fixtures/onecd/stage_documents.xml";
+  database_t *ib=g_ledger->ib,*cfg=g_ledger->cfg;
+  ledger_import_summary_t summary;
+  ASSERT(!ledger_import_review_open(ib,cfg,ed,LEDGER_IMPORT_STAGE,&summary),"exchange masquerading as staging rejected");
+  ASSERT(!ledger_import_review_open(ib,cfg,stage,LEDGER_IMPORT_EXCHANGE,&summary),"staging masquerading as exchange rejected");
+  ASSERT(!ledger_import_review_open(ib,cfg,ed,LEDGER_IMPORT_ODATA,&summary),"offline file cannot impersonate OData");
+  ledger_import_review_t *review=ledger_import_review_open(ib,cfg,ed,LEDGER_IMPORT_EXCHANGE,&summary);
+  ASSERT(review && summary.objects==13 && summary.catalogs==7 && summary.documents==6,"actual read-only exchange source totals");
+  ledger_import_t exchange={0};ledger_stage_import_t report={0};
+  ASSERT(!ledger_import_review_publish(cfg,ib,review,&exchange,NULL),"cannot publish review to a different book/config");
+  ASSERT(!ledger_import_review_publish(ib,cfg,review,NULL,&report),"cannot exchange source types during review");
+  ledger_import_review_close(review);
+  review=ledger_import_review_open(ib,cfg,stage,LEDGER_IMPORT_STAGE,&summary);
+  ASSERT(review && summary.stage.accounts==3 && summary.stage.records==5 && summary.stage.documents==5 && summary.stage.movements==5,"actual read-only staging source totals");
+  ASSERT_STR_EQUAL(summary.stage.source_file,"synthetic.1CD");
+  ledger_import_review_close(review);
+  PASS();
+}
+
 static void test_import_external_1cd_catalog(void) {
   const char *path = getenv("LEDGER_TEST_1CD_XML");
   if (!path || !*path) return;
@@ -3176,6 +3199,7 @@ int main(int argc, char **argv) {
   test_print_forms();
   test_generated_bindings();
   test_russian_catalogs();
+  test_import_review_contract();
   test_import_enterprisedata();
   test_import_1cd_catalog();
   test_import_external_1cd_catalog();
