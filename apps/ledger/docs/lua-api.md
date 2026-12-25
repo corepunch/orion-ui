@@ -239,7 +239,7 @@ Reserve available quantity for a source order or work order. Requires a writable
 
 ## `ledger.stock_release(source_key, reservation_id)`
 
-Release a whole reservation once, without adjusting physical inventory. Requires a writable ledger.transaction.
+Release the entire remaining reservation once, without adjusting physical inventory. Requires a writable ledger.transaction.
 
 | Argument | Type | Description |
 |---|---|---|
@@ -247,6 +247,19 @@ Release a whole reservation once, without adjusting physical inventory. Requires
 | `reservation_id` | `integer` |  |
 
 **Returns:** `integer` — Release operation ID.
+
+## `ledger.stock_release_quantity(amendment_key, reservation_id, expected_remaining_milli, release_milli)`
+
+Amend one existing hold without posting or moving physical stock. Release a positive quantity strictly smaller than the reviewed remaining quantity. Use a unique versioned key beginning with "amend/1 " (including the space) followed by the order amendment reference; legacy stock commands reject this key. An identical retry returns the original receipt even after shipment; different source data or stale remaining quantity fails. A writable ledger.transaction is required.
+
+| Argument | Type | Description |
+|---|---|---|
+| `amendment_key` | `string` |  |
+| `reservation_id` | `integer` |  |
+| `expected_remaining_milli` | `integer` |  |
+| `release_milli` | `integer` |  |
+
+**Returns:** `integer` — Immutable partial-release operation ID.
 
 ## `ledger.stock_transfer(source_key, item_id, warehouse_id, destination_id, quantity_milli)`
 

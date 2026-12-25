@@ -756,9 +756,17 @@ static int l_stock_reserve(lua_State *L) {
 }
 
 static int l_stock_release(lua_State *L) {
+  if(lua_gettop(L)!=2)return luaL_error(L,"stock_release cancels the entire remainder; use the explicit quantity amendment action");
   const char *key = stock_key(L);
   return stock_result(L, ledger_stock_release(get_database_by_name("ib"), get_database_by_name("cfg"),
     key, stock_int(L, 2, false)));
+}
+
+static int l_stock_release_quantity(lua_State *L) {
+  const char *key=stock_key(L);
+  if(lua_gettop(L)!=4 || !lua_isinteger(L,3) || !lua_isinteger(L,4))return luaL_error(L,"supply the reviewed remaining and release quantities as exact thousandths");
+  return stock_result(L,ledger_stock_release_quantity(get_database_by_name("ib"),get_database_by_name("cfg"),
+    key,stock_int(L,2,false),lua_tointeger(L,3),lua_tointeger(L,4)));
 }
 
 static int l_stock_transfer(lua_State *L) {
