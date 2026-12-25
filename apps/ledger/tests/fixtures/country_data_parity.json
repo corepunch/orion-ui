@@ -1,9 +1,5 @@
 {
   "profiles": {
-    "de-2003": {
-      "rows": 69,
-      "typed_sha256": "e526b601b1a853adb3b42f98d0812fa27ca05ac5201a95fcd37b7003e1db1305"
-    },
     "de-2026": {
       "rows": 125,
       "typed_sha256": "2426b8b433efcc73b8709e485dd2acba5b182206fae2dc5abd3feba151894301"
@@ -24,14 +20,14 @@
       "rows": 23,
       "typed_sha256": "7c20725132a0b921c15d52bf1258dfcf1b445b5cf5b0294d84cdf9e51cc6e6da"
     },
-    "ru-2003": {
-      "rows": 154,
-      "typed_sha256": "412dca586a18f19e1bcf495190f33ba49fb1f55e24f3be6940342ff3570c06db"
-    },
     "ru-2026": {
       "rows": 217,
       "typed_sha256": "04598cd9790991e58d5fd4fb9ed919cd0a0dca1bf1fb9a3ad71c9bc7feba596f"
     }
+  },
+  "retired_charts": {
+    "de-2003": "751888128aac494219b01d36f5d5ab68e343408152f2834c3c8510aa262056ba",
+    "ru-2003": "e245b18309ef7af9b077e7e62f9401e2214024a3405c1f34793e0318b0770ff6"
   },
   "source_commit": "25c154d9dd4f1cfce64ed0511545b9294b68f0a2"
 }

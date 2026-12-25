@@ -21,10 +21,28 @@ class CountryDataTest(unittest.TestCase):
                             if country_data.schema()[table][k]['kind'] in ('float','double'):row[k]=float(v)
                 canonical=json.dumps(data,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()
                 self.assertEqual(hashlib.sha256(canonical).hexdigest(),expected['typed_sha256'])
-        self.assertEqual(sum(x['rows'] for x in manifest.values()),664)
+        self.assertEqual(sum(x['rows'] for x in manifest.values()),441)
+
+    def test_incremental_bundle_has_only_current_profiles(self):
+        from prune_staged_profiles import prune
+        with tempfile.TemporaryDirectory() as root:
+            stage=Path(root)/'build/share'; pack=stage/'ledger/configurations'; old=pack/'de-2003'
+            (old/'print').mkdir(parents=True)
+            (old/'configuration.lua').write_text('archived bundled metadata')
+            (old/'print/invoice.html').write_text('archived bundled form')
+            current=pack/'de-2026';current.mkdir();(current/'demo.xml').write_text('unmodified')
+            protected=old/'private.xml';protected.write_text('must not delete')
+            with self.assertRaises(ValueError):prune(stage,ROOT/'share/configurations')
+            self.assertTrue(protected.is_file())
+            protected.unlink();prune(stage,ROOT/'share/configurations')
+            self.assertFalse(old.exists());self.assertEqual((current/'demo.xml').read_text(),'unmodified')
+            try:old.symlink_to(current,target_is_directory=True)
+            except OSError:return  # Windows accounts without symlink privileges.
+            with self.assertRaises(ValueError):prune(stage,ROOT/'share/configurations')
+            self.assertTrue((current/'demo.xml').is_file())
 
     def test_strict_data_only(self):
-        src=(ROOT/'share/configurations/de-2003/configuration.lua').read_text()
+        src=(ROOT/'share/configurations/de-2026/configuration.lua').read_text()
         with tempfile.TemporaryDirectory() as d:
             target=Path(d)/'configuration.lua'
             cases=[src.replace('return {','return buildCountry({',1),src+'\nreturn {}',

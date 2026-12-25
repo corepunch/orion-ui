@@ -2,7 +2,7 @@
 -- Grammar: return { table = { { field = scalar, ... }, ... }, ... }. Names are
 -- identifiers; scalars are quoted UTF-8 strings, finite decimal numbers or booleans.
 local M = {}
-function M.read(source, schema)
+function M.read(source, schema, chart_only)
   assert(type(source) == "string" and #source <= 2 * 1024 * 1024 and utf8.len(source), "invalid configuration size or UTF-8")
   local pos, size, rows = 1, #source, 0
   local function fail(msg) error(("configuration byte %d: %s"):format(pos, msg), 0) end
@@ -87,6 +87,7 @@ function M.read(source, schema)
   local result={}
   block(function()
     local t=name();local fields=schema[t]
+    if chart_only and t~="accounts" and t~="subconto_kinds" then fail("not an archived chart table") end
     if not fields or result[t] then fail("unknown or repeated table " .. t) end
     must("=")
     local list,ids={},{}
@@ -106,6 +107,10 @@ function M.read(source, schema)
     end)
   end)
   ws();if pos<=size then fail("unexpected content after return table") end
+  if chart_only then
+    if not result.accounts or #result.accounts==0 or not result.subconto_kinds then fail("incomplete recovery chart") end
+    return result
+  end
   if not result.settings or #result.settings~=1 or result.settings[1].id~=1 then fail("one settings row (id=1) required") end
   local opts=result.import_options
   if not opts or #opts~=1 or opts[1].id~=1 then fail("one import_options row (id=1) required") end

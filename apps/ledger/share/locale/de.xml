@@ -858,4 +858,9 @@ In die Datenbank importieren?</string>
   <string source="Import a staged 1C XML file">Aufbereitete 1C-XML-Datei importieren</string>
   <string source="This import format is not supported by the selected accounting configuration.">Die gewählte Buchhaltungskonfiguration unterstützt dieses Importformat nicht.</string>
   <string source="This file does not match the selected import format.">Die Datei entspricht nicht dem gewählten Importformat.</string>
+  <string source="Recover existing private book">Vorhandenes privates Buch wiederherstellen</string>
+  <string source="Sign in to export this retired book and its original chart. No book is created or changed.">Melden Sie sich an, um das ältere Buch mit seinem ursprünglichen Kontenplan zu exportieren. Es wird kein Buch angelegt oder geändert.</string>
+  <string source="Sign in and export">Anmelden und exportieren</string>
+  <string source="Reading original private book…">Ursprüngliches privates Buch wird gelesen…</string>
+  <string source="Cannot recover book">Buch konnte nicht wiederhergestellt werden</string>
 </strings>

@@ -43,7 +43,7 @@ transport={
 }
 local function open(mode,name,config)
   local s=assert(loadfile(share..'/appwrite.lua'))(share)
-  local content=s.login(config or 'de-2003',name or 'Fictional','none@example.com','test',mode or 'open')
+  local content=s.login(config or 'de-2026',name or 'Fictional','none@example.com','test',mode or 'open')
   return s,json.decode(content)
 end
 local function fixture(name)
@@ -53,7 +53,7 @@ end
 local a=open('create');local stale=open('create')
 assert(not pcall(open));limited=true;a.save(fixture('A'));assert(delays==1)
 assert(not pcall(open,'create'));assert(not pcall(open,'open','Wrong'))
-assert(not pcall(open,'open','Fictional','ru-2003'))
+assert(not pcall(open,'open','Fictional','ru-2026'))
 local b,snap=open();assert(#snap[2].entries==28 and snap[2].entries[28].amount_minor=='9007199254741021')
 assert(not pcall(stale.save,fixture('other')))
 fail='book_revisions';assert(not pcall(b.save,fixture('B')));local _,unchanged=open();assert(unchanged[2].organizations[1].name=='A')

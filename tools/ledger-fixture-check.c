@@ -15,6 +15,7 @@ ledger_t *g_ledger;
 #include "apps/ledger/cloud_native.c"
 #include "apps/ledger/storage_progress.c"
 #include "apps/ledger/cloud_store.c"
+#include "apps/ledger/book_recovery.c"
 #include "apps/ledger/import_1c.c"
 #include "apps/ledger/import_stage.c"
 #include "apps/ledger/import_publish.c"
@@ -52,14 +53,14 @@ static void reports(void) {
   for (result_node_t *n = list; n; n = n->next) CHECK(fabs((*(db_payroll_row_t **)n->data)->closing) < .005);
   free_result_list(list);
 }
-// Compare the real posting/report engine on bundled historical samples and a remote
+// Compare the real posting/report engine on bundled current samples and a remote
 // readback. Explicit file IO below is the fixture harness, never the cloud provider.
 static bool refused_write(void *unused, const void *data, size_t length) { return false; }
 static bool fixture_write(void *path,const void *bytes,size_t n) {
   FILE *fp=fopen(path,"wb");if(!fp)return false; bool ok=fwrite(bytes,1,n,fp)==n;return !fclose(fp) && ok;
 }
 static int cloud_sample(const char *config, const char *path, bool readback, bool live, bool memory_fixture, const char *recovery) {
-  CHECK(!strcmp(config,"ru-2003") || !strcmp(config,"de-2003"));
+  CHECK(!strcmp(config,"ru-2026") || !strcmp(config,"de-2026"));
   ledger_t state = {0}; g_ledger = &state;
   snprintf(state.config_dir,sizeof(state.config_dir),"apps/ledger/share/configurations/%s",config);
   char cfg[2048],sample[2048]; snprintf(cfg,sizeof(cfg),"%s/configuration.lua",state.config_dir);
@@ -118,7 +119,7 @@ static int cloud_precision(bool owner,const char *name){
   char email[320],password[512],error[256];void *xml=NULL;size_t len=0;
   CHECK(fgets(email,sizeof(email),stdin) && fgets(password,sizeof(password),stdin));
   email[strcspn(email,"\r\n")]=password[strcspn(password,"\r\n")]=0;
-  bool ok=ledger_cloud_native_login("apps/ledger/share","ru-2003",name,email,password,LEDGER_BOOK_OPEN,&xml,&len,error,sizeof(error));
+  bool ok=ledger_cloud_native_login("apps/ledger/share","ru-2026",name,email,password,LEDGER_BOOK_OPEN,&xml,&len,error,sizeof(error));
   aw_wipe(password,sizeof(password));
   if(!owner){CHECK(!ok && strstr(error,"No private book"));ledger_cloud_native_close();return 0;}
   CHECK(ok);
@@ -138,11 +139,11 @@ static int cloud_precision(bool owner,const char *name){
 static int check_import_target(bool live,bool reopen,const char *path){
   static const char *exchange="apps/ledger/tests/enterprisedata_sample.xml";
   static const char *stage="apps/ledger/tests/fixtures/onecd/stage_documents.xml";
-  ledger_t state={0};g_ledger=&state;snprintf(state.configuration,sizeof(state.configuration),"ru-2003");
+  ledger_t state={0};g_ledger=&state;snprintf(state.configuration,sizeof(state.configuration),"ru-2026");
   snprintf(state.share_dir,sizeof(state.share_dir),"apps/ledger/share");
-  snprintf(state.config_dir,sizeof(state.config_dir),"apps/ledger/share/configurations/ru-2003");
+  snprintf(state.config_dir,sizeof(state.config_dir),"apps/ledger/share/configurations/ru-2026");
   DB_CLASS(db_schema_xml);DB_CLASS(ledger_ib);
-  state.cfg=ledger_open_configuration("cfg","apps/ledger/share/configurations/ru-2003/configuration.lua");
+  state.cfg=ledger_open_configuration("cfg","apps/ledger/share/configurations/ru-2026/configuration.lua");
   CHECK(state.cfg);register_database("cfg",state.cfg);CHECK(ledger_script_open(state.config_dir,NULL));
   if(live){
 #ifdef LEDGER_NATIVE_APPWRITE
@@ -208,6 +209,17 @@ static int config_parity(const char *old_xml,const char *lua_path){
   destroy_database(now);destroy_database(old);return 0;
 }
 int main(int argc, char **argv) {
+  if(argc==5 && (!strcmp(argv[1],"--archive-local") || !strcmp(argv[1],"--archive-cloud"))){
+    DB_CLASS(db_schema_xml);DB_CLASS(ledger_ib);char err[256]="";
+    bool ok;
+    if(!strcmp(argv[1],"--archive-local"))ok=ledger_archive_local("apps/ledger/share",argv[2],argv[3],argv[4],err,sizeof(err));
+    else {char email[320],pass[512];if(!fgets(email,sizeof(email),stdin)||!fgets(pass,sizeof(pass),stdin))return 2;
+      email[strcspn(email,"\r\n")]=0;pass[strcspn(pass,"\r\n")]=0;
+      ok=ledger_archive_private("apps/ledger/share",argv[2],argv[3],email,pass,argv[4],err,sizeof(err));
+      for(volatile char *p=pass;p<pass+sizeof(pass);++p)*p=0;}
+    if(!ok)fprintf(stderr,"Recovery failed: %s\n",err);
+    return ok?0:1;
+  }
   if(argc==4 && !strcmp(argv[1],"--compare-country-config"))return config_parity(argv[2],argv[3]);
 #ifdef LEDGER_NATIVE_APPWRITE
   if(argc==5 && !strcmp(argv[1],"--1c-qa-loopback")){

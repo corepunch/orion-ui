@@ -8,8 +8,7 @@ coverage is documented separately in their `COVERAGE.md` files.
 This file is the compliance record of the `ru-2026` and `de-2026`
 configurations: which rules they implement, where each figure comes from,
 what is simplified, and how to bring them up to date when the authorities
-change something. The `ru-2003` and `de-2003` configurations are historical
-reference material and are not maintained for compliance.
+change something. Retired 2003 profiles are not shipped or selectable. Frozen chart dictionaries are for read-only recovery only; no historical example books or posting rules are distributed.
 
 All figures below were verified against the sources listed in October 2026.
 

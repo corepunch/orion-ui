@@ -204,7 +204,8 @@ class Books:
         return as_xml(man["root"],rows)
     def example(self):
         if self.rev or self.head()[0]:raise Failure("This book already exists. Choose a new book name for the example.")
-        if self.config not in ("ru-2003","de-2003"):raise Failure("Examples are available for configurations ru-2003 and de-2003.")
+        from seed_examples import current_examples
+        if self.config not in current_examples():raise Failure("This profile does not publish an authenticated example.")
         row=self.api.get("example_templates",self.config)
         content=row["source"].encode()
         bundled=(Path(__file__).resolve().parents[1]/"share"/"configurations"/self.config/"demo.xml").read_bytes()
