@@ -808,4 +808,49 @@
   <string source="Replace the existing orders snapshot?" where="marketplace">Заменить существующую выгрузку заказов?</string>
   <string source="The orders snapshot could not be created." where="marketplace">Не удалось создать выгрузку заказов.</string>
   <string source="The orders snapshot could not be saved." where="marketplace">Не удалось сохранить выгрузку заказов.</string>
+  <string source="Welcome to Ledger">Добро пожаловать в Ledger</string>
+  <string source="Sign in for private cloud books or work offline without an account.">Войдите для работы в облаке или работайте локально без учётной записи.</string>
+  <string source="Email">Электронная почта</string>
+  <string source="Password">Пароль</string>
+  <string source="Sign in">Войти</string>
+  <string source="Create account">Создать учётную запись</string>
+  <string source="Work offline">Работать локально</string>
+  <string source="Choose country and configuration">Страна и конфигурация</string>
+  <string source="Select the accounting rules for this book. Existing books must use the same configuration.">Для существующей книги выберите её исходную конфигурацию.</string>
+  <string source="Continue">Продолжить</string>
+  <string source="Offline Ledger book">Локальная книга Ledger</string>
+  <string source="No sign-in or cloud connection is needed.">Учётная запись и интернет не нужны.</string>
+  <string source="Import from 1C after opening this book">После открытия импортировать данные из 1С</string>
+  <string source="Open existing file">Открыть файл</string>
+  <string source="Create empty book">Создать пустую книгу</string>
+  <string source="Create example book">Создать учебную книгу</string>
+  <string source="Private Appwrite book">Личная книга в Appwrite</string>
+  <string source="This private book stays in Appwrite. Nothing is written to a local book.">Книга хранится в Appwrite. Локальная копия не создаётся.</string>
+  <string source="Book name">Название книги</string>
+  <string source="Open existing book">Открыть существующую книгу</string>
+  <string source="Large cloud operations can take up to 5 minutes. Keep Ledger open until they finish.">При больших объёмах дождитесь завершения операции (до 5 минут).</string>
+  <string source="Appwrite cloud book">Облачная книга Appwrite</string>
+  <string source="Your book is stored in Appwrite. No local book is opened or uploaded.">Ваша книга хранится в Appwrite. Локальные книги не загружаются.</string>
+  <string source="Private book name">Название личной книги</string>
+  <string source="A cloud operation may take up to 5 minutes. An example copies a teaching book, never your local data.">До 5 минут на операцию. Для примеров используются только учебные данные.</string>
+  <string source="New account + empty book">Новая запись и пустая книга</string>
+  <string source="Choose the source. Your current Ledger book remains the destination.">Выберите источник данных для импорта в текущую книгу.</string>
+  <string source="EnterpriseData XML, 1CD or staged file">Файл EnterpriseData XML, 1CD или файл выгрузки</string>
+  <string source="Read catalogs from a 1C:UNF OData service">Прочитать справочники 1С:УНФ по OData</string>
+  <string source="Read 1C catalogs">Чтение справочников 1С</string>
+  <string source="The endpoint is read-only. You will review the count before importing into your book.">Только чтение. Количество записей будет показано до импорта.</string>
+  <string source="Trusted 1C application or standard OData HTTPS URL">HTTPS-адрес базы 1С или сервиса OData</string>
+  <string source="1C username">Пользователь 1С</string>
+  <string source="1C password">Пароль 1С</string>
+  <string source="Read catalogs">Прочитать справочники</string>
+  <string source="Choose the destination book for your 1C exchange, 1CD or staged OData file.">Выберите место импорта файла 1С, 1CD или выгрузки OData.</string>
+  <string source="Import into a local file">Импортировать в локальную книгу</string>
+  <string source="Import into a private Appwrite book">Импортировать в личную книгу Appwrite</string>
+  <string source="Ledger connection">Подключение Ledger</string>
+  <string source="Connecting to your account…">Вход в учётную запись…</string>
+  <string source="Opening your private book…">Открывается личная книга…</string>
+  <string source="Saving your private book…">Сохраняется личная книга…</string>
+  <string source="Reading catalogs from 1C…">Идёт чтение справочников 1С…</string>
+  <string source="Elapsed: %d s">Прошло секунд: %d</string>
+  <string source="Please leave Ledger open until this finishes.">Не закрывайте Ledger до завершения операции.</string>
 </strings>
