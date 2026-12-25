@@ -191,10 +191,33 @@ static bool write_form(const db_print_form_t *form, const db_document_t *doc, co
   return true;
 }
 
+int ledger_required_output(const db_document_t *doc) {
+  if (!doc) return 0;
+  result_node_t *rows=(void*)send_db_message(g_ledger->cfg,dbFetch,MAKEDWORD(TABLE_WORKFLOW_REVIEWS,0),NULL);
+  int required=0;
+  for (result_node_t *n=rows;n;n=n->next) {
+    const db_workflow_review_t *w=*(db_workflow_review_t**)n->data;
+    if (!w->exclusive_form_id || strcmp(doc->date,w->valid_from)<0 || strcmp(doc->date,w->reviewed_through)>0) continue;
+    const db_print_form_t *f=(void*)send_db_message(g_ledger->cfg,dbFind,TABLE_PRINT_FORMS,(void*)(intptr_t)w->exclusive_form_id);
+    if (!f){required=-1;break;}
+    if(f->doc_type_id!=doc->doc_type_id) continue;
+    if(required){required=-1;break;}
+    required=f->id;
+  }
+  free_result_list(rows);
+  return required;
+}
+
 // Writes the forms of the document's type (doc) or the report forms (NULL)
 // into <data_dir>/print and lists the written files in report.
 static int print_forms(const db_document_t *doc, int selected_form, char *report, size_t report_sz) {
   if (!g_ledger->data_dir[0]) { snprintf(report, report_sz, "%s", ui_tr("This print workflow requires a local output directory.")); return 0; }
+  int required=ledger_required_output(doc);
+  if(required<0 || (required && selected_form && required!=selected_form)) {
+    snprintf(report,report_sz,"%s",ui_tr("The dated invoice policy requires a different output format. No substitute was written."));
+    return 0;
+  }
+  if(required) selected_form=required;
   char dir[LEDGER_PATH_MAX + 8];
   snprintf(dir, sizeof(dir), "%s/print", g_ledger->data_dir);
   axMkDir(dir);
@@ -222,7 +245,7 @@ static int print_forms(const db_document_t *doc, int selected_form, char *report
     if (valid) valid = ledger_script_print(&p, form, error, sizeof(error));
     if (!valid) {
       fprintf(stderr, "[ledger] print rejected: form=%d: %s\n", form->id, error);
-      if (!form->optional) {
+      if (!form->optional || form->id==required) {
         snprintf(report, report_sz, "%s", error);
         free(skip); free_result_list(forms);
         return 0;

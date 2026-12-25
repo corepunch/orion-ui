@@ -57,7 +57,7 @@ def probe(exe, base, cfg, date, label, edit=None, source='sale'):
     ET.ElementTree(root).write(data,encoding='utf-8',xml_declaration=True)
     proc=subprocess.run([str(exe),'--year-boundary',cfg,str(data),str(dst),original.get('id'),'1001',str(form['id'])],cwd=ROOT.parents[1],text=True,capture_output=True,timeout=100)
     if proc.returncode:raise AssertionError((cfg,date,proc.stdout,proc.stderr))
-    values={k:int(v) for k,v in re.findall(r'(draft|posted|entries|total_minor|printed|historical_reprint)=(\d+)',proc.stdout)}
+    values={k:int(v) for k,v in re.findall(r'(draft|posted|entries|total_minor|printed|historical_reprint|selected_form|default_outputs|required_form)=(\d+)',proc.stdout)}
     assert values['draft']==values['historical_reprint']==1,values
     if values['posted']==0:assert values['entries']==values['total_minor']==0,values
     return values,dst
@@ -74,6 +74,12 @@ def run(exe):
                     if date=='2027-01-01':assert (dst/'print'/'SAL-0003-invoice.html').is_file()
                     for text in [CASE_NUMBER,date,'VAT INVOICE','Example Services (SYNTHETIC)','Synthetic customer address','GB999999973','Consulting services','100.00','20.00','120.00','GBP','VAT 20%']:
                         assert text in html,text
+                if cfg=='de-2026' and date=='2027-01-01':
+                    assert val['posted']==val['printed']==1 and val['selected_form']==0 and val['required_form']==9,val
+                    assert val['default_outputs']==1 and val['total_minor']==75033
+                    ubl=ET.parse(dst/'print'/f'{CASE_NUMBER}-invoice-ubl.xml').getroot()
+                    assert ubl.findtext('.//{*}PayableAmount')=='750.33'
+                    assert not (dst/'print'/f'{CASE_NUMBER}-invoice.html').exists()
                 print(cfg,date,json.dumps(val,sort_keys=True))
         for date,posted in [('2027-04-06',1),('2027-12-31',1),('2028-01-01',0)]:
             v,_=probe(exe,base,'gb-2026',date,'limit-'+date)

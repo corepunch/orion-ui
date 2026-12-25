@@ -1,8 +1,9 @@
 {
   "profiles": {
     "de-2026": {
-      "rows": 125,
-      "typed_sha256": "2426b8b433efcc73b8709e485dd2acba5b182206fae2dc5abd3feba151894301"
+      "rows": 128,
+      "typed_sha256": "9b1c96a87b673d8ef83b6750c432132fd0a6305475428ef926844d7d3948f3d1",
+      "revision": "Source-reviewed structured domestic B2B issue route for 2027 (2026-12-25)"
     },
     "gb-2026": {
       "revision": "Source-reviewed ordinary domestic service VAT across January 2027 (2026-12-25)",

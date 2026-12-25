@@ -132,6 +132,19 @@ function M.read(source, schema, chart_only)
       end
     end
     windows[#windows+1]=w
+    if w.exclusive_form_id then
+      local form
+      for _,f in ipairs(result.print_forms or {}) do if f.id==w.exclusive_form_id then form=f;break end end
+      if not form or (form.doc_type_id or 0)<=0 or (form.valid_from and form.valid_from>w.valid_from) or
+         (form.valid_to and form.valid_to<w.reviewed_through) then fail("invalid workflow issue form") end
+      for _, other in ipairs(windows) do
+        if other~=w and other.exclusive_form_id and other.valid_from<=w.reviewed_through and w.valid_from<=other.reviewed_through then
+          for _,f in ipairs(result.print_forms) do
+            if f.id==other.exclusive_form_id and f.doc_type_id==form.doc_type_id then fail("ambiguous mandatory output") end
+          end
+        end
+      end
+    end
     if not w.rate_source_id then fail("missing workflow rate source") end
     for _, k in ipairs({"rate_source_id","form_source_id","period_source_id"}) do
       if w[k] then

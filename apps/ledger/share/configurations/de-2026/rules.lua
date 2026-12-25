@@ -42,9 +42,23 @@ function validate_ubl(ctx)
   validate_invoice(ctx)
   ledger.invoice.date(ctx.document.due_date,"Payment due date for the electronic invoice")
   assert(ctx.document.total>0,"This electronic invoice profile requires a positive payable amount")
+  local strict = false
+  for _,w in ipairs(ledger.fetch("cfg","workflow_reviews")) do
+    if w.code=="de_b2b_structured_2027" and ctx.document.date>=w.valid_from and ctx.document.date<=w.reviewed_through then strict=true end
+  end
+  if strict then
+    local d=ctx.document
+    assert(d.posted,"Post the reviewed invoice before exporting its structured issue format")
+    assert(d.supply_date==d.date and d.tax_date==d.date,"The reviewed workflow requires same-day supply, issue and tax point")
+    assert(d.supply_kind=="goods" or d.supply_kind=="services","Only ordinary supplies are supported")
+    assert(d.discount_terms=="","Discounts, advances and adjustments require a separate workflow")
+    local buyer=assert(ledger.find("ib","counterparties",d.counterparty_id))
+    assert(buyer.tax_id~="" or buyer.vat_id~="","Record the domestic business counterparty's tax identity; do not infer B2B from its name")
+  end
   for _,line in ipairs(ledger.fetch("ib","doc_lines","document_id",ctx.document.id)) do
     local rate=ledger.find("cfg","vat_rates",line.vat_rate_id)
     assert(rate and rate.rate>0,"Zero/exempt/reverse-charge invoices require an explicit electronic tax category")
+    if strict then assert(rate.rate==19 or rate.rate==7,"Only ordinary 19% or eligible 7% lines are reviewed") end
     local item=ledger.find("ib","items",line.item_id)
     local unit=item and ledger.find("cfg","units",item.unit_id)
     assert(unit and unit.code~="","UBL quantity requires a UN/ECE unit code")
