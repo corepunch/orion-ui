@@ -4,6 +4,7 @@ import hashlib
 import http.cookiejar
 import json
 import math
+import re
 import struct
 import sys
 import time
@@ -38,6 +39,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 class Appwrite:
     def __init__(self):
         self.authenticated=False
+        self.namespace=None
         self.jar=http.cookiejar.CookieJar()
         self.http=urllib.request.build_opener(NoRedirect(),urllib.request.ProxyHandler({}),urllib.request.HTTPCookieProcessor(self.jar))
     def request(self,method,path,body=None,queries=None):
@@ -69,10 +71,18 @@ class Appwrite:
         if signup:self.request("POST","/account",{"userId":"unique()","email":email,"password":password})
         self.request("POST","/account/sessions/email",{"email":email,"password":password})
         self.authenticated=True
-        return self.request("GET","/account")["$id"]
+        user=self.request("GET","/account")["$id"]
+        call=self.request("POST","/functions/ledger-namespace/executions",{"async":False,"method":"POST"})
+        if call.get("responseStatusCode")!=200 or call.get("status")!="completed":
+            raise Failure("The private namespace service is unavailable; your book was not opened.")
+        ns=json.loads(call["responseBody"]).get("namespace")
+        if not isinstance(ns,str) or not re.fullmatch(r"[a-f0-9]{64}",ns):
+            raise Failure("Invalid private book namespace.")
+        self.namespace=ns
+        return user
     def logout(self):
         try: self.request("DELETE","/account/sessions/current")
-        finally: self.jar.clear();self.authenticated=False
+        finally: self.jar.clear();self.authenticated=False;self.namespace=None
     def rows(self,table):
         return f"/tablesdb/{DB}/tables/{table}/rows"
     def create(self,table,row_id,data,permissions):
@@ -134,7 +144,11 @@ class Books:
     def __init__(self,api,user,config,book,schema=None):
         if not book or len(book)>100:raise Failure("Choose a book name of 1–100 characters.")
         self.api=api;self.config=config;self.user=user;self.schema=schema or model()
-        self.key=digest([user,config,book])[:36]
+        # Caller IDs and book names are not secrets. Namespace derives from the authenticated
+        # account in a scope-free function, so simultaneous first opens share one namespace
+        # and a second tenant cannot compute this tenant's revision IDs from public metadata.
+        if not self.api.namespace: raise Failure("A private account namespace is required.")
+        self.key=digest(["book-v2",self.api.namespace,config,book])[:36]
         self.acl=[f'read("user:{user}")']
         self.rev=0;self.man=None
         self.pending=None  # reconcile an uncertain commit; never replay postings
