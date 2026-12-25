@@ -66,6 +66,7 @@ jobs:
 
     - name: Exercise offline Ledger workflows
       run: |
+        python3 -B apps/ledger/tests/test_appwrite.py
         lua5.4 apps/ledger/tests/marketplace_transport_test.lua
         lua5.4 apps/ledger/tests/marketplaces_test.lua
         lua5.4 apps/ledger/tests/business_modules_test.lua

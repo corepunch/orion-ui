@@ -27,6 +27,23 @@ tutorials. See [Orion Help](../../docs/help.md) for the book format.
 See [Ledger backlog integration and acceptance](docs/issue-integration.md) for
 operator entry points, verification and outstanding pilot requirements.
 
+## Optional Appwrite storage
+
+On macOS or Linux, launch `build/bin/ledger --appwrite --config ru-2003`
+(or `de-2003`). Choose a private book name and sign in or create an account.
+**Sign in + create example** copies the published ООО «Ромашка» or Musterfirma
+GmbH teaching book into a new private book and runs the normal native posting rules.
+It refuses to replace an existing book. To reopen it, use the same account,
+configuration and book name, then **Sign in**.
+
+The default remains local and offline. Appwrite is a separate authoritative
+provider, not background replication. It does not open or upload an existing
+local book. A network error is surfaced rather than falling back to local disk.
+`--remote` selects the separate Orion service. The existing 1C/1CD support is
+an import workflow, not a live 1C storage provider.
+
+[Appwrite setup, permissions, storage model, limitations and tests](appwrite/README.md).
+
 ## Demo data
 
 Launch the Russian or German demo:

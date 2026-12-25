@@ -2,6 +2,7 @@
 // Screens, menus and bindings are declared in ledger.orion; this file holds
 // only behavior the declarations cannot express.
 
+#include "cloud_store.h"
 #include "ledger.h"
 #include "marketplace_host.h"
 #include <orion/commdlg/commdlg.h>
@@ -618,6 +619,7 @@ static void select_language(void) {
 
 // Writes the full import report beside the infobase; its path is shown to the user.
 static bool save_stage_report(const ledger_stage_import_t *r, char *path, size_t sz) {
+  if (!g_ledger->data_dir[0]) return false;
   snprintf(path, sz, "%s/import-1cd-report.txt", g_ledger->data_dir);
   char *text = malloc(65536);
   FILE *f = text ? fopen(path, "wb") : NULL;
@@ -695,6 +697,10 @@ static result_t ledger_read_1cd_proc(window_t *win, uint32_t msg, uint32_t wpara
 }
 
 static bool convert_1cd_to_stage(const char *path_1cd, const char *manifest, char *stage_path, size_t stage_sz) {
+  if (!g_ledger->data_dir[0]) {
+    message_box(g_ledger->main_win, ui_tr("Raw 1CD conversion requires local staging. Use a local book for this importer."), ui_tr("Import from 1C"), MB_OK);
+    return false;
+  }
   char script[LEDGER_PATH_MAX * 2];
   snprintf(script, sizeof(script), "%s/tools/inspect_1cd.py", g_ledger->share_dir);
   if (!axPathExists(script)) snprintf(script, sizeof(script), "%s/../tools/inspect_1cd.py", g_ledger->share_dir);
@@ -875,7 +881,7 @@ static void ledger_ui_save(lua_State *L) {
   if (document) {
     if (!ledger_document_imported(db_dialog_record(document))) db_form_save(document, false);
   }
-  else { send_db_message(g_ledger->ib, dbSave, 0, NULL); ledger_update_status(); }
+  else { if (!send_db_message(g_ledger->ib, dbSave, 0, NULL)) message_box(g_ledger->main_win, ui_tr("Save failed; your changes are still open."), ui_tr("Save book"), MB_OK); else ledger_update_status(); }
 }
 static result_t reference_catalogs_proc(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
   switch (msg) {
@@ -1211,6 +1217,10 @@ result_t ledger_main_proc(window_t *win, uint32_t msg, uint32_t wparam, void *lp
       return false;
     case evClose:
       if (!mdi_close_all(view(ID_MAIN_WINDOW_DOCUMENTS_CLIENT))) return true;
+      if (ledger_cloud_active() && g_ledger->ib->dirty && !send_db_message(g_ledger->ib,dbSave,0,NULL)) {
+        if (message_box(win, ui_tr("Save failed. Discard unsaved changes and close? Choose No to keep the book open."), ui_tr("Cloud book"), MB_YESNO) != IDYES) return true;
+        database_discard_on_destroy(g_ledger->ib);
+      }
       ui_request_quit();
       return true;
     case evDestroy:
