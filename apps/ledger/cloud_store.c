@@ -59,7 +59,7 @@ static result_t account_proc(window_t *win,uint32_t msg,uint32_t wparam,void *ar
   if(msg==evCreate){
     bool ready=ledger_cloud_native_active();
     set_window_item_text(win,ready?ID_CLOUD_BOOK_BOOK:ID_CLOUD_LOGIN_BOOK,"%s","My ledger");
-    if(ready)show_window(get_window_item(win,ID_CLOUD_BOOK_IMPORT_1C),!strncmp(g_ledger->configuration,"ru-",3));
+    if(ready)show_window(get_window_item(win,ID_CLOUD_BOOK_IMPORT_1C),ledger_import_formats(g_ledger->cfg)!=0);
     if(strcmp(g_ledger->configuration,"ru-2003") && strcmp(g_ledger->configuration,"de-2003"))
       show_window(get_window_item(win,ready?ID_CLOUD_BOOK_EXAMPLE:ID_CLOUD_LOGIN_EXAMPLE),false);
     return true;
@@ -81,7 +81,7 @@ static result_t account_proc(window_t *win,uint32_t msg,uint32_t wparam,void *ar
   }
   opening_window=win;database_t *ib=open_authenticated_book(win,action,name,email,pass,sizeof(pass));opening_window=NULL;
   if(!ib)return true;
-  if(prior_session)g_ledger->import_on_open=!strncmp(g_ledger->configuration,"ru-",3) &&
+  if(prior_session)g_ledger->import_on_open=ledger_import_formats(g_ledger->cfg)!=0 &&
     send_message(get_window_item(win,ID_CLOUD_BOOK_IMPORT_1C),btnGetCheck,0,NULL)!=0;
   opened=ib;end_dialog(win,1);return true;
 }
