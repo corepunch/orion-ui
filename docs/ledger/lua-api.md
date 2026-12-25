@@ -492,6 +492,21 @@ Generated from `apps/ledger/ledger.orion`. Read methods return these fields as L
 | `valid_from` | `date` |  |
 | `url` | `string` |  |
 
+## `cfg.workflow_reviews`
+
+| Field | XML type | Relation |
+|---|---|---|
+| `id` | `integer` |  |
+| `code` | `string` |  |
+| `family` | `string` |  |
+| `scope` | `string` |  |
+| `valid_from` | `date` |  |
+| `reviewed_through` | `date` |  |
+| `reviewed_on` | `date` |  |
+| `rate_source_id` | `integer` | regulations.id |
+| `form_source_id` | `integer` | regulations.id |
+| `period_source_id` | `integer` | regulations.id |
+
 ## `catalog.configurations`
 
 | Field | XML type | Relation |
