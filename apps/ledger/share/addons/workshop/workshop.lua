@@ -511,6 +511,37 @@ function Workshop.open(json, entries)
     return copy({ vehicle = vehicle, orders = orders })
   end
 
+  -- Read-only minimum projection for a calendar. Do not send customer/vehicle,
+  -- inspection, prices, payroll, time sheets or block reasons to a renderer.
+  function api.calendar(first, last, requested)
+    interval(first, last)
+    local selected, resources, slots = {}, json.array(), json.array()
+    if requested ~= nil then
+      list(requested,1,16,"calendar resources")
+      for _,key in ipairs(requested) do
+        local resource=lookup(s.resources,key,"resource")
+        check(not selected[resource.id],"duplicate resource filter")
+        selected[resource.id]=true
+      end
+    end
+    for k,row in pairs(s.resources) do
+      if requested==nil or selected[k] then resources[#resources+1]={id=k,name=row.name,kind=row.kind} end
+    end
+    table.sort(resources,function(a,b) return a.id<b.id end)
+    for key,slot in pairs(s.slots) do
+      if slot.active and slot.start_min<last and first<slot.end_min then
+        local ids=json.array()
+        for _,id_ in ipairs(slot.resources) do if requested==nil or selected[id_] then ids[#ids+1]=id_ end end
+        if #ids>0 then
+          table.sort(ids)
+          slots[#slots+1]={id=key,kind=slot.kind,resources=ids,start_min=slot.start_min,end_min=slot.end_min}
+        end
+      end
+    end
+    table.sort(slots,function(a,b) return a.start_min<b.start_min or a.start_min==b.start_min and a.id<b.id end)
+    return {revision=#journal,resources=resources,slots=slots}
+  end
+
   function api.activity(first, last)
     interval(first, last)
     local function minutes(entry)
