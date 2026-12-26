@@ -11,10 +11,10 @@ DB = "ledger"
 META = "book_revisions"
 PERMS = ['create("users")']
 
-def native_types():
+def native_types(generation=2):
     db = ET.parse(ROOT / "ledger.orion").find(".//database[@name='ib']")
     return {t.attrib["name"]: {f.attrib["name"]: f.attrib for f in t.findall("field") if not f.get("computed") and f.get("local-only") != "true"}
-            for t in db.findall("table") if t.get("transient") != "true" and t.get("local-only") != "true"}
+            for t in db.findall("table") if t.get("transient") != "true" and t.get("local-only") != "true" and (generation == 3 or not t.get("since-version"))}
 
 def synthetic_fixture_v8(data):
     """Project a generated QA reference containing no local bank evidence."""
@@ -52,9 +52,9 @@ def synthetic_fixture_v8(data):
 def col(key, kind, size=None, required=False):
     return dict(key=key,type=kind,required=required,**({"size":size} if size else {}))
 
-def tables():
+def tables(generation=2):
     data = {}
-    for tbl, fs in native_types().items():
+    for tbl, fs in native_types(generation).items():
         cols = [col("snapshot_id","varchar",36,True),col("row_order","integer",required=True)]
         for k,f in fs.items():
             kind=f["type"]
@@ -94,7 +94,7 @@ def private_cli(binary, home, key):
         return json.loads(p.stdout) if p.stdout.strip() else {}
     return cli
 
-def cli_run(binary, home, key, *, verify_only=False):
+def cli_run(binary, home, key, *, verify_only=False,generation=2):
     cli=private_cli(binary,home,key)
     def get_or_create(get, create):
         try:return cli(*get)
@@ -135,17 +135,17 @@ def cli_run(binary, home, key, *, verify_only=False):
             time.sleep(2);t=cli(*get)
         raise RuntimeError(f"{table}: schema did not finish")
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
-        for table in pool.map(ensure,tables().items()): print(f"Verified {DB}/{table}",flush=True)
+        for table in pool.map(ensure,tables(generation).items()): print(f"Verified {DB}/{table}",flush=True)
 
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--env-file");p.add_argument("--cli",default="appwrite");p.add_argument("--verify-only",action="store_true");p.add_argument("--show-schema",action="store_true");p.add_argument("--write-runtime-schema",action="store_true");args=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--env-file");p.add_argument("--cli",default="appwrite");p.add_argument("--verify-only",action="store_true");p.add_argument("--show-schema",action="store_true");p.add_argument("--write-runtime-schema",action="store_true");p.add_argument("--generation",type=int,choices=(2,3),default=2,help="3 explicitly provisions the issued-original tables");args=p.parse_args()
     if args.write_runtime_schema:
-        schema={t:{key:f["type"] for key,f in fs.items()} for t,fs in native_types().items()}
-        (ROOT/"share"/"ledger_appwrite_schema.json").write_text(json.dumps(schema,indent=2,sort_keys=True)+"\n");sys.exit(0)
+        schema={t:{key:f["type"] for key,f in fs.items()} for t,fs in native_types(args.generation).items()}
+        (ROOT/"share"/("ledger_appwrite_schema.json" if args.generation == 2 else "ledger_appwrite_schema_v3.json")).write_text(json.dumps(schema,indent=2,sort_keys=True)+"\n");sys.exit(0)
     if args.show_schema:
-        print(json.dumps(tables(),indent=2));sys.exit(0)
+        print(json.dumps(tables(args.generation),indent=2));sys.exit(0)
     key=api_key(args.env_file); binary=shutil.which(args.cli)
     if not binary or not key: p.error("Install the official Appwrite CLI and provide the local provisioning key.")
     try:
-        with tempfile.TemporaryDirectory(prefix="ledger-appwrite-") as home: cli_run(binary,Path(home),key,verify_only=args.verify_only)
+        with tempfile.TemporaryDirectory(prefix="ledger-appwrite-") as home: cli_run(binary,Path(home),key,verify_only=args.verify_only,generation=args.generation)
     except Exception as e: print(f"Provisioning failed: {e}",file=sys.stderr);sys.exit(1)

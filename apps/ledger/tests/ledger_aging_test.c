@@ -27,9 +27,9 @@ static unsigned char *book_bytes(const char *path,size_t *size) {
   FILE *f=fopen(path,"rb");if(!f)return NULL;
   if(fseek(f,0,SEEK_END)){fclose(f);return NULL;}long length=ftell(f);
   if(length<=0||fseek(f,0,SEEK_SET)){fclose(f);return NULL;}
-  unsigned char *p=malloc((size_t)length);if(!p){fclose(f);return NULL;}
+  unsigned char *p=malloc((size_t)length + 1);if(!p){fclose(f);return NULL;}
   bool ok=fread(p,1,(size_t)length,f)==(size_t)length;fclose(f);
-  if(!ok){free(p);return NULL;}*size=(size_t)length;return p;
+  if(!ok){free(p);return NULL;}p[length]=0;*size=(size_t)length;return p;
 }
 static bool run_aging_script(void) {
   char err[1024];bool ok=ledger_script_run("apps/ledger/tests/aging_native.lua",false,err,sizeof(err));
@@ -167,6 +167,7 @@ static void test_exact_bank(void) {
   g_ledger = &aging_book;
   memset(g_ledger, 0, sizeof(*g_ledger));
   const char *config = CONFIGS "gb-2026";
+  snprintf(g_ledger->configuration, sizeof(g_ledger->configuration), "gb-2026");
   snprintf(g_ledger->config_dir, sizeof(g_ledger->config_dir), "%s", config);
   database_t *cfg = ledger_test_writable_seed("cfg", "db_schema_xml", &ledger_cfg_schema, CONFIGS "gb-2026/configuration.lua");
   database_t *ib = ledger_test_infobase(CONFIGS "gb-2026/demo.xml");
@@ -201,6 +202,13 @@ static void test_exact_bank(void) {
   ASSERT_TRUE(paid_amount(untouched, 0));
   ASSERT_FALSE(send_db_message(ib, dbDelete, TABLE_BANK_ALLOCATIONS, (void *)(intptr_t)part));
   ASSERT_FALSE(ledger_post(ib, cfg, receipt));
+
+  ASSERT_TRUE(send_db_message(ib, dbSave, 0, NULL));
+  db_issued_original_t original;
+  char archive_error[512];
+  ASSERT(ledger_original_issue(first, 1, &original, archive_error, sizeof(archive_error)), archive_error);
+  // A v9 backup has real bank evidence but predates issuance.
+  ASSERT_FALSE(db_schema_xml_restore_backup(ib));
 
   int supplier = bank_draft("bank_out", 2, own, "2027-02-01", "QA-BANK-2", "120.00");
   ASSERT(supplier && allocate_bank(supplier, purchase, "120.00"), "supplier payment allocated to its own invoice");
@@ -297,11 +305,43 @@ static void test_exact_bank(void) {
     free_result_list(rows);
   }
   ASSERT_TRUE(send_db_message(ib, dbSave, 0, NULL));
+  // The v10 backup includes this original but predates the later bank payments.
+  ASSERT_FALSE(db_schema_xml_restore_backup(ib));
+  char copy[768], before[768], after[768];
+  snprintf(copy, sizeof(copy), "%s/mixed-book.xml", g_ledger->data_dir);
+  snprintf(before, sizeof(before), "%s/original-before.html", g_ledger->data_dir);
+  snprintf(after, sizeof(after), "%s/original-after.html", g_ledger->data_dir);
+  ASSERT_TRUE(ledger_original_export(ib, original.id, before));
+  ASSERT_TRUE(db_schema_xml_export_copy(ib, copy));
+  // Force a current full backup, then verify actual in-place recovery too.
+  ib->dirty = true;
+  ASSERT_TRUE(send_db_message(ib, dbSave, 0, NULL));
+  ASSERT_TRUE(db_schema_xml_restore_backup(ib));
+  ASSERT_TRUE(ledger_originals_validate(ib));
+  char backup[768];
+  snprintf(backup, sizeof(backup), "%s.bak", ib->source_path);
+  size_t changed_size;
+  unsigned char *changed = book_bytes(backup, &changed_size);
+  ASSERT_NOT_NULL(changed);
+  char *payment = strstr((char *)changed, "bank_transaction=\"QA-BANK-1\"");
+  ASSERT_NOT_NULL(payment);
+  payment[strlen("bank_transaction=\"QA-BANK-")] = '9';
+  FILE *altered_backup = fopen(backup, "wb");
+  ASSERT_NOT_NULL(altered_backup);
+  ASSERT_EQUAL(fwrite(changed, 1, changed_size, altered_backup), changed_size);
+  ASSERT_EQUAL(fclose(altered_backup), 0);
+  free(changed);
+  ASSERT_FALSE(db_schema_xml_restore_backup(ib));
   char path[512];
   snprintf(path, sizeof(path), "%s", ib->source_path);
   ledger_script_close();
   destroy_database(ib);
-  ib = create_database_with_schema_readonly("ib", "ledger_ib", &ledger_ib_schema, path);
+  db_schema_def_t legacy = ledger_ib_schema;
+  legacy.version = 9;
+  legacy.baseline_version = 0;
+  legacy.table_count -= 2;
+  ASSERT_NULL(create_database_with_schema("ib", "ledger_ib", &legacy, path));
+  ib = create_database_with_schema_readonly("ib", "ledger_ib", &ledger_ib_schema, copy);
   ASSERT_NOT_NULL(ib);
   g_ledger->ib = ib;
   register_database("ib", ib);
@@ -314,6 +354,14 @@ static void test_exact_bank(void) {
   bool reconciled = ledger_script_run("apps/ledger/tests/exact_bank_native.lua", false, error, sizeof(error));
   if (!reconciled) fprintf(stderr, "%s\n", error);
   ASSERT_TRUE(reconciled);
+  ASSERT_TRUE(ledger_originals_validate(ib));
+  ASSERT_TRUE(ledger_original_export(ib, original.id, after));
+  size_t before_size, after_size;
+  unsigned char *before_bytes = book_bytes(before, &before_size), *after_bytes = book_bytes(after, &after_size);
+  ASSERT(before_bytes && after_bytes && before_size == after_size && !memcmp(before_bytes, after_bytes, before_size),
+    "bank and archive round trip retains byte-identical issued output");
+  free(before_bytes);
+  free(after_bytes);
   ASSERT_FALSE(send_db_message(ib, dbGetDirty, 0, NULL));
   ledger_script_close();
   destroy_database(ib);

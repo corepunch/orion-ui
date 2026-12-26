@@ -112,6 +112,8 @@ typedef struct {
   const db_field_meta_t *meta;          // Field offsets for reflection
   int meta_count;
   bool transient;                       // derived data: never saved, never dirties the database
+  unsigned since_version;               // versioned table retained on restore; zero means baseline
+  const char *retain_when;              // retain rows with a nonempty string field on restore
 } db_table_schema_t;
 
 typedef struct {
@@ -122,6 +124,7 @@ typedef struct {
   int table_count;
   unsigned version;                    // 0 means version 1
   bool (*migrate_xml)(void *root, unsigned from_version); // one step; root is an xmlNodePtr
+  unsigned baseline_version;            // minimum written version; zero means version
 } db_schema_def_t;
 
 // Database class descriptor

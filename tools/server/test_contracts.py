@@ -27,7 +27,10 @@ class ContractTests(unittest.TestCase):
         for name, path, database in (('ledger', 'apps/ledger/ledger.orion', 'ib'), ('lodge', 'apps/lodge/share/schema.orion', 'lodge')):
             schema = ET.parse(ROOT / path).getroot().find(f".//database[@name='{database}']")
             self.assertIsNotNone(schema)
-            self.assertEqual(matrix['applications'][name]['schema'], int(schema.attrib['version']))
+            application = matrix['applications'][name]
+            self.assertEqual(application['schema'], int(schema.attrib['version']))
+            self.assertEqual(application.get('baseline_schema', application['schema']),
+                             int(schema.get('baseline-version', schema.attrib['version'])))
         for code in matrix['applications']['ledger']['configurations']:
             self.assertTrue((ROOT / 'apps/ledger/share/configurations' / code / 'configuration.lua').is_file())
         self.assertEqual(matrix['service_api'], 1)  # /v1 is the advertised wire contract.

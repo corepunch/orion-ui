@@ -112,14 +112,16 @@ which remains available after closing Ledger so you can reopen your edits with
 
 ## Infobase migration and recovery
 
-The native Ledger application writes infobase schema version 8. It upgrades a
-version 1 through 7 infobase when opening it, adding period-lock and posting-history
+Local Ledger books use schema version 9 for bank-payment evidence. First explicit
+[issued-original archiving](docs/issued-originals.md) advances the book to version 10
+with two retained tables. Ordinary private Appwrite books continue using native v8
+and manifest v2. Opening a local version 1 through 8 infobase adds period-lock and posting-history
 tables, integer trade amounts and the declared posting actor (version 6), second and
 third subkonto and per-side tax amounts on entries (version 7), and the infobase's own
-accounts and analytics kinds beyond its configuration (version 8), while keeping the prior file as
+accounts and analytics kinds beyond its configuration (version 8), and local bank allocation
+evidence (version 9), while keeping the prior file as
 `infobase.xml.bak`. Existing records remain marked legacy and are not silently
-converted. A version-aware older reader rejects version 8; older builds that predate version checks must not be used to
-open the upgraded data. Back up the whole data directory before an upgrade.
+converted. An older version-aware reader rejects snapshots newer than its supported version. Back up the whole data directory before an upgrade.
 
 When a primary already exists, a successful save retains its previous committed
 file as `infobase.xml.bak`.
@@ -131,9 +133,13 @@ build/bin/ledger --config de-2026 --data /path/to/books --restore-backup
 ```
 
 The option requires an explicit `--data` directory and replaces its primary
-with the backup, so changes since that backup are lost. Recovery does not run
-automatically. A restored version 1 backup is migrated on opening. This is a
-single previous copy, not a substitute for independent backups.
+with the backup, so ordinary changes since that backup are lost. The current client refuses a backup that drops or changes issued originals or
+retained bank evidence. Recover such an earlier backup separately. If the primary
+cannot be parsed, its exact bytes are retained in a non-replacing
+`infobase.xml.pre-restore` recovery file first. Do not use an older client's
+restore override against a v10 book. Recovery does not run automatically.
+A restored version 1 backup is migrated on opening. This is not a substitute
+for independent backups.
 
 ## Features
 

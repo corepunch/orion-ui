@@ -66,15 +66,7 @@ typedef struct {
   int movement_count, buckets[1024];             // buckets hold index + 1; 0 is empty
 } stage_t;
 
-void ledger_copy_text(char *dst, size_t sz, const char *src) {
-  size_t n = strlen(src);
-  if (n >= sz) {
-    n = sz - 1;
-    while (n && ((unsigned char)src[n] & 0xC0) == 0x80) n--;
-  }
-  memcpy(dst, src, n);
-  dst[n] = '\0';
-}
+
 
 static bool is_el(xmlNodePtr n, const char *name) {
   return n && n->type == XML_ELEMENT_NODE && !strcmp((const char *)n->name, name);
@@ -1613,36 +1605,7 @@ static void import_rates(stage_t *st, xmlNodePtr root) {
   }
 }
 
-static int b64_digit(unsigned char c) {
-  if (c >= 'A' && c <= 'Z') return c - 'A';
-  if (c >= 'a' && c <= 'z') return c - 'a' + 26;
-  if (c >= '0' && c <= '9') return c - '0' + 52;
-  if (c == '+') return 62;
-  if (c == '/') return 63;
-  return -1;
-}
-
-// The XML serializer writes at most 2047 characters per field. Base64 needs groups of four.
-enum { ATTACHMENT_CHUNK_CHARS = 2044, ATTACHMENT_CHUNK_BYTES = 1533, ATTACHMENT_MAX_BYTES = 8 * 1024 * 1024 };
-
-static bool attachment_decode(const char *s, size_t n, unsigned char *data, size_t capacity, size_t *bytes) {
-  if (n % 4) return false;
-  *bytes = 0;
-  for (size_t i = 0; i < n; i += 4) {
-    int a = b64_digit(s[i]), b = b64_digit(s[i + 1]);
-    int c = s[i + 2] == '=' ? -2 : b64_digit(s[i + 2]);
-    int d = s[i + 3] == '=' ? -2 : b64_digit(s[i + 3]);
-    if (a < 0 || b < 0 || c == -1 || d == -1 || (c == -2 && d != -2) ||
-        ((c == -2 || d == -2) && i + 4 != n) ||
-        (c == -2 && (b & 15)) || (d == -2 && c >= 0 && (c & 3))) return false;
-    size_t count = 1 + (c >= 0) + (d >= 0);
-    if (count > capacity - *bytes) return false;
-    data[(*bytes)++] = (unsigned char)((a << 2) | (b >> 4));
-    if (c >= 0) data[(*bytes)++] = (unsigned char)((b << 4) | (c >> 2));
-    if (d >= 0) data[(*bytes)++] = (unsigned char)((c << 6) | d);
-  }
-  return true;
-}
+enum { ATTACHMENT_CHUNK_CHARS = LEDGER_BLOB_CHARS, ATTACHMENT_CHUNK_BYTES = LEDGER_BLOB_BYTES, ATTACHMENT_MAX_BYTES = 8 * 1024 * 1024 };
 
 static bool attachment_hash_matches(const unsigned char *data, size_t size, const char *sha256) {
   char hash[65];
@@ -1692,7 +1655,7 @@ static bool import_attachment(stage_t *st, xmlNodePtr n) {
   bool valid = a.unavailable[0] && encoded == 0;
   if (!a.unavailable[0] && strlen(a.sha256) == 64 && encoded == ((size_t)size + 2) / 3 * 4) {
     unsigned char *bytes = malloc(size ? (size_t)size : 1);
-    valid = bytes && attachment_decode((const char *)content, encoded, bytes, (size_t)size, &decoded) &&
+    valid = bytes && ledger_blob_decode((const char *)content, encoded, bytes, (size_t)size, &decoded) &&
       decoded == (size_t)size && attachment_hash_matches(bytes, decoded, a.sha256);
     free(bytes);
   }
@@ -1746,7 +1709,7 @@ bool ledger_attachment_export(database_t *ib, int attachment_id, const char *pat
     size_t offset = i * ATTACHMENT_CHUNK_BYTES;
     size_t capacity = size - offset, decoded = 0;
     if (capacity > ATTACHMENT_CHUNK_BYTES) capacity = ATTACHMENT_CHUNK_BYTES;
-    ok = ordered[i] && attachment_decode(ordered[i]->data, strlen(ordered[i]->data), all + offset, capacity, &decoded) &&
+    ok = ordered[i] && ledger_blob_decode(ordered[i]->data, strlen(ordered[i]->data), all + offset, capacity, &decoded) &&
       decoded == capacity;
   }
   free(ordered);

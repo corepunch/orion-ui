@@ -1,5 +1,6 @@
 // Headless workload materialization and persistence/report benchmark.
 #include "apps/ledger/ledger.h"
+#include "apps/ledger/tests/fixtures/issued_original_fixture.h"
 #include <platform/platform.h>
 #include <math.h>
 #include <time.h>
@@ -11,6 +12,8 @@ ledger_t *g_ledger;
 #include "apps/ledger/ledger_script.c"
 #include "apps/ledger/posting.c"
 #include "apps/ledger/print.c"
+#include "apps/ledger/payload.c"
+#include "apps/ledger/issued_original.c"
 #include "apps/ledger/home.c"
 #include "apps/ledger/cloud_native.c"
 #include "apps/ledger/storage_progress.c"
@@ -372,7 +375,35 @@ static int country_cloud_proof(const char *config,const char *path,bool create){
   database_discard_on_destroy(state.ib);ledger_script_close();destroy_database(state.ib);destroy_database(state.cfg);ledger_cloud_close();return 0;
 }
 #endif
+// Populate a disposable local book with a real exact posting for the native
+// interaction test; never invent "posted" or revision records in fixture XML.
+static int prepare_original_ui(const char *directory) {
+  ledger_t state={0};g_ledger=&state;
+  snprintf(state.configuration,sizeof(state.configuration),"de-2026");
+  snprintf(state.config_dir,sizeof(state.config_dir),"apps/ledger/share/configurations/de-2026");
+  char cfg[LEDGER_PATH_MAX*2],seed[LEDGER_PATH_MAX*2],book[LEDGER_PATH_MAX*2];
+  snprintf(cfg,sizeof(cfg),"%s/configuration.lua",state.config_dir);
+  snprintf(seed,sizeof(seed),"%s/demo.xml",state.config_dir);
+  CHECK(snprintf(book,sizeof(book),"%s/infobase.xml",directory)<(int)sizeof(book));
+  CHECK(!axPathExists(book));
+  DB_CLASS(db_schema_xml);DB_CLASS(ledger_ib);
+  state.cfg=ledger_open_configuration("cfg",cfg);state.ib=create_database_with_schema_readonly("ib","ledger_ib",&ledger_ib_schema,seed);
+  CHECK(state.cfg&&state.ib&&db_schema_xml_seed_to(state.ib,book));
+  register_database("cfg",state.cfg);register_database("ib",state.ib);
+  CHECK(ledger_script_open(state.config_dir,NULL)&&ledger_repost_all(state.ib,state.cfg));
+  const db_document_t *source=(const void*)send_db_message(state.ib,dbFind,TABLE_DOCUMENTS,(void*)(intptr_t)4);
+  CHECK(source);
+  int id=post_original_fixture(&state,source,"2026-03-31","2026-04-01","QA-ORIGINAL-01");
+  CHECK(id>0&&ledger_post(state.ib,state.cfg,id));
+  CHECK(send_db_message(state.ib,dbSave,0,NULL));
+  CHECK(ledger_original_find(state.ib,id,NULL)==0);
+  fprintf(stdout,"Native posted QA document %d: QA-ORIGINAL-01\n",id);
+  ledger_script_close();database_discard_on_destroy(state.ib);destroy_database(state.ib);destroy_database(state.cfg);return 0;
+}
+
+
 int main(int argc, char **argv) {
+  if(argc==3&&!strcmp(argv[1],"--prepare-original-ui"))return prepare_original_ui(argv[2]);
 #ifdef LEDGER_NATIVE_APPWRITE
   if(argc==4 && (!strcmp(argv[1],"--country-qa-cloud-new") || !strcmp(argv[1],"--country-qa-cloud-reopen")))
     return country_cloud_proof(argv[2],argv[3],!strcmp(argv[1],"--country-qa-cloud-new"));

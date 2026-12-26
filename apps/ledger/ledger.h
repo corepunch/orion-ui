@@ -38,6 +38,7 @@ typedef struct {
   accel_table_t *accel;
   bool import_on_open;                  // explicit one-time welcome choice, never persisted
   uint8_t assistant_index;              // user preference, independent of the books
+  char archive_actor[128];              // authenticated provider owner; empty if no verified actor
   char configuration[32];               // active configuration code
   char config_dir[LEDGER_PATH_MAX];     // share/configurations/<code>
   char data_dir[LEDGER_PATH_MAX];       // settings/ledger/<code>
@@ -61,6 +62,20 @@ static inline bool ledger_import_allowed(database_t *cfg,unsigned format){return
 
 void ledger_sha256(const unsigned char *data, size_t len, char hex[65]);
 bool ledger_attachment_export(database_t *ib, int attachment_id, const char *path);
+// Shared fixed-size binary packing for attachment and issued-original rows.
+enum { LEDGER_BLOB_CHARS = 2044, LEDGER_BLOB_BYTES = 1533 };
+bool ledger_blob_decode(const char *text, size_t length, unsigned char *data, size_t capacity, size_t *bytes);
+void ledger_blob_encode(const unsigned char *data, size_t length, char out[LEDGER_BLOB_CHARS + 1]);
+
+// One explicitly issued original per posted document. The returned row is a copy;
+// its bytes are read only from the archive and independently checked on export.
+int ledger_original_find(database_t *ib, int document_id, db_issued_original_t *out);
+bool ledger_original_issue(int document_id, int form_id, db_issued_original_t *out, char *error, size_t cap);
+bool ledger_original_export(database_t *ib, int original_id, const char *path);
+bool ledger_originals_validate(database_t *ib);
+bool ledger_render_original(const db_document_t *doc, int form_id, char **bytes, size_t *length,
+                            char filename[256], char template_hash[65], char *error, size_t cap);
+
 
 // posting.c — accounting rules over the cfg and ib databases.
 // A posting in progress: the document, its type and its currency rate. Scripts
@@ -196,6 +211,7 @@ lresult_t ledger_ib(database_t *db, uint32_t msg, uint32_t wparam, void *lparam)
 // A dated output policy may require a particular form. -1 means invalid policy.
 int ledger_required_output(const db_document_t *doc);
 int  ledger_print_form(int doc_id, int form_id, char *report, size_t report_sz);
+bool ledger_preview_form_to(int doc_id,int form_id,const char *path,char *error,size_t cap);
 int  ledger_print_document(int doc_id, char *report, size_t report_sz);
 // Writes the configuration's report forms (cash book) for the report period.
 int  ledger_print_reports(char *report, size_t report_sz);

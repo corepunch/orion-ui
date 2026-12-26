@@ -32,6 +32,7 @@
 #define OFN_FILEMUSTEXIST   (1u << 1)  // the file must already exist (open)
 #define OFN_OVERWRITEPROMPT (1u << 2)  // prompt before overwriting (save)
 #define OFN_PICKFOLDER      (1u << 3)  // pick a directory instead of a file
+#define OFN_NOREPLACE       (1u << 4)  // save only to a new destination; writer must also refuse replacement
 
 // ---------------------------------------------------------------------------
 // OPENFILENAME structure (WinAPI analogue)
