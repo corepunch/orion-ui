@@ -2344,25 +2344,6 @@
       </StackView>
     </form>
 
-    <!-- The choice is a catalog record; the next start opens its infobase. -->
-    <form name="select_configuration" title="Select Configuration" width="360" spacing="6" padding="8">
-      <Label name="hint" text="Ledger opens the infobase of the chosen configuration on next start." />
-      <GridView name="fields" spacing="4">
-        <Column name="labels" width="auto">
-          <Label name="lbl_configuration" text="Configuration:" />
-        </Column>
-        <Column name="inputs">
-          <ComboBox name="configuration" field="catalog.choices.configuration_id" source="catalog.configurations" display="name" value="id" />
-        </Column>
-      </GridView>
-      <Separator name="sep" />
-      <StackView name="actions" orientation="horizontal" spacing="6">
-        <Space name="flex" />
-        <Button name="ok" text="OK" action="catalog.choices.update" flags="BUTTON_DEFAULT" />
-        <Button name="cancel" text="Cancel" />
-      </StackView>
-    </form>
-
     <form name="select_language" title="Language" width="320" spacing="6" padding="8">
       <Label name="hint" text="The new language applies the next time Ledger starts." />
       <GridView name="fields" spacing="4">
@@ -2402,11 +2383,17 @@
       </StackView>
     </form>
 
-    <form name="choose_country" title="Choose country and configuration" width="460" spacing="6" padding="8">
+    <form name="choose_country" title="Choose country and configuration" width="640" spacing="8" padding="12">
       <Label text="Select the accounting rules for this book. Existing books must use the same configuration."/>
-      <ComboBox name="configuration" field="catalog.choices.configuration_id" source="catalog.configurations" display="name" value="id"/>
-      <StackView orientation="horizontal" spacing="4">
-        <Button name="ok" text="Continue" action="catalog.choices.update" flags="BUTTON_DEFAULT"/><Button name="cancel" text="Cancel"/>
+      <ComboBox name="configuration" source="catalog.configurations" display="name" value="id"/>
+      <Separator />
+      <Label text="Reviewed workflow scope" class="heading" />
+      <Label text="Coverage is limited. Ledger does not submit statutory returns. A review date is not a legal expiry date."/>
+      <ComboBox name="workflow"/>
+      <Label name="dates"/>
+      <Label name="scope"/>
+      <StackView orientation="horizontal" spacing="6">
+        <Button name="ok" text="Continue" flags="BUTTON_DEFAULT"/><Button name="cancel" text="Cancel"/>
       </StackView>
     </form>
     <form name="storage_wait" title="Ledger connection" width="370" spacing="8" padding="12">
