@@ -71,20 +71,28 @@ static void choose_ui_language(const char *requested, const char *share) {
   if(g_ledger->config_dir[0]){snprintf(path,sizeof(path),"%s/locale",g_ledger->config_dir);ui_add_string_catalog_dir(path);}
 }
 
-// A generated menu is immutable. Filter the one country-specific command in
-// a session-owned copy; German/other configurations cannot invoke it indirectly.
+// Generated menus are immutable. Filter unavailable commands in session copies;
+// their owning action handlers still validate context when invoked directly.
 static menu_def_t ledger_active_menus[ARRAY_LEN(kLedgerMenus)];
 static menu_item_t ledger_active_file[ARRAY_LEN(MENU_FILE_ITEMS)];
+static menu_item_t ledger_active_docs[ARRAY_LEN(MENU_DOC_ITEMS)];
 static ribbon_def_t ledger_active_ribbon;
+static int ledger_filter_menu(const menu_item_t *source, size_t count, menu_item_t *target, uint32_t exclude) {
+  int n=0;
+  for(size_t i=0;i<count;i++)if(source[i].id!=exclude)target[n++]=source[i];
+  for(size_t i=0;i<ARRAY_LEN(ledger_active_menus);i++)if(ledger_active_menus[i].items==source){
+    ledger_active_menus[i].items=target;ledger_active_menus[i].item_count=n;
+  }
+  return n;
+}
 static void ledger_prepare_menus(void){
   memcpy(ledger_active_menus,kLedgerMenus,sizeof(ledger_active_menus));ledger_active_ribbon=ledger_ribbon;
-  if(ledger_import_formats(g_ledger->cfg))return;
-  int count=0;for(size_t i=0;i<ARRAY_LEN(MENU_FILE_ITEMS);i++)
-    if(MENU_FILE_ITEMS[i].id!=ID_FILE_IMPORT_1C)ledger_active_file[count++]=MENU_FILE_ITEMS[i];
-  for(size_t i=0;i<ARRAY_LEN(ledger_active_menus);i++)if(ledger_active_menus[i].items==MENU_FILE_ITEMS){
-    ledger_active_menus[i].items=ledger_active_file;ledger_active_menus[i].item_count=count;
+  if(!ledger_import_formats(g_ledger->cfg)){
+    ledger_active_ribbon.menu_count=ledger_filter_menu(MENU_FILE_ITEMS,ARRAY_LEN(MENU_FILE_ITEMS),ledger_active_file,ID_FILE_IMPORT_1C);
+    ledger_active_ribbon.menu_items=ledger_active_file;
   }
-  ledger_active_ribbon.menu_items=ledger_active_file;ledger_active_ribbon.menu_count=count;
+  if(!ledger_nz_correction_available())
+    ledger_filter_menu(MENU_DOC_ITEMS,ARRAY_LEN(MENU_DOC_ITEMS),ledger_active_docs,ID_DOC_NZ_FULL_CANCELLATION);
 }
 
 bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
