@@ -3,6 +3,7 @@
 // only behavior the declarations cannot express.
 
 #include "cloud_store.h"
+#include "account_data_ui.h"
 #include "one_c_odata.h"
 #include "storage_progress.h"
 #include "ledger.h"
@@ -1019,6 +1020,9 @@ static void ledger_ui_export_book(lua_State *L) {
   if(!db_schema_xml_export_copy(g_ledger->ib,path))
     message_box(g_ledger->main_win,ui_tr("The copy could not be written. Choose a new filename; existing books are never replaced."),ui_tr("Export Offline Book Copy"),MB_OK);
   else message_box(g_ledger->main_win,ui_tr("Offline copy saved. Store it privately. Your open book and its storage provider have not changed."),ui_tr("Export Offline Book Copy"),MB_OK);
+}
+static void ledger_ui_account_data(lua_State *L) {
+  if (g_ledger->ib && ledger_account_data_open(g_ledger->main_win, ledger_cloud_active())) ledger_ui_export_book(L);
 }
 static void ledger_ui_save(lua_State *L) {
   window_t *document = mdi_active_document(view(ID_MAIN_WINDOW_DOCUMENTS_CLIENT));
