@@ -73,8 +73,13 @@ The local preview enforces <=99 data ops plus one revision in an atomic
 transaction; over-limit saves stop with no partial write. Initial seed bulk
 stages outside publication because Free plan supports 100 operations per
 transaction and 100 rows per bulk request; actual limits and runtime body
-sizes must be verified. Larger cold opens currently reject the response limit
-rather than invent a streamed historical snapshot. Appwrite schema capacity
+sizes must be verified. Larger cold opens use bounded current-row page reads after an exact native root
++ table-count manifest. Each private table page fences the immutable current
+revision before and after the read, checks stable native ordinal and scoped
+cursor, and the Lua client exposes no book until all counts and ordered IDs
+are assembled. Concurrent edits force an explicit reopen, never mixed revisions
+or a second writable active store. Tested with forced 8-row pages on existing
+Romashka only; real provider performance remains unqualified. Appwrite schema capacity
 and one shared database plan are not inferred from mocks.
 
 ## Offline commands and exact evidence
