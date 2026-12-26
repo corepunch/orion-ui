@@ -6,6 +6,14 @@
 
 local MROT = 27093.00          -- МРОТ с 01.01.2026 (Федеральный закон от 28.11.2025 № 429-ФЗ)
 
+-- The configured payroll figures are reviewed only for 2025 and 2026.
+-- Refuse both preview and posting outside those years before any entries are staged.
+function validate_payroll_review_window(ctx)
+  local date = ctx.document.date
+  assert(date >= "2025-01-01" and date <= "2026-12-31",
+    "Russian payroll parameters are reviewed only for 2025–2026; verify the dated rules before calculating this payroll")
+end
+
 -- Пониженный тариф страховых взносов для МСП приоритетных отраслей
 -- (пп. 17 п. 1 ст. 427 НК РФ; распоряжение Правительства РФ от 27.12.2025
 -- № 4125-р): 30% с выплат в пределах 1,5 МРОТ в месяц и 15% свыше. Выплаты
