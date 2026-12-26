@@ -4,13 +4,14 @@
 // Shared syntax, filters and escaping live in Orion's Lua template plugins.
 #include "ledger.h"
 #include <libxml/parser.h>
+#include <inttypes.h>
 #include <limits.h>
 #include <orion/user/file.h>
 #include <orion/script/template.h>
 
 typedef struct { int table; const void *record; bool owned; } print_row_t;
 typedef struct {
-  const db_document_t *doc;
+  const db_document_t *doc, *correction_source;
   print_row_t *rows;
   int count, capacity;
   bool unknown_ubl_unit;
@@ -53,6 +54,19 @@ static bool print_value(void *userdata, int row, const char *name, char *buf, si
   buf[0] = '\0';
   if (!strncmp(name, "org.", 4))
     return db_get_field_text(g_ledger->ib, TABLE_ORGANIZATIONS, first_record(g_ledger->ib, TABLE_ORGANIZATIONS), name + 4, buf, sz);
+  if (!strncmp(name, "source.", 7)) {
+    const db_document_t *source = ctx->correction_source;
+    if (!source) return false;
+    const char *key = name + 7;
+    int64_t minor;
+    if (!strcmp(key, "exact_net")) minor = source->amount_minor;
+    else if (!strcmp(key, "exact_tax")) minor = source->vat_minor;
+    else if (!strcmp(key, "exact_total")) minor = source->total_minor;
+    else return db_get_field_text(g_ledger->ib, TABLE_DOCUMENTS, source, key, buf, sz);
+    if (minor < 0) return false;
+    snprintf(buf, sz, "%" PRId64 ".%02" PRId64, minor / 100, minor % 100);
+    return true;
+  }
   if (!strncmp(name, "cfg.", 4))
     return db_get_field_text(g_ledger->cfg, TABLE_SETTINGS, first_record(g_ledger->cfg, TABLE_SETTINGS), name + 4, buf, sz);
   if (!strncmp(name, "period.", 7))
@@ -174,7 +188,7 @@ static void filename_part(const char *input, char *out, size_t size) {
 // One canonical renderer for ordinary print output and immutable issuance.
 // The original is the bytes emitted now, not a reconstruction from today's data.
 static bool render_form(const db_print_form_t *form, const db_document_t *doc,
-                        char **bytes, size_t *length, char template_hash[65], char *error, size_t cap) {
+                        const db_document_t *correction_source, char **bytes, size_t *length, char template_hash[65], char *error, size_t cap) {
   char src[LEDGER_PATH_MAX * 2];
   *bytes = NULL; *length = 0;
   if (!form->template[0] || strpbrk(form->template, "/\\") || strstr(form->template, "..")) {
@@ -184,7 +198,7 @@ static bool render_form(const db_print_form_t *form, const db_document_t *doc,
   char *text = read_file(src);
   if (!text) { snprintf(error, cap, "%s", ui_tr("Print template is unavailable.")); return false; }
   if (template_hash) ledger_sha256((const unsigned char *)text, strlen(text), template_hash);
-  print_ctx_t ctx = {.doc = doc};
+  print_ctx_t ctx = {.doc = doc, .correction_source = correction_source};
   const script_template_source_t source = {&ctx, print_value, print_rows, print_filter};
   const char *ext = strrchr(form->template, '.');
   const char *format = ext && !strcmp(ext, ".csv") ? "csv" :
@@ -218,7 +232,7 @@ static bool write_form(const db_print_form_t *form, const db_document_t *doc, co
   else snprintf(dst, sizeof(dst), "%s/%s", dir, form->template);
   snprintf(temp, sizeof(temp), "%s.tmp", dst);
   char *bytes = NULL; size_t length = 0;
-  bool ok = render_form(form, doc, &bytes, &length, NULL, error, sizeof(error));
+  bool ok = render_form(form, doc, NULL, &bytes, &length, NULL, error, sizeof(error));
   FILE *out = ok ? fopen(temp, "wb") : NULL;
   if (!out) ok = false;
   if (out) {
@@ -278,7 +292,19 @@ bool ledger_render_original(const db_document_t *doc, int form_id, char **bytes,
   char number[128]; filename_part(doc->number, number, sizeof(number));
   int n = snprintf(filename, 256, "%s-%s", number, form->template);
   if (n <= 0 || n >= 256) { snprintf(error, cap, "%s", ui_tr("Original filename is too long.")); return false; }
-  return render_form(form, doc, bytes, length, template_hash, error, cap);
+  return render_form(form, doc, NULL, bytes, length, template_hash, error, cap);
+}
+
+bool ledger_render_nz_supply_correction(const db_document_t *reversal, const db_document_t *source,
+                                        const db_print_form_t *form, char **bytes, size_t *length,
+                                        char filename[256], char template_hash[65], char *error, size_t cap) {
+  if (!reversal || !source || !form || reversal->correction_of != source->id || !reversal->posted ||
+      !reversal->number[0] || form->doc_type_id != reversal->doc_type_id ||
+      strcmp(form->template, "supply-correction-information.html")) return false;
+  char number[128]; filename_part(reversal->number, number, sizeof(number));
+  int n = snprintf(filename, 256, "%s-%s", number, form->template);
+  if (n <= 0 || n >= 256) return false;
+  return render_form(form, reversal, source, bytes, length, template_hash, error, cap);
 }
 
 // Writes the forms of the document's type (doc) or the report forms (NULL)
@@ -343,7 +369,7 @@ bool ledger_preview_form_to(int doc_id,int form_id,const char *path,char *error,
       ledger_original_find(g_ledger->ib,doc_id,NULL)!=0)return false;
   if(!validate_form(doc,form,error,cap))return false;
   char *bytes=NULL;size_t length=0;
-  if(!render_form(form,doc,&bytes,&length,NULL,error,cap))return false;
+  if(!render_form(form,doc,NULL,&bytes,&length,NULL,error,cap))return false;
   bool ok=file_write_new(path,bytes,length);free(bytes);
   if(!ok)snprintf(error,cap,"%s",ui_tr("The output could not be saved. Choose a new filename; existing files are never replaced."));
   return ok;
