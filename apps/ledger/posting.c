@@ -977,6 +977,33 @@ static bool bank_invoice_paid(database_t *ib, int invoice, int invoice_revision,
   return ok;
 }
 
+// A trade-control movement with no verified allocation cannot reduce an
+// individual invoice safely. Keep the uncertainty confined to its party and side.
+static bool bank_settlement_unambiguous(database_t *ib, database_t *cfg, int side, int account, int party) {
+  result_node_t *entries = fetch(ib, TABLE_ENTRIES, NULL, 0);
+  bool ok = entries || !ib->error[0];
+  EACH_RECORD(db_entry_t, entry, entries) {
+    bool credit = (side == 1) != (entry->amount < 0);
+    int control = credit ? entry->credit_id : entry->debit_id;
+    int subject = credit ? entry->credit_subconto_id : entry->debit_subconto_id;
+    if (subject != party || !ledger_account_within(cfg, control, account) || entry->source_inactive) continue;
+    const db_document_t *origin = find(ib, TABLE_DOCUMENTS, entry->document_id);
+    if (origin && !origin->posted) continue;
+    if (origin && origin->correction_of) {
+      result_node_t *links = fetch(ib, TABLE_REVERSAL_LINKS, "reversal_id", origin->id);
+      bool linked = links && !links->next &&
+        (*(db_reversal_link_t **)links->data)->original_id == origin->correction_of;
+      free_result_list(links);
+      origin = linked ? find(ib, TABLE_DOCUMENTS, origin->correction_of) : NULL;
+    }
+    const db_doc_type_t *type = origin ? find(cfg, TABLE_DOC_TYPES, origin->doc_type_id) : NULL;
+    if (!origin || !entry->exact_money || !origin->exact_money || !origin->bank_transaction[0] ||
+        !form_is(type, "bank_payment")) { ok = false; break; }
+  }
+  free_result_list(entries);
+  return ok;
+}
+
 static bool source_key_valid(const char *key) {
   if (!*key) return false;
   for (const char *c = key; *c; c++)
@@ -1011,7 +1038,9 @@ static bool post_bank_payment(const post_t *p, bool preview) {
   if (!account || !account->number[0] || account->organization_id != 1 || account->counterparty_id ||
       account->currency_id || !find(ib, TABLE_ORGANIZATIONS, account->organization_id) ||
       !find(ib, TABLE_COUNTERPARTIES, doc->counterparty_id) || doc->currency_id || doc->tax_date[0] ||
-      doc->import_source[0] || doc->correction_of || !source_key_valid(doc->bank_transaction) ||
+      doc->import_source[0] || doc->correction_of || doc->discount_terms[0] ||
+      (doc->tax_scheme[0] && strcmp(doc->tax_scheme, "ordinary")) ||
+      !source_key_valid(doc->bank_transaction) ||
       !money_parse_decimal(doc->bank_amount, 2, &amount) || amount <= 0 || amount > 999999999999LL)
     goto done;
 
@@ -1027,6 +1056,10 @@ static bool post_bank_payment(const post_t *p, bool preview) {
   bool has_lines = lines || ib->error[0];
   free_result_list(lines);
   if (has_lines) goto done;
+  if (!bank_settlement_unambiguous(ib, p->cfg, incoming ? 1 : 2, settlement, doc->counterparty_id)) {
+    error = LEDGER_EXACT_PAYMENT_AMBIGUOUS;
+    goto done;
+  }
   allocations = fetch(ib, TABLE_BANK_ALLOCATIONS, "document_id", doc->id);
   enum { MAX_ALLOCATIONS = 100 };
   db_revision_bank_allocation_t parts[MAX_ALLOCATIONS];
@@ -1082,7 +1115,8 @@ static bool post_document(database_t *ib, database_t *cfg, int doc_id, bool prev
   // A later rejection for another document must not display this earlier diagnostic.
   if (ib && (!strcmp(ib->error, LEDGER_MISSING_GOODS_BASIS) ||
              !strcmp(ib->error, LEDGER_EXACT_PAYMENT_UNSUPPORTED) ||
-             !strcmp(ib->error, LEDGER_EXACT_PAYMENT_INVALID) || !strcmp(ib->error, LEDGER_EXACT_PAYMENT_DUPLICATE))) ib->error[0] = 0;
+             !strcmp(ib->error, LEDGER_EXACT_PAYMENT_INVALID) || !strcmp(ib->error, LEDGER_EXACT_PAYMENT_DUPLICATE) ||
+             !strcmp(ib->error, LEDGER_EXACT_PAYMENT_AMBIGUOUS))) ib->error[0] = 0;
   post_t p;
   if (!posting_of(ib, cfg, doc_id, &p, preview ? "preview" : "post")) return false;
   if (p.doc->exact_money && exact_bank_payment_type(p.type) && !form_is(p.type, "bank_payment")) {
@@ -1737,7 +1771,9 @@ bool ledger_document_settlement(database_t *ib, database_t *cfg, int doc_id, dou
   bool debit = type->vat_book == 1;
   int side = gb_invoice_side(cfg, doc, type);
   if (side) {
-    int revision = bank_invoice_revision(ib, doc, side, debit ? type->debit_id : type->credit_id);
+    int account = debit ? type->debit_id : type->credit_id;
+    if (!bank_settlement_unambiguous(ib, cfg, side, account, doc->counterparty_id)) return false;
+    int revision = bank_invoice_revision(ib, doc, side, account);
     int64_t settled;
     if (!revision || ledger_reversal_linked(ib, doc_id) ||
         !bank_invoice_paid(ib, doc_id, revision, NULL, &settled) || settled > doc->total_minor) return false;
