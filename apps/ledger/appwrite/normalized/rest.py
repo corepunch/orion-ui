@@ -3,7 +3,7 @@ import json
 import re
 from urllib.parse import urlencode
 
-from store import Conflict,Unresolved,MAX_DATA_OPS,canonical
+from store import Conflict,Unresolved,MAX_DATA_OPS,canonical,check_demo_expiry
 
 
 class HTTPFailure(Exception):
@@ -83,7 +83,8 @@ class Tables:
                 self.request("PATCH",tx_path,{"rollback":True})
         except (HTTPFailure,ConnectionError,TimeoutError,Unresolved):
             pass  # pending stage expires; never commit staged unknown work
-    def atomic(self,ops):
+    def atomic(self,ops,expires_at=None):
+        check_demo_expiry(expires_at)
         if not 1<=len(ops)<=MAX_DATA_OPS+1:raise ValueError("Atomic operation budget exceeded")
         # No upsert, bulk delete or mutable head. Stage one deterministic
         # revision create and all per-row mutations in the same transaction.
@@ -102,6 +103,9 @@ class Tables:
         except (HTTPFailure,ConnectionError,TimeoutError,KeyError):
             raise Unresolved("Cannot create transaction") from None
         path="/tablesdb/transactions/"+txid
+        try:check_demo_expiry(expires_at)
+        except PermissionError:
+            self._rollback_pending(path);raise
         try:
             self.request("POST",path+"/operations",{"operations":operations})
             state=self.request("GET",path,None)
@@ -109,6 +113,11 @@ class Tables:
         except (HTTPFailure,ConnectionError,TimeoutError,Unresolved):
             self._rollback_pending(path)
             raise Unresolved("Stage not acknowledged; no commit attempted") from None
+        # No new commit request after demo expiry. Roll back only a
+        # transaction whose staged pending state was verified above.
+        try:check_demo_expiry(expires_at)
+        except PermissionError:
+            self._rollback_pending(path);raise
         try:
             result=self.request("PATCH",path,{"commit":True})
             if result.get("$id")!=txid or result.get("status")!="committed":raise Unresolved("Commit status not confirmed")

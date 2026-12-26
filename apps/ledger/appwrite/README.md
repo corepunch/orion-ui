@@ -1,10 +1,9 @@
 # Ledger cloud storage
 
-The unreleased manifest v2/v3 provider and its live provisioning endpoints
-are retired. The old Ledger database was not migrated. Historical code and
-network-free regression fixtures are retained solely to explain measured
-behavior and storage defects; those Lua and schema files are outside app
-resources. Their former deployment/smoke CLI entrypoints refuse live calls.
+The unreleased old manifest provider, provisioning scripts, resource
+schemas and compatibility tests are removed. The old Ledger database was
+not migrated. Historical measured evidence remains in Git history and PR
+reports, not executable compatibility code.
 
 The active cloud architecture is normalized v5: one shared private database,
 typed native rows, immutable revision/receipt and bounded atomic field

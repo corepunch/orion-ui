@@ -1,15 +1,13 @@
 -- Compare all typed native XML fields, preserving per-table row order. The
 -- native XML serializer and Lua storage may spell an equivalent double differently.
 return function(share,T,J,open)
-  local local_schema=os.getenv('LEDGER_ROMASHKA_TEST_SCHEMA')
-  local f=assert(io.open(local_schema or share:gsub('/share$','/tests/fixtures/appwrite-legacy')..'/ledger_appwrite_schema.json','rb'));local schema=J.decode(f:read('*a'));f:close()
+  local local_schema=os.getenv('LEDGER_ROMASHKA_TEST_SCHEMA') or 'apps/ledger/appwrite/normalized/schema.json'
+  local f=assert(io.open(local_schema,'rb'));local schema=J.decode(f:read('*a'));f:close()
   local function normalized(bytes,ignore_clock)
     local root,tables=T.xmlParse(bytes);local out={}
-    local typed=schema
-    if local_schema then
-      local version=assert(tonumber(root['orion-version']));typed={}
-      for t,d in pairs(schema.tables) do if d.since<=version then typed[t]={};for k,v in pairs(d.fields) do if v.since<=version then typed[t][k]=v.type end end end end
-    end
+    local version=assert(tonumber(root['orion-version']));assert(version==schema.version,'non-current native root')
+    local typed={}
+    for t,d in pairs(schema.tables) do typed[t]={};for k,v in pairs(d.fields) do typed[t][k]=v.type end end
     for t,fields in pairs(typed) do
       out[t]=J.array()
       for _,row in ipairs(tables[t] or {}) do
@@ -29,7 +27,7 @@ return function(share,T,J,open)
   local function compare(xml)
     local reopened=open()
     assert(normalized(reopened)==normalized(xml),'native typed snapshots differ after reopen')
-    if local_schema then
+    do
       local _,a=T.xmlParse(reopened);local _,b=T.xmlParse(xml)
       for t in pairs(a) do assert(b[t]~=nil,'unexpected native table after reopen')end
       for t in pairs(b) do assert(a[t]~=nil,'missing native table after reopen')end
@@ -39,8 +37,9 @@ return function(share,T,J,open)
   local function digest(xml)
     local evidence=os.getenv('LEDGER_ROMASHKA_TEST_CAPTURE')
     if evidence and not captured then
-      local root,raw=T.xmlParse(xml);local _,all=table.unpack(J.decode(normalized(xml,false)));local tables={}
-      for t in pairs(raw) do tables[t]=all[t] end
+      local root,raw=T.xmlParse(xml);local _,tables=table.unpack(J.decode(normalized(xml,false)))
+      assert(root['orion-version']==tostring(schema.version) and not root['orion-history'],'reviewed fixture must be fresh current version')
+      for t in pairs(tables) do assert(raw[t]~=nil,'missing current table in fresh native materialization: '..t) end
       local out=assert(io.open(evidence,'wb'));out:write(J.encode({root=root,tables=tables}));out:close()
       local materialized=assert(os.getenv('LEDGER_ROMASHKA_TEST_MATERIALIZED'));out=assert(io.open(materialized,'wb'));out:write(xml);out:close();captured=true
     end

@@ -35,19 +35,19 @@ jobs:
           sudo apt-get install -y liblua5.4-dev libcurl4-openssl-dev libgl1-mesa-dev libcglm-dev libx11-dev libegl-dev libxml2-dev libgl1-mesa-dri libpng-dev lua5.4 curl openssl xvfb xauth xdotool
       - name: Native issued-original and schema tests
         run: |
-          make -j2 share build/bin/test_ledger_test build/bin/test_ledger_aging_test build/bin/test_ledger_runtime_forms_test build/bin/test_filepicker_test build/bin/ledger-fixture-check build/bin/ledger
+          make -j2 share build/bin/test_ledger_test build/bin/test_ledger_aging_test build/bin/test_ledger_runtime_forms_test build/bin/test_filepicker_test build/bin/ledger-fixture-check build/bin/ledger-qa
           env -u DISPLAY -u WAYLAND_DISPLAY ./build/bin/test_ledger_test
           env -u DISPLAY -u WAYLAND_DISPLAY ./build/bin/test_ledger_aging_test
           env -u DISPLAY -u WAYLAND_DISPLAY ./build/bin/test_ledger_runtime_forms_test
           env -u DISPLAY -u WAYLAND_DISPLAY ./build/bin/test_filepicker_test
       - name: Exercise actual new-document archive UI and reopen
         run: |
-          xvfb-run -a -s "-screen 0 1280x900x24" python3 -B apps/ledger/tests/review_issued_original_desktop.py --app build/bin/ledger --checker build/bin/ledger-fixture-check --header build/generated/apps/ledger/ledger.h --proof build/issued-original-witness
+          xvfb-run -a -s "-screen 0 1280x900x24" python3 -B apps/ledger/tests/review_issued_original_desktop.py --app build/bin/ledger-qa --checker build/bin/ledger-fixture-check --header build/generated/apps/ledger/ledger.h --proof build/issued-original-witness
       - name: Exercise local received supplier source archive
         run: |
           make -j2 build/bin/test_ledger_supplier_test
           env -u DISPLAY -u WAYLAND_DISPLAY ./build/bin/test_ledger_supplier_test
-          xvfb-run -a -s "-screen 0 1280x900x24" python3 -B apps/ledger/tests/review_supplier_original_desktop.py --app build/bin/ledger --checker build/bin/ledger-fixture-check --header build/generated/apps/ledger/ledger.h --proof build/supplier-original-witness
+          xvfb-run -a -s "-screen 0 1280x900x24" python3 -B apps/ledger/tests/review_supplier_original_desktop.py --app build/bin/ledger-qa --checker build/bin/ledger-fixture-check --header build/generated/apps/ledger/ledger.h --proof build/supplier-original-witness
       - name: Retain supplier source screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -74,10 +74,10 @@ jobs:
       - run: brew install cglm lua@5.4 libxml2
       - name: Build and verify signed genuine native Ledger
         run: |
-          make -j3 share build/bin/test_ledger_test build/bin/test_ledger_aging_test build/bin/test_ledger_runtime_forms_test build/bin/test_filepicker_test build/bin/test_filepicker_native_test build/bin/ledger-fixture-check build/bin/ledger
-          codesign --force --sign - --timestamp=none build/bin/ledger
-          codesign --verify --strict --verbose=2 build/bin/ledger
-          codesign -dv --verbose=2 build/bin/ledger
+          make -j3 share build/bin/test_ledger_test build/bin/test_ledger_aging_test build/bin/test_ledger_runtime_forms_test build/bin/test_filepicker_test build/bin/test_filepicker_native_test build/bin/ledger-fixture-check build/bin/ledger-qa
+          codesign --force --sign - --timestamp=none build/bin/ledger-qa
+          codesign --verify --strict --verbose=2 build/bin/ledger-qa
+          codesign -dv --verbose=2 build/bin/ledger-qa
           ./build/bin/test_ledger_test
           ./build/bin/test_ledger_aging_test
           ./build/bin/test_ledger_runtime_forms_test
@@ -85,7 +85,7 @@ jobs:
           ./build/bin/test_filepicker_native_test
       - name: Exercise signed application's actual issue and recovery UI
         timeout-minutes: 12
-        run: python3 -B apps/ledger/tests/review_issued_original_desktop.py --app build/bin/ledger --checker build/bin/ledger-fixture-check --header build/generated/apps/ledger/ledger.h --proof build/issued-original-witness-macos --visible
+        run: python3 -B apps/ledger/tests/review_issued_original_desktop.py --app build/bin/ledger-qa --checker build/bin/ledger-fixture-check --header build/generated/apps/ledger/ledger.h --proof build/issued-original-witness-macos --visible
       - name: Retain signed native synthetic screenshots
         if: always()
         uses: actions/upload-artifact@v4

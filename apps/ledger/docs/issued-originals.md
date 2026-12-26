@@ -30,8 +30,8 @@ user chooses where to put the copy. A cancelled export does not cancel issuance.
 
 Local v8 books migrate additively to the v9 bank allocation layout. Existing
 local v9 books keep that layout until first issuance, which advances them to
-v10 and adds two append-only tables. The retired private Appwrite v2/v3 manifest implementation remains only
-as a historical regression fixture. The fresh normalized v5 provider retains
+v10 and adds two append-only tables. The retired private Appwrite manifest implementation has been removed.
+The current cloud model requires the exact full current native envelope. The fresh normalized v5 provider retains
 typed fields and immutable previously approved archive evidence, while new
 cloud archive creation remains explicitly disabled until independently
 qualified. No previous cloud-model migration or fallback is supported.
@@ -50,7 +50,7 @@ archive or bank evidence. Earlier releases lack this restore check.
 ## Operator deployment and test
 
 Use local/native archive tests and the normalized v5 qualification plan.
-Legacy cloud provisioning/smoke CLI entrypoints refuse live calls; the old
+Legacy cloud provisioning/smoke CLI entrypoints were removed; the old
 model is not recreated.
 
 ```sh
@@ -82,7 +82,7 @@ supported Mac after building and signing Ledger:
 
 ```sh
 python3 -B apps/ledger/tests/review_issued_original_desktop.py \
-  --app build/bin/ledger --checker build/bin/ledger-fixture-check \
+  --app build/bin/ledger-qa --checker build/bin/ledger-fixture-check \
   --header build/generated/apps/ledger/ledger.h --proof /tmp/ledger-originals-witness --visible
 ```
 

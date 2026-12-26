@@ -4,7 +4,7 @@ return function(schema_path,T,J)
   local f=assert(io.open(schema_path,"rb"));local schema=J.decode(f:read("*a"));f:close()
   local A=J.array
   local schema_hash=T.sha(J.encode(schema))
-  local name,book,revision,root,prior,ord,pending
+  local name,book,revision,root,prior,ord,pending,demo_scope
   local function value(raw,kind)
     if kind=="integer" or kind=="int64" then
       if type(raw)=="string" then assert(raw:match("^[+-]?%d+$"),"Invalid integer.")end
@@ -33,8 +33,9 @@ return function(schema_path,T,J)
     return tostring(v)
   end
   local function fields_for(meta)
-    local version=tonumber(meta["orion-version"]);assert(math.type(version)=="integer" and version>=8 and version<=schema.version,"Unsupported native version.")
-    for k in pairs(meta)do assert(k=="orion-version" or k=="orion-history","Unknown native root.")end
+    local version=schema.version
+    assert(meta["orion-version"]==tostring(version),"Cloud requires the exact current native version.")
+    for k in pairs(meta)do assert(k=="orion-version","Cloud migration metadata is not accepted.")end
     local fields={}
     for t,d in pairs(schema.tables)do if d.since<=version then
       fields[t]={};for k,v in pairs(d.fields)do if v.since<=version then fields[t][k]=v.type end end
@@ -52,6 +53,7 @@ return function(schema_path,T,J)
         seen[r.id]=true;rows[t][#rows[t]+1]=r
       end
     end
+    for t in pairs(fields)do assert(rows[t]~=nil,"Missing current native table.")end
     return meta,rows
   end
   local function xml(meta,rows)
@@ -62,6 +64,7 @@ return function(schema_path,T,J)
         all[t][#all[t]+1]=v
       end
     end
+    for t in pairs(fields)do assert(all[t]~=nil,"Missing current native table.")end
     return T.xmlMake(meta,all)
   end
   local function initial_ord(rows)
@@ -101,14 +104,13 @@ return function(schema_path,T,J)
     return assigned
   end
   local function patch(old,rows,old_ord,new_ord,fields)
-    local p,q=A(),A();local names={}
+    local p=A();local names={}
     for t in pairs(old)do names[t]=true end;for t in pairs(rows)do names[t]=true end
     local sorted={};for t in pairs(names)do sorted[#sorted+1]=t end;table.sort(sorted)
     for _,t in ipairs(sorted)do
       local before,after={},{}
       for _,v in ipairs(old[t] or {})do before[v.id]=v end
       for _,v in ipairs(rows[t] or {})do after[v.id]=v end
-      if (old[t]~=nil)~=(rows[t]~=nil) then q[#q+1]=A({t,rows[t]~=nil}) end
       local ids={};for id in pairs(before)do ids[id]=true end;for id in pairs(after)do ids[id]=true end
       local order={};for id in pairs(ids)do order[#order+1]=id end;table.sort(order)
       for _,id in ipairs(order)do
@@ -135,16 +137,10 @@ return function(schema_path,T,J)
         end
       end
     end
-    return p,q
+    return p
   end
   local M={}
-  function M.open(book_name,mode)
-    name=book_name;pending=nil;book=nil;revision=0;prior={};ord={};root=nil
-    if mode=="create" then
-      return T.xmlMake({["orion-version"]=tostring(schema.version)},{organizations={{id="1",name="My Organization"}}})
-    end
-    assert(mode=="open","Unsupported mode.")
-    local result=T.call("open",{name=name})
+  local function read_book(result)
     book,revision,root=result.b,result.r,result.root
     assert(type(book)=="string" and math.type(revision)=="integer" and revision>0,"Invalid committed book.")
     if result.tables then
@@ -160,7 +156,7 @@ return function(schema_path,T,J)
         local after,last=nil,0
         while #prior[t]<count do
           local req={b=book,r=revision,t=t};if after then req.after=after end
-          local page=T.call("page",req)
+          local page=T.call(demo_scope and "demo_page" or "page",req)
           assert(#page.rows>0 and #prior[t]+#page.rows<=count,"Incomplete native page.")
           for _,entry in ipairs(page.rows)do
             local id=entry.v.id
@@ -172,6 +168,21 @@ return function(schema_path,T,J)
     end
     return xml(root,prior)
   end
+  function M.open(book_name,mode)
+    name=book_name;pending=nil;book=nil;revision=0;prior={};ord={};root=nil;demo_scope=false
+    if mode=="create" then
+      local meta={["orion-version"]=tostring(schema.version)}
+      local tables={};for t in pairs(fields_for(meta))do tables[t]=A()end
+      tables.organizations=A({{id="1",name="My Organization"}})
+      return T.xmlMake(meta,tables)
+    end
+    assert(mode=="open","Unsupported mode.")
+    return read_book(T.call("open",{name=name}))
+  end
+  function M.open_demo(profile)
+    name=nil;pending=nil;book=nil;revision=0;prior={};ord={};root=nil;demo_scope=true
+    return read_book(T.call("demo_open",{config=profile}))
+  end
   function M.save(bytes,token)
     assert(type(token)=="string" and #token>0,"Explicit idempotency token required.")
     local meta,rows=normalize(bytes);local assigned
@@ -181,11 +192,11 @@ return function(schema_path,T,J)
       assigned=order_for(prior,rows,ord)
     end
     local op,request
-    if revision==0 then op="seed";request={name=name,t=token,snapshot={root=meta,tables=rows}}
+    if revision==0 then assert(not demo_scope,"Demo must be opened by the server.");op="seed";request={name=name,t=token,snapshot={root=meta,tables=rows}}
     else
-      local p,q=patch(prior,rows,ord,assigned,fields_for(meta))
-      if #p==0 and #q==0 and not pending then return revision end
-      op="save";request={b=book,r=revision,t=token,p=p};if #q>0 then request.q=q end
+      local p=patch(prior,rows,ord,assigned,fields_for(meta))
+      if #p==0 and not pending then return revision end
+      op=demo_scope and "demo_save" or "save";request={b=book,r=revision,t=token,p=p}
       for _,change in ipairs(p)do if #change==5 then request.h=schema_hash;break end end
     end
     if pending then assert(pending==J.encode(request),"Previous save unresolved; reopen or retry exact pending state.")end

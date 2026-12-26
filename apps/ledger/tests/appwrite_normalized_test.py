@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Fresh normalized Appwrite REST/transaction mock. No actual Appwrite."""
 import json
+import datetime
+import time
 import sys
 import threading
 import subprocess
@@ -23,7 +25,7 @@ from schema import load_schema,parse_native
 class FakeREST:
     def __init__(self):
         self.rows={};self.txs={};self.requests=[];self.serial=0
-        self.lock=threading.RLock();self.lost_commit=False;self.partial_stage=False;self.barrier=None
+        self.lock=threading.RLock();self.lost_commit=False;self.partial_stage=False;self.barrier=None;self.row_created_at=None
     def _create(self,all_rows,t,row,data):
         if (t,row) in all_rows:raise HTTPFailure(409)
         for (table,_),old in all_rows.items():
@@ -36,6 +38,7 @@ class FakeREST:
             elif t.startswith("n_"):groups=[("book_key","seed_key","id"),("book_key","seed_key","ord")]
             if any(all(old.get(k)==data.get(k) for k in keys)for keys in groups):raise HTTPFailure(409)
         rowdata={"$id":row,"$permissions":[],**deepcopy(data)}
+        if self.row_created_at is not None:rowdata["$createdAt"]=self.row_created_at
         if rowdata["$permissions"]!=[]:raise HTTPFailure(403)
         all_rows[t,row]=rowdata
         return rowdata
@@ -113,8 +116,11 @@ ACCOUNT={"$id":"synthetic-a","$createdAt":"2026-12-01T10:00:00.000+00:00","statu
 
 def sample():
     src=APP/"share/configurations/ru-2026/demo.xml"
-    raw=src.read_bytes().replace(b"<ib>",b'<ib orion-version="8">',1)
-    return parse_native(raw)
+    raw=src.read_bytes().replace(b"<ib>",b'<ib orion-version="11">',1)
+    snapshot=parse_native(raw)
+    from schema import schema_for
+    for t in schema_for(11):snapshot["tables"].setdefault(t,[])
+    return snapshot
 
 
 class TestNormalized(unittest.TestCase):
@@ -155,7 +161,7 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
         store=self.store()
         alias=deepcopy(self.snapshot)
         from schema import schema_for
-        fields=schema_for(8,store.schema)
+        fields=schema_for(11,store.schema)
         for t,rows in alias["tables"].items():
             for row in rows:
                 for k,v in row.items():
@@ -166,6 +172,29 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
         before=len(self.rest.requests)
         with self.assertRaises(ValueError):store.seed(ACCOUNT,"bad","seed",bad)
         self.assertEqual(len(self.rest.requests),before)
+    def test_current_cloud_envelope_only(self):
+        for root in ({"orion-version":"8"},{"orion-version":"9"},{"orion-version":"10"},
+                     {"orion-version":"11","orion-history":"9,10,11"}):
+            invalid=deepcopy(self.snapshot);invalid["root"]=root
+            with self.assertRaises(ValueError):self.store().seed(ACCOUNT,"old","seed",invalid)
+        invalid=deepcopy(self.snapshot);invalid["tables"].pop("supplier_originals")
+        with self.assertRaises(ValueError):self.store().seed(ACCOUNT,"incomplete","seed",invalid)
+        self.assertEqual(self.rest.requests,[])
+        result=self.seed();b=result["b"]
+        opened=self.store().open(ACCOUNT,"Romashka")
+        self.assertEqual(opened["root"],{"orion-version":"11"})
+        from schema import schema_for
+        self.assertEqual(set(opened["tables"]),set(schema_for(11)))
+        # A corrupt/non-current cloud root or omitted table cannot be reopened.
+        head=next(v for (t,_),v in self.rest.rows.items() if t=="n_revisions")
+        original=head["root"];meta=json.loads(original);meta["root"]={"orion-version":"10"}
+        head["root"]=canonical(meta).decode()
+        with self.assertRaises(ValueError):self.store().open(ACCOUNT,"Romashka")
+        meta=json.loads(original);meta["counts"].pop("supplier_original_chunks")
+        head["root"]=canonical(meta).decode()
+        with self.assertRaises(ValueError):self.store().open(ACCOUNT,"Romashka")
+        head["root"]=original
+        self.assertEqual(self.store().open(ACCOUNT,"Romashka")["r"],1)
     def test_seed_compact_edit_and_reopen(self):
         first=self.seed()
         self.assertEqual(self.seed(),first)
@@ -222,7 +251,7 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
     def test_compact_create_defaults_and_present_empty(self):
         b=self.seed()["b"];store=self.store()
         from schema import schema_for
-        fields=schema_for(8,store.schema)["items"]
+        fields=schema_for(11,store.schema)["items"]
         names=sorted(k for k in fields if k!="id")
         zeros=[names.index("price")+1,names.index("sku")+1]
         p=[["items",999,"c",{"ord":999*1024,"name":"Review item"},zeros]]
@@ -239,7 +268,7 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
         # Native-version field projection is not allowed, even though physical
         # storage is the full typed superset.
         target=next(r for (t,_),r in self.rest.rows.items()if t=="n_documents")
-        target["bank_transaction"]="unqualified-newer-evidence"
+        target["unqualified_future_field"]="unqualified-newer-evidence"
         with self.assertRaises(ValueError):store.open(ACCOUNT,"Romashka")
 
     def test_existing_draft_complete_capture(self):
@@ -377,6 +406,8 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
             {**env,"LEDGER_V5_OWNER_QA_USERS":""},
             {**env,"LEDGER_V5_OWNER_QA_USERS":ACCOUNT["$id"]+","+ACCOUNT["$id"]},
             {**env,"LEDGER_V5_OWNER_QA_USERS":"owner$wildcard"},
+            {**env,"LEDGER_V5_OWNER_QA_DEMO_USERS":"unapproved-demo"},
+            {**env,"LEDGER_V5_OWNER_QA_DEMO_USERS":ACCOUNT["$id"]+","+ACCOUNT["$id"]},
             {**env,"LEDGER_V5_PREVIEW_ENABLED":"isolated-qualification-only"},
             {**env,"LEDGER_V5_ISOLATED_DATABASE":"ledger-normalized-test"},
             {"LEDGER_V5_PREVIEW_ENABLED":"isolated-qualification-only",
@@ -412,6 +443,124 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
             result,status,_=function.main(Context());self.assertEqual(status,200)
             self.assertEqual(result["result"]["r"],1)
             self.assertTrue(self.rest.rows)
+    def test_private_editable_demo_scope_expiry_rate_and_limits(self):
+        import main as function
+        import store as storage
+        from registry import DEMO_BOOK_NAME
+        now=time.time();clock=[now]
+        def ts(n):return datetime.datetime.fromtimestamp(n,datetime.timezone.utc).isoformat()
+        guest={"$id":"guest-a","$createdAt":ts(now-30),"status":True,"email":""}
+        other={**guest,"$id":"guest-b"}
+        ordinary={**guest,"$id":"ordinary","email":"ordinary@example.invalid"}
+        verified=[guest];calls=[];provider=[]
+        self.rest.row_created_at=ts(now-10)
+        class Req:
+            headers={"x-appwrite-user-jwt":"session","x-appwrite-key":"dynamic","x-appwrite-user-id":"forged"}
+            body_text=""
+        class Res:
+            @staticmethod
+            def json(body,status,headers):return body,status,headers
+        class Context:req=Req();res=Res()
+        def fake_transport(endpoint,project,headers,deadline):
+            calls.append(headers.copy())
+            if "X-Appwrite-JWT" in headers:return lambda m,p,b:verified[0]
+            def request(method,path,body):
+                provider.append((method,path,deepcopy(body)))
+                path=path.replace("/tablesdb/"+function.OWNER_QA_DATABASE+"/","/tablesdb/ledger-normalized-test/",1)
+                return self.rest(method,path,body)
+            return request
+        env={"LEDGER_V5_OWNER_QA_ENABLED":"owner-internal-qa-only",
+             "APPWRITE_FUNCTION_API_ENDPOINT":function.OWNER_QA_ENDPOINT,
+             "APPWRITE_FUNCTION_PROJECT_ID":function.OWNER_QA_PROJECT,
+             "LEDGER_V5_OWNER_QA_DATABASE":function.OWNER_QA_DATABASE,
+             "LEDGER_V5_OWNER_QA_USERS":"guest-a,guest-b,ordinary",
+             "LEDGER_V5_OWNER_QA_DEMO_USERS":"guest-a,guest-b",
+             "LEDGER_V5_REVIEWED_EXAMPLE_CONFIG":"ru-2026",
+             "LEDGER_V5_REVIEWED_SEED_SHA":digest(self.snapshot)}
+        def rpc(body,expected):
+            Context.req.body_text=json.dumps(body)
+            reply,code,_=function.main(Context());self.assertEqual(code,expected,reply)
+            return reply.get("result")
+        with tempfile.TemporaryDirectory() as work:
+            package=Path(work);(package/"reviewed-example.json").write_bytes(canonical(self.snapshot))
+            with patch.dict("os.environ",env,clear=True),patch.object(function,"transport",fake_transport),patch.object(function,"__file__",str(package/"main.py")),patch.object(storage.time,"time",lambda:clock[0]):
+                rpc({"o":"seed","name":"arbitrary","t":"fake","snapshot":self.snapshot},403)
+                rpc({"o":"open","name":"arbitrary"},403)
+                self.assertEqual(provider,[])
+                opened=rpc({"o":"demo_open","config":"ru-2026"},200)
+                b=opened["b"];self.assertEqual(opened["r"],1)
+                self.assertEqual(set(opened["tables"]),set(self.snapshot["tables"]))
+                self.assertEqual({t:[x["v"]for x in rows]for t,rows in opened["tables"].items()},self.snapshot["tables"])
+                before=len(self.rest.rows)
+                self.assertEqual(rpc({"o":"demo_open","config":"ru-2026"},200)["b"],b)
+                self.assertEqual(len(self.rest.rows),before)
+                rpc({"o":"demo_open","config":"ru-2026","name":"other"},403)
+                verified[0]=other
+                second=rpc({"o":"demo_open","config":"ru-2026"},200)
+                self.assertNotEqual(second["b"],b)
+                rpc({"o":"demo_save","b":b,"r":1,"t":"cross","p":[["counterparties",1,"u",{"name":"Cross"}]]},403)
+                verified[0]=ordinary
+                rpc({"o":"demo_open","config":"ru-2026"},403)
+                rpc({"o":"open","name":DEMO_BOOK_NAME},403)
+                rpc({"o":"seed","name":DEMO_BOOK_NAME,"t":"reserved","snapshot":self.snapshot},403)
+                verified[0]=guest
+                self.rest.row_created_at=ts(clock[0])
+                patch1={"o":"demo_save","b":b,"r":1,"t":"name","p":[["counterparties",1,"u",{"name":"Edited demo"}]]}
+                self.assertEqual(rpc(patch1,200)["r"],2)
+                self.assertEqual(rpc(patch1,200)["r"],2)  # exact receipt, even while throttled
+                patch2={"o":"demo_save","b":b,"r":2,"t":"name2","p":[["counterparties",1,"u",{"name":"Edited again"}]]}
+                rpc(patch2,429)
+                clock[0]+=2
+                with patch.object(storage,"DEMO_MAX_REVISIONS",2):rpc(patch2,403)
+                rows=sum(len(v)for v in self.snapshot["tables"].values())
+                with patch.object(storage,"DEMO_MAX_ROWS",rows):
+                    rpc({"o":"demo_save","b":b,"r":2,"t":"row-cap","p":[["items",999,"c",{"ord":999*1024,"name":"Too many"}]]},403)
+                with patch.object(storage,"DEMO_MAX_DATA_OPS",1):
+                    rpc({"o":"demo_save","b":b,"r":2,"t":"op-cap","p":[["counterparties",1,"u",{"name":"A"}],["counterparties",2,"u",{"name":"B"}]]},400)
+                self.assertEqual(rpc(patch2,200)["r"],3)
+                again=rpc({"o":"demo_open","config":"ru-2026"},200)
+                self.assertEqual(again["r"],3);self.assertEqual(again["tables"]["counterparties"][0]["v"]["name"],"Edited again")
+                self.assertEqual(rpc({"o":"demo_page","b":b,"r":3,"t":"counterparties"},200)["rows"][0]["v"]["name"],"Edited again")
+                # Expired anonymous demo cannot even read, and a forged
+                # account/header cannot revive it. Only Account.get is called.
+                clock[0]=now+3601;before=len(provider)
+                rpc({"o":"demo_open","config":"ru-2026"},403)
+                self.assertEqual(len(provider),before)
+                # Read-only cleanup inventory is exact to the expired demo
+                # namespace. No deletes or session revocation from app RPC.
+                from demo_cleanup import expired_demo_plan,CLEANUP_GRACE_SECONDS
+                cleanup=Tables(self.rest,"ledger-normalized-test")
+                with self.assertRaises(PermissionError):
+                    expired_demo_plan(cleanup,guest,{"guest-a"},now+3601)
+                with self.assertRaises(PermissionError):
+                    expired_demo_plan(cleanup,guest,{"guest-b"},now+3600+CLEANUP_GRACE_SECONDS)
+                plan=expired_demo_plan(cleanup,guest,{"guest-a"},now+3600+CLEANUP_GRACE_SECONDS)
+                self.assertEqual(plan["revoke_sessions_for"],guest["$id"])
+                self.assertTrue(plan["delete_disposable_account"])
+                self.assertIn(["books",b],plan["delete_rows"])
+                self.assertNotIn(["books",second["b"]],plan["delete_rows"])
+                for table,row_id in plan["delete_rows"]:
+                    row=self.rest.rows[table,row_id]
+                    if "book_key" in row:self.assertEqual(row["book_key"],b)
+                self.assertEqual(len(plan["delete_rows"]),rows+3+3) # native rows, three receipts, seed/book/account
+                self.assertFalse(any(m=="DELETE" for m,_,_ in self.rest.requests))
+
+    def test_demo_expiry_between_stage_and_commit_never_commits(self):
+        import store as storage
+        self.seed();clock=[1000.0]
+        def late(method,path,body):
+            reply=self.rest(method,path,body)
+            if method=="POST" and path.endswith("/operations"):clock[0]=1002.0
+            return reply
+        db=Tables(late,"ledger-normalized-test")
+        row=next(r for (t,_),r in self.rest.rows.items() if t=="n_counterparties")
+        before=deepcopy(self.rest.rows);self.rest.requests.clear()
+        with patch.object(storage.time,"time",lambda:clock[0]):
+            with self.assertRaises(PermissionError):
+                db.atomic([("update","n_counterparties",row["$id"],{"name":"Expired"})],expires_at=1001.0)
+        self.assertEqual(self.rest.rows,before)
+        self.assertFalse(any(m=="PATCH" and x and x.get("commit") for m,_,x in self.rest.requests))
+        self.assertTrue(any(m=="PATCH" and x and x.get("rollback") for m,_,x in self.rest.requests))
     def test_identity_new_generation_and_unapproved_seed(self):
         b=self.seed()["b"]
         other={**ACCOUNT,"$createdAt":"2026-12-02T10:00:00.000+00:00"}

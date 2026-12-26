@@ -90,24 +90,22 @@ static void test_received_supplier(void){
   ASSERT_FALSE(send_db_message(ib,dbDelete,TABLE_SUPPLIER_ORIGINALS,(void*)(intptr_t)retained.id));
   size_t current_size=0;char *current=read_bytes(path,&current_size);
   ASSERT(current&&strstr(current,"orion-version=\"11\""),"first source receipt advances only this local book to v11");
-  ASSERT(!db_schema_table_named(ledger_appwrite_book_schema(),"supplier_originals")&&ledger_appwrite_book_schema()->version==10,"native cloud projection excludes both local archive tables and refuses v11");
-  db_schema_def_t old=*ledger_local_book_schema();old.version=10;old.table_count-=2;
-  ASSERT_NULL(create_database_with_schema_readonly("old","db_schema_xml",&old,path));
-  ASSERT_NULL(create_database_with_schema_readonly("cloud","db_schema_xml",ledger_appwrite_book_schema(),path));
+  ASSERT(db_schema_table_named(ledger_cloud_book_schema(),"supplier_originals")&&
+         db_schema_table_named(ledger_cloud_book_schema(),"supplier_original_chunks")&&ledger_cloud_book_schema()->version==11,
+         "current cloud schema retains the complete supplier evidence");
   ASSERT_TRUE(ledger_supplier_profile_ok(ib,"de-2026"));ASSERT_FALSE(ledger_supplier_profile_ok(ib,"nz-2026"));
-  database_t *cloud=create_database_with_schema("ib","ledger_ib",ledger_appwrite_book_schema(),"");
+  database_t *cloud=create_database_with_schema("ib","ledger_ib",ledger_cloud_book_schema(),"");
   ASSERT_NOT_NULL(cloud);int writes=0;
-  ASSERT_FALSE(db_schema_xml_open_provider(cloud,current,current_size,reject_provider_write,&writes));
+  ASSERT_TRUE(db_schema_xml_open_provider(cloud,current,current_size,reject_provider_write,&writes));
+  ASSERT(!cloud->source_path[0]&&ledger_originals_validate(cloud)&&ledger_supplier_originals_validate(cloud),
+         "current v11 provider reopens archive without a writable file");
+  db_supplier_original_t cloud_receipt;
+  ASSERT(ledger_supplier_original_find(cloud,id,&cloud_receipt)==1,"current cloud receipt retained");
+  ASSERT_STR_EQUAL(cloud_receipt.sha256,retained.sha256);ASSERT_EQUAL(cloud_receipt.size,retained.size);
   database_discard_on_destroy(cloud);destroy_database(cloud);ASSERT_EQUAL(writes,0);
-  // A forged v10 version tag with unknown v11 evidence cannot be silently loaded.
-  char *version=strstr(current,"orion-version=\"11\"");ASSERT_NOT_NULL(version);
-  version[strlen("orion-version=\"1")]='0';
-  cloud=create_database_with_schema("ib","ledger_ib",ledger_appwrite_book_schema(),"");ASSERT_NOT_NULL(cloud);
-  ASSERT_FALSE(db_schema_xml_open_provider(cloud,current,current_size,reject_provider_write,&writes));
-  database_discard_on_destroy(cloud);destroy_database(cloud);ASSERT_EQUAL(writes,0);
-  version[strlen("orion-version=\"1")]='1';
+  // Old version tags or unknown evidence must never be treated as a current cloud book.
   static const char forged_root[]="<ib orion-version=\"10\"><supplier_originals><supplier_original id=\"1\"/></supplier_originals></ib>";
-  cloud=create_database_with_schema("ib","ledger_ib",ledger_appwrite_book_schema(),"");ASSERT_NOT_NULL(cloud);
+  cloud=create_database_with_schema("ib","ledger_ib",ledger_cloud_book_schema(),"");ASSERT_NOT_NULL(cloud);
   ASSERT_FALSE(db_schema_xml_open_provider(cloud,forged_root,sizeof(forged_root)-1,reject_provider_write,&writes));
   database_discard_on_destroy(cloud);destroy_database(cloud);ASSERT_EQUAL(writes,0);
 
@@ -147,7 +145,7 @@ static int verify_v5_archive(const char *input,const char *output){
   snprintf(book.configuration,sizeof(book.configuration),"de-2026");
   snprintf(book.config_dir,sizeof(book.config_dir),"apps/ledger/share/configurations/de-2026");
   book.cfg=ledger_open_configuration("cfg","apps/ledger/share/configurations/de-2026/configuration.lua");V5_CHECK(book.cfg);
-  book.ib=create_database_with_schema("ib","ledger_ib",ledger_local_book_schema(),"");V5_CHECK(book.ib);
+  book.ib=create_database_with_schema("ib","ledger_ib",ledger_cloud_book_schema(),"");V5_CHECK(book.ib);
   int writes=0;V5_CHECK(db_schema_xml_open_provider(book.ib,xml,(size_t)size,reject_provider_write,&writes));free(xml);V5_CHECK(!book.ib->source_path[0]);
   register_database("cfg",book.cfg);register_database("ib",book.ib);
   V5_CHECK(ledger_originals_validate(book.ib));V5_CHECK(ledger_supplier_originals_validate(book.ib));

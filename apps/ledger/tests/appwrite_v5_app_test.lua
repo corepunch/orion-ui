@@ -30,6 +30,23 @@ assert(not pcall(load,disabled) and calls==0,"Disabled module made a request.")
 local M=load(share);M.auth("example@example.invalid","test-only",true)
 assert(M.owner()=="synthetic-a")
 assert(M.exampleAvailable("ru-2026") and not M.exampleAvailable("de-2026"))
+if arg[4]=="demo" then
+  local initial=M.book("ru-2026","","demo")
+  assert(M.demoActive())
+  local x=J.decode(initial)
+  x.tables.counterparties[1].name="Edited private demo supplier"
+  bridge({drop="save"})
+  assert(not pcall(M.save,J.encode(x)),"Expected ambiguous demo save response.")
+  assert(M.save(J.encode(x))==2,"Exact demo save retry failed.")
+  local prior=calls;assert(M.save(J.encode(x))==2 and calls==prior)
+  local reopened=J.decode(M.book("ru-2026","","demo"))
+  assert(reopened.tables.counterparties[1].name=="Edited private demo supplier")
+  assert(M.demoActive())
+  assert(not pcall(M.book,"ru-2026","Arbitrary book","open"))
+  M.logout();assert(M.owner()==nil and not M.demoActive())
+  io.write(J.encode({done=true}),"\n");io.flush()
+  return
+end
 for _,profile in ipairs({"de-2026","gb-2026","ie-2026","nz-2026","mt-2026"})do
   local initial=M.book(profile,"Shared name","create")
   assert(M.save(initial)==1)

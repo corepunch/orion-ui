@@ -37,17 +37,18 @@ typedef struct {
   window_t      *chrome_win;
   accel_table_t *accel;
   bool import_on_open;                  // explicit one-time welcome choice, never persisted
+  bool demo_mode;                       // authenticated isolated cloud demo, never a normal book
   uint8_t assistant_index;              // user preference, independent of the books
   char archive_actor[128];              // authenticated provider owner; empty if no verified actor
   char configuration[32];               // active configuration code
   char config_dir[LEDGER_PATH_MAX];     // share/configurations/<code>
-  char data_dir[LEDGER_PATH_MAX];       // settings/ledger/<code>
+  char data_dir[LEDGER_PATH_MAX];       // explicit developer fixture directory; empty for cloud
   char share_dir[LEDGER_PATH_MAX];      // share/ledger: configurations, add-ons
 } ledger_t;
 
 extern ledger_t *g_ledger;
 const db_schema_def_t *ledger_local_book_schema(void);
-const db_schema_def_t *ledger_appwrite_book_schema(void);
+const db_schema_def_t *ledger_cloud_book_schema(void);
 database_t *ledger_open_configuration(const char *name,const char *path);
 database_t *ledger_open_archived_chart(const char *path);
 // Source conventions belong to the book configuration, not the language or primary store.
@@ -322,6 +323,7 @@ bool ledger_open_record(const char *table, int id);
 // controller.c — commands and views.
 bool ledger_ui_open(const char *directory);
 void ledger_ui_close(void);
+bool     ledger_command_allowed(uint16_t id);
 void     ledger_command(uint16_t id);
 void     ledger_refresh_views(void);
 // Does what a row of ib.home_rows offers: the Home page's click, the assistant's choice.

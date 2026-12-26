@@ -2,6 +2,7 @@
 // edits and posting code only see database_t. 1C exchange is a source feeding
 // that database; the existing read-only 1C OData connector is not a write store.
 #include "storage_provider.h"
+#include "country_picker.h"
 #include "cloud_store.h"
 #include "cloud_native.h"
 #include "storage_progress.h"
@@ -10,18 +11,16 @@
 #ifndef _WIN32
 #include <sys/stat.h>
 #endif
-// A new infobase starts from the configuration's demo data, posted.
-static database_t *open_infobase(const ledger_storage_choice_t *choice,bool restore_backup) {
+// Explicit developer/QA fixture path only; not compiled into distribution builds.
+#ifdef LEDGER_LOCAL_QA
+static database_t *open_infobase(bool restore_backup) {
   char path[LEDGER_PATH_MAX * 2], demo[LEDGER_PATH_MAX * 2];
-  if(choice->path[0])snprintf(path,sizeof(path),"%s",choice->path);
-  else snprintf(path, sizeof(path), "%s/infobase.xml", g_ledger->data_dir);
+  if(!g_ledger->data_dir[0])return NULL;
+  snprintf(path, sizeof(path), "%s/infobase.xml", g_ledger->data_dir);
   bool fresh = !axPathExists(path);
   snprintf(demo, sizeof(demo), "%s/demo.xml", g_ledger->config_dir);
-  if((choice->local==LEDGER_LOCAL_OPEN && fresh) ||
-     ((choice->local==LEDGER_LOCAL_EMPTY || choice->local==LEDGER_LOCAL_EXAMPLE) && !fresh))return NULL;
   const db_schema_def_t *schema = ledger_local_book_schema();
   database_t *ib = restore_backup ? db_schema_xml_open_backup("ib", "ledger_ib", schema, path) :
-                   choice->local==LEDGER_LOCAL_EMPTY ? create_database_with_schema("ib","ledger_ib",schema,"") :
                    fresh ? create_database_with_schema_readonly("ib", "ledger_ib", schema, demo) :
                            create_database_with_schema("ib", "ledger_ib", schema, path);
   if (!ib) return NULL;
@@ -46,10 +45,16 @@ static database_t *open_infobase(const ledger_storage_choice_t *choice,bool rest
   return ib;
 }
 
+#endif
 database_t *ledger_open_storage(const ledger_storage_choice_t *choice,bool restore_backup) {
   switch(choice->primary){
-    case LEDGER_STORAGE_LOCAL:return open_infobase(choice,restore_backup);
-    case LEDGER_STORAGE_APPWRITE:return restore_backup ? NULL : ledger_open_appwrite();
+    case LEDGER_STORAGE_LOCAL:
+#ifdef LEDGER_LOCAL_QA
+      return open_infobase(restore_backup);
+#else
+      return NULL;
+#endif
+    case LEDGER_STORAGE_APPWRITE:return restore_backup ? NULL : choice->demo ? ledger_open_appwrite_demo() : ledger_open_appwrite();
   }
   return NULL;
 }
@@ -64,51 +69,82 @@ static bool welcome_auth(void *ctx){
 #endif
 static result_t provider_dialog(window_t *w,uint32_t msg,uint32_t wp,void *arg){
   (void)arg;
-  if(msg==evCreate){
-    window_t *box=get_window_item(w,ID_LOCAL_BOOK_IMPORT_1C);
-    if(box)show_window(box,ledger_import_formats(g_ledger->cfg)!=0);
-    return false;
-  }
   if(msg==evClose){end_dialog(w,0);return true;}
   if(msg!=evCommand || HIWORD(wp)!=btnClicked)return false;
   uint16_t cmd=LOWORD(wp);
-  if(cmd==ID_LOCAL_BOOK_IMPORT_1C)return true;
-  if(cmd==ID_LOCAL_BOOK_OPEN || cmd==ID_LOCAL_BOOK_CREATE || cmd==ID_LOCAL_BOOK_EXAMPLE)
-    g_ledger->import_on_open=ledger_import_formats(g_ledger->cfg)!=0 &&
-      send_message(get_window_item(w,ID_LOCAL_BOOK_IMPORT_1C),btnGetCheck,0,NULL)!=0;
-  if(cmd==ID_STORAGE_PICK_LOGIN || cmd==ID_STORAGE_PICK_SIGNUP){
-#ifdef LEDGER_NATIVE_APPWRITE
-    char email[320]={0},pass[512]={0},error[256]="Could not start the account request.";
-    send_message(get_window_item(w,ID_STORAGE_PICK_EMAIL),edGetText,sizeof(email),email);
-    if(!email[0] || !textedit_take_password(get_window_item(w,ID_STORAGE_PICK_PASSWORD),pass,sizeof(pass))){
-      message_box(w,ui_tr("Enter your email and password."),ui_tr("Welcome to Ledger"),MB_OK);return true;
-    }
-    welcome_auth_job job={g_ledger->share_dir,email,pass,cmd==ID_STORAGE_PICK_SIGNUP,error,sizeof(error)};
-    bool ok=ledger_storage_wait(w,"Connecting to your account…",welcome_auth,&job);
-    for(volatile char *p=pass;p<pass+sizeof(pass);++p)*p=0;
-    if(!ok){ledger_cloud_close();message_box(w,error,ui_tr("Cannot sign in"),MB_OK);return true;}
-#else
-    message_box(w,ui_tr("Cloud accounts currently require macOS or Linux."),ui_tr("Welcome to Ledger"),MB_OK);return true;
-#endif
+  end_dialog(w,cmd==ID_STORAGE_PICK_CANCEL?0:cmd);return true;
+}
+static result_t welcome_account_dialog(window_t *w,uint32_t msg,uint32_t wp,void *arg) {
+  if(msg==evCreate){
+    const bool *signup=w->userdata=arg;
+    const char *title=ui_tr(*signup ? "Create account" : "Sign in");
+    set_window_item_text(w,ID_STORAGE_AUTH_HEADING,"%s",title);
+    set_window_item_text(w,ID_STORAGE_AUTH_SUBMIT,"%s",title);
+    return true;
   }
-  if(cmd==ID_STORAGE_PICK_CANCEL || cmd==ID_STORAGE_IMPORT_PICK_CANCEL || cmd==ID_LOCAL_BOOK_CANCEL){end_dialog(w,0);return true;}
-  end_dialog(w,cmd);return true;
+  if(msg==evShowWindow && wp){set_focus(get_window_item(w,ID_STORAGE_AUTH_EMAIL));return true;}
+  if(msg==evClose){end_dialog(w,0);return true;}
+  if(msg!=evCommand || HIWORD(wp)!=btnClicked)return false;
+  const uint16_t cmd=LOWORD(wp);
+  if(cmd==ID_STORAGE_AUTH_CANCEL){end_dialog(w,0);return true;}
+  if(cmd!=ID_STORAGE_AUTH_SUBMIT)return false;
+#ifdef LEDGER_NATIVE_APPWRITE
+  const bool *signup=w->userdata;
+  char email[320]={0},pass[512]={0},error[256]="Could not start the account request.";
+  send_message(get_window_item(w,ID_STORAGE_AUTH_EMAIL),edGetText,sizeof(email),email);
+  if(!email[0] || !textedit_take_password(get_window_item(w,ID_STORAGE_AUTH_PASSWORD),pass,sizeof(pass))){
+    message_box(w,ui_tr("Enter your email and password."),ui_tr("Welcome to Ledger"),MB_OK);return true;
+  }
+  welcome_auth_job job={g_ledger->share_dir,email,pass,*signup,error,sizeof(error)};
+  bool ok=ledger_storage_wait(w,"Connecting to your account…",welcome_auth,&job);
+  for(volatile char *p=pass;p<pass+sizeof(pass);++p)*p=0;
+  if(!ok){ledger_cloud_close();message_box(w,error,ui_tr("Cannot sign in"),MB_OK);return true;}
+  end_dialog(w,1);
+#else
+  message_box(w,ui_tr("Cloud accounts currently require macOS or Linux."),ui_tr("Welcome to Ledger"),MB_OK);
+#endif
+  return true;
+}
+bool ledger_choose_account(bool signup) {
+  // Orion's generic Escape result is UINT32_MAX; only the authenticated
+  // dialog's explicit success code admits the cloud path.
+  return show_dialog_from_form(&ledger_storage_auth_form,NULL,NULL,welcome_account_dialog,&signup)==1;
 }
 bool ledger_choose_storage(ledger_storage_choice_t *choice,bool importing){
-  int result=0;
-  if(!importing){
-    result=show_dialog_from_form(&ledger_storage_pick_form,NULL,NULL,provider_dialog,NULL);
-    if(!result)return false;
-    if(result==ID_STORAGE_PICK_LOCAL){*choice=(ledger_storage_choice_t){LEDGER_STORAGE_LOCAL,false};return true;}
-    if(result==ID_STORAGE_PICK_LOGIN || result==ID_STORAGE_PICK_SIGNUP){*choice=(ledger_storage_choice_t){LEDGER_STORAGE_APPWRITE,false};return true;}
+  if(importing){
+    message_box(NULL,ui_tr("Cloud import is not available yet."),ui_tr("Import from 1C"),MB_OK);
     return false;
   }
-  result=show_dialog_from_form(&ledger_storage_import_pick_form,NULL,NULL,provider_dialog,NULL);
-  if(result==ID_STORAGE_IMPORT_PICK_LOCAL){*choice=(ledger_storage_choice_t){LEDGER_STORAGE_LOCAL,true};return true;}
-  if(result==ID_STORAGE_IMPORT_PICK_APPWRITE){*choice=(ledger_storage_choice_t){LEDGER_STORAGE_APPWRITE,true};return true;}
-  return false;
+  for(;;){
+    uint32_t result=show_dialog_from_form(&ledger_storage_pick_form,NULL,NULL,provider_dialog,NULL);
+    if(result==ID_STORAGE_PICK_DEMO){
+      const db_configuration_t *selected=ledger_pick_demo(NULL);
+      if(!selected)continue;
+      if(!ledger_cloud_demo_configured(g_ledger->share_dir,selected->code)){
+        message_box(NULL,ui_tr("Cloud demos are not available in this build yet."),ui_tr("Open demo database"),MB_OK);
+        continue;
+      }
+      // Guest access has not been qualified. Explicit authentication is required
+      // before opening a private per-principal cloud demo. No local fallback.
+      if(message_box(NULL,ui_tr("Sign in to open your private cloud demo."),ui_tr("Open demo database"),MB_OKCANCEL)!=IDOK)continue;
+      if(!ledger_choose_account(false))continue;
+      if(!ledger_cloud_demo_available(selected->code)){
+        ledger_cloud_close();
+        message_box(NULL,ui_tr("This cloud demo is not available for your account."),ui_tr("Open demo database"),MB_OK);
+        continue;
+      }
+      snprintf(g_ledger->configuration,sizeof(g_ledger->configuration),"%s",selected->code);
+      *choice=(ledger_storage_choice_t){.primary=LEDGER_STORAGE_APPWRITE,.demo=true};return true;
+    }
+    if(result==ID_STORAGE_PICK_LOGIN || result==ID_STORAGE_PICK_SIGNUP){
+      if(ledger_choose_account(result==ID_STORAGE_PICK_SIGNUP)){
+        *choice=(ledger_storage_choice_t){.primary=LEDGER_STORAGE_APPWRITE};return true;
+      }
+      continue;
+    }
+    return false;
+  }
 }
-
 
 #ifndef _WIN32
 // Book writes include a lock, an atomic replacement and a sibling backup. A
@@ -155,22 +191,5 @@ bool ledger_authorize_atomic_path(window_t *parent, const char *file, bool book)
 #else
   (void)parent; (void)file; (void)book;
 #endif
-  return true;
-}
-
-bool ledger_choose_local(ledger_storage_choice_t *c){
-  int action=show_dialog_from_form(&ledger_local_book_form,NULL,NULL,provider_dialog,NULL);
-  if(action==ID_LOCAL_BOOK_OPEN)c->local=LEDGER_LOCAL_OPEN;
-  else if(action==ID_LOCAL_BOOK_CREATE)c->local=LEDGER_LOCAL_EMPTY;
-  else if(action==ID_LOCAL_BOOK_EXAMPLE)c->local=LEDGER_LOCAL_EXAMPLE;
-  else return false;
-  snprintf(c->path,sizeof(c->path),"%s","infobase.xml");const char filter[]="Ledger XML (*.xml)\0*.xml\0";
-  openfilename_t file={.lStructSize=sizeof(file),.lpstrFile=c->path,.nMaxFile=sizeof(c->path),.lpstrFilter=filter,
-    .Flags=c->local==LEDGER_LOCAL_OPEN ? OFN_FILEMUSTEXIST:OFN_PATHMUSTEXIST};
-  if (!(c->local==LEDGER_LOCAL_OPEN ? get_open_filename(&file) : get_save_filename(&file))) return false;
-  if (!ledger_authorize_atomic_path(NULL, c->path, true)) {
-    c->path[0] = 0;
-    return false;
-  }
   return true;
 }

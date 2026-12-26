@@ -18,6 +18,8 @@ example=None
 if args.reviewed_romashka or args.reviewed_digest:
     if not args.reviewed_romashka or not args.reviewed_digest:raise ValueError("Both reviewed fixture and independently supplied digest required")
     example=schema.parse_native(args.reviewed_romashka.read_bytes())
+    version=schema.current_cloud_root(example["root"])
+    if set(example["tables"])!=set(schema.schema_for(version)):raise ValueError("Reviewed example must be a complete current native book")
     if digest(example)!=args.reviewed_digest:raise ValueError("Reviewed source digest mismatch")
 if schema.generate(args.source)!=schema.load_schema():
     raise ValueError("Generated normalized schema differs from canonical native source")

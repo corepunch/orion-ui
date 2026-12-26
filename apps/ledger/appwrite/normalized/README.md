@@ -1,10 +1,13 @@
 # Fresh normalized Ledger cloud model (V5, disabled preview)
 
 This is the new proposed cloud storage contract for an unreleased product,
-**not a migration of the existing Appwrite database**. The production v2/v3
-provider, data and settings are untouched. Do not silently interpret older
-cloud manifests as this model, and do not deploy without isolated qualification.
-The local native accounting/posting engine remains shared.
+**not a migration of the former Appwrite database**. Old cloud providers,
+deployment scripts and compatibility tests are removed; the old cloud
+model is not recreated. Every fresh cloud book and reviewed sample uses the
+exact current native v11 envelope with all 41 persistent tables and no
+migration history. Older cloud roots, omitted tables and table-presence
+patches fail closed. The native accounting/posting engine remains shared
+for cloud work and authorized read-only portability.
 
 ## Storage and one compact save
 
@@ -50,10 +53,11 @@ The local native accounting/posting engine remains shared.
   create a new token or rollback unknown committing transaction.
 - Indexed reads fence latest immutable head before and after the current-row
   read, TTL0 and bounded pagination. If revision changes, reject/reopen rather
-  than return mixed current rows. Local XML serializes exact typed fields,
-  stable order, root metadata; no newer field can be silently projected away
-  from an older native book. Native v8..v11 metadata covers available fields,
-  but availability of typed storage is **not** workflow/compliance qualification.
+  than return mixed current rows. In-memory native XML serializes exact typed
+  fields, stable order and the full current root. No cloud migration reader,
+  schema projection or table-presence patch is supported. Native schema
+  metadata retains source field generation annotations for the accounting
+  engine; cloud storage availability is **not** workflow/compliance qualification.
 
 ## Honest scope
 
@@ -135,14 +139,14 @@ Official sources: [TablesDB transactions](https://appwrite.io/docs/products/data
 
 The staged Ledger app includes only the v5 client and generated canonical
 schema, copied from this directory. The old manifest provider, schemas and
-live CLI entrypoints are retired. `cloud_native.c` uses fixed regional HTTPS
+live CLI entrypoints have been removed. `cloud_native.c` uses fixed regional HTTPS
 and the public existing project identifier; the app's `appwrite-v5.json`
 contains a public Function ID and `enabled:false`. No app API key, direct
 TablesDB access, disk cookie jar or local fallback. When a separately approved
 build enables it, the account session invokes authenticated synchronous
 Function execution, verifies its acknowledged response, retains an exact
 pending save token and checks the revision before exposing native XML.
-The same native local typed book schema is used without old cloud projection.
+The cloud uses the full current native typed book schema without older-root migration or projection.
 An explicit create opens an empty native book, then confirms its first
 publication; Open never creates. Configuration-prefixed book names isolate
 same-named companies across jurisdictions. Local mode is independent.
@@ -194,3 +198,39 @@ here; the public app configuration remains disabled and has no reviewed
 RU example. Clear owner QA variables and revoke disposable execute access
 when qualification ends. Account lifecycle/deletion, export/retention,
 commercial country workflows and final public activation remain separate gates.
+
+## Private editable internal cloud demo (no public anonymous activation)
+
+Owner-internal QA may explicitly designate a subset of the existing exact
+synthetic execute allowlist in `LEDGER_V5_OWNER_QA_DEMO_USERS` (comma-delimited
+verified account IDs). These accounts, including an independently verified
+preapproved anonymous identity, may call ONLY `demo_open`, `demo_page` and
+`demo_save`. Ordinary account/book/create/import/export operations are not
+accepted for demo principals. Ordinary users cannot guess or claim the
+reserved per-principal demo book namespace. No caller-supplied book name or
+seed digest; the server uses one packaged reviewed fresh current-v11 sample,
+one deterministic seed intent and one private editable sandbox per account
+generation. Exact retry and reopen preserve that book, no new copy each click.
+
+Each demo admits read/write requests for one hour from verified account
+creation; at most 512 native rows, 32 committed revisions and 32 data ops in
+one atomic edit, with a durable one-second save interval using the previous
+authenticated Appwrite revision creation time. Expiry is rechecked before
+private stage and final commit request; if a pending transaction crosses the
+deadline it rolls back only known pending work. An already-started final
+commit may acknowledge within the bounded Function deadline; no new commit
+request after expiry. Same-token receipt recovery does not duplicate rows or
+spend a subsequent revision. Expired account cannot open/read/edit again.
+
+`demo_cleanup.py` is an operator-only read-only inventory helper, not a
+Function entrypoint or packaged client capability. It requires independently
+approved expired demo identities and a six-minute grace after expiry, lists
+only their exact reserved book, immutable seed intent, revision receipts and
+native row IDs including partially staged generation, and preserves any
+ordinary book/account ownership. Operator must revoke disposable sessions
+and restrict/remove execute access, separately authorize exact deletion and
+verify zero scoped records. No automatic deletion or broad public guest gate
+is qualified yet. Public anonymous registration/execute, abuse-rate limits,
+retention/session lifecycle and actual cleanup worker remain explicit release
+gates. The current temporary internal UI requires sign-in to an approved
+synthetic demo identity; no embedded credential and no local fallback.

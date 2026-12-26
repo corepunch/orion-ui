@@ -124,29 +124,15 @@ const db_schema_def_t *ledger_local_book_schema(void) {
   return &schema;
 }
 
-// Appwrite starts at native v8 and can advance to an archive snapshot.
-// Local bank evidence has no representation in either manifest.
-const db_schema_def_t *ledger_appwrite_book_schema(void) {
-  static db_table_schema_t tables[ARRAY_LEN(ledger_ib_tables)];
+// A fresh cloud book uses the complete current native layout. Cloud never
+// accepts a previous generation, performs migration or projects fields away.
+const db_schema_def_t *ledger_cloud_book_schema(void) {
   static db_schema_def_t schema;
-  if (schema.tables) return &schema;
-  schema = ledger_ib_schema;
-  schema.table_count = 0;
-  schema.baseline_version = 8;
-  schema.version = 10;
-  for (size_t i = 0; i < ARRAY_LEN(ledger_ib_tables); i++) {
-    const db_table_schema_t *local = &ledger_ib_tables[i];
-    if (local->table_id == TABLE_BANK_ALLOCATIONS || local->table_id == TABLE_REVISION_BANK_ALLOCATIONS ||
-        local->table_id == TABLE_SUPPLIER_ORIGINALS || local->table_id == TABLE_SUPPLIER_ORIGINAL_CHUNKS) continue;
-    db_table_schema_t *cloud = &tables[schema.table_count++];
-    *cloud = *local;
-    if (cloud->table_id == TABLE_DOCUMENTS || cloud->table_id == TABLE_POSTING_REVISIONS) {
-      cloud->field_count = db_schema_field_index(local, "bank_transaction");
-      cloud->meta_count = cloud->field_count;
-      cloud->retain_when = NULL;
-    }
+  if (!schema.tables) {
+    schema = *ledger_local_book_schema();
+    schema.baseline_version = schema.version;
+    schema.migrate_xml = NULL;
   }
-  schema.tables = tables;
   return &schema;
 }
 

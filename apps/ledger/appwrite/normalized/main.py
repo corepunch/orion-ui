@@ -15,9 +15,9 @@ from urllib.error import HTTPError,URLError
 # the entrypoint itself, not the process cwd or a caller-provided path.
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 
-from store import Store,Conflict,Unresolved,canonical,digest
+from store import Store,Conflict,Unresolved,DemoThrottled,demo_expiry,check_demo_expiry,canonical,digest
 from rest import Tables,HTTPFailure
-from registry import Registry,verified_identity
+from registry import Registry,verified_identity,DEMO_BOOK_NAME
 
 
 def strict_loads(raw):
@@ -59,6 +59,36 @@ def transport(endpoint,project,authorization,deadline):
     return request
 
 
+def reviewed_example(store,config):
+    if config!="ru-2026" or os.getenv("LEDGER_V5_REVIEWED_EXAMPLE_CONFIG","")!=config:
+        raise KeyError("Reviewed cloud example unavailable")
+    path=Path(__file__).with_name("reviewed-example.json")
+    if not path.is_file() or path.stat().st_size>1024*1024:raise KeyError("Reviewed cloud example unavailable")
+    snapshot=strict_loads(path.read_text(encoding="utf-8"))
+    if digest(snapshot) not in store.approved_seeds:raise KeyError("Reviewed cloud example unavailable")
+    return snapshot
+
+
+def demo_dispatch(store,account,body):
+    """Only one reviewed editable synthetic sandbox; no arbitrary user names."""
+    if type(body) is not dict:raise ValueError("Invalid demo RPC")
+    op=body.get("o")
+    if op=="demo_open" and set(body)=={"o","config"}:
+        snapshot=reviewed_example(store,body["config"])
+        uid,created=verified_identity(account)
+        seed_token=digest(["reviewed-demo-v11",uid,created,digest(snapshot)])
+        # Exact deterministic token resumes only the approved initial demo.
+        # If already published, seed returns its immutable receipt; open the
+        # latest current revision rather than create a new sandbox.
+        store.seed(account,DEMO_BOOK_NAME,seed_token,snapshot)
+        return store.open(account,DEMO_BOOK_NAME)
+    if op=="demo_page" and set(body) in ({"o","b","r","t"},{"o","b","r","t","after"}):
+        return store.page(account,body["b"],body["r"],body["t"],body.get("after"))
+    if op=="demo_save" and {"o","b","r","t","p"}<=set(body)<={"o","b","r","t","p","h"}:
+        return store.save(account,body["b"],body["r"],body["t"],body["p"],body.get("h"))
+    raise PermissionError("Demo operation unavailable")
+
+
 def dispatch(store,account,body):
     """Compact authenticated envelope: operation + only requested fields."""
     if type(body) is not dict:raise ValueError("Invalid RPC")
@@ -69,16 +99,12 @@ def dispatch(store,account,body):
     if op=="seed" and set(body)=={"o","name","t","snapshot"}:
         return store.seed(account,body["name"],body["t"],body["snapshot"])
     if op=="example" and set(body)=={"o","name","t","config"}:
-        config=os.getenv("LEDGER_V5_REVIEWED_EXAMPLE_CONFIG","")
-        if config!="ru-2026" or body["config"]!=config or not isinstance(body["name"],str) or not body["name"].startswith(config+":"):
+        config=body["config"]
+        if not isinstance(body["name"],str) or not isinstance(config,str) or not body["name"].startswith(config+":"):
             raise KeyError("Reviewed cloud example unavailable")
-        path=Path(__file__).with_name("reviewed-example.json")
-        if not path.is_file() or path.stat().st_size>1024*1024:raise KeyError("Reviewed cloud example unavailable")
-        snapshot=strict_loads(path.read_text(encoding="utf-8"))
-        if digest(snapshot) not in store.approved_seeds:raise KeyError("Reviewed cloud example unavailable")
-        return store.seed(account,body["name"],body["t"],snapshot)
-    if op=="save" and {"o","b","r","t","p"}<=set(body)<={"o","b","r","t","p","q","h"}:
-        return store.save(account,body["b"],body["r"],body["t"],body["p"],body.get("q"),body.get("h"))
+        return store.seed(account,body["name"],body["t"],reviewed_example(store,config))
+    if op=="save" and {"o","b","r","t","p"}<=set(body)<={"o","b","r","t","p","h"}:
+        return store.save(account,body["b"],body["r"],body["t"],body["p"],body.get("h"))
     raise ValueError("Unknown or malformed RPC")
 
 
@@ -106,16 +132,21 @@ def qualification(env):
         if not 1<=len(ids)<=8 or len(set(ids))!=len(ids) or any(
             not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}",uid) for uid in ids
         ):raise ValueError("Explicit owner QA user allowlist required")
-        return endpoint,project,OWNER_QA_DATABASE,frozenset(ids)
+        demo_ids=env.get("LEDGER_V5_OWNER_QA_DEMO_USERS","")
+        demo_users=demo_ids.split(",") if demo_ids else []
+        if len(set(demo_users))!=len(demo_users) or any(uid not in ids for uid in demo_users):
+            raise ValueError("Demo identities must be an explicit owner QA subset")
+        return endpoint,project,OWNER_QA_DATABASE,frozenset(ids),frozenset(demo_users)
     database=env.get("LEDGER_V5_ISOLATED_DATABASE","")
     if (env["LEDGER_V5_PREVIEW_ENABLED"]!="isolated-qualification-only" or
         "LEDGER_V5_OWNER_QA_DATABASE" in env or "LEDGER_V5_OWNER_QA_USERS" in env or
+        "LEDGER_V5_OWNER_QA_DEMO_USERS" in env or
         project==OWNER_QA_PROJECT or database==OWNER_QA_DATABASE or
         not re.fullmatch(r"https://[a-z0-9-]+\.cloud\.appwrite\.io/v1",endpoint) or
         not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}",project) or
         not re.fullmatch(r"ledger-normalized-[a-zA-Z0-9]{1,14}",database)):
         raise ValueError("Incorrect isolated qualification environment")
-    return endpoint,project,database,None
+    return endpoint,project,database,None,frozenset()
 
 
 def main(context):
@@ -123,7 +154,7 @@ def main(context):
     try:config=qualification(os.environ)
     except ValueError:return reply({"error":"invalid_qualification_configuration"},503)
     if config is None:return reply({"error":"not_enabled"},503)
-    endpoint,project,database,qa_users=config
+    endpoint,project,database,qa_users,demo_users=config
     try:
         deadline=time.monotonic()+20
         headers=context.req.headers
@@ -133,22 +164,30 @@ def main(context):
         except HTTPFailure as e:
             return reply({"error":"authentication_required" if e.status in (401,403) else "provider_unavailable"},401 if e.status in (401,403) else 503)
         except (ConnectionError,TimeoutError):return reply({"error":"provider_unavailable"},503)
-        uid,_=verified_identity(account)
-        if not isinstance(account.get("email"),str) or not account["email"]:
+        uid,created=verified_identity(account)
+        is_demo=uid in demo_users
+        # Anonymous accounts remain forbidden for normal account/book RPCs.
+        # The only exception is a separately preapproved disposable demo ID.
+        if not is_demo and (not isinstance(account.get("email"),str) or not account["email"]):
             return reply({"error":"authentication_required"},401)
-        # Appwrite execute ACL must additionally be restricted to these
-        # disposable QA users. The verified token, not request headers/body,
-        # selects ownership and permission; no broad owner-project release.
         if qa_users is not None and uid not in qa_users:
             return reply({"error":"permission_denied"},403)
+        expiry=demo_expiry(created) if is_demo else None
+        check_demo_expiry(expiry)
         raw=context.req.body_text
         if not isinstance(raw,str) or len(raw.encode())>1024*1024:return reply({"error":"request_too_large"},413)
         body=strict_loads(raw)
+        op=body.get("o") if type(body) is dict else None
+        if is_demo:
+            if op not in ("demo_open","demo_page","demo_save"):return reply({"error":"permission_denied"},403)
+        elif op in ("demo_open","demo_page","demo_save"):return reply({"error":"permission_denied"},403)
         allowed=os.getenv("LEDGER_V5_REVIEWED_SEED_SHA","")
         if allowed and not re.fullmatch("[a-f0-9]{64}",allowed):return reply({"error":"invalid_seed_configuration"},503)
         db=Tables(transport(endpoint,project,{"X-Appwrite-Key":ephemeral},deadline),database)
-        store=Store(db,Registry(db),approved_seeds={allowed}if allowed else ())
-        return reply({"result":dispatch(store,account,body)},200)
+        store=Store(db,Registry(db),approved_seeds={allowed}if allowed else (),demo_expires_at=expiry)
+        result=demo_dispatch(store,account,body) if is_demo else dispatch(store,account,body)
+        return reply({"result":result},200)
+    except DemoThrottled:return reply({"error":"demo_save_rate_limited"},429)
     except Conflict:return reply({"error":"stale_or_conflicting_revision"},409)
     except Unresolved:return reply({"error":"unresolved_publication_reopen_or_retry_exact"},503)
     except PermissionError:return reply({"error":"permission_denied"},403)

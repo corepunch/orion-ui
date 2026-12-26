@@ -8,11 +8,11 @@ local function read(path)
   local bytes=f:read("*a");f:close();return bytes
 end
 local config=J.decode(read(share.."/appwrite-v5.json"))
-assert(config.enabled==true,"Cloud books are not enabled in this build. Work offline until cloud qualification is complete.")
+assert(config.enabled==true,"Cloud books are not enabled in this build. Please try again when cloud service is available.")
 assert(type(config.function_id)=="string" and #config.function_id<=36 and
        config.function_id:match("^[%w][%w%._%-]*$"),"Invalid cloud service configuration.")
 local endpoint="/functions/"..config.function_id.."/executions"
-local account,authenticated,active_name,save_token,pending_create
+local account,authenticated,active_name,save_token,pending_create,active_demo
 local function request(method,path,body)
   local code,raw=T.http(method,path,body and J.encode(body) or nil)
   if type(code)~="number" or code<200 or code>=300 then return nil,code end
@@ -76,6 +76,14 @@ end
 function M.book(profile,name,mode)
   assert(authenticated,"Sign in to open a cloud book.")
   assert(type(profile)=="string" and profile:match("^[a-z][a-z]%-[0-9][0-9][0-9][0-9]$"),"Invalid book configuration.")
+  if mode=="demo" then
+    assert(M.exampleAvailable(profile),"A reviewed cloud demo is not enabled for this configuration.")
+    active_name=nil;active_demo=false;save_token=nil;pending_create=false
+    local bytes=client.open_demo(profile)
+    active_name="private-demo";active_demo=true
+    return bytes
+  end
+  active_demo=false
   assert(type(name)=="string" and #name>=1 and #name<=256 and not name:find("%c") and name:match("%S"),"Enter a nonempty book name.")
   local key=profile..":"..name
   active_name=key;save_token=nil;pending_create=false
@@ -104,8 +112,9 @@ function M.save(bytes)
   return revision
 end
 function M.owner()return authenticated and account or nil end
+function M.demoActive()return authenticated and active_demo==true end
 function M.logout()
-  local was=authenticated;authenticated=false;account=nil;active_name=nil;save_token=nil;pending_create=false
+  local was=authenticated;authenticated=false;account=nil;active_name=nil;save_token=nil;pending_create=false;active_demo=false
   if was then request("DELETE","/account/sessions/current")end
 end
 return M
