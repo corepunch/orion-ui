@@ -347,6 +347,16 @@ Tags: контрагенты, долги, сверка
 | `date_to` | `string` | no | Inclusive ISO cutoff date. |
 | `counterparty_id` | `integer` | no | Optional counterparty filter. |
 
+## Recipe `report.debt_aging` — Debt aging review (DE, GB, IE, NZ, MT)
+
+Read exact currently posted domestic trade-account movements through a booking cutoff. Separate receivables and payables, age by a recorded valid invoice due date, show unattributed-offset ranges and explicitly block unsupported legacy evidence. No guessed allocation or posting.
+
+Tags: settlements, receivables, payables
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `as_of` | `string` | yes | Inclusive ISO booking cutoff date; not a historical database snapshot. |
+
 ## Recipe `check.month` — Check before closing
 
 Check period for unposted documents and missing exchange rates. Does not perform closing or repair accounting automatically.
