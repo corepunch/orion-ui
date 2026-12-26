@@ -951,18 +951,19 @@
   <string source="Invalid print template path.">Недопустимый путь к печатной форме.</string>
   <string source="Print template is unavailable.">Печатная форма недоступна.</string>
   <string source="Your bookkeeping, securely online.">Ваш бухгалтерский учёт в защищённом облаке.</string>
-  <string source="Open demo database">Открыть демонстрационную базу</string>
-  <string source="Explore sample books online.">Попробуйте готовые примеры онлайн.</string>
+  <string source="Open demo company">Открыть демо-компанию</string>
+  <string source="Explore sample books online. No sign-in required.">Готовые примеры онлайн. Вход не требуется.</string>
   <string source="Ledger account">Аккаунт Ledger</string>
   <string source="Choose a sample company">Выберите демонстрационную компанию</string>
-  <string source="Choose a cloud demo to explore Ledger.">Выберите облачную демонстрационную базу.</string>
+  <string source="Choose a cloud demo to explore Ledger without signing in.">Выберите облачную демо-компанию без входа в аккаунт.</string>
   <string source="No demo databases are installed.">Демонстрационные базы не установлены.</string>
   <string source="Cloud demos are not available in this build yet.">Облачные демонстрационные базы пока недоступны в этой версии.</string>
   <string source="Cloud import is not available yet.">Облачный импорт пока недоступен.</string>
-  <string source="Sign in to open your private cloud demo.">Войдите в аккаунт, чтобы открыть личную облачную демонстрационную базу.</string>
-  <string source="This cloud demo is not available for your account.">Эта облачная демонстрационная база недоступна для вашего аккаунта.</string>
+  <string source="Preparing your private cloud demo…">Подготовка личной облачной демо-компании…</string>
+  <string source="Could not open this cloud demo.">Не удалось открыть облачную демо-компанию.</string>
   <string source="Cloud demo">Облачная демонстрационная база</string>
   <string source="Private cloud book">Личная облачная база</string>
   <string source="Your private books">Ваши личные базы</string>
   <string source="Open an existing book or create a new one.">Откройте существующую базу или создайте новую.</string>
+  <string source="Open demo">Открыть демо</string>
 </strings>

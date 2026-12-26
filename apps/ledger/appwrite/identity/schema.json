@@ -29,6 +29,19 @@
         {"key": "owner_name_key", "type": "unique", "attributes": ["owner_generation", "name_hash"]},
         {"key": "owner_key", "type": "key", "attributes": ["owner_generation"]}
       ]
+    },
+    {
+      "id": "demo_slots",
+      "rowSecurity": true,
+      "permissions": [],
+      "columns": [
+        {"key": "identity", "type": "varchar", "size": 64, "required": true},
+        {"key": "account_id", "type": "varchar", "size": 36, "required": true},
+        {"key": "account_created_at", "type": "varchar", "size": 40, "required": true}
+      ],
+      "indexes": [
+        {"key": "identity_key", "type": "unique", "attributes": ["identity"]}
+      ]
     }
   ]
 }

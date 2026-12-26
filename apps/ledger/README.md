@@ -19,7 +19,7 @@ with DE selected for a clean launch. Internal source builds retain all six profi
 
 ```bash
 make build/bin/ledger share
-build/bin/ledger                       # Sign in, Create account, or Open demo database
+build/bin/ledger                       # Sign in, Create account, or Open demo company
 build/bin/ledger --lang de             # Online welcome in German
 python3 -I apps/ledger/tools/check_configuration.py --all apps/ledger/share/configurations
 ```
@@ -35,7 +35,7 @@ operator entry points, verification and outstanding pilot requirements.
 ## Online storage and first launch
 
 Ledger is an online-only desktop client. The welcome offers **Sign in**,
-**Create account**, and **Open demo database**, with credentials on a separate
+**Create account**, and **Open demo company**, with credentials on a separate
 account screen. The named demo picker is independent of the country selector
 and never opens or creates a local accounting book.
 
@@ -45,9 +45,10 @@ qualified. A disabled or unreachable service leaves the user at onboarding;
 there is no offline fallback, implicit local book, or compatibility migration.
 
 A reviewed cloud demo runs in an isolated cloud sandbox, not in the user's
-own company books. Until server-side guest access is qualified, an approved
-account is required. If a cloud demo is unavailable, the UI refuses rather
-than substituting a local copy. See [first-run UX references](REFERENCES.md)
+own company books. When enabled, the demo action creates a dedicated anonymous session in the background;
+no human sign-in is required. If the cloud guest service is not qualified or
+unavailable, the UI refuses rather than substituting a local copy or asking
+for ordinary credentials. See [first-run UX references](REFERENCES.md)
 and [Appwrite design and checks](appwrite/README.md).
 
 The existing 1C import readers are developer-tested against synthetic data.

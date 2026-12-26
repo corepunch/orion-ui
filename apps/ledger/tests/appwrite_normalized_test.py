@@ -31,7 +31,8 @@ class FakeREST:
         for (table,_),old in all_rows.items():
             if table!=t:continue
             groups=[]
-            if t=="books":groups=[("owner_generation","name_hash")]
+            if t=="demo_slots":groups=[("identity",)]
+            elif t=="books":groups=[("owner_generation","name_hash")]
             elif t=="account_generations":groups=[("generation",)]
             elif t=="n_revisions":groups=[("book_key","revision"),("book_key","token_hash")]
             elif t=="n_seed_intents":groups=[("book_key",)]
@@ -101,6 +102,9 @@ class FakeREST:
                     elif m=="cursorAfter":cursor=query["values"][0]
                 if cursor:out=out[next(i for i,row in enumerate(out)if row["$id"]==cursor)+1:]
                 return {"rows":out[:min(limit,8)]}  # forced small pages
+            if method=="DELETE":
+                if (t,parts[6]) not in self.rows:return self._missing()
+                del self.rows[t,parts[6]];return {}
             assert method=="POST"
             if "rows" in body:
                 staged=deepcopy(self.rows);out=[]
@@ -545,6 +549,99 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
                 self.assertEqual(len(plan["delete_rows"]),rows+3+3) # native rows, three receipts, seed/book/account
                 self.assertFalse(any(m=="DELETE" for m,_,_ in self.rest.requests))
 
+    def test_public_anonymous_demo_global_slots_and_cleanup(self):
+        import main as function
+        import store as storage
+        from public_demo import MAX_PUBLIC_DEMOS,admit,slot_identity
+        from demo_cleanup import clean_public_slot,CLEANUP_GRACE_SECONDS
+        now=time.time();clock=[now]
+        created=datetime.datetime.fromtimestamp(now-30,datetime.timezone.utc).isoformat()
+        guest={"$id":"guest-a","$createdAt":created,"status":True,"email":"","phone":""}
+        verified=[guest];session=[{"provider":"anonymous","userId":"guest-a"}]
+        calls=[]
+        class Req:
+            headers={"x-appwrite-user-jwt":"session","x-appwrite-key":"dynamic"};body_text=""
+        class Res:
+            @staticmethod
+            def json(body,status,headers):return body,status,headers
+        class Context:req=Req();res=Res()
+        def fake_transport(endpoint,project,headers,deadline):
+            if "X-Appwrite-JWT" in headers:
+                return lambda m,p,b:verified[0] if p=="/account" else session[0]
+            def request(method,path,body):
+                calls.append((method,path))
+                return self.rest(method,path.replace("/tablesdb/"+function.OWNER_QA_DATABASE+"/","/tablesdb/ledger-normalized-test/",1),body)
+            return request
+        env={"LEDGER_V5_PUBLIC_DEMO_ENABLED":"anonymous-demo-only",
+             "APPWRITE_FUNCTION_API_ENDPOINT":function.OWNER_QA_ENDPOINT,
+             "APPWRITE_FUNCTION_PROJECT_ID":function.OWNER_QA_PROJECT,
+             "LEDGER_V5_PUBLIC_DEMO_DATABASE":function.OWNER_QA_DATABASE,
+             "LEDGER_V5_REVIEWED_EXAMPLE_CONFIG":"ru-2026",
+             "LEDGER_V5_REVIEWED_SEED_SHA":digest(self.snapshot)}
+        def rpc(body,expected):
+            Context.req.body_text=json.dumps(body)
+            reply,code,_=function.main(Context());self.assertEqual(code,expected,reply)
+            return reply.get("result")
+        for extra in ({"LEDGER_V5_OWNER_QA_ENABLED":"owner-internal-qa-only"},{"LEDGER_V5_PUBLIC_DEMO_DATABASE":"ledger-normalized-test"},{"APPWRITE_FUNCTION_PROJECT_ID":"wrong"},{"LEDGER_V5_OWNER_QA_USERS":"guest-a"}):
+            with self.assertRaises(ValueError):function.qualification({**env,**extra})
+        with tempfile.TemporaryDirectory() as work:
+            package=Path(work);(package/"reviewed-example.json").write_bytes(canonical(self.snapshot))
+            with patch.dict("os.environ",env,clear=True),patch.object(function,"transport",fake_transport),patch.object(function,"__file__",str(package/"main.py")),patch.object(storage.time,"time",lambda:clock[0]):
+                rpc({"o":"open","name":"arbitrary"},403);self.assertEqual(calls,[])
+                session[0]["provider"]="email";rpc({"o":"demo_open","config":"ru-2026"},403);self.assertEqual(calls,[])
+                session[0]["provider"]="anonymous";verified[0]={**guest,"email":"other@example.invalid"}
+                rpc({"o":"demo_open","config":"ru-2026"},403);self.assertEqual(calls,[])
+                verified[0]=guest
+                opened=rpc({"o":"demo_open","config":"ru-2026"},200)
+                b=opened["b"];self.assertEqual(rpc({"o":"demo_open","config":"ru-2026"},200)["b"],b)
+                db=Tables(self.rest,"ledger-normalized-test")
+                # Concurrent same principal must consume exactly one slot.
+                others=[{**guest,"$id":"other-"+str(i)} for i in range(MAX_PUBLIC_DEMOS-1)]
+                with ThreadPoolExecutor(max_workers=8) as pool:
+                    rows=list(pool.map(lambda a:admit(Tables(self.rest,"ledger-normalized-test"),a,True),others+[others[0]]*4))
+                self.assertEqual(len({r["$id"] for r in rows}),MAX_PUBLIC_DEMOS-1)
+                self.assertEqual(len([1 for t,r in self.rest.rows if t=="demo_slots"]),MAX_PUBLIC_DEMOS)
+                verified[0]={**guest,"$id":"extra"};session[0]["userId"]="extra"
+                rpc({"o":"demo_open","config":"ru-2026"},429)
+                self.assertEqual(len([1 for t,r in self.rest.rows if t=="books"]),1)
+                verified[0]=others[0];session[0]["userId"]=others[0]["$id"]
+                rpc({"o":"demo_page","b":b,"r":1,"t":"counterparties"},403)
+                # Data cleanup is exact and resumes after a partial failure.
+                clock[0]=now+3600+CLEANUP_GRACE_SECONDS+1
+                slot=db.list("demo_slots",{"identity":slot_identity(guest)["identity"]})[0]["$id"]
+                users={"guest-a":guest};revoked=[]
+                from cleanup_public_demo import sweep
+                admin_calls=[]
+                def admin(method,path,body):
+                    admin_calls.append((method,path))
+                    if path.startswith("/users/identities?"):return {"total":0,"identities":[]}
+                    if path=="/users/guest-a/passkeys":return {"total":0,"passkeys":[]}
+                    if path=="/users/guest-a/memberships":return {"total":0,"memberships":[]}
+                    if path=="/users/guest-a/sessions":return {"total":1,"sessions":[{"provider":"anonymous","userId":"guest-a"}]}
+                    if path.startswith("/users/"):
+                        if path=="/users/guest-a":return users["guest-a"]
+                        raise HTTPFailure(404)
+                    return self.rest(method,path.replace("/tablesdb/"+function.OWNER_QA_DATABASE+"/","/tablesdb/ledger-normalized-test/",1),body)
+                intact=deepcopy(self.rest.rows)
+                counts=sweep(admin,clock[0],False)
+                self.assertEqual(counts["expired"],MAX_PUBLIC_DEMOS)
+                self.assertEqual(counts["cleaned"],0)
+                self.assertEqual(self.rest.rows,intact)
+                self.assertTrue(all(m=="GET" for m,_ in admin_calls))
+                users["guest-a"]={**guest,"email":"converted@example.invalid"}
+                with self.assertRaises(PermissionError):sweep(admin,clock[0],True)
+                self.assertEqual(self.rest.rows,intact)
+                users["guest-a"]=guest
+                cleanup=lambda:clean_public_slot(db,slot,users.get,lambda uid:users.pop(uid),revoked.append,clock[0])
+                original=db.delete
+                def dropped(t,r):
+                    original(t,r);raise ConnectionError("lost deletion acknowledgment")
+                db.delete=dropped
+                with self.assertRaises(ConnectionError):cleanup()
+                self.assertIsNotNone(db.get("demo_slots",slot))
+                db.delete=original;self.assertTrue(cleanup());self.assertFalse(cleanup())
+                self.assertNotIn("guest-a",users);self.assertEqual(len([1 for t,r in self.rest.rows if t=="demo_slots"]),MAX_PUBLIC_DEMOS-1)
+                self.assertFalse(any(row.get("book_key")==b for row in self.rest.rows.values()))
     def test_demo_expiry_between_stage_and_commit_never_commits(self):
         import store as storage
         self.seed();clock=[1000.0]
