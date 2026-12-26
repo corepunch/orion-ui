@@ -113,6 +113,27 @@ def validate_root(root, schema=None):
 def xml_text(value):
     return all(c in "\t\n\r" or 0x20<=ord(c)<=0xD7FF or 0xE000<=ord(c)<=0xFFFD or 0x10000<=ord(c)<=0x10FFFF for c in value)
 
+def native_double(value):
+    """JSON number as emitted by the native binary64/Orion Lua codec.
+
+    The native wire formatter uses 17 significant digits. Parsing that number
+    gives the same JSON numeric representation on both sides, including
+    integer-looking integral values and canonical positive zero. Exact
+    integer/int64 schema fields never pass through this function.
+    """
+    if type(value) not in (int,float,str):
+        raise ValueError("Invalid native double")
+    try:
+        n=float(value)
+        exact_integer=(value if type(value) is int else
+                       int(value) if type(value) is str and re.fullmatch(r"[+-]?[0-9]+",value) else None)
+        if not math.isfinite(n) or (exact_integer is not None and n!=exact_integer):
+            raise ValueError("Invalid or inexact native double")
+    except (ValueError,OverflowError):
+        raise ValueError("Invalid or inexact native double") from None
+    if n==0:return 0
+    return json.loads(format(n,".17g"))
+
 def validate_row(table, row, version, schema=None):
     fields = schema_for(version,schema).get(table)
     if fields is None or type(row) is not dict or type(row.get("id")) is not int or not 1<=row["id"]<=I32[1]:
@@ -126,7 +147,10 @@ def validate_row(table, row, version, schema=None):
             lo,hi= I32 if kind=="integer" else I64
             valid=type(v) is int and lo<=v<=hi
         elif kind=="double":
-            valid=type(v) in (float,int) and math.isfinite(v)
+            valid=type(v) in (float,int)
+            if valid:
+                try:native_double(v)
+                except ValueError:valid=False
         elif kind=="boolean":
             valid=type(v) is bool
         elif kind in ("date","string"):
@@ -171,7 +195,7 @@ def parse_native(data, schema=None):
                         raise ValueError("Invalid integer")
                     row[k]=int(v)
                 elif typ=="double":
-                    row[k]=float(v)
+                    row[k]=native_double(v)
                 elif typ=="boolean":
                     if v not in ("0","1","false","true"):
                         raise ValueError("Invalid boolean")

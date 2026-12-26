@@ -13,6 +13,7 @@ import tempfile
 from pathlib import Path
 import re
 import subprocess
+import sys
 import threading
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -31,7 +32,19 @@ def run(binary, client, fixture, paged=False, draft=False, wrapper_share=None, d
                                        'LEDGER_ROMASHKA_TEST_SCHEMA':str(client.with_name('schema.json')),
                                        'LEDGER_ROMASHKA_LOCAL_FILE':str(Path(tmp)/'local.xml')},
                                   timeout=60, check=True)
-        fixture.approve_reviewed_seed(json.loads(witness.read_text()))
+        # Pin the independently generated native Lua typed snapshot BEFORE
+        # invoking the XML-based packager. Never repin to a different digest.
+        approved=json.loads(witness.read_text())
+        approved_digest=fixture.store_module.digest(approved)
+        package=Path(tmp)/"reviewed-function"
+        subprocess.run([sys.executable,"-B",str(client.with_name("package_function.py")),str(package),
+                        "--source",str(ROOT/"apps/ledger/ledger.orion"),
+                        "--reviewed-romashka",str(materialized),"--reviewed-digest",approved_digest],
+                       check=True,capture_output=True,text=True,cwd=ROOT)
+        reviewed=(package/"reviewed-example.json").read_bytes()
+        assert fixture.store_module.digest(json.loads(reviewed))==approved_digest
+        fixture.approve_reviewed_seed(approved,reviewed)
+        print("Native Lua approval and independently parsed XML package have identical SHA",approved_digest,flush=True)
         source=materialized.read_bytes()
     return run_materialized(binary,client,fixture,baseline,source,paged,draft,wrapper_share,disabled_share)
 
