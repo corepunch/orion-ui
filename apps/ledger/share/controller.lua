@@ -5,7 +5,7 @@ local Model = require("orion.model")
 local plugins = require("orion.plugins").load({calendar = 1, money = 1, template = 1})
 local calendar = plugins.calendar
 local documents, types, entries = Model:extend("ib.documents"), Model:extend("cfg.doc_types"), Model:extend("ib.entries")
-local organizations, configurations, report_settings = Model:extend("ib.organizations"), Model:extend("cfg.settings"), Model:extend("ib.report_settings")
+local organizations, configurations = Model:extend("ib.organizations"), Model:extend("cfg.settings")
 local Controller = {}
 function Controller:new_document(form)
   local last = documents:find(ui.selected("documents"))
@@ -25,9 +25,10 @@ function Controller:new_document(form)
   ui.new_document(kind.id, date)
 end
 function Controller:status()
-  local organization, configuration, settings = organizations:all()[1], configurations:all()[1], report_settings:all()[1]
-  local from = settings and settings.date_from ~= "" and orion.formatDate(settings.date_from) or ""
-  local to = settings and settings.date_to ~= "" and orion.formatDate(settings.date_to) or ""
+  local organization, configuration = organizations:all()[1], configurations:all()[1]
+  local from, to = ui.report_from(), ui.report_to()
+  from = from ~= "" and orion.formatDate(from) or ""
+  to = to ~= "" and orion.formatDate(to) or ""
   local period = from == "" and to == "" and orion.tr("Report period: all dates") or
     string.format(orion.tr("Report period: %s – %s"), from ~= "" and from or "…", to ~= "" and to or "…")
   local posted, drafts = 0, 0

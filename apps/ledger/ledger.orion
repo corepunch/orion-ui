@@ -3126,11 +3126,11 @@
           <TextBox name="subconto_slot" field="ib.report_settings.subconto_slot" type="integer" />
         </Column>
       </GridView>
-      <Label name="hint" text="The account card and analysis show the chosen account; the cash book, assets and payroll use the period." />
+      <Label name="hint" text="View settings apply to this session only. Trial balance and journal use all accounts and the selected period." />
       <Separator name="sep" />
       <StackView name="actions" orientation="horizontal" spacing="6">
         <Space name="flex" />
-        <Button name="ok" text="OK" action="ib.report_settings.update" flags="BUTTON_DEFAULT" />
+        <Button name="ok" text="OK" flags="BUTTON_DEFAULT" />
         <Button name="cancel" text="Cancel" />
       </StackView>
     </form>

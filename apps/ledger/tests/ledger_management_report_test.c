@@ -1,4 +1,5 @@
 #include "test_framework.h"
+#include "test_env.h"
 #include "apps/ledger/ledger.h"
 #include "apps/ledger/cloud_native.h"
 #include "apps/ledger/tests/test_databases.h"
@@ -61,11 +62,17 @@ static int report_sale(const char *date,int64_t minor,const char *kind,bool post
   if(!send_db_message(ib,dbInsert,TABLE_DOC_LINES,&line))return 0;
   return !post||ledger_post(ib,g_ledger->cfg,id)?id:0;
 }
-static bool report_period(const char *from,const char *to){
-  db_report_setting_t p={.id=1};
-  snprintf(p.date_from,sizeof(p.date_from),"%s",from);snprintf(p.date_to,sizeof(p.date_to),"%s",to);
-  return send_db_message(g_ledger->ib,dbFind,TABLE_REPORT_SETTINGS,(void*)(intptr_t)1)?
-    send_db_message(g_ledger->ib,dbUpdate,TABLE_REPORT_SETTINGS,&p):send_db_message(g_ledger->ib,dbInsert,TABLE_REPORT_SETTINGS,&p);
+static result_t report_settings_proc(window_t *win,uint32_t msg,uint32_t wp,void *arg);
+static bool report_period(const char *from,const char *to,bool accept){
+  window_t *dialog=create_window_from_form(&ledger_report_settings_form,0,0,NULL,report_settings_proc,0,NULL);
+  if(!dialog)return false;
+  uint32_t result=UINT32_MAX;dialog->userdata2=&result;
+  char date[32];set_window_item_text(dialog,ID_REPORT_SETTINGS_DATE_FROM,"%s",ui_format_date(from,date,sizeof(date)));
+  set_window_item_text(dialog,ID_REPORT_SETTINGS_DATE_TO,"%s",ui_format_date(to,date,sizeof(date)));
+  int cmd=accept?ID_REPORT_SETTINGS_OK:ID_REPORT_SETTINGS_CANCEL;
+  window_t *button=get_window_item(dialog,cmd);if(!button){destroy_window(dialog);return false;}
+  send_message(dialog,evCommand,MAKEDWORD(cmd,btnClicked),button);
+  return result==(accept?1u:0u)&&!is_window(dialog);
 }
 #ifdef LEDGER_NATIVE_APPWRITE
 static bool report_reopen_backend(database_t *ib){
@@ -119,7 +126,6 @@ static void report_country(const char*cc,const char*currency){
   ASSERT_TRUE(ledger_close_through(report_book.ib,"2027-01-31"));
   int reversal=ledger_reverse_posting(report_book.ib,report_book.cfg,second,"2027-03-01","QA accounting reversal");
   ASSERT_TRUE(reversal);
-  ASSERT_TRUE(report_period("2027-02-01","2027-02-28"));
   ASSERT_TRUE(send_db_message(report_book.ib,dbSave,0,NULL));
   ASSERT(mock.commits>0&&mock.bytes,"current v11 committed native bytes");
   const char *capture=getenv("LEDGER_REPORT_CAPTURE_DIR");
@@ -129,6 +135,13 @@ static void report_country(const char*cc,const char*currency){
   register_database("ib",report_book.ib);database_discard_on_destroy(prior);destroy_database(prior);
   }
   ASSERT(!report_book.ib->source_path[0]&&!report_book.ib->dirty,"committed online provider, not an editable local file");
+  ASSERT_TRUE(ledger_report_session_start(report_book.ib,report_book.cfg));
+  ledger_build_reports(report_book.ib,report_book.cfg);
+  ASSERT(!report_book.ib->dirty&&!send_db_message(report_book.ib,dbFind,TABLE_REPORT_SETTINGS,(void*)(intptr_t)1),"initial cloud reports must not insert persistent view settings");
+  ASSERT_TRUE(report_period("2027-02-01","2027-02-28",true));
+  ASSERT_TRUE(report_period("2027-04-01","2027-04-30",false));
+  const db_report_setting_t *chosen=ledger_report_settings(report_book.ib,report_book.cfg);
+  ASSERT(chosen&&!strcmp(chosen->date_from,"2027-02-01")&&!strcmp(chosen->date_to,"2027-02-28")&&!report_book.ib->dirty,"native OK changes view only; Cancel keeps date range");
   ASSERT_TRUE(ledger_test_directory(dir,sizeof(dir)));
   int saved=mock.commits;
   const char *opening=!strcmp(country,"GB")?"48.01":!strcmp(country,"IE")?"49.21":!strcmp(country,"NZ")?"46.01":"47.21";
@@ -154,7 +167,8 @@ static void report_country(const char*cc,const char*currency){
     char *again=report_read(path);ASSERT(again&&!strcmp(again,html),"no-replace original retained");free(again);free(html);
   }
   ASSERT(!report_book.ib->dirty&&mock.commits==saved,"read-only reports did not mutate or publish the book");
-  ASSERT_TRUE(report_period("2027-03-01","2027-03-31"));
+  ASSERT_TRUE(report_period("2027-03-01","2027-03-31",true));
+  ASSERT(!report_book.ib->dirty&&!send_db_message(report_book.ib,dbFind,TABLE_REPORT_SETTINGS,(void*)(intptr_t)1),"second native period selection is session-only");
   snprintf(path,sizeof(path),"%s/reversal.html",dir);
   ASSERT(ledger_preview_report_to(6,path,error,sizeof(error)),error);
   char *html=report_read(path);ASSERT(html&&strstr(html,"Reverses document #")&&strstr(html,turnover),"later reversal references posted source");free(html);
@@ -174,6 +188,25 @@ static void report_country(const char*cc,const char*currency){
   ASSERT_FALSE(ledger_preview_report_to(6,path,error,sizeof(error)));
   ASSERT(!report_read(path),"non-current cents must never be inferred");
   ASSERT_TRUE(db_schema_xml(report_book.ib,dbUpdate,TABLE_ENTRIES,&original));
+  for(int mode=0;mode<9;mode++){
+    corrupt=original;
+    switch(mode){
+      case 0:corrupt.source_line=1;break;
+      case 1:corrupt.source_inactive=true;break;
+      case 2:snprintf(corrupt.source_period,sizeof(corrupt.source_period),"2027-01-03");break;
+      case 3:corrupt.source_amount_exact=true;break;
+      case 4:corrupt.debit_quantity_set=true;break;
+      case 5:corrupt.credit_quantity_milli=1;break;
+      case 6:corrupt.source_currencies_set=true;break;
+      case 7:corrupt.debit_currency_amount=1;break;
+      case 8:corrupt.credit_currency_amount=-1;break;
+    }
+    ASSERT_TRUE(db_schema_xml(report_book.ib,dbUpdate,TABLE_ENTRIES,&corrupt));
+    ASSERT_FALSE(ledger_preview_report_to(5,path,error,sizeof(error)));
+    ASSERT_FALSE(ledger_preview_report_to(6,path,error,sizeof(error)));
+    ASSERT(!report_read(path),"unretained non-neutral source/side metadata must not escape");
+    ASSERT_TRUE(db_schema_xml(report_book.ib,dbUpdate,TABLE_ENTRIES,&original));
+  }
   const result_node_t *snapshots=(void*)send_db_message(report_book.ib,dbFetch,MAKEDWORD(TABLE_REVISION_ENTRIES,0),NULL);ASSERT_NOT_NULL(snapshots);
   int missing=(*(db_revision_entry_t**)snapshots->data)->id;free_result_list((void*)snapshots);
   ASSERT_TRUE(db_schema_xml(report_book.ib,dbDelete,TABLE_REVISION_ENTRIES,(void*)(intptr_t)missing));
@@ -185,6 +218,7 @@ static void report_country(const char*cc,const char*currency){
 }
 int main(int argc,char **argv){
   TEST_START("Ledger exact internal management reports");
+  test_env_init();ui_set_language("en");
   DB_CLASS(db_schema_xml);DB_CLASS(ledger_ib);
 #ifdef LEDGER_NATIVE_APPWRITE
   if(argc==4&&!strcmp(argv[1],"--normalized-reopen")){
@@ -197,5 +231,6 @@ int main(int argc,char **argv){
     if(argc!=1)return 2;
     report_country("gb-2026","GBP");report_country("ie-2026","EUR");report_country("nz-2026","NZD");report_country("mt-2026","EUR");
   }
+  test_env_shutdown();
   TEST_END();
 }
