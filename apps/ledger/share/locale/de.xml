@@ -522,6 +522,8 @@ Salden ohne Konto in der Konfiguration, ausgelassen: %s</string>
   <string source="Supply date:" where="document">Leistungsdatum:</string>
   <string source="Tax point date:" where="document">Steuerzeitpunkt:</string>
   <string source="Due date:" where="document">Fällig am:</string>
+  <string source="Item kind:" where="item">Artikelart:</string>
+  <string source="goods or service" where="item">goods (Ware) oder service (Leistung)</string>
   <string source="Supply kind:" where="document">Leistungsart:</string>
   <string source="Tax scheme:" where="document">Besteuerungsverfahren:</string>
   <string source="References" where="document">Referenzen</string>

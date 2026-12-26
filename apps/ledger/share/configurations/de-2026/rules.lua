@@ -66,6 +66,56 @@ function pv_an_kinderlos(ctx)
   return ledger.round2(base * rate / 100)
 end
 
+-- Uses the native exact line/revision path. This is a new bounded intake type,
+-- not a migration or a supplier invoice generator.
+function validate_consultancy_purchase(ctx)
+  local d = ctx.document
+  local date = ledger.invoice.date(d.date, "Booking date")
+  local settings = assert(ledger.find("cfg", "settings", 1))
+  assert(settings.currency_code == "EUR" and d.currency_id == 0,
+    "The reviewed consultancy purchase requires domestic EUR")
+  local review
+  for _, w in ipairs(ledger.fetch("cfg", "workflow_reviews")) do
+    if w.family == "de_domestic_consultancy_purchase" and date >= w.valid_from and date <= w.reviewed_through then
+      assert(not review, "Overlapping German consultancy purchase review windows")
+      review = w
+    end
+  end
+  assert(review and review.code == "de_consultancy_purchase", "German consultancy purchase date outside the reviewed window")
+  assert(d.exact_money, "Create a new exact consultancy purchase; legacy drafts are not converted")
+  assert(d.supply_kind == "de_consultancy" and d.tax_scheme == "ordinary",
+    "This route is only for reviewed ordinary domestic consultancy")
+  assert(d.supply_date == date and d.tax_date == date,
+    "This route requires booking, supplier invoice, completion and reviewed tax dates on the same day")
+  assert(d.advance_invoice_refs == "" and d.payment_reference == "" and d.discount_terms == "" and d.correction_of == 0,
+    "Advances, payments, discounts and corrections need their own workflows")
+  local due = ledger.invoice.date(d.due_date, "Supplier due date")
+  assert(due >= date, "Supplier due date precedes the invoice")
+  ledger.invoice.required(d.comment, "Reference to the retained original supplier invoice")
+  local org = assert(ledger.find("ib", "organizations", 1), "Purchasing organization is required")
+  local supplier = assert(ledger.find("ib", "counterparties", d.counterparty_id), "Supplier is required")
+  for _, party in ipairs({org, supplier}) do
+    assert(party.country_code == "DE" and party.registration_kind == "vat" and
+      #party.vat_id == 11 and party.vat_id:match("^DE%d+$"),
+      "Both parties need explicit domestic VAT registration details")
+    ledger.invoice.required(party.name, "Legal party name")
+    ledger.invoice.required(party.address, "Party address")
+  end
+  assert(org.vat_id ~= supplier.vat_id, "Supplier and buyer must be different entities")
+  local lines = ledger.fetch("ib", "doc_lines", "document_id", d.id)
+  assert(#lines > 0, "Itemized service lines are required")
+  for _, line in ipairs(lines) do
+    local item = assert(ledger.find("ib", "items", line.item_id), "Consultancy item is required")
+    local unit = assert(ledger.find("cfg", "units", item.unit_id), "Service unit is required")
+    ledger.invoice.required(item.name, "Consultancy line description")
+    local rate = ledger.find("cfg", "vat_rates", line.vat_rate_id)
+    assert(item.kind == "service" and unit.code == "HUR",
+      "This route only admits explicitly classified hourly services")
+    assert(rate and rate.rate == 19 and rate.input_tax_id == ctx.type.vat_debit_id,
+      "This route only admits the configured ordinary 19% input-tax treatment")
+  end
+end
+
 -- Ordinary domestic invoice output. Special regimes require dedicated forms.
 function validate_invoice(ctx)
   local org,_,lines = ledger.invoice.check(ctx, {country="DE"})
