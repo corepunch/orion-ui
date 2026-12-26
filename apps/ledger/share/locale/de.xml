@@ -986,10 +986,10 @@ In die Datenbank importieren?</string>
   <string source="Too many eligible invoices to display without omitting entries.">Zu viele geeignete Rechnungen für eine vollständige Anzeige.</string>
   <string source="Your bookkeeping, securely online.">Ihre Buchhaltung, sicher online.</string>
   <string source="Open demo company">Demofirma öffnen</string>
-  <string source="Explore sample books online. No sign-in required.">Beispielbücher online ansehen. Ohne Anmeldung.</string>
+  <string source="Try a temporary online demo. No sign-in required.">Temporäre Online-Demo testen. Ohne Anmeldung.</string>
   <string source="Ledger account">Ledger-Konto</string>
   <string source="Choose a sample company">Beispielfirma auswählen</string>
-  <string source="Choose a cloud demo to explore Ledger without signing in.">Wählen Sie eine Cloud-Demo, um Ledger ohne Anmeldung kennenzulernen.</string>
+  <string source="This editable demo expires after one hour. It is not a real company book. Do not enter real accounting data.">Diese bearbeitbare Demo läuft nach einer Stunde ab. Sie ist kein echtes Geschäftsbuch. Geben Sie keine realen Buchhaltungsdaten ein.</string>
   <string source="No demo databases are installed.">Keine Demodatenbanken installiert.</string>
   <string source="Cloud demos are not available in this build yet.">Cloud-Demos sind in dieser Version noch nicht verfügbar.</string>
   <string source="Cloud import is not available yet.">Cloud-Import ist noch nicht verfügbar.</string>

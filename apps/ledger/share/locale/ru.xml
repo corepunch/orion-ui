@@ -949,10 +949,10 @@
   <string source="Print template is unavailable.">Печатная форма недоступна.</string>
   <string source="Your bookkeeping, securely online.">Ваш бухгалтерский учёт в защищённом облаке.</string>
   <string source="Open demo company">Открыть демо-компанию</string>
-  <string source="Explore sample books online. No sign-in required.">Готовые примеры онлайн. Вход не требуется.</string>
+  <string source="Try a temporary online demo. No sign-in required.">Временная онлайн-демоверсия. Вход не требуется.</string>
   <string source="Ledger account">Аккаунт Ledger</string>
   <string source="Choose a sample company">Выберите демонстрационную компанию</string>
-  <string source="Choose a cloud demo to explore Ledger without signing in.">Выберите облачную демо-компанию без входа в аккаунт.</string>
+  <string source="This editable demo expires after one hour. It is not a real company book. Do not enter real accounting data.">Редактируемая демоверсия доступна один час. Это не настоящая учётная база. Не вводите реальные бухгалтерские данные.</string>
   <string source="No demo databases are installed.">Демонстрационные базы не установлены.</string>
   <string source="Cloud demos are not available in this build yet.">Облачные демонстрационные базы пока недоступны в этой версии.</string>
   <string source="Cloud import is not available yet.">Облачный импорт пока недоступен.</string>
