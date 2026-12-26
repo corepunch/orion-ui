@@ -125,6 +125,7 @@ typedef struct {
   unsigned version;                    // 0 means version 1
   bool (*migrate_xml)(void *root, unsigned from_version); // one step; root is an xmlNodePtr
   unsigned baseline_version;            // minimum written version; zero means version
+  bool (*retains_backup_evidence)(database_t *primary, database_t *backup);
   bool (*validate_backup)(database_t *); // read-only staged backup, before replacing the primary
 } db_schema_def_t;
 
