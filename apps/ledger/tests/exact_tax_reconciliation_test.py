@@ -65,8 +65,99 @@ def check(r,doc,values,total,rev,book,tax,booking):
         group=next(g for g in r['groups'] if g['book']==book and g['vat_rate_id']==rate)
         for side,include in [('tax',tax),('booking',booking)]:assert [group[side][k] for k in ('net_minor','vat_minor','gross_minor')]==([0,0,0] if not include else expected)
 
+def de_consultancy(checker, runner, base):
+    """Supplier evidence attestation, native exact record and two original-accounting reports."""
+    cfg = 'de-2026'
+    tree = ET.parse(ROOT/'share/configurations'/cfg/'demo.xml')
+    organization = tree.find('organizations/organization')
+    organization.set('registration_kind', 'vat')
+    source = base/'de-reviewed-consultancy.xml'
+    tree.write(source, encoding='utf-8', xml_declaration=True)
+
+    def consultancy(doc, lines, root):
+        party = copy.deepcopy(root.find('counterparties/counterparty'))
+        party.attrib.update(id='1002', name='Synthetic consultancy GmbH', vat_id='DE999111222',
+                            country_code='DE', registration_kind='vat')
+        root.find('counterparties').append(party)
+        item = copy.deepcopy(root.find('items/item'))
+        item.attrib.update(id='1002', sku='QA-CONSULT', name='Synthetic hourly consultancy', kind='service',
+                           unit_id='4', vat_rate_id='1')
+        root.find('items').append(item)
+        doc.attrib.update(doc_type_id='16', number='EBR-0001', counterparty_id='1002',
+                          supply_kind='de_consultancy', tax_scheme='ordinary', due_date=doc.get('date'),
+                          comment='Retained supplier invoice QA-ER-2026-101')
+        # 1.500 × 13.37 rounds from 20.055 to 20.06; 20.06 × 19% rounds
+        # to 3.81; combined payable is 23.87. No goods account or movement.
+        for line in lines[1:]:
+            root.find('doc_lines').remove(line)
+        del lines[1:]
+        lines[0].attrib.update(item_id='1002', vat_rate_id='1', quantity='1.500', price='13.37')
+
+    count = 0
+    for date in ('2026-01-01', '2027-12-31'):
+        stats, folder = probe(checker, base, cfg, date, 'consultancy-'+date, consultancy,
+                              base_book=source, export_name='reference.xml')
+        assert [stats[k] for k in ('posted','exact_entries','total_minor','printed','default_outputs')] == [1,2,2387,0,0], stats
+        xml = folder/'reference.xml'
+        doc, values, total, rev = oracle(xml)
+        assert values == {1:[2006,381,2387]} and doc.get('comment') == 'Retained supplier invoice QA-ER-2026-101'
+        root = ET.parse(xml).getroot()
+        entries = rows(root, 'entries', 'document_id', 1001)
+        assert sorted((e.get('debit_id'),e.get('credit_id'),e.get('credit_subconto_id'),int(e.get('amount_minor')))
+                      for e in entries) == [('11','12','1002',381),('30','12','1002',2006)]
+        legacy, = rows(root, 'documents', 'number', 'EL-0001')
+        goods, = rows(root, 'documents', 'number', 'ER-0001')
+        assert legacy.get('posted')=='1' and legacy.get('exact_money','0')=='0' and goods.get('posted')=='1'
+        r = review(runner, base/('review-consultancy-'+date), xml, cfg, date, date, render=True)
+        assert not r['omissions'], r['omissions']
+        check(r,doc,values,total,rev,2,True,True)
+        book = xml.parent/'infobase.xml'
+        shutil.copyfile(xml, book)
+        h = sha(book)
+        script = xml.parent/'aging.lua'
+        script.write_text(
+            'local j=dofile("share/lua/orion/json.lua")\n'
+            'local r=ledger.automation.preview("report.debt_aging", {as_of=' + json.dumps(date) + '})\n'
+            'for _,p in ipairs(r.rows) do if p.counterparty_id==1002 and p.direction=="payable" then\n'
+            '  assert(p.net_due_minor==2387 and p.buckets.not_due.minimum_minor==2387)\n'
+            '  print(p.net_due_minor) return end end error("supplier missing")\n',
+            encoding='utf-8')
+        out = subprocess.run([str(runner),'--data',str(xml.parent),'--config',cfg,'--script',str(script),
+                              '--share',str(ROOT/'share')], cwd=REPO, text=True, capture_output=True, timeout=40)
+        assert out.returncode == 0 and out.stdout.strip() == '2387' and sha(book) == h, (out.stdout, out.stderr)
+        count += 1
+
+    def change_document(k,v):
+        return lambda d,l,r: d.set(k,v)
+    def change_supplier(k,v):
+        return lambda d,l,r: rows(r,'counterparties','id',1002)[0].set(k,v)
+    refusals = {
+        'before-window': ('2025-12-31', lambda d,l,r: None),
+        'after-window': ('2028-01-01', lambda d,l,r: None),
+        'different-date': ('2027-03-01', change_document('tax_date','2027-02-28')),
+        'source-missing': ('2027-03-01', change_document('comment','   ')),
+        'discount': ('2027-03-01', change_document('discount_terms','2%')),
+        'advance': ('2027-03-01', change_document('advance_invoice_refs','QA-ADV')),
+        'foreign': ('2027-03-01', change_document('currency_id','1')),
+        'reverse-charge': ('2027-03-01', change_document('tax_scheme','reverse_charge')),
+        'same-party': ('2027-03-01', change_supplier('vat_id',organization.get('vat_id'))),
+        'foreign-supplier': ('2027-03-01', change_supplier('country_code','AT')),
+        'unregistered': ('2027-03-01', change_supplier('registration_kind','')),
+        'reduced': ('2027-03-01', lambda d,l,r: l[0].set('vat_rate_id','2')),
+        'goods': ('2027-03-01', lambda d,l,r: rows(r,'items','id',1002)[0].set('kind','goods')),
+        'header-only': ('2027-03-01', lambda d,l,r: r.find('doc_lines').remove(l[0])),
+    }
+    for name,(date,edit) in refusals.items():
+        def invalid(doc,lines,root):
+            consultancy(doc,lines,root)
+            edit(doc,lines,root)
+        stats,_ = probe(checker,base,cfg,date,'consultancy-refused-'+name,invalid,base_book=source)
+        assert not any(stats[k] for k in ('posted','entries','printed','default_outputs')), (name,stats)
+    print(f'DE consultancy: {count} dated native posts, aging and tax reports; {len(refusals)} refusals with zero posting.')
+    return count
+
 def run(checker,runner,base):
-    count=0;good={}
+    count=de_consultancy(checker,runner,base);good={}
     for cfg,vat in EXPECTED.items():
         extra={}
         if cfg=='mt-2026':

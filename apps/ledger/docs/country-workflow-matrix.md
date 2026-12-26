@@ -5,7 +5,7 @@ Generated from the six active country configurations and named regressions. **No
 | Profile | Accounts | Documents | Forms | Closing rules | Balance rules | Payroll rules |
 |---|---:|---:|---:|---:|---:|---:|
 | ru-2026 | 83 | 25 | 15 | 6 | 10 | 4 |
-| de-2026 | 34 | 15 | 9 | 2 | 5 | 21 |
+| de-2026 | 34 | 16 | 9 | 2 | 5 | 21 |
 | gb-2026 | 9 | 7 | 2 | 0 | 0 | 0 |
 | ie-2026 | 9 | 7 | 2 | 0 | 0 | 0 |
 | nz-2026 | 9 | 7 | 3 | 0 | 0 | 0 |
@@ -25,7 +25,7 @@ Posting or printing the right total does not prove that the document, journal an
 | Profile | Service purchase: new record | Service sale: new record | Separate storage evidence |
 |---|---|---|---|
 | ru-2026 | `services`: **legacy floating-point; no stored-integer guarantee** | `sale_services`: **legacy floating-point; no stored-integer guarantee** | Not covered by the four-country storage replay. |
-| de-2026 | `expense_invoice`: **legacy floating-point; no stored-integer guarantee** | `outgoing_invoice`: integer minor units declared | Not covered by the four-country storage replay. |
+| de-2026 | `expense_invoice`: **legacy floating-point; no stored-integer guarantee**; `consultancy_purchase`: integer minor units declared | `outgoing_invoice`: integer minor units declared | [Native consultancy, saved exact evidence and reports](de-consultancy-purchase.md); cloud not separately verified. |
 | gb-2026 | `purchase`: integer minor units declared | `sale`: integer minor units declared | [Native purchase and sale](../tests/country_provider_reference.py); [live outgoing cloud, 35 tables + offline reopen](exact-service-records.md). |
 | ie-2026 | `purchase`: integer minor units declared | `sale`: integer minor units declared | [Native purchase and sale](../tests/country_provider_reference.py); [live outgoing cloud, 35 tables + offline reopen](exact-service-records.md). |
 | nz-2026 | `purchase`: integer minor units declared | `sale`: integer minor units declared | [Native purchase and sale](../tests/country_provider_reference.py); [live outgoing cloud, 35 tables + offline reopen](exact-service-records.md). |
@@ -115,7 +115,7 @@ Each cell links to its country section. The detailed table separates document de
 
 | Workflow | Status / exact boundary | Local document codes; form IDs | Regression |
 |---|---|---|---|
-| Domestic service purchase / sale | **tested**: Posted service expense and domestic structured sale on fixtures; not all B2B cases. | `expense_invoice`, `outgoing_invoice`; forms 1, 9 | [`test_de_2026`](../tests/ledger_test.c), [`de_structured_invoice_test.py`](../tests/de_structured_invoice_test.py) |
+| Domestic service purchase / sale | **tested**: Legacy expense remains supported. Separate exact entry records verified domestic 19% hourly consultancy, not originals or filing; domestic structured sales are separately tested. | `expense_invoice`, `consultancy_purchase`, `outgoing_invoice`; forms 1, 9 | [`test_de_2026`](../tests/ledger_test.c), [`de_structured_invoice_test.py`](../tests/de_structured_invoice_test.py), [`exact_tax_reconciliation_test.py`](../tests/exact_tax_reconciliation_test.py) |
 | Goods purchase / sale and cost | **tested**: Synthetic 7% and 19% account mapping; product eligibility must be established separately. | `incoming_invoice`, `outgoing_invoice` | [`test_de_2026`](../tests/ledger_test.c), [`test_local_exact_trade`](../tests/ledger_test.c) |
 | Expense / employee advance | **tested**: Fixture service expense retains its own expense account; employee expense and allowances not qualified. | `expense_invoice` | [`test_de_2026`](../tests/ledger_test.c) |
 | Cash receipt / disbursement | **authored**: Receipt and cash-book templates; fiscal hardware/GoBD completeness not established. | `cash_in`, `cash_out`; forms 2, 4 | — |
@@ -137,6 +137,7 @@ Each cell links to its country section. The detailed table separates document de
 
 **Tested product date windows (not statutory effective dates):**
 - `de_b2b_structured_2027`: 2027-01-01 to 2027-12-31; reviewed 2026-12-25. Ordinary domestic B2B sales in EUR; 19% or qualified 7%, posted, same-day supply and issue. Structured UBL only; no inferred transition exception or B2G CIUS. (source IDs 2, 3, 17).
+- `de_consultancy_purchase`: 2026-01-01 to 2027-12-31; reviewed 2026-12-26. Recording only: verified standard-rated domestic B2B consultancy in EUR, with same-day supply, original invoice, booking and tax dates. No invoice issuance, automatic eligibility, or filing. (source IDs 2, 3).
 
 **Authored source register.** Dates are shown verbatim as claims in the canonical data; a checked date is not a legal effective date.
 - 1 · [Kontenrahmen SKR 03 (Standardkontenrahmen 2026)](https://www.datev.de/web/de/service-und-support/wichtige-informationen-zum-jahreswechsel/) · authored from 2026-01-01.

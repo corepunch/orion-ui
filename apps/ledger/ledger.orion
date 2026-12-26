@@ -2275,6 +2275,7 @@
         <Column name="labels" width="auto">
           <Label name="lbl_sku" text="Code:" />
           <Label name="lbl_name" text="Name:" />
+          <Label name="lbl_kind" text="Item kind:" />
           <Label name="lbl_unit" text="Unit:" />
           <Label name="lbl_vat_rate" text="Tax rate:" />
           <Label name="lbl_price" text="Price:" />
@@ -2282,6 +2283,7 @@
         <Column name="inputs">
           <TextBox name="sku" field="ib.items.sku" />
           <TextBox name="name" field="ib.items.name" />
+          <TextBox name="kind" field="ib.items.kind" placeholder="goods or service" />
           <ComboBox name="unit" field="ib.items.unit_id" source="cfg.units" display="name" value="id" />
           <ComboBox name="vat_rate" field="ib.items.vat_rate_id" source="cfg.vat_rates" display="name" value="id" />
           <TextBox name="price" field="ib.items.price" />
