@@ -26,6 +26,36 @@ DE_HISTORIC_2025 = frozenset({
     "kv_ag_2025", "pv_ag_2025", "rv_ag_2025", "av_ag_2025", "u3_2025",
 })
 
+# These are product workflow transitions, kept distinct from payroll validity
+# events. A configured successor is evidence of a scoped product review only.
+VAT_LEGACY_TRANSITIONS = {
+    "gb_legacy_2026": {
+        "primary": ("gb_domestic_b2b_service", "gb_oneoff_sent"),
+        "families": {"gb_domestic_b2b_service": "gb_domestic_vat",
+                     "gb_oneoff_sent": "gb_completed_service"},
+        "related": (),
+        "limits": "2027 ordinary registered domestic services only: GBP, standard rate, invoice basis; same-day supply/issue/tax point unless the separate outgoing completed-service route applies; no advances or discounts.",
+    },
+    "ie_legacy_2026": {
+        "primary": ("ie_mgmt_2027",),
+        "families": {"ie_mgmt_2027": "ie_domestic_vat"},
+        "related": ("ie_food_table_sale",),
+        "limits": "The general 2027 continuation is management consultancy only, private Irish VAT-registered B2B in EUR, same-day supply and issue, with no discounts or advances. The separately reviewed table-meal workflow is sale-only and excludes drinks, takeaway, tips, bundles, lodging and input VAT claims.",
+    },
+    "nz_legacy_2026": {
+        "primary": ("nz_service_tsi",),
+        "families": {"nz_service_tsi": "nz_tsi"},
+        "related": (),
+        "limits": "2027 ordinary domestic taxable services in NZD, supplier-issued taxable supply information for registered private B2B parties, invoice basis, same-day dates, no advance or discount; GST-inclusive thresholds affect supplier/recipient details.",
+    },
+    "mt_legacy_2026": {
+        "primary": ("mt_art10_2027",),
+        "families": {"mt_art10_2027": "mt_domestic_vat"},
+        "related": (),
+        "limits": "2027 private domestic on-site hourly software support between identified Article 10 businesses, in EUR, full invoice and same-day dates; no advances or discounts. Article 11, fiscal receipts and other service classes are outside this workflow.",
+    },
+}
+
 
 def payroll_family(country, code):
     """Normalize known RU/DE replacements; preserve legacy year-code overlap checks elsewhere."""
@@ -86,6 +116,93 @@ def _workflow_sources(workflow, data):
             source["roles"] = [key]
             sources.append(source)
     return sources
+
+
+def _transition_workflow(workflow, data):
+    return {
+        "code": workflow.get("code", ""),
+        "scope": workflow.get("scope", ""),
+        "window_start": workflow.get("valid_from", "") or None,
+        "reviewed_through": workflow.get("reviewed_through", "") or None,
+        "source_ids": {key: workflow.get(key) for key in
+                       ("rate_source_id", "form_source_id", "period_source_id")
+                       if workflow.get(key) is not None},
+        "sources": _workflow_sources(workflow, data),
+    }
+
+
+def _vat_transition(workflow, data):
+    spec = VAT_LEGACY_TRANSITIONS.get(workflow.get("code"))
+    if spec is None:
+        return None
+    rows = data.get("workflow_reviews", [])
+    codes = {}
+    for row in rows:
+        codes.setdefault(row.get("code"), []).append(row)
+    by_id = {}
+    for row in data.get("regulations", []):
+        by_id.setdefault(str(row.get("id")), []).append(row)
+    issues = []
+    primary = []
+    for code in spec["primary"]:
+        matches = codes.get(code, [])
+        if not matches:
+            issues.append(f"successor_missing:{code}")
+            continue
+        if len(matches) != 1:
+            issues.append(f"successor_duplicate:{code}")
+            continue
+        row = matches[0]
+        primary.append(row)
+        if row.get("family") != spec["families"][code]:
+            issues.append(f"family_mismatch:{code}")
+        valid_from = _date(row.get("valid_from", ""), f"workflow_review {code}.valid_from")
+        reviewed_through = _date(row.get("reviewed_through", ""), f"workflow_review {code}.reviewed_through")
+        if valid_from != date(2027, 1, 1) or reviewed_through != date(2027, 12, 31):
+            issues.append(f"review_window_mismatch:{code}")
+        try:
+            reviewed_on = _date(row.get("reviewed_on", ""), f"workflow_review {code}.reviewed_on")
+        except ValueError:
+            reviewed_on = None
+        if reviewed_on is None:
+            issues.append(f"reviewed_on_missing_or_invalid:{code}")
+        legacy_end = _date(workflow.get("reviewed_through", ""),
+                           f"workflow_review {workflow.get('code')}.reviewed_through")
+        if legacy_end is not None and legacy_end < date.max and valid_from != legacy_end + timedelta(days=1):
+            issues.append(f"legacy_boundary_discontinuous:{code}")
+        if valid_from is not None and reviewed_through is not None:
+            for other in rows:
+                if other is row or other.get("family") != spec["families"][code]:
+                    continue
+                other_start = _date(other.get("valid_from", ""),
+                                    f"workflow_review {other.get('code')}.valid_from")
+                other_end = _date(other.get("reviewed_through", ""),
+                                  f"workflow_review {other.get('code')}.reviewed_through")
+                if other_start is not None and other_end is not None and \
+                        other_start <= reviewed_through and valid_from <= other_end:
+                    issues.append(f"overlapping_workflow:{code}:{other.get('code', '')}")
+        for key in ("rate_source_id", "form_source_id", "period_source_id"):
+            source_id = row.get(key)
+            if source_id is None:
+                issues.append(f"source_id_missing:{code}:{key}")
+                continue
+            refs = by_id.get(str(source_id), [])
+            if len(refs) != 1:
+                issues.append(f"source_missing_or_ambiguous:{code}:{source_id}")
+            elif not refs[0].get("url"):
+                issues.append(f"source_url_missing:{code}:{source_id}")
+    related = [codes[code][0] for code in spec["related"] if len(codes.get(code, [])) == 1]
+    complete = not issues and len(primary) == len(spec["primary"])
+    return {
+        "classification": "scoped_2027_successor" if complete else "successor_missing_or_outside_2027",
+        "summary": "Narrow reviewed product workflows are configured for 2027; they do not carry forward the broad 2026 workflow." if complete
+                   else "The configured 2027 successor set is incomplete or outside its expected review window; manual review is required.",
+        "limits": spec["limits"],
+        "successors": [_transition_workflow(row, data) for row in primary],
+        "related_reviews": [_transition_workflow(row, data) for row in related],
+        "missing_successor_codes": [code for code in spec["primary"] if not codes.get(code)],
+        "issues": issues,
+    }
 
 
 def _payroll_rows(country, data):
@@ -188,6 +305,8 @@ def build_report(country_data_by_code, as_of, days):
                                ("rate_source_id", "form_source_id", "period_source_id")
                                if workflow.get(key) is not None},
                 "sources": sources,
+                **({"transition": transition} if
+                   (transition := _vat_transition(workflow, data)) is not None else {}),
             })
             workflow_count += 1
         coverage.append({
@@ -241,6 +360,19 @@ def render_text(report):
                     detail = source.get("url") or source.get("basis") or source.get("template", "")
                     lines.append(f"  Related source {source['type']} {source['id']}{role_text}: {label}" +
                                  (f" — {detail}" if detail else ""))
+                transition = event.get("transition")
+                if transition:
+                    lines.append(f"  VAT product transition: {transition['classification']} — {transition['summary']}")
+                    lines.append(f"  Scoped limits: {transition['limits']}")
+                    for group, title in (("successors", "2027 successor"),
+                                         ("related_reviews", "Related separate review")):
+                        for successor in transition[group]:
+                            lines.append(f"  {title} {successor['code']} ({successor['window_start']}–{successor['reviewed_through']}): {successor['scope']}")
+                            for source in successor["sources"]:
+                                label = source.get("title") or source.get("reference") or f"source {source.get('id')}"
+                                lines.append(f"    Source {source['type']} {source['id']}: {label} — {source.get('url', '')}")
+                    if transition["missing_successor_codes"]:
+                        lines.append("  Missing configured successor codes: " + ", ".join(transition["missing_successor_codes"]))
     else:
         lines.append("No configured end dates are past or inside this window.")
     payroll_by_country = {}
