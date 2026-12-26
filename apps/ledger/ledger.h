@@ -79,6 +79,7 @@ bool ledger_supplier_review(database_t *ib,database_t *cfg,int document_id,const
 bool ledger_supplier_retain(database_t *ib,database_t *cfg,int document_id,const unsigned char *bytes,size_t size,const db_supplier_original_t *reviewed);
 bool ledger_supplier_export(database_t *ib,int id,const char *path);
 bool ledger_supplier_originals_validate(database_t *ib);
+bool ledger_supplier_profile_ok(database_t *ib,const char *profile);
 bool ledger_render_original(const db_document_t *doc, int form_id, char **bytes, size_t *length,
                             char filename[256], char template_hash[65], char *error, size_t cap);
 
