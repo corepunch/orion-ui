@@ -1003,6 +1003,7 @@ static void test_posting_rollback(void) {
   db_doc_type_t *type = (db_doc_type_t *)send_db_message(g_ledger->cfg, dbFind, MAKEDWORD(TABLE_DOC_TYPES, 0), (void *)(intptr_t)doc->doc_type_id);
   ASSERT_NOT_NULL(doc);
   int count = ledger_count_references(g_ledger->ib, TABLE_ENTRIES, "document_id", doc->id);
+  int revisions = ledger_count_references(g_ledger->ib, TABLE_POSTING_REVISIONS, "document_id", doc->id);
   double total = doc->total, settlements = entry_sum("51", "62.01");
   snprintf(type->script, sizeof(type->script), "fail_after_entry");
   ASSERT_FALSE(ledger_post(g_ledger->ib, g_ledger->cfg, doc->id));
@@ -1018,6 +1019,8 @@ static void test_posting_rollback(void) {
   ASSERT(approx(entry_sum("51", "62.01"), settlements), "failed hook leaves no injected entry");
   ASSERT_FALSE(ledger_preview_entries(g_ledger->ib, g_ledger->cfg, doc->id));
   ASSERT_EQUAL(ledger_count_references(g_ledger->ib, TABLE_ENTRIES, "document_id", doc->id), count);
+  ASSERT_EQUAL(ledger_count_references(g_ledger->ib, TABLE_POSTING_REVISIONS, "document_id", doc->id), revisions);
+  ASSERT(doc->posted && approx(doc->total, total), "failed posted preview leaves document totals and state unchanged");
   type->script[0] = '\0';
   db_document_t *closing = find_by(g_ledger->ib, TABLE_DOCUMENTS, "number", "ЗМ-0001");
   db_closing_rule_t bad = { .id = 999 };
@@ -1563,6 +1566,106 @@ static void test_reversal_protection(void) {
       ASSERT_NOT_NULL(g_ledger->ib); register_database("ib", g_ledger->ib);
     }
   }
+  restore_configuration(cfg, ib);
+  PASS();
+}
+
+static void test_posted_recalc_boundary(void) {
+  TEST("direct recalculation cannot change a posted legacy document; bulk repost remains available");
+  database_t *cfg = g_ledger->cfg, *ib = g_ledger->ib;
+  switch_configuration("ru-2026", "posted-recalc-boundary.xml");
+  const db_document_t *source = find_by(g_ledger->ib, TABLE_DOCUMENTS, "number", "РТ-0001");
+  ASSERT_NOT_NULL(source);
+  ASSERT(source->posted && !source->exact_money && !ledger_document_imported(source), "fixture is a posted legacy document");
+  const db_document_t *unchanged = find_by(g_ledger->ib, TABLE_DOCUMENTS, "number", "ПТ-0001");
+  ASSERT_NOT_NULL(unchanged);
+  double unchanged_total = unchanged->total, unchanged_rate = unchanged->rate;
+  int id = source->id;
+  double total = source->total;
+  int revisions = ledger_count_references(g_ledger->ib, TABLE_POSTING_REVISIONS, "document_id", id);
+  result_node_t *entries = (void *)send_db_message(g_ledger->ib, dbFetch,
+    MAKEDWORD(TABLE_ENTRIES, ledger_field(g_ledger->ib, TABLE_ENTRIES, "document_id")), (void *)(intptr_t)id);
+  ASSERT_NOT_NULL(entries);
+  int entry_count = count_result_list(entries);
+  db_entry_t first_entry = **(db_entry_t **)entries->data;
+  double old_amount = 0;
+  for (result_node_t *n = entries; n; n = n->next) {
+    const db_entry_t *entry = *(db_entry_t **)n->data;
+    old_amount += entry->amount;
+  }
+  free_result_list(entries);
+
+  entries = (void *)send_db_message(g_ledger->ib, dbFetch,
+    MAKEDWORD(TABLE_DOC_LINES, ledger_field(g_ledger->ib, TABLE_DOC_LINES, "document_id")), (void *)(intptr_t)id);
+  ASSERT_NOT_NULL(entries);
+  db_doc_line_t changed_line = **(db_doc_line_t **)entries->data;
+  free_result_list(entries);
+  ASSERT(changed_line.quantity > 0 && changed_line.price > 0, "legacy source line has stored quantity and price");
+  changed_line.price += 1000;
+  ASSERT_TRUE(send_db_message(g_ledger->ib, dbUpdate, TABLE_DOC_LINES, &changed_line));
+  ledger_recalc_document(g_ledger->ib, g_ledger->cfg, id);
+  const db_document_t *after = (void *)send_db_message(g_ledger->ib, dbFind, TABLE_DOCUMENTS, (void *)(intptr_t)id);
+  ASSERT(after && after->posted && approx(after->total, total), "direct recalculation leaves posted source totals intact");
+  entries = (void *)send_db_message(g_ledger->ib, dbFetch,
+    MAKEDWORD(TABLE_ENTRIES, ledger_field(g_ledger->ib, TABLE_ENTRIES, "document_id")), (void *)(intptr_t)id);
+  ASSERT(entries && count_result_list(entries) == entry_count, "direct recalculation leaves journal rows intact");
+  bool same_entry = false;
+  for (result_node_t *n = entries; n; n = n->next) {
+    const db_entry_t *entry = *(db_entry_t **)n->data;
+    if (entry->id == first_entry.id) same_entry = approx(entry->amount, first_entry.amount);
+  }
+  free_result_list(entries);
+  ASSERT_TRUE(same_entry);
+  ASSERT_TRUE(ledger_preview_entries(g_ledger->ib, g_ledger->cfg, id));
+  after = (void *)send_db_message(g_ledger->ib, dbFind, TABLE_DOCUMENTS, (void *)(intptr_t)id);
+  ASSERT(after && after->posted && approx(after->total, total), "posted preview leaves source totals unchanged");
+  ASSERT_EQUAL(ledger_count_references(g_ledger->ib, TABLE_POSTING_REVISIONS, "document_id", id), revisions);
+  ASSERT_EQUAL(ledger_count_references(g_ledger->ib, TABLE_ENTRIES, "document_id", id), entry_count);
+  ASSERT_TRUE(ledger_post(g_ledger->ib, g_ledger->cfg, id));
+  after = (void *)send_db_message(g_ledger->ib, dbFind, TABLE_DOCUMENTS, (void *)(intptr_t)id);
+  ASSERT(after && after->posted && after->total > total, "single-document post recalculates the changed legacy line");
+  ASSERT_EQUAL(ledger_count_references(g_ledger->ib, TABLE_POSTING_REVISIONS, "document_id", id), revisions + 1);
+  entries = (void *)send_db_message(g_ledger->ib, dbFetch,
+    MAKEDWORD(TABLE_ENTRIES, ledger_field(g_ledger->ib, TABLE_ENTRIES, "document_id")), (void *)(intptr_t)id);
+  ASSERT(entries && count_result_list(entries) == entry_count, "single-document post replaces the journal rows");
+  double new_amount = 0;
+  bool valid_accounts = true;
+  for (result_node_t *n = entries; n; n = n->next) {
+    const db_entry_t *entry = *(db_entry_t **)n->data;
+    new_amount += entry->amount;
+    valid_accounts &= entry->debit_id > 0 && entry->credit_id > 0 && entry->amount > 0;
+  }
+  free_result_list(entries);
+  ASSERT(valid_accounts && new_amount > old_amount,
+         "single-document post writes valid account pairs and the changed source amount");
+  double single_post_total = after->total;
+  entries = (void *)send_db_message(g_ledger->ib, dbFetch,
+    MAKEDWORD(TABLE_DOC_LINES, ledger_field(g_ledger->ib, TABLE_DOC_LINES, "document_id")), (void *)(intptr_t)id);
+  ASSERT_NOT_NULL(entries);
+  changed_line = **(db_doc_line_t **)entries->data;
+  free_result_list(entries);
+  changed_line.quantity += 1;
+  ASSERT_TRUE(send_db_message(g_ledger->ib, dbUpdate, TABLE_DOC_LINES, &changed_line));
+  ledger_recalc_document(g_ledger->ib, g_ledger->cfg, id);
+  after = (void *)send_db_message(g_ledger->ib, dbFind, TABLE_DOCUMENTS, (void *)(intptr_t)id);
+  ASSERT(after && approx(after->total, single_post_total), "direct recalculation still leaves the single-post result intact");
+  ASSERT_TRUE(ledger_repost_all(g_ledger->ib, g_ledger->cfg));
+  after = (void *)send_db_message(g_ledger->ib, dbFind, TABLE_DOCUMENTS, (void *)(intptr_t)id);
+  ASSERT(after && after->posted && after->total > single_post_total, "bulk repost recalculates the second legacy edit");
+  unchanged = find_by(g_ledger->ib, TABLE_DOCUMENTS, "number", "ПТ-0001");
+  ASSERT(unchanged && approx(unchanged->total, unchanged_total) && approx(unchanged->rate, unchanged_rate),
+         "bulk repost leaves an unchanged legacy document and its stored rate intact");
+  ASSERT_EQUAL(ledger_count_references(g_ledger->ib, TABLE_POSTING_REVISIONS, "document_id", id), revisions + 2);
+  double reposted_total = after->total;
+  int reposted_revisions = ledger_count_references(g_ledger->ib, TABLE_POSTING_REVISIONS, "document_id", id);
+  ASSERT_TRUE(ledger_close_through(g_ledger->ib, after->date));
+  ledger_recalc_document(g_ledger->ib, g_ledger->cfg, id);
+  after = (void *)send_db_message(g_ledger->ib, dbFind, TABLE_DOCUMENTS, (void *)(intptr_t)id);
+  ASSERT(after && approx(after->total, reposted_total), "closed-period recalculation leaves posted totals unchanged");
+  ASSERT_TRUE(ledger_repost_all(g_ledger->ib, g_ledger->cfg));
+  after = (void *)send_db_message(g_ledger->ib, dbFind, TABLE_DOCUMENTS, (void *)(intptr_t)id);
+  ASSERT(after && approx(after->total, reposted_total), "bulk repost does not cross the closed-period boundary");
+  ASSERT_EQUAL(ledger_count_references(g_ledger->ib, TABLE_POSTING_REVISIONS, "document_id", id), reposted_revisions);
   restore_configuration(cfg, ib);
   PASS();
 }
@@ -3555,6 +3658,7 @@ int main(int argc, char **argv) {
   test_legacy_configuration_analytics();
   test_ru_2026_second_analytics();
   test_subconto2_3_posting();
+  test_posted_recalc_boundary();
   test_reversal_protection();
   test_service();
   test_service_amount_storage_probe();

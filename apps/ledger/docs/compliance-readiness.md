@@ -15,6 +15,15 @@ The exact-trade, reversal and service limitations below were updated on
 - Document posting, previews and complete repost runs use nested database
   change scopes. Hook failures restore previous entries rather than leaving
   partial postings. Tax, closing and post-event errors propagate to callers.
+- Direct recalculation leaves exact posted documents and legacy postings with
+  stored journal entries or posting history unchanged. The bulk repost path
+  has an explicit internal recalculation call inside its transaction and then
+  versions each legacy posting. Single-document posting of an eligible legacy
+  document recalculates inside its transaction; the native regression checks
+  changed source inputs, direct-call protection, replacement journal amounts
+  and closed-period behavior. Preview of a posted legacy document validates in
+  a rollback-only transaction; it leaves the stored journal, totals and history
+  unchanged, and the UI shows those stored entries.
 - Scripted payroll taxes must return finite numbers; invalid/missing results
   reject posting instead of silently removing a tax.
 - Exact trade posting and preview verify line and document totals against the
@@ -57,8 +66,8 @@ control.
 | Priority | Gap | Completion evidence |
 |---|---|---|
 | P0 | German payroll approximates the tariff and Vorsorgepauschale; employee circumstances and insurance rates are incomplete | Official BMF PAP implementation with exact decimal/rounding semantics; official expected results across all supported employee profiles and dates |
-| P0 | Russian cumulative deductions use accrual counts, with incomplete residency/income categories | Explicit tax bases, actual deductions and prior withholding; independent examples for multiple payments per month, thresholds, hires, residency and corrections |
-| P0 | Legacy posted documents remain editable; exact posting protection, close boundary and snapshots have native-pointer and audit gaps | Immutable posting revisions, reversals, closed-period controls and attributable audit history, with persistence and failure-recovery tests |
+| P0 | Russian cumulative NDFL applies the recorded allowance once per calendar month and carries prior actual withholding for supported 2025–2026 payroll documents. Remaining gaps: residency/income categories, changes to recorded allowance during the year, and refunds/corrections | Native evidence for split and single monthly accruals, same-day order, threshold boundaries, separate employees and atomic refusal of duplicate same-employee lines in one document; independently validate remaining employee/tax categories and corrections |
+| P0 | Legacy posted documents remain editable through supported amend/repost flows; exact posting protection, close boundary and snapshots have native-pointer and audit gaps | Immutable posting revisions, reversals, closed-period controls and attributable audit history, with persistence and failure-recovery tests; direct recalculation of a posted document is guarded and covered separately |
 | P0 | Legacy amounts, non-trading operations, foreign currency and reports still use binary floating point | Complete decimal/minor-unit representation and currency-specific rounding with migration and independent boundary fixtures |
 | P0 | National tax eligibility is not captured fully | Organization registrations, tax/accounting regimes, counterparty jurisdictions, supply/tax/payment dates and recoverability captured and validated |
 | P1 | RU printable forms are not FNS electronic formats; DE now has a separately validated core UBL subset; complete electronic workflows remain outstanding | Versioned schema-valid output, mandatory fields, official validation artefacts, correction workflows and acceptance tests |

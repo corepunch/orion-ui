@@ -61,10 +61,12 @@ Simplifications and known gaps (ru-2026):
   such an organization sets `script="contributions_sme"` on its
   contributions row. The 100 000 ₽ cash limit (указание № 5348-У) is a
   warning plugin, not a block.
-- The cumulative НДФЛ base deducts the monthly allowance once per earlier
-  accrual document in the year; employees hired mid-year or paid twice a
-  month are approximated. The 30 % non-resident rate and the 15 % rate on
-  dividends are not modelled.
+- The supported cumulative НДФЛ calculation applies the employee's recorded
+  allowance once per calendar month and carries forward actual prior
+  withholding when calculating a later accrual. It is limited to the dated
+  2025–2026 payroll window. Employee residency, dividend income, changes to
+  an employee's recorded allowance during the year, and corrections/refunds
+  where prior withholding exceeds the cumulative result are not modelled.
 - Printed invoice/UPD forms have explicit shipment/advance references and the
   2026 row 5б. Origin and traceability data are stored on invoice lines. This
   does not implement advance-VAT posting or corrections. FNS electronic XML

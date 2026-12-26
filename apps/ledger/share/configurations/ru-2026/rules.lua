@@ -12,6 +12,13 @@ function validate_payroll_review_window(ctx)
   local date = ctx.document.date
   assert(date >= "2025-01-01" and date <= "2026-12-31",
     "Russian payroll parameters are reviewed only for 2025–2026; verify the dated rules before calculating this payroll")
+  local seen = {}
+  for _, line in ipairs(ledger.fetch("ib", "payroll_lines", "document_id", ctx.document.id)) do
+    assert(not seen[line.employee_id], string.format(
+      "Only one payroll line per employee is supported in a document (employee %d); combine amounts before preview or posting",
+      line.employee_id))
+    seen[line.employee_id] = true
+  end
 end
 
 -- Пониженный тариф страховых взносов для МСП приоритетных отраслей

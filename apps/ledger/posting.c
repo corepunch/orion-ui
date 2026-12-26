@@ -272,24 +272,45 @@ static bool tax_in_force(const db_payroll_tax_t *tax, const char *date) {
   return (!tax->valid_from[0] || strcmp(date, tax->valid_from) >= 0) && (!tax->valid_to[0] || strcmp(date, tax->valid_to) <= 0);
 }
 
-// The employee's accrued pay in the document's year before the document, and
-// how many accruals it came in (each carried one monthly allowance).
-static double ytd_pay(const post_t *p, int employee_id, int *accruals) {
+typedef struct {
+  double gross;
+  double withheld;
+  double month_gross[12];
+  bool month_seen[12];
+  int accruals;
+} payroll_ytd_t;
+
+static int payroll_month_index(const char *date) {
+  if (!date || strlen(date) < 7 || date[4] != '-') return -1;
+  int month = (date[5] - '0') * 10 + date[6] - '0';
+  return month >= 1 && month <= 12 ? month - 1 : -1;
+}
+
+// Employee's posted payroll history before this document, grouped by calendar
+// month. Keep actual prior withholding as well as gross pay: the Russian
+// cumulative tax is reconciled to what was already withheld, not a replayed
+// estimate based on the number of documents.
+static payroll_ytd_t ytd_pay(const post_t *p, int employee_id) {
+  payroll_ytd_t ytd = {0};
   char year_start[16];
   snprintf(year_start, sizeof(year_start), "%.4s-01-01", p->doc->date);
-  double base = 0;
-  *accruals = 0;
   result_node_t *lines = fetch(p->ib, TABLE_PAYROLL_LINES, "employee_id", employee_id);
   EACH_RECORD(db_payroll_line_t, l, lines) {
     if (l->document_id == p->doc->id) continue;
     const db_document_t *d = find(p->ib, TABLE_DOCUMENTS, l->document_id);
     const db_doc_type_t *t = d ? find(p->cfg, TABLE_DOC_TYPES, d->doc_type_id) : NULL;
     if (!d || !d->posted || !form_is(t, "payroll") || strcmp(t->base, "gross") || strcmp(d->date, year_start) < 0 || doc_order(p->cfg, d, p->doc) >= 0) continue;
-    base += l->amount;
-    (*accruals)++;
+    ytd.gross += l->amount;
+    ytd.withheld += l->withheld;
+    ytd.accruals++;
+    int month = payroll_month_index(d->date);
+    if (month >= 0) {
+      ytd.month_gross[month] += l->amount;
+      ytd.month_seen[month] = true;
+    }
   }
   free_result_list(lines);
-  return base;
+  return ytd;
 }
 
 // The tax a scale levies on an annual base: the zone with the greatest
@@ -313,15 +334,16 @@ typedef ledger_tax_amount_t tax_line_t;
 // The taxes of one accrual line, in the configuration's order.
 static int line_taxes(const post_t *p, const db_payroll_line_t *line, tax_line_t *out, int max) {
   const db_employee_t *emp = find(p->ib, TABLE_EMPLOYEES, line->employee_id);
-  int accruals = 0, count = 0;
-  double ytd = ytd_pay(p, line->employee_id, &accruals), withheld = 0;
+  int count = 0;
+  payroll_ytd_t history = ytd_pay(p, line->employee_id);
+  double ytd = history.gross, withheld = 0;
   result_node_t *taxes = fetch(p->cfg, TABLE_PAYROLL_TAXES, NULL, 0), *zones = fetch(p->cfg, TABLE_TAX_SCALES, NULL, 0);
   EACH_RECORD(db_payroll_tax_t, tax, taxes) {
     if (!tax_in_force(tax, p->doc->date)) continue;
     if (count == max) { count = -1; break; }
     if (tax->script[0]) {  // the configuration's rules.lua computes this one
       double scripted = 0;
-      if (ledger_script_tax(p, tax, line, ytd, accruals, withheld, out, count, &scripted)) {
+      if (ledger_script_tax(p, tax, line, ytd, history.accruals, withheld, out, count, &scripted)) {
         scripted = round_tax(tax, scripted);
         if (tax->withheld) withheld += scripted;
         out[count++] = (tax_line_t){ tax, scripted };
@@ -332,10 +354,34 @@ static int line_taxes(const post_t *p, const db_payroll_line_t *line, tax_line_t
     if (allowance && tax->allowance_limit > 0 && ytd + line->amount > tax->allowance_limit) allowance = 0;  // the month the year's pay passes the limit
     double base = line->amount - (tax->after_withheld ? withheld : 0) - allowance, amount;
     if (base < 0) base = 0;
-    if (!strcmp(tax->scale, "cumulative")) {  // the year's taxable pay so far, this month's on top
-      double before = ytd - (tax->allowance && emp ? emp->allowance * accruals : 0);  // earlier months carried the allowance
-      if (before < 0) before = 0;
-      amount = round_tax(tax, scale_tax(zones, tax->id, before + base) - scale_tax(zones, tax->id, before));
+    if (!strcmp(tax->scale, "cumulative")) {
+      const db_setting_t *settings = (void *)send_db_message(p->cfg, dbFind, TABLE_SETTINGS, (void *)(intptr_t)1);
+      bool ru_ndfl = settings && !strcmp(settings->code, "ru-2026") && !strcmp(tax->code, "ndfl") && tax->allowance && emp;
+      if (ru_ndfl) {
+        int month = payroll_month_index(p->doc->date);
+        if (month < 0) { count = -1; break; }
+        double used_allowance = 0, running_gross = 0;
+        for (int i = 0; i < month; i++) {
+          running_gross += history.month_gross[i];
+          if (history.month_seen[i] && running_gross <= tax->allowance_limit)
+            used_allowance += emp->allowance;
+        }
+        running_gross += history.month_gross[month] + line->amount;
+        if (running_gross <= tax->allowance_limit) used_allowance += emp->allowance;
+        double taxable_ytd = ytd + line->amount - used_allowance;
+        if (taxable_ytd < 0) taxable_ytd = 0;
+        double cumulative_tax = round_tax(tax, scale_tax(zones, tax->id, taxable_ytd));
+        amount = cumulative_tax - history.withheld;
+        // Refund/negative-withholding correction is not a supported payroll
+        // workflow; fail closed if stored prior withholding exceeds the
+        // cumulative result instead of inventing a negative payroll tax line.
+        if (amount < 0) { count = -1; break; }
+      } else {
+        int accruals = history.accruals;
+        double before = ytd - (tax->allowance && emp ? emp->allowance * accruals : 0);
+        if (before < 0) before = 0;
+        amount = round_tax(tax, scale_tax(zones, tax->id, before + base) - scale_tax(zones, tax->id, before));
+      }
     } else if (!strcmp(tax->scale, "annualized")) {  // the year's tax on twelve such months, one twelfth of it
       double annual = scale_tax(zones, tax->id, floor(base * 12.0));
       if (!strcmp(tax->rounding, "floor")) { annual = floor(annual); amount = floor(annual / 12.0 * 100.0 + 1e-6) / 100.0; }
@@ -453,10 +499,23 @@ static void recalc_payroll(database_t *ib, database_t *cfg, db_document_t *doc, 
   double total = 0;
   post_t p = { ib, cfg, doc, type, 1 };
   result_node_t *lines = fetch(ib, TABLE_PAYROLL_LINES, "document_id", doc->id);
+  // RU/DE payroll validation also governs draft calculations. Run only the
+  // configured payroll validator here, in readonly mode; an invalid draft
+  // must not retain taxes calculated before it became invalid.
+  bool valid = true;
+  const db_setting_t *settings = (void *)send_db_message(cfg, dbFind, TABLE_SETTINGS, (void *)(intptr_t)1);
+  bool reviewed_window = settings && (!strcmp(settings->code, "ru-2026") || !strcmp(settings->code, "de-2026"));
+  if (reviewed_window && type->validate_script[0])
+    valid = ledger_script_validate(&p, type->validate_script);
+  if (!valid && doc->posted) {
+    free_result_list(lines);
+    return;
+  }
   EACH_RECORD(db_payroll_line_t, line, lines) {
-    if (payout) line->withheld = line->contributions = 0;
+    if (!valid) line->withheld = line->contributions = line->net = 0;
+    else if (payout) line->withheld = line->contributions = 0;
     else if (!payroll_taxes(&p, line, &line->withheld, &line->contributions)) { free_result_list(lines); return; }
-    line->net = round2(line->amount - line->withheld);
+    if (valid) line->net = round2(line->amount - line->withheld);
     send_db_message(ib, dbUpdate, TABLE_PAYROLL_LINES, line);
     total += line->amount;
   }
@@ -479,13 +538,21 @@ static void recalc_assets(database_t *ib, db_document_t *doc) {
   doc->vat = 0;
 }
 
-void ledger_recalc_document(database_t *ib, database_t *cfg, int doc_id) {
+static bool document_has_materialized_posting(database_t *ib, int doc_id) {
+  return ledger_count_references(ib, TABLE_ENTRIES, "document_id", doc_id) > 0 ||
+         ledger_count_references(ib, TABLE_POSTING_REVISIONS, "document_id", doc_id) > 0;
+}
+
+static void recalc_document_internal(database_t *ib, database_t *cfg, int doc_id, bool allow_posted) {
   db_document_t *doc = find(ib, TABLE_DOCUMENTS, doc_id);
   if (!doc || ledger_document_imported(doc)) return;
-  if (!ledger_posting_active() && ((doc->exact_money && doc->posted) || ledger_reversal_linked(ib, doc_id))) {
-    fprintf(stderr, "[ledger] recalculation rejected: document=%d is protected by exact posting or reversal\n", doc_id); fflush(stderr); return;
-  }
   db_doc_type_t *type = find(cfg, TABLE_DOC_TYPES, doc->doc_type_id);
+  bool protected_legacy_document = form_is(type, "document") && document_has_materialized_posting(ib, doc_id);
+  if ((!allow_posted && doc->posted && (doc->exact_money || protected_legacy_document) && !ledger_posting_active()) ||
+      (!ledger_posting_active() && ledger_period_closed(ib, doc->date)) ||
+      (!ledger_posting_active() && ledger_reversal_linked(ib, doc_id))) {
+    fprintf(stderr, "[ledger] recalculation rejected: document=%d is posted or protected by reversal\n", doc_id); fflush(stderr); return;
+  }
   if (doc->currency_id && doc->rate == 0) doc->rate = ledger_rate_on(ib, doc->currency_id, doc->date);
   if (!doc->currency_id) doc->rate = 0;
   if (form_is(type, "bank_payment")) {
@@ -503,6 +570,10 @@ void ledger_recalc_document(database_t *ib, database_t *cfg, int doc_id) {
   else if (form_is(type, "closing"))   sum_entries(ib, doc);
   else                                 recalc_goods(ib, cfg, doc);
   send_db_message(ib, dbUpdate, TABLE_DOCUMENTS, doc);
+}
+
+void ledger_recalc_document(database_t *ib, database_t *cfg, int doc_id) {
+  recalc_document_internal(ib, cfg, doc_id, false);
 }
 
 // ── Posting by form ────────────────────────────────────────────────────────
@@ -1148,7 +1219,8 @@ done:
 }
 
 // Posting hooks and entry replacement share one nested database change scope.
-static bool post_document(database_t *ib, database_t *cfg, int doc_id, bool preview) {
+static bool post_document(database_t *ib, database_t *cfg, int doc_id, bool preview, bool recalc_legacy_posted,
+                          bool rollback_preview) {
   // A later rejection for another document must not display this earlier diagnostic.
   if (ib && (!strcmp(ib->error, LEDGER_MISSING_GOODS_BASIS) ||
              !strcmp(ib->error, LEDGER_EXACT_PAYMENT_UNSUPPORTED) ||
@@ -1231,15 +1303,26 @@ static bool post_document(database_t *ib, database_t *cfg, int doc_id, bool prev
   if (!valid) { fprintf(stderr, "[ledger] post rejected: document=%d has invalid amounts or tax validity\n", doc_id); return false; }
   if (!send_db_message(ib, dbBeginChanges, 0, NULL)) return false;
   g_posting_depth++;
+  if (recalc_legacy_posted && p.doc->posted && !p.doc->exact_money &&
+      !ledger_document_imported(p.doc) && form_is(p.type, "document") &&
+      document_has_materialized_posting(ib, doc_id) && !ledger_period_closed(ib, p.doc->date) &&
+      !ledger_reversal_linked(ib, doc_id))
+    recalc_document_internal(ib, cfg, doc_id, true);
   bool ok = !p.type->validate_script[0] || ledger_script_post(&p, p.type->validate_script);
   if (ok) ok = write_entries(&p);
   if (ok && !preview) ok = ledger_script_event("post", &p);
   if (entry_failed || (ok && (!posting_amounts_valid(&p) || !exact_stock_order_valid(&p) ||
-      (!preview && !ledger_stock_validate_posting(ib, cfg, p.doc, false))))) ok = false;
+      !ledger_stock_validate_posting(ib, cfg, p.doc, false)))) ok = false;
   if (ok && !preview) {
     p.doc->posted = true;
     ok = send_db_message(ib, dbUpdate, TABLE_DOCUMENTS, p.doc) != 0;
     if (ok) ok = ledger_record_revision(ib, p.doc, "post");
+  }
+  if (ok && rollback_preview) {
+    bool reverted = send_db_message(ib, dbRevertChanges, 0, NULL) != 0;
+    g_posting_depth--;
+    if (!reverted) fprintf(stderr, "[ledger] preview rollback failed: document=%d\n", doc_id);
+    return reverted;
   }
   if (ok && send_db_message(ib, dbCommitChanges, 0, NULL)) { g_posting_depth--; return true; }
   send_db_message(ib, dbRevertChanges, 0, NULL);
@@ -1249,11 +1332,16 @@ static bool post_document(database_t *ib, database_t *cfg, int doc_id, bool prev
 }
 
 bool ledger_post(database_t *ib, database_t *cfg, int doc_id) {
-  return post_document(ib, cfg, doc_id, false);
+  return post_document(ib, cfg, doc_id, false, true, false);
 }
 
 bool ledger_preview_entries(database_t *ib, database_t *cfg, int doc_id) {
-  return post_document(ib, cfg, doc_id, true);
+  const db_document_t *doc = find(ib, TABLE_DOCUMENTS, doc_id);
+  const db_doc_type_t *type = doc ? find(cfg, TABLE_DOC_TYPES, doc->doc_type_id) : NULL;
+  if (doc && doc->posted && !doc->exact_money && !ledger_document_imported(doc) &&
+      form_is(type, "document") && document_has_materialized_posting(ib, doc_id) &&
+      !ledger_reversal_linked(ib, doc_id)) return post_document(ib, cfg, doc_id, true, true, true);
+  return post_document(ib, cfg, doc_id, true, false, false);
 }
 
 // Unposting a manual operation keeps its entries; reports skip them.
@@ -1392,9 +1480,15 @@ bool ledger_repost_all(database_t *ib, database_t *cfg) {
     int id = order[i]->id;
     if (ledger_period_closed(ib, order[i]->date) || (order[i]->exact_money && order[i]->posted) || ledger_reversal_linked(ib, order[i]->id) ||
         ledger_document_imported(order[i])) continue;
-    ledger_recalc_document(ib, cfg, id);
-    if (order[i]->posted) ok = ledger_post(ib, cfg, id);
-    else ledger_unpost(ib, cfg, id);
+    const db_doc_type_t *type = find(cfg, TABLE_DOC_TYPES, order[i]->doc_type_id);
+    bool materialized = order[i]->posted && document_has_materialized_posting(ib, id);
+    if (order[i]->posted && type && form_is(type, "document") && !order[i]->exact_money && materialized)
+      ok = post_document(ib, cfg, id, false, true, false);
+    else {
+      recalc_document_internal(ib, cfg, id, order[i]->posted);
+      if (order[i]->posted) ok = post_document(ib, cfg, id, false, false, false);
+      else ledger_unpost(ib, cfg, id);
+    }
   }
   free(order);
   if (ok) ok = send_db_message(ib, dbCommitChanges, 0, NULL) != 0;

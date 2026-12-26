@@ -199,6 +199,7 @@ int ledger_script_recipe_preview(struct lua_State *target, const char *id, const
 bool ledger_script_service(const char *path, const char *request, bool writable, char *response, size_t response_sz);
 bool ledger_script_has(const char *function);
 bool ledger_script_post(const ledger_post_t *p, const char *function);
+bool ledger_script_validate(const ledger_post_t *p, const char *function);
 bool ledger_script_closing(const ledger_post_t *p, const db_closing_rule_t *rule);
 bool ledger_script_tax(const ledger_post_t *p, const db_payroll_tax_t *tax, const db_payroll_line_t *line, double ytd, int accruals,
                        double withheld, const ledger_tax_amount_t *so_far, int so_far_count, double *amount);
