@@ -199,24 +199,37 @@ bool ledger_original_issue(int document_id,int form_id,db_issued_original_t *out
 }
 
 
-bool ledger_nz_correction_available(void) {
+typedef struct {
+  const char *profile,*country,*currency,*window,*supply_kind,*original_template,*correction_template;
+} correction_policy_t;
+static const correction_policy_t nz_correction={
+  "nz-2026","NZ","NZD","nz_full_unpaid_service_cancel","nz_b2b_tsi","taxable-supply-info.html","supply-correction-information.html"
+},gb_credit={
+  "gb-2026","GB","GBP","gb_full_unpaid_supply_offset","services","invoice.html","vat-credit-note.html"
+};
+static bool correction_available(const correction_policy_t *policy) {
   database_t *ib=g_ledger?g_ledger->ib:NULL;
   return ib&&g_ledger->cfg&&!ib->read_only&&!ib->edit_parent&&!ib->access_enabled&&ib->source_path[0]&&
-    !g_ledger->archive_actor[0]&&!strcmp(g_ledger->configuration,"nz-2026");
+    !g_ledger->archive_actor[0]&&!strcmp(g_ledger->configuration,policy->profile);
 }
+bool ledger_nz_correction_available(void) { return correction_available(&nz_correction); }
+bool ledger_gb_credit_available(void) { return correction_available(&gb_credit); }
 
-// NZ IRD: a same-day full cancellation of a reviewed, unpaid supply can be
-// documented independently of the original. No tax return or money movement
-// is generated. The operator supplies the actual provision date and confirms
-// the cancellation; the archive cannot verify delivery to the customer.
-bool ledger_nz_cancel_issued_supply(int document_id,const char *date,const char *reason,
-                                   db_issued_original_t *out,char *error,size_t cap) {
+// Restricted full reductions only. The operator supplies the actual event
+// date and attests the country-specific basis in the owning UI. This code
+// never infers legal qualification from a generic journal alone.
+static bool issue_full_supply_correction(const correction_policy_t *policy,int document_id,
+                                          const char *date,const char *reason,
+                                          db_issued_original_t *out,char *error,size_t cap) {
   if(!g_ledger||!out||!error||!cap)return false;
   error[0]=0;
   memset(out,0,sizeof(*out));
   database_t *ib=g_ledger->ib,*cfg=g_ledger->cfg;
-  if(!ledger_nz_correction_available())
-    return fail(error,cap,"This supply correction is only available in a local New Zealand owner book.");
+  if(!correction_available(policy))
+    return fail(error,cap,"This supply correction is only available in a matching local owner book.");
+  const db_setting_t *settings=(const void*)send_db_message(cfg,dbFind,TABLE_SETTINGS,(void*)(intptr_t)1);
+  if(!settings||strcmp(settings->code,policy->profile)||strcmp(settings->currency_code,policy->currency))
+    return fail(error,cap,"The accounting configuration or functional currency changed.");
   if(!ledger_valid_date(date)||!reason||strlen(reason)>=sizeof(((db_document_t*)0)->comment))
     return fail(error,cap,"Enter the actual provision date and the reason for the full cancellation.");
   const unsigned char *p=(const unsigned char*)reason;
@@ -224,10 +237,10 @@ bool ledger_nz_cancel_issued_supply(int document_id,const char *date,const char 
   if(!*p)return fail(error,cap,"Enter the reason for the full cancellation.");
   const db_document_t *d=(const void*)send_db_message(ib,dbFind,TABLE_DOCUMENTS,(void*)(intptr_t)document_id);
   if(!d||!d->posted||!d->exact_money||d->correction_of||ledger_document_imported(d)||d->currency_id||
-     strcmp(d->supply_kind,"nz_b2b_tsi")||strcmp(d->tax_scheme,"ordinary")||d->advance_invoice_refs[0]||
-     d->discount_terms[0]||d->amount_minor<=0||d->vat_minor<=0||d->total_minor<=d->vat_minor||
+     strcmp(d->supply_kind,policy->supply_kind)||strcmp(d->tax_scheme,"ordinary")||d->advance_invoice_refs[0]||
+     d->payment_reference[0]||strcmp(d->date,d->supply_date)||strcmp(d->date,d->tax_date)||d->discount_terms[0]||d->amount_minor<=0||d->vat_minor<=0||d->total_minor<=d->vat_minor||
      d->total_minor-d->vat_minor!=d->amount_minor||strcmp(date,d->date)<0)
-    return fail(error,cap,"Only a reviewed exact, issued domestic NZD service can be fully cancelled here.");
+    return fail(error,cap,"Only a reviewed exact issued domestic service can be fully cancelled here.");
   db_document_t source=*d;
   const db_doc_type_t *type=(const void*)send_db_message(cfg,dbFind,TABLE_DOC_TYPES,(void*)(intptr_t)source.doc_type_id);
   if(!type||strcmp(type->code,"sale")||type->vat_book!=1)
@@ -236,24 +249,26 @@ bool ledger_nz_cancel_issued_supply(int document_id,const char *date,const char 
   int reviewed=0;
   for(result_node_t *n=windows;n;n=n->next){
     const db_workflow_review_t *w=*(db_workflow_review_t**)n->data;
-    if(!strcmp(w->code,"nz_full_unpaid_service_cancel")&&!strcmp(w->family,"supply_correction")&&
+    if(!strcmp(w->code,policy->window)&&!strcmp(w->family,"supply_correction")&&
        w->form_source_id>0&&w->period_source_id>0&&strcmp(source.date,w->valid_from)>=0&&
        strcmp(date,w->reviewed_through)<=0)reviewed++;
   }
   free_result_list(windows);
   if(reviewed!=1)return fail(error,cap,"The original and correction dates are outside the reviewed workflow.");
-  int source_form=ledger_required_output(&source);
   db_issued_original_t original;
-  if(source_form<=0||ledger_original_find(ib,document_id,&original)<=0||
-     original.form_id!=source_form||strcmp(original.configuration,g_ledger->configuration)||
+  if(ledger_original_find(ib,document_id,&original)<=0||strcmp(original.configuration,policy->profile)||
      native_archive_revision(ib,&source)!=original.posting_revision_id||!verified_archive(ib,&original))
-    return fail(error,cap,"The original taxable supply information and its native evidence must be retained.");
+    return fail(error,cap,"The original invoice and its native evidence must be retained.");
+  int source_form=original.form_id;
+  const db_print_form_t *source_output=(const void*)send_db_message(cfg,dbFind,TABLE_PRINT_FORMS,(void*)(intptr_t)source_form);
+  if(!source_output||source_output->doc_type_id!=source.doc_type_id||strcmp(source_output->template,policy->original_template))
+    return fail(error,cap,"The retained source is not the verified original form for this correction.");
   result_node_t *forms=(void*)send_db_message(cfg,dbFetch,TABLE_PRINT_FORMS,NULL);
   const db_print_form_t *form=NULL;
   int form_count=0;
   for(result_node_t *n=forms;n;n=n->next){
     const db_print_form_t *f=*(db_print_form_t**)n->data;
-    if(!strcmp(f->template,"supply-correction-information.html")&&
+    if(!strcmp(f->template,policy->correction_template)&&
        !strcmp(f->validate_script,"refuse_direct_supply_correction")&&
        strcmp(date,f->valid_from)>=0&&strcmp(date,f->valid_to)<=0){form=f;form_count++;}
   }
@@ -282,8 +297,8 @@ bool ledger_nz_cancel_issued_supply(int document_id,const char *date,const char 
   if(!ledger_document_settlement(ib,cfg,document_id,&due,&paid)||paid!=0||due!=(double)source.total_minor/100.0)
     return fail(error,cap,"The source has a payment or unresolved settlement evidence. No correction was posted.");
   const db_organization_t *org=(const void*)send_db_message(ib,dbFind,TABLE_ORGANIZATIONS,(void*)(intptr_t)1);
-  if(!org||!org->name[0]||!org->vat_id[0]||strcmp(org->registration_kind,"vat")||strcmp(org->country_code,"NZ"))
-    return fail(error,cap,"This correction requires the retained registered supplier and GST number.");
+  if(!org||!org->name[0]||!org->vat_id[0]||strcmp(org->registration_kind,"vat")||strcmp(org->country_code,policy->country))
+    return fail(error,cap,"This correction requires the retained supplier and tax registration number.");
   // Recheck the rendered original against its retained bytes. If today's
   // master data or template differ, never guess which legal seller to print.
   char *rendered=NULL,filename[256],template_sha[65],sha[65];
@@ -298,7 +313,7 @@ bool ledger_nz_cancel_issued_supply(int document_id,const char *date,const char 
   int revision=reverse?native_archive_revision(ib,reverse):0;
   db_issued_original_t a;
   bool ok=revision&&archive_metadata(&a,reverse,&selected,revision)&&
-    ledger_render_nz_supply_correction(reverse,&source,&selected,&rendered,&len,a.filename,a.template_sha256,error,cap)&&
+    ledger_render_supply_correction(reverse,&source,&selected,&rendered,&len,a.filename,a.template_sha256,error,cap)&&
     archive_stage(ib,&a,rendered,len);
   free(rendered);
   if(ok)ok=send_db_message(ib,dbSave,0,NULL)!=0;
@@ -310,4 +325,14 @@ bool ledger_nz_cancel_issued_supply(int document_id,const char *date,const char 
   }
   *out=a;
   return true;
+}
+
+
+bool ledger_nz_cancel_issued_supply(int document_id,const char *date,const char *reason,
+                                   db_issued_original_t *out,char *error,size_t cap) {
+  return issue_full_supply_correction(&nz_correction,document_id,date,reason,out,error,cap);
+}
+bool ledger_gb_issue_full_offset_credit(int document_id,const char *date,const char *reason,
+                                        db_issued_original_t *out,char *error,size_t cap) {
+  return issue_full_supply_correction(&gb_credit,document_id,date,reason,out,error,cap);
 }
