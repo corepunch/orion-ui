@@ -132,6 +132,7 @@ typedef struct {
   void *provider_context;
   unsigned delete_depth;
   char history[512];
+  unsigned generation;                 // committed or loaded version, not speculative rows
   char locked_path[sizeof(((database_t *)0)->source_path)];
   dbs_table_t *tables;  // parallel to db->schema->tables
   dbs_scope_t *scope;   // innermost open change scope
@@ -350,10 +351,36 @@ static bool dbs_read_history(dbs_context_t *ctx, xmlNodePtr root, unsigned versi
   return valid;
 }
 
+static bool dbs_append_generation(char *history, size_t capacity, unsigned version) {
+  size_t length = strlen(history);
+  int n = snprintf(history + length, capacity - length, "%s%u", length ? "," : "", version);
+  return n >= 0 && (size_t)n < capacity - length;
+}
 static bool dbs_append_history(dbs_context_t *ctx, unsigned version) {
-  size_t length = strlen(ctx->history);
-  int n = snprintf(ctx->history + length, sizeof(ctx->history) - length, "%s%u", length ? "," : "", version);
-  return n >= 0 && (size_t)n < sizeof(ctx->history) - length;
+  return dbs_append_generation(ctx->history, sizeof(ctx->history), version);
+}
+
+// All conventional schemas retain their existing eager migration behavior.
+// Deferred tables are additive only: a baseline snapshot contains none of the
+// post-baseline tables; a populated one raises the serialized generation.
+static unsigned dbs_baseline(const db_schema_def_t *schema) {
+  unsigned max = schema->version ? schema->version : 1;
+  return schema->baseline_version && schema->baseline_version < max ? schema->baseline_version : max;
+}
+static bool dbs_snapshot_generation(database_t *db, dbs_context_t *ctx, unsigned *out, char *history, size_t cap) {
+  unsigned max = db->schema->version ? db->schema->version : 1;
+  unsigned base = dbs_baseline(db->schema);
+  unsigned start = ctx->generation >= base ? ctx->generation : base;
+  unsigned version = start;
+  for (int i = 0; i < db->schema->table_count; i++) {
+    const db_table_schema_t *t = &db->schema->tables[i];
+    if (!t->transient && ctx->tables[i].count && t->since_version > version) version = t->since_version;
+  }
+  if (version > max || snprintf(history, cap, "%s", ctx->history) >= (int)cap) return false;
+  if (start < version && !history[0] && !dbs_append_generation(history, cap, start)) return false;
+  while (start < version) if (!dbs_append_generation(history, cap, ++start)) return false;
+  *out = version;
+  return true;
 }
 
 static xmlChar *dbs_field_xml_value(xmlNodePtr row, const db_field_meta_t *field) {
@@ -379,7 +406,7 @@ static bool dbs_parse_document(database_t *db, dbs_context_t *ctx, xmlDocPtr doc
   }
   if (!root || (xmlStrcmp(root->name, BAD_CAST db->name) &&
                 (!db->schema->name || xmlStrcmp(root->name, BAD_CAST db->schema->name))) || !compatible ||
-      (found < current && !db->schema->migrate_xml)) {
+      (found < dbs_baseline(db->schema) && !db->schema->migrate_xml)) {
     fprintf(stderr, "[db_schema_xml] incompatible or invalid db=%s path=%s version=%u supported=%u\n",
             db->name, db->source_path, found, current);
     fflush(stderr);
@@ -391,11 +418,12 @@ static bool dbs_parse_document(database_t *db, dbs_context_t *ctx, xmlDocPtr doc
     fprintf(stderr, "[db_schema_xml] invalid migration history db=%s path=%s\n", db->name, db->source_path);
     fflush(stderr); xmlFreeDoc(doc); db->open_failed = true; return false;
   }
-  bool migrated = found < current;
+  unsigned baseline = dbs_baseline(db->schema);
+  bool migrated = found < baseline;
   if (migrated && !ctx->history[0] && !dbs_append_history(ctx, found)) {
     xmlFreeDoc(doc); db->open_failed = true; return false;
   }
-  while (found < current) {
+  while (found < baseline) {
     if (!db->schema->migrate_xml(root, found)) {
       fprintf(stderr, "[db_schema_xml] migration failed db=%s from=%u\n", db->name, found);
       fflush(stderr); xmlFreeDoc(doc); db->open_failed = true; return false;
@@ -415,7 +443,7 @@ static bool dbs_parse_document(database_t *db, dbs_context_t *ctx, xmlDocPtr doc
   for (xmlNodePtr tn = root->children; tn; tn = tn->next) {
     if (tn->type != XML_ELEMENT_NODE) continue;
     const db_table_schema_t *t = db_schema_table_named(db->schema, (const char *)tn->name);
-    if (!t) {
+    if (!t || t->since_version > found) {
       fprintf(stderr, "[db_schema_xml] unknown table db=%s table=%s\n", db->name, tn->name);
       fflush(stderr); xmlFreeDoc(doc); dbs_clear(db, ctx); db->open_failed = true; return false;
     }
@@ -499,6 +527,7 @@ static bool dbs_parse_document(database_t *db, dbs_context_t *ctx, xmlDocPtr doc
     free(record);
   }
   xmlFreeDoc(doc);
+  ctx->generation = found;
   db->dirty = migrated && !db->read_only;
   return true;
 }
@@ -506,6 +535,7 @@ static bool dbs_parse_document(database_t *db, dbs_context_t *ctx, xmlDocPtr doc
 static bool dbs_load(database_t *db, dbs_context_t *ctx) {
   if (ctx->write_provider) return false; // Reload through a fresh provider session, never erase a live book.
   dbs_clear(db, ctx);
+  ctx->generation = 0; ctx->history[0] = 0;
   if (!db->source_path[0]) return true;
   struct stat st;
   if (stat(db->source_path, &st) != 0) {
@@ -546,9 +576,11 @@ static xmlDocPtr dbs_snapshot_document(database_t *db,dbs_context_t *ctx) {
     return NULL;
   }
   xmlDocSetRootElement(doc, root);
+  unsigned generation; char history[sizeof(ctx->history)];
+  if (!dbs_snapshot_generation(db, ctx, &generation, history, sizeof(history))) { xmlFreeDoc(doc); return NULL; }
   for (int i = 0; i < db->schema->table_count; i++) {
     const db_table_schema_t *t = &db->schema->tables[i];
-    if (t->transient) continue;
+    if (t->transient || t->since_version > generation) continue;
     char tag[128];
     dbs_row_tag(t->name, tag, sizeof(tag));
     xmlNodePtr tn = xmlNewChild(root, NULL, (const xmlChar *)t->name, NULL);
@@ -561,9 +593,9 @@ static xmlDocPtr dbs_snapshot_document(database_t *db,dbs_context_t *ctx) {
     }
   }
   char version[16];
-  snprintf(version, sizeof(version), "%u", db->schema->version ? db->schema->version : 1);
+  snprintf(version, sizeof(version), "%u", generation);
   if (!xmlSetProp(root, BAD_CAST "orion-version", BAD_CAST version) ||
-      (ctx->history[0] && !xmlSetProp(root, BAD_CAST "orion-history", BAD_CAST ctx->history))) {
+      (history[0] && !xmlSetProp(root, BAD_CAST "orion-history", BAD_CAST history))) {
     xmlFreeDoc(doc); return NULL;
   }
   return doc;
@@ -601,6 +633,8 @@ static bool dbs_save(database_t *db, dbs_context_t *ctx) {
     fflush(stderr);
     return false;
   }
+  unsigned generation; char history[sizeof(ctx->history)];
+  if (!dbs_snapshot_generation(db,ctx,&generation,history,sizeof(history))) return false;
   xmlDocPtr doc=dbs_snapshot_document(db,ctx);if(!doc)return false;
   if (ctx->write_provider) {
     xmlChar *data = NULL; int length = 0;
@@ -608,7 +642,7 @@ static bool dbs_save(database_t *db, dbs_context_t *ctx) {
     bool ok = data && length > 0 && ctx->write_provider(ctx->provider_context, data, (size_t)length);
     if (data) xmlFree(data);
     xmlFreeDoc(doc);
-    if (ok) db->dirty = false;
+    if (ok) { db->dirty = false; ctx->generation = generation; snprintf(ctx->history, sizeof(ctx->history), "%s", history); }
     return ok;
   }
   char temporary[sizeof(db->source_path) + 32], backup[sizeof(db->source_path) + 32];
@@ -644,8 +678,50 @@ static bool dbs_save(database_t *db, dbs_context_t *ctx) {
     unlink(temporary); unlink(backup_tmp);
     return false;
   }
-  db->dirty = false;
+  db->dirty = false; ctx->generation = generation; snprintf(ctx->history, sizeof(ctx->history), "%s", history);
   return true;
+}
+
+// A deferred-generation snapshot contains retained records whose absence from
+// an earlier backup must never silently erase them. Compare snapshots while
+// the existing writer lock is held, before the backup replaces the source.
+static bool dbs_restore_retains_evidence(database_t *db, dbs_context_t *replacement) {
+  unsigned base = dbs_baseline(db->schema), max = db->schema->version ? db->schema->version : 1;
+  if (base == max) return true; // Conventional databases keep their restore semantics.
+  struct stat st;
+  if (stat(db->source_path, &st) != 0) return errno == ENOENT;
+  database_t source = *db;
+  source.read_only = true; source.open_failed = false;
+  dbs_context_t previous = {0};
+  previous.tables = calloc((size_t)db->schema->table_count, sizeof(*previous.tables));
+  if (!previous.tables) return false;
+  bool readable = dbs_load(&source, &previous), ok = true;
+  if (readable) {
+    ok = replacement->generation >= previous.generation;
+    for (int i = 0; ok && i < db->schema->table_count; i++) {
+      const db_table_schema_t *t = &db->schema->tables[i];
+      if (t->transient || (!t->since_version && !t->retain_when)) continue;
+      int marker = t->retain_when ? db_schema_field_index(t, t->retain_when) : -1;
+      if (t->retain_when && (marker < 0 || t->meta[marker].type != DB_TYPE_STRING)) { ok = false; break; }
+      for (int r = 0; ok && r < previous.tables[i].count; r++) {
+        void *record = previous.tables[i].rows[r];
+        if (marker >= 0 && !((const char *)record)[t->meta[marker].offset]) continue;
+        int found = dbs_find_row(t, &replacement->tables[i], dbs_key(t, record));
+        ok = found >= 0 && db_record_equal(t->meta, t->meta_count, record, replacement->tables[i].rows[found]);
+      }
+    }
+    if (!ok) fprintf(stderr, "[db_schema_xml] backup cannot replace retained evidence; recover it separately\n");
+  } else {
+    // The operator explicitly asked to restore a backup of an unreadable book.
+    // Preserve its exact original inode first; the old bytes may themselves
+    // contain recoverable originals. Never replace an earlier recovery copy.
+    char preserved[sizeof(db->source_path) + 32];
+    ok = snprintf(preserved, sizeof(preserved), "%s.pre-restore", db->source_path) < (int)sizeof(preserved) &&
+         dbs_link(db->source_path, preserved) == 0 && dbs_sync_directory(db->source_path);
+    if (ok) fprintf(stderr, "[db_schema_xml] retained unreadable pre-restore source: %s\n", preserved);
+  }
+  dbs_clear(db, &previous); free(previous.tables);
+  return ok;
 }
 
 bool db_schema_xml_restore_backup(database_t *db) {
@@ -664,11 +740,11 @@ bool db_schema_xml_restore_backup(database_t *db) {
                         (db->schema->name && !xmlStrcmp(root->name, BAD_CAST db->schema->name))) &&
                found > 0 && found <= current &&
                (!version || (end != (char *)version && *end == 0)) &&
-               (found == current || db->schema->migrate_xml);
+               (found >= dbs_baseline(db->schema) || db->schema->migrate_xml);
   dbs_context_t history_context = {0};
   if (valid && !dbs_read_history(&history_context, root, (unsigned)found)) valid = false;
   unsigned long checking = found;
-  while (valid && checking < current) {
+  while (valid && checking < dbs_baseline(db->schema)) {
     if (!db->schema->migrate_xml(root, (unsigned)checking)) valid = false;
     checking++;
   }
@@ -676,7 +752,7 @@ bool db_schema_xml_restore_backup(database_t *db) {
     for (xmlNodePtr tn = root->children; valid && tn; tn = tn->next) {
       if (tn->type != XML_ELEMENT_NODE) continue;
       const db_table_schema_t *table = db_schema_table_named(db->schema, (const char *)tn->name);
-      if (!table) { valid = false; break; }
+      if (!table || table->since_version > checking) { valid = false; break; }
       for (xmlNodePtr row = tn->children; valid && row; row = row->next) {
         if (row->type != XML_ELEMENT_NODE) continue;
         for (xmlAttrPtr a = row->properties; a; a = a->next)
@@ -710,6 +786,7 @@ bool db_schema_xml_restore_backup(database_t *db) {
   loaded.tables = calloc((size_t)db->schema->table_count, sizeof(*loaded.tables));
   if (!loaded.tables || snprintf(staged.source_path, sizeof(staged.source_path), "%s", temporary) >= (int)sizeof(staged.source_path)) ok = false;
   if (ok && !dbs_load(&staged, &loaded)) ok = false;
+  if (ok && !dbs_restore_retains_evidence(db, &loaded)) ok = false;
   if (ok && dbs_replace(temporary, db->source_path) != 0) ok = false;
   if (!ok) {
     if (loaded.tables) { dbs_clear(db, &loaded); free(loaded.tables); }
@@ -719,6 +796,7 @@ bool db_schema_xml_restore_backup(database_t *db) {
   free(ctx->tables);
   ctx->tables = loaded.tables;
   memcpy(ctx->history, loaded.history, sizeof(ctx->history));
+  ctx->generation = loaded.generation;
   db->dirty = staged.dirty;
   if (!dbs_sync_directory(db->source_path)) goto failed;
   return true;
@@ -1127,6 +1205,8 @@ static database_t *dbs_create_edit_context(database_t *store) {
     destroy_database(copy); return NULL;
   }
   dbs_context_t *source = store->userdata, *target = copy->userdata;
+  target->generation=source->generation;
+  snprintf(target->history,sizeof(target->history),"%s",source->history);
   for (int i = 0; i < store->schema->table_count; i++) {
     const db_table_schema_t *table = &store->schema->tables[i];
     for (int r = 0; r < source->tables[i].count; r++)

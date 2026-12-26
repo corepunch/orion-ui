@@ -854,6 +854,15 @@ static bool fl_schema(form_library_t *lib, xmlNodePtr db, fl_schema_t *out) {
   int i = 0;
   FL_EACH_ELEMENT(t, db) if (fl_elem(t, "table")) {
     if (!fl_table_schema(lib, t, i, &table[i])) return false;
+    const char *since = fl_attr(lib, t, "since-version");
+    char *end = NULL; unsigned long intro = since ? strtoul(since, &end, 10) : 0;
+    if (since && (!*since || *end || !intro || intro > UINT32_MAX || table[i].transient)) return false;
+    table[i].since_version = (unsigned)intro;
+    table[i].retain_when = fl_attr(lib, t, "retain-when");
+    if (table[i].retain_when) {
+      int marker = db_schema_field_index(&table[i], table[i].retain_when);
+      if (marker < 0 || table[i].meta[marker].type != DB_TYPE_STRING || table[i].transient) return false;
+    }
     i++;
   }
   const char *version = fl_attr(lib, db, "version"), *migration = fl_attr(lib, db, "migration");
@@ -863,9 +872,13 @@ static bool fl_schema(form_library_t *lib, xmlNodePtr db, fl_schema_t *out) {
     fprintf(stderr, "[form_loader] invalid database version or migration db=%s\n", fl_nz(fl_attr(lib, db, "name"), "db"));
     fflush(stderr); return false;
   }
+  const char *base = fl_attr(lib, db, "baseline-version"); end = NULL;
+  unsigned long baseline = base ? strtoul(base, &end, 10) : 0;
+  if (base && (!*base || *end || !baseline || baseline >= value || !migration)) return false;
+  for (int j = 0; j < tables; j++) if (table[j].since_version && (!baseline || table[j].since_version < baseline || table[j].since_version > value)) return false;
   out->def = (db_schema_def_t){ fl_nz(fl_attr(lib, db, "name"), "db"), fl_attr(lib, db, "class"),
                                 fl_attr(lib, db, "source"), table, tables, (unsigned)value,
-                                migration ? db_schema_xml_migrate_additive : NULL };
+                                migration ? db_schema_xml_migrate_additive : NULL, (unsigned)baseline };
   return true;
 }
 

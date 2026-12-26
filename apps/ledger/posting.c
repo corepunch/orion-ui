@@ -1133,7 +1133,7 @@ static bool post_document(database_t *ib, database_t *cfg, int doc_id, bool prev
     fprintf(stderr, "[ledger] post rejected: document=%d invalid date=%s tax_date=%s\n", doc_id, p.doc->date, p.doc->tax_date);
     fflush(stderr); return false;
   }
-  if (ledger_exact_posted(ib, doc_id) || ledger_reversal_linked(ib, doc_id)) {
+  if (ledger_original_find(ib, doc_id, NULL) != 0 || ledger_exact_posted(ib, doc_id) || ledger_reversal_linked(ib, doc_id)) {
     fprintf(stderr, "[ledger] post rejected: document=%d is protected by exact posting or reversal\n", doc_id); fflush(stderr); return false;
   }
   if (ledger_document_imported(p.doc)) {
@@ -1227,7 +1227,7 @@ bool ledger_preview_entries(database_t *ib, database_t *cfg, int doc_id) {
 void ledger_unpost(database_t *ib, database_t *cfg, int doc_id) {
   db_document_t *doc = find(ib, TABLE_DOCUMENTS, doc_id);
   if (!doc) return;
-  if ((doc->exact_money && doc->posted) || ledger_reversal_linked(ib, doc_id)) {
+  if (ledger_original_find(ib, doc_id, NULL) != 0 || (doc->exact_money && doc->posted) || ledger_reversal_linked(ib, doc_id)) {
     fprintf(stderr, "[ledger] unpost rejected: document=%d is protected by exact posting or reversal\n", doc_id); fflush(stderr); return;
   }
   if (ledger_period_closed(ib, doc->date)) {

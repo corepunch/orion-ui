@@ -57,9 +57,7 @@ Unresolved template fields and malformed blocks fail rendering. XML output is
 also parsed for well-formedness. Files are staged and renamed after successful
 rendering; invoice numbers are filename-escaped while preserving the original
 business identifier inside the form. Optional UBL rejection is included in the
-print result rather than silently reported as success. Previous files are not
-an immutable issued-invoice archive and must not be confused with a newly
-emitted output listed in the result.
+print result rather than silently reported as success. Previous preview files are not evidence of issuance. Use the separate [issued original archive](issued-originals.md) to explicitly retain one validated posted original and re-export the same bytes rather than rendering updated data.
 
 HTML amounts use the form's national decimal convention even with an English
 UI. Electronic decimals and ISO dates are independent of UI formatting.
