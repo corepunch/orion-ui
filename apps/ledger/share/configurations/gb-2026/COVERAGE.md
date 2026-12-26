@@ -58,3 +58,24 @@ bot should propose a reviewed change with official sources and a new boundary
 test, never silently extend a year or overwrite historic treatments. The
 country's executable validation is in `rules.lua`; native synthetic proof is
 in `apps/ledger/tests/year_boundary_test.py`.
+
+## Local VAT credit notes for full unpaid offsets since 2027
+
+**Documents → Issue GB VAT Credit Note…** covers a genuine agreed reduction to
+zero offset in full against an identified, still-unpaid ordinary domestic GBP
+service invoice between VAT-registered GB businesses. Select the previously
+issued sale and provide the actual date of the offset and same-day issue, plus
+the reason and reference to the underlying agreement. The original form and
+posting remain immutable. The new note records the original dates, services,
+quantities, original VAT rate and exact GBP amounts. The reversal and archive
+save together, and an identical retry retrieves the same output.
+
+The operator provides the exported note to the customer. This does not send
+it, give a future-use credit, post a bank refund, write off bad debt, change a
+VAT rate, or report/submit statutory VAT. Previously allocated or uncertain
+settlement, partial credits, cash schemes, changed original facts, late issue,
+imported books and cross-border or cloud use remain outside this path. The
+workflow does not infer a period for the statutory adjustment.
+
+Reviewed on 2026-12-26 against [HMRC VATSC06635](https://www.gov.uk/hmrc-internal-manuals/vat-supply-and-consideration/vatsc06635)
+and [VAT Notice 700 §18](https://www.gov.uk/guidance/vat-guide-notice-700#credits-and-debts).
