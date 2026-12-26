@@ -125,10 +125,19 @@ static bool locked_document(database_t *db, int id) {
   return doc && ledger_period_closed(db, doc->date);
 }
 
-bool ledger_record_revision(database_t *db, const db_document_t *doc, const char *action) {
+int ledger_record_revision(database_t *db, const db_document_t *doc, const char *action) {
   db_posting_revision_t revision = { .document_id = doc->id, .doc_type_id = doc->doc_type_id,
     .amount = doc->amount, .vat = doc->vat, .total = doc->total, .exact_money = doc->exact_money, .lines_captured = doc->exact_money,
     .amount_minor = doc->amount_minor, .vat_minor = doc->vat_minor, .total_minor = doc->total_minor };
+  if (doc->bank_transaction[0] && doc->bank_account_id) {
+    const db_bank_account_t *account = (const void *)db_schema_xml(db, dbFind, TABLE_BANK_ACCOUNTS,
+      (void *)(intptr_t)doc->bank_account_id);
+    if (!account) return 0;
+    revision.counterparty_id = doc->counterparty_id;
+    revision.bank_account_id = doc->bank_account_id;
+    snprintf(revision.bank_account_number, sizeof(revision.bank_account_number), "%s", account->number);
+    snprintf(revision.bank_transaction, sizeof(revision.bank_transaction), "%s", doc->bank_transaction);
+  }
   snprintf(revision.action, sizeof(revision.action), "%s", action);
   time_t now = time(NULL);
   const struct tm *utc = gmtime(&now);
@@ -185,7 +194,7 @@ bool ledger_record_revision(database_t *db, const db_document_t *doc, const char
     free_result_list(rows);
   }
   if (!ok) { fprintf(stderr, "[ledger] revision rejected: document=%d action=%s\n", doc->id, action); fflush(stderr); }
-  return ok;
+  return ok ? revision_id : 0;
 }
 
 static int document_of(database_t *db, uint32_t table_id, const void *record) {
@@ -304,7 +313,7 @@ lresult_t ledger_ib(database_t *db, uint32_t msg, uint32_t wparam, void *lparam)
 
   if (msg == dbInsert || msg == dbUpdate || msg == dbDelete) {
     uint32_t table = LOWORD(wparam);
-    bool locked = table == TABLE_PERIOD_LOCKS || table == TABLE_PERIOD_CLOSURES || table == TABLE_POSTING_REVISIONS || table == TABLE_REVISION_ENTRIES || table == TABLE_REVISION_LINES || table == TABLE_REVERSAL_LINKS || table == TABLE_STOCK_OPERATIONS;
+    bool locked = table == TABLE_PERIOD_LOCKS || table == TABLE_PERIOD_CLOSURES || table == TABLE_POSTING_REVISIONS || table == TABLE_REVISION_ENTRIES || table == TABLE_REVISION_LINES || table == TABLE_REVERSAL_LINKS || table == TABLE_STOCK_OPERATIONS || table == TABLE_REVISION_BANK_ALLOCATIONS;
     if (table == TABLE_DOCUMENTS) {
       const db_document_t *doc = msg == dbDelete ? NULL : lparam;
       int id = msg == dbDelete ? (int)(intptr_t)lparam : doc ? doc->id : 0;
@@ -315,7 +324,8 @@ lresult_t ledger_ib(database_t *db, uint32_t msg, uint32_t wparam, void *lparam)
         if (!doc || !doc->posted || doc->warehouse_id != old->warehouse_id || doc->doc_type_id != old->doc_type_id ||
             strcmp(doc->date, old->date)) locked = true;
       }
-    } else if (table == TABLE_DOC_LINES || table == TABLE_PAYROLL_LINES || table == TABLE_ASSET_LINES || table == TABLE_ENTRIES) {
+    } else if (table == TABLE_DOC_LINES || table == TABLE_PAYROLL_LINES || table == TABLE_ASSET_LINES ||
+               table == TABLE_ENTRIES || table == TABLE_BANK_ALLOCATIONS) {
       const void *old = msg == dbInsert || !lparam ? NULL : (const void *)db_schema_xml(db, dbFind, MAKEDWORD(table, 0),
         msg == dbDelete ? lparam : (void *)(intptr_t)*(const int *)lparam);
       locked = (old && locked_document(db, document_of(db, table, old))) ||

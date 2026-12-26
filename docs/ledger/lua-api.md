@@ -825,6 +825,8 @@ Generated from `apps/ledger/ledger.orion`. Read methods return these fields as L
 | `total_minor` | `int64` |  |
 | `posted` | `boolean` |  |
 | `source_posted_state` | `string` |  |
+| `bank_transaction` | `string` |  |
+| `bank_amount` | `string` |  |
 
 ## `ib.doc_lines`
 
@@ -947,6 +949,10 @@ Generated from `apps/ledger/ledger.orion`. Read methods return these fields as L
 | `vat_minor` | `int64` |  |
 | `total_minor` | `int64` |  |
 | `lines_captured` | `boolean` |  |
+| `bank_transaction` | `string` |  |
+| `bank_account_number` | `string` |  |
+| `bank_account_id` | `integer` |  |
+| `counterparty_id` | `integer` |  |
 
 ## `ib.revision_entries`
 
@@ -1307,3 +1313,22 @@ Generated from `apps/ledger/ledger.orion`. Read methods return these fields as L
 | `quantity_milli` | `int64` |  |
 | `original_id` | `integer` | stock_operations.id |
 | `document_id` | `integer` | documents.id |
+
+## `ib.bank_allocations`
+
+| Field | XML type | Relation |
+|---|---|---|
+| `id` | `integer` |  |
+| `document_id` | `integer` | documents.id |
+| `invoice_id` | `integer` | documents.id |
+| `amount` | `string` |  |
+
+## `ib.revision_bank_allocations`
+
+| Field | XML type | Relation |
+|---|---|---|
+| `id` | `integer` |  |
+| `revision_id` | `integer` | posting_revisions.id |
+| `invoice_id` | `integer` |  |
+| `invoice_revision_id` | `integer` |  |
+| `amount_minor` | `int64` |  |

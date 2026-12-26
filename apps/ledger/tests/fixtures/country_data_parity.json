@@ -6,9 +6,9 @@
       "revision": "Source-reviewed structured domestic B2B issue route for 2027 (2026-12-25)"
     },
     "gb-2026": {
-      "revision": "Source-reviewed ordinary domestic service VAT across January 2027, exact new cents/milli, and optional completed-service issue timing (2026-12-25)",
-      "rows": 33,
-      "typed_sha256": "71b71d4f7f36e9a50f5c4948dde78e899ec741aca5d4ade28968ba509b10e2ae"
+      "revision": "Source-reviewed ordinary domestic service VAT across January 2027, exact new cents/milli, and optional completed-service issue timing (2026-12-25); exact local GBP payments allocated to 2027 invoices",
+      "rows": 35,
+      "typed_sha256": "0df6cf2ba80e0f472718fcabc34aa0339c44cd339b4e73b38d03b5983047d705"
     },
     "ie-2026": {
       "rows": 44,

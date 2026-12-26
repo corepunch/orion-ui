@@ -138,8 +138,153 @@ static void test_country(const char *config,const char *country) {
   unsigned char *after=book_bytes(path,&after_size);ASSERT_NOT_NULL(after);ASSERT(before_size==after_size&&!memcmp(before,after,before_size),"native recipe and explicit read-only reopen did not modify the source file");free(before);free(after);
   ledger_script_close();destroy_database(g_ledger->ib);destroy_database(g_ledger->cfg);PASS();
 }
+static int bank_draft(const char *code, int party, int account, const char *date, const char *source, const char *amount) {
+  const db_doc_type_t *type = dtype(code);
+  if (!type) return 0;
+  db_document_t draft = { .doc_type_id = type->id, .counterparty_id = party, .bank_account_id = account };
+  snprintf(draft.date, sizeof(draft.date), "%s", date);
+  snprintf(draft.bank_transaction, sizeof(draft.bank_transaction), "%s", source);
+  snprintf(draft.bank_amount, sizeof(draft.bank_amount), "%s", amount);
+  const db_document_t *row = (void *)send_db_message(g_ledger->ib, dbInsert, TABLE_DOCUMENTS, &draft);
+  return row ? row->id : 0;
+}
+
+static int allocate_bank(int payment, int invoice, const char *amount) {
+  db_bank_allocation_t part = { .document_id = payment, .invoice_id = invoice };
+  snprintf(part.amount, sizeof(part.amount), "%s", amount);
+  const db_bank_allocation_t *row = (void *)send_db_message(g_ledger->ib, dbInsert, TABLE_BANK_ALLOCATIONS, &part);
+  return row ? row->id : 0;
+}
+
+static bool paid_amount(int invoice, double expected) {
+  double due, paid;
+  return ledger_document_settlement(g_ledger->ib, g_ledger->cfg, invoice, &due, &paid) &&
+    due == 120.00 && paid == expected;
+}
+
+static void test_exact_bank(void) {
+  TEST("GB 2027 exact domestic bank posting and durable invoice allocations");
+  g_ledger = &aging_book;
+  memset(g_ledger, 0, sizeof(*g_ledger));
+  const char *config = CONFIGS "gb-2026";
+  snprintf(g_ledger->config_dir, sizeof(g_ledger->config_dir), "%s", config);
+  database_t *cfg = ledger_test_writable_seed("cfg", "db_schema_xml", &ledger_cfg_schema, CONFIGS "gb-2026/configuration.lua");
+  database_t *ib = ledger_test_infobase(CONFIGS "gb-2026/demo.xml");
+  g_ledger->cfg = cfg;
+  g_ledger->ib = ib;
+  register_database("cfg", cfg);
+  register_database("ib", ib);
+  snprintf(g_ledger->data_dir, sizeof(g_ledger->data_dir), "%s", ib->source_path);
+  char *last = strrchr(g_ledger->data_dir, '/');
+  ASSERT_NOT_NULL(last);
+  *last = 0;
+  ASSERT_TRUE(ledger_script_open(config, g_ledger->data_dir));
+  ASSERT_TRUE(ledger_repost_all(ib, cfg));
+  int first = create_document("sale", 1, 1, "2027-01-11", "", true, 0);
+  int second = create_document("sale", 1, 1, "2027-01-12", "", true, 0);
+  int untouched = create_document("sale", 1, 1, "2027-01-13", "", true, 0);
+  int purchase = create_document("purchase", 2, 1, "2027-01-14", "", true, 0);
+  ASSERT(first && second && untouched && purchase, "four exact posted 2027 invoice originals");
+  db_bank_account_t account = { .organization_id = 1 };
+  snprintf(account.number, sizeof(account.number), "QA-BOOK-BANK");
+  const db_bank_account_t *saved = (void *)send_db_message(ib, dbInsert, TABLE_BANK_ACCOUNTS, &account);
+  ASSERT_NOT_NULL(saved);
+  int own = saved->id;
+
+  int receipt = bank_draft("bank_in", 1, own, "2027-02-01", "QA-BANK-1", "110.05");
+  ASSERT_TRUE(receipt);
+  int part = allocate_bank(receipt, first, "10.04");
+  ASSERT(part && allocate_bank(receipt, second, "100.01"), "one receipt allocated across two invoices");
+  ASSERT_TRUE(ledger_post(ib, cfg, receipt));
+  ASSERT_TRUE(paid_amount(first, 10.04));
+  ASSERT_TRUE(paid_amount(second, 100.01));
+  ASSERT_TRUE(paid_amount(untouched, 0));
+  ASSERT_FALSE(send_db_message(ib, dbDelete, TABLE_BANK_ALLOCATIONS, (void *)(intptr_t)part));
+  ASSERT_FALSE(ledger_post(ib, cfg, receipt));
+
+  int supplier = bank_draft("bank_out", 2, own, "2027-02-01", "QA-BANK-2", "120.00");
+  ASSERT(supplier && allocate_bank(supplier, purchase, "120.00"), "supplier payment allocated to its own invoice");
+  ASSERT_TRUE(ledger_post(ib, cfg, supplier));
+  ASSERT_TRUE(paid_amount(purchase, 120.00));
+
+  struct rejected_bank { const char *source, *amount, *allocation; int target; } rejected[] = {
+    { "QA-BANK-1", "1.00", "1.00", first },   // duplicate source, different amount and allocation
+    { "QA-OVER", "20.00", "20.00", second }, // only 19.99 remains
+    { "QA-SIDE", "1.00", "1.00", purchase },
+    { "QA-SUBPENNY", "0.001", "0.001", first },
+    { "QA-UNALLOCATED", "1.01", "1.00", first },
+  };
+  for (size_t i = 0; i < ARRAY_LEN(rejected); i++) {
+    const struct rejected_bank *test = &rejected[i];
+    int draft = bank_draft("bank_in", 1, own, "2027-02-02", test->source, test->amount);
+    ASSERT(draft && allocate_bank(draft, test->target, test->allocation), "create rejected draft");
+    ASSERT_FALSE(ledger_post(ib, cfg, draft));
+    ASSERT_EQUAL(ledger_count_references(ib, TABLE_ENTRIES, "document_id", draft), 0);
+    ASSERT_EQUAL(ledger_count_references(ib, TABLE_POSTING_REVISIONS, "document_id", draft), 0);
+    ASSERT_TRUE(send_db_message(ib, dbDelete, TABLE_DOCUMENTS, (void *)(intptr_t)draft));
+  }
+  ASSERT_FALSE(ledger_reverse_posting(ib, cfg, first, "2027-02-02", "Allocated invoice"));
+  ASSERT_TRUE(ledger_close_through(ib, "2027-02-01"));
+  ASSERT_FALSE(ledger_reverse_posting(ib, cfg, receipt, "2027-02-01", "Closed period"));
+  int reverse = ledger_reverse_posting(ib, cfg, receipt, "2027-03-01", "Synthetic bank correction");
+  ASSERT_TRUE(reverse);
+  ASSERT_FALSE(ledger_reverse_posting(ib, cfg, receipt, "2027-03-02", "Repeat reversal"));
+  ASSERT_TRUE(paid_amount(first, 0));
+  ASSERT_TRUE(paid_amount(second, 0));
+  int duplicate = bank_draft("bank_in", 1, own, "2027-03-02", "QA-BANK-1", "1.00");
+  ASSERT(duplicate && allocate_bank(duplicate, first, "1.00"), "retry after linked reversal");
+  ASSERT_FALSE(ledger_post(ib, cfg, duplicate));
+  ASSERT(!strcmp(ib->error, LEDGER_EXACT_PAYMENT_DUPLICATE), "source remains reserved after reversal");
+
+  int replacement = bank_draft("bank_in", 1, own, "2027-03-02", "QA-BANK-3", "120.00");
+  ASSERT(replacement && allocate_bank(replacement, first, "120.00"), "distinct replacement transaction");
+  ASSERT_TRUE(ledger_post(ib, cfg, replacement));
+  ASSERT_TRUE(paid_amount(first, 120.00));
+  ASSERT_TRUE(paid_amount(second, 0));
+  ASSERT_TRUE(paid_amount(untouched, 0));
+
+  ledger_build_reports(ib, cfg);
+  const int payments[] = {receipt, supplier, reverse, replacement};
+  const int credits[] = {2, 1, 1, 2}, debits[] = {1, 4, 2, 1};
+  const double amounts[] = {110.05, 120.00, 110.05, 120.00};
+  for (size_t i = 0; i < ARRAY_LEN(payments); i++) {
+    int field = ledger_field(ib, TABLE_JOURNAL_ROWS, "document_id");
+    result_node_t *rows = (void *)send_db_message(ib, dbFetch, MAKEDWORD(TABLE_JOURNAL_ROWS, field),
+      (void *)(intptr_t)payments[i]);
+    ASSERT(rows && !rows->next, "one journal movement per bank posting or reversal");
+    const db_journal_row_t *row = *(db_journal_row_t **)rows->data;
+    ASSERT(row->amount == amounts[i] && row->debit_id == debits[i] && row->credit_id == credits[i],
+      "journal agrees to the cent with the expected movement");
+    free_result_list(rows);
+  }
+  ASSERT_TRUE(send_db_message(ib, dbSave, 0, NULL));
+  char path[512];
+  snprintf(path, sizeof(path), "%s", ib->source_path);
+  ledger_script_close();
+  destroy_database(ib);
+  ib = create_database_with_schema_readonly("ib", "ledger_ib", &ledger_ib_schema, path);
+  ASSERT_NOT_NULL(ib);
+  g_ledger->ib = ib;
+  register_database("ib", ib);
+  ASSERT_TRUE(ledger_script_open(config, g_ledger->data_dir));
+  ASSERT_TRUE(paid_amount(first, 120.00));
+  ASSERT_TRUE(paid_amount(second, 0));
+  ASSERT_TRUE(paid_amount(untouched, 0));
+  ASSERT_TRUE(paid_amount(purchase, 120.00));
+  char error[512];
+  bool reconciled = ledger_script_run("apps/ledger/tests/exact_bank_native.lua", false, error, sizeof(error));
+  if (!reconciled) fprintf(stderr, "%s\n", error);
+  ASSERT_TRUE(reconciled);
+  ASSERT_FALSE(send_db_message(ib, dbGetDirty, 0, NULL));
+  ledger_script_close();
+  destroy_database(ib);
+  destroy_database(cfg);
+  PASS();
+}
+
 int main(void) {
   TEST_START("Ledger conservative exact debt aging");
   test_country("de-2026","DE");test_country("gb-2026","GB");test_country("ie-2026","IE");test_country("nz-2026","NZ");test_country("mt-2026","MT");
+  test_exact_bank();
   TEST_END();
 }

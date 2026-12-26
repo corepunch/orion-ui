@@ -34,6 +34,8 @@ return {
     { id = 3, code = "receipt", name = "Customer payment", prefix = "REC-", form = "document", base = "total", debit_id = 1, credit_id = 2, vat_debit_id = 0, vat_credit_id = 0, vat_book = 0, auto_accounts = false, validate_script = "validate_domestic_service" },
     { id = 4, code = "payment", name = "Supplier payment", prefix = "PAY-", form = "document", base = "total", debit_id = 4, credit_id = 1, vat_debit_id = 0, vat_credit_id = 0, vat_book = 0, auto_accounts = false, validate_script = "validate_domestic_service" },
     { id = 5, code = "operation", name = "Manual journal", prefix = "JRN-", form = "operation" },
+    { id = 6, code = "bank_in", name = "Customer bank receipt", prefix = "BNR-", form = "bank_payment", base = "total", debit_id = 1, credit_id = 2, exact_money = 1 },
+    { id = 7, code = "bank_out", name = "Supplier bank payment", prefix = "BNP-", form = "bank_payment", base = "total", debit_id = 4, credit_id = 1, exact_money = 1 },
   },
   print_forms = {
     { id = 1, doc_type_id = 2, name = "Service tax invoice", template = "invoice.html", validate_script = "validate_invoice", valid_from = "2026-01-01", basis = "VAT Regulations 1995 reg. 14; HMRC Notice 700/21 §4.1; see dated workflow reviews" },
