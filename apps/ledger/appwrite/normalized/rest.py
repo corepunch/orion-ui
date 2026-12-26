@@ -45,6 +45,8 @@ class Tables:
         return out
     def list(self,table,filters,order=None,limit=1):
         return self._page(table,filters,order,limit)
+    def page(self,table,filters,order,limit,cursor=None):
+        return self._page(table,filters,order,limit,cursor)
     def all(self,table,filters,order=None):
         result=[];seen=set();cursor=None
         while True:
@@ -109,7 +111,7 @@ class Tables:
             raise Unresolved("Stage not acknowledged; no commit attempted") from None
         try:
             result=self.request("PATCH",path,{"commit":True})
-            if result.get("status")!="committed":raise Unresolved("Commit status not confirmed")
+            if result.get("$id")!=txid or result.get("status")!="committed":raise Unresolved("Commit status not confirmed")
         except HTTPFailure as e:
             if e.status==409:raise Conflict("Atomic revision conflict") from None
             raise Unresolved("Atomic commit not confirmed") from None
