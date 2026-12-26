@@ -182,6 +182,11 @@ function M.preview(raw, account)
     local opening, closing = amount(f["НачальныйОстаток"]), amount(f["КонечныйОстаток"])
     local in_total, out_total = amount(f["ВсегоПоступило"]), amount(f["ВсегоСписано"])
     result.opening_minor, result.closing_minor = opening, closing
+    result.statement_incoming_minor, result.statement_outgoing_minor = in_total, out_total
+    if opening then result.calculated_closing_minor = opening + result.incoming_minor - result.outgoing_minor end
+    if closing and result.calculated_closing_minor then
+      result.closing_difference_minor = closing - result.calculated_closing_minor
+    end
     if not opening or (f["КонечныйОстаток"] and not closing) or
       (f["ВсегоПоступило"] and (not in_total or in_total < 0)) or
       (f["ВсегоСписано"] and (not out_total or out_total < 0)) then warn("invalid_balance_total", matching.at) end
