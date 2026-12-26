@@ -120,6 +120,7 @@ R.duplicates_documents = function(p) return N.duplicates(ledger.fetch("ib", "doc
 R.check_required = function(p) return N.required(ledger.fetch("ib", assert(p.table)), p) end
 R.fields_replace = function(p) return N.patch(N.filter(ledger.fetch("ib", assert(p.table)), p), p) end
 R.report_stock = function(p) return N.stock(ledger.fetch("ib", "entries"), p) end
+R.report_debt_aging = assert(loadfile(directory .. "aging.lua"))()
 R.report_settlements = function(p) return N.settlements(ledger.fetch("ib", "entries"), p) end
 R.check_month = function(p) return N.month(ledger.fetch("ib", "documents"), p) end
 
