@@ -118,9 +118,9 @@ def sample():
 class TestNormalized(unittest.TestCase):
     def setUp(self):
         self.rest=FakeREST();self.snapshot=sample()
-    def store(self):
+    def store(self,max_open_rows=256):
         db=Tables(self.rest,"ledger-normalized-test")
-        return Store(db,Registry(db),approved_seeds={digest(self.snapshot)})
+        return Store(db,Registry(db),approved_seeds={digest(self.snapshot)},max_open_rows=max_open_rows)
     def seed(self):
         return self.store().seed(ACCOUNT,"Romashka","seed",self.snapshot)
     def test_seed_compact_edit_and_reopen(self):
@@ -198,6 +198,29 @@ class TestNormalized(unittest.TestCase):
         target=next(r for (t,_),r in self.rest.rows.items()if t=="n_documents")
         target["bank_transaction"]="unqualified-newer-evidence"
         with self.assertRaises(ValueError):store.open(ACCOUNT,"Romashka")
+
+    def test_paged_exact_open_and_torn_read(self):
+        self.seed()
+        opened=self.store(10).open(ACCOUNT,"Romashka")
+        self.assertIn("counts",opened);self.assertNotIn("tables",opened)
+        b,r=opened["b"],opened["r"]
+        reconstructed={}
+        for t,count in opened["counts"].items():
+            rows=[];cursor=None
+            while len(rows)<count:
+                result=self.store(10).page(ACCOUNT,b,r,t,cursor)["rows"]
+                self.assertTrue(result);rows+=result;cursor=result[-1]["v"]["id"]
+            self.assertEqual(len(rows),count)
+            reconstructed[t]=[item["v"]for item in rows]
+        self.assertEqual(reconstructed,self.snapshot["tables"])
+        first=self.store(10).page(ACCOUNT,b,r,"documents")["rows"]
+        self.assertEqual(len(first),8)
+        self.store().save(ACCOUNT,b,r,"interleaved",[["counterparties",1,"u",{"name":"Later"}]])
+        with self.assertRaises(Conflict):
+            self.store(10).page(ACCOUNT,b,r,"documents",first[-1]["v"]["id"])
+        # Explicit reopen starts at the newer immutable fence.
+        self.assertEqual(self.store(10).open(ACCOUNT,"Romashka")["r"],2)
+        with self.assertRaises(ValueError):self.store(10).page(ACCOUNT,b,2,"documents",999999)
 
     def test_function_auth_and_compact_envelope(self):
         import main as function
