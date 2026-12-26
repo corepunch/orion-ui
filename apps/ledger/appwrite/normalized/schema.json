@@ -1777,6 +1777,22 @@
             "ASC"
           ],
           "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "document_id",
+            "id"
+          ],
+          "key": "document_group",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "key"
         }
       ],
       "permissions": [],
@@ -1861,6 +1877,22 @@
             "ASC"
           ],
           "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "document_id",
+            "id"
+          ],
+          "key": "document_group",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "key"
         }
       ],
       "permissions": [],
@@ -1930,6 +1962,22 @@
             "ASC"
           ],
           "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "document_id",
+            "id"
+          ],
+          "key": "document_group",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "key"
         }
       ],
       "permissions": [],
@@ -2182,6 +2230,22 @@
             "ASC"
           ],
           "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "document_id",
+            "id"
+          ],
+          "key": "document_group",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "key"
         }
       ],
       "permissions": [],
@@ -2398,6 +2462,22 @@
             "ASC"
           ],
           "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "document_id",
+            "id"
+          ],
+          "key": "document_group",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "key"
         }
       ],
       "permissions": [],
@@ -3839,6 +3919,38 @@
             "ASC"
           ],
           "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "document_id",
+            "id"
+          ],
+          "key": "document_id_group",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "key"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "invoice_id",
+            "id"
+          ],
+          "key": "invoice_id_group",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "key"
         }
       ],
       "permissions": [],
