@@ -1,0 +1,38 @@
+{
+  "purpose": "isolated v4 qualification only; never modify ledger database",
+  "databaseIdPattern": "ledger-v4-qualification-[a-zA-Z0-9]{1,12}",
+  "tables": [
+    {
+      "id": "v4_segments",
+      "rowSecurity": true,
+      "permissions": [],
+      "columns": [
+        {"key":"book_key","type":"varchar","size":64,"required":true},
+        {"key":"table_name","type":"varchar","size":64,"required":true},
+        {"key":"digest","type":"varchar","size":64,"required":true},
+        {"key":"payload","type":"mediumtext","required":true}
+      ],
+      "indexes": [
+        {"key":"private_book","type":"key","attributes":["book_key"]},
+        {"key":"private_segment","type":"unique","attributes":["book_key","table_name","digest"]}
+      ]
+    },
+    {
+      "id": "v4_revisions",
+      "rowSecurity": true,
+      "permissions": [],
+      "columns": [
+        {"key":"book_key","type":"varchar","size":64,"required":true},
+        {"key":"revision","type":"integer","required":true},
+        {"key":"token_hash","type":"varchar","size":64,"required":true},
+        {"key":"request_hash","type":"varchar","size":64,"required":true},
+        {"key":"payload","type":"mediumtext","required":true}
+      ],
+      "indexes": [
+        {"key":"private_revision","type":"unique","attributes":["book_key","revision"]},
+        {"key":"private_receipt","type":"unique","attributes":["book_key","token_hash"]},
+        {"key":"private_latest","type":"key","attributes":["book_key","revision"],"orders":["ASC","DESC"]}
+      ]
+    }
+  ]
+}
