@@ -868,9 +868,6 @@
   <string source="Import a staged 1C XML file">Импорт из промежуточного XML-файла 1С</string>
   <string source="This import format is not supported by the selected accounting configuration.">Выбранная конфигурация учёта не поддерживает этот формат импорта.</string>
   <string source="This file does not match the selected import format.">Файл не соответствует выбранному формату импорта.</string>
-  <string source="Recover existing private book">Восстановить существующую частную базу</string>
-  <string source="Sign in to export this retired book and its original chart. No book is created or changed.">Войдите, чтобы экспортировать архивную базу с исходным планом счетов. Базы не создаются и не изменяются.</string>
-  <string source="Sign in and export">Войти и экспортировать</string>
   <string source="Reading original private book…">Чтение исходной частной базы…</string>
   <string source="Cannot recover book">Не удалось восстановить базу</string>
   <string source="Review 1C import" where="code">Проверка импорта из 1С</string>
@@ -966,4 +963,12 @@
   <string source="Your private books">Ваши личные базы</string>
   <string source="Open an existing book or create a new one.">Откройте существующую базу или создайте новую.</string>
   <string source="Open demo">Открыть демо</string>
+  <string source="Account and Data...">Учётная запись и данные…</string>
+  <string source="Account and Data">Учётная запись и данные</string>
+  <string source="Your private cloud book">Ваша личная облачная база</string>
+  <string source="Export copies this open book only, not other books or account details.">Экспорт включает только открытую базу, но не другие базы и данные аккаунта.</string>
+  <string source="It may include changes not yet synchronized, but not unsaved form edits.">Несинхронизированные изменения книги могут попасть в копию, несохранённые правки форм — нет.</string>
+  <string source="The export is unencrypted. Store it privately; it is not an editable offline book.">Файл экспорта не зашифрован. Храните его в безопасном месте; это не редактируемая офлайн-база.</string>
+  <string source="Account deletion is unavailable in this build. No request is sent from this screen.">Удаление аккаунта в этой версии недоступно. Из этого окна запрос на удаление не отправляется.</string>
+  <string source="Export this book...">Экспортировать эту базу…</string>
 </strings>

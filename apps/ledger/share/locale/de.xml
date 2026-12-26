@@ -878,9 +878,6 @@ In die Datenbank importieren?</string>
   <string source="Import a staged 1C XML file">Aufbereitete 1C-XML-Datei importieren</string>
   <string source="This import format is not supported by the selected accounting configuration.">Die gewählte Buchhaltungskonfiguration unterstützt dieses Importformat nicht.</string>
   <string source="This file does not match the selected import format.">Die Datei entspricht nicht dem gewählten Importformat.</string>
-  <string source="Recover existing private book">Vorhandenes privates Buch wiederherstellen</string>
-  <string source="Sign in to export this retired book and its original chart. No book is created or changed.">Melden Sie sich an, um das ältere Buch mit seinem ursprünglichen Kontenplan zu exportieren. Es wird kein Buch angelegt oder geändert.</string>
-  <string source="Sign in and export">Anmelden und exportieren</string>
   <string source="Reading original private book…">Ursprüngliches privates Buch wird gelesen…</string>
   <string source="Cannot recover book">Buch konnte nicht wiederhergestellt werden</string>
   <string source="Review 1C import" where="code">1C-Import prüfen</string>
@@ -1003,4 +1000,12 @@ In die Datenbank importieren?</string>
   <string source="Your private books">Ihre privaten Bücher</string>
   <string source="Open an existing book or create a new one.">Öffnen Sie ein vorhandenes Buch oder erstellen Sie ein neues.</string>
   <string source="Open demo">Demo öffnen</string>
+  <string source="Account and Data...">Konto und Daten…</string>
+  <string source="Account and Data">Konto und Daten</string>
+  <string source="Your private cloud book">Ihr privates Cloud-Buch</string>
+  <string source="Export copies this open book only, not other books or account details.">Der Export enthält nur dieses geöffnete Buch, keine anderen Bücher oder Kontodaten.</string>
+  <string source="It may include changes not yet synchronized, but not unsaved form edits.">Er kann noch nicht synchronisierte Änderungen enthalten, aber keine ungespeicherten Formulareingaben.</string>
+  <string source="The export is unencrypted. Store it privately; it is not an editable offline book.">Die Exportdatei ist unverschlüsselt. Bewahren Sie sie geschützt auf; sie ist kein bearbeitbares Offline-Buch.</string>
+  <string source="Account deletion is unavailable in this build. No request is sent from this screen.">Die Kontolöschung ist in dieser Version nicht verfügbar. Dieses Fenster sendet keine Löschanfrage.</string>
+  <string source="Export this book...">Dieses Buch exportieren…</string>
 </strings>
