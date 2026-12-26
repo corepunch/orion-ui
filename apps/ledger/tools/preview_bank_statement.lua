@@ -28,12 +28,13 @@ local function money(value)
   local n = math.abs(value)
   return ("%s%d.%02d ₽"):format(value < 0 and "-" or "", n // 100, n % 100)
 end
-local function html(report)
+local function html(report, source)
   local parts = {
     '<!doctype html><html lang="ru"><meta charset="utf-8"><title>Выписка: предварительный просмотр</title>',
     '<style>body{font:16px system-ui,sans-serif;margin:2rem}table{border-collapse:collapse;width:100%}th,td{text-align:left;border-bottom:1px solid #888;padding:.45rem;overflow-wrap:anywhere}.amount{text-align:right;white-space:nowrap}tr{break-inside:avoid}</style>',
     "<h1>Выписка: предварительный просмотр</h1>",
     "<p>Только чтение. Проводки не созданы; платежи не сопоставлены со счетами.</p>",
+    ("<p>Источник: %s</p>"):format(escape(source)),
     ("<p>Расчётный счёт: %s · Период: %s — %s</p>"):format(escape(report.account), escape(report.period_start), escape(report.period_end)),
     ("<p>Начальный остаток: %s · Поступило: %s · Списано: %s · Конечный остаток: %s</p>"):format(
       money(report.opening_minor), money(report.incoming_minor), money(report.outgoing_minor), money(report.closing_minor)),
@@ -68,10 +69,11 @@ local function main()
   local raw = input:read(8 * 1024 * 1024 + 1)
   input:close()
   local report = parser.preview(raw, arg[2])
+  local source = arg[1]:match("([^/\\]+)$") or arg[1]
   local output
   if arg[3] == "--json" then
     output = dofile(repo .. "share/lua/orion/json.lua").encode(report) .. "\n"
-  else output = html(report) end
+  else output = html(report, source) end
   assert(io.write(output) and io.flush(), "cannot write preview")
 end
 
