@@ -3,9 +3,12 @@
 ![Ledger document journal](../../docs/screenshots/ledger_journal.jpg)
 
 Double-entry bookkeeping in the spirit of the early-2000s desktop accounting
-suites (1C:Accounting 7.7, its German contemporaries), with six country configurations for 2026: **Russia 2026**, **Germany 2026 (SKR 03)**,
-and four development profiles (**United Kingdom, Ireland, New Zealand, Malta 2026**). These are not complete
-statutory accounting solutions; see the [country workflow and evidence matrix](docs/country-workflow-matrix.md), [the readiness audit](docs/compliance-readiness.md)
+suites (1C:Accounting 7.7, its German contemporaries), with six country
+configurations for 2026: **Russia** (internal reference for 1C exchange),
+**Germany (SKR 03)**, and four development profiles (**United Kingdom, Ireland,
+New Zealand, Malta**). The current release target covers the five non-Russian
+profiles. Russia is outside this release scope. These are not complete statutory accounting solutions; see the [country workflow and
+evidence matrix](docs/country-workflow-matrix.md), [the readiness audit](docs/compliance-readiness.md)
 and each new profile's `COVERAGE.md` before using real company data. Each is usable in Russian, German and
 English. [COMPLIANCE.md](COMPLIANCE.md) records the legal basis of the 2026
 configurations and the yearly process of refreshing them.
@@ -93,6 +96,11 @@ provider, not background replication. It does not open or upload an existing
 local book. A network error is surfaced rather than falling back to local disk.
 `--remote` selects the separate Orion service. The existing 1C/1CD support is
 an import workflow, not a live 1C storage provider.
+
+Cloud archiving of issued originals is tracked in
+[#415](https://github.com/corepunch/orion-ui/issues/415) and uses the optional
+Appwrite v3 schema described in [issued-original archiving](docs/issued-originals.md).
+Local books and ordinary Appwrite v2 books do not depend on that archive migration.
 
 [Appwrite setup, permissions, storage model, limitations and tests](appwrite/README.md).
 
