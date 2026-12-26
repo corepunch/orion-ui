@@ -22,7 +22,10 @@ static database_t *open_infobase(const ledger_storage_choice_t *choice,bool rest
                    fresh ? create_database_with_schema_readonly("ib", "ledger_ib", schema, demo) :
                            create_database_with_schema("ib", "ledger_ib", schema, path);
   if (!ib) return NULL;
-  if (!ledger_originals_validate(ib)) { database_discard_on_destroy(ib); destroy_database(ib); return NULL; }
+  result_node_t *supplier_sources=(void*)send_db_message(ib,dbFetch,TABLE_SUPPLIER_ORIGINALS,NULL);
+  bool source_profile_ok=(supplier_sources ? !strcmp(g_ledger->configuration,"de-2026") : !ib->error[0]);
+  free_result_list(supplier_sources);
+  if (!source_profile_ok || !ledger_originals_validate(ib)) { database_discard_on_destroy(ib); destroy_database(ib); return NULL; }
   register_database("ib", ib);
   if (!ledger_apply_extensions(ib, g_ledger->cfg)) { destroy_database(ib); return NULL; }
   if (fresh && !restore_backup) {

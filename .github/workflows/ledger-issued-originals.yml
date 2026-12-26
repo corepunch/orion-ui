@@ -43,6 +43,18 @@ jobs:
       - name: Exercise actual new-document archive UI and reopen
         run: |
           xvfb-run -a -s "-screen 0 1280x900x24" python3 -B apps/ledger/tests/review_issued_original_desktop.py --app build/bin/ledger --checker build/bin/ledger-fixture-check --header build/generated/apps/ledger/ledger.h --proof build/issued-original-witness
+      - name: Exercise local received supplier source archive
+        run: |
+          make -j2 build/bin/test_ledger_supplier_test
+          env -u DISPLAY -u WAYLAND_DISPLAY ./build/bin/test_ledger_supplier_test
+          xvfb-run -a -s "-screen 0 1280x900x24" python3 -B apps/ledger/tests/review_supplier_original_desktop.py --app build/bin/ledger --checker build/bin/ledger-fixture-check --header build/generated/apps/ledger/ledger.h --proof build/supplier-original-witness
+      - name: Retain supplier source screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: supplier-original-witness
+          path: build/supplier-original-witness
+          if-no-files-found: warn
       - name: Retain native synthetic screenshots
         if: always()
         uses: actions/upload-artifact@v4
