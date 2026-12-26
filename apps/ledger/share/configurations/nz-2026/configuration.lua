@@ -39,7 +39,7 @@ return {
   workflow_reviews = {
     { id = 1, code = "nz_legacy_2026", family = "nz_tsi", scope = "Original 2026 development workflows only", valid_from = "2026-01-01", reviewed_through = "2026-12-31", reviewed_on = "2026-10-28", rate_source_id = 1 },
     { id = 2, code = "nz_service_tsi", family = "nz_tsi", scope = "Ordinary domestic taxable services; NZD, registered private B2B buyer notified, full recovery, supplier-issued, invoice basis, no advance/discount", valid_from = "2027-01-01", reviewed_through = "2027-12-31", reviewed_on = "2026-12-25", rate_source_id = 2, form_source_id = 3, period_source_id = 5, exclusive_form_id = 3 },
-    { id = 3, code = "nz_full_unpaid_service_cancel", family = "supply_correction", scope = "Explicit full cancellation of a previously issued unpaid domestic invoice-basis service; local archived evidence only", valid_from = "2027-01-01", reviewed_through = "2027-12-31", reviewed_on = "2026-12-26", rate_source_id = 2, form_source_id = 7, period_source_id = 8 },
+    { id = 3, code = "nz_full_unpaid_service_cancel", family = "supply_correction", scope = "Internal native evidence; cloud issuance unsupported. Explicit full cancellation of a previously issued unpaid domestic invoice-basis service; local archived evidence only", valid_from = "2027-01-01", reviewed_through = "2027-12-31", reviewed_on = "2026-12-26", rate_source_id = 2, form_source_id = 7, period_source_id = 8 },
   },
   supply_evidence_reviews = {
     { id = 1, workflow_id = 2, currency = "NZD", seller_registration_above_minor = 20000, buyer_identification_above_minor = 100000, source_id = 4 },

@@ -33,6 +33,11 @@ static void scope_observe(window_t *w, uint32_t msg, uint32_t wp, void *arg, voi
     scope_select(w, 6, 2, "no beverages, takeaway", "2026-01-01 · Reviewed through 2027-12-31") &&
     scope_select(w, 7, 1, "registered private B2B buyer notified", "2027-01-01 · Reviewed through 2027-12-31") &&
     scope_select(w, 8, 1, "Article 10 supplier", "2027-01-01 · Reviewed through 2027-12-31") &&
+    scope_select(w, 4, 2, "Internal native evidence; cloud issuance unsupported.", "2027-01-01 · Reviewed through 2027-12-31") &&
+    scope_select(w, 5, 3, "Internal native evidence; cloud issuance unsupported.", "2027-01-01 · Reviewed through 2027-12-31") &&
+    scope_select(w, 6, 3, "Internal native evidence; cloud issuance unsupported.", "2027-01-01 · Reviewed through 2027-12-31") &&
+    scope_select(w, 7, 2, "Internal native evidence; cloud issuance unsupported.", "2027-01-01 · Reviewed through 2027-12-31") &&
+    scope_select(w, 8, 2, "Internal native evidence; cloud issuance unsupported.", "2027-01-01 · Reviewed through 2027-12-31") &&
     scope_select(w, 3, -1, "No dated workflow review is published", "") &&
     scope_select(w, 4, 0, "Structured UBL only", "2027-01-01 · Reviewed through 2027-12-31");
 }
