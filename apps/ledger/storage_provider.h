@@ -7,6 +7,8 @@ typedef struct { ledger_storage_kind_t primary; bool import_1c; ledger_local_act
 // Source formats and authoritative stores are different: one source may feed either store.
 bool ledger_choose_storage(ledger_storage_choice_t *choice,bool importing);
 bool ledger_choose_local(ledger_storage_choice_t *choice);
+// Sandbox-only consent for a writer that stages a sibling file. Does not publish or update anything.
+bool ledger_authorize_atomic_path(window_t *parent, const char *file, bool book);
 #ifndef _WIN32
 // Preflight only: compare the selected directory with the actual book parent.
 bool ledger_local_book_folder_matches(const char *file, const char *selected);

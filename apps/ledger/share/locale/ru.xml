@@ -820,6 +820,9 @@
   <string source="Continue">Продолжить</string>
   <string source="Allow saves and backups in the book's folder">Разрешить сохранение и резервные копии в папке книги</string>
   <string source="Select the folder that contains the chosen book, not another folder. No book was opened or created.">Выберите папку выбранной книги. Ни одна книга не была открыта или создана.</string>
+  <string source="Allow the export in this folder">Разрешить экспорт в эту папку</string>
+  <string source="Select the folder for the chosen output file, not another folder. No export was saved.">Выберите папку указанного файла. Экспорт не сохранён.</string>
+  <string source="Export file">Экспорт файла</string>
   <string source="Offline Ledger book">Локальная книга Ledger</string>
   <string source="No sign-in or cloud connection is needed.">Учётная запись и интернет не нужны.</string>
   <string source="Import from 1C after opening this book">После открытия импортировать данные из 1С</string>
