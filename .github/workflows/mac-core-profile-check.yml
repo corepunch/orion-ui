@@ -1,0 +1,26 @@
+name: macOS Core Profile Check
+
+on:
+  push:
+    branches:
+      - qa/mac-core-profile-check
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: macos-15
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile and run standalone GLSL 150 probe
+        run: |
+          sw_vers
+          uname -m
+          clang -fobjc-arc -Wall -Wextra -Werror -Wno-deprecated-declarations -DGL_SILENCE_DEPRECATION \
+            -framework AppKit -framework OpenGL \
+            tools/mac-core-profile-check.m -o "$RUNNER_TEMP/mac-core-profile-check"
+          "$RUNNER_TEMP/mac-core-profile-check" | tee -a "$GITHUB_STEP_SUMMARY"
