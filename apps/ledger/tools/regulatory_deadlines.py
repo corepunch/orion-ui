@@ -27,6 +27,17 @@ DE_HISTORIC_2025 = frozenset({
 })
 
 
+def payroll_family(country, code):
+    """Normalize known RU/DE replacements; preserve legacy year-code overlap checks elsewhere."""
+    if country == "de" and code in DE_HISTORIC_2025:
+        return code[:-5]
+    if country == "ru" and code == "contributions_2":
+        return "contributions"
+    if country not in {"ru", "de"}:
+        return re.sub(r"_\d{4}$", "", code)
+    return code
+
+
 def _continuous_successor(old_end, next_start):
     return bool(old_end and next_start and
                 (next_start <= old_end or
@@ -87,7 +98,7 @@ def _payroll_rows(country, data):
             if code not in DE_HISTORIC_2025:
                 kept.append(row)
                 continue
-            successor = by_code.get(code[:-5])
+            successor = by_code.get(payroll_family(country, code))
             old_end = _date(row.get("valid_to", ""), f"de payroll_tax {code}.valid_to")
             next_start = (_date(successor.get("valid_from", ""),
                                 f"de payroll_tax {code[:-5]}.valid_from") if successor else None)
@@ -97,7 +108,9 @@ def _payroll_rows(country, data):
         return kept
     if country == "ru":
         prior = next((r for r in rows if r.get("code") == "contributions_2"), None)
-        current = next((r for r in rows if r.get("code") == "contributions"), None)
+        family = payroll_family(country, "contributions_2")
+        current = next((r for r in rows if r is not prior and
+                        payroll_family(country, r.get("code", "")) == family), None)
         if prior and current:
             old_end = _date(prior.get("valid_to", ""), "ru payroll_tax contributions_2.valid_to")
             next_start = _date(current.get("valid_from", ""), "ru payroll_tax contributions.valid_from")

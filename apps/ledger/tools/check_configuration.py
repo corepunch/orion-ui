@@ -11,9 +11,8 @@ Run it after a compliance refresh (see apps/ledger/COMPLIANCE.md). It reports:
     report table of ledger.orion;
   - print templates with unbalanced {{#block}} ... {{/block}} tags;
   - payroll taxes whose validity range is inverted, whose scale has no zones
-    (or zones without a scale), zones out of order, and rows of the same code
-    whose validity ranges overlap;
-  - the current year not covered by any payroll tax row (a refresh is due);
+    (or zones without a scale), zones out of order, overlapping logical-family
+    ranges, internal dated gaps, or an incomplete RU/DE refresh for this year;
   - regulations without a reference or date, and a configuration whose
     version does not name the year it covers;
   - script= names (document types, payroll taxes, closing rules) that
@@ -30,6 +29,7 @@ import xml.etree.ElementTree as ET
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import country_data
+from regulatory_deadlines import payroll_family
 
 
 REPORT_TABLES = {"balances", "card", "analysis_rows", "vat_book", "vat_summary", "journal_rows",
@@ -42,6 +42,73 @@ ACCOUNT_FIELDS = {
     "closing_rule": ["account_id", "target_id", "via_id", "gain_id", "loss_id"],
     "balance_rule": ["account_id", "currency_account_id"],
 }
+
+
+def _payroll_interval(row):
+    start_text, end_text = row.get("valid_from", ""), row.get("valid_to", "")
+    try:
+        if start_text and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", start_text):
+            raise ValueError("valid_from is not YYYY-MM-DD")
+        if end_text and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", end_text):
+            raise ValueError("valid_to is not YYYY-MM-DD")
+        start = datetime.date.fromisoformat(start_text) if start_text else datetime.date.min
+        end = datetime.date.fromisoformat(end_text) if end_text else datetime.date.max
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError(str(exc)) from exc
+    if start > end:
+        return None
+    return start, end
+
+
+def check_payroll_families(family_rows, today, country):
+    """Check overlap everywhere and dated coverage/gaps for authored RU/DE families."""
+    problems = []
+    target = datetime.date(today.year, 1, 1)
+    for family, rows in sorted(family_rows.items()):
+        intervals = []
+        covered = False
+        for row in rows:
+            code = row.get("code", "")
+            try:
+                interval = _payroll_interval(row)
+            except ValueError as exc:
+                problems.append(f"payroll family {family}: {code} has an invalid calendar date ({exc})")
+                continue
+            if interval is None:
+                continue
+            start, end = interval
+            intervals.append((start, end, code, bool(row.get("valid_from")), bool(row.get("valid_to"))))
+            if start <= target <= end:
+                covered = True
+
+        ordered = sorted(intervals, key=lambda item: (item[0], item[1], item[2]))
+        for index, left in enumerate(ordered):
+            for right in ordered[index + 1:]:
+                if right[0] <= left[1]:
+                    problems.append(
+                        f"payroll family {family}: {left[2]} and {right[2]} validity ranges overlap "
+                        f"({right[0].isoformat()} <= {left[1].isoformat()})")
+
+        if country not in {"ru", "de"}:
+            continue
+
+        dated = [item for item in ordered if item[3] and item[4]]
+        if dated:
+            merged_end, merged_code = dated[0][1], dated[0][2]
+            for start, end, code, _has_start, _has_end in dated[1:]:
+                next_day = (merged_end + datetime.timedelta(days=1)
+                            if merged_end < datetime.date.max else datetime.date.max)
+                if start > next_day:
+                    problems.append(
+                        f"payroll family {family}: internal validity gap between {merged_code} and {code} "
+                        f"({merged_end.isoformat()} to {start.isoformat()})")
+                if end > merged_end:
+                    merged_end, merged_code = end, code
+
+        if rows and not covered:
+            problems.append(f"payroll family {family}: no configured rule is in force on "
+                            f"{target.isoformat()} (refresh or review required)")
+    return problems
 
 
 def check(directory, today=None):
@@ -88,7 +155,10 @@ def check(directory, today=None):
     zones = {}
     for z in root.iter("tax_scale"):
         zones.setdefault(z.get("tax_id"), []).append(float(z.get("base_from", "0")))
-    by_code = {}
+    setting = root.find("settings/setting")
+    country = (setting.get("code", "").split("-", 1)[0] if setting is not None else "")
+    payroll_rows = list(root.iter("payroll_tax"))
+    family_rows = {}
     covered = False
     for tax in root.iter("payroll_tax"):
         tid, code = tax.get("id"), tax.get("code", "")
@@ -102,16 +172,13 @@ def check(directory, today=None):
             problems.append(f"payroll_tax {code}: scale zones are not in ascending order")
         if n and zones[tid][0] != 0:
             problems.append(f"payroll_tax {code}: the first zone must start at 0")
-        by_code.setdefault(re.sub(r"_\d{4}$", "", code), []).append((valid_from or "0000-00-00", valid_to or "9999-12-31", code))
+        family = payroll_family(country, code)
+        family_rows.setdefault(family, []).append(tax)
         year = f"{today.year}-01-01"
         if (valid_from or "0000") <= year and (valid_to or "9999") >= year:
             covered = True
-    for base, rows in by_code.items():
-        rows.sort()
-        for (f1, t1, c1), (f2, t2, c2) in zip(rows, rows[1:]):
-            if f2 <= t1 and f1 != f2:
-                problems.append(f"payroll taxes {c1} and {c2}: validity ranges overlap ({f2} <= {t1})")
-    if root.find("payroll_taxes") is not None and list(root.iter("payroll_tax")) and not covered:
+    problems.extend(check_payroll_families(family_rows, today, country))
+    if payroll_rows and country not in {"ru", "de"} and not covered:
         problems.append(f"no payroll tax row is in force on {today.year}-01-01: the yearly refresh is due")
     for rule in root.iter("regulation"):
         if rule.get("evidence_only") == "1":
@@ -131,7 +198,6 @@ def check(directory, today=None):
                 problems.append(f"{tag} id={row.get('id')}: script={name} is not a function of rules.lua or plugins/*.lua")
             if tag == "closing_rule" and row.get("kind") == "script" and not name:
                 problems.append(f"closing_rule id={row.get('id')}: kind=script needs script=")
-    setting = root.find("settings/setting")
     if setting is not None:
         version, code = setting.get("version", ""), setting.get("code", "")
         year = code[-4:]
