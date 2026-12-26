@@ -23,10 +23,14 @@ end
 
 local function window(d)
   local date=ledger.invoice.date(d.date,"Document date")
+  local selected
   for _,w in ipairs(ledger.fetch("cfg","workflow_reviews")) do
-    if w.family=="nz_tsi" and date>=w.valid_from and date<=w.reviewed_through then return w end
+    if w.family=="nz_tsi" and date>=w.valid_from and date<=w.reviewed_through then
+      assert(not selected,"Overlapping NZ taxable-supply workflow reviews")
+      selected=w
+    end
   end
-  error("No reviewed NZ supply-information workflow covers this date")
+  return assert(selected,"No reviewed NZ supply-information workflow covers this date")
 end
 
 local function has(s) return type(s)=="string" and s:match("%S")~=nil end
@@ -35,6 +39,7 @@ local function supply(ctx,w)
   assert(w.code=="nz_service_tsi" and (ctx.type.code=="sale" or ctx.type.code=="purchase"),"Only domestic supplier-issued service sales/purchases reviewed")
   assert(d.supply_kind=="nz_b2b_tsi","Confirm ordinary taxable domestic B2B service, invoice basis, and disclosed recipient status using nz_b2b_tsi")
   assert(d.date==d.tax_date and d.date==d.supply_date and not has(d.discount_terms),"Separate tax points, advances or discounts require separate review")
+  ledger.invoice.require_reviewed_domestic_service(ctx)
   local policy
   for _,row in ipairs(ledger.fetch("cfg","supply_evidence_reviews")) do if row.workflow_id==w.id then policy=row end end
   assert(policy and policy.currency=="NZD","Missing NZD evidence policy")
