@@ -48,6 +48,7 @@
       <item name="post_close" label="Post and Close" shortcut="Ctrl+Enter" />
       <item name="unpost" label="Cancel Posting" />
       <item name="reverse" label="Reverse Posting..." />
+      <item name="nz_full_cancellation" label="Issue NZ Supply Correction..." />
       <item name="lock_period" label="Close Accounting Period..." />
       <item name="print" label="Print Forms" shortcut="Ctrl+P" />
       <item name="original" label="Issue or Export Original..." />
@@ -2534,6 +2535,28 @@
         <Space name="flex" />
         <Button name="confirm" text="Reverse Posting" flags="BUTTON_DEFAULT" />
         <Button name="cancel" text="Cancel" />
+      </StackView>
+    </form>
+
+    <form name="nz_full_cancellation" title="Issue NZ Supply Correction" focus="date" width="590" spacing="6" padding="8">
+      <Label text="Full cancellation of a previously issued New Zealand taxable supply." />
+      <Label text="Use only when the supply is unpaid, and cancellation and provision are on the date entered." />
+      <GridView name="fields" spacing="4">
+        <Column name="labels" width="auto">
+          <Label text="Date provided:" />
+          <Label text="Cancellation reason:" />
+        </Column>
+        <Column name="inputs">
+          <TextBox name="date" />
+          <TextBox name="reason" />
+        </Column>
+      </GridView>
+      <Label text="Ledger records and retains the correction. You provide the exported document; no return is filed." />
+      <Separator />
+      <StackView name="actions" orientation="horizontal" spacing="6">
+        <Space />
+        <Button name="confirm" text="Post and Issue" />
+        <Button name="cancel" text="Cancel" flags="BUTTON_DEFAULT" />
       </StackView>
     </form>
 

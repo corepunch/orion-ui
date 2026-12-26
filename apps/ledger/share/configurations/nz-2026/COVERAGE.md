@@ -22,7 +22,7 @@ No payroll document types or guessed payroll rates are installed.
 
 Not implemented: special schemes, cash/payment basis, partial exemption,
 imports/exports, reverse charge, cross-border supplies, automatic time-of-supply determination,
-credit notes, payroll, asset tax depreciation, annual accounts, income/corporate
+partial corrections, payroll, asset tax depreciation, annual accounts, income/corporate
 tax, statutory return generation, electronic submission and receipts.
 Manual journals are not a statutory filing workflow.
 
@@ -66,7 +66,7 @@ buyer's supplies above $200 (or another agreed date) is **not** an automatic
 delivery, timer or proof of service. Self-billing, undisclosed/unregistered
 recipients, cash basis, earlier payments, mixed/zero/exempt supplies,
 buyer/agent-issued information, grouped suppliers, exports, secondhand/imported
-goods, land, discounts/corrections, filing and electronic transmission remain
+goods, land, discounts/partial or other corrections, filing and electronic transmission remain
 outside the reviewed path. `2027-12-31` is a product review boundary, not a
 legal expiry. Historical 2026 documents retain their form and rules.
 
@@ -92,3 +92,27 @@ legal expiry. Historical 2026 documents retain their form and rules.
   directions and the printed document at $199.99, $200.00, $200.01, $999.99,
   $1,000.00 and $1,000.01, with qualifying and missing fields. Only synthetic
   documents and prices are used.
+
+## Local supply correction since 2027
+
+**Documents → Issue NZ Supply Correction…** records one full cancellation of a
+reviewed, unpaid supplier-issued domestic NZD service in a local owner book.
+Select the posted sale with retained taxable supply information. Enter the
+actual NZ date on which the full cancellation is effective and the correction
+is provided, and record the reason. The action posts one exact linked inverse
+journal and retains the separate correction output in the same save. Export
+and provide that document yourself; exporting it does not send it to the
+customer. Ledger preserves the original issue bytes and does not infer a
+return adjustment. A repeated identical action exports the same retained
+output; a changed date or reason cannot create a second correction.
+
+Both documents must fall within the reviewed 2027 window. A paid or previously
+allocated invoice, missing or mismatched retained original, changed source
+master/template, imported or already reversed source, closed correction date,
+advance, discount, partial correction and cloud use are outside this slice.
+No replacement invoice, refund, tax-point override, foreign currency,
+filing or unseen statutory case is supported.
+
+[IRD: supply correction information](https://www.ird.govt.nz/gst/tax-invoices-for-gst/credit-and-debit-notes)
+and [GST Act 1985 §19E, §19N and §25](https://www.legislation.govt.nz/act/public/1985/141/en/latest/)
+are the 2026-12-26 review sources.
