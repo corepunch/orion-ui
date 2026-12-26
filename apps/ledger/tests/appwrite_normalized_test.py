@@ -149,6 +149,23 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
 """
             subprocess.run([sys.executable,"-IB","-c",probe,str(package/"main.py")],
                            check=True,capture_output=True,text=True,cwd=work)
+    def test_seed_canonical_double_only(self):
+        # Semantically identical DOUBLE values are canonical, but exact
+        # integer/int64 data must never be coerced or silently rounded.
+        store=self.store()
+        alias=deepcopy(self.snapshot)
+        from schema import schema_for
+        fields=schema_for(8,store.schema)
+        for t,rows in alias["tables"].items():
+            for row in rows:
+                for k,v in row.items():
+                    if fields[t][k]["type"]=="double":row[k]=float(v) if v else -0.0
+        self.assertEqual(store.seed(ACCOUNT,"Romashka","seed",alias)["r"],1)
+        self.assertEqual(self.seed()["r"],1)
+        bad=deepcopy(self.snapshot);bad["tables"]["entries"][0]["amount"]=9007199254740993
+        before=len(self.rest.requests)
+        with self.assertRaises(ValueError):store.seed(ACCOUNT,"bad","seed",bad)
+        self.assertEqual(len(self.rest.requests),before)
     def test_seed_compact_edit_and_reopen(self):
         first=self.seed()
         self.assertEqual(self.seed(),first)
