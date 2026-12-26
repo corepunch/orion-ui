@@ -274,6 +274,10 @@ static void show_document_state(window_t *win) {
     set_window_title(payment, paid >= due ? ui_tr("Paid") : paid > 0 ? ui_tr("Partly paid") : ui_tr("Not paid"));
     send_message(payment, bdSetColor, paid >= due ? brTextInfo : paid > 0 ? brTextWarning : brTextSecondary, NULL);
   }
+  window_t *source = get_window_item(win, ID_DOCUMENT_SUPPLIER_ORIGINAL);
+  const db_doc_type_t *kind = document_type(doc);
+  if(source)show_window(source,kind&&!strcmp(kind->code,"consultancy_purchase")&&
+      db_schema_table_named(g_ledger->ib->schema,"supplier_originals"));
   window_layout_sync(caption->parent);
 }
 
@@ -381,6 +385,49 @@ static void print_document(window_t *parent,int doc_id) {
     written?ui_tr("Print Forms Written"):ui_tr("Print"),MB_OK);
 }
 
+// Received source, never issued by Ledger. Read the selected file once, display
+// its exact digest and identity, then commit that same in-memory buffer.
+static void supplier_original_action(window_t *win,int doc_id){
+  database_t *ib=g_ledger->ib;
+  db_supplier_original_t source;
+  int prior=ledger_supplier_original_find(ib,doc_id,&source);
+  char title[128],message[1024],path[LEDGER_PATH_MAX]="";
+  snprintf(title,sizeof(title),"%s",ui_tr("Supplier Source"));
+  if(prior<0){message_box(win,ui_tr("Retained source could not be read."),title,MB_OK);return;}
+  if(prior>0){
+    snprintf(message,sizeof(message),"Supplier: %s (%s)\nOriginal invoice: %s\nDate: %s\nRecorded SHA-256: %s\n\nExport the retained original bytes to a new file?",
+      source.supplier_name,source.supplier_vat,source.source_number,source.issue_date,source.sha256);
+    if(message_box(win,message,title,MB_YESNO)!=IDYES)return;
+    if(output_path(win,"supplier-original.xml",path))
+      message_box(win,ui_tr(ledger_supplier_export(ib,prior,path)?"Supplier original exported.":"The source could not be exported. Check its integrity and choose an unused filename."),title,MB_OK);
+    return;
+  }
+  const db_document_t *d=find_document(doc_id);
+  if(!d||!d->posted||!d->exact_money){message_box(win,ui_tr("Post and save the exact supplier purchase before attaching its source."),title,MB_OK);return;}
+  const char filters[]="Supplier UBL XML (*.xml)\0*.xml\0";
+  openfilename_t file={.lStructSize=sizeof(file),.hwndOwner=win,.lpstrFile=path,.nMaxFile=sizeof(path),.lpstrFilter=filters,.Flags=OFN_FILEMUSTEXIST};
+  if(!get_open_filename(&file))return;
+  enum { LIMIT=1024*1024 };
+  unsigned char *bytes=malloc(LIMIT+1);
+  FILE *f=bytes?fopen(path,"rb"):NULL;
+  size_t size=f?fread(bytes,1,LIMIT+1,f):0;
+  bool read_ok=f&&!ferror(f)&&size>0&&size<=LIMIT;
+  if(f)fclose(f);
+  if(!read_ok||!ledger_supplier_review(ib,g_ledger->cfg,doc_id,bytes,size,&source)){
+    free(bytes);message_box(win,ui_tr("The source is unsupported, duplicated or differs from the exact posted invoice. No evidence was retained."),title,MB_OK);return;
+  }
+  char net[64],tax[64],gross[64];
+  ui_format_number(d->amount,2,net,sizeof(net));ui_format_number(d->vat,2,tax,sizeof(tax));ui_format_number(d->total,2,gross,sizeof(gross));
+  snprintf(message,sizeof(message),
+    "Supplier: %s (%s)\nBuyer: %s (%s)\nOriginal invoice: %s\nDate: %s; Due: %s\nNet: EUR %s; VAT: %s; Gross: %s\nSHA-256: %s\n\nThe supplied file matches the recorded exact amounts and parties. Verify its origin yourself. Retain the selected bytes permanently?",
+    source.supplier_name,source.supplier_vat,source.buyer_name,source.buyer_vat,source.source_number,source.issue_date,source.due_date,net,tax,gross,source.sha256);
+  if(message_box(win,message,title,MB_YESNO)==IDYES){
+    bool ok=ledger_supplier_retain(ib,g_ledger->cfg,doc_id,bytes,size,&source);
+    message_box(win,ui_tr(ok?"Supplier original retained. No accounting entries changed.":"The archive could not be confirmed. Reopen the book before retrying."),title,MB_OK);
+  }
+  free(bytes);
+}
+
 static result_t document_hook(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
   switch (msg) {
     case evCreate:
@@ -416,6 +463,8 @@ static result_t document_hook(window_t *win, uint32_t msg, uint32_t wparam, void
           if ((stored&&stored->posted)||db_form_save(win,false))print_document(win,doc_id);
           return true;
         }
+        case ID_DOCUMENT_SUPPLIER_ORIGINAL:
+          supplier_original_action(win,db_dialog_record_id(win));return true;
         case ID_DOCUMENT_ORIGINAL: {
           int doc_id=db_dialog_record_id(win);
           original_document(win,doc_id);

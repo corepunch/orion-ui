@@ -86,6 +86,21 @@ static bool backup_keeps_posting_evidence(database_t *primary, database_t *backu
   free_result_list(originals);
   if (!ok) return false;
 
+  result_node_t *suppliers = (void *)send_db_message(primary, dbFetch, TABLE_SUPPLIER_ORIGINALS, NULL);
+  ok = suppliers || !primary->error[0];
+  for (result_node_t *node = suppliers; ok && node; node = node->next) {
+    const db_supplier_original_t *a = *(db_supplier_original_t **)node->data;
+    ok = backup_keeps_rows(primary, backup, TABLE_DOCUMENTS, "id", a->document_id) &&
+         backup_keeps_rows(primary, backup, TABLE_DOC_LINES, "document_id", a->document_id) &&
+         backup_keeps_rows(primary, backup, TABLE_ENTRIES, "document_id", a->document_id) &&
+         backup_keeps_rows(primary, backup, TABLE_POSTING_REVISIONS, "id", a->posting_revision_id) &&
+         backup_keeps_rows(primary, backup, TABLE_REVISION_LINES, "revision_id", a->posting_revision_id) &&
+         backup_keeps_rows(primary, backup, TABLE_REVISION_ENTRIES, "revision_id", a->posting_revision_id) &&
+         backup_keeps_reversals(primary, backup, a->document_id);
+  }
+  free_result_list(suppliers);
+  if (!ok) return false;
+
   result_node_t *revisions = (void *)send_db_message(primary, dbFetch, TABLE_POSTING_REVISIONS, NULL);
   ok = revisions || !primary->error[0];
   for (result_node_t *node = revisions; ok && node; node = node->next) {
@@ -118,9 +133,11 @@ const db_schema_def_t *ledger_appwrite_book_schema(void) {
   schema = ledger_ib_schema;
   schema.table_count = 0;
   schema.baseline_version = 8;
+  schema.version = 10;
   for (size_t i = 0; i < ARRAY_LEN(ledger_ib_tables); i++) {
     const db_table_schema_t *local = &ledger_ib_tables[i];
-    if (local->table_id == TABLE_BANK_ALLOCATIONS || local->table_id == TABLE_REVISION_BANK_ALLOCATIONS) continue;
+    if (local->table_id == TABLE_BANK_ALLOCATIONS || local->table_id == TABLE_REVISION_BANK_ALLOCATIONS ||
+        local->table_id == TABLE_SUPPLIER_ORIGINALS || local->table_id == TABLE_SUPPLIER_ORIGINAL_CHUNKS) continue;
     db_table_schema_t *cloud = &tables[schema.table_count++];
     *cloud = *local;
     if (cloud->table_id == TABLE_DOCUMENTS || cloud->table_id == TABLE_POSTING_REVISIONS) {
@@ -442,7 +459,8 @@ lresult_t ledger_ib(database_t *db, uint32_t msg, uint32_t wparam, void *lparam)
   if (msg == dbInsert || msg == dbUpdate || msg == dbDelete) {
     uint32_t table = LOWORD(wparam);
     bool locked = table == TABLE_PERIOD_LOCKS || table == TABLE_PERIOD_CLOSURES || table == TABLE_POSTING_REVISIONS || table == TABLE_REVISION_ENTRIES || table == TABLE_REVISION_LINES || table == TABLE_REVERSAL_LINKS || table == TABLE_STOCK_OPERATIONS || table == TABLE_REVISION_BANK_ALLOCATIONS ||
-      table == TABLE_ISSUED_ORIGINALS || table == TABLE_ISSUED_ORIGINAL_CHUNKS;
+      table == TABLE_ISSUED_ORIGINALS || table == TABLE_ISSUED_ORIGINAL_CHUNKS ||
+      table == TABLE_SUPPLIER_ORIGINALS || table == TABLE_SUPPLIER_ORIGINAL_CHUNKS;
     if (table == TABLE_DOCUMENTS) {
       const db_document_t *doc = msg == dbDelete ? NULL : lparam;
       int id = msg == dbDelete ? (int)(intptr_t)lparam : doc ? doc->id : 0;

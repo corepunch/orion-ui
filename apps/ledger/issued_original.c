@@ -95,7 +95,7 @@ bool ledger_originals_validate(database_t *ib) {
     const db_issued_original_chunk_t *part=*(db_issued_original_chunk_t**)n->data;
     ok=part&&send_db_message(ib,dbFind,TABLE_ISSUED_ORIGINALS,(void*)(intptr_t)part->original_id);
   }
-  free_result_list(chunks);return ok;
+  free_result_list(chunks);return ok && ledger_supplier_originals_validate(ib);
 }
 
 static bool fail(char *error,size_t cap,const char *reason) {
