@@ -10,6 +10,8 @@
 #include "marketplace_host.h"
 #include <orion/commdlg/commdlg.h>
 #include <orion/user/file.h>
+#include <orion/user/money.h>
+#include <inttypes.h>
 #include <orion/user/process.h>
 #ifdef _WIN32
 #include <process.h>
@@ -426,10 +428,102 @@ static result_t document_hook(window_t *win, uint32_t msg, uint32_t wparam, void
   }
 }
 
+typedef struct {
+  const ledger_bank_choice_t *choices;
+  int count;
+  db_bank_allocation_t row;
+} bank_allocation_picker_t;
+
+static result_t bank_allocation_picker(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
+  if (msg == evCreate) {
+    bank_allocation_picker_t *picker = lparam;
+    win->userdata = picker;
+    window_t *invoice = get_window_item(win, ID_BANK_ALLOCATION_INVOICE);
+    window_t *amount = get_window_item(win, ID_BANK_ALLOCATION_AMOUNT);
+    int selected = 0;
+    send_message(invoice, cbAddString, 0, (void *)ui_tr("Choose an invoice"));
+    for (int i = 0; i < picker->count; ++i) {
+      const ledger_bank_choice_t *choice = &picker->choices[i];
+      char text[sizeof(combobox_string_t)];
+      snprintf(text, sizeof(text), "%.16s / %.10s / %" PRId64 ".%02" PRId64 " (#%d)",
+        choice->number, choice->date, choice->open_minor / 100, choice->open_minor % 100,
+        choice->invoice_id);
+      send_message(invoice, cbAddString, 0, text);
+      if (choice->invoice_id == picker->row.invoice_id) selected = i + 1;
+    }
+    send_message(invoice, cbSetCurrentSelection, (uint32_t)selected, NULL);
+    if (picker->row.amount[0]) send_message(amount, edSetText, 0, picker->row.amount);
+    return true;
+  }
+  if (msg != evCommand) return false;
+  int control = LOWORD(wparam), notification = HIWORD(wparam);
+  if (notification == btnClicked && control == ID_BANK_ALLOCATION_CANCEL) {
+    end_dialog(win, 0);
+    return true;
+  }
+  if (!((notification == btnClicked && control == ID_BANK_ALLOCATION_OK) || notification == edUpdate)) return false;
+  bank_allocation_picker_t *picker = win->userdata;
+  window_t *invoice = get_window_item(win, ID_BANK_ALLOCATION_INVOICE);
+  window_t *amount = get_window_item(win, ID_BANK_ALLOCATION_AMOUNT);
+  int selected = -1;
+  send_message(invoice, cbGetCurrentSelection, 0, &selected);
+  selected--; // slot zero is a prompt, never a document
+  char text[sizeof(picker->row.amount)] = "";
+  size_t typed = (size_t)send_message(amount, edGetText, 0, NULL);
+  if (typed < sizeof(text)) send_message(amount, edGetText, sizeof(text), text);
+  int64_t minor;
+  if (selected < 0 || selected >= picker->count || typed >= sizeof(text) ||
+      !money_parse_decimal(text, 2, &minor) || minor <= 0 ||
+      minor > picker->choices[selected].limit_minor) {
+    message_box(win, ui_tr("Choose an eligible invoice and an amount within its open balance and the unallocated payment."),
+      ui_tr("Invoice Allocation"), MB_OK);
+    return true;
+  }
+  picker->row.invoice_id = picker->choices[selected].invoice_id;
+  snprintf(picker->row.amount, sizeof(picker->row.amount), "%s", text);
+  end_dialog(win, 1);
+  return true;
+}
+
+static result_t bank_payment_hook(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
+  if (msg != evCommand || HIWORD(wparam) != btnClicked || !lparam) return false;
+  int id = ((window_t *)lparam)->id;
+  if (id != ID_BANK_PAYMENT_ADD && id != ID_BANK_PAYMENT_EDIT) return false;
+  window_t *allocations = get_window_item(win, ID_BANK_PAYMENT_ALLOCATIONS);
+  database_t *ib = db_dialog_database(win);
+  const db_document_t *stored = db_dialog_record(win);
+  if (!ib || !stored || stored->posted) return true;
+  db_document_t payment = *stored;
+  dialog_pull(win, &payment, ledger_bank_payment_form.bindings, ledger_bank_payment_form.binding_count);
+  bank_allocation_picker_t picker = { .row = { .document_id = db_dialog_record_id(win) } };
+  if (id == ID_BANK_PAYMENT_EDIT) {
+    const db_bank_allocation_t *active = (void *)send_message(allocations, tvGetSelectedRecord, 0, NULL);
+    if (!active || active->document_id != picker.row.document_id) return true;
+    picker.row = *active;
+  }
+  ledger_bank_choice_t choices[MAX_COMBOBOX_STRINGS - 1];
+  const char *reason = NULL;
+  picker.count = ledger_bank_choices(ib, g_ledger->cfg, &payment, picker.row.id, choices, ARRAY_LEN(choices), &reason);
+  picker.choices = choices;
+  if (picker.count <= 0) {
+    message_box(win, ui_tr(reason ? reason : "No eligible open invoices match this counterparty, direction and booking date."),
+      ui_tr("Invoice Allocation"), MB_OK);
+    return true;
+  }
+  if (!show_dialog_from_form(&ledger_bank_allocation_form, NULL, win, bank_allocation_picker, &picker)) return true;
+  if (!send_db_message(ib, picker.row.id ? dbUpdate : dbInsert, TABLE_BANK_ALLOCATIONS, &picker.row)) {
+    message_box(win, ui_tr("Unable to save the allocation."), ui_tr("Invoice Allocation"), MB_OK);
+    return true;
+  }
+  send_message(allocations, tvRefresh, 0, NULL);
+  send_message(win, evCommand, MAKEDWORD(ID_BANK_PAYMENT_ALLOCATIONS, tvnChanged), allocations);
+  return true;
+}
+
 // Each form of document type has its dialog.
 static const struct { const char *form; const form_def_t *def; winproc_t hook; const char *title, *new_title; } kDocumentForms[] = {
   { "document",  &ledger_document_form,       document_hook, "Document",        "New Document" },
-  { "bank_payment", &ledger_bank_payment_form, NULL,    "Bank Payment",    "Record Bank Payment" },
+  { "bank_payment", &ledger_bank_payment_form, bank_payment_hook,    "Bank Payment",    "Record Bank Payment" },
   { "operation", &ledger_operation_form,      NULL,         "Manual Operation", "New Manual Operation" },
   { "payroll",   &ledger_payroll_form,        payroll_hook, "Payroll",          "New Payroll Document" },
   { "assets",    &ledger_asset_document_form, NULL,         "Put into Service", "Put Assets into Service" },

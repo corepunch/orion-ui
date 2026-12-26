@@ -964,4 +964,13 @@ In die Datenbank importieren?</string>
   <string source="Check the local-currency bank account, transaction ID, amount and allocations to supported open invoices. The payment was not posted.">Prüfen Sie das Bankkonto in Buchwährung, die Transaktionsreferenz, den Betrag und die Zuordnungen zu unterstützten offenen Rechnungen. Die Zahlung wurde nicht gebucht.</string>
   <string source="Review unmatched trade-control movements for this counterparty before posting a bank allocation.">Prüfen Sie ungeklärte Bewegungen auf dem Forderungs- oder Verbindlichkeitskonto dieses Geschäftspartners, bevor Sie die Zahlung zuordnen.</string>
   <string source="This bank transaction ID already has a posting in this book.">Diese Transaktionsreferenz wurde in diesem Mandanten bereits gebucht.</string>
+  <string source="Eligible invoice">Geeignete offene Rechnung</string>
+  <string source="Choose an invoice">Rechnung auswählen</string>
+  <string source="Choose an eligible invoice and an amount within its open balance and the unallocated payment.">Wählen Sie eine geeignete Rechnung. Der Betrag darf den offenen Saldo und den noch nicht zugeordneten Zahlbetrag nicht überschreiten.</string>
+  <string source="No eligible open invoices match this counterparty, direction and booking date.">Keine geeignete offene Rechnung für Geschäftspartner, Zahlungsrichtung und Buchungsdatum.</string>
+  <string source="Unable to save the allocation.">Die Zuordnung konnte nicht gespeichert werden.</string>
+  <string source="Choose a counterparty and a supported bank booking date, and enter a positive amount first.">Wählen Sie zuerst einen Geschäftspartner und ein unterstütztes Buchungsdatum und geben Sie einen positiven Betrag ein.</string>
+  <string source="Choose a bank booking date in an open period.">Wählen Sie ein Buchungsdatum in einer offenen Periode.</string>
+  <string source="No amount or allocation slot is available. Edit or remove an existing allocation.">Kein Betrag oder Platz für eine weitere Zuordnung verfügbar. Bearbeiten oder entfernen Sie eine vorhandene Zuordnung.</string>
+  <string source="Too many eligible invoices to display without omitting entries.">Zu viele geeignete Rechnungen für eine vollständige Anzeige.</string>
 </strings>
