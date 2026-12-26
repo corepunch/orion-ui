@@ -862,6 +862,14 @@ static bool missing_legacy_goods_basis(const post_t *p, const db_doc_line_t *lin
   return basis == 0 && (long double)line->quantity * (long double)line->price >= 0.005L;
 }
 
+static bool exact_bank_payment_type(const db_doc_type_t *type) {
+  if (!type) return false;
+  if (!strcmp(type->code, "payment") || !strcmp(type->code, "bank_in") || !strcmp(type->code, "bank_out")) return true;
+  // The Russian `receipt` is a goods receipt and uses exact line money. Other
+  // profiles use the same code for a customer payment with a total-only base.
+  return !strcmp(type->code, "receipt") && !strcmp(type->base, "total") && type->vat_book == 0;
+}
+
 // Posting hooks and entry replacement share one nested database change scope.
 static bool post_document(database_t *ib, database_t *cfg, int doc_id, bool preview) {
   // A later rejection for another document must not display this earlier diagnostic.
@@ -869,8 +877,7 @@ static bool post_document(database_t *ib, database_t *cfg, int doc_id, bool prev
              !strcmp(ib->error, LEDGER_EXACT_PAYMENT_UNSUPPORTED))) ib->error[0] = 0;
   post_t p;
   if (!posting_of(ib, cfg, doc_id, &p, preview ? "preview" : "post")) return false;
-  if (p.doc->exact_money && (!strcmp(p.type->code, "receipt") || !strcmp(p.type->code, "payment") ||
-      !strcmp(p.type->code, "bank_in") || !strcmp(p.type->code, "bank_out"))) {
+  if (p.doc->exact_money && exact_bank_payment_type(p.type)) {
     snprintf(ib->error, sizeof(ib->error), "%s", LEDGER_EXACT_PAYMENT_UNSUPPORTED);
     fprintf(stderr, "[ledger] %s rejected: exact bank receipt/payment workflow is not supported (document=%d)\n",
             preview ? "preview" : "post", doc_id);

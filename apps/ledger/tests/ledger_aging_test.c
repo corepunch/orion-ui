@@ -77,13 +77,16 @@ static void test_country(const char *config,const char *country) {
       const db_doc_type_t *payment_type=dtype(dir?"payment":payment);ASSERT_NOT_NULL(payment_type);
       db_doc_type_t original_type=*payment_type, exact_type=original_type;exact_type.exact_money=true;
       ASSERT(send_db_message(g_ledger->cfg,dbUpdate,TABLE_DOC_TYPES,&exact_type),"enable exact draft representation for the unsupported workflow probe");
-      db_document_t exact={.doc_type_id=payment_type->id,.counterparty_id=c,.exact_money=true,
+      db_document_t exact={.doc_type_id=original_type.id,.counterparty_id=c,.exact_money=true,
         .amount=20,.total=20,.amount_minor=2000,.total_minor=2000};
       snprintf(exact.date,sizeof(exact.date),"2027-01-03");
       const db_document_t *exact_row=(void *)send_db_message(g_ledger->ib,dbInsert,TABLE_DOCUMENTS,&exact);
       ASSERT_NOT_NULL(exact_row);int exact_id=exact_row->id;
       exact_row=(void *)send_db_message(g_ledger->ib,dbFind,TABLE_DOCUMENTS,(void *)(intptr_t)exact_id);
       ASSERT(exact_row&&exact_row->exact_money,"exact payment document type creates an exact draft");
+      ASSERT_FALSE(ledger_preview_entries(g_ledger->ib,g_ledger->cfg,exact_id));
+      ASSERT(!strcmp(g_ledger->ib->error,LEDGER_EXACT_PAYMENT_UNSUPPORTED),
+        "preview exposes the same specific reason before posting");
       ASSERT_FALSE(ledger_post(g_ledger->ib,g_ledger->cfg,exact_id));
       ASSERT(!strcmp(g_ledger->ib->error,LEDGER_EXACT_PAYMENT_UNSUPPORTED),
         "unsupported exact bank document reports a specific operator-facing reason");
