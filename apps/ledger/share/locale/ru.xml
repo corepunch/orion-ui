@@ -818,6 +818,14 @@
   <string source="Choose country and configuration">Страна и конфигурация</string>
   <string source="Select the accounting rules for this book. Existing books must use the same configuration.">Для существующей книги выберите её исходную конфигурацию.</string>
   <string source="Continue">Продолжить</string>
+  <string source="Account and Data...">Учётная запись и данные...</string>
+  <string source="Account and Data">Учётная запись и данные</string>
+  <string source="This book is open from Appwrite.">Эта книга открыта из Appwrite.</string>
+  <string source="This book is open from a local file.">Эта книга открыта из локального файла.</string>
+  <string source="Account deletion is not available in this build. This screen does not send a deletion request.">В этой версии удаление учётной записи недоступно. Запрос на удаление с этого экрана не отправляется.</string>
+  <string source="This local book does not use a cloud account. Exporting it leaves the original file in place.">Эта локальная книга не использует облачную учётную запись. Экспорт не меняет исходный файл.</string>
+  <string source="The offline copy contains this open book only, not other books, unsaved form edits, or account details.">В автономную копию входит только открытая книга, без других книг, несохранённых правок формы и данных учётной записи.</string>
+  <string source="Export this book...">Экспортировать эту книгу...</string>
   <string source="Offline Ledger book">Локальная книга Ledger</string>
   <string source="No sign-in or cloud connection is needed.">Учётная запись и интернет не нужны.</string>
   <string source="Import from 1C after opening this book">После открытия импортировать данные из 1С</string>

@@ -41,6 +41,7 @@
     </function>
     <function name="save" lua="true" export="save" />
     <function name="export_book" lua="true" export="export_book" />
+    <function name="account_data" lua="true" export="account_data" />
     <function name="form" lua="true" export="form">
       <arg name="name" type="string" />
     </function>

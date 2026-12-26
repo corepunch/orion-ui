@@ -39,6 +39,10 @@ operator entry points, verification and outstanding pilot requirements.
 
 ## Storage and 1C import
 
+**File → Account and Data** identifies the current provider and exports the
+open book privately. That is not an account export or deletion. See the
+[account lifecycle release gate](docs/account-lifecycle-release-gate.md).
+
 A normal launch welcomes you with **Sign in**, **Create account** or **Work offline**.
 Next choose the country configuration and open an existing book, create a new
 book or copy a teaching example. Explicit CLI flags bypass the welcome for automation.

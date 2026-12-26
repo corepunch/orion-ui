@@ -818,6 +818,14 @@ In die Datenbank importieren?</string>
   <string source="Choose country and configuration">Land und Konfiguration</string>
   <string source="Select the accounting rules for this book. Existing books must use the same configuration.">Für bestehende Bücher dieselbe Konfiguration wählen.</string>
   <string source="Continue">Weiter</string>
+  <string source="Account and Data...">Konto und Daten...</string>
+  <string source="Account and Data">Konto und Daten</string>
+  <string source="This book is open from Appwrite.">Dieses Buch ist über Appwrite geöffnet.</string>
+  <string source="This book is open from a local file.">Dieses Buch ist aus einer lokalen Datei geöffnet.</string>
+  <string source="Account deletion is not available in this build. This screen does not send a deletion request.">Diese Version unterstützt keine Kontolöschung. Auf diesem Bildschirm wird kein Löschantrag gesendet.</string>
+  <string source="This local book does not use a cloud account. Exporting it leaves the original file in place.">Dieses lokale Buch verwendet kein Cloud-Konto. Beim Export bleibt die Originaldatei unverändert.</string>
+  <string source="The offline copy contains this open book only, not other books, unsaved form edits, or account details.">Die Offline-Kopie enthält nur dieses Buch, keine anderen Bücher, ungespeicherten Formulareingaben oder Kontodaten.</string>
+  <string source="Export this book...">Dieses Buch exportieren...</string>
   <string source="Offline Ledger book">Lokales Ledger-Buch</string>
   <string source="No sign-in or cloud connection is needed.">Kein Konto und keine Internetverbindung erforderlich.</string>
   <string source="Import from 1C after opening this book">Nach dem Öffnen Daten aus 1C importieren</string>

@@ -20,6 +20,7 @@
     <menu name="file" label="File">
       <item name="save" label="Save" shortcut="Ctrl+S" />
       <item name="export_book" label="Export Offline Book Copy..." />
+      <item name="account_data" label="Account and Data..." />
       <Separator />
       <item name="organization" label="Organization Details..." />
       <item name="configuration" label="Select Configuration..." />
@@ -2407,6 +2408,14 @@
       <ComboBox name="configuration" field="catalog.choices.configuration_id" source="catalog.configurations" display="name" value="id"/>
       <StackView orientation="horizontal" spacing="4">
         <Button name="ok" text="Continue" action="catalog.choices.update" flags="BUTTON_DEFAULT"/><Button name="cancel" text="Cancel"/>
+      </StackView>
+    </form>
+    <form name="account_data" title="Account and Data" width="510" spacing="8" padding="12">
+      <Label name="provider" class="heading" />
+      <Label text="The offline copy contains this open book only, not other books, unsaved form edits, or account details." />
+      <Label name="lifecycle" />
+      <StackView orientation="horizontal" spacing="6">
+        <Button name="export" text="Export this book..." /><Button name="close" text="Close" flags="BUTTON_DEFAULT"/>
       </StackView>
     </form>
     <form name="storage_wait" title="Ledger connection" width="370" spacing="8" padding="12">
