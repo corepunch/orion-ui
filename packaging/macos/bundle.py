@@ -7,9 +7,14 @@ import plistlib
 import re
 import shutil
 import subprocess
+import sys
+import tempfile
 
 
 SYSTEM_PREFIXES = ('/System/Library/', '/usr/lib/', '/Library/Apple/System/Library/')
+LEDGER_SMOKE_NAME = 'Ledger Sandbox Smoke.app'
+LEDGER_SMOKE_ID = 'com.orion.ledger.sandbox-smoke'
+LEDGER_SMOKE_ENTITLEMENTS = Path(__file__).with_name('ledger-sandbox-smoke.plist')
 ICON_SIZES = (
     ('icon_16x16.png', 16), ('icon_16x16@2x.png', 32),
     ('icon_32x32.png', 32), ('icon_32x32@2x.png', 64),
@@ -177,6 +182,37 @@ def make_icon(icon, resources, app):
         shutil.rmtree(iconset, ignore_errors=True)
 
 
+def copy_app_resources(source, destination, *, ledger_smoke=False):
+    if not ledger_smoke:
+        if source.is_dir():
+            shutil.copytree(source, destination)
+        return
+    # Apply the same country gate as the downloadable release, before signing.
+    # The source tree and the ordinary development share stay intact.
+    root = Path(__file__).resolve().parents[2]
+    tools = root / 'apps/ledger/tools'
+    with tempfile.TemporaryDirectory(prefix='orion-bundle.') as stage:
+        staged = Path(stage) / 'root/orion/share/ledger'
+        shutil.copytree(source, staged, symlinks=True)
+        run([sys.executable, '-I', str(tools / 'release_profiles.py'), 'stage',
+             '--stage-root', stage, '--layout', 'bundle', '--source-configurations',
+             str(root / 'apps/ledger/share/configurations')])
+        shutil.move(staged, destination)
+
+
+def sign_bundle(bundle, frameworks, *, ledger_smoke=False):
+    if ledger_smoke:
+        # Apply sandbox entitlements only to the application, not to dylibs.
+        for library in sorted(frameworks.iterdir()):
+            if is_macho(library):
+                run(['codesign', '--force', '--sign', '-', '--timestamp=none', str(library)], capture=True)
+        run(['codesign', '--force', '--sign', '-', '--timestamp=none',
+             '--entitlements', str(LEDGER_SMOKE_ENTITLEMENTS), str(bundle)], capture=True)
+    else:
+        run(['codesign', '--force', '--deep', '--sign', '-', str(bundle)], capture=True)
+    run(['codesign', '--verify', '--deep', '--strict', str(bundle)], capture=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--app', required=True)
@@ -189,10 +225,15 @@ def main():
     parser.add_argument('--plugins', type=Path)
     parser.add_argument('--bundle-id', required=True)
     parser.add_argument('--version', default='1.0')
+    parser.add_argument('--ledger-sandbox-smoke', action='store_true',
+                        help='Build the isolated, ad-hoc Ledger QA bundle; not a distribution signature')
     args = parser.parse_args()
 
     if not args.bundle.name.endswith('.app'):
         raise SystemExit('Bundle destination must end in .app')
+    if args.ledger_sandbox_smoke and (args.app != 'ledger' or args.source != 'ledger' or
+            args.bundle.name != LEDGER_SMOKE_NAME or args.bundle_id != LEDGER_SMOKE_ID or args.plugins):
+        parser.error('Ledger sandbox smoke requires the dedicated Ledger QA name and identifier, without plugins')
     if not args.binary.is_file() or not args.icon.is_file():
         raise SystemExit('Expected both the built executable and app icon PNG')
     if not (args.share / 'orion').is_dir():
@@ -216,8 +257,7 @@ def main():
     shutil.copy2(args.binary, executable)
     share_root = resources / 'share'
     shutil.copytree(args.share / 'orion', share_root / 'orion')
-    if (args.share / args.source).is_dir():
-        shutil.copytree(args.share / args.source, share_root / args.source)
+    copy_app_resources(args.share / args.source, share_root / args.source, ledger_smoke=args.ledger_sandbox_smoke)
     (contents / 'lib').symlink_to('Frameworks')
     (contents / 'share').symlink_to(Path('Resources') / 'share')
 
@@ -246,6 +286,9 @@ def main():
         'NSHighResolutionCapable': True,
         'NSPrincipalClass': 'NSApplication',
     }
+    if args.ledger_sandbox_smoke:
+        info.update(CFBundleDisplayName='Ledger Sandbox Smoke', CFBundleName='Ledger Sandbox Smoke',
+                    LSApplicationCategoryType='public.app-category.finance')
     if args.app == 'groove':
         for localization in (share_root / 'groove/locale').glob('*.lproj'):
             shutil.copytree(localization, resources / localization.name)
@@ -254,8 +297,7 @@ def main():
         info['NSMicrophoneUsageDescription'] = 'Record your own sounds and vocals as samples in Jamsheet songs.'
     (contents / 'Info.plist').write_bytes(plistlib.dumps(info, fmt=plistlib.FMT_XML))
     (contents / 'PkgInfo').write_bytes(b'APPL????')
-    run(['codesign', '--force', '--deep', '--sign', '-', str(bundle)], capture=True)
-    run(['codesign', '--verify', '--deep', '--strict', str(bundle)], capture=True)
+    sign_bundle(bundle, frameworks, ledger_smoke=args.ledger_sandbox_smoke)
     print(f'Packaged {bundle}')
 
 
