@@ -1,0 +1,597 @@
+{
+  "snapshot_date": "2026-12-26",
+  "sources": {
+    "https://companies-register.companiesoffice.govt.nz/": {
+      "html_semantic_sha256": "633fe21b5ea4dee34a21328f4bbbca27c73d3b5fc08c5fca13b64121d45fd611",
+      "http_status": 200,
+      "sha256": "6b0900cd70ce392837d65fa8d3445ec8081a021a4180d56b8bda1d5b919946b9",
+      "status": "available"
+    },
+    "https://core.cro.ie/": {
+      "http_status": 403,
+      "status": "unavailable"
+    },
+    "https://data.oireachtas.ie/ie/oireachtas/bill/2026/98/eng/ver_c/b98c26d.pdf": {
+      "http_status": 200,
+      "sha256": "5b5f9ff41e6ffb7b9f1cc57d7cae7f41662ea98f69f91b127ee48ebfdfc98f06",
+      "status": "available"
+    },
+    "https://departmentofinformation.gov.mt/mt/search/press-releases": {
+      "html_semantic_sha256": "c20ada26b4d4028e8c97ea885c2799b0acc2eaf44e0abeaea9d9f1ec9a2b279b",
+      "http_status": 200,
+      "sha256": "844fb083adf740234462b0ea8742184571d486a924eb02aeebc396c74386ee1d",
+      "status": "available"
+    },
+    "https://developer.datev.de/datev/platform/de/dtvf": {
+      "http_status": 301,
+      "status": "manual_review"
+    },
+    "https://developer.service.hmrc.gov.uk/api-documentation": {
+      "html_semantic_sha256": "bc9a5aa2ea9d4f5e8e5d66b522d2e777aae8cb65f922b77a65304c6c05faafbe",
+      "http_status": 200,
+      "sha256": "491fa27f9a8ccbdc89bf65f502e2737e456a0c83e63e0d02e0754006904764aa",
+      "status": "available"
+    },
+    "https://ec.europa.eu/digital-building-blocks/sites/spaces/DIGITAL/pages/467108940/Validations": {
+      "html_semantic_sha256": "9a06266ccf6918f89c2e91dd5bb542434aa63fb0a63626a90c89293bda63bf31",
+      "http_status": 200,
+      "sha256": "c70f8e95051a1bd6a030dcfa11a65ded73299e863b3be8a72c4d5827f2331c34",
+      "status": "available"
+    },
+    "https://ec.europa.eu/taxation_customs/vies/": {
+      "http_status": 200,
+      "sha256": "e90562e78fa1d0213a435b347eb90472b04d2286973d85820904ddf330293257",
+      "status": "available"
+    },
+    "https://egrul.nalog.ru/index.html": {
+      "http_status": 503,
+      "status": "unavailable"
+    },
+    "https://eur-lex.europa.eu/eli/dir/2006/112/oj": {
+      "http_status": 202,
+      "status": "manual_review"
+    },
+    "https://eur-lex.europa.eu/eli/dir/2014/55/oj": {
+      "http_status": 202,
+      "status": "manual_review"
+    },
+    "https://eur-lex.europa.eu/eli/dir/2025/516/oj": {
+      "http_status": 202,
+      "status": "manual_review"
+    },
+    "https://eur-lex.europa.eu/eli/reg/2002/1606/oj": {
+      "http_status": 202,
+      "status": "manual_review"
+    },
+    "https://finance.gov.mt/wp-content/uploads/2026/11/Budget-Speech-2027.pdf": {
+      "http_status": 200,
+      "sha256": "4c5601139997a4015226d7b6ba3c2bc7ee8b7cea70ced4ebeff4cba36d04310b",
+      "status": "available"
+    },
+    "https://find-and-update.company-information.service.gov.uk/": {
+      "html_semantic_sha256": "1933c23191c93f4444b95565ef268e300c2f9c62e3039eff37a50521f0b0db4f",
+      "http_status": 200,
+      "sha256": "5b79ffcedf30644f1195d9b188db45318a6a3aed17a678ba60d2cab5542963ff",
+      "status": "available"
+    },
+    "https://legislation.mt/eli/cap/386/eng/pdf": {
+      "http_status": 200,
+      "status": "manual_review"
+    },
+    "https://legislation.mt/eli/cap/406/20260327/eng/pdf": {
+      "http_status": 200,
+      "sha256": "fe036f10c433944b0a2fdb4806dc288c6afaea1749fb42a67a2fd208bb17504f",
+      "status": "available"
+    },
+    "https://minfin.gov.ru/ru/document/?id_4=2293": {
+      "http_status": 503,
+      "status": "unavailable"
+    },
+    "https://minfin.gov.ru/ru/perfomance/accounting/accounting/standards/fsbu": {
+      "http_status": 503,
+      "status": "unavailable"
+    },
+    "https://mtca.gov.mt/1/top-level-menu-bar/eservices/vat": {
+      "html_semantic_sha256": "ef748c125343e45a7cc603e37c8849570e6c4d31df82c4b4fb812d8fbb0c9531",
+      "http_status": 200,
+      "sha256": "d7c25d7b859c1e28bbfbb3929df4cb20ce429cf6744884c8df5dbe4d69dc3f03",
+      "status": "available"
+    },
+    "https://mtca.gov.mt/business-tax/vat1/vat-compliance/vat-rates": {
+      "html_semantic_sha256": "649014dbfc166b6ba83408feae11e98463b367fca23c0c12c70e27b40c123852",
+      "http_status": 200,
+      "sha256": "66fbc71715b30b27c939870faef6fe3c8104cd1accbc3713509be335077ae0ef",
+      "status": "available"
+    },
+    "https://mtca.gov.mt/business-tax/vat1/vat-compliance/vat-rates/vat-rates": {
+      "html_semantic_sha256": "8c2d5c13d5356f095712260e08f30fc6d84acb04a7e149e9e0c2bb3ea1790819",
+      "http_status": 200,
+      "sha256": "a43a7273f4bc498847a31153f755443013b452477507a7b7ec012c1a1470aa23",
+      "status": "available"
+    },
+    "https://mtca.gov.mt/business-tax/vat1/vat-compliance/vat-registration": {
+      "html_semantic_sha256": "2d745ab311bd195caba5a4aad048e49356fa5f6e314d6bc020d54d1c3c057ad0",
+      "http_status": 200,
+      "sha256": "5cc0dc97c1be59577c288a26900b65ba2827917c0bc3fb5ba9ab8a64d8d3a351",
+      "status": "available"
+    },
+    "https://mtca.gov.mt/docs/default-source/documents/registrations-and-de-registrations-faqs.pdf": {
+      "http_status": 200,
+      "sha256": "c02b6aeeda230c47b6b1e9c5e2a81a83a1b86bdd5ae57ffab97783c48934abcb",
+      "status": "available"
+    },
+    "https://mtca.gov.mt/personal-tax/fss": {
+      "html_semantic_sha256": "02931a569fa8b5a5c9f8a4e08a5ed05490cadb61d24a663a1257e9b9bb14ba38",
+      "http_status": 200,
+      "sha256": "a06214b7b847775eedd3f342bcab9dd15e9ba11441117a9dcc3002cdaa374b39",
+      "status": "available"
+    },
+    "https://mtca.gov.mt/personal-tax/fss/employers-eforms": {
+      "html_semantic_sha256": "2e44fd496ee4df5285ed8ac69a35cda6e64974dc0339baa5b4ef669da466af9e",
+      "http_status": 200,
+      "sha256": "2705f3a575d31e9902db7fb9a40ef78404cb766247be5f38bc85725e75b554b5",
+      "status": "available"
+    },
+    "https://president.ie/en/the-president/2026-legislation": {
+      "html_semantic_sha256": "504d43e0aa980213b501df1d6cb213b1855b1689a47a445af2515c0c2643d028",
+      "http_status": 200,
+      "sha256": "a80973a5d73b31c842a23761f47315f119c24168740a45c142af629a07ff34ca",
+      "status": "available"
+    },
+    "https://publication.pravo.gov.ru/": {
+      "http_status": 503,
+      "status": "unavailable"
+    },
+    "https://revisedacts.lawreform.ie/eli/2010/act/31/section/46/revised/en/html": {
+      "html_semantic_sha256": "34088508bc4e7605924095850510da3491e6e1cdab9cf1c6d2435d7e62b9e283",
+      "http_status": 200,
+      "sha256": "76e060087d33af554736556bbbd3e7d2311d0824c3ceec63f6d3ac8db5fc8650",
+      "status": "available"
+    },
+    "https://service.nalog.ru/gosreg/": {
+      "http_status": 503,
+      "status": "unavailable"
+    },
+    "https://sfr.gov.ru/": {
+      "html_semantic_sha256": "62938bc87df3aea504add2039d5aff5a456af5bfdad470daf4593a6d530db96f",
+      "http_status": 200,
+      "sha256": "3716b98f6324c70862e674f073f15f38b2497051b7dab84a2cf2b3644a26ca42",
+      "status": "available"
+    },
+    "https://socialsecurity.gov.mt/en/information-and-applications-for-benefits-and-services/social-security-contributions/": {
+      "html_semantic_sha256": "b89662682cdbed4cf0222fb731a928e6abc4d69958be6120d2fb5d7cf8e93e96",
+      "http_status": 200,
+      "sha256": "5d4285c9c53dbdc3b1c9fd7f016199da0f188d9e31b6f58e546369d93ce20ee8",
+      "status": "available"
+    },
+    "https://taxation-customs.ec.europa.eu/taxation/vat/vat-directive/vat-rates_en": {
+      "html_semantic_sha256": "b0477f94048270c64a0ff5aa699e2800da5c5396c5c1c3e1872bcf05de8e98f8",
+      "http_status": 200,
+      "sha256": "f1f4b825e64275a4054d8ed4a504459a849ff1f4fcf607773357c623162cd640",
+      "status": "available"
+    },
+    "https://www.bundesanzeiger.de/pub/de/amtlicher-teil": {
+      "http_status": 302,
+      "status": "manual_review"
+    },
+    "https://www.bundesfinanzministerium.de/": {
+      "http_status": 302,
+      "status": "manual_review"
+    },
+    "https://www.bundesfinanzministerium.de/Content/DE/FAQ/e-rechnung.html": {
+      "html_semantic_sha256": "396d84663bcd452873eced1c317a038fce2f7fa518f72298ebc0067c068fee06",
+      "http_status": 200,
+      "sha256": "b27618cdd466f35351663274cf10741543f0446088500c8cb3b9afd46c76dcbd",
+      "status": "available"
+    },
+    "https://www.bundesfinanzministerium.de/Web/DE/Presse/Pressemitteilungen/pressemitteilungen.html": {
+      "html_semantic_sha256": "0d8916e98024c1c952624c92e871acfca53e18a99a21a1e994a8457059498a4e",
+      "http_status": 200,
+      "sha256": "2fe8c7a03120260251168f87f178a018c8d31472ff0601fbde74d54809b7063c",
+      "status": "available"
+    },
+    "https://www.bundesfinanzministerium.de/Web/DE/Service/Publikationen/publikationen.html": {
+      "html_semantic_sha256": "dfe1d2ae9ecab01e5acdf2358e78e94dc128e2afb7bbbda0ce8fe9394d8e04ef",
+      "http_status": 200,
+      "sha256": "0257665aed18fe1dbd9f84e41defec4a1f1926eeec4b58fe28dfc79784257b2b",
+      "status": "available"
+    },
+    "https://www.bundesfinanzministerium.de/Web/DE/Themen/Steuern/Steuerarten/Lohnsteuer/Programmablaufplan/programmablaufplan.html": {
+      "html_semantic_sha256": "0fd476c52f84a9c70e843368ac2b8166152dac5ca87c65748800f264fb841f54",
+      "http_status": 200,
+      "sha256": "745058c0961e95a968900239c3abb84d5a792596506132c5eaa4d33ffac149af",
+      "status": "available"
+    },
+    "https://www.bundesregierung.de/": {
+      "http_status": 302,
+      "status": "manual_review"
+    },
+    "https://www.cbr.ru/": {
+      "html_semantic_sha256": "e58c3c7a87af9451cbced9f53d98177d6357c4e06d276bd5616278e347d7951d",
+      "http_status": 200,
+      "sha256": "04083997041c95ef56681cd71874a23f7e34cfbb74a2af0c2358e743dc8ecc33",
+      "status": "available"
+    },
+    "https://www.datev.de/web/de/service-und-support/wichtige-informationen-zum-jahreswechsel/": {
+      "http_status": 301,
+      "status": "manual_review"
+    },
+    "https://www.elster.de/": {
+      "http_status": 301,
+      "status": "manual_review"
+    },
+    "https://www.elster.de/eportal/formulare-leistungen/alleformulare": {
+      "html_semantic_sha256": "0477928ed4ca789d6e38abaa8418b0f010b86a12d84f44fce7151f29cd9c8cdf",
+      "http_status": 200,
+      "sha256": "3d921161c8fc235366609787735a00035549e7ae5a343c9e5d3a16f8cf79c212",
+      "status": "available"
+    },
+    "https://www.formulare-bfinv.de/": {
+      "html_semantic_sha256": "8e727772bbdbd8c5be7c86940927c04ae57e6523795643fead82f87165b2e075",
+      "http_status": 200,
+      "sha256": "e59bf397d8623bc4b3e319825aa462d3dbdae08ac4a1488d999cb678e5296889",
+      "status": "available"
+    },
+    "https://www.frc.org.uk/library/standards-codes-policy/accounting-and-reporting/uk-accounting-standards/": {
+      "html_semantic_sha256": "415bbe30e47ba2bb6addc0c83b1331d8ee12c0d4ae70a6d3fcdaaad1f6d65403",
+      "http_status": 200,
+      "sha256": "004c837427a253f595cdf7edaa5b88395b4785dc301dd572fad46f1443c592b2",
+      "status": "available"
+    },
+    "https://www.gesetze-im-internet.de/ao_1977/__146.html": {
+      "html_semantic_sha256": "192e87e2173e37b2004064a529cc1ad1a4a04abafa4c9b6a580ef4b0d83b06aa",
+      "http_status": 200,
+      "sha256": "cf7f8e902493e7946f8a3f725631058848ed1f7c4bc3a558711cca29bd4cbdb0",
+      "status": "available"
+    },
+    "https://www.gesetze-im-internet.de/estg/__32a.html": {
+      "html_semantic_sha256": "5b048d79076a78d30896d7c9a7a38abab664a1e4b6614bfedc6d99f7f7706d2a",
+      "http_status": 200,
+      "sha256": "053bfcfc2ba961a3013eb631921957ce8a50ec3e4347bb6f0c2befaf765e0f50",
+      "status": "available"
+    },
+    "https://www.gesetze-im-internet.de/estg/__7.html": {
+      "html_semantic_sha256": "bd862b12e381c90168c88dc9d545405366dfcea4ce0019b7e51abe3bd94ad169",
+      "http_status": 200,
+      "sha256": "6a9a7530293debb0ba9a1cdff44c86ea1c50bd1115b6850a0ed29edf23a352f4",
+      "status": "available"
+    },
+    "https://www.gesetze-im-internet.de/hgb/__257.html": {
+      "html_semantic_sha256": "fe8db44ba42a2282a9ba8f9ab0159cf07e178dbb4881d64fca04ee5202130818",
+      "http_status": 200,
+      "sha256": "87f4548609435a1a91dbe5ed5537ff7ca23e13a11d2d6b139a2896f55ee6703e",
+      "status": "available"
+    },
+    "https://www.gesetze-im-internet.de/solzg_1995/": {
+      "html_semantic_sha256": "e1e77641edc22cac72f764f51de3006407992c943f98ebb3c6f0a9d54c55a422",
+      "http_status": 200,
+      "sha256": "a2395474320658aa713e6657588778d63e5cf7036fdb3afcb070c24edf85e8f2",
+      "status": "available"
+    },
+    "https://www.gesetze-im-internet.de/ustg_1980/__12.html": {
+      "html_semantic_sha256": "f1cb3fa46c8d2c729a202545a45407ce71a60a1aaf1ed2594969664097fb048a",
+      "http_status": 200,
+      "sha256": "e8753b36595e445e776716ce43ec8d01633d9c548aec77d776105ae9484d09d0",
+      "status": "available"
+    },
+    "https://www.gesetze-im-internet.de/ustg_1980/__14.html": {
+      "html_semantic_sha256": "5ed16ad1de977e80465c2ecf803b2a4297ffd0c8cd1fdeaa68da48732b29bd5d",
+      "http_status": 200,
+      "sha256": "ea479e0e6088f5f12a8453eceb145c1a59ef9861803a2c2eea12775d44360eb7",
+      "status": "available"
+    },
+    "https://www.gesetze-im-internet.de/ustg_1980/__19.html": {
+      "html_semantic_sha256": "936a32488f2398695b5d140c3bd7dac0510072092c6d0b9110de0e6b3f1a2cdd",
+      "http_status": 200,
+      "sha256": "bcee10874715ec2bb3a0ed1867ef4f512bee0093e4eed85e57bae7addc777bfc",
+      "status": "available"
+    },
+    "https://www.gesetze-im-internet.de/ustg_1980/__27.html": {
+      "html_semantic_sha256": "99b546211ad66df4ffe889199f981bbe002b7fb6467398c8cb150509e9dcf941",
+      "http_status": 200,
+      "sha256": "97c0c2caa96d41b1c91729ddbba36ced11f138e6529662f7d49b49c79c9e5612",
+      "status": "available"
+    },
+    "https://www.gkv-spitzenverband.de/": {
+      "http_status": 302,
+      "status": "manual_review"
+    },
+    "https://www.gov.uk/government/collections/vat-forms": {
+      "html_semantic_sha256": "b372d37a5638bba7886f28b9e2e1f55d7ce744b578fb1edc57490ca30c09d27f",
+      "http_status": 200,
+      "sha256": "b4a1d7cbfff588729a890841cb441bae7025dc8645402515b88c22eeaa55ddb7",
+      "status": "available"
+    },
+    "https://www.gov.uk/government/organisations/hm-revenue-customs": {
+      "html_semantic_sha256": "112b0d15b8f10fdc785df5cbeb986cd870c93471892e868335de66b6b8dfbb1b",
+      "http_status": 200,
+      "sha256": "aab7f55fcdacf25c5b3d4b1c855db82f29b31d678ffdd1f690e4db4917147630",
+      "status": "available"
+    },
+    "https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/annex-a-rates-and-allowances": {
+      "html_semantic_sha256": "f06aab4c4598e095b2f79a6570a9fd3cd111daa8649e4e60e6fcefaa3bbb553a",
+      "http_status": 200,
+      "sha256": "c299c38e748ef348ab2cc1bfb3eda5f1f21e35f7c7987e48fe60534f8538988e",
+      "status": "available"
+    },
+    "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027": {
+      "html_semantic_sha256": "4de1f1069407a4bf3c7020f2932a2adf901f4a70d4df4ff62d75a72ae9b3197d",
+      "http_status": 200,
+      "sha256": "8f3ca03c4617bad2252a234c3c2ff3b6815ea321489b1646d1fffa3154c072af",
+      "status": "available"
+    },
+    "https://www.gov.uk/guidance/record-keeping-for-vat-notice-70021": {
+      "html_semantic_sha256": "2381966a4accedb3cbe2eeb9ba58131e7a9a7a67bffc6306fa8a334af12017ea",
+      "http_status": 200,
+      "sha256": "0f9946c8e5435ba51c93a49ca6e0e6b967f4d8247319b1679c1d0277a202dc66",
+      "status": "available"
+    },
+    "https://www.gov.uk/guidance/vat-guide-notice-700": {
+      "html_semantic_sha256": "c4cb8fcfe559b78c3e1a77245f4ed7275c8e06e126ecf154082206730d27b86c",
+      "http_status": 200,
+      "sha256": "6a020daeb16c33f89443c36c475c9fed9c4dfec2a1eee7dae6dfb3075a603feb",
+      "status": "available"
+    },
+    "https://www.gov.uk/income-tax-rates": {
+      "html_semantic_sha256": "153717eb2c40894814e7d5d8eaed17c5afaf6b2dd656899334bfd8ac10492d74",
+      "http_status": 200,
+      "sha256": "f044d966d9da7631f392b1617da06ed335a3ffb904c480a55433b66f6c2528ad",
+      "status": "available"
+    },
+    "https://www.gov.uk/national-insurance-rates-letters": {
+      "html_semantic_sha256": "fbdd3c3c5f6d1dd1e2d80a1dfaccc84d1b38eae4a5c694043b4b5473a3c08fb5",
+      "http_status": 200,
+      "sha256": "720400c8df022dd4536ffec469e3ec1ea100bf207939210773528bc570714678",
+      "status": "available"
+    },
+    "https://www.gov.uk/register-for-vat": {
+      "html_semantic_sha256": "28d68f9d549ddb3ff21eca7de2133250a12df12ac77a6c248cecd3e1ba299ec3",
+      "http_status": 200,
+      "sha256": "a42d0ea69c5b9e0a205bbf42a8df088526a7044c569f22ade051352699e6bb3d",
+      "status": "available"
+    },
+    "https://www.gov.uk/vat-rates": {
+      "html_semantic_sha256": "fb1095ed6d6d5e26275886356d58ca26a849ae4a55c1c7037bbcb4217c22e67b",
+      "http_status": 200,
+      "sha256": "3e9a3d5cf9015eb6db7e705e7f25e17b9e9dcee6db4b3b0d383fd01eab343c75",
+      "status": "available"
+    },
+    "https://www.ird.govt.nz/charging-gst": {
+      "html_semantic_sha256": "b66c1b1b6c534b9c6b18d84945c545f7a1899550a459e14a2844c674d2693423",
+      "http_status": 200,
+      "sha256": "ba6746b067369fbdaa4ef95edad8512d3d54acf402be2f5e4875f4129fe68103",
+      "status": "available"
+    },
+    "https://www.ird.govt.nz/employing-staff": {
+      "html_semantic_sha256": "7f4db9ad14d6316db58ff2a834c6825abd07dbd4e06e1fe9c0494616a8d0e5b2",
+      "http_status": 200,
+      "sha256": "c86b2054062227b9ac3df7d4ca315a54f6bc2e1a8cb5975be13222b65da3a0a8",
+      "status": "available"
+    },
+    "https://www.ird.govt.nz/gst": {
+      "html_semantic_sha256": "45d63bcd04cb7b8e68325cf441db56bdf77b93fa3fd891ca16041b17cf4c3f9f",
+      "http_status": 200,
+      "sha256": "059c525ae3c8f8fc93be9f3e03b22c9e43fe3e906a191858b563dfe79e2b8fb8",
+      "status": "available"
+    },
+    "https://www.ird.govt.nz/gst/registering-for-gst": {
+      "html_semantic_sha256": "4162256e2bd8a213efeaf5bd056eae55623cad121ce9156c1007ca93a8387c81",
+      "http_status": 200,
+      "sha256": "08a5e328a62b1efe3702967b641e5f6aae112c28eca894ce0614490e816c2aaf",
+      "status": "available"
+    },
+    "https://www.ird.govt.nz/gst/tax-invoices-for-gst": {
+      "html_semantic_sha256": "a8fb85790534f48e663c88d59c1c7ec53d442850319d2997fc7f626100ee4735",
+      "http_status": 200,
+      "sha256": "956ab213aad28ba7d84fda5c7274a6d5fbf18197d684c04d562d1c9dc0b89315",
+      "status": "available"
+    },
+    "https://www.ird.govt.nz/gst/tax-invoices-for-gst/how-tax-invoices-for-gst-work": {
+      "html_semantic_sha256": "caa920ce42289cd6288304c239e3f2596df1c593b4042fc5d85badc1551674e5",
+      "http_status": 200,
+      "sha256": "a6a256a379d41c764611a24d0c405d3eb007be36112fecea4be1ddd0a96814b1",
+      "status": "available"
+    },
+    "https://www.ird.govt.nz/index/all-forms-and-guides": {
+      "html_semantic_sha256": "29de5786c3873d0e8541d07e3725b7fbcfcb51518c1860ed31a9f6a4aee4658b",
+      "http_status": 200,
+      "sha256": "3ff26a326be137425b3efe1daad546abfbc8ac1aec1e7e2f82a6cc6a9fd32e35",
+      "status": "available"
+    },
+    "https://www.irishstatutebook.ie/eli/2014/act/38/enacted/en/html": {
+      "html_semantic_sha256": "808b2c01f4724b5ebfcefef4264de52d42bb86e85d060165f90014302df7884d",
+      "http_status": 200,
+      "sha256": "a8ecd4b29223c696c18b00d11a60bd8d95332567ffcddb56644ee11b6eb3ae97",
+      "status": "available"
+    },
+    "https://www.irishstatutebook.ie/eli/2025/act/18/enacted/en/print.html": {
+      "html_semantic_sha256": "dd61936200b1769f003c978dff145089f272c81bae986fa531a6f815ddd06be4",
+      "http_status": 200,
+      "sha256": "7ab5da25413686d0052dc3dc041f9dbcd5608002fff795da37c5e87cb22ffc18",
+      "status": "available"
+    },
+    "https://www.irishstatutebook.ie/eli/2025/act/18/section/71/enacted/en/html": {
+      "html_semantic_sha256": "47e5dc2fca983663d49f25d0cecf1b375501ca6d4e39f3a94336b94b80173b56",
+      "http_status": 200,
+      "sha256": "98778e631646c6112c6de0e7e0ead8ac487c72efd4c859eb622f2f9c50a4356e",
+      "status": "available"
+    },
+    "https://www.legislation.gov.uk/ukpga/1994/23/section/2": {
+      "html_semantic_sha256": "4d5a6be0d501d81ad1f56bbe3df67bfa2cda49144868d19deb27b6dd34a47b69",
+      "http_status": 200,
+      "sha256": "ef40ede5ec6e1df997d4ec61c89a8a1dacc636edac3914a51a9aaf7c13115c92",
+      "status": "available"
+    },
+    "https://www.legislation.gov.uk/ukpga/1994/23/section/6": {
+      "html_semantic_sha256": "5f4d0a9a66ddeb555ed8059551bb4d7753d2e48bb1d5b9273799f4a6fad015a5",
+      "http_status": 200,
+      "sha256": "0c96e167cf87b9bf5e28a89d4d019f6e26b8567b99d8a898316a9f9bfd34ed6e",
+      "status": "available"
+    },
+    "https://www.legislation.gov.uk/uksi/1995/2518/regulation/14": {
+      "html_semantic_sha256": "129784e80655b511486dcffcec45ae64d09c1a7308b5dc5ef5080cf32fe48c46",
+      "http_status": 200,
+      "sha256": "51c1a7af214bed28e828b450fc2b87a9140103eeb0ba950f2588143865f620ef",
+      "status": "available"
+    },
+    "https://www.legislation.govt.nz/act/public/1985/141/en/latest/": {
+      "http_status": 202,
+      "status": "manual_review"
+    },
+    "https://www.legislation.govt.nz/act/public/2026/8/en/latest/": {
+      "http_status": 202,
+      "status": "manual_review"
+    },
+    "https://www.mbr.mt/": {
+      "html_semantic_sha256": "43300cc92a0d86a964c7bbeb6690abe1e90cc324f670778adba24c26a8a3939c",
+      "http_status": 200,
+      "sha256": "e480c36557a7545031ed5e59a0037c6dd7021c7d085a02fd43526825dca20300",
+      "status": "available"
+    },
+    "https://www.minijob-zentrale.de/": {
+      "http_status": 503,
+      "status": "unavailable"
+    },
+    "https://www.nalog.gov.ru/": {
+      "http_status": 301,
+      "status": "manual_review"
+    },
+    "https://www.nalog.gov.ru/rn77/about_fts/docs/": {
+      "http_status": 403,
+      "status": "unavailable"
+    },
+    "https://www.nalog.gov.ru/rn77/ens/": {
+      "html_semantic_sha256": "151bab71ce68a289d0b17e8e7fe494bfb4a35c92a58415562c96c7ce6e08dbfa",
+      "http_status": 200,
+      "sha256": "58f5fb6aca8c75a566b2d1d56661f6b70f72ed6197868ca1c1a9bc4cdfe11f46",
+      "status": "available"
+    },
+    "https://www.nalog.gov.ru/rn77/news/": {
+      "html_semantic_sha256": "dcab7f0bd668174fcdc0f4ecc093e81d7e13c85021fa9d9f76fccd48aa6435e5",
+      "http_status": 200,
+      "sha256": "fbb3ab897f8cda36c3bda7f4822fb4841c294d3e7bc4fabc2e3940845793d11f",
+      "status": "available"
+    },
+    "https://www.nalog.gov.ru/rn77/news/activities_fts/16614411/": {
+      "html_semantic_sha256": "a6fd8b92ac4215d1f9c6c0949a2c7dcd9ef6e665af9c1fe373c2a8bf12f28b5b",
+      "http_status": 200,
+      "sha256": "ba0c17d358f13a3bf053b01bb6dc2cc35b3adbb826a6aea5ac91aa2680c49e0b",
+      "status": "available"
+    },
+    "https://www.nalog.gov.ru/rn77/taxation/deadlines/": {
+      "http_status": 302,
+      "status": "manual_review"
+    },
+    "https://www.nalog.gov.ru/rn77/taxation/insprem/": {
+      "http_status": 403,
+      "status": "unavailable"
+    },
+    "https://www.nalog.gov.ru/rn77/taxation/taxes/ndfl/": {
+      "http_status": 403,
+      "status": "unavailable"
+    },
+    "https://www.nalog.gov.ru/rn77/taxation/taxes/ndfl/nalog_vichet/": {
+      "html_semantic_sha256": "8e3920cf18c5833315c7faefb72f719c748121c639c591b6f57084568cc81ea1",
+      "http_status": 200,
+      "sha256": "9a3dae505d5db62beb57e710d0b7e4b512083298851dc67168d83639766d220a",
+      "status": "available"
+    },
+    "https://www.nalog.gov.ru/rn77/taxation/taxes/nds/": {
+      "html_semantic_sha256": "a50083e79c55f0e63086d70ee5b408a92a3845f617f7a21ddc378eeec6fc7923",
+      "http_status": 200,
+      "sha256": "cbfcc43fa76e5dfe94740613f8fabc61e8f4321042f8fd68c5ab502ac46ecc8b",
+      "status": "available"
+    },
+    "https://www.revenue.ie/en/corporate/press-office/press-releases/index.aspx": {
+      "html_semantic_sha256": "71dbb24e978a6dc429204b79d3d8036206bb9c679fc5d2c887818522b4d8524e",
+      "http_status": 200,
+      "sha256": "fb92e107244abad1b0395a310e1dd6c4ae71511291da958f2aedee31f429c9d1",
+      "status": "available"
+    },
+    "https://www.revenue.ie/en/employing-people/paye-modernisation/index.aspx": {
+      "html_semantic_sha256": "cf0f0db85f455716e20179494cf77fb5a8eb2e171e2c59dac0d388330c8c17b9",
+      "http_status": 200,
+      "sha256": "6ff45fefaa6a34b7341ac02380f4f7ae2eecdd10c820e47dd5cb4f9c562945cd",
+      "status": "available"
+    },
+    "https://www.revenue.ie/en/employing-people/paying-an-employee/index.aspx": {
+      "html_semantic_sha256": "54197b92cb8bab693e08618cfe0474515fb4bcbd39edcb66314476bee9ee2b40",
+      "http_status": 200,
+      "sha256": "b79ef9fc90d2c9cf4da62b6c7a992d82eb2013c36b3254931ebe6c55817be15b",
+      "status": "available"
+    },
+    "https://www.revenue.ie/en/starting-a-business/registering-for-tax/index.aspx": {
+      "html_semantic_sha256": "9f68adfd0e297e1e00b4828b7a9e6f96572b7662e5d78c70c04ee11e6c1616c5",
+      "http_status": 200,
+      "sha256": "98f26d534498c2101810cdb93e1b3116b63cb63ad162d47194d19cbbc5b0a23d",
+      "status": "available"
+    },
+    "https://www.revenue.ie/en/tax-professionals/documents/notes-for-guidance/vat/vat-guidance-notes-fa2025.pdf": {
+      "http_status": 200,
+      "sha256": "aa2e3cd3e91e71cd0e8c4680d7d933933f180c975d70213dfabdb68a22c0b2e0",
+      "status": "available"
+    },
+    "https://www.revenue.ie/en/vat/filing-vat-returns/index.aspx": {
+      "html_semantic_sha256": "2446b5b7813cff804d70886b9e3eece31dd7f2328e433d7b557755729127a730",
+      "http_status": 200,
+      "sha256": "0ffb03ab5ef57ee517e75677537aee66d8cf5b6179aacc6aa7286b295872aa58",
+      "status": "available"
+    },
+    "https://www.revenue.ie/en/vat/technology/ros-vat-return/index.aspx": {
+      "html_semantic_sha256": "658b6585a4d0ceb3e095e3c913361cc214efa52c82472d86370ac7f6db8c0c04",
+      "http_status": 200,
+      "sha256": "a71a8934c152b6c0fd9521294fef6ba80a26cf6df5ae60a69f928336c60ada35",
+      "status": "available"
+    },
+    "https://www.revenue.ie/en/vat/vat-on-services/restaurant-catering-and-canteen-services/index.aspx": {
+      "html_semantic_sha256": "385dd0da52eb5776f3fa1e364a5fc39d178fd856d78b1fc0e47e83db4b3b6063",
+      "http_status": 200,
+      "sha256": "e0ca3e7ea1b6a6dac6bf4edc296196973002710af14995946c964d3284bea4ab",
+      "status": "available"
+    },
+    "https://www.revenue.ie/en/vat/vat-rates/search-vat-rates/M/management-consultancy-services.aspx": {
+      "html_semantic_sha256": "d3133783bb22575d9d4327ad08c609fee68ede92de18fa5ca24fd1ede4fa7b81",
+      "http_status": 200,
+      "sha256": "539e23574460857f29c28867258045fa6db6b69336c3a0752c67ab58524e09ef",
+      "status": "available"
+    },
+    "https://www.revenue.ie/en/vat/vat-rates/search-vat-rates/current-vat-rates.aspx": {
+      "html_semantic_sha256": "e966f8dec2feb7b1f6510e69edc2cfcc4142a47eebbe7bf50aac2d68156aee51",
+      "http_status": 200,
+      "sha256": "5bfe2fc09e391a4d85f82c8a0caed79664f8b96d8869dfe422af7cd2f5a0ce64",
+      "status": "available"
+    },
+    "https://www.revenue.ie/en/vat/vat-records-invoices-credit-notes/credit-notes/information-required.aspx": {
+      "html_semantic_sha256": "c8ef07d6a0ea2361024dbf6ebd3e134f163394a7b0cb1d5e9c613aa9a889a5a4",
+      "http_status": 200,
+      "sha256": "5e5e869a6e2df148cd111ecb4fdfa7eb3c672ea4c7cf41e20ba365cce942b5a3",
+      "status": "available"
+    },
+    "https://www.revenue.ie/en/vat/vat-records-invoices-credit-notes/invoices/information-required-vat-invoice.aspx": {
+      "html_semantic_sha256": "5c1d87dc7b7af22f7a2d20d1271ac328119b91f0cadd22c5b155b410f8c1061f",
+      "http_status": 200,
+      "sha256": "93ea53fa3602551c1f0955e79c0fb93123ab0250f2589dac7383cb45a44d3256",
+      "status": "available"
+    },
+    "https://www.taxpolicy.ird.govt.nz/publications": {
+      "html_semantic_sha256": "60ecac532265917b5a2dd7fc5121cd533580270c5cf75c5e343cbe321ad3972d",
+      "http_status": 200,
+      "sha256": "fd30774e317103f3648ca29d6402c9645577e5ec37cde923e2287d9519d4e72d",
+      "status": "available"
+    },
+    "https://www.unternehmensregister.de/de": {
+      "html_semantic_sha256": "864dfd14f7698ccb57386e99aa7ed603be6a145af08d53cbb80147e30f2c488f",
+      "http_status": 200,
+      "sha256": "a26e50a195e15aab212d81bc913d0bc34cade250ae01f3a01f2657d1d897562e",
+      "status": "available"
+    },
+    "https://www.xrb.govt.nz/standards/accounting-standards/": {
+      "html_semantic_sha256": "3163f5f18d7018d4f6232cce6e046b7711239a4e5b480ebb024e3b21bab78e70",
+      "http_status": 200,
+      "sha256": "49bbc228a723956b8db9b47fd55b0670844c41e0fd7e0e14b79a9762d1d13805",
+      "status": "available"
+    }
+  },
+  "status": "diagnostic_unapproved",
+  "version": 2
+}
