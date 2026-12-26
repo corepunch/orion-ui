@@ -495,7 +495,14 @@ int main(int argc, char **argv) {
         CHECK(ledger_fill_payroll(state.ib, state.cfg, id));
     }
     if (!strcmp(type->code, "closing")) closing_count++;
-    if (materialize) { ledger_recalc_document(state.ib, state.cfg, id); CHECK(ledger_post(state.ib, state.cfg, id)); }
+    if (materialize) {
+      bool materialized = ledger_count_references(state.ib, TABLE_ENTRIES, "document_id", id) > 0 ||
+                          ledger_count_references(state.ib, TABLE_POSTING_REVISIONS, "document_id", id) > 0;
+      bool protected_posting = d->posted && (d->exact_money ||
+          (!strcmp(type->form, "document") && materialized));
+      if (!protected_posting) ledger_recalc_document(state.ib, state.cfg, id);
+      CHECK(ledger_post(state.ib, state.cfg, id));
+    }
     CHECK(isfinite(d->total));
   }
   CHECK(payout_count == 12 && closing_count == 12);
