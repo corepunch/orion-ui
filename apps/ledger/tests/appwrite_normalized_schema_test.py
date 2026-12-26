@@ -1,0 +1,111 @@
+"""Offline-only checks for fresh normalized storage metadata and native rows."""
+import argparse
+import base64
+import hashlib
+from pathlib import Path
+import unittest
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"appwrite/normalized"))
+import schema
+
+class Contract(unittest.TestCase):
+    def setUp(self):
+        self.s = schema.load_schema()
+    def test_exact_native_counts(self):
+        # A shipping source without v11 has no provisional archive tables:
+        # generator always derives available native versions, not a fake superset.
+        expected = {8: (35,373),9:(37,388),10:(39,406),11:(41,425)}
+        for v in range(8,self.s["version"]+1):
+            m=schema.schema_for(v,self.s)
+            self.assertEqual((len(m),sum(map(len,m.values()))),expected[v])
+        self.assertEqual(len(self.s["storage"]),len(self.s["tables"])+2)
+    def test_server_only_and_order(self):
+        for t in self.s["storage"]:
+            self.assertEqual(t["permissions"],[])
+            self.assertTrue(t["rowSecurity"])
+            if t["id"] in ("n_revisions","n_seed_intents"):
+                continue
+            fields={c["key"]:c for c in t["columns"]}
+            self.assertTrue(fields["id"]["required"])
+            self.assertEqual(fields["book_key"]["type"],"varchar")
+            self.assertEqual(fields["seed_key"]["type"],"varchar")
+            self.assertEqual(fields["ord"]["type"],"integer")
+            types=self.s["tables"][t["id"][2:]]["fields"]
+            for field,info in types.items():
+                if info["type"]=="int64":
+                    self.assertEqual(fields[field]["type"],"bigint")
+                if info["type"]=="string" and info["length"]>768:
+                    self.assertEqual(fields[field]["type"],"text")
+            self.assertIn({"key":"native_identity","type":"unique","attributes":["book_key","seed_key","id"]},t["indexes"])
+            self.assertIn({"key":"native_order","type":"unique","attributes":["book_key","seed_key","ord"],"orders":["ASC","ASC","ASC"]},t["indexes"])
+    def test_old_native_version_never_drops_new_fields(self):
+        for t,row,v in [
+            ("documents",{"id":1,"bank_transaction":"tx"},8),
+            ("revision_bank_allocations",{"id":1},8),
+            ("issued_originals",{"id":1},9),
+            ("supplier_originals",{"id":1},10),
+        ]:
+            with self.assertRaises(ValueError):
+                schema.validate_row(t,row,v,self.s)
+        schema.validate_row("documents",{"id":1,"bank_transaction":"tx"},9,self.s)
+    def test_exact_limits(self):
+        for v in (-(1<<63),(1<<63)-1,9007199254740993,-9007199254740995):
+            schema.validate_row("entries",{"id":1,"amount_minor":v},8,self.s)
+        for v in (1<<63,-(1<<63)-1,True,1.0,"9007199254740993"):
+            with self.assertRaises(ValueError):
+                schema.validate_row("entries",{"id":1,"amount_minor":v},8,self.s)
+        for v in (0,-1,1<<31,True):
+            with self.assertRaises(ValueError):
+                schema.validate_row("entries",{"id":v},8,self.s)
+        for v in (float("nan"),float("inf"),False):
+            with self.assertRaises(ValueError):
+                schema.validate_row("entries",{"id":1,"amount":v},8,self.s)
+        schema.validate_row("counterparties",{"id":1,"name":"Ж"*79},8,self.s)
+        with self.assertRaises(ValueError):
+            schema.validate_row("counterparties",{"id":1,"name":"Ж"*80},8,self.s)
+    def test_xml10_text(self):
+        for ch in ("\x00","\x01","\x08","\x0b","\x0c","\x1f","\ud800","\udfff","\ufffe","\uffff"):
+            with self.assertRaises(ValueError):
+                schema.validate_row("counterparties",{"id":1,"name":"bad"+ch},8,self.s)
+        schema.validate_row("counterparties",{"id":1,"name":"valid\t\n\r🌍"},8,self.s)
+    def test_root_and_duplicates(self):
+        for x in (b'<ib orion-version="8" rogue="x"/>',
+                  b'<ib orion-version="8" orion-history="6,8"/>',
+                  b'<ib orion-version="9"><issued_originals/></ib>',
+                  b'<ib orion-version="8"><entries/><entries/></ib>',
+                  b'<ib orion-version="8"><entries><row id="1"/><row id="1"/></entries></ib>',
+                  b'<ib orion-version="8"><entries><row id="1"><id>2</id></row></entries></ib>',
+                  b'<!DOCTYPE ib [<!ENTITY x "x">]><ib orion-version="8"/>'):
+            with self.subTest(x=x):
+                with self.assertRaises(ValueError):
+                    schema.parse_native(x,self.s)
+
+def verify_fixture(path, source_kind):
+    b=schema.parse_native(path.read_bytes())
+    all_rows=b["tables"]
+    if source_kind=="romashka":
+        assert "Ромашка" in all_rows["organizations"][0]["name"]
+        assert len(all_rows["documents"])==16
+        assert len(all_rows["entries"])>0
+    else:
+        originals=all_rows["supplier_originals"]
+        posts={r["id"]:r for r in all_rows["posting_revisions"]}
+        for a in originals:
+            chunks=sorted((r for r in all_rows["supplier_original_chunks"] if r["original_id"]==a["id"]),key=lambda r:r["ordinal"])
+            assert [r["ordinal"] for r in chunks]==list(range(len(chunks)))
+            raw=b"".join(base64.b64decode(r["data"],validate=True) for r in chunks)
+            assert len(raw)==a["size"] and hashlib.sha256(raw).hexdigest()==a["sha256"]
+            assert posts[a["posting_revision_id"]]["document_id"]==a["document_id"]
+    print(source_kind,b["root"],sum(map(len,all_rows.values())),"rows")
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    p.add_argument("--romashka",type=Path)
+    p.add_argument("--supplier",type=Path)
+    args=p.parse_args()
+    if not unittest.main(argv=[__file__],exit=False).result.wasSuccessful():
+        raise SystemExit(1)
+    if args.romashka:
+        verify_fixture(args.romashka,"romashka")
+    if args.supplier:
+        verify_fixture(args.supplier,"supplier")
