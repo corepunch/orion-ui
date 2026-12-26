@@ -60,6 +60,10 @@ implemented.
 **File → Export Book Copy** exports an unencrypted snapshot to a new file.
 This is a user-authorized export, not an editable offline provider. A sandboxed
 macOS build requests consent for the exact output folder before atomic export.
+Regular signed-in accounts can open **File → Account and Data** for the current
+export scope and account-deletion availability. No account-deletion request is
+sent by this build; demo and developer fixture sessions do not expose account
+management. See [account lifecycle release gate](docs/account-lifecycle-release-gate.md).
 
 ## Developer QA fixtures
 
