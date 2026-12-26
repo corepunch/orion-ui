@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 import re
+import shutil
 import xml.etree.ElementTree as ET
 
 HERE=Path(__file__).resolve().parent
@@ -95,7 +96,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('action',choices=['prepare','review'])
     for k in ('workspace','book'):p.add_argument('--'+k,type=Path,required=True)
     p.add_argument('--order',required=True);p.add_argument('--config',required=True)
-    p.add_argument('--lua',default='lua');p.add_argument('--share',type=Path,default=HERE.parent/'share')
+    p.add_argument('--lua',default=shutil.which('lua5.4') or shutil.which('lua54') or 'lua',help='exact-integer Lua interpreter; prefers lua5.4');p.add_argument('--share',type=Path,default=HERE.parent/'share')
     p.add_argument('--runner',type=Path);p.add_argument('--binding',type=Path)
     try:out=snapshot(p.parse_args())
     except (OSError,ValueError,KeyError,TypeError,ET.ParseError,subprocess.TimeoutExpired) as e:
