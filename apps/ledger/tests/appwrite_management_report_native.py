@@ -3,6 +3,7 @@
 No network, secrets, or real books. Fresh tiny reviewed fixtures are produced by actual posting.
 """
 import argparse
+from copy import deepcopy
 import json
 import os
 from pathlib import Path
@@ -36,11 +37,12 @@ def main():
             assert sum(r['amount_minor'] for r in actual if '2027-02-01'<=r['date']<='2027-02-28')==turnover
             assert opening+turnover==closing
             assert len(tables['reversal_links'])==1 and len(tables['period_closures'])==1
+            assert not tables['report_settings'], "no persisted report period in the current cloud book"
             fake.approve_reviewed_seed(source,fake.store_module.canonical(source))
             result=fake.handle('seed',{'name':'Romashka native fixture','t':'qa-management-'+profile,'snapshot':source})
             assert result['r']==1
             prior=fake.counts()
-            before=fake.endpoint.rows.copy()
+            before=deepcopy(fake.endpoint.rows)
             with subprocess.Popen([str(arg.binary.resolve()),'--normalized-reopen',str(PROTOCOL/'client.lua'),profile],
                                   cwd=ROOT,stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,bufsize=1) as proc:
                 assert proc.stdin and proc.stdout

@@ -44,7 +44,7 @@ static database_t *open_authenticated_book(window_t *win,ledger_cloud_action_t m
   free(xml);
   if(ok){
     register_database("ib",ib);g_ledger->ib=ib;
-    ok=ledger_apply_extensions(ib,g_ledger->cfg);
+    ok=ledger_apply_extensions(ib,g_ledger->cfg)&&ledger_report_session_start(ib,g_ledger->cfg);
     if(ok){
       bool dirty=ib->dirty;ledger_build_reports(ib,g_ledger->cfg);ib->dirty=dirty;
       // The server publishes the independently reviewed example before open.
@@ -54,7 +54,7 @@ static database_t *open_authenticated_book(window_t *win,ledger_cloud_action_t m
       }
     }
   }
-  if(!ok){if(ib){if(g_ledger->ib==ib)unregister_database("ib");database_discard_on_destroy(ib);destroy_database(ib);g_ledger->ib=NULL;}if(!was_signed_in)ledger_cloud_close();return NULL;}
+  if(!ok){if(ib){if(g_ledger->report_session_book==ib)g_ledger->report_session_book=NULL;if(g_ledger->ib==ib)unregister_database("ib");database_discard_on_destroy(ib);destroy_database(ib);g_ledger->ib=NULL;}if(!was_signed_in)ledger_cloud_close();return NULL;}
   return ib;
 }
 static database_t *opened;
