@@ -2037,6 +2037,227 @@
       "title": "Irish Statute Book: acts of 2026 — индекс публикаций",
       "url": "https://www.irishstatutebook.ie/eli/2026/act",
       "watch": "Проверять публикацию Finance (No. 2) Act 2026, No. 46, подписанного 22.12.2026, и точный текст/даты вступления в силу для консалтинга и горячей еды в IE. Индекс сам по себе не подтверждает содержание акта или поддержку сценариев Ledger."
+    },
+    {
+      "id": "de-datev-yearend-direct",
+      "countries": [
+        "de"
+      ],
+      "authority": "DATEV eG",
+      "topics": [
+        "accounting",
+        "reporting",
+        "updates"
+      ],
+      "title": "Wichtige Informationen zum Jahreswechsel — DATEV",
+      "url": "https://www.datev.de/web/de/berufsgruppenuebergreifend/service-und-support/wichtige-informationen-zum-jahreswechsel",
+      "watch": "Проверять официальные изменения на годовой границе и связанные обновления программ DATEV/SKR03. Для конкретного счёта или правила сверять первоисточник и период действия."
+    },
+    {
+      "id": "de-gkv-financing",
+      "countries": [
+        "de"
+      ],
+      "authority": "GKV-Spitzenverband",
+      "topics": [
+        "payroll"
+      ],
+      "title": "Finanzierung — GKV-Spitzenverband",
+      "url": "https://www.gkv-spitzenverband.de/krankenversicherung/finanzierung-36846.html",
+      "watch": "Проверять данные по финансированию GKV, ставкам и Zusatzbeitrag для нужного календарного года. Отдельно проверять применимость и категорию; страница не подтверждает расчёт каждой зарплатной составляющей."
+    },
+    {
+      "id": "de-eu-vat-directive-overview",
+      "countries": [
+        "de",
+        "ie",
+        "mt"
+      ],
+      "authority": "European Commission — Taxation and Customs Union",
+      "topics": [
+        "law",
+        "vat"
+      ],
+      "title": "VAT Directive — European Commission overview",
+      "url": "https://taxation-customs.ec.europa.eu/taxation/vat/vat-directive_en",
+      "watch": "Проверять обзор сферы Директивы НДС и указанные ссылки на тексты/отчёты ЕС. Для конкретного положения сверять опубликованную редакцию EUR-Lex и национальные меры применения."
+    },
+    {
+      "id": "de-eu-einvoice-procurement",
+      "countries": [
+        "de",
+        "ie",
+        "mt"
+      ],
+      "authority": "European Commission — Internal Market, Industry, Entrepreneurship and SMEs",
+      "topics": [
+        "forms",
+        "invoicing",
+        "law"
+      ],
+      "title": "eInvoicing in public procurement — European Commission",
+      "url": "https://single-market-economy.ec.europa.eu/single-market/public-procurement/digital-procurement/einvoicing_en",
+      "watch": "Проверять статус и материалы электронного выставления счетов в публичных закупках. Не переносить требования B2G на обычные B2B-счета без отдельного основания."
+    },
+    {
+      "id": "de-eu-vida-overview",
+      "countries": [
+        "de",
+        "ie",
+        "mt"
+      ],
+      "authority": "European Commission — Taxation and Customs Union",
+      "topics": [
+        "law",
+        "vat",
+        "updates"
+      ],
+      "title": "VAT in the Digital Age (ViDA) — European Commission",
+      "url": "https://taxation-customs.ec.europa.eu/taxation/vat/vat-digital-age-vida_en",
+      "watch": "Проверять этапы ViDA, цифровую отчётность, платформенную экономику и единую VAT-регистрацию. Обзор не заменяет опубликованный акт, сроки действия или национальную реализацию."
+    },
+    {
+      "id": "de-eu-financial-reporting-overview",
+      "countries": [
+        "de",
+        "ie",
+        "mt"
+      ],
+      "authority": "European Commission — Directorate-General for Financial Stability, Financial Services and Capital Markets Union",
+      "topics": [
+        "accounting",
+        "law",
+        "reporting"
+      ],
+      "title": "Financial reporting — European Commission",
+      "url": "https://finance.ec.europa.eu/financial-markets/company-reporting-and-auditing/company-reporting/financial-reporting_en",
+      "watch": "Проверять обзор политики ЕС и указанные материалы по финансовой отчётности/IFRS. Для обязанности конкретной компании открывать и датировать применимый первичный акт и национальные правила."
+    },
+    {
+      "id": "ru-eu-sanctions-overview",
+      "countries": [
+        "ru"
+      ],
+      "authority": "European Commission — Finance",
+      "topics": [
+        "law",
+        "updates"
+      ],
+      "title": "EU sanctions following Russia’s military aggression against Ukraine — Commission overview",
+      "url": "https://finance.ec.europa.eu/eu-and-world/sanctions-restrictive-measures/sanctions-adopted-following-russias-military-aggression-against-ukraine_en",
+      "watch": "Проверять обновления и ссылки Комиссии по санкциям, затем сверять действующий текст EUR-Lex, включая статью 5n и приложение XXXIX. Обзор не является консолидированным актом и не устанавливает применимость к Ledger или конкретному субъекту."
+    },
+    {
+      "id": "de-bmas-minimum-wage-current",
+      "countries": [
+        "de"
+      ],
+      "authority": "Bundesministerium für Arbeit und Soziales (BMAS)",
+      "topics": [
+        "payroll"
+      ],
+      "title": "Mindestlohn: Höhe, Anspruch und aktuelle Regelungen — BMAS",
+      "url": "https://www.bmas.de/DE/Arbeit/Arbeitsrecht/Mindestlohn/mindestlohn.html",
+      "watch": "Проверять действующий размер, круг лиц и дату изменения минимальной зарплаты по странице BMAS; сверять переходы и исключения с правовым актом."
+    },
+    {
+      "id": "de-bmas-minimum-wage-table",
+      "countries": [
+        "de"
+      ],
+      "authority": "Bundesministerium für Arbeit und Soziales (BMAS)",
+      "topics": [
+        "payroll",
+        "updates"
+      ],
+      "title": "Einführung und Anpassungen des Mindestlohns — BMAS",
+      "url": "https://www.bmas.de/DE/Arbeit/Arbeitsrecht/Mindestlohn/Einfuehrung-und-Anpassungen-Mindestlohn/einfuehrung-und-anpassung-mindestlohn.html",
+      "watch": "Проверять таблицу установленных размеров, периоды их действия и статус последующих изменений. Сверять даты с опубликованной Verordnung."
+    },
+    {
+      "id": "de-bmas-milov5-status",
+      "countries": [
+        "de"
+      ],
+      "authority": "Bundesministerium für Arbeit und Soziales (BMAS)",
+      "topics": [
+        "law",
+        "payroll",
+        "updates"
+      ],
+      "title": "Fünfte Mindestlohnanpassungsverordnung — Umsetzungsstand (BMAS)",
+      "url": "https://www.bmas.de/DE/Service/Gesetze-und-Gesetzesvorhaben/fuenfte-mindestlohnanpassungsverordnung-milov5.html",
+      "watch": "Проверять статус и материалы BMAS по пятой Mindestlohnanpassungsverordnung, опубликованные даты и переходные указания; для правового текста сверять Bundesgesetzblatt."
+    },
+    {
+      "id": "de-milov5-official-text",
+      "countries": [
+        "de"
+      ],
+      "authority": "Bundesgesetzblatt / Bundesministerium der Justiz",
+      "topics": [
+        "law",
+        "payroll"
+      ],
+      "title": "Fünfte Verordnung zur Anpassung der Höhe des Mindestlohns (MiLoV5)",
+      "url": "https://www.recht.bund.de/bgbl/1/2025/268/VO",
+      "watch": "Проверять официальный текст пятой Mindestlohnanpassungsverordnung, опубликование и даты начала действия установленных значений; не делать выводов о поддержке зарплатных расчётов Ledger."
+    },
+    {
+      "id": "de-sgb4-minijob",
+      "countries": [
+        "de"
+      ],
+      "authority": "Bundesministerium der Justiz / Gesetze im Internet",
+      "topics": [
+        "law",
+        "payroll"
+      ],
+      "title": "§ 8 SGB IV — geringfügige Beschäftigung",
+      "url": "https://www.gesetze-im-internet.de/sgb_4/__8.html",
+      "watch": "Проверять формулу и действующую границу geringfügige Beschäftigung, связанные определения и дату применения; одна статья не является достаточным основанием для всего расчёта зарплаты."
+    },
+    {
+      "id": "ie-cro-official-home",
+      "countries": [
+        "ie"
+      ],
+      "authority": "Companies Registration Office Ireland",
+      "topics": [
+        "law",
+        "updates"
+      ],
+      "title": "Companies Registration Office Ireland — official site",
+      "url": "https://cro.ie/",
+      "watch": "Проверять официальные публикации CRO и переходы к сведениям о компаниях. Главная страница не подтверждает конкретное состояние компании и не доказывает интеграцию Ledger с CORE."
+    },
+    {
+      "id": "ie-cro-company-search-info",
+      "countries": [
+        "ie"
+      ],
+      "authority": "Companies Registration Office Ireland",
+      "topics": [
+        "law",
+        "reporting"
+      ],
+      "title": "Company Search on CORE — CRO",
+      "url": "https://cro.ie/post-registration/company-search/",
+      "watch": "Проверять официальные инструкции CRO по поиску компаний в CORE. Это информационная страница, не сам поисковый сервис и не подтверждение доступа Ledger к данным."
+    },
+    {
+      "id": "gb-companies-house-search-guidance",
+      "countries": [
+        "gb"
+      ],
+      "authority": "Companies House / GOV.UK",
+      "topics": [
+        "law",
+        "reporting"
+      ],
+      "title": "Searching the Companies House register — GOV.UK",
+      "url": "https://www.gov.uk/guidance/searching-the-companies-house-register",
+      "watch": "Проверять официальную справку о поиске и содержании записей Companies House. Справка помогает понять сервис, но не подтверждает сведения конкретной компании, её VAT-статус или интеграцию Ledger."
     }
   ]
 }
