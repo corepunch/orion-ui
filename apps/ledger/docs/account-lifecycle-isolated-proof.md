@@ -17,8 +17,11 @@ law obligations or Apple's in-app deletion requirement.
   requires sign-in within five minutes for a request, and fails closed on
   unknown/anonymous/impersonated/MFA metadata or a trusted server scope
   identifying even a password-authenticated internal demo. Active
-  `impersonatorUserId` is rejected independently of impersonator capability;
-  MFA is an explicit boolean, with unique known password + email/phone/TOTP
+  `impersonatorUserId` must be absent or null independently of impersonator
+  capability (itself absent or boolean false). Any non-null marker, including
+  empty string and unknown types, is denied. See the
+  [disposable actual provider witness](account-lifecycle-provider-proof.md)
+  for the ordinary JWT null/absent metadata shape. MFA is an explicit boolean, with unique known password + email/phone/TOTP
   factors and a matching fresh timestamp. Recovery-code and custom factors
   remain unqualified. Actual Appwrite session/factor metadata needs isolated
   live qualification before enabling.
@@ -108,15 +111,18 @@ exercises the actual V5 `Store`, `Registry`, and transaction wire format:
 - exact native modal confirmed body accepted only with fresh same-account
   authority. Export/close/Escape/unchecked paths never send an intent.
 
-This is a **local protocol/durability model**, not evidence that Appwrite's
-actual isolation and `transactionId` read behavior match all modeled races.
+This is a **local protocol/durability model**, not by itself evidence that
+Appwrite's actual isolation and `transactionId` read behavior match all modeled
+races. The [separate disposable actual provider witness](account-lifecycle-provider-proof.md)
+qualifies the minimal transaction mechanism, not the full production V5 Function.
 [Appwrite transactions](https://appwrite.io/docs/products/databases/tablesdb/transactions)
 document atomic staged writes and conflict detection; the
 [TablesDB REST reference](https://appwrite.io/docs/references/cloud/server-rest/tablesDB)
 and [session model](https://appwrite.io/docs/references/cloud/models/session)
-are the implementation references. An actual isolated provider must prove
-transaction-view state/read-your-writes, before/after-stage conflicts, concurrent
-seed/publication, lost ACK and fresh auth semantics before any release change.
+are the implementation references. Before any release change the full V5 Function on an actual isolated provider
+must still qualify native seed/publication, fresh auth and MFA, consistent
+request/fence handling, and lawful retention/erasure. The minimal provider
+transaction-view, before/after-stage conflict and lost-ACK witness is linked above.
 
 The remaining blockers are explicitly tracked in
 [Account lifecycle release gate](account-lifecycle-release-gate.md): country
