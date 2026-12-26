@@ -23,7 +23,7 @@
 #define AW_PROJECT "6b2eb951002b271cdaaa"
 #define AW_MAX (192u * 1024u * 1024u)
 typedef struct { char *bytes; size_t len, cap; } aw_buffer;
-static struct { lua_State *lua; CURL *curl; int module; time_t deadline; } ledger_aw;
+static struct { lua_State *lua; CURL *curl; int module; time_t deadline; bool authenticated; } ledger_aw;
 static time_t aw_now(void){struct timespec t;return clock_gettime(CLOCK_MONOTONIC,&t)==0?t.tv_sec:0;}
 static void aw_budget(unsigned seconds){ledger_aw.deadline=aw_now()+(time_t)seconds;}
 static void aw_wipe(void *out,size_t n){volatile unsigned char *p=out;while(n--)*p++=0;}
@@ -33,7 +33,14 @@ static size_t aw_receive(char *p,size_t width,size_t count,void *ctx){
   if(b->len+n+1>b->cap){size_t cap=(b->len+n+1)*2;char *mem=realloc(b->bytes,cap);if(!mem)return 0;b->bytes=mem;b->cap=cap;}
   memcpy(b->bytes+b->len,p,n);b->len+=n;b->bytes[b->len]=0;return n;
 }
+#ifdef LEDGER_NATIVE_APPWRITE_TEST_TRANSPORT
+// Test-only injection; production builds expose no configurable transport.
+extern int ledger_native_appwrite_test_http(lua_State *L);
+#endif
 static int aw_http(lua_State *L){
+#ifdef LEDGER_NATIVE_APPWRITE_TEST_TRANSPORT
+  return ledger_native_appwrite_test_http(L);
+#else
   const char *method=luaL_checkstring(L,1),*path=luaL_checkstring(L,2);
   if((strcmp(method,"GET")&&strcmp(method,"POST")&&strcmp(method,"DELETE")) ||
      path[0]!='/' || strchr(path,'\r') || strchr(path,'\n'))return luaL_error(L,"Invalid cloud request.");
@@ -65,6 +72,7 @@ static int aw_http(lua_State *L){
   if(!ok){if(b.bytes){aw_wipe(b.bytes,b.len);free(b.bytes);}return luaL_error(L,"Appwrite connection failed. No local copy was substituted.");}
   lua_pushinteger(L,code);lua_pushlstring(L,b.bytes?b.bytes:"",b.len);lua_pushinteger(L,retry);
   if(b.bytes){aw_wipe(b.bytes,b.len);free(b.bytes);}return 3;
+#endif
 }
 static int aw_sha(lua_State *L){size_t n;const char *p=luaL_checklstring(L,1,&n);unsigned char out[32];
 #ifdef __APPLE__
@@ -151,21 +159,23 @@ static bool aw_begin(const char *share,char *err,size_t cap){
   char path[2048];const char *patterns[]={"%s/../orion/lua/orion/json.lua","%s/../../../share/lua/orion/json.lua"};
   bool found=false;for(size_t i=0;i<2;i++){snprintf(path,sizeof(path),patterns[i],share);if(luaL_loadfile(L,path)==LUA_OK){found=true;break;}lua_pop(L,1);}
   if(!found || !aw_do(L,0,1,err,cap)){if(!found)snprintf(err,cap,"The Orion JSON codec is missing.");return false;}
-  lua_setglobal(L,"json");snprintf(path,sizeof(path),"%s/appwrite.lua",share);
+  lua_setglobal(L,"json");snprintf(path,sizeof(path),"%s/appwrite_v5.lua",share);
   if(luaL_loadfile(L,path)!=LUA_OK){lua_pop(L,1);snprintf(err,cap,"Appwrite storage module is missing.");return false;}
   lua_pushstring(L,share);if(!aw_do(L,1,1,err,cap))return false;
   ledger_aw.module=luaL_ref(L,LUA_REGISTRYINDEX);return true;
 }
 bool ledger_cloud_native_auth(const char *share,const char *email,const char *password,bool signup,char *err,size_t cap){
   if(ledger_aw.lua){snprintf(err,cap,"A different cloud session is already open.");return false;}
-  aw_budget(70);if(!aw_begin(share,err,cap))return false;
+  aw_budget(70);if(!aw_begin(share,err,cap)){ledger_cloud_native_close();return false;}
   lua_State *L=ledger_aw.lua;aw_fn("auth");lua_pushstring(L,email);lua_pushstring(L,password);lua_pushboolean(L,signup);
-  bool ok=aw_do(L,3,0,err,cap);lua_gc(L,LUA_GCCOLLECT);return ok;
+  bool ok=aw_do(L,3,0,err,cap);
+  if(!ok){ledger_cloud_native_close();return false;}
+  ledger_aw.authenticated=true;lua_gc(L,LUA_GCCOLLECT);return true;
 }
 bool ledger_cloud_native_login(const char *share,const char *config,const char *name,const char *email,
     const char *password,ledger_cloud_action_t action,void **xml,size_t *len,char *err,size_t cap){
   *xml=NULL;*len=0;
-  if(!ledger_aw.lua && !ledger_cloud_native_auth(share,email,password,action==LEDGER_BOOK_SIGNUP_CREATE,err,cap))return false;
+  if(!ledger_aw.authenticated && !ledger_cloud_native_auth(share,email,password,action==LEDGER_BOOK_SIGNUP_CREATE,err,cap))return false;
   aw_budget(300);lua_State *L=ledger_aw.lua;aw_fn("book");lua_pushstring(L,config);lua_pushstring(L,name);
   const char *modes[]={"open","create","signup","example"};lua_pushstring(L,modes[action]);
   if(!aw_do(L,3,1,err,cap))return false;
@@ -173,17 +183,23 @@ bool ledger_cloud_native_login(const char *share,const char *config,const char *
   memcpy(*xml,data,*len);lua_pop(L,1);lua_gc(L,LUA_GCCOLLECT);return true;
 }
 bool ledger_cloud_native_save(const void *xml,size_t bytes,char *err,size_t cap){
-  if(!ledger_aw.lua){snprintf(err,cap,"No cloud session.");return false;}lua_State *L=ledger_aw.lua;
+  if(!ledger_aw.authenticated){snprintf(err,cap,"No cloud session.");return false;}lua_State *L=ledger_aw.lua;
   aw_budget(300);aw_fn("save");lua_pushlstring(L,xml,bytes);bool ok=aw_do(L,1,0,err,cap);lua_gc(L,LUA_GCCOLLECT);return ok;
 }
 bool ledger_cloud_native_owner(char *actor,size_t capacity){
-  if(!actor || !capacity || !ledger_aw.lua)return false;
+  if(!actor || !capacity || !ledger_aw.authenticated)return false;
   char error[128]; lua_State *L=ledger_aw.lua; aw_fn("owner");
   if(!aw_do(L,0,1,error,sizeof(error)))return false;
   const char *id=lua_tostring(L,-1); bool ok=id && *id && snprintf(actor,capacity,"appwrite:%s",id)<(int)capacity;
   lua_pop(L,1); return ok;
 }
-bool ledger_cloud_native_active(void){return ledger_aw.lua!=NULL;}
+bool ledger_cloud_native_example_available(const char *configuration){
+  if(!ledger_aw.authenticated || ledger_aw.module<=0)return false;
+  char error[128];lua_State *L=ledger_aw.lua;aw_fn("exampleAvailable");lua_pushstring(L,configuration);
+  if(!aw_do(L,1,1,error,sizeof(error)))return false;
+  bool available=lua_toboolean(L,-1);lua_pop(L,1);return available;
+}
+bool ledger_cloud_native_active(void){return ledger_aw.authenticated;}
 void ledger_cloud_native_close(void){
   if(ledger_aw.lua){if(ledger_aw.module>0){char error[80];aw_budget(6);aw_fn("logout");aw_do(ledger_aw.lua,0,0,error,sizeof(error));}lua_close(ledger_aw.lua);}
   if(ledger_aw.curl)curl_easy_cleanup(ledger_aw.curl);

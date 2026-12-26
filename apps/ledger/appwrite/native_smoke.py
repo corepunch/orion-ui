@@ -111,4 +111,4 @@ def run(args):
         api.logout();cleanup("/users/"+uid)
         print("Removed native test account and all its rows.",flush=True)
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--env-file",required=True);p.add_argument("--checker",type=Path,required=True); p.add_argument("--only-import",action="store_true");run(p.parse_args())
+    raise SystemExit("Retired Ledger cloud manifest tooling: no live calls are permitted. Use the normalized v5 qualification plan.")

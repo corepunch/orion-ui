@@ -1,0 +1,6721 @@
+{
+  "storage": [
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "legal_details",
+          "required": false,
+          "size": 512,
+          "type": "varchar"
+        },
+        {
+          "key": "country_code",
+          "required": false,
+          "size": 3,
+          "type": "varchar"
+        },
+        {
+          "key": "vat_id",
+          "required": false,
+          "size": 32,
+          "type": "varchar"
+        },
+        {
+          "key": "registration_kind",
+          "required": false,
+          "size": 24,
+          "type": "varchar"
+        },
+        {
+          "key": "vat_verified_on",
+          "required": false,
+          "size": 11,
+          "type": "varchar"
+        },
+        {
+          "key": "vat_verification_reference",
+          "required": false,
+          "size": 256,
+          "type": "varchar"
+        },
+        {
+          "key": "name",
+          "required": false,
+          "size": 160,
+          "type": "varchar"
+        },
+        {
+          "key": "tax_id",
+          "required": false,
+          "size": 16,
+          "type": "varchar"
+        },
+        {
+          "key": "kpp",
+          "required": false,
+          "size": 16,
+          "type": "varchar"
+        },
+        {
+          "key": "address",
+          "required": false,
+          "size": 256,
+          "type": "varchar"
+        },
+        {
+          "key": "bank",
+          "required": false,
+          "size": 160,
+          "type": "varchar"
+        },
+        {
+          "key": "bank_account",
+          "required": false,
+          "size": 32,
+          "type": "varchar"
+        },
+        {
+          "key": "bik",
+          "required": false,
+          "size": 16,
+          "type": "varchar"
+        },
+        {
+          "key": "corr_account",
+          "required": false,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "director",
+          "required": false,
+          "size": 96,
+          "type": "varchar"
+        },
+        {
+          "key": "accountant",
+          "required": false,
+          "size": 96,
+          "type": "varchar"
+        },
+        {
+          "key": "cashier",
+          "required": false,
+          "size": 96,
+          "type": "varchar"
+        }
+      ],
+      "id": "n_organizations",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "country_code",
+          "required": false,
+          "size": 3,
+          "type": "varchar"
+        },
+        {
+          "key": "vat_id",
+          "required": false,
+          "size": 32,
+          "type": "varchar"
+        },
+        {
+          "key": "registration_kind",
+          "required": false,
+          "size": 24,
+          "type": "varchar"
+        },
+        {
+          "key": "vat_verified_on",
+          "required": false,
+          "size": 11,
+          "type": "varchar"
+        },
+        {
+          "key": "vat_verification_reference",
+          "required": false,
+          "size": 256,
+          "type": "varchar"
+        },
+        {
+          "key": "name",
+          "required": false,
+          "size": 160,
+          "type": "varchar"
+        },
+        {
+          "key": "full_name",
+          "required": false,
+          "size": 256,
+          "type": "varchar"
+        },
+        {
+          "key": "tax_id",
+          "required": false,
+          "size": 16,
+          "type": "varchar"
+        },
+        {
+          "key": "kpp",
+          "required": false,
+          "size": 16,
+          "type": "varchar"
+        },
+        {
+          "key": "address",
+          "required": false,
+          "size": 256,
+          "type": "varchar"
+        },
+        {
+          "key": "bank",
+          "required": false,
+          "size": 160,
+          "type": "varchar"
+        },
+        {
+          "key": "bank_account",
+          "required": false,
+          "size": 32,
+          "type": "varchar"
+        },
+        {
+          "key": "bik",
+          "required": false,
+          "size": 16,
+          "type": "varchar"
+        },
+        {
+          "key": "phone",
+          "required": false,
+          "size": 32,
+          "type": "varchar"
+        }
+      ],
+      "id": "n_counterparties",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "unit_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "vat_rate_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "sku",
+          "required": false,
+          "size": 16,
+          "type": "varchar"
+        },
+        {
+          "key": "kind",
+          "required": false,
+          "size": 16,
+          "type": "varchar"
+        },
+        {
+          "key": "name",
+          "required": false,
+          "size": 160,
+          "type": "varchar"
+        },
+        {
+          "key": "price",
+          "required": false,
+          "type": "double"
+        }
+      ],
+      "id": "n_items",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "account_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "name",
+          "required": false,
+          "size": 128,
+          "type": "varchar"
+        },
+        {
+          "key": "position",
+          "required": false,
+          "size": 96,
+          "type": "varchar"
+        },
+        {
+          "key": "tax_id",
+          "required": false,
+          "size": 16,
+          "type": "varchar"
+        },
+        {
+          "key": "birth_date",
+          "required": false,
+          "size": 11,
+          "type": "varchar"
+        },
+        {
+          "key": "hired",
+          "required": false,
+          "size": 11,
+          "type": "varchar"
+        },
+        {
+          "key": "department",
+          "required": false,
+          "size": 128,
+          "type": "varchar"
+        },
+        {
+          "key": "salary",
+          "required": false,
+          "type": "double"
+        },
+        {
+          "key": "allowance",
+          "required": false,
+          "type": "double"
+        }
+      ],
+      "id": "n_employees",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "account_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "depreciation_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "expense_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "inventory",
+          "required": false,
+          "size": 16,
+          "type": "varchar"
+        },
+        {
+          "key": "name",
+          "required": false,
+          "size": 160,
+          "type": "varchar"
+        },
+        {
+          "key": "cost",
+          "required": false,
+          "type": "double"
+        },
+        {
+          "key": "life",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "commissioned",
+          "required": false,
+          "size": 11,
+          "type": "varchar"
+        },
+        {
+          "key": "depreciation_method",
+          "required": false,
+          "size": 24,
+          "type": "varchar"
+        }
+      ],
+      "id": "n_assets",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "code",
+          "required": false,
+          "size": 8,
+          "type": "varchar"
+        },
+        {
+          "key": "name",
+          "required": false,
+          "size": 64,
+          "type": "varchar"
+        }
+      ],
+      "id": "n_currencies",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "currency_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "date",
+          "required": false,
+          "size": 11,
+          "type": "varchar"
+        },
+        {
+          "key": "rate",
+          "required": false,
+          "type": "double"
+        }
+      ],
+      "id": "n_rates",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "counterparty_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "organization_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "currency_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "number",
+          "required": false,
+          "size": 32,
+          "type": "varchar"
+        },
+        {
+          "key": "date",
+          "required": false,
+          "size": 11,
+          "type": "varchar"
+        },
+        {
+          "key": "name",
+          "required": false,
+          "size": 160,
+          "type": "varchar"
+        },
+        {
+          "key": "kind",
+          "required": false,
+          "size": 16,
+          "type": "varchar"
+        },
+        {
+          "key": "valid_until",
+          "required": false,
+          "size": 11,
+          "type": "varchar"
+        },
+        {
+          "key": "subject",
+          "required": false,
+          "size": 256,
+          "type": "varchar"
+        },
+        {
+          "key": "comment",
+          "required": false,
+          "size": 256,
+          "type": "varchar"
+        }
+      ],
+      "id": "n_contracts",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "organization_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "counterparty_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "currency_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "name",
+          "required": false,
+          "size": 160,
+          "type": "varchar"
+        },
+        {
+          "key": "number",
+          "required": false,
+          "size": 34,
+          "type": "varchar"
+        },
+        {
+          "key": "bank",
+          "required": false,
+          "size": 160,
+          "type": "varchar"
+        },
+        {
+          "key": "bik",
+          "required": false,
+          "size": 16,
+          "type": "varchar"
+        },
+        {
+          "key": "swift",
+          "required": false,
+          "size": 16,
+          "type": "varchar"
+        },
+        {
+          "key": "corr_account",
+          "required": false,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "bank_id",
+          "required": false,
+          "type": "integer"
+        }
+      ],
+      "id": "n_bank_accounts",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "name",
+          "required": false,
+          "size": 128,
+          "type": "varchar"
+        },
+        {
+          "key": "kind",
+          "required": false,
+          "size": 16,
+          "type": "varchar"
+        },
+        {
+          "key": "address",
+          "required": false,
+          "size": 256,
+          "type": "varchar"
+        },
+        {
+          "key": "keeper",
+          "required": false,
+          "size": 96,
+          "type": "varchar"
+        }
+      ],
+      "id": "n_warehouses",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "code",
+          "required": false,
+          "size": 16,
+          "type": "varchar"
+        },
+        {
+          "key": "name",
+          "required": false,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "table",
+          "required": false,
+          "size": 32,
+          "type": "varchar"
+        }
+      ],
+      "id": "n_ext_subconto_kinds",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "subconto_kind_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "subconto2_kind_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "subconto3_kind_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "code",
+          "required": false,
+          "size": 16,
+          "type": "varchar"
+        },
+        {
+          "key": "name",
+          "required": false,
+          "size": 160,
+          "type": "varchar"
+        },
+        {
+          "key": "kind",
+          "required": false,
+          "size": 32,
+          "type": "varchar"
+        },
+        {
+          "key": "section",
+          "required": false,
+          "size": 96,
+          "type": "varchar"
+        },
+        {
+          "key": "currency",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "id": "n_ext_accounts",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "kind_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "code",
+          "required": false,
+          "size": 32,
+          "type": "varchar"
+        },
+        {
+          "key": "name",
+          "required": false,
+          "size": 160,
+          "type": "varchar"
+        }
+      ],
+      "id": "n_analytic_items",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "metadata",
+          "required": false,
+          "size": 96,
+          "type": "varchar"
+        },
+        {
+          "key": "guid",
+          "required": false,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "table_name",
+          "required": false,
+          "size": 32,
+          "type": "varchar"
+        },
+        {
+          "key": "record_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "catalog_folder_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "source_deleted",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "id": "n_import_sources",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "shipper",
+          "required": false,
+          "size": 512,
+          "type": "varchar"
+        },
+        {
+          "key": "consignee",
+          "required": false,
+          "size": 512,
+          "type": "varchar"
+        },
+        {
+          "key": "supply_date",
+          "required": false,
+          "size": 11,
+          "type": "varchar"
+        },
+        {
+          "key": "tax_date",
+          "required": false,
+          "size": 11,
+          "type": "varchar"
+        },
+        {
+          "key": "due_date",
+          "required": false,
+          "size": 11,
+          "type": "varchar"
+        },
+        {
+          "key": "supply_kind",
+          "required": false,
+          "size": 16,
+          "type": "varchar"
+        },
+        {
+          "key": "tax_scheme",
+          "required": false,
+          "size": 24,
+          "type": "varchar"
+        },
+        {
+          "key": "shipment_reference",
+          "required": false,
+          "size": 256,
+          "type": "varchar"
+        },
+        {
+          "key": "payment_reference",
+          "required": false,
+          "size": 256,
+          "type": "varchar"
+        },
+        {
+          "key": "advance_invoice_refs",
+          "required": false,
+          "size": 512,
+          "type": "varchar"
+        },
+        {
+          "key": "contract_reference",
+          "required": false,
+          "size": 160,
+          "type": "varchar"
+        },
+        {
+          "key": "discount_terms",
+          "required": false,
+          "size": 256,
+          "type": "varchar"
+        },
+        {
+          "key": "legal_note",
+          "required": false,
+          "size": 512,
+          "type": "varchar"
+        },
+        {
+          "key": "doc_type_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "counterparty_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "currency_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "contract_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "warehouse_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "bank_account_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "number",
+          "required": false,
+          "size": 24,
+          "type": "varchar"
+        },
+        {
+          "key": "date",
+          "required": false,
+          "size": 11,
+          "type": "varchar"
+        },
+        {
+          "key": "time",
+          "required": false,
+          "size": 9,
+          "type": "varchar"
+        },
+        {
+          "key": "comment",
+          "required": false,
+          "size": 256,
+          "type": "varchar"
+        },
+        {
+          "key": "import_source",
+          "required": false,
+          "size": 65,
+          "type": "varchar"
+        },
+        {
+          "key": "correction_of",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "rate",
+          "required": false,
+          "type": "double"
+        },
+        {
+          "key": "amount",
+          "required": false,
+          "type": "double"
+        },
+        {
+          "key": "vat",
+          "required": false,
+          "type": "double"
+        },
+        {
+          "key": "total",
+          "required": false,
+          "type": "double"
+        },
+        {
+          "key": "exact_money",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "key": "amount_minor",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "vat_minor",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "total_minor",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "posted",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "key": "source_posted_state",
+          "required": false,
+          "size": 12,
+          "type": "varchar"
+        },
+        {
+          "key": "bank_transaction",
+          "required": false,
+          "size": 128,
+          "type": "varchar"
+        },
+        {
+          "key": "bank_amount",
+          "required": false,
+          "size": 32,
+          "type": "varchar"
+        }
+      ],
+      "id": "n_documents",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "commodity_code",
+          "required": false,
+          "size": 32,
+          "type": "varchar"
+        },
+        {
+          "key": "origin_code",
+          "required": false,
+          "size": 4,
+          "type": "varchar"
+        },
+        {
+          "key": "origin_name",
+          "required": false,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "customs_reference",
+          "required": false,
+          "size": 128,
+          "type": "varchar"
+        },
+        {
+          "key": "tracking_unit_code",
+          "required": false,
+          "size": 8,
+          "type": "varchar"
+        },
+        {
+          "key": "tracking_unit_name",
+          "required": false,
+          "size": 32,
+          "type": "varchar"
+        },
+        {
+          "key": "tracking_quantity",
+          "required": false,
+          "type": "double"
+        },
+        {
+          "key": "tracking_value",
+          "required": false,
+          "type": "double"
+        },
+        {
+          "key": "is_traceable",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "key": "document_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "item_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "vat_rate_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "quantity",
+          "required": false,
+          "type": "double"
+        },
+        {
+          "key": "price",
+          "required": false,
+          "type": "double"
+        },
+        {
+          "key": "amount",
+          "required": false,
+          "type": "double"
+        },
+        {
+          "key": "vat",
+          "required": false,
+          "type": "double"
+        },
+        {
+          "key": "total",
+          "required": false,
+          "type": "double"
+        },
+        {
+          "key": "quantity_milli",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "price_minor",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "amount_minor",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "vat_minor",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "total_minor",
+          "required": false,
+          "type": "bigint"
+        }
+      ],
+      "id": "n_doc_lines",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "document_id",
+            "id"
+          ],
+          "key": "document_group",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "key"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "document_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "employee_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "amount",
+          "required": false,
+          "type": "double"
+        },
+        {
+          "key": "withheld",
+          "required": false,
+          "type": "double"
+        },
+        {
+          "key": "contributions",
+          "required": false,
+          "type": "double"
+        },
+        {
+          "key": "net",
+          "required": false,
+          "type": "double"
+        }
+      ],
+      "id": "n_payroll_lines",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "document_id",
+            "id"
+          ],
+          "key": "document_group",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "key"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "document_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "asset_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "amount",
+          "required": false,
+          "type": "double"
+        }
+      ],
+      "id": "n_asset_lines",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "document_id",
+            "id"
+          ],
+          "key": "document_group",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "key"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "document_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "debit_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "credit_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "debit_subconto_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "credit_subconto_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "debit_subconto2_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "debit_subconto3_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "credit_subconto2_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "credit_subconto3_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "currency_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "date",
+          "required": false,
+          "size": 11,
+          "type": "varchar"
+        },
+        {
+          "key": "quantity",
+          "required": false,
+          "type": "double"
+        },
+        {
+          "key": "currency_amount",
+          "required": false,
+          "type": "double"
+        },
+        {
+          "key": "amount",
+          "required": false,
+          "type": "double"
+        },
+        {
+          "key": "content",
+          "required": false,
+          "size": 160,
+          "type": "varchar"
+        },
+        {
+          "key": "exact_money",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "key": "amount_minor",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "quantity_milli",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "debit_tax_set",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "key": "debit_tax_minor",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "debit_permanent_minor",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "debit_temporary_minor",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "credit_tax_set",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "key": "credit_tax_minor",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "credit_permanent_minor",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "credit_temporary_minor",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "source_line",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "source_inactive",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "key": "source_period",
+          "required": false,
+          "size": 24,
+          "type": "varchar"
+        },
+        {
+          "key": "source_amount_exact",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "key": "debit_quantity_set",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "key": "credit_quantity_set",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "key": "debit_quantity_milli",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "credit_quantity_milli",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "source_currencies_set",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "key": "debit_currency_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "credit_currency_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "debit_currency_amount",
+          "required": false,
+          "type": "double"
+        },
+        {
+          "key": "credit_currency_amount",
+          "required": false,
+          "type": "double"
+        }
+      ],
+      "id": "n_entries",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "document_id",
+            "id"
+          ],
+          "key": "document_group",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "key"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "closed_through",
+          "required": false,
+          "size": 11,
+          "type": "varchar"
+        }
+      ],
+      "id": "n_period_locks",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "document_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "doc_type_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "action",
+          "required": false,
+          "size": 16,
+          "type": "varchar"
+        },
+        {
+          "key": "recorded_utc",
+          "required": false,
+          "size": 21,
+          "type": "varchar"
+        },
+        {
+          "key": "actor",
+          "required": false,
+          "size": 128,
+          "type": "varchar"
+        },
+        {
+          "key": "number",
+          "required": false,
+          "size": 24,
+          "type": "varchar"
+        },
+        {
+          "key": "date",
+          "required": false,
+          "size": 11,
+          "type": "varchar"
+        },
+        {
+          "key": "amount",
+          "required": false,
+          "type": "double"
+        },
+        {
+          "key": "vat",
+          "required": false,
+          "type": "double"
+        },
+        {
+          "key": "total",
+          "required": false,
+          "type": "double"
+        },
+        {
+          "key": "exact_money",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "key": "amount_minor",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "vat_minor",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "total_minor",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "lines_captured",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "key": "bank_transaction",
+          "required": false,
+          "size": 128,
+          "type": "varchar"
+        },
+        {
+          "key": "bank_account_number",
+          "required": false,
+          "size": 34,
+          "type": "varchar"
+        },
+        {
+          "key": "bank_account_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "counterparty_id",
+          "required": false,
+          "type": "integer"
+        }
+      ],
+      "id": "n_posting_revisions",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "document_id",
+            "id"
+          ],
+          "key": "document_group",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "key"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "revision_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "debit_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "credit_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "debit_subconto_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "credit_subconto_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "debit_subconto2_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "debit_subconto3_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "credit_subconto2_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "credit_subconto3_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "currency_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "date",
+          "required": false,
+          "size": 11,
+          "type": "varchar"
+        },
+        {
+          "key": "quantity",
+          "required": false,
+          "type": "double"
+        },
+        {
+          "key": "currency_amount",
+          "required": false,
+          "type": "double"
+        },
+        {
+          "key": "amount",
+          "required": false,
+          "type": "double"
+        },
+        {
+          "key": "content",
+          "required": false,
+          "size": 160,
+          "type": "varchar"
+        },
+        {
+          "key": "exact_money",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "key": "amount_minor",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "quantity_milli",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "debit_tax_set",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "key": "debit_tax_minor",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "debit_permanent_minor",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "debit_temporary_minor",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "credit_tax_set",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "key": "credit_tax_minor",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "credit_permanent_minor",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "credit_temporary_minor",
+          "required": false,
+          "type": "bigint"
+        }
+      ],
+      "id": "n_revision_entries",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "original_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "reversal_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "revision_id",
+          "required": false,
+          "type": "integer"
+        }
+      ],
+      "id": "n_reversal_links",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "account_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "subconto_slot",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "date_from",
+          "required": false,
+          "size": 11,
+          "type": "varchar"
+        },
+        {
+          "key": "date_to",
+          "required": false,
+          "size": 11,
+          "type": "varchar"
+        }
+      ],
+      "id": "n_report_settings",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "previous_through",
+          "required": false,
+          "size": 11,
+          "type": "varchar"
+        },
+        {
+          "key": "closed_through",
+          "required": false,
+          "size": 11,
+          "type": "varchar"
+        },
+        {
+          "key": "recorded_utc",
+          "required": false,
+          "size": 21,
+          "type": "varchar"
+        },
+        {
+          "key": "actor",
+          "required": false,
+          "size": 128,
+          "type": "varchar"
+        }
+      ],
+      "id": "n_period_closures",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "revision_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "source_line_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "commodity_code",
+          "required": false,
+          "size": 32,
+          "type": "varchar"
+        },
+        {
+          "key": "origin_code",
+          "required": false,
+          "size": 4,
+          "type": "varchar"
+        },
+        {
+          "key": "origin_name",
+          "required": false,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "customs_reference",
+          "required": false,
+          "size": 128,
+          "type": "varchar"
+        },
+        {
+          "key": "tracking_unit_code",
+          "required": false,
+          "size": 8,
+          "type": "varchar"
+        },
+        {
+          "key": "tracking_unit_name",
+          "required": false,
+          "size": 32,
+          "type": "varchar"
+        },
+        {
+          "key": "tracking_quantity",
+          "required": false,
+          "type": "double"
+        },
+        {
+          "key": "tracking_value",
+          "required": false,
+          "type": "double"
+        },
+        {
+          "key": "is_traceable",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "key": "item_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "vat_rate_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "quantity",
+          "required": false,
+          "type": "double"
+        },
+        {
+          "key": "price",
+          "required": false,
+          "type": "double"
+        },
+        {
+          "key": "amount",
+          "required": false,
+          "type": "double"
+        },
+        {
+          "key": "vat",
+          "required": false,
+          "type": "double"
+        },
+        {
+          "key": "total",
+          "required": false,
+          "type": "double"
+        },
+        {
+          "key": "quantity_milli",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "price_minor",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "amount_minor",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "vat_minor",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "total_minor",
+          "required": false,
+          "type": "bigint"
+        }
+      ],
+      "id": "n_revision_lines",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "guid",
+          "required": false,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "metadata",
+          "required": false,
+          "size": 128,
+          "type": "varchar"
+        },
+        {
+          "key": "owner_guid",
+          "required": false,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "owner_type",
+          "required": false,
+          "size": 128,
+          "type": "varchar"
+        },
+        {
+          "key": "name",
+          "required": false,
+          "size": 512,
+          "type": "varchar"
+        },
+        {
+          "key": "extension",
+          "required": false,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "size",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "sha256",
+          "required": false,
+          "size": 65,
+          "type": "varchar"
+        },
+        {
+          "key": "unavailable",
+          "required": false,
+          "size": 256,
+          "type": "varchar"
+        },
+        {
+          "key": "volume_guid",
+          "required": false,
+          "size": 64,
+          "type": "varchar"
+        }
+      ],
+      "id": "n_import_attachments",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "attachment_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "ordinal",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "data",
+          "required": false,
+          "type": "text"
+        }
+      ],
+      "id": "n_import_attachment_chunks",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "source_file",
+          "required": false,
+          "size": 256,
+          "type": "varchar"
+        },
+        {
+          "key": "source_size",
+          "required": false,
+          "size": 20,
+          "type": "varchar"
+        },
+        {
+          "key": "source_sha256",
+          "required": false,
+          "size": 65,
+          "type": "varchar"
+        },
+        {
+          "key": "format_version",
+          "required": false,
+          "size": 16,
+          "type": "varchar"
+        },
+        {
+          "key": "locale",
+          "required": false,
+          "size": 8,
+          "type": "varchar"
+        },
+        {
+          "key": "config_name",
+          "required": false,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "config_version",
+          "required": false,
+          "size": 16,
+          "type": "varchar"
+        },
+        {
+          "key": "imported_date",
+          "required": false,
+          "size": 11,
+          "type": "varchar"
+        }
+      ],
+      "id": "n_import_snapshots",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "name",
+          "required": false,
+          "size": 160,
+          "type": "varchar"
+        },
+        {
+          "key": "bik",
+          "required": false,
+          "size": 16,
+          "type": "varchar"
+        },
+        {
+          "key": "swift",
+          "required": false,
+          "size": 16,
+          "type": "varchar"
+        },
+        {
+          "key": "corr_account",
+          "required": false,
+          "size": 32,
+          "type": "varchar"
+        },
+        {
+          "key": "city",
+          "required": false,
+          "size": 128,
+          "type": "varchar"
+        }
+      ],
+      "id": "n_banks",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "name",
+          "required": false,
+          "size": 160,
+          "type": "varchar"
+        },
+        {
+          "key": "code",
+          "required": false,
+          "size": 32,
+          "type": "varchar"
+        },
+        {
+          "key": "organization_id",
+          "required": false,
+          "type": "integer"
+        }
+      ],
+      "id": "n_departments",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "document_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "section_name",
+          "required": false,
+          "size": 96,
+          "type": "varchar"
+        },
+        {
+          "key": "line_number",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "field_name",
+          "required": false,
+          "size": 96,
+          "type": "varchar"
+        },
+        {
+          "key": "value_type",
+          "required": false,
+          "size": 24,
+          "type": "varchar"
+        },
+        {
+          "key": "value",
+          "required": false,
+          "size": 512,
+          "type": "varchar"
+        },
+        {
+          "key": "reference_type",
+          "required": false,
+          "size": 96,
+          "type": "varchar"
+        },
+        {
+          "key": "reference_guid",
+          "required": false,
+          "size": 40,
+          "type": "varchar"
+        },
+        {
+          "key": "is_empty",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "key": "is_dangling",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "id": "n_import_document_details",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "code",
+          "required": false,
+          "size": 8,
+          "type": "varchar"
+        },
+        {
+          "key": "name",
+          "required": false,
+          "size": 32,
+          "type": "varchar"
+        }
+      ],
+      "id": "n_ext_units",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "metadata",
+          "required": false,
+          "size": 96,
+          "type": "varchar"
+        },
+        {
+          "key": "name",
+          "required": false,
+          "size": 160,
+          "type": "varchar"
+        },
+        {
+          "key": "code",
+          "required": false,
+          "size": 32,
+          "type": "varchar"
+        },
+        {
+          "key": "parent_id",
+          "required": false,
+          "type": "integer"
+        }
+      ],
+      "id": "n_import_catalog_folders",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "action",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "source_key",
+          "required": false,
+          "size": 160,
+          "type": "varchar"
+        },
+        {
+          "key": "item_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "warehouse_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "destination_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "quantity_milli",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "original_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "document_id",
+          "required": false,
+          "type": "integer"
+        }
+      ],
+      "id": "n_stock_operations",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "document_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "invoice_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "amount",
+          "required": false,
+          "size": 32,
+          "type": "varchar"
+        }
+      ],
+      "id": "n_bank_allocations",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "document_id",
+            "id"
+          ],
+          "key": "document_id_group",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "key"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "invoice_id",
+            "id"
+          ],
+          "key": "invoice_id_group",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "key"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "revision_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "invoice_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "invoice_revision_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "amount_minor",
+          "required": false,
+          "type": "bigint"
+        }
+      ],
+      "id": "n_revision_bank_allocations",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "document_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "posting_revision_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "form_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "configuration",
+          "required": false,
+          "size": 32,
+          "type": "varchar"
+        },
+        {
+          "key": "form_name",
+          "required": false,
+          "size": 160,
+          "type": "varchar"
+        },
+        {
+          "key": "filename",
+          "required": false,
+          "size": 256,
+          "type": "varchar"
+        },
+        {
+          "key": "document_number",
+          "required": false,
+          "size": 128,
+          "type": "varchar"
+        },
+        {
+          "key": "document_date",
+          "required": false,
+          "size": 11,
+          "type": "varchar"
+        },
+        {
+          "key": "issued_utc",
+          "required": false,
+          "size": 24,
+          "type": "varchar"
+        },
+        {
+          "key": "actor",
+          "required": false,
+          "size": 128,
+          "type": "varchar"
+        },
+        {
+          "key": "size",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "sha256",
+          "required": false,
+          "size": 65,
+          "type": "varchar"
+        },
+        {
+          "key": "template_sha256",
+          "required": false,
+          "size": 65,
+          "type": "varchar"
+        }
+      ],
+      "id": "n_issued_originals",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "original_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "ordinal",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "data",
+          "required": false,
+          "type": "text"
+        }
+      ],
+      "id": "n_issued_original_chunks",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "document_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "posting_revision_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "counterparty_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "source_number",
+          "required": false,
+          "size": 96,
+          "type": "varchar"
+        },
+        {
+          "key": "supplier_vat",
+          "required": false,
+          "size": 32,
+          "type": "varchar"
+        },
+        {
+          "key": "buyer_vat",
+          "required": false,
+          "size": 32,
+          "type": "varchar"
+        },
+        {
+          "key": "supplier_name",
+          "required": false,
+          "size": 160,
+          "type": "varchar"
+        },
+        {
+          "key": "buyer_name",
+          "required": false,
+          "size": 160,
+          "type": "varchar"
+        },
+        {
+          "key": "item_name",
+          "required": false,
+          "size": 160,
+          "type": "varchar"
+        },
+        {
+          "key": "issue_date",
+          "required": false,
+          "size": 11,
+          "type": "varchar"
+        },
+        {
+          "key": "due_date",
+          "required": false,
+          "size": 11,
+          "type": "varchar"
+        },
+        {
+          "key": "recorded_utc",
+          "required": false,
+          "size": 24,
+          "type": "varchar"
+        },
+        {
+          "key": "size",
+          "required": false,
+          "type": "bigint"
+        },
+        {
+          "key": "sha256",
+          "required": false,
+          "size": 65,
+          "type": "varchar"
+        }
+      ],
+      "id": "n_supplier_originals",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "ord",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "original_id",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "ordinal",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "key": "data",
+          "required": false,
+          "type": "text"
+        }
+      ],
+      "id": "n_supplier_original_chunks",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "id"
+          ],
+          "key": "native_identity",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "seed_key",
+            "ord"
+          ],
+          "key": "native_order",
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ],
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "revision",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "key": "token_hash",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "request_hash",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "root",
+          "required": true,
+          "type": "mediumtext"
+        },
+        {
+          "key": "delta",
+          "required": true,
+          "type": "mediumtext"
+        },
+        {
+          "key": "actor_generation",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        }
+      ],
+      "id": "n_revisions",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key",
+            "revision"
+          ],
+          "key": "book_revision",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "token_hash"
+          ],
+          "key": "book_receipt",
+          "type": "unique"
+        },
+        {
+          "attributes": [
+            "book_key",
+            "revision"
+          ],
+          "key": "latest",
+          "orders": [
+            "ASC",
+            "DESC"
+          ],
+          "type": "key"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    },
+    {
+      "columns": [
+        {
+          "key": "book_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "seed_key",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "token_hash",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "request_hash",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        },
+        {
+          "key": "actor_generation",
+          "required": true,
+          "size": 64,
+          "type": "varchar"
+        }
+      ],
+      "id": "n_seed_intents",
+      "indexes": [
+        {
+          "attributes": [
+            "book_key"
+          ],
+          "key": "book_seed",
+          "type": "unique"
+        }
+      ],
+      "permissions": [],
+      "rowSecurity": true
+    }
+  ],
+  "tables": {
+    "analytic_items": {
+      "fields": {
+        "code": {
+          "length": 32,
+          "since": 8,
+          "type": "string"
+        },
+        "id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "kind_id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "name": {
+          "length": 160,
+          "since": 8,
+          "type": "string"
+        }
+      },
+      "since": 8
+    },
+    "asset_lines": {
+      "fields": {
+        "amount": {
+          "since": 8,
+          "type": "double"
+        },
+        "asset_id": {
+          "relation": "assets.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "document_id": {
+          "relation": "documents.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "id": {
+          "since": 8,
+          "type": "integer"
+        }
+      },
+      "since": 8
+    },
+    "assets": {
+      "fields": {
+        "account_id": {
+          "relation": "cfg.accounts.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "commissioned": {
+          "length": 11,
+          "since": 8,
+          "type": "date"
+        },
+        "cost": {
+          "since": 8,
+          "type": "double"
+        },
+        "depreciation_id": {
+          "relation": "cfg.accounts.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "depreciation_method": {
+          "length": 24,
+          "since": 8,
+          "type": "string"
+        },
+        "expense_id": {
+          "relation": "cfg.accounts.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "inventory": {
+          "length": 16,
+          "since": 8,
+          "type": "string"
+        },
+        "life": {
+          "since": 8,
+          "type": "integer"
+        },
+        "name": {
+          "length": 160,
+          "since": 8,
+          "type": "string"
+        }
+      },
+      "since": 8
+    },
+    "bank_accounts": {
+      "fields": {
+        "bank": {
+          "length": 160,
+          "since": 8,
+          "type": "string"
+        },
+        "bank_id": {
+          "relation": "banks.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "bik": {
+          "length": 16,
+          "since": 8,
+          "type": "string"
+        },
+        "corr_account": {
+          "length": 64,
+          "since": 8,
+          "type": "string"
+        },
+        "counterparty_id": {
+          "relation": "counterparties.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "currency_id": {
+          "relation": "currencies.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "name": {
+          "length": 160,
+          "since": 8,
+          "type": "string"
+        },
+        "number": {
+          "length": 34,
+          "since": 8,
+          "type": "string"
+        },
+        "organization_id": {
+          "relation": "organizations.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "swift": {
+          "length": 16,
+          "since": 8,
+          "type": "string"
+        }
+      },
+      "since": 8
+    },
+    "bank_allocations": {
+      "fields": {
+        "amount": {
+          "length": 32,
+          "since": 9,
+          "type": "string"
+        },
+        "document_id": {
+          "relation": "documents.id",
+          "since": 9,
+          "type": "integer"
+        },
+        "id": {
+          "since": 9,
+          "type": "integer"
+        },
+        "invoice_id": {
+          "relation": "documents.id",
+          "since": 9,
+          "type": "integer"
+        }
+      },
+      "since": 9
+    },
+    "banks": {
+      "fields": {
+        "bik": {
+          "length": 16,
+          "since": 8,
+          "type": "string"
+        },
+        "city": {
+          "length": 128,
+          "since": 8,
+          "type": "string"
+        },
+        "corr_account": {
+          "length": 32,
+          "since": 8,
+          "type": "string"
+        },
+        "id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "name": {
+          "length": 160,
+          "since": 8,
+          "type": "string"
+        },
+        "swift": {
+          "length": 16,
+          "since": 8,
+          "type": "string"
+        }
+      },
+      "since": 8
+    },
+    "contracts": {
+      "fields": {
+        "comment": {
+          "length": 256,
+          "since": 8,
+          "type": "string"
+        },
+        "counterparty_id": {
+          "relation": "counterparties.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "currency_id": {
+          "relation": "currencies.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "date": {
+          "length": 11,
+          "since": 8,
+          "type": "date"
+        },
+        "id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "kind": {
+          "length": 16,
+          "since": 8,
+          "type": "string"
+        },
+        "name": {
+          "length": 160,
+          "since": 8,
+          "type": "string"
+        },
+        "number": {
+          "length": 32,
+          "since": 8,
+          "type": "string"
+        },
+        "organization_id": {
+          "relation": "organizations.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "subject": {
+          "length": 256,
+          "since": 8,
+          "type": "string"
+        },
+        "valid_until": {
+          "length": 11,
+          "since": 8,
+          "type": "date"
+        }
+      },
+      "since": 8
+    },
+    "counterparties": {
+      "fields": {
+        "address": {
+          "length": 256,
+          "since": 8,
+          "type": "string"
+        },
+        "bank": {
+          "length": 160,
+          "since": 8,
+          "type": "string"
+        },
+        "bank_account": {
+          "length": 32,
+          "since": 8,
+          "type": "string"
+        },
+        "bik": {
+          "length": 16,
+          "since": 8,
+          "type": "string"
+        },
+        "country_code": {
+          "length": 3,
+          "since": 8,
+          "type": "string"
+        },
+        "full_name": {
+          "length": 256,
+          "since": 8,
+          "type": "string"
+        },
+        "id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "kpp": {
+          "length": 16,
+          "since": 8,
+          "type": "string"
+        },
+        "name": {
+          "length": 160,
+          "since": 8,
+          "type": "string"
+        },
+        "phone": {
+          "length": 32,
+          "since": 8,
+          "type": "string"
+        },
+        "registration_kind": {
+          "length": 24,
+          "since": 8,
+          "type": "string"
+        },
+        "tax_id": {
+          "length": 16,
+          "since": 8,
+          "type": "string"
+        },
+        "vat_id": {
+          "length": 32,
+          "since": 8,
+          "type": "string"
+        },
+        "vat_verification_reference": {
+          "length": 256,
+          "since": 8,
+          "type": "string"
+        },
+        "vat_verified_on": {
+          "length": 11,
+          "since": 8,
+          "type": "date"
+        }
+      },
+      "since": 8
+    },
+    "currencies": {
+      "fields": {
+        "code": {
+          "length": 8,
+          "since": 8,
+          "type": "string"
+        },
+        "id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "name": {
+          "length": 64,
+          "since": 8,
+          "type": "string"
+        }
+      },
+      "since": 8
+    },
+    "departments": {
+      "fields": {
+        "code": {
+          "length": 32,
+          "since": 8,
+          "type": "string"
+        },
+        "id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "name": {
+          "length": 160,
+          "since": 8,
+          "type": "string"
+        },
+        "organization_id": {
+          "relation": "organizations.id",
+          "since": 8,
+          "type": "integer"
+        }
+      },
+      "since": 8
+    },
+    "doc_lines": {
+      "fields": {
+        "amount": {
+          "since": 8,
+          "type": "double"
+        },
+        "amount_minor": {
+          "since": 8,
+          "type": "int64"
+        },
+        "commodity_code": {
+          "length": 32,
+          "since": 8,
+          "type": "string"
+        },
+        "customs_reference": {
+          "length": 128,
+          "since": 8,
+          "type": "string"
+        },
+        "document_id": {
+          "relation": "documents.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "is_traceable": {
+          "since": 8,
+          "type": "boolean"
+        },
+        "item_id": {
+          "relation": "items.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "origin_code": {
+          "length": 4,
+          "since": 8,
+          "type": "string"
+        },
+        "origin_name": {
+          "length": 64,
+          "since": 8,
+          "type": "string"
+        },
+        "price": {
+          "since": 8,
+          "type": "double"
+        },
+        "price_minor": {
+          "since": 8,
+          "type": "int64"
+        },
+        "quantity": {
+          "since": 8,
+          "type": "double"
+        },
+        "quantity_milli": {
+          "since": 8,
+          "type": "int64"
+        },
+        "total": {
+          "since": 8,
+          "type": "double"
+        },
+        "total_minor": {
+          "since": 8,
+          "type": "int64"
+        },
+        "tracking_quantity": {
+          "since": 8,
+          "type": "double"
+        },
+        "tracking_unit_code": {
+          "length": 8,
+          "since": 8,
+          "type": "string"
+        },
+        "tracking_unit_name": {
+          "length": 32,
+          "since": 8,
+          "type": "string"
+        },
+        "tracking_value": {
+          "since": 8,
+          "type": "double"
+        },
+        "vat": {
+          "since": 8,
+          "type": "double"
+        },
+        "vat_minor": {
+          "since": 8,
+          "type": "int64"
+        },
+        "vat_rate_id": {
+          "relation": "cfg.vat_rates.id",
+          "since": 8,
+          "type": "integer"
+        }
+      },
+      "since": 8
+    },
+    "documents": {
+      "fields": {
+        "advance_invoice_refs": {
+          "length": 512,
+          "since": 8,
+          "type": "string"
+        },
+        "amount": {
+          "since": 8,
+          "type": "double"
+        },
+        "amount_minor": {
+          "since": 8,
+          "type": "int64"
+        },
+        "bank_account_id": {
+          "relation": "bank_accounts.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "bank_amount": {
+          "length": 32,
+          "since": 9,
+          "type": "string"
+        },
+        "bank_transaction": {
+          "length": 128,
+          "since": 9,
+          "type": "string"
+        },
+        "comment": {
+          "length": 256,
+          "since": 8,
+          "type": "string"
+        },
+        "consignee": {
+          "length": 512,
+          "since": 8,
+          "type": "string"
+        },
+        "contract_id": {
+          "relation": "contracts.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "contract_reference": {
+          "length": 160,
+          "since": 8,
+          "type": "string"
+        },
+        "correction_of": {
+          "relation": "documents.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "counterparty_id": {
+          "relation": "counterparties.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "currency_id": {
+          "relation": "currencies.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "date": {
+          "length": 11,
+          "since": 8,
+          "type": "date"
+        },
+        "discount_terms": {
+          "length": 256,
+          "since": 8,
+          "type": "string"
+        },
+        "doc_type_id": {
+          "relation": "cfg.doc_types.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "due_date": {
+          "length": 11,
+          "since": 8,
+          "type": "date"
+        },
+        "exact_money": {
+          "since": 8,
+          "type": "boolean"
+        },
+        "id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "import_source": {
+          "length": 65,
+          "since": 8,
+          "type": "string"
+        },
+        "legal_note": {
+          "length": 512,
+          "since": 8,
+          "type": "string"
+        },
+        "number": {
+          "length": 24,
+          "since": 8,
+          "type": "string"
+        },
+        "payment_reference": {
+          "length": 256,
+          "since": 8,
+          "type": "string"
+        },
+        "posted": {
+          "since": 8,
+          "type": "boolean"
+        },
+        "rate": {
+          "since": 8,
+          "type": "double"
+        },
+        "shipment_reference": {
+          "length": 256,
+          "since": 8,
+          "type": "string"
+        },
+        "shipper": {
+          "length": 512,
+          "since": 8,
+          "type": "string"
+        },
+        "source_posted_state": {
+          "length": 12,
+          "since": 8,
+          "type": "string"
+        },
+        "supply_date": {
+          "length": 11,
+          "since": 8,
+          "type": "date"
+        },
+        "supply_kind": {
+          "length": 16,
+          "since": 8,
+          "type": "string"
+        },
+        "tax_date": {
+          "length": 11,
+          "since": 8,
+          "type": "date"
+        },
+        "tax_scheme": {
+          "length": 24,
+          "since": 8,
+          "type": "string"
+        },
+        "time": {
+          "length": 9,
+          "since": 8,
+          "type": "string"
+        },
+        "total": {
+          "since": 8,
+          "type": "double"
+        },
+        "total_minor": {
+          "since": 8,
+          "type": "int64"
+        },
+        "vat": {
+          "since": 8,
+          "type": "double"
+        },
+        "vat_minor": {
+          "since": 8,
+          "type": "int64"
+        },
+        "warehouse_id": {
+          "relation": "warehouses.id",
+          "since": 8,
+          "type": "integer"
+        }
+      },
+      "since": 8
+    },
+    "employees": {
+      "fields": {
+        "account_id": {
+          "relation": "cfg.accounts.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "allowance": {
+          "since": 8,
+          "type": "double"
+        },
+        "birth_date": {
+          "length": 11,
+          "since": 8,
+          "type": "date"
+        },
+        "department": {
+          "length": 128,
+          "since": 8,
+          "type": "string"
+        },
+        "hired": {
+          "length": 11,
+          "since": 8,
+          "type": "date"
+        },
+        "id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "name": {
+          "length": 128,
+          "since": 8,
+          "type": "string"
+        },
+        "position": {
+          "length": 96,
+          "since": 8,
+          "type": "string"
+        },
+        "salary": {
+          "since": 8,
+          "type": "double"
+        },
+        "tax_id": {
+          "length": 16,
+          "since": 8,
+          "type": "string"
+        }
+      },
+      "since": 8
+    },
+    "entries": {
+      "fields": {
+        "amount": {
+          "since": 8,
+          "type": "double"
+        },
+        "amount_minor": {
+          "since": 8,
+          "type": "int64"
+        },
+        "content": {
+          "length": 160,
+          "since": 8,
+          "type": "string"
+        },
+        "credit_currency_amount": {
+          "since": 8,
+          "type": "double"
+        },
+        "credit_currency_id": {
+          "relation": "currencies.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "credit_id": {
+          "relation": "cfg.accounts.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "credit_permanent_minor": {
+          "since": 8,
+          "type": "int64"
+        },
+        "credit_quantity_milli": {
+          "since": 8,
+          "type": "int64"
+        },
+        "credit_quantity_set": {
+          "since": 8,
+          "type": "boolean"
+        },
+        "credit_subconto2_id": {
+          "relation": "ib.{credit.subconto2_kind.table}.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "credit_subconto3_id": {
+          "relation": "ib.{credit.subconto3_kind.table}.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "credit_subconto_id": {
+          "relation": "ib.{credit.subconto_kind.table}.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "credit_tax_minor": {
+          "since": 8,
+          "type": "int64"
+        },
+        "credit_tax_set": {
+          "since": 8,
+          "type": "boolean"
+        },
+        "credit_temporary_minor": {
+          "since": 8,
+          "type": "int64"
+        },
+        "currency_amount": {
+          "since": 8,
+          "type": "double"
+        },
+        "currency_id": {
+          "relation": "currencies.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "date": {
+          "length": 11,
+          "since": 8,
+          "type": "date"
+        },
+        "debit_currency_amount": {
+          "since": 8,
+          "type": "double"
+        },
+        "debit_currency_id": {
+          "relation": "currencies.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "debit_id": {
+          "relation": "cfg.accounts.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "debit_permanent_minor": {
+          "since": 8,
+          "type": "int64"
+        },
+        "debit_quantity_milli": {
+          "since": 8,
+          "type": "int64"
+        },
+        "debit_quantity_set": {
+          "since": 8,
+          "type": "boolean"
+        },
+        "debit_subconto2_id": {
+          "relation": "ib.{debit.subconto2_kind.table}.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "debit_subconto3_id": {
+          "relation": "ib.{debit.subconto3_kind.table}.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "debit_subconto_id": {
+          "relation": "ib.{debit.subconto_kind.table}.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "debit_tax_minor": {
+          "since": 8,
+          "type": "int64"
+        },
+        "debit_tax_set": {
+          "since": 8,
+          "type": "boolean"
+        },
+        "debit_temporary_minor": {
+          "since": 8,
+          "type": "int64"
+        },
+        "document_id": {
+          "relation": "documents.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "exact_money": {
+          "since": 8,
+          "type": "boolean"
+        },
+        "id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "quantity": {
+          "since": 8,
+          "type": "double"
+        },
+        "quantity_milli": {
+          "since": 8,
+          "type": "int64"
+        },
+        "source_amount_exact": {
+          "since": 8,
+          "type": "boolean"
+        },
+        "source_currencies_set": {
+          "since": 8,
+          "type": "boolean"
+        },
+        "source_inactive": {
+          "since": 8,
+          "type": "boolean"
+        },
+        "source_line": {
+          "since": 8,
+          "type": "integer"
+        },
+        "source_period": {
+          "length": 24,
+          "since": 8,
+          "type": "string"
+        }
+      },
+      "since": 8
+    },
+    "ext_accounts": {
+      "fields": {
+        "code": {
+          "length": 16,
+          "since": 8,
+          "type": "string"
+        },
+        "currency": {
+          "since": 8,
+          "type": "boolean"
+        },
+        "id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "kind": {
+          "length": 32,
+          "since": 8,
+          "type": "string"
+        },
+        "name": {
+          "length": 160,
+          "since": 8,
+          "type": "string"
+        },
+        "section": {
+          "length": 96,
+          "since": 8,
+          "type": "string"
+        },
+        "subconto2_kind_id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "subconto3_kind_id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "subconto_kind_id": {
+          "since": 8,
+          "type": "integer"
+        }
+      },
+      "since": 8
+    },
+    "ext_subconto_kinds": {
+      "fields": {
+        "code": {
+          "length": 16,
+          "since": 8,
+          "type": "string"
+        },
+        "id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "name": {
+          "length": 64,
+          "since": 8,
+          "type": "string"
+        },
+        "table": {
+          "length": 32,
+          "since": 8,
+          "type": "string"
+        }
+      },
+      "since": 8
+    },
+    "ext_units": {
+      "fields": {
+        "code": {
+          "length": 8,
+          "since": 8,
+          "type": "string"
+        },
+        "id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "name": {
+          "length": 32,
+          "since": 8,
+          "type": "string"
+        }
+      },
+      "since": 8
+    },
+    "import_attachment_chunks": {
+      "fields": {
+        "attachment_id": {
+          "relation": "import_attachments.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "data": {
+          "length": 2045,
+          "since": 8,
+          "type": "string"
+        },
+        "id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "ordinal": {
+          "since": 8,
+          "type": "integer"
+        }
+      },
+      "since": 8
+    },
+    "import_attachments": {
+      "fields": {
+        "extension": {
+          "length": 64,
+          "since": 8,
+          "type": "string"
+        },
+        "guid": {
+          "length": 64,
+          "since": 8,
+          "type": "string"
+        },
+        "id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "metadata": {
+          "length": 128,
+          "since": 8,
+          "type": "string"
+        },
+        "name": {
+          "length": 512,
+          "since": 8,
+          "type": "string"
+        },
+        "owner_guid": {
+          "length": 64,
+          "since": 8,
+          "type": "string"
+        },
+        "owner_type": {
+          "length": 128,
+          "since": 8,
+          "type": "string"
+        },
+        "sha256": {
+          "length": 65,
+          "since": 8,
+          "type": "string"
+        },
+        "size": {
+          "since": 8,
+          "type": "int64"
+        },
+        "unavailable": {
+          "length": 256,
+          "since": 8,
+          "type": "string"
+        },
+        "volume_guid": {
+          "length": 64,
+          "since": 8,
+          "type": "string"
+        }
+      },
+      "since": 8
+    },
+    "import_catalog_folders": {
+      "fields": {
+        "code": {
+          "length": 32,
+          "since": 8,
+          "type": "string"
+        },
+        "id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "metadata": {
+          "length": 96,
+          "since": 8,
+          "type": "string"
+        },
+        "name": {
+          "length": 160,
+          "since": 8,
+          "type": "string"
+        },
+        "parent_id": {
+          "relation": "import_catalog_folders.id",
+          "since": 8,
+          "type": "integer"
+        }
+      },
+      "since": 8
+    },
+    "import_document_details": {
+      "fields": {
+        "document_id": {
+          "relation": "documents.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "field_name": {
+          "length": 96,
+          "since": 8,
+          "type": "string"
+        },
+        "id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "is_dangling": {
+          "since": 8,
+          "type": "boolean"
+        },
+        "is_empty": {
+          "since": 8,
+          "type": "boolean"
+        },
+        "line_number": {
+          "since": 8,
+          "type": "integer"
+        },
+        "reference_guid": {
+          "length": 40,
+          "since": 8,
+          "type": "string"
+        },
+        "reference_type": {
+          "length": 96,
+          "since": 8,
+          "type": "string"
+        },
+        "section_name": {
+          "length": 96,
+          "since": 8,
+          "type": "string"
+        },
+        "value": {
+          "length": 512,
+          "since": 8,
+          "type": "string"
+        },
+        "value_type": {
+          "length": 24,
+          "since": 8,
+          "type": "string"
+        }
+      },
+      "since": 8
+    },
+    "import_snapshots": {
+      "fields": {
+        "config_name": {
+          "length": 64,
+          "since": 8,
+          "type": "string"
+        },
+        "config_version": {
+          "length": 16,
+          "since": 8,
+          "type": "string"
+        },
+        "format_version": {
+          "length": 16,
+          "since": 8,
+          "type": "string"
+        },
+        "id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "imported_date": {
+          "length": 11,
+          "since": 8,
+          "type": "date"
+        },
+        "locale": {
+          "length": 8,
+          "since": 8,
+          "type": "string"
+        },
+        "source_file": {
+          "length": 256,
+          "since": 8,
+          "type": "string"
+        },
+        "source_sha256": {
+          "length": 65,
+          "since": 8,
+          "type": "string"
+        },
+        "source_size": {
+          "length": 20,
+          "since": 8,
+          "type": "string"
+        }
+      },
+      "since": 8
+    },
+    "import_sources": {
+      "fields": {
+        "catalog_folder_id": {
+          "relation": "import_catalog_folders.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "guid": {
+          "length": 64,
+          "since": 8,
+          "type": "string"
+        },
+        "id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "metadata": {
+          "length": 96,
+          "since": 8,
+          "type": "string"
+        },
+        "record_id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "source_deleted": {
+          "since": 8,
+          "type": "boolean"
+        },
+        "table_name": {
+          "length": 32,
+          "since": 8,
+          "type": "string"
+        }
+      },
+      "since": 8
+    },
+    "issued_original_chunks": {
+      "fields": {
+        "data": {
+          "length": 2045,
+          "since": 10,
+          "type": "string"
+        },
+        "id": {
+          "since": 10,
+          "type": "integer"
+        },
+        "ordinal": {
+          "since": 10,
+          "type": "integer"
+        },
+        "original_id": {
+          "relation": "issued_originals.id",
+          "since": 10,
+          "type": "integer"
+        }
+      },
+      "since": 10
+    },
+    "issued_originals": {
+      "fields": {
+        "actor": {
+          "length": 128,
+          "since": 10,
+          "type": "string"
+        },
+        "configuration": {
+          "length": 32,
+          "since": 10,
+          "type": "string"
+        },
+        "document_date": {
+          "length": 11,
+          "since": 10,
+          "type": "date"
+        },
+        "document_id": {
+          "relation": "documents.id",
+          "since": 10,
+          "type": "integer"
+        },
+        "document_number": {
+          "length": 128,
+          "since": 10,
+          "type": "string"
+        },
+        "filename": {
+          "length": 256,
+          "since": 10,
+          "type": "string"
+        },
+        "form_id": {
+          "since": 10,
+          "type": "integer"
+        },
+        "form_name": {
+          "length": 160,
+          "since": 10,
+          "type": "string"
+        },
+        "id": {
+          "since": 10,
+          "type": "integer"
+        },
+        "issued_utc": {
+          "length": 24,
+          "since": 10,
+          "type": "string"
+        },
+        "posting_revision_id": {
+          "relation": "posting_revisions.id",
+          "since": 10,
+          "type": "integer"
+        },
+        "sha256": {
+          "length": 65,
+          "since": 10,
+          "type": "string"
+        },
+        "size": {
+          "since": 10,
+          "type": "int64"
+        },
+        "template_sha256": {
+          "length": 65,
+          "since": 10,
+          "type": "string"
+        }
+      },
+      "since": 10
+    },
+    "items": {
+      "fields": {
+        "id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "kind": {
+          "length": 16,
+          "since": 8,
+          "type": "string"
+        },
+        "name": {
+          "length": 160,
+          "since": 8,
+          "type": "string"
+        },
+        "price": {
+          "since": 8,
+          "type": "double"
+        },
+        "sku": {
+          "length": 16,
+          "since": 8,
+          "type": "string"
+        },
+        "unit_id": {
+          "relation": "cfg.units.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "vat_rate_id": {
+          "relation": "cfg.vat_rates.id",
+          "since": 8,
+          "type": "integer"
+        }
+      },
+      "since": 8
+    },
+    "organizations": {
+      "fields": {
+        "accountant": {
+          "length": 96,
+          "since": 8,
+          "type": "string"
+        },
+        "address": {
+          "length": 256,
+          "since": 8,
+          "type": "string"
+        },
+        "bank": {
+          "length": 160,
+          "since": 8,
+          "type": "string"
+        },
+        "bank_account": {
+          "length": 32,
+          "since": 8,
+          "type": "string"
+        },
+        "bik": {
+          "length": 16,
+          "since": 8,
+          "type": "string"
+        },
+        "cashier": {
+          "length": 96,
+          "since": 8,
+          "type": "string"
+        },
+        "corr_account": {
+          "length": 64,
+          "since": 8,
+          "type": "string"
+        },
+        "country_code": {
+          "length": 3,
+          "since": 8,
+          "type": "string"
+        },
+        "director": {
+          "length": 96,
+          "since": 8,
+          "type": "string"
+        },
+        "id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "kpp": {
+          "length": 16,
+          "since": 8,
+          "type": "string"
+        },
+        "legal_details": {
+          "length": 512,
+          "since": 8,
+          "type": "string"
+        },
+        "name": {
+          "length": 160,
+          "since": 8,
+          "type": "string"
+        },
+        "registration_kind": {
+          "length": 24,
+          "since": 8,
+          "type": "string"
+        },
+        "tax_id": {
+          "length": 16,
+          "since": 8,
+          "type": "string"
+        },
+        "vat_id": {
+          "length": 32,
+          "since": 8,
+          "type": "string"
+        },
+        "vat_verification_reference": {
+          "length": 256,
+          "since": 8,
+          "type": "string"
+        },
+        "vat_verified_on": {
+          "length": 11,
+          "since": 8,
+          "type": "date"
+        }
+      },
+      "since": 8
+    },
+    "payroll_lines": {
+      "fields": {
+        "amount": {
+          "since": 8,
+          "type": "double"
+        },
+        "contributions": {
+          "since": 8,
+          "type": "double"
+        },
+        "document_id": {
+          "relation": "documents.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "employee_id": {
+          "relation": "employees.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "net": {
+          "since": 8,
+          "type": "double"
+        },
+        "withheld": {
+          "since": 8,
+          "type": "double"
+        }
+      },
+      "since": 8
+    },
+    "period_closures": {
+      "fields": {
+        "actor": {
+          "length": 128,
+          "since": 8,
+          "type": "string"
+        },
+        "closed_through": {
+          "length": 11,
+          "since": 8,
+          "type": "date"
+        },
+        "id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "previous_through": {
+          "length": 11,
+          "since": 8,
+          "type": "date"
+        },
+        "recorded_utc": {
+          "length": 21,
+          "since": 8,
+          "type": "string"
+        }
+      },
+      "since": 8
+    },
+    "period_locks": {
+      "fields": {
+        "closed_through": {
+          "length": 11,
+          "since": 8,
+          "type": "date"
+        },
+        "id": {
+          "since": 8,
+          "type": "integer"
+        }
+      },
+      "since": 8
+    },
+    "posting_revisions": {
+      "fields": {
+        "action": {
+          "length": 16,
+          "since": 8,
+          "type": "string"
+        },
+        "actor": {
+          "length": 128,
+          "since": 8,
+          "type": "string"
+        },
+        "amount": {
+          "since": 8,
+          "type": "double"
+        },
+        "amount_minor": {
+          "since": 8,
+          "type": "int64"
+        },
+        "bank_account_id": {
+          "since": 9,
+          "type": "integer"
+        },
+        "bank_account_number": {
+          "length": 34,
+          "since": 9,
+          "type": "string"
+        },
+        "bank_transaction": {
+          "length": 128,
+          "since": 9,
+          "type": "string"
+        },
+        "counterparty_id": {
+          "since": 9,
+          "type": "integer"
+        },
+        "date": {
+          "length": 11,
+          "since": 8,
+          "type": "date"
+        },
+        "doc_type_id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "document_id": {
+          "relation": "documents.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "exact_money": {
+          "since": 8,
+          "type": "boolean"
+        },
+        "id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "lines_captured": {
+          "since": 8,
+          "type": "boolean"
+        },
+        "number": {
+          "length": 24,
+          "since": 8,
+          "type": "string"
+        },
+        "recorded_utc": {
+          "length": 21,
+          "since": 8,
+          "type": "string"
+        },
+        "total": {
+          "since": 8,
+          "type": "double"
+        },
+        "total_minor": {
+          "since": 8,
+          "type": "int64"
+        },
+        "vat": {
+          "since": 8,
+          "type": "double"
+        },
+        "vat_minor": {
+          "since": 8,
+          "type": "int64"
+        }
+      },
+      "since": 8
+    },
+    "rates": {
+      "fields": {
+        "currency_id": {
+          "relation": "currencies.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "date": {
+          "length": 11,
+          "since": 8,
+          "type": "date"
+        },
+        "id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "rate": {
+          "since": 8,
+          "type": "double"
+        }
+      },
+      "since": 8
+    },
+    "report_settings": {
+      "fields": {
+        "account_id": {
+          "relation": "cfg.accounts.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "date_from": {
+          "length": 11,
+          "since": 8,
+          "type": "date"
+        },
+        "date_to": {
+          "length": 11,
+          "since": 8,
+          "type": "date"
+        },
+        "id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "subconto_slot": {
+          "since": 8,
+          "type": "integer"
+        }
+      },
+      "since": 8
+    },
+    "reversal_links": {
+      "fields": {
+        "id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "original_id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "reversal_id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "revision_id": {
+          "since": 8,
+          "type": "integer"
+        }
+      },
+      "since": 8
+    },
+    "revision_bank_allocations": {
+      "fields": {
+        "amount_minor": {
+          "since": 9,
+          "type": "int64"
+        },
+        "id": {
+          "since": 9,
+          "type": "integer"
+        },
+        "invoice_id": {
+          "since": 9,
+          "type": "integer"
+        },
+        "invoice_revision_id": {
+          "since": 9,
+          "type": "integer"
+        },
+        "revision_id": {
+          "relation": "posting_revisions.id",
+          "since": 9,
+          "type": "integer"
+        }
+      },
+      "since": 9
+    },
+    "revision_entries": {
+      "fields": {
+        "amount": {
+          "since": 8,
+          "type": "double"
+        },
+        "amount_minor": {
+          "since": 8,
+          "type": "int64"
+        },
+        "content": {
+          "length": 160,
+          "since": 8,
+          "type": "string"
+        },
+        "credit_id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "credit_permanent_minor": {
+          "since": 8,
+          "type": "int64"
+        },
+        "credit_subconto2_id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "credit_subconto3_id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "credit_subconto_id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "credit_tax_minor": {
+          "since": 8,
+          "type": "int64"
+        },
+        "credit_tax_set": {
+          "since": 8,
+          "type": "boolean"
+        },
+        "credit_temporary_minor": {
+          "since": 8,
+          "type": "int64"
+        },
+        "currency_amount": {
+          "since": 8,
+          "type": "double"
+        },
+        "currency_id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "date": {
+          "length": 11,
+          "since": 8,
+          "type": "date"
+        },
+        "debit_id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "debit_permanent_minor": {
+          "since": 8,
+          "type": "int64"
+        },
+        "debit_subconto2_id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "debit_subconto3_id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "debit_subconto_id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "debit_tax_minor": {
+          "since": 8,
+          "type": "int64"
+        },
+        "debit_tax_set": {
+          "since": 8,
+          "type": "boolean"
+        },
+        "debit_temporary_minor": {
+          "since": 8,
+          "type": "int64"
+        },
+        "exact_money": {
+          "since": 8,
+          "type": "boolean"
+        },
+        "id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "quantity": {
+          "since": 8,
+          "type": "double"
+        },
+        "quantity_milli": {
+          "since": 8,
+          "type": "int64"
+        },
+        "revision_id": {
+          "relation": "posting_revisions.id",
+          "since": 8,
+          "type": "integer"
+        }
+      },
+      "since": 8
+    },
+    "revision_lines": {
+      "fields": {
+        "amount": {
+          "since": 8,
+          "type": "double"
+        },
+        "amount_minor": {
+          "since": 8,
+          "type": "int64"
+        },
+        "commodity_code": {
+          "length": 32,
+          "since": 8,
+          "type": "string"
+        },
+        "customs_reference": {
+          "length": 128,
+          "since": 8,
+          "type": "string"
+        },
+        "id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "is_traceable": {
+          "since": 8,
+          "type": "boolean"
+        },
+        "item_id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "origin_code": {
+          "length": 4,
+          "since": 8,
+          "type": "string"
+        },
+        "origin_name": {
+          "length": 64,
+          "since": 8,
+          "type": "string"
+        },
+        "price": {
+          "since": 8,
+          "type": "double"
+        },
+        "price_minor": {
+          "since": 8,
+          "type": "int64"
+        },
+        "quantity": {
+          "since": 8,
+          "type": "double"
+        },
+        "quantity_milli": {
+          "since": 8,
+          "type": "int64"
+        },
+        "revision_id": {
+          "relation": "posting_revisions.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "source_line_id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "total": {
+          "since": 8,
+          "type": "double"
+        },
+        "total_minor": {
+          "since": 8,
+          "type": "int64"
+        },
+        "tracking_quantity": {
+          "since": 8,
+          "type": "double"
+        },
+        "tracking_unit_code": {
+          "length": 8,
+          "since": 8,
+          "type": "string"
+        },
+        "tracking_unit_name": {
+          "length": 32,
+          "since": 8,
+          "type": "string"
+        },
+        "tracking_value": {
+          "since": 8,
+          "type": "double"
+        },
+        "vat": {
+          "since": 8,
+          "type": "double"
+        },
+        "vat_minor": {
+          "since": 8,
+          "type": "int64"
+        },
+        "vat_rate_id": {
+          "since": 8,
+          "type": "integer"
+        }
+      },
+      "since": 8
+    },
+    "stock_operations": {
+      "fields": {
+        "action": {
+          "since": 8,
+          "type": "integer"
+        },
+        "destination_id": {
+          "relation": "warehouses.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "document_id": {
+          "relation": "documents.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "item_id": {
+          "relation": "items.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "original_id": {
+          "relation": "stock_operations.id",
+          "since": 8,
+          "type": "integer"
+        },
+        "quantity_milli": {
+          "since": 8,
+          "type": "int64"
+        },
+        "source_key": {
+          "length": 160,
+          "since": 8,
+          "type": "string"
+        },
+        "warehouse_id": {
+          "relation": "warehouses.id",
+          "since": 8,
+          "type": "integer"
+        }
+      },
+      "since": 8
+    },
+    "supplier_original_chunks": {
+      "fields": {
+        "data": {
+          "length": 2045,
+          "since": 11,
+          "type": "string"
+        },
+        "id": {
+          "since": 11,
+          "type": "integer"
+        },
+        "ordinal": {
+          "since": 11,
+          "type": "integer"
+        },
+        "original_id": {
+          "relation": "supplier_originals.id",
+          "since": 11,
+          "type": "integer"
+        }
+      },
+      "since": 11
+    },
+    "supplier_originals": {
+      "fields": {
+        "buyer_name": {
+          "length": 160,
+          "since": 11,
+          "type": "string"
+        },
+        "buyer_vat": {
+          "length": 32,
+          "since": 11,
+          "type": "string"
+        },
+        "counterparty_id": {
+          "relation": "counterparties.id",
+          "since": 11,
+          "type": "integer"
+        },
+        "document_id": {
+          "relation": "documents.id",
+          "since": 11,
+          "type": "integer"
+        },
+        "due_date": {
+          "length": 11,
+          "since": 11,
+          "type": "date"
+        },
+        "id": {
+          "since": 11,
+          "type": "integer"
+        },
+        "issue_date": {
+          "length": 11,
+          "since": 11,
+          "type": "date"
+        },
+        "item_name": {
+          "length": 160,
+          "since": 11,
+          "type": "string"
+        },
+        "posting_revision_id": {
+          "relation": "posting_revisions.id",
+          "since": 11,
+          "type": "integer"
+        },
+        "recorded_utc": {
+          "length": 24,
+          "since": 11,
+          "type": "string"
+        },
+        "sha256": {
+          "length": 65,
+          "since": 11,
+          "type": "string"
+        },
+        "size": {
+          "since": 11,
+          "type": "int64"
+        },
+        "source_number": {
+          "length": 96,
+          "since": 11,
+          "type": "string"
+        },
+        "supplier_name": {
+          "length": 160,
+          "since": 11,
+          "type": "string"
+        },
+        "supplier_vat": {
+          "length": 32,
+          "since": 11,
+          "type": "string"
+        }
+      },
+      "since": 11
+    },
+    "warehouses": {
+      "fields": {
+        "address": {
+          "length": 256,
+          "since": 8,
+          "type": "string"
+        },
+        "id": {
+          "since": 8,
+          "type": "integer"
+        },
+        "keeper": {
+          "length": 96,
+          "since": 8,
+          "type": "string"
+        },
+        "kind": {
+          "length": 16,
+          "since": 8,
+          "type": "string"
+        },
+        "name": {
+          "length": 128,
+          "since": 8,
+          "type": "string"
+        }
+      },
+      "since": 8
+    }
+  },
+  "version": 11
+}
