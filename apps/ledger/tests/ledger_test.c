@@ -3399,7 +3399,7 @@ static void test_issued_originals(void){
       ASSERT_TRUE(file_write_new(separate,saved_book,book_size));
       size_t previous_size;char *previous=archive_read(source_backup,&previous_size);
       ASSERT(previous&&strstr(previous,"orion-version=\"9\"")&&file_write_new(separate_backup,previous,previous_size),"actual pre-issue backup retained");free(previous);
-      ASSERT_NULL(db_schema_xml_open_backup("ib","ledger_ib",&ledger_ib_schema,separate));
+      ASSERT_NULL(db_schema_xml_open_backup("ib","ledger_ib",ledger_local_book_schema(),separate));
       after_restore=archive_read(separate,&after_size);
       ASSERT(after_restore&&after_size==book_size&&!memcmp(after_restore,saved_book,book_size),"explicit startup restore cannot remove issued bytes");free(after_restore);
       ASSERT_EQUAL(remove(separate_backup),0);
@@ -3407,12 +3407,38 @@ static void test_issued_originals(void){
       char *altered_payload=strstr(altered_chunk,"data=\"");ASSERT_NOT_NULL(altered_payload);altered_payload+=6;
       char original_char=*altered_payload;*altered_payload=original_char=='A'?'B':'A';
       ASSERT_TRUE(file_write_new(separate_backup,saved_book,book_size));*altered_payload=original_char;
-      ASSERT_NULL(db_schema_xml_open_backup("ib","ledger_ib",&ledger_ib_schema,separate));
+      ASSERT_NULL(db_schema_xml_open_backup("ib","ledger_ib",ledger_local_book_schema(),separate));
       after_restore=archive_read(separate,&after_size);
       ASSERT(after_restore&&after_size==book_size&&!memcmp(after_restore,saved_book,book_size),"a changed v10 payload backup is refused without replacing the source");free(after_restore);
       ASSERT_EQUAL(remove(separate_backup),0);
+      // Preserve every archive row, but alter the invoice source that those
+      // bytes attest to. Validation must run before replacing the primary.
+      xmlDocPtr tampered = xmlReadMemory(saved_book, (int)book_size, separate_backup, NULL, XML_PARSE_NONET);
+      ASSERT_NOT_NULL(tampered);
+      bool found = false;
+      for (xmlNodePtr table = xmlDocGetRootElement(tampered)->children; table; table = table->next) {
+        if (table->type != XML_ELEMENT_NODE || xmlStrcmp(table->name, BAD_CAST "documents")) continue;
+        for (xmlNodePtr row = table->children; row; row = row->next) {
+          if (row->type != XML_ELEMENT_NODE) continue;
+          xmlChar *id = xmlGetProp(row, BAD_CAST "id");
+          bool selected = id && atoi((const char *)id) == doc_id;
+          xmlFree(id);
+          if (!selected) continue;
+          ASSERT_NOT_NULL(xmlSetProp(row, BAD_CAST "posted", BAD_CAST "0"));
+          found = true;
+        }
+      }
+      ASSERT_TRUE(found);
+      ASSERT_TRUE(xmlSaveFormatFileEnc(separate_backup, tampered, "UTF-8", 1) > 0);
+      xmlFreeDoc(tampered);
+      ASSERT_NULL(db_schema_xml_open_backup("ib","ledger_ib",ledger_local_book_schema(),separate));
+      after_restore = archive_read(separate, &after_size);
+      ASSERT(after_restore && after_size == book_size && !memcmp(after_restore, saved_book, book_size),
+        "invalid archive source in a backup cannot replace the primary");
+      free(after_restore);
+      ASSERT_EQUAL(remove(separate_backup), 0);
       ASSERT_TRUE(file_write_new(separate_backup,saved_book,book_size));
-      database_t *restored=db_schema_xml_open_backup("ib","ledger_ib",&ledger_ib_schema,separate);
+      database_t *restored=db_schema_xml_open_backup("ib","ledger_ib",ledger_local_book_schema(),separate);
       ASSERT(restored&&ledger_originals_validate(restored),"a complete v10 backup preserving the original can still be recovered");destroy_database(restored);
       free(saved_book);
       ASSERT_NULL(create_database_with_schema_readonly("ib","db_schema_xml",&legacy,book));

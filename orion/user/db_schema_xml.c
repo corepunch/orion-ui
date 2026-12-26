@@ -786,6 +786,11 @@ bool db_schema_xml_restore_backup(database_t *db) {
   loaded.tables = calloc((size_t)db->schema->table_count, sizeof(*loaded.tables));
   if (!loaded.tables || snprintf(staged.source_path, sizeof(staged.source_path), "%s", temporary) >= (int)sizeof(staged.source_path)) ok = false;
   if (ok && !dbs_load(&staged, &loaded)) ok = false;
+  if (ok && db->schema->validate_backup) {
+    staged.userdata = &loaded;
+    staged.read_only = true;
+    ok = db->schema->validate_backup(&staged);
+  }
   if (ok && !dbs_restore_retains_evidence(db, &loaded)) ok = false;
   if (ok && dbs_replace(temporary, db->source_path) != 0) ok = false;
   if (!ok) {
