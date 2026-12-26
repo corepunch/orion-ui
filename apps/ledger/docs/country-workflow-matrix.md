@@ -5,7 +5,7 @@ Generated from the six active country configurations and named regressions. **No
 | Profile | Accounts | Documents | Forms | Closing rules | Balance rules | Payroll rules |
 |---|---:|---:|---:|---:|---:|---:|
 | ru-2026 | 83 | 25 | 15 | 6 | 10 | 4 |
-| de-2026 | 34 | 14 | 9 | 2 | 5 | 21 |
+| de-2026 | 34 | 15 | 9 | 2 | 5 | 21 |
 | gb-2026 | 9 | 7 | 2 | 0 | 0 | 0 |
 | ie-2026 | 9 | 7 | 2 | 0 | 0 | 0 |
 | nz-2026 | 9 | 7 | 3 | 0 | 0 | 0 |
@@ -39,7 +39,7 @@ Each cell links to its country section. The detailed table separates document de
 | Goods purchase / sale and cost | [tested](#ru-2026) | [tested](#de-2026) | [gap](#gb-2026) | [gap](#ie-2026) | [gap](#nz-2026) | [gap](#mt-2026) |
 | Expense / employee advance | [authored](#ru-2026) | [tested](#de-2026) | [gap](#gb-2026) | [gap](#ie-2026) | [gap](#nz-2026) | [gap](#mt-2026) |
 | Cash receipt / disbursement | [tested](#ru-2026) | [authored](#de-2026) | [gap](#gb-2026) | [gap](#ie-2026) | [gap](#nz-2026) | [gap](#mt-2026) |
-| Bank receipts / supplier payments | [authored](#ru-2026) | [authored](#de-2026) | [tested](#gb-2026) | [tested](#ie-2026) | [tested](#nz-2026) | [tested](#mt-2026) |
+| Bank receipts / supplier payments | [authored](#ru-2026) | [tested](#de-2026) | [tested](#gb-2026) | [tested](#ie-2026) | [tested](#nz-2026) | [tested](#mt-2026) |
 | Opening balances / manual journal | [tested](#ru-2026) | [authored](#de-2026) | [authored](#gb-2026) | [authored](#ie-2026) | [authored](#nz-2026) | [authored](#mt-2026) |
 | Advance VAT / deposit and settlement | [shared](#ru-2026) | [gap](#de-2026) | [gap](#gb-2026) | [gap](#ie-2026) | [gap](#nz-2026) | [gap](#mt-2026) |
 | Returns / credit and original invoice | [tested](#ru-2026) | [tested](#de-2026) | [gap](#gb-2026) | [tested](#ie-2026) | [gap](#nz-2026) | [gap](#mt-2026) |
@@ -119,7 +119,7 @@ Each cell links to its country section. The detailed table separates document de
 | Goods purchase / sale and cost | **tested**: Synthetic 7% and 19% account mapping; product eligibility must be established separately. | `incoming_invoice`, `outgoing_invoice` | [`test_de_2026`](../tests/ledger_test.c), [`test_local_exact_trade`](../tests/ledger_test.c) |
 | Expense / employee advance | **tested**: Fixture service expense retains its own expense account; employee expense and allowances not qualified. | `expense_invoice` | [`test_de_2026`](../tests/ledger_test.c) |
 | Cash receipt / disbursement | **authored**: Receipt and cash-book templates; fiscal hardware/GoBD completeness not established. | `cash_in`, `cash_out`; forms 2, 4 | — |
-| Bank receipts / supplier payments | **authored**: Domestic account documents, not bank submission/reconciliation. | `bank_in`, `bank_out` | — |
+| Bank receipts / supplier payments | **tested**: Local 2027 EUR customer receipts for already-issued exact 19% domestic B2B service invoices only. Verified partial/full allocation, reversal, four age cutoffs and reopen. Legacy bank forms stay unchanged. No exact supplier/cash allocation, bank submission, statement matching or cloud write. | `bank_in_allocated`, `bank_in`, `bank_out` | [`test_de_allocated_bank_receipt`](../tests/ledger_aging_test.c), [`de_bank_aging_native.lua`](../tests/de_bank_aging_native.lua) |
 | Opening balances / manual journal | **authored**: Separate opening and journal types; no accounting migration opinion. | `opening`, `journal` | — |
 | Advance VAT / deposit and settlement | **gap**: No verified local advance-VAT or deposit correction workflow. | — | — |
 | Returns / credit and original invoice | **tested**: Linked accounting reversal only; not a German credit/correction invoice. | — | [`test_exact_correction_countries`](../tests/ledger_test.c) |
@@ -130,7 +130,7 @@ Each cell links to its country section. The detailed table separates document de
 | Tax settlements / prepayments | **authored**: VAT prepayment posting; no ELSTER submission. | `vat_prepayment` | — |
 | Period close / immutable lock | **authored**: Two authored closing rules; no complete annual financial statements. | `closing` | — |
 | Trial balance / journal reports | **tested**: Journal/balance/DATEV-format export; compatible third-party import not proven. | forms 5, 7, 8 | [`test_de_2026`](../tests/ledger_test.c) |
-| Customer/supplier aging | **tested**: Read-only posted general-ledger aging at a booking cutoff, exact domestic minor units and separate receivable/payable ranges. Unattributed offsets, missing due dates, legacy or foreign money are qualified or refused; no assumed invoice allocation. | — | [`test_country`](../tests/ledger_aging_test.c), [`aging_native.lua`](../tests/aging_native.lua) |
+| Customer/supplier aging | **tested**: Read-only exact local-currency GL aging by booking date. Verified 2027 customer bank allocations and reversals are invoice-specific; supplier and unattributed offsets, missing due dates, legacy or foreign money remain qualified, bounded or refused. No assumed invoice allocation. | — | [`test_country`](../tests/ledger_aging_test.c), [`aging_native.lua`](../tests/aging_native.lua), [`de_bank_aging_native.lua`](../tests/de_bank_aging_native.lua) |
 | Outgoing invoice / evidence form | **tested**: 2026 printable and explicitly eligible 2027 structured domestic UBL; no approved transport/CIUS coverage claim. | `outgoing_invoice`; forms 1, 9 | [`de_structured_invoice_test.py`](../tests/de_structured_invoice_test.py) |
 | VAT/GST working papers / return | **tested**: Existing summary form retained; tested evidence is the restricted exact-line/GL review recipe, including domestic mixed rates and explicit omissions. No submitted UStVA or filing total. | forms 6 | [`exact_tax_reconciliation_test.py`](../tests/exact_tax_reconciliation_test.py), [`tax_native.lua`](../tests/tax_native.lua) |
 | Statutory e-filing / delivery | **gap**: No verified production filing or approved e-delivery route. | — | — |

@@ -1,11 +1,12 @@
 # Exact domestic bank receipts and payments
 
-Use **Documents → Record Bank Payment** in the local `gb-2026`, `ie-2026`, `nz-2026`, or `mt-2026` book to record an already booked bank transaction. The 2027 workflow is limited to GBP in GB, EUR in IE, NZD in NZ, and EUR in MT. It allocates a customer receipt or supplier payment to posted, exact-money, standard-rate domestic service invoices under that profile's reviewed 2027 workflow:
+Use **Documents → Record Bank Payment** in a local book to record an already booked bank transaction and allocate it to posted, exact-money, standard-rate domestic service invoices under that profile's reviewed 2027 workflow:
 
-- **GB:** ordinary domestic B2B service.
-- **IE:** management consultancy (`ie_mgmt`); Irish served-meal workflows are excluded.
-- **NZ:** registered domestic B2B taxable supply information (`nz_b2b_tsi`).
-- **MT:** Article 10 hourly on-site software support (`mt_it_support`).
+- **DE (EUR):** customer receipts only. Select the new **Zahlungseingang mit Rechnungszuordnung** type. The exact 19% domestic B2B service invoice must already have an issued UBL original in this book. The receipt debits bank `1200` and credits the customer's receivable `1400`; it creates no VAT movement. German legacy receipts and supplier payments are unchanged.
+- **GB (GBP):** customer receipts and supplier payments for ordinary domestic B2B service.
+- **IE (EUR):** customer receipts and supplier payments for management consultancy (`ie_mgmt`); Irish served-meal workflows are excluded.
+- **NZ (NZD):** customer receipts and supplier payments for registered domestic B2B taxable supply information (`nz_b2b_tsi`).
+- **MT (EUR):** customer receipts and supplier payments for Article 10 hourly on-site software support (`mt_it_support`).
 
 Invoice tax, supply and issue dates must meet the selected country's existing rules. The bank booking date must fall from 2027-01-01 through 2027-12-31 and follow the invoice date. This is a bounded local accounting workflow; it does not make the remaining country workflows release-ready.
 
@@ -16,6 +17,8 @@ Invoice tax, supply and issue dates must meet the selected country's existing ru
 
 Reverse a posted payment through the journal with a reason and a booking date in an open period. The reversal posts the opposite movement and releases its allocations, while retaining and reserving the original bank transaction ID. Do not reuse that ID after reversal or cancellation; a replacement requires a genuinely distinct bank transaction and ID. Reallocating a transaction after a data-entry error needs a separate correction workflow. If an unattributed manual or legacy movement makes a party's trade-control balance ambiguous, settlement status is unavailable and additional allocations for that party and direction are blocked pending review.
 
-This is manual recording of operator-provided bank evidence. Keep the underlying bank statement as the source. It does not import or match statements, contact a bank, submit payments, or support cloud posting. Cash accounting, FX, advances, refunds, discounts, same-day or backdated allocation sequencing, other service or goods classes, tax filing and broader statutory workflows are outside this scope. Existing 2026 `receipt` and `payment` document behavior remains unchanged. Russia and Germany do not gain this bank allocation workflow.
+This is manual recording of operator-provided bank evidence. Keep the underlying bank statement as the source. It does not import or match statements, contact a bank, submit payments, or support cloud posting. Cash accounting, FX, advances, refunds, discounts, same-day or backdated allocation sequencing, other service or goods classes, tax filing and broader statutory workflows are outside this scope. Existing 2026 `receipt` and `payment` document behavior remains unchanged. Russia does not gain this bank allocation workflow. Holding the bank statement, original invoice, traceable allocation and correction separately supports [§ 239 HGB's traceability principle](https://www.gesetze-im-internet.de/hgb/__239.html); it is not legal certification or a DATEV import check.
 
 The GB native synthetic fixture checks partial allocations, duplicate source rejection, period lock and reversal, persisted journal amounts, and save/reopen. IE, NZ and MT native cases check partial allocation plus remainder, a wrong counterparty, duplicate source, overpayment by 0.01, foreign currency, a closed period, cancellation/reversal, and save/reopen in the profile currency. Irish served-meal workflows remain excluded. [Native fixture](../tests/ledger_aging_test.c) · [GB captured posting evidence](../tests/exact_bank_native.lua)
+
+The German native fixture posts an exact EUR 119.00 service invoice and retains its real UBL original. A EUR 40.01 receipt, a EUR 78.99 receipt, and reversal of only the first leave EUR 40.01 due on that invoice and the older EUR 119.00 invoice untouched. The same read-only aging recipe checks the four exact booking cutoffs after reopening the book. Unissued, same-day, future-window, cross-counterparty, overpaid, duplicate, and closed-period cases do not post. [Native fixture](../tests/ledger_aging_test.c) · [Four independent aging totals](../tests/de_bank_aging_native.lua)

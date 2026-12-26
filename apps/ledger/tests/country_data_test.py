@@ -141,7 +141,7 @@ class CountryDataTest(unittest.TestCase):
                             if country_data.schema()[table][k]['kind'] in ('float','double'):row[k]=float(v)
                 canonical=json.dumps(data,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()
                 self.assertEqual(hashlib.sha256(canonical).hexdigest(),expected['typed_sha256'])
-        self.assertEqual(sum(x['rows'] for x in manifest.values()),495)
+        self.assertEqual(sum(x['rows'] for x in manifest.values()),496)
 
     def test_exact_bank_payment_declarations_are_limited_to_reviewed_profiles(self):
         source=ROOT/'share/configurations'
@@ -161,8 +161,8 @@ class CountryDataTest(unittest.TestCase):
                         self.assertEqual(types[code]['form'],'document')
                         self.assertNotEqual(types[code].get('exact_money'),1)
 
-        # Russia and Germany retain their existing account-document forms;
-        # neither is promoted by the four-country local bank work.
+        # Existing Russia/Germany bank document IDs remain ordinary forms.
+        # Only the new German receipt is offered in the exact recording dialog.
         for profile in ('ru-2026','de-2026'):
             with self.subTest(profile=profile):
                 data=country_data.read_country(source/profile/'configuration.lua')
@@ -171,6 +171,12 @@ class CountryDataTest(unittest.TestCase):
                     row=types[code]
                     self.assertEqual(row['form'],'document')
                     self.assertNotEqual(row.get('exact_money'),1)
+                exact = [r for r in data['doc_types'] if r['form']=='bank_payment']
+                if profile == 'de-2026':
+                    self.assertEqual([(r['id'],r['code'],r['base'],r['exact_money'],r['debit_id'],r['credit_id'])
+                                      for r in exact], [(15,'bank_in_allocated','total',1,7,9)])
+                else:
+                    self.assertEqual(exact, [])
 
     def test_incremental_bundle_has_only_current_profiles(self):
         from prune_staged_profiles import prune
