@@ -45,6 +45,9 @@ return {
     { id = 1, workflow_id = 2, currency = "NZD", seller_registration_above_minor = 20000, buyer_identification_above_minor = 100000, source_id = 4 },
   },
   print_forms = {
+    { id = 5, doc_type_id = 0, report = "exact_balances", name = "Trial Balance (internal)", template = "trial-balance.html", basis = "Internal posted-evidence report only; not a statutory filing" },
+    { id = 6, doc_type_id = 0, report = "exact_journal", name = "General Journal (internal)", template = "general-journal.html", basis = "Internal posted-evidence report only; not a statutory filing" },
+
     { id = 1, doc_type_id = 2, name = "Service tax invoice", template = "invoice.html", validate_script = "validate_invoice", valid_from = "2026-01-01", valid_to = "2026-12-31", basis = "Domestic service invoice; see COVERAGE.md" },
     { id = 3, doc_type_id = 2, name = "Taxable supply information", template = "taxable-supply-info.html", optional = true, validate_script = "validate_invoice", valid_from = "2027-01-01", valid_to = "2027-12-31", basis = "One possible supplier-issued record of an ordinary NZ domestic taxable service, not a mandatory tax invoice" },
     { id = 4, doc_type_id = 5, name = "Supply correction information", template = "supply-correction-information.html", optional = true, validate_script = "refuse_direct_supply_correction", valid_from = "2027-01-01", valid_to = "2027-12-31", basis = "Precisely linked to the retained original; only the explicit local cancellation workflow may issue this document" },

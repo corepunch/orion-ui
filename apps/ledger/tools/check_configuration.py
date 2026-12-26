@@ -8,7 +8,7 @@ Run it after a compliance refresh (see apps/ledger/COMPLIANCE.md). It reports:
   - account ids referenced by settings, document types, tax rates, payroll
     taxes, closing and balance rules that name no account;
   - print forms whose template file is missing, or whose report names no
-    report table of ledger.orion;
+    report table of ledger.orion or a registered exact evidence renderer;
   - print templates with unbalanced {{#block}} ... {{/block}} tags;
   - payroll taxes whose validity range is inverted, whose scale has no zones
     (or zones without a scale), zones out of order, overlapping logical-family
@@ -34,6 +34,7 @@ from regulatory_deadlines import payroll_family
 
 REPORT_TABLES = {"balances", "card", "analysis_rows", "vat_book", "vat_summary", "journal_rows",
                  "cash_book", "asset_rows", "payroll_rows"}
+EXACT_REPORTS = {"exact_balances": "trial-balance.html", "exact_journal": "general-journal.html"}
 ACCOUNT_FIELDS = {
     "setting": ["cash_account_id", "payroll_account_id", "opening_account_id"],
     "doc_type": ["debit_id", "credit_id", "vat_debit_id", "vat_credit_id", "cost_debit_id", "cost_credit_id"],
@@ -183,7 +184,10 @@ def check(directory, today=None):
         else:
             problems.extend(check_template(template))
         report = form.get("report", "")
-        if report and report not in REPORT_TABLES:
+        if report in EXACT_REPORTS:
+            if form.get("doc_type_id","0") not in ("","0") or form.get("template")!=EXACT_REPORTS[report]:
+                problems.append(f"print_form id={form.get('id')}: exact report requires its registered standalone HTML template")
+        elif report and report not in REPORT_TABLES:
             problems.append(f"print_form id={form.get('id')}: report table {report} unknown")
         if form.get("doc_type_id", "0") not in ("", "0") and form.get("doc_type_id") not in {d.get("id") for d in root.iter("doc_type")}:
             problems.append(f"print_form id={form.get('id')}: doc_type_id names no document type")
@@ -272,7 +276,7 @@ def check_template(path):
     if sorted(opened) != sorted(closed):
         problems.append(f"{os.path.basename(path)}: blocks opened {opened} but closed {closed}")
     for name in opened:
-        if name not in REPORT_TABLES and name not in {"lines", "doc_lines", "payroll_lines", "asset_lines", "entries", "tax_totals", "if"}:
+        if name not in REPORT_TABLES and name not in {"lines", "source_lines", "doc_lines", "payroll_lines", "asset_lines", "entries", "tax_totals", "if"}:
             problems.append(f"{os.path.basename(path)}: unknown block table {name}")
     return problems
 

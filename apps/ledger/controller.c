@@ -297,6 +297,10 @@ static result_t print_picker_proc(window_t *win, uint32_t msg, uint32_t wparam, 
   switch (msg) {
     case evCreate: {
       const print_picker_t *picker = lparam;
+      if(!picker->document_type){
+        set_window_item_text(win,ID_SELECT_PRINT_FORM_HINT,"%s",ui_tr("Choose an internal report to export for the selected period."));
+        set_window_item_text(win,ID_SELECT_PRINT_FORM_PRINT,"%s",ui_tr("Export"));
+      }
       send_message(get_window_item(win, ID_SELECT_PRINT_FORM_FORMS), tvSetFilter,
         (uint32_t)ledger_field(g_ledger->cfg, TABLE_PRINT_FORMS, "doc_type_id"), (void *)(intptr_t)picker->document_type);
       return true;
@@ -704,9 +708,10 @@ static void new_document_of(int type_id, const char *date) {
 static void open_account_card(int account_id) {
   db_report_setting_t *rs = ledger_report_settings(g_ledger->ib, g_ledger->cfg);
   if (!account_id || !rs) return;
-  rs->account_id = account_id;
-  send_db_message(g_ledger->ib, dbUpdate, TABLE_REPORT_SETTINGS, rs);
-  after_save(0);
+  db_report_setting_t selection=*rs;selection.account_id=account_id;
+  if(!ledger_report_session_set(&selection))return;
+  ledger_build_reports(g_ledger->ib,g_ledger->cfg);
+  ledger_refresh_views();
   page_host_select(g_ledger->main_win, ID_VIEW_REPORTS);
   send_message(view(ID_REPORTS_PAGE_REPORT_TABS), tcSetSelection, 1, NULL);  // the card tab
 }
@@ -1077,6 +1082,8 @@ conversion_done:
 }
 
 static bool ledger_ui_dirty(lua_State *L) { return send_db_message(g_ledger->ib, dbGetDirty, 0, NULL); }
+static const char *ledger_ui_report_from(lua_State *L){const db_report_setting_t *p=ledger_report_settings(g_ledger->ib,g_ledger->cfg);return p?p->date_from:"";}
+static const char *ledger_ui_report_to(lua_State *L){const db_report_setting_t *p=ledger_report_settings(g_ledger->ib,g_ledger->cfg);return p?p->date_to:"";}
 static const char *ledger_ui_asof(lua_State *L) { return page_host_selection(g_ledger->main_win) == ID_VIEW_HOME ? ledger_home_asof() : ""; }
 static void ledger_ui_status(lua_State *L, const char *text, const char *subtitle) {
   char demo_status[2048],demo_subtitle[512];
@@ -1239,6 +1246,30 @@ static result_t imported_attachments_proc(window_t *win, uint32_t msg, uint32_t 
   }
 }
 
+// A dedicated view-only editor: no db_dialog, no writes, no posting and no
+// after_save. Invalid input stays in the dialog; Cancel preserves the view.
+static result_t report_settings_proc(window_t *win,uint32_t msg,uint32_t wp,void *arg){
+  if(msg==evCreate){
+    const db_report_setting_t *current=ledger_report_settings(g_ledger->ib,g_ledger->cfg);
+    if(current)dialog_push(win,current,ledger_report_settings_form.bindings,ledger_report_settings_form.binding_count);
+    return true;
+  }
+  if(msg==evClose){end_dialog(win,0);return true;}
+  if(msg!=evCommand||HIWORD(wp)!=btnClicked)return false;
+  uint16_t cmd=LOWORD(wp);
+  if(cmd==ID_REPORT_SETTINGS_CANCEL){end_dialog(win,0);return true;}
+  if(cmd!=ID_REPORT_SETTINGS_OK)return false;
+  db_report_setting_t selection={.id=1};
+  dialog_pull(win,&selection,ledger_report_settings_form.bindings,ledger_report_settings_form.binding_count);
+  const window_t *from=get_window_item(win,ID_REPORT_SETTINGS_DATE_FROM),*to=get_window_item(win,ID_REPORT_SETTINGS_DATE_TO);
+  if(!from||!to||(from->title[0]&&!selection.date_from[0])||(to->title[0]&&!selection.date_to[0])||
+     !ledger_report_session_set(&selection)){
+    message_box(win,ui_tr("Check the report dates, account and analytics slot."),ui_tr("Report Settings"),MB_OK);
+    return true;
+  }
+  ledger_build_reports(g_ledger->ib,g_ledger->cfg);
+  end_dialog(win,1);return true;
+}
 static void ledger_ui_form(lua_State *L, const char *name) {
   if (!strcmp(name, "reference_catalogs")) {
     show_dialog_from_form(&ledger_reference_catalogs_form, NULL, g_ledger->main_win, reference_catalogs_proc, NULL);
@@ -1248,8 +1279,12 @@ static void ledger_ui_form(lua_State *L, const char *name) {
     show_dialog_from_form(&ledger_imported_attachments_form, NULL, g_ledger->main_win, imported_attachments_proc, NULL);
     return;
   }
-  const form_def_t *form = !strcmp(name, "organization") ? &ledger_organization_form
-                         : !strcmp(name, "report_settings") ? &ledger_report_settings_form : NULL;
+  if(!strcmp(name,"report_settings")){
+    if(show_dialog_from_form(&ledger_report_settings_form,NULL,g_ledger->main_win,report_settings_proc,NULL)==1)
+      ledger_refresh_views();
+    return;
+  }
+  const form_def_t *form = !strcmp(name, "organization") ? &ledger_organization_form : NULL;
   if (!form) { luaL_error(L, "unknown form '%s'", name); return; }
   if (show_db_dialog(form, NULL, g_ledger->main_win, 1)) after_save(0);
 }
@@ -1471,9 +1506,19 @@ static void ledger_ui_tutorial(lua_State *L, const char *name) {
 }
 static void ledger_ui_account_card(lua_State *L) { show_account_card(); }
 static void ledger_ui_print_reports(lua_State *L) {
-  char report[2048]; bool ok = ledger_print_reports(report, sizeof(report));
-  message_box(g_ledger->main_win, report[0] ? report : ui_tr("The configuration defines no report forms."), ui_tr(ok ? "Print Forms Written" : "Print"), MB_OK);
+  window_t *parent=g_ledger->main_win;
+  if(g_ledger->demo_mode){message_box(parent,ui_tr("Report export is available in private account books."),ui_tr("Report Export"),MB_OK);return;}
+  print_picker_t picker={.document_type=0};
+  int selected=(int)show_dialog_from_form(&ledger_select_print_form_form,NULL,parent,print_picker_proc,&picker);
+  if(selected<=0)return;
+  const db_print_form_t *form=(const void*)send_db_message(g_ledger->cfg,dbFind,TABLE_PRINT_FORMS,(void*)(intptr_t)selected);
+  if(!form||form->doc_type_id||!form->report[0])return;
+  char path[LEDGER_PATH_MAX],error[2048]="";
+  if(!output_path(parent,form->template,path))return;
+  bool ok=ledger_preview_report_to(selected,path,error,sizeof(error));
+  message_box(parent,ok?ui_tr("Report saved. The book has not changed."):error[0]?error:ui_tr("No incomplete report was exported."),ui_tr("Report Export"),MB_OK);
 }
+
 #include "build/generated/apps/ledger/controller_lua.h"
 
 bool ledger_ui_open(const char *directory) {

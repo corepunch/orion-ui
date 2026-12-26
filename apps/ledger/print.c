@@ -213,6 +213,12 @@ static bool render_form(const db_print_form_t *form, const db_document_t *doc,
   char *text = read_file(src);
   if (!text) { snprintf(error, cap, "%s", ui_tr("Print template is unavailable.")); return false; }
   if (template_hash) ledger_sha256((const unsigned char *)text, strlen(text), template_hash);
+  if(!doc&&ledger_management_report_form(form)){
+    bool ok=ledger_management_report_render(form,text,bytes,error,cap);
+    free(text);
+    if(ok)*length=strlen(*bytes);
+    return ok;
+  }
   print_ctx_t ctx = {.doc = doc, .correction_source = correction_source};
   const script_template_source_t source = {&ctx, print_value, print_rows, print_filter};
   const char *ext = strrchr(form->template, '.');
@@ -385,6 +391,19 @@ bool ledger_preview_form_to(int doc_id,int form_id,const char *path,char *error,
   if(!validate_form(doc,form,error,cap))return false;
   char *bytes=NULL;size_t length=0;
   if(!render_form(form,doc,NULL,&bytes,&length,NULL,error,cap))return false;
+  bool ok=file_write_new(path,bytes,length);free(bytes);
+  if(!ok)snprintf(error,cap,"%s",ui_tr("The output could not be saved. Choose a new filename; existing files are never replaced."));
+  return ok;
+}
+
+bool ledger_preview_report_to(int form_id,const char *path,char *error,size_t cap){
+  if(!error||!cap)return false;
+  error[0]=0;
+  const db_print_form_t *form=(const void*)send_db_message(g_ledger->cfg,dbFind,TABLE_PRINT_FORMS,(void*)(intptr_t)form_id);
+  if(!form||form->doc_type_id||!form->report[0]||!path||!*path)return false;
+  if(!validate_form(NULL,form,error,cap))return false;
+  char *bytes=NULL;size_t length=0;
+  if(!render_form(form,NULL,NULL,&bytes,&length,NULL,error,cap))return false;
   bool ok=file_write_new(path,bytes,length);free(bytes);
   if(!ok)snprintf(error,cap,"%s",ui_tr("The output could not be saved. Choose a new filename; existing files are never replaced."));
   return ok;

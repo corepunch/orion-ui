@@ -40,6 +40,9 @@ return {
     { id = 7, code = "bank_out", name = "Supplier bank payment", prefix = "BNP-", form = "bank_payment", base = "total", debit_id = 4, credit_id = 1, exact_money = 1 },
   },
   print_forms = {
+    { id = 5, doc_type_id = 0, report = "exact_balances", name = "Trial Balance (internal)", template = "trial-balance.html", basis = "Internal posted-evidence report only; not a statutory filing" },
+    { id = 6, doc_type_id = 0, report = "exact_journal", name = "General Journal (internal)", template = "general-journal.html", basis = "Internal posted-evidence report only; not a statutory filing" },
+
     { id = 1, doc_type_id = 2, name = "Service tax invoice", template = "invoice.html", validate_script = "validate_invoice", valid_from = "2026-01-01", valid_to = "2027-12-31", basis = "Preserves 2026 form; 2027 restricted Article 10 EUR service tax invoice. See COVERAGE.md." },
     { id = 2, doc_type_id = 0, report = "vat_summary", name = "VAT working paper (not a return)", template = "tax-working-paper.html", basis = "Internal reconciliation only; no statutory return mapping" },
     { id = 3, doc_type_id = 5, name = "VAT credit note", template = "vat-credit-note.html", optional = true, validate_script = "refuse_direct_supply_correction", valid_from = "2027-01-01", valid_to = "2027-12-31", basis = "Local Article 10 full unpaid credit only; separate sequential MT-CN series." },

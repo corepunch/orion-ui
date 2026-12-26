@@ -31,6 +31,8 @@ typedef struct {
   hinstance_t    hinstance;
   database_t    *cfg;      // active configuration (read-only)
   database_t    *ib;       // infobase: the organization's data
+  database_t    *report_session_book; // view-only settings, scoped to this opened book
+  db_report_setting_t report_session;
   database_t    *catalog;  // installed configurations
   window_t      *main_win;
   window_t      *menubar_win;
@@ -187,6 +189,8 @@ bool ledger_document_imported(const db_document_t *doc);
 bool ledger_fill_payroll(database_t *ib, database_t *cfg, int doc_id);
 // Rebuilds the transient report tables for the period in report settings.
 void ledger_build_reports(database_t *ib, database_t *cfg);
+bool ledger_report_session_start(database_t *ib,database_t *cfg);
+bool ledger_report_session_set(const db_report_setting_t *selection);
 db_report_setting_t *ledger_report_settings(database_t *ib, database_t *cfg);
 int  ledger_count_references(database_t *ib, int table_id, const char *field, int id);
 
@@ -257,6 +261,9 @@ lresult_t ledger_ib(database_t *db, uint32_t msg, uint32_t wparam, void *lparam)
 // A dated output policy may require a particular form. -1 means invalid policy.
 int ledger_required_output(const db_document_t *doc);
 int  ledger_print_form(int doc_id, int form_id, char *report, size_t report_sz);
+bool ledger_management_report_form(const db_print_form_t *form);
+bool ledger_management_report_render(const db_print_form_t *form,const char *template_text,char **out,char *error,size_t cap);
+bool ledger_preview_report_to(int form_id,const char *path,char *error,size_t cap);
 bool ledger_preview_form_to(int doc_id,int form_id,const char *path,char *error,size_t cap);
 int  ledger_print_document(int doc_id, char *report, size_t report_sz);
 // Writes the configuration's report forms (cash book) for the report period.

@@ -123,3 +123,7 @@ and [VAT Consolidation Act 2010 s.67](https://www.irishstatutebook.ie/eli/2010/a
 were reviewed on 2026-12-26.
 
 **Online release boundary:** this country correction evidence is an internal native-engine regression only. The public cloud cannot yet issue the original/correction archive or publish its inverse. No local desktop correction route or fallback is part of the commercial app.
+
+### Internal management exports
+
+Forms 5 and 6 export an exact current-evidence Trial Balance and General Journal, respectively. They use the profile currency, booking period and exact minor units, retain posted entry and revision identifiers, identify accounting reversals and exclude drafts. The closing boundary is shown; a closed period remains readable. Native Report Settings are session-only: no typed report-settings row, dirty flag or cloud request is needed to choose a period. Export uses a user-selected new destination and does not change the cloud book. Legacy/non-exact, unsupported currency or incomplete posting evidence is refused. This is verified against native current v11 fixtures and the isolated typed TablesDB mock, not live service, statutory financial statements, tax returns or filing.

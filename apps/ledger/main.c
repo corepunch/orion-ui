@@ -274,6 +274,7 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
     database_discard_on_destroy(g_ledger->ib);ledger_storage_closed(ledger_opened_store);return false;
   }
   g_ledger->demo_mode=cloud_mode && ledger_cloud_demo_active();
+  if(g_ledger->report_session_book!=g_ledger->ib&&!ledger_report_session_start(g_ledger->ib,g_ledger->cfg))return false;
   if (!ledger_ui_open(share)) return false;
   ledger_prepare_menus();
 

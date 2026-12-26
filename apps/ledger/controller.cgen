@@ -99,6 +99,12 @@
     <function name="dirty" lua="true">
       <returns type="bool" />
     </function>
+    <function name="report_from" lua="true" export="report_from">
+      <returns type="string" />
+    </function>
+    <function name="report_to" lua="true" export="report_to">
+      <returns type="string" />
+    </function>
     <function name="asof" lua="true">
       <returns type="string" />
     </function>

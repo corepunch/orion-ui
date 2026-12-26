@@ -1628,7 +1628,35 @@ bool ledger_repost_all(database_t *ib, database_t *cfg) {
 
 // ── Reports ────────────────────────────────────────────────────────────────
 
+static bool report_selection_valid(database_t *cfg,const db_report_setting_t *selection){
+  return selection&&selection->id==1&&selection->subconto_slot>=1&&selection->subconto_slot<=3&&
+    (!selection->account_id||find(cfg,TABLE_ACCOUNTS,selection->account_id))&&
+    (!selection->date_from[0]||ledger_valid_date(selection->date_from))&&
+    (!selection->date_to[0]||ledger_valid_date(selection->date_to))&&
+    (!selection->date_from[0]||!selection->date_to[0]||strcmp(selection->date_from,selection->date_to)<=0);
+}
+bool ledger_report_session_start(database_t *ib,database_t *cfg){
+  if(!g_ledger||!ib||!cfg)return false;
+  g_ledger->report_session_book=NULL;
+  // View preferences are not part of a company's accounting data. Start
+  // with all dates and the default analytic account on every UI session.
+  db_report_setting_t fresh={.id=1,.subconto_slot=1};
+  result_node_t *rows=fetch(cfg,TABLE_ACCOUNTS,NULL,0);
+  if(cfg->error[0]){free_result_list(rows);return false;}
+  EACH_RECORD(db_account_t,a,rows) if(!fresh.account_id&&a->subconto_kind_id)fresh.account_id=a->id;
+  free_result_list(rows);
+  if(!report_selection_valid(cfg,&fresh))return false;
+  g_ledger->report_session=fresh;g_ledger->report_session_book=ib;
+  return true;
+}
+bool ledger_report_session_set(const db_report_setting_t *selection){
+  if(!g_ledger||!g_ledger->ib||g_ledger->report_session_book!=g_ledger->ib||
+     !report_selection_valid(g_ledger->cfg,selection))return false;
+  g_ledger->report_session=*selection;
+  return true;
+}
 db_report_setting_t *ledger_report_settings(database_t *ib, database_t *cfg) {
+  if(g_ledger&&g_ledger->report_session_book==ib)return &g_ledger->report_session;
   db_report_setting_t *rs = find(ib, TABLE_REPORT_SETTINGS, 1);
   if (rs) return rs;
   db_report_setting_t fresh = { .id = 1 };
