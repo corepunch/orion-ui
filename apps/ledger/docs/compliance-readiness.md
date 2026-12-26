@@ -15,15 +15,18 @@ The exact-trade, reversal and service limitations below were updated on
 - Document posting, previews and complete repost runs use nested database
   change scopes. Hook failures restore previous entries rather than leaving
   partial postings. Tax, closing and post-event errors propagate to callers.
-- Direct recalculation leaves exact posted documents and legacy postings with
-  stored journal entries or posting history unchanged. The bulk repost path
-  has an explicit internal recalculation call inside its transaction and then
-  versions each legacy posting. Single-document posting of an eligible legacy
-  document recalculates inside its transaction; the native regression checks
-  changed source inputs, direct-call protection, replacement journal amounts
-  and closed-period behavior. Preview of a posted legacy document validates in
-  a rollback-only transaction; it leaves the stored journal, totals and history
-  unchanged, and the UI shows those stored entries.
+- Direct recalculation leaves exact posted documents and any posted document
+  with stored journal entries or posting history unchanged, including payroll,
+  asset, operation and closing forms. Single-document posting and bulk repost
+  recalculate an eligible local, non-exact posted document inside the posting
+  transaction, then replace entries and append a revision. Preview runs the
+  same validation and recalculation path for an eligible posted document in a
+  rollback-only transaction; stored entries, totals and revision history stay
+  unchanged. Closed-period, imported, exact and reversal-linked documents do
+  not enter this recalculation path. Posted records without materialized
+  entries or history can still receive their initial calculation and posting.
+  Native regressions cover a changed legacy source line, payroll preview and
+  repost rollback boundaries, and a malformed source date.
 - Scripted payroll taxes must return finite numbers; invalid/missing results
   reject posting instead of silently removing a tax.
 - Exact trade posting and preview verify line and document totals against the
