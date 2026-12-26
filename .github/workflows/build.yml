@@ -93,6 +93,7 @@ jobs:
       run: |
         python3 -B apps/ledger/tests/appwrite_romashka_app_native.py
         python3 -B apps/ledger/tests/appwrite_romashka_normalized_native.py --protocol apps/ledger/appwrite/normalized --paged --draft
+        python3 -B apps/ledger/tests/account_lifecycle_preview_test.py --native-bin build/bin/test_ledger_account_deletion_preview_test --romashka-bin build/bin/test_ledger_appwrite_romashka_test
         python3 -B apps/ledger/tests/appwrite_v5_supplier_archive_test.py --supplier-test build/bin/test_ledger_supplier_test
 
     - name: Check business server and real application hosts
