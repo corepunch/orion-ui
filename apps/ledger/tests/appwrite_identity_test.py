@@ -50,18 +50,18 @@ class IdentityTests(unittest.TestCase):
         self.registry = Registry(self.store)
         self.a, self.b = account(), account("account-b")
         self.owner = self.registry.register(self.a)
-        self.book = self.registry.create_book(self.a, "Company")
+        self.book = self.registry.create_book(self.a, "ru-2026:Company")
 
     def test_account_recreation_does_not_inherit_grants(self):
         recreated = account(created="2026-01-01T00:00:00.002Z")
         self.assertNotEqual(self.registry.register(recreated), self.owner)
-        self.assertIsNone(self.registry.find_book(recreated, "Company"))
+        self.assertIsNone(self.registry.find_book(recreated, "ru-2026:Company"))
         for action in ("read", "export", "publish"):
             with self.assertRaises(PermissionError):
                 self.registry.resolve_book(recreated,self.book,action)
         alternate = account(created="2026-01-01T00:00:00.001000+00:00")
         self.assertEqual(self.registry.register(alternate),self.owner)
-        newbook = self.registry.create_book(recreated,"Company")
+        newbook = self.registry.create_book(recreated,"ru-2026:Company")
         self.assertNotEqual(newbook,self.book)
         self.assertEqual(len(self.store.rows[BOOKS]),2)
 
@@ -73,14 +73,14 @@ class IdentityTests(unittest.TestCase):
 
     def test_no_caller_role_and_export_is_book_scoped(self):
         self.registry.register(self.b)
-        other = self.registry.create_book(self.b,"Company")
+        other = self.registry.create_book(self.b,"ru-2026:Company")
         spoofed = {**self.b,"role":"owner","owner_generation":self.owner}
         for action in ("read","export","publish"):
             with self.assertRaises(PermissionError): self.registry.resolve_book(spoofed,self.book,action)
             self.assertEqual(self.registry.resolve_book(self.b,other,action)["$id"],other)
         with self.assertRaises(PermissionError): self.registry.resolve_book(self.a,self.book,"manage")
-        self.assertEqual(self.registry.find_book(self.a,"Company"),self.book)
-        with self.assertRaises(Conflict): self.registry.create_book(self.a,"Company")
+        self.assertEqual(self.registry.find_book(self.a,"ru-2026:Company"),self.book)
+        with self.assertRaises(Conflict): self.registry.create_book(self.a,"ru-2026:Company")
         self.assertEqual(len(self.store.rows[BOOKS]),2)
 
     def test_fenced_or_unsafe_rows_fail_closed(self):
@@ -103,20 +103,20 @@ class IdentityTests(unittest.TestCase):
         self.assertEqual(len(self.store.rows[ACCOUNTS]),2)
 
     def test_book_create_concurrent_unique_and_wrong_name_read_only(self):
-        self.assertIsNone(self.registry.find_book(self.a,"Not found"))
-        self.assertIsNone(self.registry.find_book(self.b,"Company"))
+        self.assertIsNone(self.registry.find_book(self.a,"ru-2026:Not found"))
+        self.assertIsNone(self.registry.find_book(self.b,"ru-2026:Company"))
         self.assertEqual(len(self.store.rows[ACCOUNTS]),1)
         with self.assertRaises(PermissionError): self.registry.resolve_book(self.b,self.book,"read")
         self.assertEqual(len(self.store.rows[ACCOUNTS]),1)
         self.assertEqual(len(self.store.rows[BOOKS]),1)
         def create(_):
-            try: return self.registry.create_book(self.a,"Another")
+            try: return self.registry.create_book(self.a,"ru-2026:Another")
             except Conflict: return None
         with ThreadPoolExecutor(max_workers=8) as pool:
             results=list(pool.map(create,range(32)))
         result=[r for r in results if r]
         self.assertEqual(len(result),1)
-        self.assertEqual(self.registry.find_book(self.a,"Another"),result[0])
+        self.assertEqual(self.registry.find_book(self.a,"ru-2026:Another"),result[0])
         self.assertEqual(len(self.store.rows[BOOKS]),2)
 
     def test_ambiguous_reply_does_not_reset_identity_or_clone_book(self):
@@ -126,10 +126,10 @@ class IdentityTests(unittest.TestCase):
         self.assertEqual(self.registry.register(self.b),generation)
         self.assertEqual(len(self.store.rows[ACCOUNTS]),2)
         self.store.fail_once=True
-        with self.assertRaises(ConnectionError): self.registry.create_book(self.b,"Lost reply")
-        found=self.registry.find_book(self.b,"Lost reply")
+        with self.assertRaises(ConnectionError): self.registry.create_book(self.b,"ru-2026:Lost reply")
+        found=self.registry.find_book(self.b,"ru-2026:Lost reply")
         self.assertIsNotNone(found)
-        with self.assertRaises(Conflict): self.registry.create_book(self.b,"Lost reply")
+        with self.assertRaises(Conflict): self.registry.create_book(self.b,"ru-2026:Lost reply")
         self.assertEqual(len(self.store.rows[BOOKS]),2)
 
 

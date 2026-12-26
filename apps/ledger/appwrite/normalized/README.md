@@ -101,7 +101,7 @@ and one shared database plan are not inferred from mocks.
     python3 -B apps/ledger/appwrite/normalized/provision_plan.py --project qualification-offline --database ledger-normalized-test
 
 Dry creation plan only: no CLI execution, network, schema or billing changes.
-Fresh database spec with identity and seed intent is 46 tables, 571 columns,
+Fresh database spec with identity and seed intent is 46 tables, 572 columns,
 98 indexes (seven scoped affected-document group indexes); max estimated native inline row 14,996 bytes. Verify all columns,
 available unique indexes, server-only ACL, DB direct-user access disabled if
 supported, regional endpoint/identity, actual staged transaction operation
@@ -168,7 +168,7 @@ Cloud import, regulated archive mutations and other unqualified writes are
 not silently offered as supported.
 
 Portable app seam check uses actual app Lua module, actual Function and fake
-TablesDB endpoint: five profile-specific empty books, separately scoped
+TablesDB endpoint: four eligible profile-specific empty books and NZ offshore refusal, separately scoped
 same-name reopen, approved canonical example, lost response exact retry,
 changed pending refusal and zero-RPC no-op. No network:
 
@@ -288,3 +288,41 @@ Qualification requires actual anonymous session/provider, exact canonical
 192-row native sample, editable same guest reopen, cross-guest denial,
 registered account rejection, no public direct tables, rate/expiry/cap and
 cleanup verification. No normal accounting release follows from a working demo.
+
+
+## New Zealand record storage eligibility (2026-12-26 review)
+
+[Inland Revenue record keeping](https://www.ird.govt.nz/managing-my-tax/record-keeping)
+states that offshore electronic records require approval of either the
+taxpayer or cloud provider. The
+[approved provider list](https://www.taxtechnical.ird.govt.nz/general-articles/third-party-providers-approved-to-store-taxpayer-electronic-records-offshore)
+does not identify Ledger or Appwrite; no applicable individual authorization
+has been independently verified. Therefore normal NZ profile storage is
+unavailable in the Frankfurt-only provider, not a claim that offshore storage
+is categorically unlawful. No local or other region is assumed to qualify.
+An independently reviewed approval, exact provider/region and effective
+scope (including taxpayer identity where appropriate) is needed before
+enabling. Other countries are not thereby certified commercially ready.
+
+The required immutable `books.profile` is validated at creation against the
+canonical name prefix (the reserved reviewed RU demo has a fixed profile)
+and native organization country. Exactly one own organization is required as
+the native configuration declares; country removal/reassignment and additional
+own organizations are refused. Other detail edits and foreign counterparties remain allowed. The profile is
+also bound to immutable revision metadata, verified against registry identity
+on open, page, and save/retry. Direct unsupported NZ ordinary RPC returns
+`storage_authorization_unverified` before registry registration or staging;
+opaque keys are resolved and the same policy checked before protected
+reads/writes. Native export/open is not an alternate authorization route;
+future account-wide export must enforce the same server profile gate.
+NZ configuration visibility and the reviewed synthetic RU demo are
+unchanged. This is a conservative provider gate, not evidence that a
+user-entered country proves a taxpayer's actual legal domicile.
+
+**Fresh model only, deployment blocked.** This candidate changes the
+registry schema to 46 tables/572 columns/98 indexes and adds a required
+profile to revision metadata. It must never be applied to the existing live
+demo schema or Function while active demos exist. The current qualified
+46/571/98 service remains unchanged; a future coordinated clean schema,
+package, demo lifecycle verification and separate normal release review are
+required. No migration or compatibility fallback is introduced.

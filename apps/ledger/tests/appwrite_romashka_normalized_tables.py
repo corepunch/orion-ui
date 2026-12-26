@@ -179,7 +179,7 @@ class Fixture:
         self.demo_clock=1766100000
         self.demo_created=datetime.fromtimestamp(self.demo_clock,timezone.utc).isoformat()
         self.demo_frozen=False
-        self.book_name="ru-2026:Romashka native fixture" if wrapper_mode else "Romashka native fixture"
+        self.book_name="ru-2026:Romashka native fixture"
         self.sessions={}
         self.signup_emails=set()
         self.session_calls=Counter()

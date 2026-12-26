@@ -65,6 +65,17 @@ DEMO_BOOK_HASH=_name_hash(DEMO_BOOK_NAME)
 def is_demo_name(name):
     return _name_hash(name)==DEMO_BOOK_HASH
 
+PROFILES=frozenset({"ru-2026","de-2026","gb-2026","ie-2026","nz-2026","mt-2026"})
+
+def profile_for_name(name):
+    """The RPC name's canonical profile is validated, not inferred from a locale."""
+    _name_hash(name)
+    if is_demo_name(name):return "ru-2026"
+    profile,sep,label=name.partition(":")
+    if profile not in PROFILES or not sep or not label.strip() or any(ord(c)<32 for c in label):
+        raise ValueError("Exact canonical book profile required")
+    return profile
+
 
 def _private_row(row):
     if not isinstance(row, dict) or row.get("$permissions") != []:
@@ -112,7 +123,7 @@ class Registry:
         _private_row(row)
         _key(book)
         if (row.get("$id") != book or row.get("owner_generation") != owner or
-                row.get("state") != "active" or not isinstance(row.get("name_hash"), str) or
+                row.get("state") != "active" or row.get("profile") not in PROFILES or not isinstance(row.get("name_hash"), str) or
                 not _DIGEST.fullmatch(row["name_hash"]) or
                 (name_hash is not None and row["name_hash"] != name_hash)):
             raise PermissionError("Book unavailable")
@@ -133,9 +144,11 @@ class Registry:
         if owner is None:
             return None
         row = self._find(owner, name_hash)
+        if row is not None and row["profile"]!=profile_for_name(name):raise PermissionError("Book profile mismatch")
         return row["$id"] if row is not None else None
 
     def create_book(self, account, name):
+        profile=profile_for_name(name)
         owner, name_hash = self._generation(account), _name_hash(name)
         if owner is None:
             raise PermissionError("Account registration required")
@@ -145,8 +158,9 @@ class Registry:
             raise Conflict("Book already exists")
         book = token_hex(16)
         row = self.backend.create(BOOKS, book, {"owner_generation":owner,
-                                               "name_hash":name_hash, "state":"active"})
-        return self._book(row, book, owner, name_hash)["$id"]
+                                               "name_hash":name_hash, "profile":profile, "state":"active"})
+        if self._book(row, book, owner, name_hash)["profile"]!=profile:raise PermissionError("Book profile mismatch")
+        return book
 
     def resolve_book(self, account, book_key, action):
         if not isinstance(action, str) or action not in _ACTIONS:

@@ -16,6 +16,7 @@ from urllib.error import HTTPError,URLError
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 
 from store import Store,Conflict,Unresolved,DemoThrottled,demo_expiry,check_demo_expiry,canonical,digest
+from storage_policy import StorageAuthorizationRequired
 from rest import Tables,HTTPFailure
 from registry import Registry,verified_identity,DEMO_BOOK_NAME
 from public_demo import admit,anonymous_account
@@ -200,7 +201,7 @@ def main(context):
         allowed=os.getenv("LEDGER_V5_REVIEWED_SEED_SHA","")
         if allowed and not re.fullmatch("[a-f0-9]{64}",allowed):return reply({"error":"invalid_seed_configuration"},503)
         db=Tables(transport(endpoint,project,{"X-Appwrite-Key":ephemeral},deadline),database)
-        store=Store(db,Registry(db),approved_seeds={allowed}if allowed else (),demo_expires_at=expiry)
+        store=Store(db,Registry(db),approved_seeds={allowed}if allowed else (),demo_expires_at=expiry,provider_endpoint=endpoint)
         if public_demo:
             creating=op=="demo_open" and set(body)=={"o","config"}
             if creating:reviewed_example(store,body["config"])
@@ -210,6 +211,7 @@ def main(context):
     except DemoThrottled:return reply({"error":"demo_save_rate_limited"},429)
     except Conflict:return reply({"error":"stale_or_conflicting_revision"},409)
     except Unresolved:return reply({"error":"unresolved_publication_reopen_or_retry_exact"},503)
+    except StorageAuthorizationRequired:return reply({"error":"storage_authorization_unverified"},403)
     except PermissionError:return reply({"error":"permission_denied"},403)
     except KeyError:return reply({"error":"private_record_or_config_unavailable"},404)
     except (ValueError,TypeError,AttributeError):return reply({"error":"invalid_or_unsupported_request"},400)

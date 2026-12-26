@@ -173,7 +173,8 @@ return function(schema_path,T,J)
     if mode=="create" then
       local meta={["orion-version"]=tostring(schema.version)}
       local tables={};for t in pairs(fields_for(meta))do tables[t]=A()end
-      tables.organizations=A({{id="1",name="My Organization"}})
+      local country=assert(book_name:match("^([a-z][a-z])%-[0-9][0-9][0-9][0-9]:"),"Exact canonical book profile required.")
+      tables.organizations=A({{id="1",name="My Organization",country_code=country:upper()}})
       return T.xmlMake(meta,tables)
     end
     assert(mode=="open","Unsupported mode.")
