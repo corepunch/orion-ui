@@ -75,12 +75,13 @@ static bool report_period(const char *from,const char *to,bool accept){
   return result==(accept?1u:0u)&&!is_window(dialog);
 }
 #ifdef LEDGER_NATIVE_APPWRITE
-static bool report_reopen_backend(database_t *ib){
+static bool report_reopen_backend(database_t *ib,const char *profile){
   lua_State *l=luaL_newstate();if(!l)return false;luaL_openlibs(l);
   lua_newtable(l);const luaL_Reg regs[]={{"sha",aw_sha},{"id",aw_id},{"xmlParse",aw_parse_xml},{"xmlMake",aw_make_xml},{NULL,NULL}};
   luaL_setfuncs(l,regs,0);lua_setglobal(l,"transport");
   bool ok=luaL_dofile(l,"share/lua/orion/json.lua")==LUA_OK;
   if(ok){lua_setglobal(l,"json");lua_pushstring(l,report_client);lua_setglobal(l,"rom_client_path");
+    lua_pushfstring(l,"%s:Management report fixture",profile);lua_setglobal(l,"rom_book_name");
     ok=luaL_dofile(l,"apps/ledger/tests/appwrite_romashka_rpc.lua")==LUA_OK;}
   if(ok){lua_pop(l,1);lua_getglobal(l,"rom_mock_open");ok=lua_pcall(l,0,1,0)==LUA_OK;}
   if(ok){size_t n=0;const char *bytes=lua_tolstring(l,-1,&n);
@@ -106,7 +107,7 @@ static void report_country(const char*cc,const char*currency){
   const char *reg=!strcmp(country,"MT")?"article10":"vat";
 #ifdef LEDGER_NATIVE_APPWRITE
   if(report_client){
-    ASSERT_TRUE(report_reopen_backend(report_book.ib));
+    ASSERT_TRUE(report_reopen_backend(report_book.ib,cc));
     register_database("cfg",report_book.cfg);register_database("ib",report_book.ib);
     ASSERT_TRUE(ledger_script_open(report_book.config_dir,NULL));
   } else
