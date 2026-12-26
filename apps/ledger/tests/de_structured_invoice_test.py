@@ -4,7 +4,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from year_boundary_test import probe,CASE_NUMBER
 
-def run(exe, export=None):
+def run(exe, export=None, export_units=None):
     with tempfile.TemporaryDirectory(prefix='ledger-de-structured-') as tmp:
         base=Path(tmp)
         for day in ['2026-12-31','2027-01-01','2027-12-31','2028-01-01']:
@@ -52,6 +52,34 @@ def run(exe, export=None):
             val,dst=probe(exe,base,'de-2026','2027-01-01',label,edit)
             assert val['default_outputs']==val['selected_form']==0 and val['historical_reprint']==1,(label,val)
             assert not list((dst/'print').glob(CASE_NUMBER+'-*')),(label,dst)
+        # Test every canonical DE catalogue unit without changing its local ID/code.
+        # The PK packaging row deliberately uses the actual bundled item 1.
+        for unit_id, expected in [(1,'C62'),(2,'XPK'),(3,'KGM'),(4,'HUR'),(5,'MON')]:
+            def single_unit(d, lines, root):
+                d.set('supply_kind','services')
+                for line in lines[1:]:
+                    root.find('doc_lines').remove(line)
+                item_id='1'
+                if unit_id!=2:
+                    item=copy.deepcopy(root.find('items/item'))
+                    item.set('id','1002')
+                    item.set('unit_id',str(unit_id))
+                    root.find('items').append(item)
+                    item_id='1002'
+                lines[0].set('item_id',item_id)
+                lines[0].set('quantity','1.5')
+                lines[0].set('price','13.37')
+                lines[0].set('vat_rate_id','1')
+            val,dst=probe(exe,base,'de-2026','2027-01-08','unit-'+expected,single_unit)
+            assert val['posted']==val['default_outputs']==1 and val['required_form']==9,(expected,val)
+            out=dst/'print'/f'{CASE_NUMBER}-invoice-ubl.xml'
+            root=ET.parse(out).getroot()
+            quantities=root.findall('.//{*}InvoicedQuantity')
+            assert len(quantities)==1 and quantities[0].get('unitCode')==expected,(expected,quantities)
+            assert quantities[0].text=='1.500'
+            if export_units:
+                path=export_units/(expected+'.xml')
+                with path.open('xb') as f:f.write(out.read_bytes())
         def small(d,lines,r):
             for line in lines:line.set('price','1')
         val,dst=probe(exe,base,'de-2026','2027-01-01','small',small)
@@ -61,4 +89,5 @@ def run(exe, export=None):
 if __name__=='__main__':
     a=argparse.ArgumentParser(description=__doc__);a.add_argument('--checker',required=True,type=Path)
     a.add_argument('--emit-synthetic',type=Path,help='write the exact synthetic January UBL to a NEW path for independent validation')
-    v=a.parse_args();run(v.checker.resolve(),v.emit_synthetic)
+    a.add_argument("--emit-unit-fixtures",type=Path,help="Existing empty directory: export synthetic unit witnesses for independent UBL validation")
+    v=a.parse_args();run(v.checker.resolve(),v.emit_synthetic,v.emit_unit_fixtures)
