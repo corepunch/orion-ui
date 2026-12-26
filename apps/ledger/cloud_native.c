@@ -149,6 +149,32 @@ static bool aw_do(lua_State *L,int nargs,int results,char *err,size_t cap){
   const char *m=lua_tostring(L,-1);snprintf(err,cap,"%s",m?m:"Appwrite error.");lua_pop(L,1);return false;
 }
 static void aw_fn(const char *s){lua_rawgeti(ledger_aw.lua,LUA_REGISTRYINDEX,ledger_aw.module);lua_getfield(ledger_aw.lua,-1,s);lua_remove(ledger_aw.lua,-2);}
+static bool aw_json(lua_State *L,const char *share,char *err,size_t cap){
+  char path[2048];const char *patterns[]={"%s/../orion/lua/orion/json.lua","%s/../../../share/lua/orion/json.lua"};
+  bool found=false;for(size_t i=0;i<2;i++){snprintf(path,sizeof(path),patterns[i],share);if(luaL_loadfile(L,path)==LUA_OK){found=true;break;}lua_pop(L,1);}
+  if(!found || !aw_do(L,0,1,err,cap)){if(!found)snprintf(err,cap,"The Orion JSON codec is missing.");return false;}
+  lua_setglobal(L,"json");return true;
+}
+bool ledger_cloud_native_demo_configured(const char *share,const char *configuration){
+  if(!share || !configuration)return false;
+  char path[2048],raw[1025],error[128];
+  if(snprintf(path,sizeof(path),"%s/appwrite-v5.json",share)>=(int)sizeof(path))return false;
+  FILE *f=fopen(path,"rb");if(!f)return false;
+  size_t n=fread(raw,1,sizeof(raw),f);bool complete=!ferror(f)&&feof(f);fclose(f);
+  if(!complete || !n || n>=sizeof(raw))return false;
+  lua_State *L=luaL_newstate();if(!L)return false;
+  luaL_openlibs(L);bool available=false;
+  if(aw_json(L,share,error,sizeof(error))){
+    lua_getglobal(L,"json");lua_getfield(L,-1,"decode");lua_remove(L,-2);
+    lua_pushlstring(L,raw,n);
+    if(aw_do(L,1,1,error,sizeof(error))&&lua_istable(L,-1)){
+      lua_getfield(L,-1,"enabled");bool enabled=lua_isboolean(L,-1)&&lua_toboolean(L,-1);lua_pop(L,1);
+      lua_getfield(L,-1,"reviewed_example");const char *profile=lua_type(L,-1)==LUA_TSTRING?lua_tostring(L,-1):NULL;
+      available=enabled&&profile&&!strcmp(profile,configuration);
+    }
+  }
+  lua_close(L);return available;
+}
 static bool aw_begin(const char *share,char *err,size_t cap){
   const char *keylog=getenv("SSLKEYLOGFILE");if(keylog&&*keylog){snprintf(err,cap,"TLS key logging must be disabled.");return false;}
   ledger_aw.curl=curl_easy_init();ledger_aw.lua=luaL_newstate();lua_State *L=ledger_aw.lua;
@@ -156,10 +182,9 @@ static bool aw_begin(const char *share,char *err,size_t cap){
   luaL_openlibs(L);lua_newtable(L);
   const luaL_Reg regs[]={{"http",aw_http},{"sha",aw_sha},{"id",aw_id},{"wait",aw_wait},{"xmlParse",aw_parse_xml},{"xmlMake",aw_make_xml},{NULL,NULL}};
   luaL_setfuncs(L,regs,0);lua_setglobal(L,"transport");
-  char path[2048];const char *patterns[]={"%s/../orion/lua/orion/json.lua","%s/../../../share/lua/orion/json.lua"};
-  bool found=false;for(size_t i=0;i<2;i++){snprintf(path,sizeof(path),patterns[i],share);if(luaL_loadfile(L,path)==LUA_OK){found=true;break;}lua_pop(L,1);}
-  if(!found || !aw_do(L,0,1,err,cap)){if(!found)snprintf(err,cap,"The Orion JSON codec is missing.");return false;}
-  lua_setglobal(L,"json");snprintf(path,sizeof(path),"%s/appwrite_v5.lua",share);
+  char path[2048];
+  if(!aw_json(L,share,err,cap))return false;
+  snprintf(path,sizeof(path),"%s/appwrite_v5.lua",share);
   if(luaL_loadfile(L,path)!=LUA_OK){lua_pop(L,1);snprintf(err,cap,"Appwrite storage module is missing.");return false;}
   lua_pushstring(L,share);if(!aw_do(L,1,1,err,cap))return false;
   ledger_aw.module=luaL_ref(L,LUA_REGISTRYINDEX);return true;
@@ -175,9 +200,11 @@ bool ledger_cloud_native_auth(const char *share,const char *email,const char *pa
 bool ledger_cloud_native_login(const char *share,const char *config,const char *name,const char *email,
     const char *password,ledger_cloud_action_t action,void **xml,size_t *len,char *err,size_t cap){
   *xml=NULL;*len=0;
+  if(action<LEDGER_BOOK_OPEN || action>LEDGER_BOOK_DEMO){snprintf(err,cap,"Unknown cloud book action.");return false;}
+  if(action==LEDGER_BOOK_DEMO&&!ledger_aw.authenticated){snprintf(err,cap,"Sign in to the reviewed cloud demo.");return false;}
   if(!ledger_aw.authenticated && !ledger_cloud_native_auth(share,email,password,action==LEDGER_BOOK_SIGNUP_CREATE,err,cap))return false;
   aw_budget(300);lua_State *L=ledger_aw.lua;aw_fn("book");lua_pushstring(L,config);lua_pushstring(L,name);
-  const char *modes[]={"open","create","signup","example"};lua_pushstring(L,modes[action]);
+  const char *modes[]={"open","create","signup","example","demo"};lua_pushstring(L,modes[action]);
   if(!aw_do(L,3,1,err,cap))return false;
   const char *data=lua_tolstring(L,-1,len);if(!data||!*len||!(*xml=malloc(*len))){snprintf(err,cap,"Invalid cloud response.");lua_pop(L,1);return false;}
   memcpy(*xml,data,*len);lua_pop(L,1);lua_gc(L,LUA_GCCOLLECT);return true;
@@ -198,6 +225,12 @@ bool ledger_cloud_native_example_available(const char *configuration){
   char error[128];lua_State *L=ledger_aw.lua;aw_fn("exampleAvailable");lua_pushstring(L,configuration);
   if(!aw_do(L,1,1,error,sizeof(error)))return false;
   bool available=lua_toboolean(L,-1);lua_pop(L,1);return available;
+}
+bool ledger_cloud_native_demo_active(void){
+  if(!ledger_aw.authenticated || ledger_aw.module<=0)return false;
+  char error[128];lua_State *L=ledger_aw.lua;aw_fn("demoActive");
+  if(!aw_do(L,0,1,error,sizeof(error)))return false;
+  bool active=lua_toboolean(L,-1);lua_pop(L,1);return active;
 }
 bool ledger_cloud_native_active(void){return ledger_aw.authenticated;}
 void ledger_cloud_native_close(void){

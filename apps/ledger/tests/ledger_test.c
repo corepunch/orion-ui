@@ -3528,8 +3528,22 @@ static char *archive_read(const char *path,size_t *length){
   fclose(f);data[n]=0;*length=(size_t)n;return data;
 }
 
+// Build the checked-in authored QA data directly in the current native
+// schema. This test-only construction is not an old cloud book migration.
+static bool archive_current_seed(const char *input,const char *output){
+  const db_schema_def_t *schema=ledger_cloud_book_schema();
+  xmlDocPtr xml=xmlReadFile(input,NULL,XML_PARSE_NONET);if(!xml)return false;
+  xmlNodePtr root=xmlDocGetRootElement(xml);if(!root){xmlFreeDoc(xml);return false;}
+  xmlSetProp(root,BAD_CAST "orion-version",BAD_CAST "11");xmlUnsetProp(root,BAD_CAST "orion-history");
+  for(int i=0;i<schema->table_count;i++){
+    const db_table_schema_t *t=&schema->tables[i];if(t->transient)continue;
+    xmlNodePtr node=root->children;for(;node;node=node->next)if(node->type==XML_ELEMENT_NODE&&!xmlStrcmp(node->name,BAD_CAST t->name))break;
+    if(!node)xmlNewChild(root,NULL,BAD_CAST t->name,NULL);
+  }
+  int result=xmlSaveFormatFileEnc(output,xml,"UTF-8",0);xmlFreeDoc(xml);return result>0;
+}
 static void test_issued_originals(void){
-  TEST("Immutable issued originals: actual validated bytes, deferred version, failure rollback, native/offline recovery, correction and no overwrite");
+  TEST("Immutable issued originals: actual validated bytes, current cloud native archive, fixture backup integrity, correction and no overwrite");
   database_t *old_cfg=g_ledger->cfg,*old_ib=g_ledger->ib;
   for(int mode=0;mode<2;mode++){
     const char *profile=mode?"de-2026":"ru-2026";
@@ -3537,7 +3551,10 @@ static void test_issued_originals(void){
     snprintf(g_ledger->configuration,sizeof(g_ledger->configuration),"%s",profile);
     if (mode) {
       destroy_database(g_ledger->ib);
-      g_ledger->ib = open_db("ib", ledger_appwrite_book_schema(), SHARE "/de-2026/demo.xml");
+      char seed_dir[128],seed_path[512];ASSERT_TRUE(ledger_test_directory(seed_dir,sizeof(seed_dir)));
+      snprintf(seed_path,sizeof(seed_path),"%s/current-v11.xml",seed_dir);
+      ASSERT_TRUE(archive_current_seed(SHARE "/de-2026/demo.xml",seed_path));
+      g_ledger->ib = open_db("ib", ledger_cloud_book_schema(), seed_path);
       ASSERT_NOT_NULL(g_ledger->ib);
       ASSERT_TRUE(ledger_repost_all(g_ledger->ib, g_ledger->cfg));
     }
@@ -3550,22 +3567,19 @@ static void test_issued_originals(void){
     ASSERT_EQUAL(ledger_original_find(g_ledger->ib,doc_id,NULL),0);
     ASSERT_TRUE(ledger_post(g_ledger->ib,g_ledger->cfg,doc_id));
     ASSERT_TRUE(send_db_message(g_ledger->ib,dbSave,0,NULL));
-    char book[LEDGER_PATH_MAX],dir[128],exported[512],again[512],offline[512];
+    char book[LEDGER_PATH_MAX],dir[128],exported[512],again[512],offline[512],recovered_name[512];
     snprintf(book,sizeof(book),"%s",g_ledger->ib->source_path);
     size_t book_size=0;char *saved_book=archive_read(book,&book_size);
-    ASSERT(saved_book && strstr(saved_book, mode ? "orion-version=\"8\"" : "orion-version=\"9\"") &&
-      !strstr(saved_book, "issued_originals"), "ordinary cloud stays v8 and local bank schema stays v9");
+    ASSERT(saved_book && strstr(saved_book, mode ? "orion-version=\"11\"" : "orion-version=\"9\"") &&
+      !strstr(saved_book, "<issued_original "), "current cloud is v11; native local fixture has no issued archive yet");
     free(saved_book);
-    db_schema_def_t legacy = mode ? *ledger_appwrite_book_schema() : ledger_ib_schema;
-    legacy.version = mode ? 8 : 9;
-    legacy.baseline_version = 0;
-    legacy.table_count -= 2;
-    database_t *old_reader=create_database_with_schema_readonly("ib","db_schema_xml",&legacy,book);
-    ASSERT_NOT_NULL(old_reader);destroy_database(old_reader);
+    db_schema_def_t legacy = ledger_ib_schema;
+    legacy.version = 9;legacy.baseline_version = 0;legacy.table_count -= 2;
     ASSERT_TRUE(ledger_test_directory(dir,sizeof(dir)));
     snprintf(exported,sizeof(exported),"%s/original",dir);
     snprintf(again,sizeof(again),"%s/re-export",dir);
     snprintf(offline,sizeof(offline),"%s/offline.xml",dir);
+    snprintf(recovered_name,sizeof(recovered_name),"%s/recovered",dir);
     const db_document_t *d=(void*)send_db_message(g_ledger->ib,dbFind,TABLE_DOCUMENTS,(void*)(intptr_t)doc_id);
     char *expected=NULL,name[256],template_sha[65];size_t expected_size=0;
     ASSERT(ledger_render_original(d,mode?9:1,&expected,&expected_size,name,template_sha,err,sizeof(err)),err);
@@ -3575,8 +3589,8 @@ static void test_issued_originals(void){
       size_t source_size;char *source=archive_read(book,&source_size);ASSERT_NOT_NULL(source);
       archive_provider_t store={.reject=true};
       database_t *local=g_ledger->ib;
-      database_t *cloud=create_database_with_schema("ib","ledger_ib",ledger_appwrite_book_schema(),"");
-      ASSERT(cloud&&db_schema_xml_open_provider(cloud,source,source_size,archive_provider_save,&store),"open provider v8 snapshot");
+      database_t *cloud=create_database_with_schema("ib","ledger_ib",ledger_cloud_book_schema(),"");
+      ASSERT(cloud&&db_schema_xml_open_provider(cloud,source,source_size,archive_provider_save,&store),"open current native provider v11 snapshot");
       free(source);register_database("ib",cloud);g_ledger->ib=cloud;
       snprintf(g_ledger->archive_actor,sizeof(g_ledger->archive_actor),"appwrite:synthetic-owner");
       char preview[512];snprintf(preview,sizeof(preview),"%s/unissued-preview.xml",dir);
@@ -3590,18 +3604,27 @@ static void test_issued_originals(void){
       ASSERT(!store.bytes&&!cloud->source_path[0],"failed archive did not publish or create a local book");
       store.reject=false;
       ASSERT(ledger_original_issue(doc_id,9,&a,err,sizeof(err)),err);
-      ASSERT(store.bytes&&strstr((const char*)store.bytes,"orion-version=\"10\"")&&strstr((const char*)store.bytes,"issued_original_chunks"),"provider committed v3-shaped native snapshot");
+      ASSERT(store.bytes&&strstr((const char*)store.bytes,"orion-version=\"11\"")&&strstr((const char*)store.bytes,"issued_original_chunks"),"native mock provider committed current v11 archive (not server permission claim)");
       ASSERT_STR_EQUAL(a.actor,"appwrite:synthetic-owner");
       ASSERT_TRUE(ledger_original_export(cloud,a.id,exported));
       ASSERT_FALSE(ledger_original_export(cloud,a.id,exported));
-      ASSERT_TRUE(db_schema_xml_export_copy(cloud,offline));
-      ASSERT_FALSE(db_schema_xml_export_copy(cloud,offline));
       database_discard_on_destroy(cloud);destroy_database(cloud);
-      cloud=create_database_with_schema("ib","ledger_ib",ledger_appwrite_book_schema(),"");
+      cloud=create_database_with_schema("ib","ledger_ib",ledger_cloud_book_schema(),"");
       ASSERT(cloud&&db_schema_xml_open_provider(cloud,store.bytes,store.length,archive_provider_save,&store),"reopening provider archive");
       ASSERT_TRUE(ledger_originals_validate(cloud));register_database("ib",cloud);g_ledger->ib=cloud;
       snprintf(g_ledger->config_dir,sizeof(g_ledger->config_dir),"%s","nonexistent-template");
       ASSERT_TRUE(ledger_original_export(cloud,a.id,again));
+      ASSERT_TRUE(ledger_original_export(cloud,a.id,recovered_name));
+      ASSERT(!cloud->source_path[0],"current provider has no local writable book");
+      // Corruption is exercised directly in current provider bytes; no full
+      // cloud book is exported or reopened as an offline copy.
+      char *cloud_chunk=strstr((char*)store.bytes,"<issued_original_chunk ");ASSERT_NOT_NULL(cloud_chunk);
+      char *cloud_payload=strstr(cloud_chunk,"data=\"");ASSERT_NOT_NULL(cloud_payload);cloud_payload+=6;
+      *cloud_payload=*cloud_payload=='A'?'B':'A';
+      database_t *bad_cloud=create_database_with_schema("ib","ledger_ib",ledger_cloud_book_schema(),"");ASSERT_NOT_NULL(bad_cloud);
+      bool opened_bad=db_schema_xml_open_provider(bad_cloud,store.bytes,store.length,archive_provider_save,&store);
+      ASSERT(!opened_bad||!ledger_originals_validate(bad_cloud),"corrupt current provider archive rejected");
+      database_discard_on_destroy(bad_cloud);destroy_database(bad_cloud);
       free(store.bytes);database_discard_on_destroy(cloud);destroy_database(cloud);
       g_ledger->ib=local;register_database("ib",local);g_ledger->archive_actor[0]=0;
       snprintf(g_ledger->config_dir,sizeof(g_ledger->config_dir),SHARE "/%s",profile);
@@ -3692,9 +3715,9 @@ static void test_issued_originals(void){
       snprintf(g_ledger->config_dir,sizeof(g_ledger->config_dir),SHARE "/%s",profile);
     }
     ASSERT_FALSE(ledger_original_export(g_ledger->ib,a.id,exported));
+    if(!mode){
     database_t *recovered=create_database_with_schema_readonly("ib","ledger_ib",&ledger_ib_schema,offline);
-    ASSERT(recovered&&ledger_originals_validate(recovered),"offline copy contains valid archive");
-    char recovered_name[512];snprintf(recovered_name,sizeof(recovered_name),"%s/recovered",dir);
+    ASSERT(recovered&&ledger_originals_validate(recovered),"test-owned backup fixture contains valid archive");
     ASSERT_TRUE(ledger_original_export(recovered,a.id,recovered_name));
     char corrupt_name[512];snprintf(corrupt_name,sizeof(corrupt_name),"%s/corrupt.xml",dir);
     destroy_database(recovered);
@@ -3706,6 +3729,7 @@ static void test_issued_originals(void){
     database_t *bad=create_database_with_schema_readonly("ib","ledger_ib",&ledger_ib_schema,corrupt_name);
     ASSERT(bad&&!ledger_originals_validate(bad),"corrupted source rejected before accepting edits");
     ASSERT_FALSE(ledger_original_export(bad,a.id,exported));destroy_database(bad);
+    }
     const char *paths[]={exported,again,recovered_name};
     for(int q=0;q<3;q++){
       size_t actual_size;char *bytes=archive_read(paths[q],&actual_size);
