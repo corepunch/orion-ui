@@ -561,6 +561,12 @@
       "sha256": "98778e631646c6112c6de0e7e0ead8ac487c72efd4c859eb622f2f9c50a4356e",
       "status": "available"
     },
+    "https://www.irishstatutebook.ie/eli/2026/act": {
+      "html_semantic_sha256": "4922d5f910b4fef291246b73ecd82201935ca910e9dd77eecdce26ded929a721",
+      "http_status": 200,
+      "sha256": "e8f967cd3aa0cf611266094b0f644cf7cb131fc6db00991d1e38b95688e69558",
+      "status": "available"
+    },
     "https://www.legislation.gov.uk/ukpga/1994/23/section/2": {
       "html_semantic_sha256": "4d5a6be0d501d81ad1f56bbe3df67bfa2cda49144868d19deb27b6dd34a47b69",
       "http_status": 200,

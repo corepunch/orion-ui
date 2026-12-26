@@ -2022,6 +2022,21 @@
       "title": "Social security contributions — Class 2, 2027",
       "url": "https://socialsecurity.gov.mt/en/information-and-applications-for-benefits-and-services/social-security-contributions/social-security-contributions-class-2-2027/",
       "watch": "Проверять официальную таблицу Class 2 за 2027 год, её даты действия и разъяснения. Это источник для будущей реализации; профиль Ledger для Мальты не поддерживает расчёт зарплаты."
+    },
+    {
+      "id": "ie-finance-no2-act-2026-index",
+      "countries": [
+        "ie"
+      ],
+      "authority": "Irish Statute Book",
+      "topics": [
+        "law",
+        "vat",
+        "updates"
+      ],
+      "title": "Irish Statute Book: acts of 2026 — индекс публикаций",
+      "url": "https://www.irishstatutebook.ie/eli/2026/act",
+      "watch": "Проверять публикацию Finance (No. 2) Act 2026, No. 46, подписанного 22.12.2026, и точный текст/даты вступления в силу для консалтинга и горячей еды в IE. Индекс сам по себе не подтверждает содержание акта или поддержку сценариев Ledger."
     }
   ]
 }
