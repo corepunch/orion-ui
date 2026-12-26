@@ -20,10 +20,63 @@ static int g_recalculating;  // the rules write through this proc too
 
 static database_t *cfg(void) { return get_database_by_name("cfg"); }
 
+static bool backup_keeps_rows(database_t *primary, database_t *backup, int table_id,
+                              const char *foreign_key, int parent) {
+  const db_table_schema_t *table = db_schema_table(primary->schema, table_id);
+  int field = db_schema_field_index(table, foreign_key);
+  result_node_t *rows = (void *)send_db_message(primary, dbFetch, MAKEDWORD(table_id, field),
+                                                (void *)(intptr_t)parent);
+  bool ok = rows || !primary->error[0];
+  for (result_node_t *node = rows; ok && node; node = node->next) {
+    const void *record = *(void **)node->data;
+    const void *copy = (void *)send_db_message(backup, dbFind, table_id,
+                                               (void *)(intptr_t)*(const int *)record);
+    ok = copy && db_record_equal(table->meta, table->meta_count, record, copy);
+  }
+  if (ok) {
+    result_node_t *copies = (void *)send_db_message(backup, dbFetch, MAKEDWORD(table_id, field),
+                                                    (void *)(intptr_t)parent);
+    ok = copies || !backup->error[0];
+    const result_node_t *original = rows, *copy = copies;
+    while (original && copy) {
+      original = original->next;
+      copy = copy->next;
+    }
+    ok = ok && !original && !copy;
+    free_result_list(copies);
+  }
+  free_result_list(rows);
+  return ok;
+}
+
+static bool backup_keeps_posting_evidence(database_t *primary, database_t *backup) {
+  result_node_t *originals = (void *)send_db_message(primary, dbFetch, TABLE_ISSUED_ORIGINALS, NULL);
+  bool ok = originals || !primary->error[0];
+  for (result_node_t *node = originals; ok && node; node = node->next) {
+    const db_issued_original_t *original = *(db_issued_original_t **)node->data;
+    ok = backup_keeps_rows(primary, backup, TABLE_REVISION_LINES, "revision_id", original->posting_revision_id) &&
+         backup_keeps_rows(primary, backup, TABLE_REVISION_ENTRIES, "revision_id", original->posting_revision_id);
+  }
+  free_result_list(originals);
+  if (!ok) return false;
+
+  result_node_t *revisions = (void *)send_db_message(primary, dbFetch, TABLE_POSTING_REVISIONS, NULL);
+  ok = revisions || !primary->error[0];
+  for (result_node_t *node = revisions; ok && node; node = node->next) {
+    const db_posting_revision_t *revision = *(db_posting_revision_t **)node->data;
+    if (!revision->bank_transaction[0]) continue;
+    ok = backup_keeps_rows(primary, backup, TABLE_REVISION_ENTRIES, "revision_id", revision->id) &&
+         backup_keeps_rows(primary, backup, TABLE_ENTRIES, "document_id", revision->document_id);
+  }
+  free_result_list(revisions);
+  return ok;
+}
+
 const db_schema_def_t *ledger_local_book_schema(void) {
   static db_schema_def_t schema;
   if (!schema.tables) {
     schema = ledger_ib_schema;
+    schema.retains_backup_evidence = backup_keeps_posting_evidence;
     schema.validate_backup = ledger_originals_validate;
   }
   return &schema;

@@ -3,6 +3,9 @@
 #include "apps/ledger/tests/test_databases.h"
 #include <lua.h>
 #include <lauxlib.h>
+#include <libxml/parser.h>
+#include <libxml/tree.h>
+#include <orion/user/file.h>
 
 #define CONFIGS "apps/ledger/share/configurations/"
 static ledger_t aging_book;
@@ -162,6 +165,30 @@ static bool paid_amount(int invoice, double expected) {
     due == 120.00 && paid == expected;
 }
 
+static bool backup_without_posting_row(const char *source, const char *backup,
+                                       const char *table_name, const char *field, int id) {
+  xmlDocPtr xml = xmlReadFile(source, NULL, XML_PARSE_NONET);
+  if (!xml) return false;
+  bool removed = false;
+  for (xmlNodePtr table = xmlDocGetRootElement(xml)->children; table && !removed; table = table->next) {
+    if (table->type != XML_ELEMENT_NODE || xmlStrcmp(table->name, BAD_CAST table_name)) continue;
+    for (xmlNodePtr row = table->children; row && !removed; row = row->next) {
+      if (row->type != XML_ELEMENT_NODE) continue;
+      xmlChar *key = xmlGetProp(row, BAD_CAST field);
+      removed = key && atoi((const char *)key) == id;
+      xmlFree(key);
+      if (removed) {
+        xmlUnlinkNode(row);
+        xmlFreeNode(row);
+        break;
+      }
+    }
+  }
+  bool ok = removed && xmlSaveFormatFileEnc(backup, xml, "UTF-8", 1) > 0;
+  xmlFreeDoc(xml);
+  return ok;
+}
+
 static void test_exact_bank(void) {
   TEST("GB 2027 exact domestic bank posting and durable invoice allocations");
   g_ledger = &aging_book;
@@ -170,7 +197,7 @@ static void test_exact_bank(void) {
   snprintf(g_ledger->configuration, sizeof(g_ledger->configuration), "gb-2026");
   snprintf(g_ledger->config_dir, sizeof(g_ledger->config_dir), "%s", config);
   database_t *cfg = ledger_test_writable_seed("cfg", "db_schema_xml", &ledger_cfg_schema, CONFIGS "gb-2026/configuration.lua");
-  database_t *ib = ledger_test_infobase(CONFIGS "gb-2026/demo.xml");
+  database_t *ib = ledger_test_writable_seed("ib", "ledger_ib", ledger_local_book_schema(), CONFIGS "gb-2026/demo.xml");
   g_ledger->cfg = cfg;
   g_ledger->ib = ib;
   register_database("cfg", cfg);
@@ -332,6 +359,22 @@ static void test_exact_bank(void) {
   ASSERT_EQUAL(fclose(altered_backup), 0);
   free(changed);
   ASSERT_FALSE(db_schema_xml_restore_backup(ib));
+  ASSERT_TRUE(backup_without_posting_row(ib->source_path, backup, "revision_lines", "revision_id", original.posting_revision_id));
+  ASSERT_FALSE(db_schema_xml_restore_backup(ib));
+  ASSERT_TRUE(backup_without_posting_row(ib->source_path, backup, "revision_entries", "revision_id", original.posting_revision_id));
+  ASSERT_FALSE(db_schema_xml_restore_backup(ib));
+  ASSERT_TRUE(backup_without_posting_row(ib->source_path, backup, "entries", "document_id", receipt));
+  ASSERT_FALSE(db_schema_xml_restore_backup(ib));
+
+  char mismatch[768], mismatch_backup[792];
+  snprintf(mismatch, sizeof(mismatch), "%s/bad-generation.xml", g_ledger->data_dir);
+  snprintf(mismatch_backup, sizeof(mismatch_backup), "%s.bak", mismatch);
+  const char mislabeled[] = "<ib orion-version=\"8\"><bank_allocations/></ib>";
+  ASSERT_TRUE(file_write_new(mismatch, mislabeled, sizeof(mislabeled) - 1));
+  ASSERT_NULL(create_database_with_schema_readonly("ib", "ledger_ib", ledger_local_book_schema(), mismatch));
+  ASSERT_TRUE(file_write_new(mismatch_backup, mislabeled, sizeof(mislabeled) - 1));
+  ASSERT_NULL(db_schema_xml_open_backup("ib", "ledger_ib", ledger_local_book_schema(), mismatch));
+
   char path[512];
   snprintf(path, sizeof(path), "%s", ib->source_path);
   ledger_script_close();
