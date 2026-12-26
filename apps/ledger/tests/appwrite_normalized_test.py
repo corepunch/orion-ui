@@ -199,6 +199,42 @@ class TestNormalized(unittest.TestCase):
         target["bank_transaction"]="unqualified-newer-evidence"
         with self.assertRaises(ValueError):store.open(ACCOUNT,"Romashka")
 
+    def test_existing_draft_complete_capture(self):
+        # Actual existing Romashka draft #10 has two source lines. These are
+        # deliberately structural test amounts, not native tax qualification.
+        b=self.seed()["b"];store=self.store()
+        lines=[r for r in self.snapshot["tables"]["doc_lines"] if r["document_id"]==10]
+        self.assertEqual(len(lines),2)
+        patch=[];exact=[]
+        for row in lines:
+            amounts={"amount_minor":10000,"vat_minor":2000,"total_minor":12000}
+            patch.append(["doc_lines",row["id"],"u",amounts])
+            exact.append({**row,**amounts})
+        self.assertEqual(store.save(ACCOUNT,b,1,"save-draft",patch)["r"],2)
+        doc=next(r for r in self.snapshot["tables"]["documents"] if r["id"]==10)
+        values={"posted":True,"exact_money":True,"amount_minor":20000,"vat_minor":4000,"total_minor":24000}
+        header={k:doc[k] for k in ("doc_type_id","date","number")}
+        journal={"amount_minor":24000,"debit_id":1,"credit_id":2,"exact_money":True,"date":doc["date"]}
+        post=[["documents",10,"u",values],
+              ["posting_revisions",999,"c",{"ord":999*1024,"document_id":10,
+                "action":"post","lines_captured":True,**header,**{k:v for k,v in values.items() if k!="posted"}}],
+              ["entries",999,"c",{"ord":999*1024,"document_id":10,**journal}],
+              ["revision_entries",999,"c",{"ord":999*1024,"revision_id":999,**journal}]]
+        for k,row in enumerate(exact,999):
+            post.append(["revision_lines",k,"c",{"ord":k*1024,"revision_id":999,"source_line_id":row["id"],
+                **{x:v for x,v in row.items() if x not in ("id","document_id")}}])
+        self.assertFalse(any(c[0]=="doc_lines" for c in post))
+        # Omitting untouched source line fails, regardless of balanced header.
+        for bad in (post[:-1],deepcopy(post)):
+            if len(bad)==len(post):bad[-1][3]["amount_minor"]+=1
+            before=len(self.rest.requests)
+            with self.assertRaises(ValueError):store.save(ACCOUNT,b,2,"bad-post",bad)
+            self.assertFalse(any(m=="POST" for m,_,_ in self.rest.requests[before:]))
+        self.assertEqual(store.save(ACCOUNT,b,2,"ordinary-post",post)["r"],3)
+        reopened=store.open(ACCOUNT,"Romashka")
+        self.assertEqual([r["v"]for r in reopened["tables"]["doc_lines"]if r["v"]["document_id"]==10],exact)
+        self.assertTrue(next(r["v"] for r in reopened["tables"]["documents"] if r["v"]["id"]==10)["posted"])
+        with self.assertRaises(ValueError):store.save(ACCOUNT,b,3,"rewrite",[["doc_lines",lines[0]["id"],"u",{"amount_minor":1}]])
     def test_paged_exact_open_and_torn_read(self):
         self.seed()
         opened=self.store(10).open(ACCOUNT,"Romashka")
