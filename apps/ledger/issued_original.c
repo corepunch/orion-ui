@@ -208,6 +208,8 @@ static const correction_policy_t nz_correction={
   "gb-2026","GB","GBP","gb_full_unpaid_supply_offset","services","invoice.html","vat-credit-note.html"
 },ie_credit={
   "ie-2026","IE","EUR","ie_full_unpaid_consultancy_credit","ie_mgmt","invoice.html","vat-credit-note.html"
+},mt_credit={
+  "mt-2026","MT","EUR","mt_full_unpaid_service_credit","mt_it_support","invoice.html","vat-credit-note.html"
 };
 static bool correction_available(const correction_policy_t *policy) {
   database_t *ib=g_ledger?g_ledger->ib:NULL;
@@ -217,6 +219,53 @@ static bool correction_available(const correction_policy_t *policy) {
 bool ledger_nz_correction_available(void) { return correction_available(&nz_correction); }
 bool ledger_gb_credit_available(void) { return correction_available(&gb_credit); }
 bool ledger_ie_credit_available(void) { return correction_available(&ie_credit); }
+bool ledger_mt_credit_available(void) { return correction_available(&mt_credit); }
+
+// Serialized by the local book writer lock, allocated only inside the same
+// change scope as the accounting and issued bytes. Journal numbers are not a
+// legal credit-note series. Fail closed on missing, duplicate or unissued rows.
+static bool maltese_credit_number(database_t *ib,int form_id,const char *date,char *number,size_t cap) {
+  const char prefix[]="MT-CN-";
+  const size_t width=sizeof(prefix)-1;
+  result_node_t *issued=owned_rows(ib,TABLE_ISSUED_ORIGINALS,"form_id",form_id);
+  bool ok=!ib->error[0];
+  int count=count_result_list(issued);
+  if(count<0||count>=999999)ok=false;
+  unsigned char *seen=ok?calloc((size_t)count+1,1):NULL;
+  ok=ok&&seen;
+  for(result_node_t *n=issued;n&&ok;n=n->next){
+    const db_issued_original_t *a=*(db_issued_original_t**)n->data;
+    const db_document_t *d=(const void*)send_db_message(ib,dbFind,TABLE_DOCUMENTS,(void*)(intptr_t)a->document_id);
+    const char *digits=a->document_number+width;
+    int index=0;
+    ok=d&&d->posted&&d->correction_of>0&&!strcmp(a->configuration,mt_credit.profile)&&
+      !strncmp(a->document_number,prefix,width)&&strlen(digits)==6&&!strcmp(d->number,a->document_number)&&
+      !strcmp(d->date,a->document_date)&&strcmp(date,a->document_date)>=0;
+    for(int i=0;i<6&&ok;i++){
+      if(digits[i]<'0'||digits[i]>'9')ok=false;
+      else index=index*10+digits[i]-'0';
+    }
+    if(!ok||index<1||index>count||seen[index])ok=false;
+    else seen[index]=1;
+  }
+  free(seen);
+  free_result_list(issued);
+  if(!ok)return false;
+  int encoded=snprintf(number,cap,"%s%06d",prefix,count+1);
+  if(encoded<0||(size_t)encoded>=cap)return false;
+  result_node_t *docs=(void*)send_db_message(ib,dbFetch,TABLE_DOCUMENTS,NULL);
+  ok=!ib->error[0];
+  int found=0;
+  for(result_node_t *n=docs;n&&ok;n=n->next){
+    const db_document_t *d=*(db_document_t**)n->data;
+    if(!strncmp(d->number,prefix,width)){
+      found++;
+      if(!strcmp(d->number,number))ok=false;
+    }
+  }
+  free_result_list(docs);
+  return ok&&found==count;
+}
 
 // Revenue: 15 days after the end of the month of supply. Our reviewed
 // route uses the actual same-day reduction and issue, with no deferred issue.
@@ -316,7 +365,7 @@ static bool issue_full_supply_correction(const correction_policy_t *policy,int d
   if(!ledger_document_settlement(ib,cfg,document_id,&due,&paid)||paid!=0||due!=(double)source.total_minor/100.0)
     return fail(error,cap,"The source has a payment or unresolved settlement evidence. No correction was posted.");
   const db_organization_t *org=(const void*)send_db_message(ib,dbFind,TABLE_ORGANIZATIONS,(void*)(intptr_t)1);
-  if(!org||!org->name[0]||!org->vat_id[0]||strcmp(org->registration_kind,"vat")||strcmp(org->country_code,policy->country))
+  if(!org||!org->name[0]||!org->vat_id[0]||strcmp(org->registration_kind,policy==&mt_credit?"article10":"vat")||strcmp(org->country_code,policy->country))
     return fail(error,cap,"This correction requires the retained supplier and tax registration number.");
   // Recheck the rendered original against its retained bytes. If today's
   // master data or template differ, never guess which legal seller to print.
@@ -327,7 +376,13 @@ static bool issue_full_supply_correction(const correction_policy_t *policy,int d
   if((int64_t)len!=original.size||strcmp(sha,original.sha256)||strcmp(template_sha,original.template_sha256))
     return fail(error,cap,"The issued original no longer matches the current source identity; review it separately.");
   if(!send_db_message(ib,dbBeginChanges,0,NULL))return fail(error,cap,"Could not begin the linked correction.");
-  int id=ledger_reverse_posting(ib,cfg,document_id,date,reason);
+  char legal_number[32];
+  if(policy==&mt_credit&&!maltese_credit_number(ib,selected.id,date,legal_number,sizeof(legal_number))){
+    send_db_message(ib,dbRevertChanges,0,NULL);
+    return fail(error,cap,"The Maltese credit-note sequence is inconsistent or the date precedes its latest issue.");
+  }
+  int id=policy==&mt_credit?ledger_reverse_posting_numbered(ib,cfg,document_id,date,reason,legal_number):
+    ledger_reverse_posting(ib,cfg,document_id,date,reason);
   const db_document_t *reverse=id?(const void*)send_db_message(ib,dbFind,TABLE_DOCUMENTS,(void*)(intptr_t)id):NULL;
   int revision=reverse?native_archive_revision(ib,reverse):0;
   db_issued_original_t a;
@@ -335,10 +390,14 @@ static bool issue_full_supply_correction(const correction_policy_t *policy,int d
     ledger_render_supply_correction(reverse,&source,&selected,&rendered,&len,a.filename,a.template_sha256,error,cap)&&
     archive_stage(ib,&a,rendered,len);
   free(rendered);
+  const bool save_attempted=ok;
   if(ok)ok=send_db_message(ib,dbSave,0,NULL)!=0;
   if(ok)ok=send_db_message(ib,dbCommitChanges,0,NULL)!=0;
   if(!ok){
     send_db_message(ib,dbRevertChanges,0,NULL);
+    // A write can return an error after its rename. Never allocate or save
+    // again from this in-memory generation until the book has been reopened.
+    if(save_attempted&&policy==&mt_credit)ib->read_only=true;
     if(error[0])return false;
     return fail(error,cap,"The correction could not be confirmed. Reopen the book before retrying.");
   }
@@ -360,4 +419,9 @@ bool ledger_gb_issue_full_offset_credit(int document_id,const char *date,const c
 bool ledger_ie_issue_full_service_credit(int document_id,const char *date,const char *reason,
                                          db_issued_original_t *out,char *error,size_t cap) {
   return issue_full_supply_correction(&ie_credit,document_id,date,reason,out,error,cap);
+}
+
+bool ledger_mt_issue_full_service_credit(int document_id,const char *date,const char *reason,
+                                         db_issued_original_t *out,char *error,size_t cap) {
+  return issue_full_supply_correction(&mt_credit,document_id,date,reason,out,error,cap);
 }
