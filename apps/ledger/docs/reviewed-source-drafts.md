@@ -1,6 +1,6 @@
 # Reviewing source facts before creating an ordinary draft
 
-A Workshop or Lodge approval is a **request for a separate Ledger review**, not an invoice, tax determination or posting. There is no automatic production intake endpoint. The authenticated shared-company service supports its original RU/DE trade drafts and two explicitly reviewed outgoing GB/IE services. See [the country contract](shared-company-countries.md). A book configured in another provider does not acquire remote command support by using the same schema.
+A Workshop or Lodge approval is a **request for a separate Ledger review**, not an invoice, tax determination or posting. There is no automatic production intake endpoint. The authenticated shared-company service supports its original RU/DE trade drafts and four explicitly reviewed outgoing GB/IE/NZ/MT services. See [the country contract](shared-company-countries.md). A book configured in another provider does not acquire remote command support by using the same schema.
 
 ## Date and price contract
 
