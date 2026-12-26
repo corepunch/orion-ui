@@ -58,9 +58,14 @@ The local native accounting/posting engine remains shared.
 ## Honest scope
 
 Ordinary supplier/catalog edits and a complete new exact-money captured
-ordinary document post are tested. Arbitrary raw GL append, changed/missing
-captured rows, posting existing drafts without complete prior source-group
-qualification, account transfers, deletion, stock/import writes, bank
+ordinary document post are tested. Existing ordinary draft posting validates
+the complete indexed prior source group plus the proposed changes, including
+untouched lines. A prior posting revision, provisional journal, payroll,
+asset or bank allocation group is rejected; the bounded group read never
+loads the entire book. Portable structural tests cover omission and mutation
+of previously saved source lines. Native draft-to-post and live provider
+qualification remain independent gates. Arbitrary raw GL append, changed/missing
+captured rows, account transfers, deletion, stock/import writes, bank
 allocations, original archive creation, correction/reversal, period close and
 unsupported native transitions fail closed. Existing immutable data in the
 approved fresh sample remains protected. The server verifies structural
@@ -93,7 +98,7 @@ and one shared database plan are not inferred from mocks.
 
 Dry creation plan only: no CLI execution, network, schema or billing changes.
 Fresh database spec with identity and seed intent is 45 tables, 568 columns,
-90 indexes; max estimated native inline row 14,996 bytes. Verify all columns,
+97 indexes (seven scoped affected-document group indexes); max estimated native inline row 14,996 bytes. Verify all columns,
 available unique indexes, server-only ACL, DB direct-user access disabled if
 supported, regional endpoint/identity, actual staged transaction operation
 counts, HTTP limits/quotas and isolated capacity before any provisioning.
