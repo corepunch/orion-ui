@@ -1670,6 +1670,80 @@ static void test_posted_recalc_boundary(void) {
   PASS();
 }
 
+static void test_posted_payroll_preview_guard(void) {
+  TEST("posted payroll preview rolls back recalculation; normal repost validates the source date");
+  database_t *cfg = g_ledger->cfg, *ib = g_ledger->ib;
+  switch_configuration("ru-2026", "posted-payroll-preview.xml");
+
+  const db_document_t *draft = find_by(g_ledger->ib, TABLE_DOCUMENTS, "number", "РТ-0002");
+  ASSERT_NOT_NULL(draft);
+  ASSERT_FALSE(draft->posted);
+  ASSERT_TRUE(ledger_preview_entries(g_ledger->ib, g_ledger->cfg, draft->id));
+  ASSERT(ledger_count_references(g_ledger->ib, TABLE_ENTRIES, "document_id", draft->id) > 0,
+         "draft preview materializes candidate entries");
+
+  db_document_t *doc = find_by(g_ledger->ib, TABLE_DOCUMENTS, "number", "НЗ-0001");
+  ASSERT_NOT_NULL(doc);
+  ASSERT(doc->posted && !doc->exact_money, "fixture is a posted legacy payroll document");
+  int id = doc->id;
+  char old_date[sizeof(doc->date)]; snprintf(old_date, sizeof(old_date), "%s", doc->date);
+  double old_total = doc->total;
+  int old_revision_count = ledger_count_references(g_ledger->ib, TABLE_POSTING_REVISIONS, "document_id", id);
+  int old_entry_count = ledger_count_references(g_ledger->ib, TABLE_ENTRIES, "document_id", id);
+  result_node_t *old_entries = (void *)send_db_message(g_ledger->ib, dbFetch,
+    MAKEDWORD(TABLE_ENTRIES, ledger_field(g_ledger->ib, TABLE_ENTRIES, "document_id")), (void *)(intptr_t)id);
+  ASSERT_NOT_NULL(old_entries);
+  db_entry_t prior_entry = **(db_entry_t **)old_entries->data;
+  double prior_amount_sum = 0;
+  for (result_node_t *n = old_entries; n; n = n->next)
+    prior_amount_sum += (*(db_entry_t **)n->data)->amount;
+  free_result_list(old_entries);
+  result_node_t *lines = (void *)send_db_message(g_ledger->ib, dbFetch,
+    MAKEDWORD(TABLE_PAYROLL_LINES, ledger_field(g_ledger->ib, TABLE_PAYROLL_LINES, "document_id")), (void *)(intptr_t)id);
+  ASSERT_NOT_NULL(lines);
+  db_payroll_line_t changed = **(db_payroll_line_t **)lines->data;
+  free_result_list(lines);
+  changed.amount += 100;
+  ASSERT_TRUE(send_db_message(g_ledger->ib, dbUpdate, TABLE_PAYROLL_LINES, &changed));
+
+  ASSERT_TRUE(ledger_preview_entries(g_ledger->ib, g_ledger->cfg, id));
+  doc = (void *)send_db_message(g_ledger->ib, dbFind, TABLE_DOCUMENTS, (void *)(intptr_t)id);
+  ASSERT(doc && doc->posted && approx(doc->total, old_total), "posted payroll preview does not persist recalculated totals");
+  ASSERT_EQUAL(ledger_count_references(g_ledger->ib, TABLE_POSTING_REVISIONS, "document_id", id), old_revision_count);
+  ASSERT_EQUAL(ledger_count_references(g_ledger->ib, TABLE_ENTRIES, "document_id", id), old_entry_count);
+  result_node_t *preview_entries = (void *)send_db_message(g_ledger->ib, dbFetch,
+    MAKEDWORD(TABLE_ENTRIES, ledger_field(g_ledger->ib, TABLE_ENTRIES, "document_id")), (void *)(intptr_t)id);
+  ASSERT_NOT_NULL(preview_entries);
+  bool prior_entry_preserved = false;
+  double preview_amount_sum = 0;
+  for (result_node_t *n = preview_entries; n; n = n->next) {
+    const db_entry_t *entry = *(db_entry_t **)n->data;
+    preview_amount_sum += entry->amount;
+    if (entry->id == prior_entry.id && approx(entry->amount, prior_entry.amount)) prior_entry_preserved = true;
+  }
+  free_result_list(preview_entries);
+  ASSERT(prior_entry_preserved && approx(preview_amount_sum, prior_amount_sum),
+         "posted payroll preview preserves prior entry identity and amounts");
+
+  ASSERT_TRUE(ledger_post(g_ledger->ib, g_ledger->cfg, id));
+  doc = (void *)send_db_message(g_ledger->ib, dbFind, TABLE_DOCUMENTS, (void *)(intptr_t)id);
+  ASSERT(doc && doc->posted && doc->total > old_total, "ordinary payroll repost recalculates changed source lines");
+  ASSERT_EQUAL(ledger_count_references(g_ledger->ib, TABLE_POSTING_REVISIONS, "document_id", id), old_revision_count + 1);
+  double reposted_total = doc->total;
+  int reposted_entries = ledger_count_references(g_ledger->ib, TABLE_ENTRIES, "document_id", id);
+
+  snprintf(doc->date, sizeof(doc->date), "2026-02-31");
+  ASSERT_FALSE(ledger_post(g_ledger->ib, g_ledger->cfg, id));
+  doc = (void *)send_db_message(g_ledger->ib, dbFind, TABLE_DOCUMENTS, (void *)(intptr_t)id);
+  ASSERT(doc && doc->posted && approx(doc->total, reposted_total), "invalid source date rejects repost without changing totals");
+  ASSERT_EQUAL(ledger_count_references(g_ledger->ib, TABLE_POSTING_REVISIONS, "document_id", id), old_revision_count + 1);
+  ASSERT_EQUAL(ledger_count_references(g_ledger->ib, TABLE_ENTRIES, "document_id", id), reposted_entries);
+  snprintf(doc->date, sizeof(doc->date), "%s", old_date);
+
+  restore_configuration(cfg, ib);
+  PASS();
+}
+
 static void test_service(void) {
   TEST("trading service validates roles and decimal inputs, creates, posts and reverses atomically");
   database_t *cfg = g_ledger->cfg, *ib = g_ledger->ib;
@@ -3659,6 +3733,7 @@ int main(int argc, char **argv) {
   test_ru_2026_second_analytics();
   test_subconto2_3_posting();
   test_posted_recalc_boundary();
+  test_posted_payroll_preview_guard();
   test_reversal_protection();
   test_service();
   test_service_amount_storage_probe();

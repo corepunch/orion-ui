@@ -547,8 +547,8 @@ static void recalc_document_internal(database_t *ib, database_t *cfg, int doc_id
   db_document_t *doc = find(ib, TABLE_DOCUMENTS, doc_id);
   if (!doc || ledger_document_imported(doc)) return;
   db_doc_type_t *type = find(cfg, TABLE_DOC_TYPES, doc->doc_type_id);
-  bool protected_legacy_document = form_is(type, "document") && document_has_materialized_posting(ib, doc_id);
-  if ((!allow_posted && doc->posted && (doc->exact_money || protected_legacy_document) && !ledger_posting_active()) ||
+  bool protected_posting = doc->exact_money || document_has_materialized_posting(ib, doc_id);
+  if ((!allow_posted && doc->posted && protected_posting && !ledger_posting_active()) ||
       (!ledger_posting_active() && ledger_period_closed(ib, doc->date)) ||
       (!ledger_posting_active() && ledger_reversal_linked(ib, doc_id))) {
     fprintf(stderr, "[ledger] recalculation rejected: document=%d is posted or protected by reversal\n", doc_id); fflush(stderr); return;
@@ -1304,7 +1304,7 @@ static bool post_document(database_t *ib, database_t *cfg, int doc_id, bool prev
   if (!send_db_message(ib, dbBeginChanges, 0, NULL)) return false;
   g_posting_depth++;
   if (recalc_legacy_posted && p.doc->posted && !p.doc->exact_money &&
-      !ledger_document_imported(p.doc) && form_is(p.type, "document") &&
+      !ledger_document_imported(p.doc) &&
       document_has_materialized_posting(ib, doc_id) && !ledger_period_closed(ib, p.doc->date) &&
       !ledger_reversal_linked(ib, doc_id))
     recalc_document_internal(ib, cfg, doc_id, true);
@@ -1337,9 +1337,8 @@ bool ledger_post(database_t *ib, database_t *cfg, int doc_id) {
 
 bool ledger_preview_entries(database_t *ib, database_t *cfg, int doc_id) {
   const db_document_t *doc = find(ib, TABLE_DOCUMENTS, doc_id);
-  const db_doc_type_t *type = doc ? find(cfg, TABLE_DOC_TYPES, doc->doc_type_id) : NULL;
   if (doc && doc->posted && !doc->exact_money && !ledger_document_imported(doc) &&
-      form_is(type, "document") && document_has_materialized_posting(ib, doc_id) &&
+      document_has_materialized_posting(ib, doc_id) &&
       !ledger_reversal_linked(ib, doc_id)) return post_document(ib, cfg, doc_id, true, true, true);
   return post_document(ib, cfg, doc_id, true, false, false);
 }
@@ -1480,9 +1479,8 @@ bool ledger_repost_all(database_t *ib, database_t *cfg) {
     int id = order[i]->id;
     if (ledger_period_closed(ib, order[i]->date) || (order[i]->exact_money && order[i]->posted) || ledger_reversal_linked(ib, order[i]->id) ||
         ledger_document_imported(order[i])) continue;
-    const db_doc_type_t *type = find(cfg, TABLE_DOC_TYPES, order[i]->doc_type_id);
     bool materialized = order[i]->posted && document_has_materialized_posting(ib, id);
-    if (order[i]->posted && type && form_is(type, "document") && !order[i]->exact_money && materialized)
+    if (order[i]->posted && !order[i]->exact_money && materialized)
       ok = post_document(ib, cfg, id, false, true, false);
     else {
       recalc_document_internal(ib, cfg, id, order[i]->posted);

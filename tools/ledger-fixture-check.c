@@ -499,7 +499,7 @@ int main(int argc, char **argv) {
       bool materialized = ledger_count_references(state.ib, TABLE_ENTRIES, "document_id", id) > 0 ||
                           ledger_count_references(state.ib, TABLE_POSTING_REVISIONS, "document_id", id) > 0;
       bool protected_posting = d->posted && (d->exact_money ||
-          (!strcmp(type->form, "document") && materialized));
+          materialized);
       if (!protected_posting) ledger_recalc_document(state.ib, state.cfg, id);
       CHECK(ledger_post(state.ib, state.cfg, id));
     }
