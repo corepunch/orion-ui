@@ -273,10 +273,14 @@ static void test_exact_bank(void) {
   ASSERT(mixed_payment && allocate_bank(mixed_payment, mixed_invoice, "120.00"), "mixed book duplicate settlement probe");
   ASSERT_FALSE(ledger_post(ib, cfg, mixed_payment));
   ASSERT_EQUAL(ledger_count_references(ib, TABLE_ENTRIES, "document_id", mixed_payment), 0);
-  int unrelated = bank_draft("bank_in", 1, own, "2027-04-03", "QA-UNRELATED", "1.00");
+  int voided_sale = create_document("sale", 1, 1, "2027-04-04", "", true, 0);
+  ASSERT_TRUE(voided_sale);
+  ASSERT_TRUE(ledger_reverse_posting(ib, cfg, voided_sale, "2027-04-05", "Synthetic unpaid invoice reversal"));
+  ASSERT_TRUE(paid_amount(first, 120.00));
+  int unrelated = bank_draft("bank_in", 1, own, "2027-04-06", "QA-UNRELATED", "1.00");
   ASSERT(unrelated && allocate_bank(unrelated, untouched, "1.00"), "unrelated counterparty remains eligible");
-  ASSERT_TRUE(ledger_preview_entries(ib, cfg, unrelated));
-  ASSERT_TRUE(send_db_message(ib, dbDelete, TABLE_DOCUMENTS, (void *)(intptr_t)unrelated));
+  ASSERT_TRUE(ledger_post(ib, cfg, unrelated));
+  ASSERT_TRUE(paid_amount(untouched, 1.00));
 
   ledger_build_reports(ib, cfg);
   const int payments[] = {receipt, supplier, reverse, replacement};
@@ -304,7 +308,7 @@ static void test_exact_bank(void) {
   ASSERT_TRUE(ledger_script_open(config, g_ledger->data_dir));
   ASSERT_TRUE(paid_amount(first, 120.00));
   ASSERT_TRUE(paid_amount(second, 0));
-  ASSERT_TRUE(paid_amount(untouched, 0));
+  ASSERT_TRUE(paid_amount(untouched, 1.00));
   ASSERT_TRUE(paid_amount(purchase, 120.00));
   char error[512];
   bool reconciled = ledger_script_run("apps/ledger/tests/exact_bank_native.lua", false, error, sizeof(error));

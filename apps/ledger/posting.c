@@ -991,10 +991,13 @@ static bool bank_settlement_unambiguous(database_t *ib, database_t *cfg, int sid
     if (origin && !origin->posted) continue;
     if (origin && origin->correction_of) {
       result_node_t *links = fetch(ib, TABLE_REVERSAL_LINKS, "reversal_id", origin->id);
-      bool linked = links && !links->next &&
-        (*(db_reversal_link_t **)links->data)->original_id == origin->correction_of;
+      const db_reversal_link_t *link = links && !links->next ? *(db_reversal_link_t **)links->data : NULL;
+      int original_revision = link && link->original_id == origin->correction_of ? link->revision_id : 0;
       free_result_list(links);
-      origin = linked ? find(ib, TABLE_DOCUMENTS, origin->correction_of) : NULL;
+      origin = original_revision ? find(ib, TABLE_DOCUMENTS, origin->correction_of) : NULL;
+      const db_doc_type_t *original_type = origin ? find(cfg, TABLE_DOC_TYPES, origin->doc_type_id) : NULL;
+      if (origin && entry->exact_money && gb_invoice_side(cfg, origin, original_type) == side &&
+          bank_invoice_revision(ib, origin, side, account) == original_revision) continue;
     }
     const db_doc_type_t *type = origin ? find(cfg, TABLE_DOC_TYPES, origin->doc_type_id) : NULL;
     if (!origin || !entry->exact_money || !origin->exact_money || !origin->bank_transaction[0] ||
