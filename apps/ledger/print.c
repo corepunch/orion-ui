@@ -13,6 +13,7 @@ typedef struct {
   const db_document_t *doc;
   print_row_t *rows;
   int count, capacity;
+  bool unknown_ubl_unit;
 } print_ctx_t;
 
 static void *first_record(database_t *db, int table_id) {
@@ -34,6 +35,19 @@ static bool table_has(database_t *db, int table_id, const char *name) {
   return db_schema_field_index(table, field) >= 0;
 }
 
+// German native catalogue units are retained for stock and paper forms.
+// CEN EN16931 BR-CL-23 (UNECE Rec.20 and Rec.21 extension): packaging PK
+// is represented as XPK in structured UBL. Only the reviewed native units
+// are eligible; unknown future codes must be reviewed before emission.
+static const char *de_ubl_unit_code(const char *native) {
+  static const struct { const char *native, *ubl; } codes[] = {
+    {"C62","C62"}, {"PK","XPK"}, {"KGM","KGM"}, {"HUR","HUR"}, {"MON","MON"}
+  };
+  for (size_t i = 0; i < ARRAY_LEN(codes); i++)
+    if (!strcmp(native, codes[i].native)) return codes[i].ubl;
+  return NULL;
+}
+
 static bool print_value(void *userdata, int row, const char *name, char *buf, size_t sz) {
   print_ctx_t *ctx = userdata;
   buf[0] = '\0';
@@ -43,6 +57,17 @@ static bool print_value(void *userdata, int row, const char *name, char *buf, si
     return db_get_field_text(g_ledger->cfg, TABLE_SETTINGS, first_record(g_ledger->cfg, TABLE_SETTINGS), name + 4, buf, sz);
   if (!strncmp(name, "period.", 7))
     return db_get_field_text(g_ledger->ib, TABLE_REPORT_SETTINGS, ledger_report_settings(g_ledger->ib, g_ledger->cfg), name + 7, buf, sz);
+  if (!strcmp(name, "de_ubl_unit_code")) {
+    if (row <= 0 || row > ctx->count || ctx->rows[row - 1].table != TABLE_DOC_LINES ||
+        !g_ledger->cfg) return false;
+    const db_setting_t *settings = first_record(g_ledger->cfg, TABLE_SETTINGS);
+    if (!settings || strcmp(settings->code, "de-2026")) return false;
+    char native[32];
+    const char *mapped = db_get_field_text(g_ledger->ib, TABLE_DOC_LINES, ctx->rows[row - 1].record,
+                                          "item.unit.code", native, sizeof(native)) ? de_ubl_unit_code(native) : NULL;
+    if (!mapped) { ctx->unknown_ubl_unit = true; return false; }
+    return snprintf(buf, sz, "%s", mapped) < (int)sz;
+  }
   if (row > 0 && row <= ctx->count && table_has(g_ledger->ib, ctx->rows[row - 1].table, name))
     return db_get_field_text(g_ledger->ib, ctx->rows[row - 1].table, ctx->rows[row - 1].record, name, buf, sz);
   return ctx->doc && db_get_field_text(g_ledger->ib, TABLE_DOCUMENTS, ctx->doc, name, buf, sz);
@@ -177,6 +202,7 @@ static bool render_form(const db_print_form_t *form, const db_document_t *doc,
     }
   }
   if (!ok) {
+    if (ctx.unknown_ubl_unit) snprintf(error, cap, "%s", ui_tr("No verified EN16931 unit mapping exists for this invoice line."));
     if (!error[0]) snprintf(error, cap, "%s", ui_tr("The print form could not be completed. No incomplete file was published."));
     free(rendered); return false;
   }

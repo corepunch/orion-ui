@@ -86,6 +86,16 @@ python3 apps/ledger/tools/validate_einvoice.py \
   --rules /path/to/eInvoicing-EN16931/ubl/xslt/EN16931-UBL-validation.xslt
 ```
 
+The German catalogue's five native units are deliberately unchanged for
+accounting and printed forms. Structured UBL resolves C62, KGM, HUR and MON
+unchanged and Rec.21 packaging PK as **XPK**. The CEN 1.3.17 BR-CL-23 list
+accepts those five emitted codes and rejects bare PK. Unmapped nonempty
+units stop structured rendering before any new output is published; prior
+issued originals are re-exported byte-for-byte, never retroactively mapped.
+The native structured fixture suite emits all five codes; validate them
+independently using `de_structured_invoice_test.py --emit-unit-fixtures DIR`
+and the pinned XSD/rules above. Changing XPK back to PK fails BR-CL-23.
+
 The checked fixture passes XSD and has zero failed EN16931 assertions. This is
 message-instance validation, not verification of all company facts or all
 future invoices. Test cases also reject missing identity, impossible dates,

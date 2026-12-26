@@ -152,6 +152,8 @@ function validate_ubl(ctx)
     if strict then assert(rate.rate==19 or rate.rate==7,"Only ordinary 19% or eligible 7% lines are reviewed") end
     local item=ledger.find("ib","items",line.item_id)
     local unit=item and ledger.find("cfg","units",item.unit_id)
+    -- Native unit must exist; the structured renderer resolves only the
+    -- reviewed Rec.20/Rec.21 mapping and refuses any unmapped nonempty code.
     assert(unit and unit.code~="","UBL quantity requires a UN/ECE unit code")
   end
 end
