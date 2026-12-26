@@ -13,6 +13,10 @@ and each new profile's `COVERAGE.md` before using real company data. Each is usa
 English. [COMPLIANCE.md](COMPLIANCE.md) records the legal basis of the 2026
 configurations and the yearly process of refreshing them.
 
+Package-manager release archives and standalone desktop downloads contain DE, GB, IE, NZ and MT,
+with DE selected for a clean launch. Internal source builds retain all six profiles, including
+`ru-2026` for 1C workflows. The interface language is independent of the selected country profile.
+
 ```bash
 make build/bin/ledger share
 build/bin/ledger                       # Sign in, Create account, or Work offline
@@ -75,10 +79,10 @@ not copied. For an editable statutory migration, reconcile separately before usi
 
 ## Optional Appwrite storage
 
-On macOS or Linux, launch `build/bin/ledger --appwrite --config ru-2026`
-(or `de-2026`). Choose a private book name and sign in or create an account.
-**Create example book** copies the published ООО «Ромашка» or Musterfirma
-GmbH teaching book into a new private book and runs the normal native posting rules.
+On macOS or Linux, launch `build/bin/ledger --appwrite --config de-2026`.
+Choose a private book name and sign in or create an account.
+**Create example book** copies the published Musterfirma GmbH teaching book
+into a new private book and runs the normal native posting rules.
 It refuses to replace an existing book. To reopen it, use the same account,
 configuration and book name, then **Open existing book**. An incorrect name or
 configuration never silently creates a book. **Create empty book** creates a
@@ -86,7 +90,8 @@ separate book; **New account + empty book** registers and creates in one step.
 
 For independent offline recovery, choose **File → Export Offline Book Copy** and
 save as `infobase.xml` in a new private directory. Reopen offline with
-`build/bin/ledger --config <same-configuration> --data <that-directory>`. The
+`build/bin/ledger --config <same-configuration> --data <that-directory>`; keep
+the explicit `--config` when reopening an existing book. The
 export includes every persistent native table, including attachments, posting
 history and period locks. It is an unencrypted snapshot of the current in-memory
 book, not another active provider or a replacement for tested backups.
