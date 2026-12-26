@@ -54,7 +54,7 @@ EVIDENCE={c:{} for c in COUNTRIES}
 def put(codes,key,*args):
     for c in codes.split(): EVIDENCE[c][key]=item(*args)
 put('ru','service','authored','services sale_services',(),(),'Separate bought/sold service types; no asserted 2027 statutory issue.')
-put('de','service','tested','expense_invoice outgoing_invoice',(1,9),(CORE+'test_de_2026','tests/de_structured_invoice_test.py'),'Posted service expense and domestic structured sale on fixtures; not all B2B cases.')
+put('de','service','tested','expense_invoice consultancy_purchase outgoing_invoice',(1,9),(CORE+'test_de_2026','tests/de_structured_invoice_test.py','tests/exact_tax_reconciliation_test.py'),'Legacy expense remains supported. Separate exact entry records verified domestic 19% hourly consultancy, not originals or filing; domestic structured sales are separately tested.')
 reviewed={'gb':('ordinary VAT-registered B2B standard service (GBP)',Y),
           'ie':('explicit domestic management consultancy (EUR)',Y),
           'nz':('registered domestic supplier information; amount thresholds, not a mandatory invoice','tests/nz_supply_info_test.py'),
@@ -189,6 +189,12 @@ def snapshot(config_dir=None):
                     'cloud_round_trip':('2026-12-25: synthetic outgoing v2 revision; 35 typed tables and explicit offline reopen'
                                         if code=='sale' else 'not separately exercised for incoming invoices in the live provider run'),
                     'report':'docs/exact-service-records.md'}
+        elif c=='de':
+            entry['service_record_evidence']['consultancy_purchase']={
+                'native_local_regression':evidence_ref('tests/exact_tax_reconciliation_test.py'),
+                'expected_mode':'integer-minor-units',
+                'cloud_round_trip':'not independently exercised for this purchase type',
+                'report':'docs/de-consultancy-purchase.md'}
         # Fingerprint *all* authored data (including payroll/closing/analytics), not
         # only counts. Source path digests detect changed rules/forms even when
         # rate numbers and classification IDs stay unchanged. These are review
@@ -219,17 +225,21 @@ def render(data):
           '| Profile | Service purchase: new record | Service sale: new record | Separate storage evidence |','|---|---|---|---|']
     for e in data['countries'].values():
         codes=next(w['documents'] for w in e['workflows'] if w['id']=='service')
-        assert len(codes)==2
+        assert len(codes)>=2
         by_code={r['code']:r['new_record_money'] for r in e['documents']}
         statuses={'integer-minor-units':'integer minor units declared','legacy-floating-point':'**legacy floating-point; no stored-integer guarantee**'}
         evidence=e['service_record_evidence']
         if not evidence:
             proof='Not covered by the four-country storage replay.'
         elif all(by_code[k]==row['expected_mode'] for k,row in evidence.items()):
-            proof='[Native purchase and sale](../tests/country_provider_reference.py); [live outgoing cloud, 35 tables + offline reopen](exact-service-records.md).'
+            if e['profile']=='de-2026':
+                proof='[Native consultancy, saved exact evidence and reports](de-consultancy-purchase.md); cloud not separately verified.'
+            else:
+                proof='[Native purchase and sale](../tests/country_provider_reference.py); [live outgoing cloud, 35 tables + offline reopen](exact-service-records.md).'
         else:
             proof='Source no longer matches the mode required by the named native storage regression; reverify.'
-        out+=['| '+e['profile']+' | '+' | '.join('`'+d+'`: '+statuses[by_code[d]] for d in codes)+' | '+proof+' |']
+        formats=['`'+d+'`: '+statuses[by_code[d]] for d in codes]
+        out+=['| '+e['profile']+' | '+'; '.join(formats[:-1])+' | '+formats[-1]+' | '+proof+' |']
     out+=['','Each cell links to its country section. The detailed table separates document definitions, printable forms, named tests and missing work. The machine-readable export also includes source IDs by topic, rate applicability and evidence windows. A regulator’s homepage is only a pointer, not evidence that a specific workflow complies.','',
           '| Workflow | '+' | '.join(c.upper() for c in COUNTRIES)+' |','|'+ '---|'*(len(COUNTRIES)+1)]
     for i,(_,title,_) in enumerate(ROWS):

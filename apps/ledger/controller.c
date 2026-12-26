@@ -247,6 +247,7 @@ static void preview_entries(window_t *win) {
   snprintf(doc->contract_reference, sizeof(doc->contract_reference), "%s", edited->contract_reference);
   snprintf(doc->discount_terms, sizeof(doc->discount_terms), "%s", edited->discount_terms);
   snprintf(doc->legal_note, sizeof(doc->legal_note), "%s", edited->legal_note);
+  snprintf(doc->comment, sizeof(doc->comment), "%s", edited->comment);
   ledger_preview_entries(database, g_ledger->cfg, doc_id);
   send_message(get_window_item(win, ID_DOCUMENT_POSTINGS), tvRefresh, 0, NULL);
 }
