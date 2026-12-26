@@ -664,7 +664,7 @@
          class: numbering, recalculation of documents when they or their lines
          change. default= fills new records; on-delete= says what deleting a
          referenced record does: cascade, nullify or deny. -->
-    <database name="ib" class="ledger_ib" version="10" baseline-version="9" migration="additive">
+    <database name="ib" class="ledger_ib" version="11" baseline-version="9" migration="additive">
       <table name="organizations">
         <field name="id" type="integer" key="YES" />
         <field name="legal_details" type="string" length="512" />
@@ -1326,6 +1326,29 @@
       <table name="issued_original_chunks" since-version="10">
         <field name="id" type="integer" key="YES" />
         <field name="original_id" type="integer" relation="issued_originals.id" on-delete="deny" />
+        <field name="ordinal" type="integer" />
+        <field name="data" type="string" length="2045" />
+      </table>
+      <table name="supplier_originals" since-version="11" local-only="true">
+        <field name="id" type="integer" key="YES" />
+        <field name="document_id" type="integer" relation="documents.id" on-delete="deny" />
+        <field name="posting_revision_id" type="integer" relation="posting_revisions.id" on-delete="deny" />
+        <field name="counterparty_id" type="integer" relation="counterparties.id" on-delete="deny" />
+        <field name="source_number" type="string" length="96" />
+        <field name="supplier_vat" type="string" length="32" />
+        <field name="buyer_vat" type="string" length="32" />
+        <field name="supplier_name" type="string" length="160" />
+        <field name="buyer_name" type="string" length="160" />
+        <field name="item_name" type="string" length="160" />
+        <field name="issue_date" type="date" />
+        <field name="due_date" type="date" />
+        <field name="recorded_utc" type="string" length="24" />
+        <field name="size" type="int64" />
+        <field name="sha256" type="string" length="65" />
+      </table>
+      <table name="supplier_original_chunks" since-version="11" local-only="true">
+        <field name="id" type="integer" key="YES" />
+        <field name="original_id" type="integer" relation="supplier_originals.id" on-delete="deny" />
         <field name="ordinal" type="integer" />
         <field name="data" type="string" length="2045" />
       </table>
@@ -1995,6 +2018,7 @@
         <Button name="entries_toggle" text="Dr/Cr" tooltip="Show or hide the entries this document writes" />
         <Button name="print" text="Print" icon="ledger-print" tooltip="Save and write the print forms" />
         <Button name="original" text="Original..." tooltip="Issue once or export the exact retained original" />
+        <Button name="supplier_original" text="Supplier Source..." tooltip="Review or export the received supplier-original file" />
         <Space name="command_flex" />
         <Button name="cancel" text="Cancel" />
       </StackView>

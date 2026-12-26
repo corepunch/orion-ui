@@ -524,6 +524,14 @@ Salden ohne Konto in der Konfiguration, ausgelassen: %s</string>
   <string source="Due date:" where="document">Fällig am:</string>
   <string source="Item kind:" where="item">Artikelart:</string>
   <string source="goods or service" where="item">goods (Ware) oder service (Leistung)</string>
+  <string source="Supplier original exported.">Originalbeleg exportiert.</string>
+  <string source="Supplier original retained. No accounting entries changed.">Originalbeleg gespeichert. Keine Buchung wurde geändert.</string>
+  <string source="The source is unsupported, duplicated or differs from the exact posted invoice. No evidence was retained.">Der Beleg wird nicht unterstützt, ist bereits vorhanden oder stimmt nicht mit der gebuchten Rechnung überein. Es wurde kein Original gespeichert.</string>
+  <string source="Post and save the exact supplier purchase before attaching its source.">Vor dem Anhängen des Originalbelegs die genaue Eingangsrechnung buchen und speichern.</string>
+  <string source="Retained source could not be read.">Der gespeicherte Originalbeleg konnte nicht gelesen werden.</string>
+  <string source="Supplier Source">Lieferantenbeleg</string>
+  <string source="Review or export the received supplier-original file">Empfangenen Originalbeleg prüfen oder exportieren</string>
+  <string source="Supplier Source...">Lieferantenbeleg...</string>
   <string source="Supply kind:" where="document">Leistungsart:</string>
   <string source="Tax scheme:" where="document">Besteuerungsverfahren:</string>
   <string source="References" where="document">Referenzen</string>
