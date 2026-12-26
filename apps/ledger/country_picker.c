@@ -209,7 +209,7 @@ static result_t demo_picker_proc(window_t *w,uint32_t msg,uint32_t wp,void *arg)
 const db_configuration_t *ledger_pick_demo(window_t *parent) {
   demo_picker_t picker={0};
   picker.count=ledger_demo_choices(g_ledger->catalog,g_ledger->share_dir,picker.choices,ARRAY_LEN(picker.choices));
-  if(!picker.count){message_box(parent,ui_tr("No demo databases are installed."),ui_tr("Open demo database"),MB_OK);return NULL;}
+  if(!picker.count){message_box(parent,ui_tr("No demo databases are installed."),ui_tr("Open demo company"),MB_OK);return NULL;}
   uint32_t id=show_dialog_from_form(&ledger_demo_pick_form,NULL,parent,demo_picker_proc,&picker);
   return picker_configuration((int)id);
 }

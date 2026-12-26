@@ -101,8 +101,8 @@ and one shared database plan are not inferred from mocks.
     python3 -B apps/ledger/appwrite/normalized/provision_plan.py --project qualification-offline --database ledger-normalized-test
 
 Dry creation plan only: no CLI execution, network, schema or billing changes.
-Fresh database spec with identity and seed intent is 45 tables, 568 columns,
-97 indexes (seven scoped affected-document group indexes); max estimated native inline row 14,996 bytes. Verify all columns,
+Fresh database spec with identity and seed intent is 46 tables, 571 columns,
+98 indexes (seven scoped affected-document group indexes); max estimated native inline row 14,996 bytes. Verify all columns,
 available unique indexes, server-only ACL, DB direct-user access disabled if
 supported, regional endpoint/identity, actual staged transaction operation
 counts, HTTP limits/quotas and isolated capacity before any provisioning.
@@ -234,3 +234,57 @@ is qualified yet. Public anonymous registration/execute, abuse-rate limits,
 retention/session lifecycle and actual cleanup worker remain explicit release
 gates. The current temporary internal UI requires sign-in to an approved
 synthetic demo identity; no embedded credential and no local fallback.
+
+## One-click anonymous demo (internal Romashka, not a normal book)
+
+Native Appwrite anonymous auth runs in the background without any human sign-in,
+email/password, or embedded credentials. The separate public_demo and
+ demo_function_id ledger-demo select only that endpoint; enabled:false keeps
+private-book Function disabled. Both gates stay false in shipping config.
+The reviewed ru-2026 fixture is for internal Romashka QA only; commercial
+country selection remains the five reviewed profiles.
+
+The distinct Function uses LEDGER_V5_PUBLIC_DEMO_ENABLED=anonymous-demo-only,
+LEDGER_V5_PUBLIC_DEMO_DATABASE=ledger-normalized-v5, fixed owner project/region,
+plus independently approved current-v11 fixture SHA and configuration.
+Execute ACL authenticated users (including anonymous sessions), never any or
+unauthenticated guests. Verify JWT Account.get AND current session provider
+anonymous, exact user ID, blank email/phone; only demo_open/page/save; registered
+accounts and ordinary book actions deny before privileged row I/O. No users
+admin scope on public Function, no local/old cloud fallback.
+
+Additional server-private demo_slots table has unique identity and eight
+fixed immutable row IDs, providing an atomic global admission bound. Exact
+retry reuses the same guest generation; the ninth gets 429. Slots occupy
+until complete expired cleanup. One hour from verified account creation,
+512-row / 32-revision / 32-operation save caps, one-second committed-save
+throttle. Direct Appwrite anonymous auth (https://appwrite.io/docs/products/auth/anonymous)
+uses platform rate limits; raw unadmitted anonymous account creation and
+Function invocation quotas are separate from Ledger admitted-book bound.
+Monitor those limits before commercial enablement.
+
+Operator-only expiry cleanup: run exactly one serialized worker, no concurrent
+workers on different hosts. Set a restricted admin key in environment
+LEDGER_DEMO_CLEANUP_API_KEY and exact project confirmation in
+LEDGER_DEMO_CLEANUP_PROJECT; use a private persistent lock file. Dry run:
+
+    python3 -B apps/ledger/appwrite/normalized/cleanup_public_demo.py --lock-file /private/ledger-demo-cleanup.lock
+
+Add --apply-expired only with authorized scheduled expiry cleanup. It checks
+slot/generation, one-hour expiry + six-minute pending-transaction grace,
+exact reserved demo book/seed/row/revision identity, ordinary-book absence,
+current blank email/phone/password, no OAuth identities/passkeys/memberships,
+only anonymous sessions. Converted/reused/inconsistent records fail closed.
+Revoke disposable sessions, delete exact staged/current rows, immutable
+receipts, seed intent/book/generation, verify account again before deleting,
+then free slot last. Lost ACK/partial failure resumes from remaining rows.
+Dry-run prints aggregate counts only. No public RPC invokes cleanup. Operator
+requires rows read/write and user/session read/write; verify provider API
+response/scopes before scheduling. Does not delete unadmitted anonymous
+identities or unrelated users. Keep Function disabled on persistent cleanup
+failure or exhausted capacity.
+
+Qualification requires actual anonymous session/provider, exact canonical
+192-row native sample, editable same guest reopen, cross-guest denial,
+registered account rejection, no public direct tables, rate/expiry/cap and
+cleanup verification. No normal accounting release follows from a working demo.

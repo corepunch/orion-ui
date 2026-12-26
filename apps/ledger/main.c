@@ -219,7 +219,15 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   if (restore_backup && !data_dir) {
     fprintf(stderr, "[ledger] --restore-backup requires an explicit --data directory\n"); fflush(stderr); return false;
   }
-  if(cloud_mode && !ledger_cloud_active()){
+  if(storage.demo){
+    // A guest session must remain a guest. Never repair failed anonymous
+    // authentication by asking for ordinary credentials.
+    if(!cloud_mode || !ledger_cloud_demo_available(g_ledger->configuration)){
+      ledger_storage_closed(ledger_opened_store);
+      message_box(NULL,ui_tr("Could not open this cloud demo."),ui_tr("Open demo company"),MB_OK);
+      return false;
+    }
+  }else if(cloud_mode && !ledger_cloud_active()){
     register_commctl_classes();
     choose_ui_language(language,share);
     if(!ledger_choose_account(false)){ledger_storage_closed(ledger_opened_store);return false;}

@@ -7,6 +7,7 @@
 #include "storage_progress.h"
 #ifdef LEDGER_NATIVE_APPWRITE
 bool ledger_cloud_active(void){return ledger_cloud_native_active();}
+bool ledger_cloud_demo_guest_auth(const char *share,const char *profile,char *error,size_t cap){return ledger_cloud_native_guest_auth(share,profile,error,cap);}
 bool ledger_cloud_demo_configured(const char *share,const char *configuration){return ledger_cloud_native_demo_configured(share,configuration);}
 bool ledger_cloud_demo_available(const char *configuration){return ledger_cloud_native_example_available(configuration);}
 bool ledger_cloud_demo_active(void){return ledger_cloud_native_demo_active();}
@@ -88,6 +89,7 @@ database_t *ledger_open_appwrite_demo(void){
 }
 #else
 bool ledger_cloud_active(void){return false;}
+bool ledger_cloud_demo_guest_auth(const char *share,const char *profile,char *error,size_t cap){(void)share;(void)profile;(void)error;(void)cap;return false;}
 bool ledger_cloud_demo_configured(const char *share,const char *configuration){(void)share;(void)configuration;return false;}
 bool ledger_cloud_demo_available(const char *configuration){(void)configuration;return false;}
 bool ledger_cloud_demo_active(void){return false;}
