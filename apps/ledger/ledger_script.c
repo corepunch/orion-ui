@@ -832,11 +832,13 @@ static int l_stock_fulfill_batch(lua_State *L) {
 }
 #include "build/generated/apps/ledger/ledger_api.h"
 
-static void run_file(const char *path) {
+static bool run_file(const char *path) {
   if (luaL_dofile(g_lua, path) != LUA_OK) {
     fprintf(stderr, "[ledger] script %s: %s\n", path, lua_tostring(g_lua, -1));
     lua_pop(g_lua, 1);
+    return false;
   }
+  return true;
 }
 
 typedef struct { char (*names)[256]; int count, cap; } plugin_list_t;
@@ -858,16 +860,17 @@ static bool_t collect_lua(AXdirent const *entry, void *userdata) {
 static int by_name(const void *a, const void *b) { return strcmp((const char *)a, (const char *)b); }
 
 // Plugins load in name order, so a configuration can number them.
-static void run_plugins(const char *dir) {
+static bool run_plugins(const char *dir) {
   plugin_list_t list = {0};
-  axListDir(dir, collect_lua, &list);
+  bool ok = axListDir(dir, collect_lua, &list);
   if (list.count) qsort(list.names, (size_t)list.count, sizeof(*list.names), by_name);
   for (int i = 0; i < list.count; i++) {
     char path[LEDGER_PATH_MAX * 2];
     snprintf(path, sizeof(path), "%s/%s", dir, list.names[i]);
-    run_file(path);
+    if (!run_file(path)) ok = false;
   }
   free(list.names);
+  return ok;
 }
 
 bool ledger_script_open(const char *config_dir, const char *data_dir) {
@@ -885,16 +888,21 @@ bool ledger_script_open(const char *config_dir, const char *data_dir) {
   g_handlers = luaL_ref(g_lua, LUA_REGISTRYINDEX);
   char path[LEDGER_PATH_MAX * 2];
   snprintf(path, sizeof(path), "%s/rules.lua", config_dir);
-  if (axPathExists(path)) run_file(path);
+  bool trusted = g_ledger && g_ledger->trusted_transient_intent;
+  bool loaded = axPathExists(path) ? run_file(path) : !trusted;
   // Standard and custom plugins use the same deterministic Lua loader.
   snprintf(path, sizeof(path), "%s/../../stdplugs", config_dir);
-  if (axPathExists(path)) run_plugins(path);
+  if (axPathExists(path)) { if (!run_plugins(path)) loaded = false; }
+  else if (trusted) loaded = false;
   snprintf(path, sizeof(path), "%s/plugins", config_dir);
-  if (axPathExists(path)) run_plugins(path);
+  if (axPathExists(path) && !run_plugins(path)) loaded = false;
   if (data_dir && data_dir[0]) {
     snprintf(path, sizeof(path), "%s/plugins", data_dir);
-    if (axPathExists(path)) run_plugins(path);
+    // Trusted computation starts in a sealed fresh data directory. No book
+    // provided executable plugins are ever part of an accounting intent.
+    if (axPathExists(path) && (trusted || !run_plugins(path))) loaded = false;
   }
+  if (trusted && !loaded) { ledger_script_close(); return false; }
   return true;
 }
 
