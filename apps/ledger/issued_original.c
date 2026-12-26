@@ -4,6 +4,9 @@
 #include <orion/user/file.h>
 #include <time.h>
 #include <ctype.h>
+#include <libxml/parser.h>
+#include <libxml/tree.h>
+#include <inttypes.h>
 
 enum { ORIGINAL_MAX_BYTES = 1024 * 1024 };
 
@@ -168,4 +171,164 @@ bool ledger_original_issue(int document_id,int form_id,db_issued_original_t *out
   else db_schema_xml(ib,dbRevertChanges,0,NULL);
   if(!ok)return fail(error,cap,"The archive could not be confirmed. Reopen the book before retrying.");
   *out=a;return true;
+}
+
+// This preparation step never writes. Only the exact native, retained UBL
+// can supply the parties, lines, monetary strings and previous invoice ID.
+// Do not use this as a generic externally sourced UBL converter.
+static const xmlChar *de_cbc=BAD_CAST "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2";
+static const xmlChar *de_cac=BAD_CAST "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2";
+static bool de_element(xmlNodePtr node,const xmlChar *uri,const char *name) {
+  return node&&node->type==XML_ELEMENT_NODE&&node->ns&&xmlStrEqual(node->ns->href,uri)&&
+    xmlStrEqual(node->name,BAD_CAST name);
+}
+static xmlNodePtr de_one(xmlNodePtr parent,const xmlChar *uri,const char *name) {
+  xmlNodePtr result=NULL;
+  for(xmlNodePtr n=parent?parent->children:NULL;n;n=n->next){
+    if(!de_element(n,uri,name))continue;
+    if(result)return NULL;
+    result=n;
+  }
+  return result;
+}
+static bool de_content(xmlNodePtr n,const char *expected) {
+  xmlChar *s=n?xmlNodeGetContent(n):NULL;
+  bool ok=s&&xmlStrEqual(s,BAD_CAST expected);
+  xmlFree(s);
+  return ok;
+}
+static bool de_minor(xmlNodePtr parent,const char *name,int64_t exact) {
+  if(exact<0)return false;
+  char expected[40];
+  snprintf(expected,sizeof(expected),"%" PRId64 ".%02" PRId64,exact/100,exact%100);
+  xmlNodePtr n=de_one(parent,de_cbc,name);
+  xmlChar *currency=n?xmlGetProp(n,BAD_CAST "currencyID"):NULL;
+  bool ok=currency&&xmlStrEqual(currency,BAD_CAST "EUR")&&de_content(n,expected);
+  xmlFree(currency);return ok;
+}
+static xmlNodePtr de_copy(xmlDocPtr target,xmlNodePtr root,xmlNodePtr old) {
+  xmlNodePtr node=old?xmlDocCopyNode(old,target,1):NULL;
+  if(node&&xmlAddChild(root,node))return node;
+  xmlFreeNode(node);return NULL;
+}
+
+bool ledger_de_credit_candidate(int source_id,const char *candidate_number,const char *date,const char *reason,
+                               char **bytes,size_t *length,char *error,size_t cap) {
+  if(bytes)*bytes=NULL;
+  if(length)*length=0;
+  if(!bytes||!length||!error||!cap)return false;
+  error[0]=0;
+  database_t *ib=g_ledger?g_ledger->ib:NULL,*cfg=g_ledger?g_ledger->cfg:NULL;
+  if(!ib||!cfg||ib->read_only||ib->edit_parent||ib->access_enabled||!ib->source_path[0]||
+     g_ledger->archive_actor[0]||strcmp(g_ledger->configuration,"de-2026"))
+    return fail(error,cap,"A local German owner book is required.");
+  const db_setting_t *settings=(const void*)send_db_message(cfg,dbFind,TABLE_SETTINGS,(void*)(intptr_t)1);
+  if(!settings||strcmp(settings->code,"de-2026")||strcmp(settings->currency_code,"EUR"))
+    return fail(error,cap,"The accounting configuration or functional currency changed.");
+  if(!reason||!*reason||strlen(reason)>=256||!candidate_number||!*candidate_number||strlen(candidate_number)>=64||
+     !ledger_valid_date(date)||strcmp(date,"2027-01-01")<0||strcmp(date,"2027-12-31")>0)
+    return fail(error,cap,"The candidate requires a distinct number, documented reason and reviewed event date.");
+  const db_document_t *d=(const void*)send_db_message(ib,dbFind,TABLE_DOCUMENTS,(void*)(intptr_t)source_id);
+  if(!d||!d->posted||!d->exact_money||d->correction_of||ledger_document_imported(d)||d->currency_id||
+     strcmp(d->supply_kind,"services")||strcmp(d->tax_scheme,"ordinary")||d->advance_invoice_refs[0]||
+     d->payment_reference[0]||d->discount_terms[0]||strcmp(d->date,d->supply_date)||strcmp(d->date,d->tax_date)||
+     strcmp(d->date,"2027-01-01")<0||strcmp(date,d->date)<0||!strcmp(candidate_number,d->number)||
+     d->amount_minor<=0||d->vat_minor<=0||d->total_minor<=d->vat_minor||d->total_minor-d->vat_minor!=d->amount_minor||
+     ledger_period_closed(ib,date)||ledger_reversal_linked(ib,source_id))
+    return fail(error,cap,"The exact reviewed source invoice is not eligible.");
+  db_document_t source=*d;
+  db_issued_original_t saved;
+  const db_print_form_t *form=(const void*)send_db_message(cfg,dbFind,TABLE_PRINT_FORMS,(void*)(intptr_t)9);
+  if(!form||form->doc_type_id!=source.doc_type_id||strcmp(form->template,"invoice-ubl.xml")||
+     ledger_required_output(&source)!=form->id||
+     ledger_original_find(ib,source.id,&saved)<=0||saved.form_id!=form->id||
+     strcmp(saved.configuration,"de-2026")||strcmp(saved.document_number,source.number)||strcmp(saved.document_date,source.date))
+    return fail(error,cap,"The exact native structured invoice must already be issued and retained.");
+  const db_posting_revision_t *rev=(const void*)send_db_message(ib,dbFind,TABLE_POSTING_REVISIONS,(void*)(intptr_t)saved.posting_revision_id);
+  if(!rev||rev->document_id!=source.id||rev->doc_type_id!=source.doc_type_id||!rev->exact_money||!rev->lines_captured||
+     strcmp(rev->action,"post")||strcmp(rev->number,source.number)||strcmp(rev->date,source.date)||
+     rev->amount_minor!=source.amount_minor||rev->vat_minor!=source.vat_minor||rev->total_minor!=source.total_minor)
+    return fail(error,cap,"The retained invoice has no matching exact native posting revision.");
+  result_node_t *allocations=owned_rows(ib,TABLE_REVISION_BANK_ALLOCATIONS,"invoice_id",source.id);
+  bool has_payment_history=allocations||ib->error[0];
+  free_result_list(allocations);
+  double due=0,paid=0;
+  if(has_payment_history||!ledger_document_settlement(ib,cfg,source.id,&due,&paid)||paid!=0||due!=(double)source.total_minor/100.0)
+    return fail(error,cap,"Only a wholly unpaid invoice with no payment history is supported.");
+
+  unsigned char *original=NULL;
+  if(!original_bytes(ib,&saved,&original))return fail(error,cap,"The retained source failed its archive integrity check.");
+  xmlDocPtr xml=xmlReadMemory((const char*)original,(int)saved.size,NULL,NULL,XML_PARSE_NONET|XML_PARSE_NOBLANKS);
+  free(original);
+  xmlDocPtr target=NULL;
+  xmlChar *result=NULL;int size=0;
+  xmlNodePtr root=xml?xmlDocGetRootElement(xml):NULL;
+  if(!de_element(root,BAD_CAST "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2","Invoice")||
+     xml->intSubset||xml->extSubset||
+     !de_content(de_one(root,de_cbc,"CustomizationID"),"urn:cen.eu:en16931:2017")||
+     !de_content(de_one(root,de_cbc,"InvoiceTypeCode"),"380")||
+     !de_content(de_one(root,de_cbc,"ID"),source.number)||!de_content(de_one(root,de_cbc,"IssueDate"),source.date)||
+     !de_content(de_one(root,de_cbc,"DocumentCurrencyCode"),"EUR"))goto done;
+  xmlNodePtr tax=de_one(root,de_cac,"TaxTotal"),subtotal=de_one(tax,de_cac,"TaxSubtotal");
+  xmlNodePtr monetary=de_one(root,de_cac,"LegalMonetaryTotal"),line=de_one(root,de_cac,"InvoiceLine");
+  xmlNodePtr category=de_one(subtotal,de_cac,"TaxCategory"),item=de_one(line,de_cac,"Item");
+  xmlNodePtr line_category=de_one(item,de_cac,"ClassifiedTaxCategory");
+  xmlNodePtr quantity=de_one(line,de_cbc,"InvoicedQuantity");
+  xmlChar *unit=quantity?xmlGetProp(quantity,BAD_CAST "unitCode"):NULL;
+  bool hourly=unit&&xmlStrEqual(unit,BAD_CAST "HUR");
+  xmlFree(unit);
+  if(!hourly||!de_content(de_one(category,de_cbc,"ID"),"S")||!de_content(de_one(category,de_cbc,"Percent"),"19.00")||
+     !de_content(de_one(line_category,de_cbc,"ID"),"S")||!de_content(de_one(line_category,de_cbc,"Percent"),"19.00")||
+     !de_minor(tax,"TaxAmount",source.vat_minor)||!de_minor(subtotal,"TaxAmount",source.vat_minor)||
+     !de_minor(subtotal,"TaxableAmount",source.amount_minor)||
+     !de_minor(monetary,"LineExtensionAmount",source.amount_minor)||!de_minor(monetary,"TaxExclusiveAmount",source.amount_minor)||
+     !de_minor(monetary,"TaxInclusiveAmount",source.total_minor)||!de_minor(monetary,"PayableAmount",source.total_minor)||
+     !de_minor(line,"LineExtensionAmount",source.amount_minor)||
+     de_one(root,de_cac,"AllowanceCharge")||de_one(root,de_cac,"BillingReference"))goto done;
+  xmlNodePtr required_party[]={de_one(root,de_cac,"AccountingSupplierParty"),de_one(root,de_cac,"AccountingCustomerParty")};
+  xmlNodePtr period=de_one(root,de_cac,"InvoicePeriod");
+  if(!required_party[0]||!required_party[1]||!de_content(de_one(period,de_cbc,"StartDate"),source.supply_date)||
+     !de_content(de_one(period,de_cbc,"EndDate"),source.supply_date))goto done;
+  target=xmlNewDoc(BAD_CAST "1.0");
+  if(!target)goto done;
+  xmlNodePtr credit=xmlNewDocNode(target,NULL,BAD_CAST "CreditNote",NULL);
+  if(!credit)goto done;
+  xmlDocSetRootElement(target,credit);
+  xmlNsPtr ns=xmlNewNs(credit,BAD_CAST "urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2",NULL);
+  xmlNsPtr cbc=xmlNewNs(credit,de_cbc,BAD_CAST "cbc"),cac=xmlNewNs(credit,de_cac,BAD_CAST "cac");
+  if(!ns||!cbc||!cac)goto done;
+  xmlSetNs(credit,ns);
+  if(!xmlNewTextChild(credit,cbc,BAD_CAST "CustomizationID",BAD_CAST "urn:cen.eu:en16931:2017")||
+     !xmlNewTextChild(credit,cbc,BAD_CAST "ID",BAD_CAST candidate_number)||
+     !xmlNewTextChild(credit,cbc,BAD_CAST "IssueDate",BAD_CAST date)||
+     !xmlNewTextChild(credit,cbc,BAD_CAST "CreditNoteTypeCode",BAD_CAST "381"))goto done;
+  xmlNodePtr legal_note=de_one(root,de_cbc,"Note");
+  xmlChar *party_note=legal_note?xmlNodeGetContent(legal_note):NULL;
+  char note[1024];
+  int note_len=snprintf(note,sizeof(note),"Stornorechnung wegen vollständiger Entgeltminderung: %s. %s",reason,
+                        party_note?(const char*)party_note:"");
+  xmlFree(party_note);
+  if(note_len<0||(size_t)note_len>=sizeof(note)||!xmlNewTextChild(credit,cbc,BAD_CAST "Note",BAD_CAST note)||
+     !xmlNewTextChild(credit,cbc,BAD_CAST "DocumentCurrencyCode",BAD_CAST "EUR")||!de_copy(target,credit,period))goto done;
+  xmlNodePtr billing=xmlNewChild(credit,cac,BAD_CAST "BillingReference",NULL);
+  xmlNodePtr ref=billing?xmlNewChild(billing,cac,BAD_CAST "InvoiceDocumentReference",NULL):NULL;
+  if(!ref||!xmlNewTextChild(ref,cbc,BAD_CAST "ID",BAD_CAST source.number)||
+     !xmlNewTextChild(ref,cbc,BAD_CAST "IssueDate",BAD_CAST source.date)||
+     !de_copy(target,credit,required_party[0])||!de_copy(target,credit,required_party[1])||
+     !de_copy(target,credit,tax)||!de_copy(target,credit,monetary))goto done;
+  xmlNodePtr own_line=de_copy(target,credit,line),qty=de_one(own_line,de_cbc,"InvoicedQuantity");
+  if(!own_line||!qty)goto done;
+  xmlNodeSetName(own_line,BAD_CAST "CreditNoteLine");
+  xmlNodeSetName(qty,BAD_CAST "CreditedQuantity");
+  if(xmlReconciliateNs(target,credit)<0)goto done;
+  xmlDocDumpFormatMemoryEnc(target,&result,&size,"UTF-8",1);
+done:
+  xmlFreeDoc(xml);
+  xmlFreeDoc(target);
+  if(result&&size>0&&(size_t)size<=ORIGINAL_MAX_BYTES){
+    *bytes=malloc((size_t)size+1);
+    if(*bytes){memcpy(*bytes,result,(size_t)size);(*bytes)[size]=0;*length=(size_t)size;}
+  }
+  xmlFree(result);
+  return *bytes||fail(error,cap,"The retained source is not the supported single-line hourly standard-rate structured invoice.");
 }
