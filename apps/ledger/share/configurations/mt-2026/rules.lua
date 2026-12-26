@@ -84,3 +84,18 @@ function validate_invoice(ctx)
   assert(code=="mt_art10_2027" and ctx.type.code=="sale","No buyer-created tax invoice")
   art10(ctx)
 end
+
+-- Shared-company authoring qualifies only the existing 2027 reviewed sale,
+-- never old generic profiles, purchases or an automatically inferred supply.
+function validate_company_service_facts(ctx)
+  local d=ctx.document
+  assert(ctx.type.code=="sale" and d.supply_kind=="mt_it_support" and d.tax_scheme=="ordinary",
+         "Unreviewed shared-company service or tax scheme")
+  assert(current_window(ctx)=="mt_art10_2027","No reviewed shared-company workflow covers this date")
+  ledger.invoice.required(d.comment,"Source review reference")
+  for _,line in ipairs(ledger.fetch("ib","doc_lines","document_id",d.id)) do
+    local item=assert(ledger.find("ib","items",line.item_id),"Missing service item")
+    assert(item.kind=="service","Use an explicitly classified service item")
+  end
+  validate_domestic_service(ctx)
+end
