@@ -5,6 +5,7 @@
 #include "ledger.h"
 #include <ctype.h>
 #include <float.h>
+#include <limits.h>
 #include <math.h>
 #include <stddef.h>
 #include <orion/user/money.h>
@@ -487,7 +488,15 @@ void ledger_recalc_document(database_t *ib, database_t *cfg, int doc_id) {
   db_doc_type_t *type = find(cfg, TABLE_DOC_TYPES, doc->doc_type_id);
   if (doc->currency_id && doc->rate == 0) doc->rate = ledger_rate_on(ib, doc->currency_id, doc->date);
   if (!doc->currency_id) doc->rate = 0;
-  if      (type && type->script[0])    sum_entries(ib, doc);  // a scripted type's entries are its amounts
+  if (form_is(type, "bank_payment")) {
+    int64_t minor = 0;
+    if (doc->bank_amount[0]) money_parse_decimal(doc->bank_amount, 2, &minor);
+    doc->amount_minor = doc->total_minor = minor;
+    doc->vat_minor = 0;
+    doc->amount = doc->total = (double)minor / 100.0;
+    doc->vat = 0;
+  }
+  else if   (type && type->script[0])    sum_entries(ib, doc);  // a scripted type's entries are its amounts
   else if (form_is(type, "operation")) date_manual_entries(ib, doc);
   else if (form_is(type, "payroll"))   recalc_payroll(ib, cfg, doc, type);
   else if (form_is(type, "assets"))    recalc_assets(ib, doc);
@@ -847,6 +856,29 @@ bool ledger_document_imported(const db_document_t *doc) {
   return doc && !strncmp(doc->import_source, "1cd:", 4);
 }
 
+static bool matches_posting_entries(result_node_t *snapshots, result_node_t *current) {
+  result_node_t *a = snapshots, *b = current;
+  bool same = a && b;
+  while (a && b && same) {
+    const db_revision_entry_t *x = *(db_revision_entry_t **)a->data;
+    const db_entry_t *y = *(db_entry_t **)b->data;
+    same = x->debit_id == y->debit_id && x->credit_id == y->credit_id &&
+      x->debit_subconto_id == y->debit_subconto_id && x->credit_subconto_id == y->credit_subconto_id &&
+      x->debit_subconto2_id == y->debit_subconto2_id && x->debit_subconto3_id == y->debit_subconto3_id &&
+      x->credit_subconto2_id == y->credit_subconto2_id && x->credit_subconto3_id == y->credit_subconto3_id &&
+      x->debit_tax_set == y->debit_tax_set && x->debit_tax_minor == y->debit_tax_minor &&
+      x->debit_permanent_minor == y->debit_permanent_minor && x->debit_temporary_minor == y->debit_temporary_minor &&
+      x->credit_tax_set == y->credit_tax_set && x->credit_tax_minor == y->credit_tax_minor &&
+      x->credit_permanent_minor == y->credit_permanent_minor && x->credit_temporary_minor == y->credit_temporary_minor &&
+      x->currency_id == y->currency_id && x->amount == y->amount && x->quantity == y->quantity &&
+      x->currency_amount == y->currency_amount && x->exact_money == y->exact_money &&
+      (!x->exact_money || (x->amount_minor == y->amount_minor && x->quantity_milli == y->quantity_milli)) &&
+      !strcmp(x->date, y->date) && !strcmp(x->content, y->content);
+    a = a->next; b = b->next;
+  }
+  return same && !a && !b;
+}
+
 // A legacy XML draft may store quantity/price but no calculated line amounts.
 // post_goods consumes the stored net/gross basis. A later dbUpdate would
 // recalculate totals only *after* writing the journal, so never let it turn a
@@ -870,14 +902,190 @@ static bool exact_bank_payment_type(const db_doc_type_t *type) {
   return !strcmp(type->code, "receipt") && !strcmp(type->base, "total") && type->vat_book == 0;
 }
 
+static bool gb_invoice_basis(database_t *cfg, const char *date) {
+  const db_setting_t *profile = settings(cfg);
+  if (!profile || strcmp(profile->code, "gb-2026") || strcmp(profile->currency_code, "GBP") ||
+      !ledger_valid_date(date)) return false;
+  result_node_t *reviews = fetch(cfg, TABLE_WORKFLOW_REVIEWS, NULL, 0);
+  unsigned matches = 0;
+  EACH_RECORD(db_workflow_review_t, review, reviews)
+    if (!strcmp(review->family, "gb_domestic_vat") && !strcmp(review->code, "gb_domestic_b2b_service") &&
+        strcmp(date, review->valid_from) >= 0 && strcmp(date, review->reviewed_through) <= 0) matches++;
+  free_result_list(reviews);
+  return matches == 1;
+}
+
+static int gb_invoice_side(database_t *cfg, const db_document_t *doc, const db_doc_type_t *type) {
+  if (!type || !doc->exact_money || !gb_invoice_basis(cfg, doc->date)) return 0;
+  if (!strcmp(type->code, "sale") && type->vat_book == 1) return 1;
+  if (!strcmp(type->code, "purchase") && type->vat_book == 2) return 2;
+  return 0;
+}
+
+static int bank_invoice_revision(database_t *ib, const db_document_t *doc, int side, int settlement) {
+  if (!doc->posted || doc->correction_of || doc->import_source[0] || doc->currency_id ||
+      strcmp(doc->tax_scheme, "ordinary") || doc->total_minor <= 0) return 0;
+  result_node_t *revisions = fetch(ib, TABLE_POSTING_REVISIONS, "document_id", doc->id);
+  const db_posting_revision_t *rev = revisions && !revisions->next ? *(db_posting_revision_t **)revisions->data : NULL;
+  int revision = rev && rev->exact_money && rev->lines_captured && rev->doc_type_id == doc->doc_type_id &&
+    !strcmp(rev->action, "post") && !strcmp(rev->date, doc->date) && !strcmp(rev->number, doc->number) &&
+    rev->total_minor == doc->total_minor ? rev->id : 0;
+  free_result_list(revisions);
+  if (!revision) return 0;
+  result_node_t *snapshots = fetch(ib, TABLE_REVISION_ENTRIES, "revision_id", revision);
+  result_node_t *current = fetch(ib, TABLE_ENTRIES, "document_id", doc->id);
+  bool ok = matches_posting_entries(snapshots, current);
+  int64_t total = 0;
+  EACH_RECORD(db_entry_t, entry, current) {
+    int account = side == 1 ? entry->debit_id : entry->credit_id;
+    int party = side == 1 ? entry->debit_subconto_id : entry->credit_subconto_id;
+    if (!entry->exact_money || entry->currency_id || entry->amount_minor <= 0 ||
+        account != settlement || party != doc->counterparty_id || strcmp(entry->date, doc->date) ||
+        !money_add(total, entry->amount_minor, &total)) { ok = false; break; }
+  }
+  free_result_list(snapshots); free_result_list(current);
+  return ok && total == doc->total_minor ? revision : 0;
+}
+
+// A booked reversal releases its original allocations. Source IDs remain reserved.
+// A posting cannot insert a new allocation before any existing linked movement.
+static bool bank_invoice_paid(database_t *ib, int invoice, int invoice_revision, const char *booking, int64_t *paid) {
+  *paid = 0;
+  result_node_t *allocations = fetch(ib, TABLE_REVISION_BANK_ALLOCATIONS, "invoice_id", invoice);
+  bool ok = allocations || !ib->error[0];
+  EACH_RECORD(db_revision_bank_allocation_t, allocation, allocations) {
+    const db_posting_revision_t *rev = find(ib, TABLE_POSTING_REVISIONS, allocation->revision_id);
+    const db_document_t *payment = rev ? find(ib, TABLE_DOCUMENTS, rev->document_id) : NULL;
+    if (!rev || !rev->exact_money || !rev->bank_transaction[0] || strcmp(rev->action, "post") ||
+        !payment || !payment->posted || !payment->exact_money || strcmp(rev->date, payment->date) ||
+        strcmp(rev->bank_transaction, payment->bank_transaction) ||
+        allocation->invoice_revision_id != invoice_revision || allocation->amount_minor <= 0 ||
+        (booking && strcmp(booking, rev->date) < 0)) { ok = false; break; }
+    result_node_t *links = fetch(ib, TABLE_REVERSAL_LINKS, "original_id", payment->id);
+    bool released = links != NULL;
+    if (links) {
+      const db_reversal_link_t *link = *(db_reversal_link_t **)links->data;
+      const db_document_t *reverse = find(ib, TABLE_DOCUMENTS, link->reversal_id);
+      ok = !links->next && link->revision_id == rev->id && reverse && reverse->posted &&
+        reverse->exact_money && reverse->correction_of == payment->id && ledger_valid_date(reverse->date) &&
+        (!booking || strcmp(booking, reverse->date) >= 0);
+    } else if (ib->error[0]) ok = false;
+    free_result_list(links);
+    if (!ok || (!released && !money_add(*paid, allocation->amount_minor, paid))) { ok = false; break; }
+  }
+  free_result_list(allocations);
+  return ok;
+}
+
+static bool source_key_valid(const char *key) {
+  if (!*key) return false;
+  for (const char *c = key; *c; c++)
+    if (!((*c >= 'A' && *c <= 'Z') || (*c >= 'a' && *c <= 'z') ||
+          (*c >= '0' && *c <= '9') || strchr("-_.:/", *c))) return false;
+  return true;
+}
+
+static bool post_bank_payment(const post_t *p, bool preview) {
+  database_t *ib = p->ib;
+  db_document_t *doc = p->doc;
+  const db_doc_type_t *type = p->type;
+  bool incoming = !strcmp(type->code, "bank_in");
+  int bank = incoming ? type->debit_id : type->credit_id;
+  int settlement = incoming ? type->credit_id : type->debit_id;
+  const db_account_t *bank_chart = find(p->cfg, TABLE_ACCOUNTS, bank);
+  const db_account_t *settlement_chart = find(p->cfg, TABLE_ACCOUNTS, settlement);
+  if (!ib->source_path[0] || !gb_invoice_basis(p->cfg, doc->date) || !type->exact_money || !doc->exact_money ||
+      (!incoming && strcmp(type->code, "bank_out")) || type->vat_book || type->vat_debit_id ||
+      type->vat_credit_id || !bank_chart || strcmp(bank_chart->code, "1000") ||
+      !settlement_chart || strcmp(settlement_chart->code, incoming ? "1100" : "2000") ||
+      ledger_subconto_table(p->cfg, bank)[0] || strcmp(ledger_subconto_table(p->cfg, settlement), "counterparties")) {
+    snprintf(ib->error, sizeof(ib->error), "%s", LEDGER_EXACT_PAYMENT_UNSUPPORTED);
+    return false;
+  }
+  if (!send_db_message(ib, dbBeginChanges, 0, NULL)) return false;
+  const char *error = LEDGER_EXACT_PAYMENT_INVALID;
+  bool ok = false;
+  result_node_t *allocations = NULL;
+  int64_t amount, allocated = 0;
+  const db_bank_account_t *account = find(ib, TABLE_BANK_ACCOUNTS, doc->bank_account_id);
+  if (!account || !account->number[0] || account->organization_id != 1 || account->counterparty_id ||
+      account->currency_id || !find(ib, TABLE_ORGANIZATIONS, account->organization_id) ||
+      !find(ib, TABLE_COUNTERPARTIES, doc->counterparty_id) || doc->currency_id || doc->tax_date[0] ||
+      doc->import_source[0] || doc->correction_of || !source_key_valid(doc->bank_transaction) ||
+      !money_parse_decimal(doc->bank_amount, 2, &amount) || amount <= 0 || amount > 999999999999LL)
+    goto done;
+
+  int source_field = ledger_field(ib, TABLE_POSTING_REVISIONS, "bank_transaction");
+  result_node_t *existing = (void *)send_db_message(ib, dbFetch, MAKEDWORD(TABLE_POSTING_REVISIONS, source_field),
+    doc->bank_transaction);
+  if (existing || ib->error[0]) {
+    if (existing) error = LEDGER_EXACT_PAYMENT_DUPLICATE;
+    free_result_list(existing);
+    goto done;
+  }
+  result_node_t *lines = fetch(ib, TABLE_DOC_LINES, "document_id", doc->id);
+  bool has_lines = lines || ib->error[0];
+  free_result_list(lines);
+  if (has_lines) goto done;
+  allocations = fetch(ib, TABLE_BANK_ALLOCATIONS, "document_id", doc->id);
+  enum { MAX_ALLOCATIONS = 100 };
+  db_revision_bank_allocation_t parts[MAX_ALLOCATIONS];
+  size_t count = 0;
+  EACH_RECORD(db_bank_allocation_t, allocation, allocations) {
+    const db_document_t *invoice = find(ib, TABLE_DOCUMENTS, allocation->invoice_id);
+    const db_doc_type_t *invoice_type = invoice ? find(p->cfg, TABLE_DOC_TYPES, invoice->doc_type_id) : NULL;
+    int side = incoming ? 1 : 2;
+    if (count == MAX_ALLOCATIONS || !invoice || gb_invoice_side(p->cfg, invoice, invoice_type) != side ||
+        invoice->counterparty_id != doc->counterparty_id || strcmp(invoice->date, doc->date) >= 0 ||
+        (incoming ? invoice_type->debit_id : invoice_type->credit_id) != settlement ||
+        ledger_reversal_linked(ib, invoice->id)) goto done;
+    for (size_t i = 0; i < count; i++) if (parts[i].invoice_id == invoice->id) goto done;
+
+    int revision = bank_invoice_revision(ib, invoice, side, settlement);
+    int64_t minor, paid;
+    if (!revision || !money_parse_decimal(allocation->amount, 2, &minor) || minor <= 0 ||
+        !bank_invoice_paid(ib, invoice->id, revision, doc->date, &paid) || paid > invoice->total_minor ||
+        minor > invoice->total_minor - paid || !money_add(allocated, minor, &allocated)) goto done;
+    parts[count++] = (db_revision_bank_allocation_t){ .invoice_id = invoice->id,
+      .invoice_revision_id = revision, .amount_minor = minor };
+  }
+  if (!count || allocated != amount) goto done;
+
+  g_posting_depth++;
+  db_entry_t entry = { .document_id = doc->id, .debit_id = type->debit_id, .credit_id = type->credit_id,
+    .debit_subconto_id = incoming ? 0 : doc->counterparty_id,
+    .credit_subconto_id = incoming ? doc->counterparty_id : 0,
+    .exact_money = true, .amount_minor = amount, .amount = (double)amount / 100.0 };
+  snprintf(entry.date, sizeof(entry.date), "%s", doc->date);
+  snprintf(entry.content, sizeof(entry.content), "%s %s", type->name, doc->number);
+  ok = delete_entries(ib, doc->id) && send_db_message(ib, dbInsert, TABLE_ENTRIES, &entry);
+  if (ok && !preview) {
+    doc->posted = true;
+    int revision = send_db_message(ib, dbUpdate, TABLE_DOCUMENTS, doc) ? ledger_record_revision(ib, doc, "post") : 0;
+    ok = revision > 0;
+    for (size_t i = 0; ok && i < count; i++) {
+      parts[i].revision_id = revision;
+      ok = db_schema_xml(ib, dbInsert, TABLE_REVISION_BANK_ALLOCATIONS, &parts[i]) != 0;
+    }
+  }
+  g_posting_depth--;
+done:
+  free_result_list(allocations);
+  if (ok && send_db_message(ib, dbCommitChanges, 0, NULL)) return true;
+  send_db_message(ib, dbRevertChanges, 0, NULL);
+  snprintf(ib->error, sizeof(ib->error), "%s", error);
+  return false;
+}
+
 // Posting hooks and entry replacement share one nested database change scope.
 static bool post_document(database_t *ib, database_t *cfg, int doc_id, bool preview) {
   // A later rejection for another document must not display this earlier diagnostic.
   if (ib && (!strcmp(ib->error, LEDGER_MISSING_GOODS_BASIS) ||
-             !strcmp(ib->error, LEDGER_EXACT_PAYMENT_UNSUPPORTED))) ib->error[0] = 0;
+             !strcmp(ib->error, LEDGER_EXACT_PAYMENT_UNSUPPORTED) ||
+             !strcmp(ib->error, LEDGER_EXACT_PAYMENT_INVALID) || !strcmp(ib->error, LEDGER_EXACT_PAYMENT_DUPLICATE))) ib->error[0] = 0;
   post_t p;
   if (!posting_of(ib, cfg, doc_id, &p, preview ? "preview" : "post")) return false;
-  if (p.doc->exact_money && exact_bank_payment_type(p.type)) {
+  if (p.doc->exact_money && exact_bank_payment_type(p.type) && !form_is(p.type, "bank_payment")) {
     snprintf(ib->error, sizeof(ib->error), "%s", LEDGER_EXACT_PAYMENT_UNSUPPORTED);
     fprintf(stderr, "[ledger] %s rejected: exact bank receipt/payment workflow is not supported (document=%d)\n",
             preview ? "preview" : "post", doc_id);
@@ -895,6 +1103,11 @@ static bool post_document(database_t *ib, database_t *cfg, int doc_id, bool prev
   }
   if (!preview && ledger_period_closed(ib, p.doc->date)) {
     fprintf(stderr, "[ledger] post rejected: document=%d date=%s is closed\n", doc_id, p.doc->date); fflush(stderr); return false;
+  }
+  if (form_is(p.type, "bank_payment")) return post_bank_payment(&p, preview);
+  if (p.doc->bank_transaction[0] || p.doc->bank_amount[0]) {
+    snprintf(ib->error, sizeof(ib->error), "%s", LEDGER_EXACT_PAYMENT_UNSUPPORTED);
+    return false;
   }
   bool entry_failed = false;
   p.entry_failed = &entry_failed;
@@ -1027,28 +1240,14 @@ int ledger_reverse_posting(database_t *ib, database_t *cfg, int original_id, con
     free_result_list(revisions); goto rejected;
   }
   int revision_id = latest->id;
+  int64_t allocated;
+  if (!bank_invoice_paid(ib, original_id, revision_id, date, &allocated) || allocated > 0) {
+    free_result_list(revisions);
+    goto rejected;
+  }
   result_node_t *snapshots = fetch(ib, TABLE_REVISION_ENTRIES, "revision_id", revision_id);
   result_node_t *current = fetch(ib, TABLE_ENTRIES, "document_id", original_id);
-  result_node_t *a = snapshots, *b = current;
-  bool same = a && b;
-  while (a && b && same) {
-    const db_revision_entry_t *x = *(db_revision_entry_t **)a->data;
-    const db_entry_t *y = *(db_entry_t **)b->data;
-    same = x->debit_id == y->debit_id && x->credit_id == y->credit_id &&
-      x->debit_subconto_id == y->debit_subconto_id && x->credit_subconto_id == y->credit_subconto_id &&
-      x->debit_subconto2_id == y->debit_subconto2_id && x->debit_subconto3_id == y->debit_subconto3_id &&
-      x->credit_subconto2_id == y->credit_subconto2_id && x->credit_subconto3_id == y->credit_subconto3_id &&
-      x->debit_tax_set == y->debit_tax_set && x->debit_tax_minor == y->debit_tax_minor &&
-      x->debit_permanent_minor == y->debit_permanent_minor && x->debit_temporary_minor == y->debit_temporary_minor &&
-      x->credit_tax_set == y->credit_tax_set && x->credit_tax_minor == y->credit_tax_minor &&
-      x->credit_permanent_minor == y->credit_permanent_minor && x->credit_temporary_minor == y->credit_temporary_minor &&
-      x->currency_id == y->currency_id && x->amount == y->amount && x->quantity == y->quantity &&
-      x->currency_amount == y->currency_amount && x->exact_money == y->exact_money &&
-      (!x->exact_money || (x->amount_minor == y->amount_minor && x->quantity_milli == y->quantity_milli)) &&
-      !strcmp(x->date, y->date) && !strcmp(x->content, y->content);
-    a = a->next; b = b->next;
-  }
-  same = same && !a && !b;
+  bool same = matches_posting_entries(snapshots, current);
   free_result_list(current); free_result_list(revisions);
   if (!same) { free_result_list(snapshots); goto rejected; }
   result_node_t *types = fetch(cfg, TABLE_DOC_TYPES, NULL, 0);
@@ -1536,6 +1735,16 @@ bool ledger_document_settlement(database_t *ib, database_t *cfg, int doc_id, dou
   *due = *paid = 0;
   if (!type || !doc->posted || !doc->counterparty_id || !type->vat_book) return false;
   bool debit = type->vat_book == 1;
+  int side = gb_invoice_side(cfg, doc, type);
+  if (side) {
+    int revision = bank_invoice_revision(ib, doc, side, debit ? type->debit_id : type->credit_id);
+    int64_t settled;
+    if (!revision || ledger_reversal_linked(ib, doc_id) ||
+        !bank_invoice_paid(ib, doc_id, revision, NULL, &settled) || settled > doc->total_minor) return false;
+    *due = (double)doc->total_minor / 100.0;
+    *paid = (double)settled / 100.0;
+    return true;
+  }
   int group = account_group(cfg, debit ? type->debit_id : type->credit_id), cp = doc->counterparty_id;
   if (!group) return false;
   db_entry_t **entries = NULL;
@@ -1544,6 +1753,9 @@ bool ledger_document_settlement(database_t *ib, database_t *cfg, int doc_id, dou
   bool reached = false;
   for (int i = 0; i < count; i++) {
     const db_entry_t *e = entries[i];
+    const db_document_t *origin = e->exact_money ? find(ib, TABLE_DOCUMENTS, e->document_id) : NULL;
+    if (origin && origin->correction_of) origin = find(ib, TABLE_DOCUMENTS, origin->correction_of);
+    if (origin && origin->bank_transaction[0]) continue;
     bool on_debit = ledger_account_within(cfg, e->debit_id, group) && e->debit_subconto_id == cp;
     bool on_credit = ledger_account_within(cfg, e->credit_id, group) && e->credit_subconto_id == cp;
     bool raises = debit ? on_debit : on_credit, settles = debit ? on_credit : on_debit;
