@@ -5,9 +5,33 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tools'))
 import country_data
 from check_configuration import PAYROLL_SUPPORT_WINDOWS, check, check_payroll_families
-from regulatory_deadlines import payroll_family
+from regulatory_deadlines import build_report, load_country_data, payroll_family
 
 class CountryDataTest(unittest.TestCase):
+    def test_payroll_transition_register_matches_december_2026_deadlines(self):
+        register=json.loads((ROOT/'regulatory/payroll-transition-2027.json').read_text(encoding='utf-8'))
+        entries=register['entries']
+        self.assertEqual(len(entries),14)
+        keys=[(row['country'],row['code']) for row in entries]
+        self.assertEqual(len(set(keys)),len(keys))
+
+        data=load_country_data(ROOT/'share/configurations')
+        report=build_report(data,datetime.date(2026,12,31),0)
+        events=[event for event in report['events'] if event['kind']=='payroll_rule_validity']
+        actual={(event['country'],event['code']):
+                (event['window_start'],event['ends_on']) for event in events}
+        self.assertEqual(len(actual),len(events))
+        expected={(row['country'],row['code']):tuple(row['configured_period']) for row in entries}
+        self.assertEqual(actual,expected)
+
+        for row in entries:
+            with self.subTest(country=row['country'],code=row['code']):
+                self.assertTrue(row['sources'])
+                self.assertTrue(row['status_2027'].strip())
+                self.assertTrue(row['next_step'].strip())
+                for source in row['sources']:
+                    self.assertTrue(source['url'].startswith('https://'),source)
+
     def test_payroll_family_ranges_and_current_year_completeness(self):
         self.assertEqual(len(PAYROLL_SUPPORT_WINDOWS['ru'])+len(PAYROLL_SUPPORT_WINDOWS['de']),14)
         self.assertEqual(PAYROLL_SUPPORT_WINDOWS['de']['soli'][0],'2026-01-01')
@@ -49,7 +73,7 @@ class CountryDataTest(unittest.TestCase):
         findings=check_payroll_families(partial,datetime.date(2027,1,1),'de')
         uncovered=[item for item in findings if 'no configured rule is in force' in item]
         self.assertEqual(len(uncovered),1)
-        self.assertIn('pv_an',uncovered[0])
+        self.assertTrue(any('payroll family pv_an' in item for item in uncovered),uncovered)
         removed=check_payroll_families({},datetime.date(2027,1,1),'ru')
         self.assertTrue(any('expected logical tax family has no configured rows' in item for item in removed))
         for extended_end in ('2027-01-02','2027-12-31'):

@@ -1,0 +1,181 @@
+{
+  "as_of": "2026-12-26",
+  "purpose": "Evidence register for the 14 configured RU/DE payroll rule families. This file records source and product status; it is not legal advice or authorization to calculate payroll outside the implemented review window.",
+  "configured_review_window": {
+    "ru": ["2025-01-01", "2026-12-31"],
+    "de": ["2025-01-01", "2026-12-31"]
+  },
+  "entries": [
+    {
+      "country": "ru",
+      "code": "ndfl",
+      "configured_period": ["2025-01-01", "2026-12-31"],
+      "configured_2026_basis": "Cumulative progressive scale 13/15/18/20/22 percent; child deduction threshold 450000 RUB.",
+      "sources": [
+        {"label": "FNS personal income tax", "url": "https://www.nalog.gov.ru/rn77/taxation/taxes/ndfl/"},
+        {"label": "FNS standard deductions", "url": "https://www.nalog.gov.ru/rn77/taxation/taxes/ndfl/nalog_vichet/"}
+      ],
+      "status_2027": "NOT CONFIRMED: the official FNS pages describe the rules introduced from 2025; no separate 2027 scale or 2027 deduction parameters were confirmed in this review. The NDFL page returned HTTP 200 and displayed an update date of 2026-12-26; the deductions page returned HTTP 200. Reachability does not establish 2027 validity.",
+      "next_step": "Verify the 2027 effective wording of Tax Code articles 218, 210 and 224 and the applicable FNS guidance; publish dated tax-scale rows only after confirmation."
+    },
+    {
+      "country": "ru",
+      "code": "contributions",
+      "configured_period": ["2026-01-01", "2026-12-31"],
+      "configured_2026_basis": "Unified insurance contribution tariff 30 percent up to the annual base and 15.1 percent above it; configured 2026 base 2979000 RUB. The distinct contributions_2 row is the 2025 predecessor, not a second current family.",
+      "sources": [
+        {"label": "FNS insurance contributions", "url": "https://www.nalog.gov.ru/rn77/taxation/insprem/"},
+        {"label": "Official publication portal, annual contribution base act", "url": "https://publication.pravo.gov.ru/"}
+      ],
+      "status_2027": "NOT CONFIRMED: no 2027 unified base or applicable 2027 tariff exception was established by the sources inspected. The FNS URL is monitored as recovered, but a direct fetch during this review returned HTTP 403; the publication-portal URL is a category page, not the identified 2027 act.",
+      "next_step": "Locate the enacted 2027 annual base act and check Tax Code article 427 eligibility/thresholds before adding a dated row. Do not extend the 2026 cap or the optional SME script by inference."
+    },
+    {
+      "country": "ru",
+      "code": "injury",
+      "configured_period": ["2025-01-01", "2026-12-31"],
+      "configured_2026_basis": "Occupational accident contribution for risk class I at 0.2 percent; the profile does not model all occupational risk classes.",
+      "sources": [
+        {"label": "Social Fund of Russia", "url": "https://sfr.gov.ru/"},
+        {"label": "Federal law on 2025–2027 injury tariffs (official publication search required)", "url": "https://publication.pravo.gov.ru/"}
+      ],
+      "status_2027": "NOT CONFIRMED: this review did not identify an authoritative 2027 class-I rate and applicability instrument from the linked SFR/publication pages. A class-I configured amount cannot represent other employer risk classes.",
+      "next_step": "Confirm the effective federal tariff law and the employer's assigned risk class for 2027; only then set a dated 2027 class-specific row."
+    },
+    {
+      "country": "de",
+      "code": "kv_an",
+      "configured_period": ["2026-01-01", "2026-12-31"],
+      "configured_2026_basis": "Employee statutory health insurance share 8.75 percent: 7.3 percent basic share plus half of the 2.9 percent 2026 average additional contribution; monthly cap 5812.50 EUR.",
+      "sources": [
+        {"label": "SGB V section 241", "url": "https://www.gesetze-im-internet.de/sgb_5/__241.html"},
+        {"label": "SGB V section 242a", "url": "https://www.gesetze-im-internet.de/sgb_5/__242a.html"},
+        {"label": "2026 social insurance ceilings source category", "url": "https://www.bundesregierung.de/"}
+      ],
+      "status_2027": "NOT CONFIRMED: 2027 average additional contribution and 2027 monthly ceiling were not confirmed. Actual insurer-specific additional contributions can differ from the configured average.",
+      "next_step": "Check the official 2027 average additional contribution and Social Insurance Calculation Parameters Regulation; record the applicable cap and average only after publication."
+    },
+    {
+      "country": "de",
+      "code": "pv_an",
+      "configured_period": ["2026-01-01", "2026-12-31"],
+      "configured_2026_basis": "Employee long-term care insurance share 1.8 percent, capped at 5812.50 EUR monthly. The default row does not apply the childless surcharge or child-count reductions.",
+      "sources": [
+        {"label": "SGB XI section 55", "url": "https://www.gesetze-im-internet.de/sgb_11/__55.html"},
+        {"label": "2026 social insurance ceilings source category", "url": "https://www.bundesregierung.de/"}
+      ],
+      "status_2027": "NOT CONFIRMED: the 2027 cap and any effective rate amendments were not confirmed. The configured flat employee amount does not establish individual PV liability for childlessness/children or all state-specific cases.",
+      "next_step": "Verify the 2027 legal rate and cap and decide whether employee attributes needed for the statutory surcharge/reduction can be represented before claiming full employee-level coverage."
+    },
+    {
+      "country": "de",
+      "code": "rv_an",
+      "configured_period": ["2026-01-01", "2026-12-31"],
+      "configured_2026_basis": "Employee pension insurance share 9.3 percent; monthly cap 8450 EUR.",
+      "sources": [
+        {"label": "SGB VI section 158", "url": "https://www.gesetze-im-internet.de/sgb_6/__158.html"},
+        {"label": "2026 social insurance ceilings source category", "url": "https://www.bundesregierung.de/"}
+      ],
+      "status_2027": "NOT CONFIRMED: no 2027 rate/ceiling combination has been approved in the profile or verified in this review.",
+      "next_step": "Check any 2027 statutory rate amendment and the official 2027 calculation-parameters regulation before adding a dated row."
+    },
+    {
+      "country": "de",
+      "code": "av_an",
+      "configured_period": ["2026-01-01", "2026-12-31"],
+      "configured_2026_basis": "Employee unemployment insurance share 1.3 percent; monthly cap 8450 EUR.",
+      "sources": [
+        {"label": "SGB III section 341", "url": "https://www.gesetze-im-internet.de/sgb_3/__341.html"},
+        {"label": "2026 social insurance ceilings source category", "url": "https://www.bundesregierung.de/"}
+      ],
+      "status_2027": "NOT CONFIRMED: no 2027 rate/ceiling combination has been approved in the profile or verified in this review.",
+      "next_step": "Check any 2027 statutory rate amendment and the official 2027 calculation-parameters regulation before adding a dated row."
+    },
+    {
+      "country": "de",
+      "code": "lst",
+      "configured_period": ["2026-01-01", "2026-12-31"],
+      "configured_2026_basis": "Annualized 2026 wage-tax scale for tax class I with the 2026 PAP scale.",
+      "sources": [
+        {"label": "BMF 2027 transition letter, 4 December 2026 (PDF)", "url": "https://www.bundesfinanzministerium.de/Content/DE/Downloads/Steuern/Steuerarten/Lohnsteuer/Programmablaufplan/2026-12-04-berechnung-ermittlung-LSt-ab-Januar-2027.pdf?__blob=publicationFile&v=3"},
+        {"label": "BMF 2026 PAP overview", "url": "https://www.bundesfinanzministerium.de/Web/DE/Themen/Steuern/Steuerarten/Lohnsteuer/Programmablaufplan/programmablaufplan.html"}
+      ],
+      "status_2027": "PARTIAL OFFICIAL TRANSITION, NOT PRODUCT ENABLEMENT: the BMF letter says employers must use the 2026 PAP for January 2027 wage tax until a date to be set after publication of the 2027 PAP; correction is generally required after the transition and details will accompany the 2027 PAP. This review fetched the official letter PDF (HTTP 200). The 2027 PAP and transition end date were not verified. Product validation still blocks dates after 2026-12-31.",
+      "next_step": "Obtain the published 2027 PAP and its correction/transition details. Separately design and test a dated temporary-use/correction workflow before changing the product's 2027 block."
+    },
+    {
+      "country": "de",
+      "code": "soli",
+      "configured_period": ["2026-01-01", "2026-12-31"],
+      "configured_2026_basis": "5.5 percent of wage tax with 2026 exemption threshold 20350 EUR annualized and configured 11.9 percent mitigation zone.",
+      "sources": [
+        {"label": "Solidarity Surcharge Act (SolZG), sections 3 and 4", "url": "https://www.gesetze-im-internet.de/solzg_1995/"},
+        {"label": "BMF 2027 transition letter", "url": "https://www.bundesfinanzministerium.de/Content/DE/Downloads/Steuern/Steuerarten/Lohnsteuer/Programmablaufplan/2026-12-04-berechnung-ermittlung-LSt-ab-Januar-2027.html"}
+      ],
+      "status_2027": "NOT CONFIRMED: the configured exemption/mitigation parameters are explicitly 2026 values. The BMF transition letter concerns wage-tax calculation and does not by itself establish 2027 Soli parameters.",
+      "next_step": "Verify the 2027 SolZG/EStG interaction and PAP treatment; do not carry the 2026 monthly threshold forward by assumption."
+    },
+    {
+      "country": "de",
+      "code": "kv_ag",
+      "configured_period": ["2026-01-01", "2026-12-31"],
+      "configured_2026_basis": "Employer statutory health insurance share 8.75 percent: 7.3 percent plus half of the 2.9 percent 2026 average additional contribution; monthly cap 5812.50 EUR.",
+      "sources": [
+        {"label": "SGB V sections 249 and 242a", "url": "https://www.gesetze-im-internet.de/sgb_5/__249.html"},
+        {"label": "SGB V section 242a", "url": "https://www.gesetze-im-internet.de/sgb_5/__242a.html"},
+        {"label": "2026 social insurance ceilings source category", "url": "https://www.bundesregierung.de/"}
+      ],
+      "status_2027": "NOT CONFIRMED: 2027 average additional contribution and ceiling were not verified.",
+      "next_step": "Verify the official 2027 average additional contribution and ceiling before updating the employer row."
+    },
+    {
+      "country": "de",
+      "code": "pv_ag",
+      "configured_period": ["2026-01-01", "2026-12-31"],
+      "configured_2026_basis": "Employer long-term care insurance share 1.8 percent; monthly cap 5812.50 EUR.",
+      "sources": [
+        {"label": "SGB XI section 58", "url": "https://www.gesetze-im-internet.de/sgb_11/__58.html"},
+        {"label": "2026 social insurance ceilings source category", "url": "https://www.bundesregierung.de/"}
+      ],
+      "status_2027": "NOT CONFIRMED: 2027 rate/cap were not verified. The employer's statutory share and any special-case allocation need to be checked against the 2027 law.",
+      "next_step": "Verify the 2027 contribution law and cap; do not assume employee-side special cases are mirrored by this flat employer row."
+    },
+    {
+      "country": "de",
+      "code": "rv_ag",
+      "configured_period": ["2026-01-01", "2026-12-31"],
+      "configured_2026_basis": "Employer pension insurance share 9.3 percent; monthly cap 8450 EUR.",
+      "sources": [
+        {"label": "SGB VI section 168", "url": "https://www.gesetze-im-internet.de/sgb_6/__168.html"},
+        {"label": "2026 social insurance ceilings source category", "url": "https://www.bundesregierung.de/"}
+      ],
+      "status_2027": "NOT CONFIRMED: no 2027 rate/ceiling combination was verified.",
+      "next_step": "Verify the 2027 statutory rate and calculation-parameters regulation before adding a dated row."
+    },
+    {
+      "country": "de",
+      "code": "av_ag",
+      "configured_period": ["2026-01-01", "2026-12-31"],
+      "configured_2026_basis": "Employer unemployment insurance share 1.3 percent; monthly cap 8450 EUR.",
+      "sources": [
+        {"label": "SGB III section 346", "url": "https://www.gesetze-im-internet.de/sgb_3/__346.html"},
+        {"label": "2026 social insurance ceilings source category", "url": "https://www.bundesregierung.de/"}
+      ],
+      "status_2027": "NOT CONFIRMED: no 2027 rate/ceiling combination was verified.",
+      "next_step": "Verify the 2027 statutory rate and calculation-parameters regulation before adding a dated row."
+    },
+    {
+      "country": "de",
+      "code": "u3",
+      "configured_period": ["2026-01-01", "2026-12-31"],
+      "configured_2026_basis": "Insolvency benefit levy 0.15 percent; monthly cap 8450 EUR.",
+      "sources": [
+        {"label": "SGB III section 358", "url": "https://www.gesetze-im-internet.de/sgb_3/__358.html"},
+        {"label": "SGB III section 360", "url": "https://www.gesetze-im-internet.de/sgb_3/__360.html"},
+        {"label": "2027 social insurance calculation parameters", "url": "https://www.bundesregierung.de/"}
+      ],
+      "status_2027": "PARTIAL: SGB III section 360 sets the statutory levy at 0.15 percent and records that annual exemptions may apply. This review did not verify 2027 exceptions or the 2027 cap.",
+      "next_step": "Check any 2027 statutory exception and the applicable published 2027 ceiling before adding a dated row."
+    }
+  ]
+}
