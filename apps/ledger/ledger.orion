@@ -2434,7 +2434,7 @@
         <Button name="login" text="Sign in" flags="flexspace"/><Button name="signup" text="Create account" flags="flexspace"/>
       </StackView>
       <Button name="demo" text="Open demo company" flags="BUTTON_DEFAULT"/>
-      <Label text="Explore sample books online. No sign-in required." font="small" color="secondary" h-align="center"/>
+      <Label text="Try a temporary online demo. No sign-in required." font="small" color="secondary" h-align="center"/>
       <Button name="cancel" text="Cancel"/>
     </form>
     <form name="storage_auth" title="Ledger account" width="340" spacing="9" padding="18" focus="email">
@@ -2454,7 +2454,7 @@
     <form name="demo_pick" title="Open demo company" width="420" spacing="9" padding="18">
       <Label text="Choose a sample company" font="title"/>
       <ComboBox name="database"/>
-      <Label text="Choose a cloud demo to explore Ledger without signing in."/>
+      <Label text="This editable demo expires after one hour. It is not a real company book. Do not enter real accounting data."/>
       <StackView orientation="horizontal" spacing="8">
         <Button name="cancel" text="Cancel" flags="flexspace"/><Button name="open" text="Open demo" flags="flexspace,BUTTON_DEFAULT"/>
       </StackView>
