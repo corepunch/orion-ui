@@ -361,7 +361,7 @@ class Store:
             else:
                 if meta["counts"].get(table,0)!=0:raise ValueError("Cannot omit nonempty native table")
                 meta["counts"].pop(table,None)
-        self._validate_transition(book,seed,fields,old,new)
+        self._validate_transition(book,seed,fields,old,new,version)
         data=self._revision_data(book,seed,r+1,t,fingerprint,meta,{"rows":delta,"presence":q},actor)
         ops.append(("create","n_revisions",rid(["revision",book,r+1]),data))
         try:self.db.atomic(ops)
@@ -372,7 +372,7 @@ class Store:
             if current and current["revision"]!=r:raise Conflict("Stale book revision")
             raise Unresolved("Atomic save unresolved; reopen or retry exact token")
         return {"b":book,"r":r+1}
-    def _validate_transition(self,book,seed,fields,old,new):
+    def _validate_transition(self,book,seed,fields,old,new,version):
         cache={}
         def prior(table,i):
             key=(table,i)
@@ -394,7 +394,6 @@ class Store:
                 if after and (after.get("correction_of",0) or after.get("bank_transaction") or after.get("bank_amount")):
                     raise ValueError("New correction/bank operation not yet qualified")
                 if after and after.get("posted") is True:
-                    if before is not None:raise ValueError("Posting an existing draft is not yet qualified; missing untouched group could differ")
                     posted_new.add(n)
             if table=="posting_revisions" and after is not None:
                 source=after.get("document_id")
@@ -404,6 +403,8 @@ class Store:
         for (table,n),after in new.items():
             before=old[table,n]
             if table in CHILDREN:
+                if before and after and before.get("document_id")!=after.get("document_id"):
+                    raise ValueError("Moving native source/journal rows between documents is not qualified")
                 for row in (before,after):
                     if row is None:continue
                     docid=row.get("document_id")
@@ -438,15 +439,50 @@ class Store:
         header_keys={"doc_type_id","date","number","amount","vat","total","amount_minor","vat_minor","total_minor","exact_money"}
         gl_keys=set(fields["revision_entries"])-{"id","revision_id"}
         line_keys=set(fields["revision_lines"])-{"id","revision_id","source_line_id"}
+        def group(table,doc,parent="document_id"):
+            if table not in fields:return {}
+            rows={};cursor=None;last=0
+            while True:
+                batch=self.db.page("n_"+table,{"book_key":book,"seed_key":seed,parent:doc},("id","ASC"),24,cursor)
+                if not batch:break
+                for item in batch:
+                    self._check(item,book,seed)
+                    n=integer(item["id"]);integer(item["ord"])
+                    if n<=last or item["$id"]!=rid(["row",book,seed,table,n]) or item.get(parent)!=doc:
+                        raise ValueError("Invalid native affected group")
+                    row=native_data(item,fields[table]);validate_row(table,row,version,self.schema)
+                    rows[n]=row;last=n
+                    if len(rows)>MAX_DATA_OPS:raise ValueError("Affected posting group exceeds qualification bound")
+                cursor=batch[-1]["$id"]
+            return rows
+        def overlay(table,doc,existing):
+            rows=dict(existing)
+            for (name,n),row in new.items():
+                if name!=table:continue
+                if row and row.get("document_id")==doc:rows[n]=row
+                elif n in rows:rows.pop(n)
+            return rows
         for rev,doc in revisions_new.items():
             source=current("documents",doc);capture=new["posting_revisions",rev]
+            existing=prior("documents",doc)
+            draft_lines={};draft_journal={}
+            if existing is not None:
+                # A historically posted/unposted group is not an ordinary draft.
+                # This narrow transition also excludes provisional journals and
+                # related bank/payroll/fixed asset work not yet qualified.
+                if (group("posting_revisions",doc) or group("asset_lines",doc)
+                    or group("payroll_lines",doc) or group("bank_allocations",doc)
+                    or group("bank_allocations",doc,"invoice_id")):
+                    raise ValueError("Historical or regulated draft group not qualified")
+                draft_lines=group("doc_lines",doc);draft_journal=group("entries",doc)
+                if draft_journal:raise ValueError("Prior provisional journal not qualified")
             if source.get("exact_money") is not True or capture.get("exact_money") is not True or capture.get("lines_captured") is not True:
                 raise ValueError("Only exact-money captured ordinary post qualified")
             if not equivalent("posting_revisions",source,capture,header_keys):
                 raise ValueError("Posting header differs from captured revision")
             if source.get("amount_minor",0)+source.get("vat_minor",0)!=source.get("total_minor",0):
                 raise ValueError("Stored exact invoice composition is inconsistent")
-            journal=[row for (t,_),row in new.items() if t=="entries" and row and row.get("document_id")==doc]
+            journal=list(overlay("entries",doc,draft_journal).values())
             captured=[row for (t,_),row in new.items() if t=="revision_entries" and row and row.get("revision_id")==rev]
             if not journal or not captured or any(not row.get("debit_id") or not row.get("credit_id") or row.get("exact_money") is not True for row in journal):
                 raise ValueError("New exact posting lacks balanced captured journal")
@@ -454,7 +490,7 @@ class Store:
                 return canonical({k:defaults("revision_entries",k,row.get(k)) for k in sorted(gl_keys)})
             if Counter(map(signature,journal))!=Counter(map(signature,captured)):
                 raise ValueError("Captured journal differs from posted journal")
-            lines={row["id"]:row for (t,_),row in new.items() if t=="doc_lines" and row and row.get("document_id")==doc}
+            lines=overlay("doc_lines",doc,draft_lines)
             evidence=[row for (t,_),row in new.items() if t=="revision_lines" and row and row.get("revision_id")==rev]
             if not lines or {row.get("source_line_id") for row in evidence}!=set(lines) or len(evidence)!=len(lines):
                 raise ValueError("Missing or duplicate captured source line")
