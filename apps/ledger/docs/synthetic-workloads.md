@@ -75,8 +75,10 @@ cover other behaviors.
 ## Automated checks and performance
 
 ```sh
-make ledger-large-test OPT=-O2 -j2
-# Faster iteration or a larger benchmark, using the same integration checker:
+make ledger-check OPT=-O2 -j2  # Routine CI: canonical Romashka + small correctness suites.
+# Historical 10,000-document RU/DE diagnostics: local opt-in only.
+make ledger-stress-test OPT=-O2 -j2
+# Or a specific size, using the same integration checker:
 python3 apps/ledger/tools/check_large_infobases.py --documents 1000
 python3 apps/ledger/tools/check_large_infobases.py --documents 50000 --timeout 1800
 python3 apps/ledger/tests/large_infobase_test.py
@@ -99,9 +101,15 @@ sums also detect omitted/duplicated account aggregation.
 The checker prints CPU times for load, posting, reports, 100 searches, save,
 and reopen/report generation. The harness prints raw/saved sizes and total
 wall time. Its default timeout is 600 seconds **per process**; timing values
-are observations, not machine-independent performance promises. CI runs the
-10,000-document scenario for each country. The 50,000-document case is an
-opt-in stress run to avoid inflating routine CI time.
+are observations, not machine-independent performance promises. Neither PR CI nor ordinary manual workflow dispatch generates large books.
+`ledger-check` instead reposts the checked-in ООО "Ромашка" fixture through
+the actual local and in-memory typed provider paths, checks all 192 persistent
+rows and the 58 journal entries, and verifies read-only reopen and explicit
+offline recovery. All targeted country and regulatory checks remain.
+The 10,000-document scenario for each country is preserved in the opt-in
+`ledger-stress-test` target; the old `ledger-large-test` command runs both
+ordinary checks and this historical diagnostic. A 50,000-document run is also
+explicitly opt-in.
 
 Headless checks exercise the database/report/search paths used by the UI.
 They do not measure interactive scrolling, painting, startup to first frame,
