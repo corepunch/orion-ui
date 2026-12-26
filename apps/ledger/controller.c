@@ -348,19 +348,23 @@ static void export_original(window_t *parent,const db_issued_original_t *a) {
   message_box(parent,ui_tr(ok?"Original exported. The book has not changed.":"The original could not be exported. Check its integrity and choose an unused filename."),
     ui_tr("Export Issued Original"),MB_OK);
 }
-typedef struct { int source_id; bool gb; db_issued_original_t correction; } full_correction_t;
+typedef enum { CORRECTION_NZ, CREDIT_GB, CREDIT_IE } full_correction_kind_t;
+typedef struct { int source_id; full_correction_kind_t kind; db_issued_original_t correction; } full_correction_t;
 static result_t full_correction_proc(window_t *win,uint32_t msg,uint32_t wparam,void *lparam) {
   const char *title=ui_tr("Issue Full Supply Correction");
   switch(msg) {
     case evCreate: {
       full_correction_t *state=lparam;win->userdata=state;
-      set_window_item_text(win,ID_FULL_SUPPLY_CORRECTION_SUMMARY,"%s",ui_tr(state->gb?
+      set_window_item_text(win,ID_FULL_SUPPLY_CORRECTION_SUMMARY,"%s",ui_tr(state->kind!=CORRECTION_NZ?
         "Issue a VAT credit note for a genuine agreed full price reduction.":
         "Full cancellation of a previously issued New Zealand taxable supply."));
-      set_window_item_text(win,ID_FULL_SUPPLY_CORRECTION_CONDITION,"%s",ui_tr(state->gb?
+      set_window_item_text(win,ID_FULL_SUPPLY_CORRECTION_CONDITION,"%s",ui_tr(state->kind==CREDIT_GB?
         "The full reduction was applied against this unpaid invoice, not written off as bad debt.":
+        state->kind==CREDIT_IE?
+        "For unpaid domestic management consultancy. Issue on the actual reduction date, within the Irish invoice deadline.":
         "Use only for an unpaid supply, with cancellation and provision on the date entered."));
-      if(state->gb)set_window_item_text(win,ID_FULL_SUPPLY_CORRECTION_DATE_LABEL,"%s",ui_tr("Offset and issue date:"));
+      if(state->kind!=CORRECTION_NZ)set_window_item_text(win,ID_FULL_SUPPLY_CORRECTION_DATE_LABEL,"%s",
+        ui_tr(state->kind==CREDIT_GB?"Offset and issue date:":"Reduction and issue date:"));
       return true;
     }
     case evCommand: {
@@ -379,18 +383,21 @@ static result_t full_correction_proc(window_t *win,uint32_t msg,uint32_t wparam,
       }
       // Operator enters the local civil date. Prevent obviously future dates
       // without changing it to the device's timezone.
-      time_t latest_time=time(NULL)+(state->gb?1:14)*60*60;
+      time_t latest_time=time(NULL)+(state->kind==CORRECTION_NZ?14:1)*60*60;
       const struct tm *today=gmtime(&latest_time);
       char latest[16]="";
       if(!today||!strftime(latest,sizeof(latest),"%Y-%m-%d",today)||strcmp(date,latest)>0){
         message_box(win,ui_tr("The date provided cannot be in the future."),title,MB_OK);
         return true;
       }
-      if(message_box(win,ui_tr(state->gb?
+      if(message_box(win,ui_tr(state->kind==CREDIT_GB?
           "Confirm a genuine agreed reduction to zero, applied in full as an offset to this unpaid invoice on the date entered. You are issuing the note on that date. Do not use this for bad debt or a refund.":
+          state->kind==CREDIT_IE?
+          "Confirm a genuine agreed reduction to zero on this wholly unpaid consultancy invoice. You are issuing the credit note on the entered reduction date.":
           "Confirm that the whole supply was cancelled, no payment was received and you are providing the correction on the entered date. The original remains unchanged."),
           title,MB_YESNO)!=IDYES)return true;
-      bool ok=state->gb?ledger_gb_issue_full_offset_credit(state->source_id,date,reason,&state->correction,error,sizeof(error)):
+      bool ok=state->kind==CREDIT_GB?ledger_gb_issue_full_offset_credit(state->source_id,date,reason,&state->correction,error,sizeof(error)):
+        state->kind==CREDIT_IE?ledger_ie_issue_full_service_credit(state->source_id,date,reason,&state->correction,error,sizeof(error)):
         ledger_nz_cancel_issued_supply(state->source_id,date,reason,&state->correction,error,sizeof(error));
       if(!ok){
         message_box(win,error[0]?error:ui_tr("The supply correction could not be issued."),title,MB_OK);
@@ -1182,19 +1189,22 @@ static void ledger_ui_reverse(lua_State *L, int id) {
   snprintf(message, sizeof(message), ui_tr("Reversal %s was posted and saved."), result ? result->number : "");
   message_box(g_ledger->main_win, message, ui_tr("Reverse Posting"), MB_OK);
 }
-static void show_full_correction(int id,bool gb) {
-  if(ledger_cloud_active() || !(gb?ledger_gb_credit_available():ledger_nz_correction_available())){
+static void show_full_correction(int id,full_correction_kind_t kind) {
+  bool available=kind==CREDIT_GB?ledger_gb_credit_available():
+    kind==CREDIT_IE?ledger_ie_credit_available():ledger_nz_correction_available();
+  if(ledger_cloud_active() || !available){
     message_box(g_ledger->main_win,ui_tr("This supply correction is only available in a matching local owner book."),
                 ui_tr("Issue Full Supply Correction"),MB_OK);
     return;
   }
-  full_correction_t state={.source_id=id,.gb=gb};
+  full_correction_t state={.source_id=id,.kind=kind};
   if(!show_dialog_from_form(&ledger_full_supply_correction_form,NULL,g_ledger->main_win,full_correction_proc,&state))return;
   after_save(0);
   export_original(g_ledger->main_win,&state.correction);
 }
-static void ledger_ui_nz_full_cancellation(lua_State *L,int id) { (void)L;show_full_correction(id,false); }
-static void ledger_ui_gb_full_offset_credit(lua_State *L,int id) { (void)L;show_full_correction(id,true); }
+static void ledger_ui_nz_full_cancellation(lua_State *L,int id) { (void)L;show_full_correction(id,CORRECTION_NZ); }
+static void ledger_ui_gb_full_offset_credit(lua_State *L,int id) { (void)L;show_full_correction(id,CREDIT_GB); }
+static void ledger_ui_ie_full_service_credit(lua_State *L,int id) { (void)L;show_full_correction(id,CREDIT_IE); }
 static void ledger_ui_stock(lua_State *L) {
   (void)L;
   const db_item_t *item = selected(ID_ITEMS_PAGE_ITEMS);
