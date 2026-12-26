@@ -227,6 +227,4 @@ def main():
     if not args.env_file:parser.error("--env-file required for the local operator; key is never printed")
     run(args.env_file,args.lua)
 if __name__=="__main__":
-    try:main()
-    except Exception as e:
-        print("Isolated QA failed:",str(e)[:240] if isinstance(e,Failure) else type(e).__name__,file=sys.stderr);sys.exit(1)
+    raise SystemExit("Retired Ledger cloud manifest tooling: no live calls are permitted. Use the normalized v5 qualification plan.")

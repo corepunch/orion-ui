@@ -1,12 +1,14 @@
+-- luacheck: globals transport json
 -- Optional cloud-only persistence. The host supplies fixed-origin HTTPS, a RAM-only
 -- cookie jar, native XML, secure random IDs, and SHA-256. Never accept a server key.
 local share = ...
+local legacy=share:gsub("/share$","/tests/fixtures/appwrite-legacy")
 local T, J = transport, json
 local function read(path)
   local f = assert(io.open(path, 'rb'), 'Packaged Ledger resource missing.')
   local bytes = f:read('*a'); f:close(); return bytes
 end
-local schema = J.decode(read(share .. '/ledger_appwrite_schema.json'))
+local schema = J.decode(read(legacy .. '/ledger_appwrite_schema.json'))
 local M = {}
 local account, acl, key, revision, manifest, pending, authenticated, namespace
 local function err(s) error(s, 0) end
