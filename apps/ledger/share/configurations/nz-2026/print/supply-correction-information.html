@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>SUPPLY CORRECTION INFORMATION {{number}}</title>
+<style>body{font:11pt Arial,sans-serif;margin:12mm;color:#111;max-width:180mm}table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid #888;padding:8px;text-align:right}th:first-child,td:first-child{text-align:left}h1{font-size:18pt}.reason{white-space:pre-wrap}@page{size:A4;margin:12mm}@media print{body{margin:0}}</style></head>
+<body><h1>SUPPLY CORRECTION INFORMATION</h1>
+<p><strong>{{org.name}}</strong><br>GST number: {{org.vat_id}}<br>Customer: {{source.counterparty.name}}</p>
+<p>Correction reference: <strong>{{number}}</strong><br>Date provided: {{date}}<br>Taxable supply information being corrected: <strong>{{source.number}}</strong>, dated {{source.date}}</p>
+<p class="reason"><strong>Full cancellation of the unpaid supply.</strong> {{comment}}</p>
+<table><thead><tr><th>Amounts (NZD)</th><th>Original</th><th>Decrease</th><th>Corrected</th></tr></thead><tbody>
+<tr><td>Net consideration</td><td>{{source.exact_net}}</td><td>{{source.exact_net}}</td><td>0.00</td></tr>
+<tr><td>GST</td><td>{{source.exact_tax}}</td><td>{{source.exact_tax}}</td><td>0.00</td></tr>
+<tr><td>Total payable</td><td>{{source.exact_total}}</td><td>{{source.exact_total}}</td><td>0.00</td></tr>
+</tbody></table><p>Keep this record with the original taxable supply information.</p></body></html>
