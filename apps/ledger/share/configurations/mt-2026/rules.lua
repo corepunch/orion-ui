@@ -104,3 +104,7 @@ function validate_company_service_facts(ctx)
   end
   validate_domestic_service(ctx)
 end
+
+function refuse_direct_supply_correction()
+  error("Use the explicit local credit-note workflow on the issued VAT invoice")
+end
