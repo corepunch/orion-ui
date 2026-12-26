@@ -76,3 +76,76 @@ The real shipped and frozen legacy Lua providers are separately tested against
 a simulated unknown-version head. Both reject opens and stale writes without
 creating any new rows. New protocol opt-in remains blocked until isolated
 Appwrite capacity and migration qualification are explicitly authorized.
+
+## Concrete qualification-only Appwrite Function
+
+`appwrite_backend.py` and `main.py` implement the isolated server path, using
+Appwrite TablesDB REST, not the local SQLite store. It is **disabled by
+default**, refuses existing `ledger` and requires an isolated database name
+`ledger-v4-qualification-<suffix>`. No provision/deploy command is supplied.
+
+Dry package only (creates a new directory, includes canonical generated native
+schema copied from share with SHA-256 receipts):
+
+    python3 -B apps/ledger/appwrite/segmented/package_function.py /tmp/new-ledger-v4-dry-package
+    python3 -B apps/ledger/tests/appwrite_segmented_backend_test.py
+
+After separate authorization and isolated capacity, the operator must create
+the table contract in `qualification-schema.json` in a wholly separate
+qualification database, disable direct client database access, configure
+empty table permissions + row security and exact indexes, verify metadata and
+index availability using `verify_schema.py` locally. Set authenticated-user
+execute access only; no anonymous access or public Function domain permission.
+The Function uses verified JWT-only Account.get to derive principal, never
+a caller user-id field, and a distinct injected ephemeral key with only
+`rows.read`/`rows.write` for the server storage path. It never writes other
+database tables, provisions schema, reads operator `.env` or exposes keys.
+
+The two **unique** revision indexes (book/revision and book/token hash) are
+essential; verify no shortened index prefixes. The deterministic <=36-character
+revision slot N+1 contains the full immutable manifest plus the exact request
+fingerprint as its durable receipt. Publication and acknowledgment state are
+one atomic create, not a mutable head update or upsert. If 409/429/5xx/network
+loss follows a possible insert, query the exact private receipt; only matching
+fingerprint/revision succeeds, otherwise the request is unresolved and must be
+reopened or retried with exactly the same token. Do not retry a fresh token.
+A restart that lost its RAM-only pending token must reopen the committed
+book before editing; no cross-process local pending write queue is promised.
+
+Stage writes are server-only documented atomic bulk create of up to four
+immutable segment rows. The current bounded private commit validator reads
+only specifically referenced IDs using indexed, cursor-paged groups of at
+most four, no unrelated snapshots/table scan. It still verifies the complete
+predecessor/proposed book and may exceed the intended performance goal;
+avoid interpreting client RPC reductions as system performance. Future
+incremental graph verification must retain trusted prior evidence and cannot
+weaken audit invariants. Read count/time and request/response UTF8 size limits
+fail closed. The documented `ttl=0` and `total=false` options need actual
+isolated API capability qualification before enabling.
+
+Backend mock tests force two-row cursor pages; initial actual native Function
+witness 7 client RPC + 7 JWT account reads + 24 TablesDB GET + 5 POST, 136,049
+server request-body bytes. Ordinary supplier edit four client RPC plus four
+JWT account reads +17 GET +2 POST, 6,791 server request-body bytes. With four
+rows/page, edit has 13 GET; current full graph verification reads ~156 KB
+actual fake backend response data. This is system-side read amplification,
+not yet a fully optimized cloud implementation. All metrics are in-process
+fake HTTPS transport counts, not real network rates or Appwrite capacity.
+
+Required before enablement: independently verified schema metadata and
+function scopes, no direct user ACL, per-principal/book staging quotas and
+request rate limits, two disposable identities, actual concurrent unique-slot
+and token conflicts, expired JWT/unauthorized cross-account, timestamps and
+Int64/Unicode envelope, dropped responses, actual platform deployment/body and
+timeout limits, quota/recovery and bounded cleanup. No production changes,
+billing change, actual customer data or unqualified migration allowed.
+
+Sources: [Functions development](https://appwrite.io/docs/products/functions/develop),
+[REST authentication](https://appwrite.io/docs/apis/rest),
+[table/index specification](https://appwrite.io/docs/products/databases/tablesdb/tables),
+[bulk creates](https://appwrite.io/docs/products/databases/tablesdb/bulk-operations),
+[transactions](https://appwrite.io/docs/products/databases/tablesdb/transactions),
+[queries/pagination](https://appwrite.io/docs/products/databases/tablesdb/pagination).
+Bulk create handles each bounded stage atomically; the single revision/receipt
+create is a smaller atomic commit than staging a separate mutable head and
+receipt in a multi-row transaction.
