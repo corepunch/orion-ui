@@ -900,10 +900,12 @@ ledger-large-test: $(BIN_DIR)/ledger-fixture-check$(EXE_EXT) $(BIN_DIR)/test_led
 
 .PHONY: ledger-regulatory-check
 ledger-regulatory-check:
+	python3 -B apps/ledger/tests/country_data_test.py
 	python3 -IB apps/ledger/tools/regulatory_sources.py validate
 	python3 -IB apps/ledger/tools/regulatory_sources.py render --check
 	python3 -IB apps/ledger/tests/regulatory_sources_test.py
 	python3 -IB apps/ledger/tests/test_regulatory_deadlines.py
+	python3 -IB apps/ledger/tests/regulatory_daily_test.py
 
 # Current native reader/writer replay. Maintainers may additionally exercise an
 # actual pre-amendment executable via the optional --previous test argument.
