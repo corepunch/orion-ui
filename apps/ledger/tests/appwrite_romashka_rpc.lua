@@ -19,7 +19,7 @@ T.call=rpc
 local function open(mode)
   local argument=rom_client_path:gsub("client%.lua$","schema.json")
   local s=assert(loadfile(rom_client_path))()(argument,T,J)
-  local xml=s.open('Romashka native fixture',mode or 'open')
+  local xml=s.open('ru-2026:Romashka native fixture',mode or 'open')
   return s,xml
 end
 function rom_mock_start()live=open('create');rpc('__reset',{})end

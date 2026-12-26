@@ -205,10 +205,10 @@ class Lifecycle(unittest.TestCase):
             return deepcopy(self.actors[proof])
         return Endpoint(provider or DurableREST(self.path),verify,lambda:NOW,{digest(self.snapshot)})
     def rpc(self,proof,body,provider=None):return self.endpoint(provider).handle(proof,body)
-    def seed(self,proof="a",name="Romashka",provider=None):
+    def seed(self,proof="a",name="ru-2026:Romashka",provider=None):
         status,out=self.rpc(proof,{"o":"seed","name":name,"t":"seed","snapshot":self.snapshot},provider)
         self.assertEqual(status,200,out);return out["result"]["b"]
-    def open(self,proof="a",name="Romashka"):
+    def open(self,proof="a",name="ru-2026:Romashka"):
         return self.rpc(proof,{"o":"open","name":name})
     def edit(self,book,proof="a",token="edit",provider=None,name="Renamed"):
         return self.rpc(proof,{"o":"save","b":book,"r":1,"t":token,"p":[["counterparties",1,"u",{"name":name}]]},provider)
@@ -330,7 +330,7 @@ class Lifecycle(unittest.TestCase):
         # future reviewed inventory/cleanup, not published after deletion.
         def final_seed(m,p,b):
             return m=="POST" and p.endswith("/operations") and any(o["tableId"]=="n_revisions" for o in b["operations"])
-        def start(p):return self.rpc("a",{"o":"seed","name":"Romashka","t":"seed","snapshot":self.snapshot},p)
+        def start(p):return self.rpc("a",{"o":"seed","name":"ru-2026:Romashka","t":"seed","snapshot":self.snapshot},p)
         seen={}
         def fence():
             seen.update(self.native());self.assertTrue(seen)
@@ -359,7 +359,7 @@ class Lifecycle(unittest.TestCase):
     def test_deletion_wins_during_inflight_book_read_no_response_data(self):
         book=self.seed();before=self.native(book)
         def native_read(m,p,b):return m=="GET" and "/tables/n_entries/rows?" in p
-        work=lambda p:self.rpc("a",{"o":"open","name":"Romashka"},p)
+        work=lambda p:self.rpc("a",{"o":"open","name":"ru-2026:Romashka"},p)
         (status,out),receipt=self.race(work,Gate(native_read),self.pending)
         self.assertEqual(status,403);self.assertEqual(out,{"error":"permission_denied"})
         self.assertEqual(self.native(book),before);self.assertEqual(self.pending(),receipt)
