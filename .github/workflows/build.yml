@@ -69,6 +69,7 @@ jobs:
         python3 -B apps/ledger/tests/appwrite_normalized_schema_test.py
         python3 -B apps/ledger/tests/appwrite_identity_test.py
         python3 -B apps/ledger/tests/appwrite_normalized_test.py
+        node --test apps/ledger/tests/account_deletion_contract_test.mjs
         python3 -B apps/ledger/tests/appwrite_v5_app_test.py
         lua5.4 apps/ledger/tests/marketplace_transport_test.lua
         python3 -IB apps/ledger/tests/ebay_checkpoint_test.py
