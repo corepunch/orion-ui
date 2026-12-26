@@ -1109,6 +1109,20 @@ bool ledger_script_post(const ledger_post_t *p, const char *function) {
   return call(p, function, 0);
 }
 
+bool ledger_script_validate(const ledger_post_t *p, const char *function) {
+  if (!function || !function[0]) return true;
+  if (!g_lua) {
+    fprintf(stderr, "[ledger] validation: document type '%s' needs rules.lua, none loaded\n", p->type->code);
+    return false;
+  }
+  push_context(p);
+  bool outer = g_readonly_hook;
+  g_readonly_hook = true;
+  bool ok = call(p, function, 0);
+  g_readonly_hook = outer;
+  return ok;
+}
+
 bool ledger_script_print(const ledger_post_t *p, const db_print_form_t *form, char *error, size_t error_sz) {
   if (!form->validate_script[0]) return true;
   if (!g_lua) {

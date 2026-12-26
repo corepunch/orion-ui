@@ -330,6 +330,12 @@ static bool is_line_table(database_t *db, uint32_t table_id, int doc_id) {
 
 static bool recalculate(database_t *db, int doc_id, bool number) {
   if (!doc_id || !cfg()) return true;
+  const db_document_t *current = (const void *)db_schema_xml(db, dbFind, TABLE_DOCUMENTS, (void *)(intptr_t)doc_id);
+  const db_doc_type_t *type = current ? (const void *)send_db_message(cfg(), dbFind, TABLE_DOC_TYPES,
+    (void *)(intptr_t)current->doc_type_id) : NULL;
+  if (current && current->posted && type && !strcmp(type->form, "document") &&
+      (current->exact_money || ledger_count_references(db, TABLE_ENTRIES, "document_id", doc_id) > 0 ||
+       ledger_count_references(db, TABLE_POSTING_REVISIONS, "document_id", doc_id) > 0)) return true;
   g_recalculating++;
   ledger_recalc_document(db, cfg(), doc_id);
   const db_document_t *doc = (const void *)db_schema_xml(db, dbFind, TABLE_DOCUMENTS, (void *)(intptr_t)doc_id);

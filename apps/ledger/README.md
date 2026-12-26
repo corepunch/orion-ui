@@ -163,7 +163,16 @@ for independent backups.
 
 `Reports > Recalculate` (F5) reposts legacy documents outside the closed period
 in date order and rebuilds the reports; posted exact trading documents are
-preserved. `Reports > Print Report Forms` writes the cash
+preserved. The public single-document recalculation call leaves an exact
+posting or a legacy document with stored journal entries or posting history
+unchanged. Saving and posting an eligible local legacy document through its
+ordinary document form recalculates its lines and totals inside the posting
+transaction. Preview on a posted legacy document validates the candidate in a
+rollback-only transaction. It leaves the journal, totals and history unchanged,
+so the journal view continues to show stored entries rather than proposed
+changes. F5 uses the internal recalculation path only as part of its
+transactional repost. A posted fixture with no materialized entries or history
+can still receive its initial calculation and posting. `Reports > Print Report Forms` writes the cash
 book. To protect a period from further changes, choose **Documents > Close
 Accounting Period**, review the date and confirm. The dialog saves the close;
 this is separate from posting the month-end closing document. A trusted
