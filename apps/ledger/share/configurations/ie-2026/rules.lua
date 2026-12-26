@@ -1,10 +1,14 @@
 -- Historical country behavior and current issuance are separate review windows.
 local function active(ctx)
   local date=ledger.invoice.date(ctx.document.date,"Invoice date")
+  local selected
   for _,w in ipairs(ledger.fetch("cfg","workflow_reviews")) do
-    if w.family=="ie_domestic_vat" and date>=w.valid_from and date<=w.reviewed_through then return w end
+    if w.family=="ie_domestic_vat" and date>=w.valid_from and date<=w.reviewed_through then
+      assert(not selected,"Overlapping Irish domestic VAT workflow reviews")
+      selected=w
+    end
   end
-  error("No reviewed Irish workflow covers this date")
+  return assert(selected,"No reviewed Irish workflow covers this date")
 end
 
 -- Deliberately separate transaction eligibility from the much broader published rate lookup.
@@ -60,6 +64,7 @@ local function validate(ctx,window)
   assert(d.supply_kind=="ie_mgmt","For verified management consultancy enter ie_mgmt as Supply kind; other classes are not reviewed")
   assert(d.date==d.tax_date and d.date==d.supply_date,"Same-day issue, supply and tax point required; advances/deferred points are not supported")
   assert(not d.discount_terms or d.discount_terms=="","Discount adjustments are not supported")
+  ledger.invoice.require_reviewed_domestic_service(ctx)
   local org,party,lines=ledger.invoice.check(ctx,{country="IE",standard_only=true})
   ledger.invoice.registered_parties_and_units(org,party,lines)
   assert(org.vat_id~=party.vat_id,"Separate customer and supplier registrations required for this workflow")
