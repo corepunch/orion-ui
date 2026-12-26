@@ -11,6 +11,9 @@ prefix="$stage/opt/orion"
 mkdir -p "$output"
 
 make install DESTDIR="$stage" PREFIX=/opt/orion
+python3 -I apps/ledger/tools/release_profiles.py stage \
+  --stage-root "$stage" --layout package \
+  --source-configurations "$PWD/apps/ledger/share/configurations"
 
 sha256_file() {
   if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | awk '{print $1}'

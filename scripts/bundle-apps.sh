@@ -38,6 +38,9 @@ stage=$(mktemp -d "${TMPDIR:-/tmp}/orion-bundle.XXXXXX")
 trap 'rm -rf "$stage"' EXIT HUP INT TERM
 prefix="$stage/root/orion"
 make install DESTDIR="$stage/root" PREFIX=/orion >/dev/null
+python3 -I apps/ledger/tools/release_profiles.py stage \
+  --stage-root "$stage" --layout bundle \
+  --source-configurations "$PWD/apps/ledger/share/configurations"
 
 if [ $# -gt 0 ]; then apps="$*"; else apps=$(cut -f1 packaging/packages.tsv); fi
 core_libs="libkernel libuser libcommctl libcommdlg libscript libplatform"
