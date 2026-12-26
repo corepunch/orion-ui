@@ -42,8 +42,26 @@ ACCOUNT_FIELDS = {
     "closing_rule": ["account_id", "target_id", "via_id", "gain_id", "loss_id"],
     "balance_rule": ["account_id", "currency_account_id"],
 }
-
-
+PAYROLL_SUPPORT_WINDOWS = {
+    "ru": {
+        "ndfl": ("2025-01-01", "2026-12-31"),
+        "contributions": ("2025-01-01", "2026-12-31"),
+        "injury": ("2025-01-01", "2026-12-31"),
+    },
+    "de": {
+        "kv_an": ("2025-01-01", "2026-12-31"),
+        "pv_an": ("2025-01-01", "2026-12-31"),
+        "rv_an": ("2025-01-01", "2026-12-31"),
+        "av_an": ("2025-01-01", "2026-12-31"),
+        "lst": ("2025-01-01", "2026-12-31"),
+        "kv_ag": ("2025-01-01", "2026-12-31"),
+        "pv_ag": ("2025-01-01", "2026-12-31"),
+        "rv_ag": ("2025-01-01", "2026-12-31"),
+        "av_ag": ("2025-01-01", "2026-12-31"),
+        "u3": ("2025-01-01", "2026-12-31"),
+        "soli": ("2026-01-01", "2026-12-31"),
+    },
+}
 def _payroll_interval(row):
     start_text, end_text = row.get("valid_from", ""), row.get("valid_to", "")
     try:
@@ -61,12 +79,15 @@ def _payroll_interval(row):
 
 
 def check_payroll_families(family_rows, today, country):
-    """Check overlap everywhere and dated coverage/gaps for authored RU/DE families."""
+    """Check overlaps everywhere and the explicit RU/DE supported tax families."""
     problems = []
     target = datetime.date(today.year, 1, 1)
+    expected = PAYROLL_SUPPORT_WINDOWS.get(country, {})
+    for family in sorted(expected.keys() - family_rows.keys()):
+        problems.append(f"payroll family {family}: expected logical tax family has no configured rows")
     for family, rows in sorted(family_rows.items()):
         intervals = []
-        covered = False
+        dated_intervals = []
         for row in rows:
             code = row.get("code", "")
             try:
@@ -77,9 +98,12 @@ def check_payroll_families(family_rows, today, country):
             if interval is None:
                 continue
             start, end = interval
-            intervals.append((start, end, code, bool(row.get("valid_from")), bool(row.get("valid_to"))))
-            if start <= target <= end:
-                covered = True
+            has_dates = bool(row.get("valid_from")) and bool(row.get("valid_to"))
+            intervals.append((start, end, code, has_dates))
+            if has_dates:
+                dated_intervals.append((start, end, code))
+            elif family in expected:
+                problems.append(f"payroll family {family}: {code} requires explicit valid_from and valid_to dates")
 
         ordered = sorted(intervals, key=lambda item: (item[0], item[1], item[2]))
         for index, left in enumerate(ordered):
@@ -89,23 +113,40 @@ def check_payroll_families(family_rows, today, country):
                         f"payroll family {family}: {left[2]} and {right[2]} validity ranges overlap "
                         f"({right[0].isoformat()} <= {left[1].isoformat()})")
 
-        if country not in {"ru", "de"}:
+        if family not in expected:
             continue
 
-        dated = [item for item in ordered if item[3] and item[4]]
-        if dated:
-            merged_end, merged_code = dated[0][1], dated[0][2]
-            for start, end, code, _has_start, _has_end in dated[1:]:
-                next_day = (merged_end + datetime.timedelta(days=1)
-                            if merged_end < datetime.date.max else datetime.date.max)
-                if start > next_day:
-                    problems.append(
-                        f"payroll family {family}: internal validity gap between {merged_code} and {code} "
-                        f"({merged_end.isoformat()} to {start.isoformat()})")
-                if end > merged_end:
-                    merged_end, merged_code = end, code
+        supported_start, supported_end = map(datetime.date.fromisoformat, expected[family])
+        for start, end, code in dated_intervals:
+            if start < supported_start or end > supported_end:
+                problems.append(f"payroll family {family}: {code} interval "
+                                f"{start.isoformat()} through {end.isoformat()} exceeds configured support "
+                                f"{supported_start.isoformat()} through {supported_end.isoformat()}")
+        merged = []
+        for start, end, code in sorted(dated_intervals, key=lambda item: (item[0], item[1], item[2])):
+            next_day = merged[-1][1] + datetime.timedelta(days=1) if merged and merged[-1][1] < datetime.date.max else None
+            if not merged or (next_day is not None and start > next_day):
+                merged.append([start, end, code])
+            elif end > merged[-1][1]:
+                merged[-1][1], merged[-1][2] = end, code
 
-        if rows and not covered:
+        cursor = supported_start
+        gap_reported = False
+        for start, end, code in merged:
+            if end < cursor or start > supported_end:
+                continue
+            if start > cursor:
+                problems.append(f"payroll family {family}: internal validity gap before {code} "
+                                f"({cursor.isoformat()} to {start.isoformat()})")
+                gap_reported = True
+            if end >= cursor:
+                cursor = end + datetime.timedelta(days=1) if end < datetime.date.max else datetime.date.max
+            if cursor > supported_end:
+                break
+        if cursor <= supported_end and not gap_reported:
+            problems.append(f"payroll family {family}: configured periods do not cover the full supported interval "
+                            f"{supported_start.isoformat()} through {supported_end.isoformat()}")
+        if target >= supported_start and not any(start <= target <= end for start, end, _ in dated_intervals):
             problems.append(f"payroll family {family}: no configured rule is in force on "
                             f"{target.isoformat()} (refresh or review required)")
     return problems
