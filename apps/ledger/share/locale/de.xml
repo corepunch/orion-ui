@@ -988,18 +988,19 @@ In die Datenbank importieren?</string>
   <string source="No amount or allocation slot is available. Edit or remove an existing allocation.">Kein Betrag oder Platz für eine weitere Zuordnung verfügbar. Bearbeiten oder entfernen Sie eine vorhandene Zuordnung.</string>
   <string source="Too many eligible invoices to display without omitting entries.">Zu viele geeignete Rechnungen für eine vollständige Anzeige.</string>
   <string source="Your bookkeeping, securely online.">Ihre Buchhaltung, sicher online.</string>
-  <string source="Open demo database">Demodatenbank öffnen</string>
-  <string source="Explore sample books online.">Beispielbücher online ansehen.</string>
+  <string source="Open demo company">Demofirma öffnen</string>
+  <string source="Explore sample books online. No sign-in required.">Beispielbücher online ansehen. Ohne Anmeldung.</string>
   <string source="Ledger account">Ledger-Konto</string>
   <string source="Choose a sample company">Beispielfirma auswählen</string>
-  <string source="Choose a cloud demo to explore Ledger.">Wählen Sie eine Cloud-Demo, um Ledger kennenzulernen.</string>
+  <string source="Choose a cloud demo to explore Ledger without signing in.">Wählen Sie eine Cloud-Demo, um Ledger ohne Anmeldung kennenzulernen.</string>
   <string source="No demo databases are installed.">Keine Demodatenbanken installiert.</string>
   <string source="Cloud demos are not available in this build yet.">Cloud-Demos sind in dieser Version noch nicht verfügbar.</string>
   <string source="Cloud import is not available yet.">Cloud-Import ist noch nicht verfügbar.</string>
-  <string source="Sign in to open your private cloud demo.">Melden Sie sich an, um Ihre private Cloud-Demo zu öffnen.</string>
-  <string source="This cloud demo is not available for your account.">Diese Cloud-Demo ist für Ihr Konto nicht verfügbar.</string>
+  <string source="Preparing your private cloud demo…">Ihre private Cloud-Demo wird vorbereitet…</string>
+  <string source="Could not open this cloud demo.">Diese Cloud-Demo konnte nicht geöffnet werden.</string>
   <string source="Cloud demo">Cloud-Demo</string>
   <string source="Private cloud book">Privates Cloud-Buch</string>
   <string source="Your private books">Ihre privaten Bücher</string>
   <string source="Open an existing book or create a new one.">Öffnen Sie ein vorhandenes Buch oder erstellen Sie ein neues.</string>
+  <string source="Open demo">Demo öffnen</string>
 </strings>

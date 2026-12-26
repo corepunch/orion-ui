@@ -15,12 +15,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--proof", type=Path)
     parser.add_argument("--dark", action="store_true")
+    parser.add_argument("--app", type=Path, help="Optional native offscreen QA driver")
+    parser.add_argument("--guest", action="store_true",
+                        help="OPT-IN: exercise an already qualified isolated guest-cloud backend; never run against an unapproved service")
     args = parser.parse_args()
+    if args.guest and not args.app:
+        parser.error("--guest requires an explicit qualified QA driver and its isolated cloud resource configuration")
     proof = args.proof.resolve() if args.proof else None
     if proof:
         proof.mkdir(parents=True, exist_ok=True)
     controls = ids(ROOT / "build/generated/apps/ledger/ledger.h")
-    app = ROOT / "build/bin/test_ledger_cloud_startup_test"
+    app = args.app.resolve() if args.app else ROOT / "build/bin/test_ledger_cloud_startup_test"
     with tempfile.TemporaryDirectory(prefix="ledger-demo-route-") as directory:
         home = Path(directory)
         env = dict(os.environ, HOME=directory, CFFIXED_USER_HOME=directory,
@@ -95,25 +100,42 @@ def main():
                 window("Welcome to Ledger")
                 assert not list(home.rglob("infobase.xml")), "Cancel must not create a book"
                 click("ID_STORAGE_PICK_DEMO", "Welcome to Ledger")
-                window("Open demo database")
+                window("Open demo company")
                 aligned("ID_DEMO_PICK_CANCEL", "ID_DEMO_PICK_OPEN",
-                        "ID_DEMO_PICK_DATABASE", "Open demo database")
+                        "ID_DEMO_PICK_DATABASE", "Open demo company")
                 screenshot("demo-picker")
-                selected = rc(p, f'get_text {controls["ID_DEMO_PICK_DATABASE"]} Open demo database')
+                selected = rc(p, f'get_text {controls["ID_DEMO_PICK_DATABASE"]} Open demo company')
                 assert 'ООО "Ромашка" — RU' in selected, selected
-                click("ID_DEMO_PICK_DATABASE", "Open demo database")
+                click("ID_DEMO_PICK_DATABASE", "Open demo company")
                 time.sleep(.2)
                 screenshot("demo-options")
                 rc(p, "key 27")
-                click("ID_DEMO_PICK_OPEN", "Open demo database")
-                window("Open demo database")
-                time.sleep(.2)
-                screenshot("cloud-demo-unavailable")
-                rc(p, "click_ctrl 2 Open demo database")
-                window("Welcome to Ledger")
+                click("ID_DEMO_PICK_OPEN", "Open demo company")
+                if args.guest:
+                    # An explicitly enabled, qualified guest must proceed directly
+                    # to the editable sample, never prompt for email/password.
+                    deadline = time.monotonic() + 180
+                    while time.monotonic() < deadline and proc.poll() is None:
+                        windows = rc(p, "list_windows")
+                        assert "Ledger account" not in windows, "Guest path displayed credential dialog"
+                        if "Главное" in windows or "Home" in windows:
+                            break
+                        time.sleep(.1)
+                    else:
+                        raise AssertionError("Guest did not open the cloud sample")
+                    screenshot("cloud-demo-open")
+                    print("Native online welcome → named demo → anonymous cloud company; no credential prompt.")
+                else:
+                    windows = window("Open demo company")
+                    assert "Ledger account" not in windows
+                    time.sleep(.2)
+                    assert "Cloud demos are not available" in rc(p, "get_text 1 Open demo company")
+                    screenshot("cloud-demo-unavailable")
+                    rc(p, "click_ctrl 2 Open demo company")
+                    window("Welcome to Ledger")
+                    print("Native online welcome → named demo → unavailable → welcome; no credential prompt.")
                 assert not list(home.rglob("infobase.xml")), "Online demo must never seed a local book"
                 assert not (home / "Library/Application Support/CorePunch/ledger-demos").exists()
-                print("Native online welcome → named demo → unavailable → welcome; no local book.")
             finally:
                 if proc.poll() is None:
                     try:
