@@ -2,7 +2,7 @@
 -- an entry booking date. It does not reconstruct historical database state or
 -- claim that an unapplied credit belongs to a particular invoice.
 local profiles={
-  ["de-2026"]={currency="EUR",receivable="1400",payable="1600",sales={outgoing_invoice=true},purchases={incoming_invoice=true,expense_invoice=true}},
+  ["de-2026"]={currency="EUR",receivable="1400",payable="1600",sales={outgoing_invoice=true},purchases={incoming_invoice=true,expense_invoice=true,consultancy_purchase=true}},
   ["gb-2026"]={currency="GBP"},["ie-2026"]={currency="EUR"},
   ["nz-2026"]={currency="NZD"},["mt-2026"]={currency="EUR"},
 }

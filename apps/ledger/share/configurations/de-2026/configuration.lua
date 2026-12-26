@@ -76,6 +76,7 @@ return {
     { id = 13, code = "expense_invoice", name = "Eingangsrechnung Leistung", prefix = "EL-", base = "net", debit_id = 26, credit_id = 12, vat_debit_id = 11, vat_credit_id = 12, form = "document", vat_book = 2, auto_accounts = false, description = "Bezogene Leistungen (Miete, Beratung, Bürobedarf): Aufwandskonto an 1600 netto, Vorsteuer 1576 an 1600. Das Aufwandskonto ist das des Belegtyps, nicht des Steuersatzes." },
     { id = 14, code = "vat_prepayment", name = "Umsatzsteuer-Vorauszahlung", prefix = "UV-", base = "total", debit_id = 18, credit_id = 7, vat_debit_id = 0, vat_credit_id = 0, form = "document", vat_book = 0, description = "Zahlung laut UStVA an das Finanzamt (bis zum 10. des Folgemonats, § 18 UStG): 1780 an 1200." },
     { id = 15, code = "bank_in_allocated", name = "Zahlungseingang mit Rechnungszuordnung", prefix = "ZZ-", base = "total", debit_id = 7, credit_id = 9, form = "bank_payment", exact_money = 1, description = "Gebuchten Zahlungseingang zur festgeschriebenen Rechnung zuordnen: 1200 an 1400." },
+    { id = 16, code = "consultancy_purchase", name = "Eingangsrechnung Beratung (19 %)", prefix = "EBR-", base = "net", debit_id = 30, credit_id = 12, vat_debit_id = 11, vat_credit_id = 12, form = "document", vat_book = 2, auto_accounts = false, exact_money = 1, validate_script = "validate_consultancy_purchase", description = "Erfasste inländische Beratungsrechnung: 4950 und 1576 an 1600. Nur mit Positionen und geprüftem Lieferantenbeleg; keine Rechnungsausstellung." },
   },
   payroll_taxes = {
     { id = 1, code = "kv_an", name = "Krankenversicherung AN (7,3 % + 1,45 % Zusatzbeitrag)", rate = 8.75, rate_above = 0, cap_month = 5812.50, cap_year = 0, allowance_limit = 0, withheld = true, allowance = false, after_withheld = false, scale = "", rounding = "", valid_from = "2026-01-01", valid_to = "2026-12-31", debit_id = 13, credit_id = 15 },
@@ -136,6 +137,7 @@ return {
   },
   workflow_reviews = {
     { id = 1, code = "de_b2b_structured_2027", family = "de_issued_domestic_invoice", scope = "Ordinary domestic B2B sales in EUR; 19% or qualified 7%, posted, same-day supply and issue. Structured UBL only; no inferred transition exception or B2G CIUS.", valid_from = "2027-01-01", reviewed_through = "2027-12-31", reviewed_on = "2026-12-25", rate_source_id = 2, form_source_id = 3, period_source_id = 17, exclusive_form_id = 9 },
+    { id = 2, code = "de_consultancy_purchase", family = "de_domestic_consultancy_purchase", scope = "Recording only: verified standard-rated domestic B2B consultancy in EUR, with same-day supply, original invoice, booking and tax dates. No invoice issuance, automatic eligibility, or filing.", valid_from = "2026-01-01", reviewed_through = "2027-12-31", reviewed_on = "2026-12-26", rate_source_id = 2, form_source_id = 3 },
   },
   regulations = {
     { id = 1, area = "accounts", title = "Kontenrahmen SKR 03 (Standardkontenrahmen 2026)", reference = "DATEV eG, Kontenrahmenänderungen 2025/2026", valid_from = "2026-01-01", url = "https://www.datev.de/web/de/service-und-support/wichtige-informationen-zum-jahreswechsel/" },

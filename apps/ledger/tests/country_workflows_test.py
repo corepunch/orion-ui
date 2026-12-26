@@ -70,8 +70,17 @@ class TestCountryMatrix(unittest.TestCase):
     def test_real_reference_evidence_is_separate_from_source_declarations(self):
         for c,group in self.model['countries'].items():
             proof=group['service_record_evidence']
-            if c in ('ru','de'):
+            if c=='ru':
                 self.assertEqual(proof,{})
+                continue
+            if c=='de':
+                self.assertEqual(set(proof), {'consultancy_purchase'})
+                row=proof['consultancy_purchase']
+                mode={d['code']:d['new_record_money'] for d in group['documents']}
+                self.assertEqual(mode['consultancy_purchase'],row['expected_mode'])
+                self.assertEqual(mode['expense_invoice'],'legacy-floating-point')
+                self.assertIn(row['native_local_regression'],group['implementation_fingerprints'])
+                self.assertTrue((APP/row['report']).is_file())
                 continue
             self.assertEqual(set(proof),{'purchase','sale'})
             docs={r['code']:r['new_record_money'] for r in group['documents']}
