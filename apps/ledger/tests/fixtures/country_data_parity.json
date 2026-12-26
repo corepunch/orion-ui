@@ -1,9 +1,9 @@
 {
   "profiles": {
     "de-2026": {
-      "rows": 128,
-      "typed_sha256": "81ee89d9b36eca8f411f15145fc0cb76338b791f0a7361197921136f2b09fd53",
-      "revision": "Source-reviewed structured domestic B2B issue route for 2027 (2026-12-25)"
+      "rows": 130,
+      "typed_sha256": "dc158901e11680bd641565e1c9354adceabf78a67aca7c809b2d4ff2d9b41d35",
+      "revision": "Source-reviewed structured domestic B2B issue route for 2027 (2026-12-25); dated exact domestic consultancy supplier purchase (2026-12-26)"
     },
     "gb-2026": {
       "revision": "Source-reviewed ordinary domestic service VAT across January 2027, exact new cents/milli, and optional completed-service issue timing (reviewed 2026-12-25); local GBP bank allocations tested against 2027 invoices",

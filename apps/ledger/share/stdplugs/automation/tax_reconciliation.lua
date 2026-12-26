@@ -1,7 +1,7 @@
 -- Review exact stored domestic taxable invoice rows against their native
 -- posting evidence. A reconciliation is not a tax return or legal rate review.
 local profiles={
-  ["de-2026"]={country="DE",currency="EUR",sales={outgoing_invoice=true},purchases={incoming_invoice=true},tax_accounts={"1571","1576","1771","1776"},review_accounts={"1780"}},
+  ["de-2026"]={country="DE",currency="EUR",sales={outgoing_invoice=true},purchases={incoming_invoice=true,consultancy_purchase=true},tax_accounts={"1571","1576","1771","1776"},review_accounts={"1780"}},
   ["gb-2026"]={country="GB",currency="GBP"},["ie-2026"]={country="IE",currency="EUR"},
   ["nz-2026"]={country="NZ",currency="NZD"},["mt-2026"]={country="MT",currency="EUR"},
 }
