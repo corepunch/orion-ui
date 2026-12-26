@@ -8,7 +8,10 @@ and excludes unsaved forms, other books and account-level data. Demo and
 developer fixture sessions cannot open account management. A production
 account-deletion request is not sent by this build. The separate
 [isolated request and transaction-fence proof](account-lifecycle-isolated-proof.md)
-qualifies synthetic local protocol behavior only; it is not deployed.
+qualifies synthetic local protocol behavior only; it is not deployed. The
+[disposable actual provider transaction witness](account-lifecycle-provider-proof.md)
+qualifies the minimal nonce/receipt mechanism and ordinary JWT metadata, not
+production V5 integration, legal retention, or actual account deletion.
 
 [Apple 5.1.1(v)](https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion/)
 requires apps supporting account creation to permit people to initiate deletion
