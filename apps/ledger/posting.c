@@ -865,9 +865,17 @@ static bool missing_legacy_goods_basis(const post_t *p, const db_doc_line_t *lin
 // Posting hooks and entry replacement share one nested database change scope.
 static bool post_document(database_t *ib, database_t *cfg, int doc_id, bool preview) {
   // A later rejection for another document must not display this earlier diagnostic.
-  if (ib && !strcmp(ib->error, LEDGER_MISSING_GOODS_BASIS)) ib->error[0] = 0;
+  if (ib && (!strcmp(ib->error, LEDGER_MISSING_GOODS_BASIS) ||
+             !strcmp(ib->error, LEDGER_EXACT_PAYMENT_UNSUPPORTED))) ib->error[0] = 0;
   post_t p;
   if (!posting_of(ib, cfg, doc_id, &p, preview ? "preview" : "post")) return false;
+  if (p.doc->exact_money && (!strcmp(p.type->code, "receipt") || !strcmp(p.type->code, "payment") ||
+      !strcmp(p.type->code, "bank_in") || !strcmp(p.type->code, "bank_out"))) {
+    snprintf(ib->error, sizeof(ib->error), "%s", LEDGER_EXACT_PAYMENT_UNSUPPORTED);
+    fprintf(stderr, "[ledger] %s rejected: exact bank receipt/payment workflow is not supported (document=%d)\n",
+            preview ? "preview" : "post", doc_id);
+    fflush(stderr); return false;
+  }
   if (!ledger_valid_date(p.doc->date) || (p.doc->tax_date[0] && !ledger_valid_date(p.doc->tax_date))) {
     fprintf(stderr, "[ledger] post rejected: document=%d invalid date=%s tax_date=%s\n", doc_id, p.doc->date, p.doc->tax_date);
     fflush(stderr); return false;
