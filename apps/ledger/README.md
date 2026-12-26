@@ -19,15 +19,10 @@ with DE selected for a clean launch. Internal source builds retain all six profi
 
 ```bash
 make build/bin/ledger share
-build/bin/ledger                       # Sign in, Create account, or Work offline
-build/bin/ledger --config de-2026 --lang de --data /tmp/books
+build/bin/ledger                       # Sign in, Create account, or Open demo database
+build/bin/ledger --lang de             # Online welcome in German
 python3 -I apps/ledger/tools/check_configuration.py --all apps/ledger/share/configurations
 ```
-
-[Welcome screen](docs/images/storage-welcome.png) ·
-[Russian cloud book](docs/images/storage-cloud-ru.png) · [German cloud book](docs/images/storage-cloud-de.png) ·
-[Russian offline book](docs/images/storage-offline-ru.png) · [German offline book](docs/images/storage-offline-de.png).
-These are actual native dialogs. In a Russian configuration, select **Import from 1C after opening this book** or use File → Import from 1C later.
 
 **Help → Help Topics** (F1) opens the illustrated Ledger guide in English,
 Russian, or German according to the app language. The Help tab
@@ -37,107 +32,56 @@ tutorials. See [Orion Help](../../docs/help.md) for the book format.
 See [Ledger backlog integration and acceptance](docs/issue-integration.md) for
 operator entry points, verification and outstanding pilot requirements.
 
-## Storage and 1C import
+## Online storage and first launch
 
-A normal launch welcomes you with **Sign in**, **Create account** or **Work offline**.
-Next choose the country configuration and open an existing book, create a new
-book or copy a teaching example. Explicit CLI flags bypass the welcome for automation.
+Ledger is an online-only desktop client. The welcome offers **Sign in**,
+**Create account**, and **Open demo database**, with credentials on a separate
+account screen. The named demo picker is independent of the country selector
+and never opens or creates a local accounting book.
 
-In a [sandboxed macOS build](https://developer.apple.com/documentation/security/accessing-files-from-the-macos-app-sandbox), select the book's folder when asked after choosing
-its filename. Ledger keeps the editable file, writer lock and backup together.
-Choose that exact folder to authorize writes; cancelling leaves the book
-unopened. A dedicated folder per book works well. Ledger does not remember the
-folder permission across launches. Protected exports and offline book copies also ask for
-their chosen output folder so that a complete file can be published atomically
-without replacing an existing file.
+Appwrite is the single authoritative commercial provider. Its native v5
+Function and typed-row store are guarded by a release configuration until
+qualified. A disabled or unreachable service leaves the user at onboarding;
+there is no offline fallback, implicit local book, or compatibility migration.
 
-Only Russian configurations expose **File → Import from 1C**. Select a local or Appwrite destination, then the
-exchange XML, 1CD or staging file. The same importer and accounting rules run
-against the selected book. The existing [1C OData v3 connector](docs/unf-odata.md)
-is available directly from the Russian **File → Import from 1C → Read catalogs**
-flow, without a staging file: enter the trusted HTTPS URL and a dedicated
-read-only service account, then review the fetched count before uploading anything
-to the selected book. It reads catalogs, not all accounting documents. The
-existing CLI can also produce a supported catalog stage.
-1C network write-back is not implemented. Raw 1CD conversion still needs the
-existing Python reader; Appwrite storage itself does not. Cloud raw conversion
-uses a private temporary directory and removes its intermediates on normal exit.
+A reviewed cloud demo runs in an isolated cloud sandbox, not in the user's
+own company books. Until server-side guest access is qualified, an approved
+account is required. If a cloud demo is unavailable, the UI refuses rather
+than substituting a local copy. See [first-run UX references](REFERENCES.md)
+and [Appwrite design and checks](appwrite/README.md).
 
-CLI: `--storage local`, `--storage appwrite`, `--storage 1c` (asks for its
-destination) or `--storage appwrite --import-1c`. **File → Import from 1C** is
-available after opening a Russian book.
+The existing 1C import readers are developer-tested against synthetic data.
+Cloud import remains disabled until its provider route is qualified. The
+country's configuration controls available import formats; 1C is not an
+editable destination or another storage system. No 1C server write-back is
+implemented.
 
-## Recover an existing retired book
+**File → Export Book Copy** exports an unencrypted snapshot to a new file.
+This is a user-authorized export, not an editable offline provider. A sandboxed
+macOS build requests consent for the exact output folder before atomic export.
 
-Only current profiles can be opened for normal work, chosen as a country, or used to create an example.
-The old Russian and German profile IDs are never aliases for current tax and posting rules.
-Local books and existing private cloud revisions are not deleted or migrated.
+## Developer QA fixtures
 
-For a **previously existing** book, use the same original profile and a **new, unused directory**:
-
-    Ledger --recover-local ru-2003 /path/to/old/infobase.xml /new/recovery-ru
-    Ledger --recover-cloud de-2003 "Exact original private book name" /new/recovery-de
-
-The private route prompts for the original user's sign-in, and only opens the existing private key.
-The output contains the original portable `infobase.xml` data and `account-chart.xml`, with the frozen
-original base accounts/analytic kinds as well as that book’s private chart extensions. It does not run
-a posting rule, save to the private account, overwrite a directory or reinterpret an account under 2026.
-Legacy local files may not record their profile ID. Supply its original ID, not today’s profile. The program does not infer a fiscal chart from a company’s address. The local input is copied byte-for-byte; the cloud XML reconstructs every stored typed field. The
-files contain unencrypted financial data. Keep the directory private. External attachment volumes are
-not copied. For an editable statutory migration, reconcile separately before using a new book.
-
-## Optional Appwrite storage
-
-On macOS or Linux, launch `build/bin/ledger --appwrite --config de-2026`.
-Choose a private book name and sign in or create an account.
-**Create example book** copies the published Musterfirma GmbH teaching book
-into a new private book and runs the normal native posting rules.
-It refuses to replace an existing book. To reopen it, use the same account,
-configuration and book name, then **Open existing book**. An incorrect name or
-configuration never silently creates a book. **Create empty book** creates a
-separate book; **New account + empty book** registers and creates in one step.
-
-For independent offline recovery, choose **File → Export Offline Book Copy** and
-save as `infobase.xml` in a new private directory. Reopen offline with
-`build/bin/ledger --config <same-configuration> --data <that-directory>`; keep
-the explicit `--config` when reopening an existing book. The
-export includes every persistent native table, including attachments, posting
-history and period locks. It is an unencrypted snapshot of the current in-memory
-book, not another active provider or a replacement for tested backups.
-
-The default remains local and offline. Appwrite is a separate authoritative
-provider, not background replication. It does not open or upload an existing
-local book. A network error is surfaced rather than falling back to local disk.
-`--remote` selects the separate Orion service. The existing 1C/1CD support is
-an import workflow, not a live 1C storage provider.
-
-Cloud archiving of issued originals is tracked in
-[#415](https://github.com/corepunch/orion-ui/issues/415) and uses the optional
-Appwrite v3 schema described in [issued-original archiving](docs/issued-originals.md).
-Local books and ordinary Appwrite v2 books do not depend on that archive migration.
-
-[Appwrite setup, permissions, storage model, limitations and tests](appwrite/README.md).
-
-## Demo data
-
-Launch the Russian or German demo:
+Source-build QA can explicitly open a disposable accounting fixture to test
+native posting and forms without cloud traffic:
 
 ```sh
 make run-ledger-ru
 make run-ledger-de
 ```
 
-Each target builds Ledger and its shared assets and opens a fresh temporary
-infobase with the configuration’s separately authored March 2026 example. **ООО «Ромашка»** (Russia) contains 16 documents, 5 counterparties and 7 products; **Musterfirma GmbH** (Germany) has 10 documents, 4 counterparties and 6 products. Native reference posting produces 58 and 48 entries respectively. These numbers describe synthetic teaching fixtures, not a statutory certification. The target prints the data directory,
-which remains available after closing Ledger so you can reopen your edits with
-`--data`.
+These targets explicitly name new temporary data directories and are not
+user-facing product storage. **ООО «Ромашка»** (Russia) contains 16 documents,
+5 counterparties and 7 products; **Musterfirma GmbH** (Germany) has 10 documents,
+4 counterparties and 6 products. Native reference posting produces 58 and
+48 entries respectively. These numbers characterize synthetic fixtures, not
+statutory certification.
 
-## Infobase migration and recovery
+## Developer fixture schema and recovery (not a product migration path)
 
 Local Ledger books use schema version 9 for bank-payment evidence. First explicit
 [issued-original archiving](docs/issued-originals.md) advances the book to version 10
-with two retained tables. Ordinary private Appwrite books continue using native v8
-and manifest v2. Opening a local version 1 through 8 infobase adds period-lock and posting-history
+with two retained tables. Native cloud v5 uses its qualified typed schema. Opening a local version 1 through 8 infobase adds period-lock and posting-history
 tables, integer trade amounts and the declared posting actor (version 6), second and
 third subkonto and per-side tax amounts on entries (version 7), and the infobase's own
 accounts and analytics kinds beyond its configuration (version 8), and local bank allocation
@@ -151,7 +95,7 @@ To explicitly replace a damaged primary with that backup, first preserve both
 files elsewhere, close all Ledger processes, then run:
 
 ```sh
-build/bin/ledger --config de-2026 --data /path/to/books --restore-backup
+build/bin/ledger-qa --config de-2026 --data /path/to/books --restore-backup
 ```
 
 The option requires an explicit `--data` directory and replaces its primary

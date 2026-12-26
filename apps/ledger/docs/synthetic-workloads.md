@@ -47,8 +47,8 @@ Open the materialized result using the usual application build:
 
 ```sh
 make ledger share OPT=-O2 -j2
-build/bin/ledger --config ru-2026 --lang ru --data /tmp/ledger-ru-10000
-build/bin/ledger --config de-2026 --lang de --data /tmp/ledger-de-10000
+build/bin/ledger-qa --config ru-2026 --lang ru --data /tmp/ledger-ru-10000
+build/bin/ledger-qa --config de-2026 --lang de --data /tmp/ledger-de-10000
 ```
 
 ## Workload and accounting scope

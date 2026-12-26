@@ -110,6 +110,14 @@ def validate_root(root, schema=None):
             raise ValueError("Invalid native history")
     return version
 
+def current_cloud_root(root, schema=None):
+    """The fresh cloud accepts exactly the current native envelope, not migration history."""
+    schema=load_schema() if schema is None else schema
+    version=validate_root(root,schema)
+    if root!={"orion-version":str(schema["version"])}:
+        raise ValueError("Cloud requires the exact current native book envelope")
+    return version
+
 def xml_text(value):
     return all(c in "\t\n\r" or 0x20<=ord(c)<=0xD7FF or 0xE000<=ord(c)<=0xFFFD or 0x10000<=ord(c)<=0x10FFFF for c in value)
 

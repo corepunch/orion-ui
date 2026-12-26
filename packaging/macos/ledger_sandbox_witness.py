@@ -60,13 +60,13 @@ def witness(app: Path, proof: Path) -> None:
         books = container / 'Data/Library/Application Support/CorePunch/ledger'
         binary = app / 'Contents/MacOS/ledger'
 
-        def launch(profile: str, suffix: str, extra: tuple[str, ...] = ()):
+        def launch(profile: str, suffix: str, data: Path | None = None):
             destination = books / profile / f'{suffix}.png'
             log_path = proof / f'{suffix}.log'
             with log_path.open('w') as log:
                 result = subprocess.run(
                     [str(binary), '--storage', 'local', '--config', profile, '--lang', 'en',
-                     '--no-assistant', '--screenshot', str(destination), *extra],
+                     '--no-assistant', '--screenshot', str(destination), '--data', str(data or books / profile)],
                     stdout=log, stderr=subprocess.STDOUT, cwd=work, timeout=100)
             return result.returncode, destination
 
@@ -83,7 +83,7 @@ def witness(app: Path, proof: Path) -> None:
 
         requested = work / 'unselected-destination'
         requested.mkdir()
-        code, rendered = launch('de-2026', 'outside-container-denied', ('--data', str(requested)))
+        code, rendered = launch('de-2026', 'outside-container-denied', requested)
         if code != 1 or rendered.exists() or any(requested.iterdir()):
             raise RuntimeError('Ungranted external book path did not fail without leaving files')
         print('Ungranted external directory: refused without creating a book or backup', flush=True)

@@ -1,8 +1,8 @@
 -- Actual shipping wrapper for secondary independent client sessions. Primary
 -- auth, book open, save and logout go through native public C entrypoints.
--- luacheck: globals transport json rom_segmented_client
+-- luacheck: globals transport json rom_client_path
 local J,T=json,transport
-local share=rom_segmented_client
+local share=rom_client_path
 local sequence=0
 local stale
 local function rpc(operation,request)

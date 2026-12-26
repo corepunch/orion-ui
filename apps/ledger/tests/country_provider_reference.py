@@ -57,9 +57,9 @@ def references(checker,workspace):
         money_evidence(reference,10000,total-10000,1000,10000)
         form='SAL-0002-taxable-supply-info.html' if cfg=='nz-2026' else 'SAL-0002-invoice.html'
         rendering=(folder/'print'/form).read_bytes()
-        destination=folder/'explicit-recovery';destination.mkdir()
+        destination=folder/'read-only-witness';destination.mkdir()
         unchanged=hashlib.sha256(reference.read_bytes()).digest()
-        check=subprocess.run([str(checker),'--verify-country-recovery',cfg,str(reference),str(destination)],cwd=ROOT.parents[1],
+        check=subprocess.run([str(checker),'--verify-country-fixture',cfg,str(reference),str(destination)],cwd=ROOT.parents[1],
                              capture_output=True,text=True,timeout=45)
         assert check.returncode==0 and f'posted=1 entries=2 total_minor={total}' in check.stdout,(cfg,check.stderr,check.stdout)
         assert unchanged==hashlib.sha256(reference.read_bytes()).digest()
