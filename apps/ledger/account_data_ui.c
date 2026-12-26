@@ -12,5 +12,5 @@ static result_t account_data_proc(window_t *w, uint32_t msg, uint32_t wp, void *
 }
 
 bool ledger_account_data_open(window_t *parent) {
-  return show_dialog_from_form(&ledger_account_data_form, NULL, parent, account_data_proc, NULL) != 0;
+  return show_dialog_from_form(&ledger_account_data_form, NULL, parent, account_data_proc, NULL) == 1;
 }
