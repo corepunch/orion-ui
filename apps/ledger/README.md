@@ -301,7 +301,11 @@ type in the configuration says which accounts it debits and credits, whether
 amounts include tax, and which print forms it has. Country rules belong in configuration directories. Extend the generic schema or engine when a jurisdiction needs a missing accounting primitive; do not add country branches in C.
 
 `File > Select Configuration...` lists `share/configurations/index.xml`; each
-configuration opens its own infobase on the next start. A new infobase starts
+configuration opens its own infobase on the next start. Both country pickers
+show the selected profile’s dated workflow reviews directly from its canonical
+configuration. Review periods and stated limitations describe product coverage,
+not statutory certification. For gaps beyond those reviews, see the
+[country workflow matrix](docs/country-workflow-matrix.md). A new infobase starts
 from the configuration's `demo.xml` and is posted on first open.
 
 ## Large synthetic test infobases
