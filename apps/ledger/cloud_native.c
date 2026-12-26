@@ -176,6 +176,13 @@ bool ledger_cloud_native_save(const void *xml,size_t bytes,char *err,size_t cap)
   if(!ledger_aw.lua){snprintf(err,cap,"No cloud session.");return false;}lua_State *L=ledger_aw.lua;
   aw_budget(300);aw_fn("save");lua_pushlstring(L,xml,bytes);bool ok=aw_do(L,1,0,err,cap);lua_gc(L,LUA_GCCOLLECT);return ok;
 }
+bool ledger_cloud_native_owner(char *actor,size_t capacity){
+  if(!actor || !capacity || !ledger_aw.lua)return false;
+  char error[128]; lua_State *L=ledger_aw.lua; aw_fn("owner");
+  if(!aw_do(L,0,1,error,sizeof(error)))return false;
+  const char *id=lua_tostring(L,-1); bool ok=id && *id && snprintf(actor,capacity,"appwrite:%s",id)<(int)capacity;
+  lua_pop(L,1); return ok;
+}
 bool ledger_cloud_native_active(void){return ledger_aw.lua!=NULL;}
 void ledger_cloud_native_close(void){
   if(ledger_aw.lua){if(ledger_aw.module>0){char error[80];aw_budget(6);aw_fn("logout");aw_do(ledger_aw.lua,0,0,error,sizeof(error));}lua_close(ledger_aw.lua);}

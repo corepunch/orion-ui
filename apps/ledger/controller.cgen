@@ -14,6 +14,9 @@
     <function name="print_document" lua="true" export="print_document">
       <arg name="id" type="int" />
     </function>
+    <function name="original_document" lua="true" export="original_document">
+      <arg name="id" type="int" />
+    </function>
     <function name="changed" lua="true" export="changed">
       <arg name="id" type="int" />
     </function>

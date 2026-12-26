@@ -1326,3 +1326,31 @@ Generated from `apps/ledger/ledger.orion`. Read methods return these fields as L
 | `invoice_id` | `integer` |  |
 | `invoice_revision_id` | `integer` |  |
 | `amount_minor` | `int64` |  |
+
+## `ib.issued_originals`
+
+| Field | XML type | Relation |
+|---|---|---|
+| `id` | `integer` |  |
+| `document_id` | `integer` | documents.id |
+| `posting_revision_id` | `integer` | posting_revisions.id |
+| `form_id` | `integer` |  |
+| `configuration` | `string` |  |
+| `form_name` | `string` |  |
+| `filename` | `string` |  |
+| `document_number` | `string` |  |
+| `document_date` | `date` |  |
+| `issued_utc` | `string` |  |
+| `actor` | `string` |  |
+| `size` | `int64` |  |
+| `sha256` | `string` |  |
+| `template_sha256` | `string` |  |
+
+## `ib.issued_original_chunks`
+
+| Field | XML type | Relation |
+|---|---|---|
+| `id` | `integer` |  |
+| `original_id` | `integer` | issued_originals.id |
+| `ordinal` | `integer` |  |
+| `data` | `string` |  |
