@@ -138,7 +138,7 @@ Each cell links to its country section. The detailed table separates document de
 **Tested product date windows (not statutory effective dates):**
 - `de_b2b_structured_2027`: 2027-01-01 to 2027-12-31; reviewed 2026-12-25. Ordinary domestic B2B sales in EUR; 19% or qualified 7%, posted, same-day supply and issue. Structured UBL only; no inferred transition exception or B2G CIUS. (source IDs 2, 3, 17).
 - `de_consultancy_purchase`: 2026-01-01 to 2027-12-31; reviewed 2026-12-26. Recording only: verified standard-rated domestic B2B consultancy in EUR, with same-day supply, original invoice, booking and tax dates. No invoice issuance, automatic eligibility, or filing. (source IDs 2, 3).
-- `de_full_unpaid_service_credit`: 2027-01-01 to 2027-12-31; reviewed 2026-12-26. EUR full agreed reduction for one exact 19 percent hourly domestic B2B service, retained native UBL, no payment or refund (source IDs 2, 18, 18).
+- `de_full_unpaid_service_credit`: 2027-01-01 to 2027-12-31; reviewed 2026-12-26. Internal native evidence; cloud issuance unsupported. EUR full agreed reduction for one exact 19 percent hourly domestic B2B service, retained native UBL, no payment or refund (source IDs 2, 18, 18).
 
 **Authored source register.** Dates are shown verbatim as claims in the canonical data; a checked date is not a legal effective date.
 - 1 · [Kontenrahmen SKR 03 (Standardkontenrahmen 2026)](https://www.datev.de/web/de/service-und-support/wichtige-informationen-zum-jahreswechsel/) · authored from 2026-01-01.
@@ -190,7 +190,7 @@ Each cell links to its country section. The detailed table separates document de
 - `gb_legacy_2026`: 2026-01-01 to 2026-12-31; reviewed 2026-10-28. Original 2026 development workflows only; no new tax treatments (source IDs 1).
 - `gb_domestic_b2b_service`: 2027-01-01 to 2027-12-31; reviewed 2026-12-25. VAT-registered GB parties; ordinary invoice-basis domestic services, GBP, standard rate, same-day supply/issue/tax point, no advance or discounted terms (source IDs 2, 3, 4).
 - `gb_oneoff_sent`: 2027-01-01 to 2027-12-31; reviewed 2026-12-25. Outgoing already delivered full invoice, one completed ordinary GB service, no prior invoice/payment, standard accounting without elections or extension; normal tax point up to 14 days after completion, reviewed delay at most 30 days (source IDs 2, 7, 6).
-- `gb_full_unpaid_supply_offset`: 2027-01-01 to 2027-12-31; reviewed 2026-12-26. Ordinary domestic GBP VAT-registered services; a genuine agreed full price reduction offset against an unpaid identified invoice, with note issued on the actual offset date; no bad debt (source IDs 2, 8, 9).
+- `gb_full_unpaid_supply_offset`: 2027-01-01 to 2027-12-31; reviewed 2026-12-26. Internal native evidence; cloud issuance unsupported. Ordinary domestic GBP VAT-registered services; a genuine agreed full price reduction offset against an unpaid identified invoice, with note issued on the actual offset date; no bad debt (source IDs 2, 8, 9).
 
 **Authored source register.** Dates are shown verbatim as claims in the canonical data; a checked date is not a legal effective date.
 - 1 · [VAT rates and guidance](https://www.gov.uk/vat-rates) · authored from 2026-01-01.
@@ -233,7 +233,7 @@ Each cell links to its country section. The detailed table separates document de
 - `ie_legacy_2026`: 2026-01-01 to 2026-12-31; reviewed 2026-10-28. Original 2026 development workflows; no new tax treatments (source IDs 1).
 - `ie_mgmt_2027`: 2027-01-01 to 2027-12-31; reviewed 2026-12-25. Explicit management consultancy only, private Irish VAT-registered B2B, EUR invoice basis, full recovery, same-day supply and issue; no discounts or advances (source IDs 2, 4, 6).
 - `ie_food_table_sale`: 2026-01-01 to 2027-12-31; reviewed 2026-12-25. Sale only: one separately priced class of hot prepared food served at table on the Irish supplier premises for immediate consumption. Whole meals only; no beverages, takeaway, tips, bundles, lodging or input VAT claim. (source IDs 8, 4, 10).
-- `ie_full_unpaid_consultancy_credit`: 2027-01-01 to 2027-12-31; reviewed 2026-12-26. Ordinary domestic EUR management consultancy; a documented full reduction on a previously issued unpaid invoice with same-day credit note, within 15 days after the month of supply (source IDs 2, 9, 9).
+- `ie_full_unpaid_consultancy_credit`: 2027-01-01 to 2027-12-31; reviewed 2026-12-26. Internal native evidence; cloud issuance unsupported. Ordinary domestic EUR management consultancy; a documented full reduction on a previously issued unpaid invoice with same-day credit note, within 15 days after the month of supply (source IDs 2, 9, 9).
 
 **Authored source register.** Dates are shown verbatim as claims in the canonical data; a checked date is not a legal effective date.
 - 1 · [VAT rates and guidance](https://www.revenue.ie/en/vat/vat-rates/search-vat-rates/current-vat-rates.aspx) · authored from 2026-01-01.
@@ -277,7 +277,7 @@ Each cell links to its country section. The detailed table separates document de
 **Tested product date windows (not statutory effective dates):**
 - `nz_legacy_2026`: 2026-01-01 to 2026-12-31; reviewed 2026-10-28. Original 2026 development workflows only (source IDs 1).
 - `nz_service_tsi`: 2027-01-01 to 2027-12-31; reviewed 2026-12-25. Ordinary domestic taxable services; NZD, registered private B2B buyer notified, full recovery, supplier-issued, invoice basis, no advance/discount (source IDs 2, 3, 5).
-- `nz_full_unpaid_service_cancel`: 2027-01-01 to 2027-12-31; reviewed 2026-12-26. Explicit full cancellation of a previously issued unpaid domestic invoice-basis service; local archived evidence only (source IDs 2, 7, 8).
+- `nz_full_unpaid_service_cancel`: 2027-01-01 to 2027-12-31; reviewed 2026-12-26. Internal native evidence; cloud issuance unsupported. Explicit full cancellation of a previously issued unpaid domestic invoice-basis service; local archived evidence only (source IDs 2, 7, 8).
 
 **Authored source register.** Dates are shown verbatim as claims in the canonical data; a checked date is not a legal effective date.
 - 1 · [GST rates and guidance](https://www.ird.govt.nz/gst) · authored from 2026-01-01.
@@ -318,7 +318,7 @@ Each cell links to its country section. The detailed table separates document de
 **Tested product date windows (not statutory effective dates):**
 - `mt_legacy_2026`: 2026-01-01 to 2026-12-31; reviewed 2026-10-28. Original 2026 development workflows only (source IDs 1).
 - `mt_art10_2027`: 2027-01-01 to 2027-12-31; reviewed 2026-12-25. Domestic privately supplied hourly on-site software support: Article 10 supplier and identified Article 10 customer, EUR, ordinary full invoice, fully recoverable input where applicable, no advance or discount (source IDs 2, 3, 5).
-- `mt_full_unpaid_service_credit`: 2027-01-01 to 2027-12-31; reviewed 2026-12-26. Full agreed same-day credit on retained and wholly unpaid 2027 EUR Article 10 on-site software support; no partial credit or refund (source IDs 2, 3, 3).
+- `mt_full_unpaid_service_credit`: 2027-01-01 to 2027-12-31; reviewed 2026-12-26. Internal native evidence; cloud issuance unsupported. Full agreed same-day credit on retained and wholly unpaid 2027 EUR Article 10 on-site software support; no partial credit or refund (source IDs 2, 3, 3).
 
 **Authored source register.** Dates are shown verbatim as claims in the canonical data; a checked date is not a legal effective date.
 - 1 · [VAT rates and guidance](https://mtca.gov.mt/business-tax/vat1/vat-compliance/vat-rates/vat-rates) · authored from 2026-01-01.

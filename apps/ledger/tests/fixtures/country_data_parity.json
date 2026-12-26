@@ -2,27 +2,27 @@
   "profiles": {
     "de-2026": {
       "rows": 133,
-      "typed_sha256": "be4ce8f6e686f7a2642655b1e89fb55792acc0a4abbde7dd4659b74b5f75a77b",
+      "typed_sha256": "003fc9291be9127608275f439d13eb5ae2aeeb1570bd0bd511ea63baa39c165d",
       "revision": "Source-reviewed structured domestic B2B issue route for 2027 (2026-12-25); allocated EUR receipts for eligible issued service invoices only; dated exact domestic consultancy supplier purchase (2026-12-26); internal native full unpaid structured service credit (reviewed 2026-12-26)"
     },
     "gb-2026": {
       "revision": "Source-reviewed ordinary domestic service VAT across January 2027, exact new cents/milli, and optional completed-service issue timing (reviewed 2026-12-25); local GBP bank allocations tested against 2027 invoices; local full unpaid VAT offset credit note (reviewed 2026-12-26)",
       "rows": 39,
-      "typed_sha256": "e0e09ccabb65f153a44357f3ea265400c0cbf9e3b23f10797cb1768e93ac9dca"
+      "typed_sha256": "929204f5c020ae743cf8e957fe08fb7a321dfcdb9f8650f8aa5ac441c34341cc"
     },
     "ie-2026": {
       "rows": 48,
-      "typed_sha256": "9af3152f11df875e29bb057d7bf43a0f66c0926badb5a906ea4db1a3c19a8f82",
+      "typed_sha256": "3a2cf5d9d970595aa6958ca9bb5bce03cb6bac36dd4317f0a909c3a794544c59",
       "revision": "Source-reviewed 2027 ordinary exact service support and separately qualified whole table-service meals from 2026 including July applicability change (reviewed 2026-12-25); local EUR bank allocations tested against 2027 invoices; local full unpaid management-consultancy credit with Revenue issue deadline (reviewed 2026-12-26)"
     },
     "mt-2026": {
       "rows": 37,
-      "typed_sha256": "6f1892798634930d2dbaa476d53493b3404108d26652bd90954190d5b5cdff0c",
+      "typed_sha256": "3f1e116b7ffce1829f61aacd0ef13fe2f872a4f98f48d9b5079f159fddeffa98",
       "revision": "Reviewed Malta Article 10 private domestic software-support service (2026-12-25); local EUR bank allocations tested against 2027 invoices; new native service documents now persist exact cents/milli; local sequential unpaid Article 10 credit note (reviewed 2026-12-26)"
     },
     "nz-2026": {
       "rows": 38,
-      "typed_sha256": "0c38697b9e8ea8ad864919725c88eb84c681fa51892f1c69feef505bdd99fded",
+      "typed_sha256": "b5f1bd572f0c2c5e72d30287fadeed9fcdba43e16525672c4bdb0949add75ba6",
       "revision": "Reviewed NZ supplier-issued domestic taxable supply information through 2027 (2026-12-25); local NZD bank allocations tested against 2027 invoices; new native service documents now persist exact cents/milli; local full unpaid issued supply cancellation (reviewed 2026-12-26)"
     },
     "ru-2026": {
