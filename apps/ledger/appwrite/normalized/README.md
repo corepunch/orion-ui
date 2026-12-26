@@ -171,3 +171,26 @@ changed pending refusal and zero-RPC no-op. No network:
     python3 -B apps/ledger/tests/appwrite_v5_app_test.py
 
 Actual provider qualification and release switch remain separate.
+
+## Owner-internal synthetic QA gate (not production activation)
+
+The separately provisioned owner database is restricted to the exact public
+Frankfurt endpoint, owner project identifier and `ledger-normalized-v5` DB.
+It cannot be selected through the isolated qualification gate. For an
+independently authorized disposable-account test only, set:
+
+- `LEDGER_V5_OWNER_QA_ENABLED=owner-internal-qa-only`
+- `LEDGER_V5_OWNER_QA_DATABASE=ledger-normalized-v5`
+- `LEDGER_V5_OWNER_QA_USERS`: comma-delimited exact verified disposable user
+  identifiers, one to eight distinct IDs. No wildcard or user-supplied value.
+
+The actual Function execute ACL must additionally be restricted to these
+same synthetic users (no `users`, guest or public execute while in owner
+QA); authenticate each request with the independently verified Appwrite JWT.
+Keep database direct-user access disabled and dynamic server key scopes
+restricted to required rows read/write. Missing, mismatched or simultaneous
+isolated/owner gates fail before provider calls. No production mode exists
+here; the public app configuration remains disabled and has no reviewed
+RU example. Clear owner QA variables and revoke disposable execute access
+when qualification ends. Account lifecycle/deletion, export/retention,
+commercial country workflows and final public activation remain separate gates.
