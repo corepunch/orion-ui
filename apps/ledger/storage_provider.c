@@ -134,21 +134,29 @@ bool ledger_local_book_folder_matches(const char *file, const char *selected) {
 }
 #endif
 
+bool ledger_authorize_atomic_path(window_t *parent, const char *file, bool book) {
 #if defined(__APPLE__) && TARGET_OS_OSX
-static bool ledger_authorize_book_folder(const char *file) {
-  char folder[LEDGER_PATH_MAX];
-  if (!ledger_book_parent(file, folder, sizeof(folder))) return false;
-  // macOS starts the panel at the book's parent. Processing the book does not
-  // begin until the user grants that same directory; no bookmark is retained.
-  AXopenfilename request = { .lpstrFile = folder, .nMaxFile = sizeof(folder), .Flags = AX_OFN_PATHMUSTEXIST,
-    .lpstrTitle = ui_tr("Allow saves and backups in the book's folder") };
-  if (!axGetFolderName(&request)) return false;
-  if (ledger_local_book_folder_matches(file, folder)) return true;
-  message_box(NULL, ui_tr("Select the folder that contains the chosen book, not another folder. No book was opened or created."),
-    ui_tr("Offline Ledger book"), MB_OK);
-  return false;
-}
+  if (axFileDialogsRequireNative()) {
+    char folder[LEDGER_PATH_MAX];
+    if (!ledger_book_parent(file, folder, sizeof(folder))) return false;
+    // The completed temporary file must live beside the destination for
+    // atomic publish, including when a protected output must not overwrite.
+    AXopenfilename request = { .lpstrFile = folder, .nMaxFile = sizeof(folder), .Flags = AX_OFN_PATHMUSTEXIST,
+      .lpstrTitle = ui_tr(book ? "Allow saves and backups in the book's folder" : "Allow the export in this folder") };
+    if (!axGetFolderName(&request)) return false;
+    if (!ledger_local_book_folder_matches(file, folder)) {
+      message_box(parent, ui_tr(book ?
+        "Select the folder that contains the chosen book, not another folder. No book was opened or created." :
+        "Select the folder for the chosen output file, not another folder. No export was saved."),
+        ui_tr(book ? "Offline Ledger book" : "Export file"), MB_OK);
+      return false;
+    }
+  }
+#else
+  (void)parent; (void)file; (void)book;
 #endif
+  return true;
+}
 
 bool ledger_choose_local(ledger_storage_choice_t *c){
   int action=show_dialog_from_form(&ledger_local_book_form,NULL,NULL,provider_dialog,NULL);
@@ -160,11 +168,9 @@ bool ledger_choose_local(ledger_storage_choice_t *c){
   openfilename_t file={.lStructSize=sizeof(file),.lpstrFile=c->path,.nMaxFile=sizeof(c->path),.lpstrFilter=filter,
     .Flags=c->local==LEDGER_LOCAL_OPEN ? OFN_FILEMUSTEXIST:OFN_PATHMUSTEXIST};
   if (!(c->local==LEDGER_LOCAL_OPEN ? get_open_filename(&file) : get_save_filename(&file))) return false;
-#if defined(__APPLE__) && TARGET_OS_OSX
-  if (axFileDialogsRequireNative() && !ledger_authorize_book_folder(c->path)) {
+  if (!ledger_authorize_atomic_path(NULL, c->path, true)) {
     c->path[0] = 0;
     return false;
   }
-#endif
   return true;
 }

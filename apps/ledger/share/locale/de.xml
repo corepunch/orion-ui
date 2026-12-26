@@ -826,6 +826,9 @@ In die Datenbank importieren?</string>
   <string source="Continue">Weiter</string>
   <string source="Allow saves and backups in the book's folder">Speichern und Sicherungen im Buchordner erlauben</string>
   <string source="Select the folder that contains the chosen book, not another folder. No book was opened or created.">Wählen Sie den Ordner des ausgewählten Buchs. Es wurde kein Buch geöffnet oder angelegt.</string>
+  <string source="Allow the export in this folder">Export in diesem Ordner erlauben</string>
+  <string source="Select the folder for the chosen output file, not another folder. No export was saved.">Wählen Sie den Ordner der Ausgabedatei. Es wurde nichts exportiert.</string>
+  <string source="Export file">Datei exportieren</string>
   <string source="Offline Ledger book">Lokales Ledger-Buch</string>
   <string source="No sign-in or cloud connection is needed.">Kein Konto und keine Internetverbindung erforderlich.</string>
   <string source="Import from 1C after opening this book">Nach dem Öffnen Daten aus 1C importieren</string>

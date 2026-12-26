@@ -5,6 +5,7 @@
 #include "cloud_store.h"
 #include "one_c_odata.h"
 #include "storage_progress.h"
+#include "storage_provider.h"
 #include "ledger.h"
 #include "country_picker.h"
 #include "marketplace_host.h"
@@ -331,7 +332,7 @@ static bool output_path(window_t *parent,const char *name,char path[LEDGER_PATH_
   char filter[128];snprintf(filter,sizeof(filter),"%s%c*.*%c",ui_tr("All Files"),0,0);
   openfilename_t ofn={.lStructSize=sizeof(ofn),.hwndOwner=parent,.lpstrFile=path,.nMaxFile=LEDGER_PATH_MAX,
     .lpstrFilter=filter,.Flags=OFN_PATHMUSTEXIST|OFN_NOREPLACE};
-  return get_save_filename(&ofn);
+  return get_save_filename(&ofn) && ledger_authorize_atomic_path(parent,path,false);
 }
 static void export_original(window_t *parent,const db_issued_original_t *a) {
   char path[LEDGER_PATH_MAX],report[512];
@@ -1100,8 +1101,8 @@ static void ledger_ui_export_book(lua_State *L) {
   (void)L;char path[LEDGER_PATH_MAX]="infobase.xml";
   const char filters[]="Ledger XML (*.xml)\0*.xml\0";
   openfilename_t file={.lStructSize=sizeof(file),.hwndOwner=g_ledger->main_win,
-    .lpstrFile=path,.nMaxFile=sizeof(path),.lpstrFilter=filters,.Flags=OFN_PATHMUSTEXIST};
-  if(!get_save_filename(&file))return;
+    .lpstrFile=path,.nMaxFile=sizeof(path),.lpstrFilter=filters,.Flags=OFN_PATHMUSTEXIST|OFN_NOREPLACE};
+  if(!get_save_filename(&file) || !ledger_authorize_atomic_path(g_ledger->main_win,path,false))return;
   if(!db_schema_xml_export_copy(g_ledger->ib,path))
     message_box(g_ledger->main_win,ui_tr("The copy could not be written. Choose a new filename; existing books are never replaced."),ui_tr("Export Offline Book Copy"),MB_OK);
   else message_box(g_ledger->main_win,ui_tr("Offline copy saved. Store it privately. Your open book and its storage provider have not changed."),ui_tr("Export Offline Book Copy"),MB_OK);
@@ -1347,6 +1348,7 @@ static bool ledger_ui_save_workflow_export(lua_State *L, const char *bytes, size
   if (axPathExists(path) &&
       message_box(g_ledger->main_win,ui_tr(html ? "Replace the existing printable file?" : "Replace the existing orders snapshot?"),ui_tr(title),MB_YESNO) != IDYES)
     return false;
+  if (!ledger_authorize_atomic_path(g_ledger->main_win,path,false)) return false;
   char temporary[sizeof(path)+8];
   snprintf(temporary,sizeof(temporary),"%s.tmp",path);
   FILE *file = fopen(temporary,"wbx");
