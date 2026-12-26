@@ -30,18 +30,11 @@ user chooses where to put the copy. A cancelled export does not cancel issuance.
 
 Local v8 books migrate additively to the v9 bank allocation layout. Existing
 local v9 books keep that layout until first issuance, which advances them to
-v10 and adds two append-only tables. Ordinary private Appwrite books continue
-using native v8 and the established 35-table manifest v2. The opt-in private
-Appwrite v3 manifest represents a native v10 archive and keeps the
-same namespace and book key, the same previous revision and the full exact v2
-table model, plus `issued_originals` and `issued_original_chunks`. Local bank fields
-and allocation tables are excluded from both Appwrite manifests. Unchanged v2
-snapshots are reused, not rewritten. Existing released v2 cloud clients reject
-the new generation before any data staging. Older local v8 and v9 readers reject v10
-before modifying a file. A stale v2 session is rejected using the same revision
-CAS before it can stage a write. All new rows use the existing owner-only
-read ACL and no update/delete permission; v3 validates retained archive rows
-before publishing changes. Later issuances append immutable segments containing only the new record and payload chunks; earlier payloads are referenced, not duplicated. Each segment and the concatenated archive are independently checked.
+v10 and adds two append-only tables. The retired private Appwrite v2/v3 manifest implementation remains only
+as a historical regression fixture. The fresh normalized v5 provider retains
+typed fields and immutable previously approved archive evidence, while new
+cloud archive creation remains explicitly disabled until independently
+qualified. No previous cloud-model migration or fallback is supported.
 
 This is an application archive, not certified statutory storage, digital
 signature, legal time-stamp, external retention policy or tax-network delivery.
@@ -56,34 +49,21 @@ archive or bank evidence. Earlier releases lack this restore check.
 
 ## Operator deployment and test
 
-The default provisioning commands still create/check exactly generation 2.
-First test generation 3 against disposable synthetic accounts and a separate
-test schema. Production activation is a separate operator action:
+Use local/native archive tests and the normalized v5 qualification plan.
+Legacy cloud provisioning/smoke CLI entrypoints refuse live calls; the old
+model is not recreated.
 
 ```sh
-python3 -I apps/ledger/appwrite/provision.py --generation 3 --show-schema
-python3 -I apps/ledger/appwrite/provision.py --generation 3 --verify-only --env-file apps/ledger/.env
-```
-
-The two new tables must exist with identical owner-only row ACL and create-only
-authenticated table permission. Provisioning is additive and refuses existing
-drift. If either is absent during the first issue, the new native provider stops
-before staging a new revision. Do not copy developer credentials into the app.
-Do not enable the migration in production until older-client and rollback
-tests have passed.
-
-```sh
-python3 -B apps/ledger/tests/test_appwrite.py
-lua5.4 apps/ledger/tests/appwrite_storage_test.lua
+python3 -B apps/ledger/tests/appwrite_normalized_schema_test.py
+python3 -B apps/ledger/tests/appwrite_normalized_test.py
+python3 -B apps/ledger/tests/appwrite_v5_app_test.py
 make test
 ```
 
-The portable tests include the released v2 Lua provider from commit 371a536f,
-ordinary v2 reads and writes, v3 preflight and partial-stage failures, stale v2
-writer rejection, immutable chunks, and provider reopen. The native integration
-test posts GB bank allocations under the accepted v9 layout, issues an invoice
-to advance the book to candidate v10, posts more payments and verifies that open,
-restore and export preserve both forms of evidence.
+The native integration test posts GB bank allocations under the accepted v9
+layout, issues an invoice to advance the local book to candidate v10, posts
+more payments and verifies that open, restore and export preserve both forms
+of evidence. This does not qualify new cloud issuance.
 
 On a synthetic German book, the desktop workflow issues an invoice, exports
 through the Orion Save File dialog, then reopens after a master edit. It checks
@@ -106,13 +86,6 @@ python3 -B apps/ledger/tests/review_issued_original_desktop.py \
   --header build/generated/apps/ledger/ledger.h --proof /tmp/ledger-originals-witness --visible
 ```
 
-Optional isolated real-provider smoke (operator key never leaves the process):
-
-```sh
-python3 -B apps/ledger/appwrite/issued_original_smoke.py
-python3 -B apps/ledger/appwrite/issued_original_smoke.py --env-file apps/ledger/.env --lua lua --execute-isolated
-```
-
-The first invocation only describes the six exact QA tables. The explicitly enabled invocation creates one uniquely named temporary database and two generated user identities, redirects the shipping providers' HTTPS operations only to that database, independently checks owner/unrelated/guest permissions and recovery, then verifies deletion of those generated resources. It does not deploy generation 3 to the production book database. The native application's actual XML codec and interactive renderer are tested separately in the native suite.
-
-**Rollout status:** the isolated live attempt in the existing project on December 25 returned HTTP 403 `additional_resource_not_allowed` when creating the disposable database. Its absence was verified, and no generated user or test table reached creation. The production Ledger database was not changed; cloud issuance remains unavailable until an isolated live test can qualify the new schema and an operator approves provisioning. Native local and provider-callback tests do not constitute a live Appwrite qualification.
+Real-provider normalized qualification, capacity and archive-mutation gates
+are separate from the native local results; see
+[normalized provider](../appwrite/normalized/README.md).

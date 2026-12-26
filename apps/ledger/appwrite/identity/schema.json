@@ -1,0 +1,34 @@
+{
+  "purpose": "offline normalized cloud registry contract; no deployment",
+  "tables": [
+    {
+      "id": "account_generations",
+      "rowSecurity": true,
+      "permissions": [],
+      "columns": [
+        {"key": "account_id", "type": "varchar", "size": 36, "required": true},
+        {"key": "account_created_at", "type": "varchar", "size": 40, "required": true},
+        {"key": "generation", "type": "varchar", "size": 64, "required": true},
+        {"key": "state", "type": "varchar", "size": 32, "required": true}
+      ],
+      "indexes": [
+        {"key": "generation_key", "type": "unique", "attributes": ["generation"]},
+        {"key": "account_generation_key", "type": "unique", "attributes": ["account_id", "account_created_at"]}
+      ]
+    },
+    {
+      "id": "books",
+      "rowSecurity": true,
+      "permissions": [],
+      "columns": [
+        {"key": "owner_generation", "type": "varchar", "size": 64, "required": true},
+        {"key": "name_hash", "type": "varchar", "size": 64, "required": true},
+        {"key": "state", "type": "varchar", "size": 32, "required": true}
+      ],
+      "indexes": [
+        {"key": "owner_name_key", "type": "unique", "attributes": ["owner_generation", "name_hash"]},
+        {"key": "owner_key", "type": "key", "attributes": ["owner_generation"]}
+      ]
+    }
+  ]
+}

@@ -64,8 +64,4 @@ def run(env,retire=False):
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs): return None
 if __name__=="__main__":
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument("env_file")
-    parser.add_argument("--retire-verified-2003-templates",action="store_true",help="only after current demos and this release are verified")
-    args=parser.parse_args()
-    try: run(args.env_file,args.retire_verified_2003_templates)
-    except urllib.error.HTTPError as e:sys.exit(f"Appwrite returned HTTP {e.code}.")
+    raise SystemExit("Retired Ledger cloud manifest tooling: no live calls are permitted. Use the normalized v5 qualification plan.")

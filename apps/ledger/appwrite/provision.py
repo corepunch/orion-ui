@@ -138,14 +138,9 @@ def cli_run(binary, home, key, *, verify_only=False,generation=2):
         for table in pool.map(ensure,tables(generation).items()): print(f"Verified {DB}/{table}",flush=True)
 
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--env-file");p.add_argument("--cli",default="appwrite");p.add_argument("--verify-only",action="store_true");p.add_argument("--show-schema",action="store_true");p.add_argument("--write-runtime-schema",action="store_true");p.add_argument("--generation",type=int,choices=(2,3),default=2,help="3 explicitly provisions the issued-original tables");args=p.parse_args()
-    if args.write_runtime_schema:
-        schema={t:{key:f["type"] for key,f in fs.items()} for t,fs in native_types(args.generation).items()}
-        (ROOT/"share"/("ledger_appwrite_schema.json" if args.generation == 2 else "ledger_appwrite_schema_v3.json")).write_text(json.dumps(schema,indent=2,sort_keys=True)+"\n");sys.exit(0)
-    if args.show_schema:
-        print(json.dumps(tables(args.generation),indent=2));sys.exit(0)
-    key=api_key(args.env_file); binary=shutil.which(args.cli)
-    if not binary or not key: p.error("Install the official Appwrite CLI and provide the local provisioning key.")
-    try:
-        with tempfile.TemporaryDirectory(prefix="ledger-appwrite-") as home: cli_run(binary,Path(home),key,verify_only=args.verify_only,generation=args.generation)
-    except Exception as e: print(f"Provisioning failed: {e}",file=sys.stderr);sys.exit(1)
+    # Retired cloud model: never recreate or inspect the deleted live database.
+    p=argparse.ArgumentParser(description="Retired manifest reference; read-only schema display")
+    p.add_argument("--show-schema",action="store_true",required=True)
+    p.add_argument("--generation",type=int,choices=(2,3),default=2)
+    args=p.parse_args()
+    print(json.dumps(tables(args.generation),indent=2))

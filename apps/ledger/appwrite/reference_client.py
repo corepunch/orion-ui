@@ -101,7 +101,7 @@ def q(method,attribute=None,values=None):
 def model(generation=2):
     if generation not in (2,3):raise Failure("Unsupported Ledger format.")
     name="ledger_appwrite_schema.json" if generation==2 else "ledger_appwrite_schema_v3.json"
-    return json.loads((Path(__file__).resolve().parents[1]/"share"/name).read_text())
+    return json.loads((Path(__file__).resolve().parents[1]/"tests/fixtures/appwrite-legacy"/name).read_text())
 
 def convert(raw,kind):
     if kind in ("integer","int64"): return int(raw)
