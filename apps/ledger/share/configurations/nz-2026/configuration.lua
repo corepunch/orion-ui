@@ -39,6 +39,7 @@ return {
   workflow_reviews = {
     { id = 1, code = "nz_legacy_2026", family = "nz_tsi", scope = "Original 2026 development workflows only", valid_from = "2026-01-01", reviewed_through = "2026-12-31", reviewed_on = "2026-10-28", rate_source_id = 1 },
     { id = 2, code = "nz_service_tsi", family = "nz_tsi", scope = "Ordinary domestic taxable services; NZD, registered private B2B buyer notified, full recovery, supplier-issued, invoice basis, no advance/discount", valid_from = "2027-01-01", reviewed_through = "2027-12-31", reviewed_on = "2026-12-25", rate_source_id = 2, form_source_id = 3, period_source_id = 5, exclusive_form_id = 3 },
+    { id = 3, code = "nz_full_unpaid_service_cancel", family = "supply_correction", scope = "Explicit full cancellation of a previously issued unpaid domestic invoice-basis service; local archived evidence only", valid_from = "2027-01-01", reviewed_through = "2027-12-31", reviewed_on = "2026-12-26", rate_source_id = 2, form_source_id = 7, period_source_id = 8 },
   },
   supply_evidence_reviews = {
     { id = 1, workflow_id = 2, currency = "NZD", seller_registration_above_minor = 20000, buyer_identification_above_minor = 100000, source_id = 4 },
@@ -46,6 +47,7 @@ return {
   print_forms = {
     { id = 1, doc_type_id = 2, name = "Service tax invoice", template = "invoice.html", validate_script = "validate_invoice", valid_from = "2026-01-01", valid_to = "2026-12-31", basis = "Domestic service invoice; see COVERAGE.md" },
     { id = 3, doc_type_id = 2, name = "Taxable supply information", template = "taxable-supply-info.html", optional = true, validate_script = "validate_invoice", valid_from = "2027-01-01", valid_to = "2027-12-31", basis = "One possible supplier-issued record of an ordinary NZ domestic taxable service, not a mandatory tax invoice" },
+    { id = 4, doc_type_id = 5, name = "Supply correction information", template = "supply-correction-information.html", optional = true, validate_script = "refuse_direct_supply_correction", valid_from = "2027-01-01", valid_to = "2027-12-31", basis = "Precisely linked to the retained original; only the explicit local cancellation workflow may issue this document" },
     { id = 2, doc_type_id = 0, report = "vat_summary", name = "GST working paper (not a return)", template = "tax-working-paper.html", basis = "Internal reconciliation only; no statutory return mapping" },
   },
   regulations = {
@@ -55,5 +57,7 @@ return {
     { id = 4, area = "invoice", title = "IRD: GST-inclusive supply information thresholds", reference = "Up to $200; over $200 through $1,000; over $1,000: recipient identity after registration disclosed", evidence_only = true, checked_on = "2026-12-25", url = "https://www.ird.govt.nz/gst/tax-invoices-for-gst/how-tax-invoices-for-gst-work" },
     { id = 5, area = "act", title = "2026 No 8: GST Act amendments", reference = "Sections 158 and 159: registered recipient notification and identifying details; see GST Act sections 19E and 19K(8B)", evidence_only = true, checked_on = "2026-12-25", url = "https://www.legislation.govt.nz/act/public/2026/8/en/latest/" },
     { id = 6, area = "vat", title = "GST Act 1985: supply, timing, records", reference = "Sections 8, 9 (ordinarily earlier of invoice or payment), 19E, 19F and 19K. No prepayment in this workflow", evidence_only = true, checked_on = "2026-12-25", url = "https://www.legislation.govt.nz/act/public/1985/141/en/latest/" },
+    { id = 7, area = "invoice", title = "IRD: GST records and supply correction information index", reference = "Supplier identity, date provided, original taxable supply reference and changed amount; ordinary cancellations", evidence_only = true, checked_on = "2026-12-26", url = "https://www.ird.govt.nz/gst/tax-invoices-for-gst" },
+    { id = 8, area = "act", title = "GST Act 1985: supply correction and adjustment", reference = "Sections 19E, 19N and 25; no return-period inference in this local record", evidence_only = true, checked_on = "2026-12-26", url = "https://www.legislation.govt.nz/act/public/1985/141/en/latest/" },
   },
 }
