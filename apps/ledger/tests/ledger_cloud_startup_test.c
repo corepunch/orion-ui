@@ -47,6 +47,25 @@ static void startup_paths(void){
   ASSERT(g_ledger->ib && g_ledger->ib->source_path[0] && !ledger_cloud_active(),"local file provider");
   char file[180];snprintf(file,sizeof(file),"%s/infobase.xml",path);ASSERT(axPathExists(file),"native local seed saved");
   ASSERT(menu_has_import(),"Russian menu exposes 1C import");
+  ASSERT_STR_EQUAL(LEDGER_DEFAULT_CONFIGURATION,"de-2026");
+  database_t *release_catalog=create_database_with_schema("release_catalog_test","db_schema_xml",&ledger_catalog_schema,"");
+  ASSERT_NOT_NULL(release_catalog);
+  const char *release_profiles[]={"de-2026","gb-2026","ie-2026","nz-2026","mt-2026"};
+  for(size_t i=0;i<ARRAY_LEN(release_profiles);i++){
+    db_configuration_t profile={.id=(int)i+4};
+    snprintf(profile.code,sizeof(profile.code),"%s",release_profiles[i]);
+    snprintf(profile.name,sizeof(profile.name),"%s",release_profiles[i]);
+    ASSERT(send_db_message(release_catalog,dbInsert,TABLE_CONFIGURATIONS,&profile),"insert release profile into filtered catalog");
+  }
+  result_node_t *release_rows=(result_node_t *)send_db_message(release_catalog,dbFetch,MAKEDWORD(TABLE_CONFIGURATIONS,0),NULL);
+  ASSERT(count_result_list(release_rows)==5 &&
+         !ledger_catalog_has_configuration(release_catalog,"ru-2026"),"filtered release catalog offers five profiles and no Russian profile");
+  free_result_list(release_rows);
+  snprintf(g_ledger->configuration,sizeof(g_ledger->configuration),"ru-2026");
+  ledger_prepare_interactive_configuration(release_catalog);
+  ASSERT_STR_EQUAL(g_ledger->configuration,"de-2026");
+  snprintf(g_ledger->configuration,sizeof(g_ledger->configuration),"ru-2026");
+  destroy_database(release_catalog);
   // The keyboard/menu and the storage-level import API must use the same authored policy.
   const char *profiles[]={"ru-2026","de-2026","gb-2026","ie-2026","mt-2026","nz-2026"};
   database_t *original=g_ledger->cfg;
@@ -73,6 +92,10 @@ static void startup_paths(void){
   ASSERT(send_db_message(custom,dbUpdate,TABLE_IMPORT_OPTIONS,&only_odata),"update test-only source policy");
   ASSERT(ledger_import_formats(custom)==LEDGER_IMPORT_STAGE && !ledger_publish_catalog_stage(g_ledger->ib,custom,"<stage/>",8,st),"changing only the configuration changes the source gate");
   free(st);g_ledger->cfg=original;destroy_database(custom);
+  gem_shutdown();
+  const char *existing_without_profile[]={"ledger","--data",path,"--no-assistant"};
+  ASSERT(!gem_init(4,(char **)existing_without_profile,0) && g_ledger && !g_ledger->ib,
+         "existing RU --data is rejected without explicit original --config");
   gem_shutdown();
   // Explicit historic identifiers must neither seed a current file nor enable posting.
   for(size_t i=0;i<2;i++){
