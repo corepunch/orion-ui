@@ -5,6 +5,7 @@ from datetime import date
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
 TOOL = Path(__file__).resolve().parents[1] / "tools" / "regulatory_daily.py"
 spec = importlib.util.spec_from_file_location("regulatory_daily", TOOL)
@@ -37,6 +38,77 @@ def save(folder, value):
 
 
 class RegulatoryDailyTests(unittest.TestCase):
+    def test_release_only_uses_real_scope_urls_and_filters_russia_deadlines(self):
+        registry = sources._load(sources.REGISTRY)
+        baseline = sources._load(daily.DEFAULT_DIAGNOSTIC)
+        release_countries = set(daily.RELEASE_COUNTRIES)
+        all_urls = {row["url"] for row in registry["sources"]}
+        release_urls = {row["url"] for row in registry["sources"]
+                        if release_countries.intersection(row["countries"])}
+        ru_only_urls = all_urls - release_urls
+        shared_release_urls = {row["url"] for row in registry["sources"]
+                               if len(row["countries"]) > 1 and
+                               release_countries.intersection(row["countries"])}
+        self.assertEqual(150, len(all_urls))
+        self.assertEqual({"de", "gb", "ie", "nz", "mt"}, release_countries)
+        self.assertTrue(shared_release_urls)
+        self.assertTrue(shared_release_urls <= release_urls)
+
+        requests = []
+
+        def fake_collect(scan_registry, timeout, total_seconds, max_urls):
+            requested = {row["url"] for row in scan_registry["sources"]}
+            requests.append(requested)
+            return {url: dict(baseline["sources"][url]) for url in requested}
+
+        with mock.patch.object(daily.regulatory_sources, "collect", side_effect=fake_collect):
+            full = daily.build_report(date(2026, 12, 26), 90)
+            release = daily.build_report(date(2026, 12, 26), 90, release_only=True)
+
+        self.assertEqual(all_urls, requests[0])
+        self.assertEqual(release_urls, requests[1])
+        self.assertEqual(130, len(requests[1]))
+        self.assertTrue(requests[1].isdisjoint(ru_only_urls))
+        self.assertTrue(shared_release_urls <= requests[1])
+        self.assertEqual(18, full["deadlines"]["count"])
+        self.assertEqual(15, release["deadlines"]["count"])
+        self.assertEqual({"ru", "de", "gb", "ie", "nz", "mt"},
+                         {row["country"] for row in full["deadlines"]["coverage"]})
+        self.assertEqual(release_countries,
+                         {row["country"] for row in release["deadlines"]["coverage"]})
+        self.assertFalse(any(row.get("country") == "ru" for row in release["deadlines"]["events"]))
+        self.assertEqual(150, release["baseline"]["validated_unique_urls"])
+        self.assertEqual(130, release["baseline"]["comparison_unique_urls"])
+        self.assertEqual("release-only", release["registry"]["scope"])
+        self.assertEqual(6, len(release["registry"]["full_catalog_country_profiles"]))
+
+    def test_release_only_validates_full_baseline_before_any_source_scan(self):
+        registry = sources._load(sources.REGISTRY)
+        model = sources._workflow_model()
+        baseline = sources._load(daily.DEFAULT_DIAGNOSTIC)
+        all_urls = {row["url"] for row in registry["sources"]}
+        release_urls = {row["url"] for row in registry["sources"]
+                        if set(daily.RELEASE_COUNTRIES).intersection(row["countries"])}
+        baseline["sources"].pop(next(iter(all_urls - release_urls)))
+        with tempfile.TemporaryDirectory() as folder:
+            path = save(folder, baseline)
+            with mock.patch.object(daily.regulatory_sources, "collect") as collect:
+                with self.assertRaisesRegex(daily.DailyCheckError, "baseline/registry mismatch"):
+                    daily.build_report(date(2026, 12, 26), 90, baseline_path=path,
+                                       baseline_explicit=True, release_only=True,
+                                       registry=registry, workflow_model=model)
+                collect.assert_not_called()
+
+        invalid_registry = sources._load(sources.REGISTRY)
+        ru_only_row = next(row for row in invalid_registry["sources"]
+                           if row["countries"] == ["ru"])
+        ru_only_row["url"] = "http://invalid.example/russian-only"
+        with mock.patch.object(daily.regulatory_sources, "collect") as collect:
+            with self.assertRaisesRegex(daily.DailyCheckError, "registry/profile validation failed"):
+                daily.build_report(date(2026, 12, 26), 90, release_only=True,
+                                   registry=invalid_registry, workflow_model=model)
+            collect.assert_not_called()
+
     def test_categories_six_countries_and_all_deadline_rows(self):
         registry, model, baseline, current, due = fixtures()
         urls = [row["url"] for row in registry["sources"]]

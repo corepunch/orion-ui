@@ -15,6 +15,7 @@ DEFAULT_LOCAL_BASELINE = Path.home() / ".local" / "state" / "ledger" / "regulato
 sys.path.insert(0, str(TOOLS))
 import regulatory_deadlines
 import regulatory_sources
+from release_profiles import RELEASE_COUNTRIES
 
 
 class DailyCheckError(ValueError):
@@ -63,10 +64,18 @@ def _source_categories(registry, baseline, current):
     return categories
 
 
+def _scope_registry(registry, countries):
+    """Keep every source shared with a requested country, including EU sources."""
+    selected = set(countries)
+    return {"version": registry["version"],
+            "sources": [row for row in registry["sources"]
+                        if selected.intersection(row["countries"])]}
+
+
 def build_report(as_of, days=90, baseline_path=None, diagnostic_path=None,
                  timeout=5, total_seconds=60, max_urls=150, registry=None,
                  workflow_model=None, source_results=None, deadline_report=None,
-                 baseline_explicit=False):
+                 baseline_explicit=False, release_only=False):
     """Build the report; dependency arguments allow deterministic offline tests."""
     if not isinstance(as_of, date):
         raise DailyCheckError("as_of must be a date")
@@ -79,7 +88,7 @@ def build_report(as_of, days=90, baseline_path=None, diagnostic_path=None,
     errors = regulatory_sources.validate_catalog(registry, workflow_model)
     if errors:
         raise DailyCheckError("registry/profile validation failed: " + "; ".join(errors))
-    urls = {row["url"] for row in registry["sources"]}
+    full_urls = {row["url"] for row in registry["sources"]}
     local_path = Path(baseline_path).expanduser() if baseline_path is not None else DEFAULT_LOCAL_BASELINE
     diagnostic_path = Path(diagnostic_path) if diagnostic_path is not None else DEFAULT_DIAGNOSTIC
     if local_path.is_file():
@@ -104,7 +113,9 @@ def build_report(as_of, days=90, baseline_path=None, diagnostic_path=None,
         baseline_kind = "static_diagnostic"
         baseline_status = "diagnostic_unapproved"
         snapshot_date = baseline.get("snapshot_date")
-    baseline_errors = regulatory_sources.validate_baseline(baseline, urls)
+    # Validate the repository's complete catalog and its complete comparison
+    # point first. Release filtering must not hide a malformed RU row or URL.
+    baseline_errors = regulatory_sources.validate_baseline(baseline, full_urls)
     if baseline_errors:
         raise DailyCheckError("baseline/registry mismatch: " + "; ".join(baseline_errors))
     try:
@@ -162,8 +173,16 @@ def build_report(as_of, days=90, baseline_path=None, diagnostic_path=None,
                                       "issues": transition.get("issues", []),
                                       "missing_successor_codes": transition.get("missing_successor_codes", [])})
 
+    country_scope = RELEASE_COUNTRIES if release_only else tuple(regulatory_sources.COUNTRIES)
+    scan_registry = _scope_registry(registry, country_scope) if release_only else registry
+    urls = {row["url"] for row in scan_registry["sources"]}
+    scan_baseline = baseline
+    if release_only:
+        scan_baseline = dict(baseline)
+        scan_baseline["sources"] = {url: baseline["sources"][url] for url in urls}
+
     if source_results is None:
-        source_results = regulatory_sources.collect(registry, timeout, total_seconds, max_urls)
+        source_results = regulatory_sources.collect(scan_registry, timeout, total_seconds, max_urls)
     if set(source_results) != urls:
         raise DailyCheckError(f"source scan incomplete: got {len(source_results)} of {len(urls)} registry URLs")
     allowed_statuses = {"available", "unavailable", "manual_review"}
@@ -175,37 +194,65 @@ def build_report(as_of, days=90, baseline_path=None, diagnostic_path=None,
                 raise DailyCheckError(f"available source has no valid SHA-256 for {url}")
             if result.get("http_status") is not None and result["http_status"] != 200:
                 raise DailyCheckError(f"available source is not HTTP 200 for {url}")
-    categories = _source_categories(registry, baseline, source_results)
+    categories = _source_categories(scan_registry, scan_baseline, source_results)
     counts = {key: len(rows) for key, rows in categories.items()}
-    deadline_states = Counter(event.get("state", "unknown") for event in deadline_report.get("events", []))
-    review_needed = bool(any(counts.values()) or deadline_report.get("events") or transition_issues or baseline_status == "diagnostic_unapproved")
-    incomplete = bool(counts["unavailable"] or counts["manual_review"] or transition_issues)
+    scoped_events = [event for event in deadline_report.get("events", [])
+                     if event.get("country") in country_scope]
+    scoped_coverage = [row for row in coverage if row.get("country") in country_scope]
+    scoped_transition_states = {country: state for country, state in transition_states.items()
+                                if country in country_scope}
+    scoped_transition_issues = [issue for issue in transition_issues
+                                if issue.get("country") in country_scope]
+    deadline_states = Counter(event.get("state", "unknown") for event in scoped_events)
+    review_needed = bool(any(counts.values()) or scoped_events or scoped_transition_issues or
+                         baseline_status == "diagnostic_unapproved")
+    incomplete = bool(counts["unavailable"] or counts["manual_review"] or scoped_transition_issues)
+    topics_by_country = {
+        country: sorted({topic for row in scan_registry["sources"]
+                         if country in row["countries"] for topic in row["topics"]})
+        for country in country_scope
+    }
     exit_code = 2 if incomplete else (1 if review_needed else 0)
     return {
         "as_of": as_of.isoformat(),
         "window_days": days,
         "status": "incomplete" if incomplete else ("review_required" if review_needed else "clear"),
         "exit_code": exit_code,
-        "registry": {"valid": True, "country_profiles": list(regulatory_sources.COUNTRIES),
-                     "source_records": len(registry["sources"]), "unique_urls": len(urls),
-                     "topics_by_country": {c: sorted({topic for r in registry["sources"] if c in r["countries"] for topic in r["topics"]}) for c in regulatory_sources.COUNTRIES}},
-        "baseline": {"kind": baseline_kind, "status": baseline_status, "snapshot_date": snapshot_date},
+        "registry": {"valid": True, "scope": "release-only" if release_only else "full",
+                     "country_profiles": list(country_scope),
+                     "full_catalog_country_profiles": list(regulatory_sources.COUNTRIES),
+                     "source_records": len(scan_registry["sources"]), "unique_urls": len(urls),
+                     "full_catalog_source_records": len(registry["sources"]),
+                     "full_catalog_unique_urls": len(full_urls),
+                     "topics_by_country": topics_by_country},
+        "baseline": {"kind": baseline_kind, "status": baseline_status,
+                     "snapshot_date": snapshot_date, "validated_unique_urls": len(full_urls),
+                     "comparison_unique_urls": len(urls)},
         "source_counts": counts,
         "sources": categories,
-        "deadlines": {"count": len(deadline_report.get("events", [])),
+        "deadlines": {"count": len(scoped_events),
                       "states": dict(sorted(deadline_states.items())),
-                      "transition_states": dict(sorted(transition_states.items())),
-                      "transition_issues": transition_issues,
-                      "payroll_scope": "Configured payroll validity-date checks cover RU/DE only; no payroll calculation is claimed for GB/IE/NZ/MT.",
-                      "coverage": coverage, "events": deadline_report.get("events", []),
+                      "transition_states": dict(sorted(scoped_transition_states.items())),
+                      "transition_issues": scoped_transition_issues,
+                      "payroll_scope": ("Release-only scope excludes Russia; configured payroll validity-date checks cover DE only. No payroll calculation is claimed for GB/IE/NZ/MT."
+                                        if release_only else "Configured payroll validity-date checks cover RU/DE only; no payroll calculation is claimed for GB/IE/NZ/MT."),
+                      "coverage": scoped_coverage, "events": scoped_events,
                       "notice": deadline_report.get("notice", "")},
         "notice": "Source changes are review signals; deadline rows are configured dates, not legal conclusions or release certification.",
     }
 
 
 def render_text(report):
+    registry = report["registry"]
+    if registry.get("scope") == "release-only":
+        registry_summary = (f"Registry: {registry['source_records']} release-scoped records / {registry['unique_urls']} unique URLs; "
+                            f"full catalog and baseline validated ({registry['full_catalog_source_records']} records / "
+                            f"{registry['full_catalog_unique_urls']} URLs).")
+    else:
+        registry_summary = (f"Registry: {registry['source_records']} scoped records / {registry['unique_urls']} unique URLs; "
+                            "six profiles and topics validated.")
     lines = [f"Ledger regulatory daily review — {report['as_of']} (window {report['window_days']} days)",
-             f"Registry: {report['registry']['source_records']} scoped records / {report['registry']['unique_urls']} unique URLs; six profiles and topics validated.",
+             registry_summary,
              f"Baseline: {report['baseline']['kind']} ({report['baseline']['status']}, {report['baseline']['snapshot_date']})."]
     labels = (("visible_changes", "Visible text/link changes"), ("technical_changes", "Likely markup-only changes"),
               ("indeterminate_changes", "Raw changes without semantic comparison"), ("returned", "Returned sources"),
@@ -304,13 +351,16 @@ def main(argv=None):
     parser.add_argument("--timeout", type=float, default=5)
     parser.add_argument("--total-seconds", type=float, default=60)
     parser.add_argument("--max-urls", type=int, default=150)
+    parser.add_argument("--release-only", action="store_true",
+                        help="scan release profiles DE/GB/IE/NZ/MT only; validate the full six-country catalog and baseline first")
     parser.add_argument("--json", action="store_true", help="emit machine-readable JSON")
     args = parser.parse_args(argv)
     try:
         as_of = regulatory_deadlines.parse_as_of(args.as_of)
         report = build_report(as_of, args.days, args.baseline, args.diagnostic_baseline,
                               args.timeout, args.total_seconds, args.max_urls,
-                              baseline_explicit=args.baseline is not None)
+                              baseline_explicit=args.baseline is not None,
+                              release_only=args.release_only)
     except (ValueError, OSError, TimeoutError) as exc:
         error = {"status": "error", "exit_code": 3, "error": str(exc)}
         print(json.dumps(error, ensure_ascii=False, indent=2, sort_keys=True) if args.json else "ERROR: " + str(exc), file=sys.stderr)
