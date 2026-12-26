@@ -38,6 +38,13 @@ class Contract(unittest.TestCase):
                     self.assertEqual(fields[field]["type"],"text")
             self.assertIn({"key":"native_identity","type":"unique","attributes":["book_key","seed_key","id"]},t["indexes"])
             self.assertIn({"key":"native_order","type":"unique","attributes":["book_key","seed_key","ord"],"orders":["ASC","ASC","ASC"]},t["indexes"])
+    def test_scoped_posting_groups(self):
+        tables={x["id"]:x for x in self.s["storage"]}
+        for t in ("doc_lines","entries","posting_revisions","asset_lines","payroll_lines"):
+            self.assertIn({"key":"document_group","type":"key","attributes":["book_key","seed_key","document_id","id"],"orders":["ASC"]*4},tables["n_"+t]["indexes"])
+        if "n_bank_allocations" in tables:
+            for parent in ("document_id","invoice_id"):
+                self.assertIn({"key":parent+"_group","type":"key","attributes":["book_key","seed_key",parent,"id"],"orders":["ASC"]*4},tables["n_bank_allocations"]["indexes"])
     def test_old_native_version_never_drops_new_fields(self):
         for t,row,v in [
             ("documents",{"id":1,"bank_transaction":"tx"},8),
