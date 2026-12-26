@@ -86,6 +86,14 @@ bool ledger_originals_validate(database_t *ib) {
        !strcmp(a->document_date,rev->date)&&!strcmp(a->document_number,d->number)&&
        !strcmp(a->document_date,d->date)&&original_bytes(ib,a,&bytes);
     free(bytes);
+    if(ok&&d->correction_of>0){
+      result_node_t *links=owned_rows(ib,TABLE_REVERSAL_LINKS,"reversal_id",d->id);
+      const db_reversal_link_t *link=links&&!links->next?*(db_reversal_link_t**)links->data:NULL;
+      db_issued_original_t source;
+      ok=link&&link->original_id==d->correction_of&&ledger_original_find(ib,link->original_id,&source)>0&&
+        source.posting_revision_id==link->revision_id&&!strcmp(source.configuration,a->configuration);
+      free_result_list(links);
+    }
   }
   free_result_list(all);
   if(!ok)return false;
@@ -102,22 +110,8 @@ static bool fail(char *error,size_t cap,const char *reason) {
   if(error&&cap)snprintf(error,cap,"%s",ui_tr(reason));return false;
 }
 
-bool ledger_original_issue(int document_id,int form_id,db_issued_original_t *out,char *error,size_t cap) {
-  if(error&&cap)error[0]=0;
-  if(!g_ledger||!out||!error||!cap)return false;
-  database_t *ib=g_ledger->ib;
-  if(!ib||ib->read_only||ib->edit_parent||ib->access_enabled)
-    return fail(error,cap,"Issuing an original requires the interactive owner book.");
-  int prior=ledger_original_find(ib,document_id,out);
-  if(prior<0)return fail(error,cap,"The issued original could not be read.");
-  if(prior>0){
-    unsigned char *bytes=NULL; bool ok=original_bytes(ib,out,&bytes);free(bytes);
-    return ok||fail(error,cap,"The issued original failed its integrity check.");
-  }
-  const db_document_t *d=(const void*)send_db_message(ib,dbFind,TABLE_DOCUMENTS,(void*)(intptr_t)document_id);
-  if(!d||!d->posted||!d->exact_money||ledger_document_imported(d)||ledger_reversal_linked(ib,d->id))
-    return fail(error,cap,"Only a posted, unreversed document with verified exact amounts can be issued.");
-  result_node_t *revisions=owned_rows(ib,TABLE_POSTING_REVISIONS,"document_id",document_id);
+static int native_archive_revision(database_t *ib, const db_document_t *d) {
+  result_node_t *revisions=owned_rows(ib,TABLE_POSTING_REVISIONS,"document_id",d->id);
   const db_posting_revision_t *last=NULL;
   for(result_node_t *n=revisions;n;n=n->next){
     const db_posting_revision_t *r=*(db_posting_revision_t**)n->data;
@@ -130,42 +124,190 @@ bool ledger_original_issue(int document_id,int form_id,db_issued_original_t *out
     last->doc_type_id==d->doc_type_id&&last->amount_minor==d->amount_minor&&last->vat_minor==d->vat_minor&&last->total_minor==d->total_minor;
   int revision=posted?last->id:0;
   free_result_list(revisions);
+  return revision;
+}
+
+static bool archive_metadata(db_issued_original_t *a, const db_document_t *d,
+                             const db_print_form_t *form, int revision) {
+  *a = (db_issued_original_t){.document_id=d->id,.posting_revision_id=revision,.form_id=form->id};
+  ledger_copy_text(a->configuration,sizeof(a->configuration),g_ledger->configuration);
+  ledger_copy_text(a->document_number,sizeof(a->document_number),d->number);
+  ledger_copy_text(a->document_date,sizeof(a->document_date),d->date);
+  ledger_copy_text(a->actor,sizeof(a->actor),g_ledger->archive_actor);
+  ledger_copy_text(a->form_name,sizeof(a->form_name),form->name);
+  time_t now=time(NULL);
+  const struct tm *utc=gmtime(&now);
+  return a->configuration[0]&&utc&&strftime(a->issued_utc,sizeof(a->issued_utc),"%Y-%m-%dT%H:%M:%SZ",utc);
+}
+
+// Caller holds the transaction. The exact output and its linked accounting
+// record are saved together, or neither is published.
+static bool archive_stage(database_t *ib, db_issued_original_t *a, const char *rendered, size_t length) {
+  if(!length||length>ORIGINAL_MAX_BYTES)return false;
+  a->size=(int64_t)length;ledger_sha256((const unsigned char*)rendered,length,a->sha256);
+  const int *id=(const void*)db_schema_xml(ib,dbInsert,TABLE_ISSUED_ORIGINALS,a);
+  if(!id)return false;
+  a->id=*id;
+  for(size_t i=0;i<length;i+=LEDGER_BLOB_BYTES){
+    db_issued_original_chunk_t part={.original_id=a->id,.ordinal=(int)(i/LEDGER_BLOB_BYTES)};
+    size_t n=length-i;if(n>LEDGER_BLOB_BYTES)n=LEDGER_BLOB_BYTES;
+    ledger_blob_encode((const unsigned char*)rendered+i,n,part.data);
+    if(!db_schema_xml(ib,dbInsert,TABLE_ISSUED_ORIGINAL_CHUNKS,&part))return false;
+  }
+  return true;
+}
+
+static bool verified_archive(database_t *ib, const db_issued_original_t *a) {
+  unsigned char *bytes=NULL;
+  bool ok=original_bytes(ib,a,&bytes);
+  free(bytes);
+  return ok;
+}
+
+bool ledger_original_issue(int document_id,int form_id,db_issued_original_t *out,char *error,size_t cap) {
+  if(error&&cap)error[0]=0;
+  if(!g_ledger||!out||!error||!cap)return false;
+  database_t *ib=g_ledger->ib;
+  if(!ib||ib->read_only||ib->edit_parent||ib->access_enabled)
+    return fail(error,cap,"Issuing an original requires the interactive owner book.");
+  int prior=ledger_original_find(ib,document_id,out);
+  if(prior<0)return fail(error,cap,"The issued original could not be read.");
+  if(prior>0)return verified_archive(ib,out)||fail(error,cap,"The issued original failed its integrity check.");
+  const db_document_t *d=(const void*)send_db_message(ib,dbFind,TABLE_DOCUMENTS,(void*)(intptr_t)document_id);
+  if(!d||!d->posted||!d->exact_money||ledger_document_imported(d)||ledger_reversal_linked(ib,d->id))
+    return fail(error,cap,"Only a posted, unreversed document with verified exact amounts can be issued.");
+  int revision=native_archive_revision(ib,d);
   if(!revision)return fail(error,cap,"No matching native posting revision was found.");
-  // Store metadata once; use actual identity when Appwrite is authenticated.
-  db_issued_original_t a={.document_id=document_id,.posting_revision_id=revision,.form_id=form_id};
-  ledger_copy_text(a.configuration,sizeof(a.configuration),g_ledger->configuration);
-  if(!a.configuration[0]) return fail(error,cap,"The active accounting configuration is unknown.");
-  ledger_copy_text(a.document_number,sizeof(a.document_number),d->number);
-  ledger_copy_text(a.document_date,sizeof(a.document_date),d->date);
-  ledger_copy_text(a.actor,sizeof(a.actor),g_ledger->archive_actor);
-  // A local standalone book has no verified actor identity: leave this field
-  // empty instead of attributing the operation to a guessed account.
   const db_print_form_t *form=(const void*)send_db_message(g_ledger->cfg,dbFind,TABLE_PRINT_FORMS,(void*)(intptr_t)form_id);
   if(!form)return fail(error,cap,"Choose a verified document output.");
-  ledger_copy_text(a.form_name,sizeof(a.form_name),form->name);
-  time_t now=time(NULL);const struct tm *utc=gmtime(&now);
-  if(!utc||!strftime(a.issued_utc,sizeof(a.issued_utc),"%Y-%m-%dT%H:%M:%SZ",utc))
-    return fail(error,cap,"The issue time could not be established.");
+  db_issued_original_t a;
+  if(!archive_metadata(&a,d,form,revision))return fail(error,cap,"The accounting configuration or issue time could not be established.");
   char *rendered=NULL;size_t length=0;
   if(!ledger_render_original(d,form_id,&rendered,&length,a.filename,a.template_sha256,error,cap))return false;
   if(!length||length>ORIGINAL_MAX_BYTES){free(rendered);return fail(error,cap,"The original is empty or exceeds the supported size.");}
-  a.size=(int64_t)length;ledger_sha256((const unsigned char*)rendered,length,a.sha256);
   // Persist while the rollback scope remains open. On any failure no successful
   // issuance is reported. Lost cloud acknowledgement must be reconciled by
   // reopening before retrying; the provider never overwrites an existing revision.
   if(!db_schema_xml(ib,dbBeginChanges,0,NULL)){free(rendered);return fail(error,cap,"Could not begin the original archive.");}
-  const int *id=(const void*)db_schema_xml(ib,dbInsert,TABLE_ISSUED_ORIGINALS,&a);
-  bool ok=id!=NULL;if(ok)a.id=*id;
-  for(size_t i=0;ok&&i<length;i+=LEDGER_BLOB_BYTES){
-    db_issued_original_chunk_t part={.original_id=a.id,.ordinal=(int)(i/LEDGER_BLOB_BYTES)};
-    size_t n=length-i;if(n>LEDGER_BLOB_BYTES)n=LEDGER_BLOB_BYTES;
-    ledger_blob_encode((const unsigned char*)rendered+i,n,part.data);
-    ok=db_schema_xml(ib,dbInsert,TABLE_ISSUED_ORIGINAL_CHUNKS,&part)!=0;
-  }
+  bool ok=archive_stage(ib,&a,rendered,length);
   free(rendered);
   if(ok)ok=send_db_message(ib,dbSave,0,NULL)!=0;
   if(ok)ok=db_schema_xml(ib,dbCommitChanges,0,NULL)!=0;
-  else db_schema_xml(ib,dbRevertChanges,0,NULL);
+  if(!ok)db_schema_xml(ib,dbRevertChanges,0,NULL);
   if(!ok)return fail(error,cap,"The archive could not be confirmed. Reopen the book before retrying.");
   *out=a;return true;
+}
+
+
+bool ledger_nz_correction_available(void) {
+  database_t *ib=g_ledger?g_ledger->ib:NULL;
+  return ib&&g_ledger->cfg&&!ib->read_only&&!ib->edit_parent&&!ib->access_enabled&&ib->source_path[0]&&
+    !g_ledger->archive_actor[0]&&!strcmp(g_ledger->configuration,"nz-2026");
+}
+
+// NZ IRD: a same-day full cancellation of a reviewed, unpaid supply can be
+// documented independently of the original. No tax return or money movement
+// is generated. The operator supplies the actual provision date and confirms
+// the cancellation; the archive cannot verify delivery to the customer.
+bool ledger_nz_cancel_issued_supply(int document_id,const char *date,const char *reason,
+                                   db_issued_original_t *out,char *error,size_t cap) {
+  if(!g_ledger||!out||!error||!cap)return false;
+  error[0]=0;
+  memset(out,0,sizeof(*out));
+  database_t *ib=g_ledger->ib,*cfg=g_ledger->cfg;
+  if(!ledger_nz_correction_available())
+    return fail(error,cap,"This supply correction is only available in a local New Zealand owner book.");
+  if(!ledger_valid_date(date)||!reason||strlen(reason)>=sizeof(((db_document_t*)0)->comment))
+    return fail(error,cap,"Enter the actual provision date and the reason for the full cancellation.");
+  const unsigned char *p=(const unsigned char*)reason;
+  while(*p&&isspace(*p))p++;
+  if(!*p)return fail(error,cap,"Enter the reason for the full cancellation.");
+  const db_document_t *d=(const void*)send_db_message(ib,dbFind,TABLE_DOCUMENTS,(void*)(intptr_t)document_id);
+  if(!d||!d->posted||!d->exact_money||d->correction_of||ledger_document_imported(d)||d->currency_id||
+     strcmp(d->supply_kind,"nz_b2b_tsi")||strcmp(d->tax_scheme,"ordinary")||d->advance_invoice_refs[0]||
+     d->discount_terms[0]||d->amount_minor<=0||d->vat_minor<=0||d->total_minor<=d->vat_minor||
+     d->total_minor-d->vat_minor!=d->amount_minor||strcmp(date,d->date)<0)
+    return fail(error,cap,"Only a reviewed exact, issued domestic NZD service can be fully cancelled here.");
+  db_document_t source=*d;
+  const db_doc_type_t *type=(const void*)send_db_message(cfg,dbFind,TABLE_DOC_TYPES,(void*)(intptr_t)source.doc_type_id);
+  if(!type||strcmp(type->code,"sale")||type->vat_book!=1)
+    return fail(error,cap,"Only a supplier-issued taxable supply can be fully cancelled here.");
+  result_node_t *windows=(void*)send_db_message(cfg,dbFetch,TABLE_WORKFLOW_REVIEWS,NULL);
+  int reviewed=0;
+  for(result_node_t *n=windows;n;n=n->next){
+    const db_workflow_review_t *w=*(db_workflow_review_t**)n->data;
+    if(!strcmp(w->code,"nz_full_unpaid_service_cancel")&&!strcmp(w->family,"supply_correction")&&
+       w->form_source_id>0&&w->period_source_id>0&&strcmp(source.date,w->valid_from)>=0&&
+       strcmp(date,w->reviewed_through)<=0)reviewed++;
+  }
+  free_result_list(windows);
+  if(reviewed!=1)return fail(error,cap,"The original and correction dates are outside the reviewed workflow.");
+  int source_form=ledger_required_output(&source);
+  db_issued_original_t original;
+  if(source_form<=0||ledger_original_find(ib,document_id,&original)<=0||
+     original.form_id!=source_form||strcmp(original.configuration,g_ledger->configuration)||
+     native_archive_revision(ib,&source)!=original.posting_revision_id||!verified_archive(ib,&original))
+    return fail(error,cap,"The original taxable supply information and its native evidence must be retained.");
+  result_node_t *forms=(void*)send_db_message(cfg,dbFetch,TABLE_PRINT_FORMS,NULL);
+  const db_print_form_t *form=NULL;
+  int form_count=0;
+  for(result_node_t *n=forms;n;n=n->next){
+    const db_print_form_t *f=*(db_print_form_t**)n->data;
+    if(!strcmp(f->template,"supply-correction-information.html")&&
+       !strcmp(f->validate_script,"refuse_direct_supply_correction")&&
+       strcmp(date,f->valid_from)>=0&&strcmp(date,f->valid_to)<=0){form=f;form_count++;}
+  }
+  db_print_form_t selected;
+  if(form_count==1)selected=*form;
+  free_result_list(forms);
+  if(form_count!=1)return fail(error,cap,"No matching verified supply correction form.");
+
+  result_node_t *links=owned_rows(ib,TABLE_REVERSAL_LINKS,"original_id",document_id);
+  if(links||ib->error[0]){
+    const db_reversal_link_t *link=links&&!links->next?*(db_reversal_link_t**)links->data:NULL;
+    const db_document_t *prior=link?(const void*)send_db_message(ib,dbFind,TABLE_DOCUMENTS,(void*)(intptr_t)link->reversal_id):NULL;
+    bool same=prior&&prior->correction_of==source.id&&link->revision_id==original.posting_revision_id&&
+      !strcmp(prior->date,date)&&!strcmp(prior->comment,reason)&&
+      ledger_original_find(ib,prior->id,out)>0&&out->form_id==selected.id&&
+      out->posting_revision_id==native_archive_revision(ib,prior)&&verified_archive(ib,out);
+    free_result_list(links);
+    return same||fail(error,cap,"A reversal already exists or could not be verified. No second correction was created.");
+  }
+  result_node_t *payments=owned_rows(ib,TABLE_REVISION_BANK_ALLOCATIONS,"invoice_id",document_id);
+  bool has_payment_history=payments||ib->error[0];
+  free_result_list(payments);
+  if(has_payment_history)
+    return fail(error,cap,"A booked payment was previously allocated. This unpaid cancellation workflow cannot be used.");
+  double due=0,paid=0;
+  if(!ledger_document_settlement(ib,cfg,document_id,&due,&paid)||paid!=0||due!=(double)source.total_minor/100.0)
+    return fail(error,cap,"The source has a payment or unresolved settlement evidence. No correction was posted.");
+  const db_organization_t *org=(const void*)send_db_message(ib,dbFind,TABLE_ORGANIZATIONS,(void*)(intptr_t)1);
+  if(!org||!org->name[0]||!org->vat_id[0]||strcmp(org->registration_kind,"vat")||strcmp(org->country_code,"NZ"))
+    return fail(error,cap,"This correction requires the retained registered supplier and GST number.");
+  // Recheck the rendered original against its retained bytes. If today's
+  // master data or template differ, never guess which legal seller to print.
+  char *rendered=NULL,filename[256],template_sha[65],sha[65];
+  size_t len=0;
+  if(!ledger_render_original(&source,source_form,&rendered,&len,filename,template_sha,error,cap))return false;
+  ledger_sha256((const unsigned char*)rendered,len,sha);free(rendered);rendered=NULL;
+  if((int64_t)len!=original.size||strcmp(sha,original.sha256)||strcmp(template_sha,original.template_sha256))
+    return fail(error,cap,"The issued original no longer matches the current source identity; review it separately.");
+  if(!send_db_message(ib,dbBeginChanges,0,NULL))return fail(error,cap,"Could not begin the linked correction.");
+  int id=ledger_reverse_posting(ib,cfg,document_id,date,reason);
+  const db_document_t *reverse=id?(const void*)send_db_message(ib,dbFind,TABLE_DOCUMENTS,(void*)(intptr_t)id):NULL;
+  int revision=reverse?native_archive_revision(ib,reverse):0;
+  db_issued_original_t a;
+  bool ok=revision&&archive_metadata(&a,reverse,&selected,revision)&&
+    ledger_render_nz_supply_correction(reverse,&source,&selected,&rendered,&len,a.filename,a.template_sha256,error,cap)&&
+    archive_stage(ib,&a,rendered,len);
+  free(rendered);
+  if(ok)ok=send_db_message(ib,dbSave,0,NULL)!=0;
+  if(ok)ok=send_db_message(ib,dbCommitChanges,0,NULL)!=0;
+  if(!ok){
+    send_db_message(ib,dbRevertChanges,0,NULL);
+    if(error[0])return false;
+    return fail(error,cap,"The correction could not be confirmed. Reopen the book before retrying.");
+  }
+  *out=a;
+  return true;
 }
