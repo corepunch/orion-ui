@@ -35,6 +35,7 @@
     </menu>
     <menu name="doc" label="Documents">
       <item name="new" label="New Document..." shortcut="Ctrl+N" />
+      <item name="new_bank_payment" label="Record Bank Payment..." />
       <item name="new_operation" label="New Manual Operation..." shortcut="Ctrl+M" />
       <item name="new_payroll" label="New Payroll Document..." shortcut="Ctrl+W" />
       <item name="new_assets" label="Put Assets into Service..." />
@@ -148,6 +149,7 @@
     <Tab label="Home">
       <Group label="Create">
         <Button command="doc.new" icon="page-plus" text="New Document" size="large" />
+        <Button command="doc.new_bank_payment" text="Bank Payment" />
         <Button command="doc.new_operation" icon="ledger-operation" text="Manual Operation" />
         <Button command="doc.new_payroll" icon="ledger-payroll" text="Payroll" />
         <Button command="doc.new_assets" icon="ledger-nav-assets" text="Assets into Service" />
@@ -661,7 +663,7 @@
          class: numbering, recalculation of documents when they or their lines
          change. default= fills new records; on-delete= says what deleting a
          referenced record does: cascade, nullify or deny. -->
-    <database name="ib" class="ledger_ib" version="8" migration="additive">
+    <database name="ib" class="ledger_ib" version="9" migration="additive">
       <table name="organizations">
         <field name="id" type="integer" key="YES" />
         <field name="legal_details" type="string" length="512" />
@@ -867,6 +869,8 @@
         <field name="total_minor" type="int64" />
         <field name="posted" type="boolean" />
         <field name="source_posted_state" type="string" length="12" />
+        <field name="bank_transaction" type="string" length="128" />
+        <field name="bank_amount" type="string" length="32" />
       </table>
       <table name="doc_lines">
         <field name="id" type="integer" key="YES" />
@@ -977,6 +981,10 @@
         <field name="vat_minor" type="int64" />
         <field name="total_minor" type="int64" />
         <field name="lines_captured" type="boolean" />
+        <field name="bank_transaction" type="string" length="128" />
+        <field name="bank_account_number" type="string" length="34" />
+        <field name="bank_account_id" type="integer" />
+        <field name="counterparty_id" type="integer" />
       </table>
       <table name="revision_entries">
         <field name="id" type="integer" key="YES" />
@@ -1284,6 +1292,19 @@
         <field name="original_id" type="integer" relation="stock_operations.id" on-delete="deny" />
         <field name="document_id" type="integer" relation="documents.id" on-delete="deny" />
       </table>
+      <table name="bank_allocations">
+        <field name="id" type="integer" key="YES" />
+        <field name="document_id" type="integer" relation="documents.id" on-delete="cascade" />
+        <field name="invoice_id" type="integer" relation="documents.id" on-delete="deny" />
+        <field name="amount" type="string" length="32" />
+      </table>
+      <table name="revision_bank_allocations">
+        <field name="id" type="integer" key="YES" />
+        <field name="revision_id" type="integer" relation="posting_revisions.id" on-delete="deny" />
+        <field name="invoice_id" type="integer" />
+        <field name="invoice_revision_id" type="integer" />
+        <field name="amount_minor" type="int64" />
+      </table>
     </database>
   </databases>
 
@@ -1480,6 +1501,8 @@
               <Column field="number" title="Document Number" width="120" />
               <Column field="total" title="Total" width="90" />
               <Column field="lines_captured" title="Lines captured" width="100" />
+              <Column field="bank_transaction" title="Bank transaction ID" width="140" />
+              <Column field="bank_account_number" title="Bank account" width="140" />
             </TableView>
               <TabView name="revision_details" flags="flexspace">
               <TableView name="revision_entries" text="Entries" source="ib.revision_entries" master="posting_history" zeros="blank" flags="notitle,nofill,vscroll,flexspace">
@@ -1491,6 +1514,11 @@
                 <Column field="source_line_id" title="Line ID" width="70" /><Column field="item_id" title="Item ID" width="80" />
                 <Column field="vat_rate_id" title="VAT ID" width="80" /><Column field="quantity" title="Quantity" width="90" />
                 <Column field="price" title="Unit price" width="90" /><Column field="total" title="Total" width="90" />
+              </TableView>
+              <TableView name="revision_allocations" text="Invoice Allocations" source="ib.revision_bank_allocations" master="posting_history" flags="notitle,nofill,vscroll,flexspace">
+                <Column field="invoice_id" title="Invoice ID" width="90" />
+                <Column field="invoice_revision_id" title="Invoice Posting ID" width="130" />
+                <Column field="amount_minor" title="Amount in Pence" width="120" />
               </TableView>
               </TabView>
             </SplitView>
@@ -2067,6 +2095,57 @@
           <Label name="lbl_total" text="Total" color="text-secondary" h-align="end" />
           <Label name="total" field="ib.documents.total" font="title" h-align="end" />
         </StackView>
+      </StackView>
+    </form>
+
+    <form name="bank_payment" title="Bank Payment" width="650" height="420" spacing="8" padding="12">
+      <GridView name="payment_fields" spacing="6">
+        <Column name="labels" width="auto">
+          <Label name="lbl_direction" text="Direction" />
+          <Label name="lbl_date" text="Bank booking date" />
+          <Label name="lbl_party" text="Counterparty" />
+          <Label name="lbl_account" text="Own GBP bank account" />
+          <Label name="lbl_transaction" text="Bank transaction ID" />
+          <Label name="lbl_amount" text="GBP amount" />
+        </Column>
+        <Column name="inputs">
+          <ComboBox name="direction" field="ib.documents.doc_type_id" source="cfg.doc_types" display="name" value="id" filter-field="form" filter-value="bank_payment" />
+          <TextBox name="date" field="ib.documents.date" />
+          <ComboBox name="party" field="ib.documents.counterparty_id" source="ib.counterparties" display="name" value="id" />
+          <ComboBox name="account" field="ib.documents.bank_account_id" source="ib.bank_accounts" display="number" value="id" filter-field="counterparty_id" filter-value="0" />
+          <TextBox name="transaction" field="ib.documents.bank_transaction" />
+          <TextBox name="amount" field="ib.documents.bank_amount" placeholder="0.00" />
+        </Column>
+      </GridView>
+      <StackView name="actions" orientation="horizontal" spacing="6">
+        <Button name="add" text="Add allocation" target="allocations" action="insert" />
+        <Button name="edit" text="Edit allocation" target="allocations" action="edit" />
+        <Button name="delete" text="Delete allocation" target="allocations" action="delete" />
+      </StackView>
+      <TableView name="allocations" source="ib.bank_allocations" form="bank_allocation" flags="notitle,nofill,vscroll,flexspace">
+        <Column field="invoice.number" title="Invoice" width="0" />
+        <Column field="amount" title="GBP amount" width="120" />
+      </TableView>
+      <StackView name="buttons" orientation="horizontal" spacing="6">
+        <Button name="ok" text="Save and Post" action="ib.documents.insert" flags="BUTTON_DEFAULT" />
+        <Button name="cancel" text="Cancel" />
+      </StackView>
+    </form>
+
+    <form name="bank_allocation" title="Invoice Allocation" width="460" spacing="8" padding="12">
+      <GridView name="allocation_fields" spacing="6">
+        <Column name="labels" width="auto">
+          <Label name="lbl_invoice" text="Posted invoice" />
+          <Label name="lbl_amount" text="GBP amount" />
+        </Column>
+        <Column name="inputs">
+          <ComboBox name="invoice" field="ib.bank_allocations.invoice_id" source="ib.documents" display="number" value="id" filter-field="posted" filter-value="1" />
+          <TextBox name="amount" field="ib.bank_allocations.amount" placeholder="0.00" />
+        </Column>
+      </GridView>
+      <StackView name="buttons" orientation="horizontal" spacing="6">
+        <Button name="ok" text="OK" action="ib.bank_allocations.insert" flags="BUTTON_DEFAULT" />
+        <Button name="cancel" text="Cancel" />
       </StackView>
     </form>
 

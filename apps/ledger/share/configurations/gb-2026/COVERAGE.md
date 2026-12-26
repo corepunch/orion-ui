@@ -7,7 +7,7 @@ All examples are synthetic. The accounting chart is not a mandatory HMRC chart.
 | Document date | What Ledger has verified |
 | --- | --- |
 | 1 Jan–31 Dec 2026 | Original ordinary domestic standard-rated services, invoice-basis purchases and sales; bank receipt/payment and internal journal workflows as previously configured. |
-| 1 Jan–31 Dec 2027 | Domestic B2B **service** sale (post and print a full VAT invoice) and service purchase (post against the supplier's invoice). Positive quantities, GBP, 20% VAT, ordinary invoice basis, registered GB supplier and customer, full input-tax recovery. Supply, tax point and issue are the same date by default. An explicit outgoing completed-service record can use the separate timing route below. Neither covers advances or discounts. One outgoing sequence starting at 1 with the configured prefix. |
+| 1 Jan–31 Dec 2027 | Domestic B2B **service** sale (post and print a full VAT invoice) and service purchase (post against the supplier's invoice). Positive quantities, GBP, 20% VAT, ordinary invoice basis, registered GB supplier and customer, full input-tax recovery. Supply, tax point and issue are the same date by default. An explicit outgoing completed-service record can use the separate timing route below. Neither covers advances or discounts. One outgoing sequence starting at 1 with the configured prefix. Local GBP books support exact bank receipts and supplier payments allocated to these invoices after the invoice date. |
 | After 31 Dec 2027 | No reviewed VAT sales/purchase workflow. Posting or issuing the supported invoice fails closed rather than guessing future rules. Prior invoices remain printable. |
 
 The last reviewed date is a **software support boundary**, not an expiry of VAT

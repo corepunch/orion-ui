@@ -371,6 +371,7 @@ static result_t document_hook(window_t *win, uint32_t msg, uint32_t wparam, void
 // Each form of document type has its dialog.
 static const struct { const char *form; const form_def_t *def; winproc_t hook; const char *title, *new_title; } kDocumentForms[] = {
   { "document",  &ledger_document_form,       document_hook, "Document",        "New Document" },
+  { "bank_payment", &ledger_bank_payment_form, NULL,    "Bank Payment",    "Record Bank Payment" },
   { "operation", &ledger_operation_form,      NULL,         "Manual Operation", "New Manual Operation" },
   { "payroll",   &ledger_payroll_form,        payroll_hook, "Payroll",          "New Payroll Document" },
   { "assets",    &ledger_asset_document_form, NULL,         "Put into Service", "Put Assets into Service" },
@@ -411,7 +412,9 @@ static void after_save(int doc_id) {
   if (doc_id && !ledger_post(g_ledger->ib, g_ledger->cfg, doc_id))
     message_box(g_ledger->main_win, ui_tr(!strcmp(g_ledger->ib->error, LEDGER_MISSING_GOODS_BASIS) ?
         LEDGER_MISSING_GOODS_BASIS : !strcmp(g_ledger->ib->error, LEDGER_EXACT_PAYMENT_UNSUPPORTED) ?
-        LEDGER_EXACT_PAYMENT_UNSUPPORTED : "Posting failed. Previous accounting entries were restored. Check the configuration and document."),
+        LEDGER_EXACT_PAYMENT_UNSUPPORTED : !strcmp(g_ledger->ib->error, LEDGER_EXACT_PAYMENT_INVALID) ?
+        LEDGER_EXACT_PAYMENT_INVALID : !strcmp(g_ledger->ib->error, LEDGER_EXACT_PAYMENT_DUPLICATE) ?
+        LEDGER_EXACT_PAYMENT_DUPLICATE : "Posting failed. Previous accounting entries were restored. Check the configuration and document."),
         ui_tr("Posting Failed"), MB_OK);
   ledger_build_reports(g_ledger->ib, g_ledger->cfg);
   ledger_refresh_views();

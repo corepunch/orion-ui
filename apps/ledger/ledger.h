@@ -20,6 +20,8 @@
 #define LEDGER_PATH_MAX   1024
 #define LEDGER_DEFAULT_CONFIGURATION "ru-2026"
 #define LEDGER_MISSING_GOODS_BASIS "A priced goods line has no stored posting amount. Check it against the original document before posting. No entries were changed."
+#define LEDGER_EXACT_PAYMENT_INVALID "Check the GBP bank account, transaction ID, amount and allocations to open invoices. The payment was not posted."
+#define LEDGER_EXACT_PAYMENT_DUPLICATE "This bank transaction ID already has a posting in this book."
 #define LEDGER_EXACT_PAYMENT_UNSUPPORTED "Exact bank receipts and supplier payments are not supported yet. A durable invoice allocation cannot be recorded, so no accounting entries were posted."
 
 typedef struct {
@@ -88,8 +90,8 @@ bool ledger_account_within(database_t *cfg, int account_id, int parent_id);
 // Entries of posted documents in date order, as reports count them. The
 // caller frees the array; the entries stay the infobase's.
 int  ledger_posted_entries(database_t *ib, db_entry_t ***out);
-// How far a posted document's counterparty has settled it (FIFO on the
-// settlement account group); false when the document creates no debt.
+// Exact UK service invoices use captured allocations. Other documents use the
+// settlement account group FIFO. False when no supported debt is available.
 bool ledger_document_settlement(database_t *ib, database_t *cfg, int doc_id, double *due, double *paid);
 // The infobase table an account is analysed by ("counterparties"), or "".
 const char *ledger_subconto_table(database_t *cfg, int account_id);
@@ -106,7 +108,7 @@ bool ledger_period_closed(database_t *ib, const char *date);
 bool ledger_valid_date(const char *date);
 bool ledger_period_boundary(database_t *db, char *boundary, size_t size);
 bool ledger_close_document_blocks(const db_document_t *doc, const char *date);
-bool ledger_record_revision(database_t *ib, const db_document_t *doc, const char *action);
+int ledger_record_revision(database_t *ib, const db_document_t *doc, const char *action);
 int ledger_reverse_posting(database_t *ib, database_t *cfg, int original_id, const char *date, const char *reason);
 // Writes the entries posting would, leaving the posted flag and plugins alone:
 // the document form previews them in its editing context.
