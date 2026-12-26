@@ -15,7 +15,14 @@ function Controller:new_document(form)
     for _, row in ipairs(types:all()) do if row.form == form then kind = row; break end end
   end
   if not kind then return ui.message(orion.tr("The configuration defines no document type of this kind."), orion.tr("New Document")) end
-  ui.new_document(kind.id, form == "closing" and calendar.month_end(orion.today()) or "")
+  local date = form == "closing" and calendar.month_end(orion.today()) or ""
+  if form == "bank_payment" then
+    date = orion.today()
+    for _, lock in ipairs(Model:extend("ib.period_locks"):all()) do
+      if date <= lock.closed_through then date = calendar.add(lock.closed_through, 1) end
+    end
+  end
+  ui.new_document(kind.id, date)
 end
 function Controller:status()
   local organization, configuration, settings = organizations:all()[1], configurations:all()[1], report_settings:all()[1]

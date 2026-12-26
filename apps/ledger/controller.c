@@ -414,7 +414,8 @@ static void after_save(int doc_id) {
         LEDGER_MISSING_GOODS_BASIS : !strcmp(g_ledger->ib->error, LEDGER_EXACT_PAYMENT_UNSUPPORTED) ?
         LEDGER_EXACT_PAYMENT_UNSUPPORTED : !strcmp(g_ledger->ib->error, LEDGER_EXACT_PAYMENT_INVALID) ?
         LEDGER_EXACT_PAYMENT_INVALID : !strcmp(g_ledger->ib->error, LEDGER_EXACT_PAYMENT_DUPLICATE) ?
-        LEDGER_EXACT_PAYMENT_DUPLICATE : "Posting failed. Previous accounting entries were restored. Check the configuration and document."),
+        LEDGER_EXACT_PAYMENT_DUPLICATE : !strcmp(g_ledger->ib->error, LEDGER_EXACT_PAYMENT_AMBIGUOUS) ?
+        LEDGER_EXACT_PAYMENT_AMBIGUOUS : "Posting failed. Previous accounting entries were restored. Check the configuration and document."),
         ui_tr("Posting Failed"), MB_OK);
   ledger_build_reports(g_ledger->ib, g_ledger->cfg);
   ledger_refresh_views();
