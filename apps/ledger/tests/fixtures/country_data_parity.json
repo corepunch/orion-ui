@@ -6,24 +6,24 @@
       "revision": "Source-reviewed structured domestic B2B issue route for 2027 (2026-12-25)"
     },
     "gb-2026": {
-      "revision": "Source-reviewed ordinary domestic service VAT across January 2027, exact new cents/milli, and optional completed-service issue timing (2026-12-25); exact local GBP payments allocated to 2027 invoices",
+      "revision": "Source-reviewed ordinary domestic service VAT across January 2027, exact new cents/milli, and optional completed-service issue timing (reviewed 2026-12-25); local GBP bank allocations tested against 2027 invoices",
       "rows": 35,
       "typed_sha256": "0df6cf2ba80e0f472718fcabc34aa0339c44cd339b4e73b38d03b5983047d705"
     },
     "ie-2026": {
-      "rows": 44,
-      "typed_sha256": "bcffcd57e8a166ec7e5a3ae537f13447f1f3f8c3761eefcc13c88108e3128966",
-      "revision": "2027 ordinary exact service support; separately qualified whole table-service meals from 2026 including July applicability change (reviewed 2026-12-25)"
+      "rows": 46,
+      "typed_sha256": "84c7bb090241a10e927960c1a8f17f46510a7ccc9136b261927d0a8d0650bfb8",
+      "revision": "Source-reviewed 2027 ordinary exact service support and separately qualified whole table-service meals from 2026 including July applicability change (reviewed 2026-12-25); local EUR bank allocations tested against 2027 invoices"
     },
     "mt-2026": {
-      "rows": 33,
-      "typed_sha256": "9e6b9c93203f0c3a5a49a0029d046519cf0431de9b74c0d282daf301e6c92556",
-      "revision": "Reviewed Malta Article 10 private domestic software-support service, 2026-12-25; new native service documents now persist exact cents/milli"
+      "rows": 35,
+      "typed_sha256": "3470dcfdd1d8969bbbc6fc3e52d2b5b0e3874e37cae4beb245c3e076eef41b7b",
+      "revision": "Reviewed Malta Article 10 private domestic software-support service (2026-12-25); local EUR bank allocations tested against 2027 invoices; new native service documents now persist exact cents/milli"
     },
     "nz-2026": {
-      "rows": 32,
-      "typed_sha256": "37345022e3c936582e1f8fa7e6e1e092b9305fe36caba73d5eeee6adc2e58ee3",
-      "revision": "Reviewed NZ supplier-issued domestic taxable supply information through 2027, 2026-12-25; new native service documents now persist exact cents/milli"
+      "rows": 34,
+      "typed_sha256": "9475b6877ffdc6ba3f42be5ebac16d56464eec5969f54ac4e6686e50ceba72ae",
+      "revision": "Reviewed NZ supplier-issued domestic taxable supply information through 2027 (2026-12-25); local NZD bank allocations tested against 2027 invoices; new native service documents now persist exact cents/milli"
     },
     "ru-2026": {
       "rows": 217,
