@@ -58,7 +58,10 @@ function Browser:choose(values)
   local names = {}
   for _, param in ipairs(spec.params) do names[#names+1] = param.name .. (param.optional and "?" or "") end
   self.values.query,self.values.tags = values.query,values.tags
-  self.values.params, self.values.output, self.values.key = id=="report.debt_aging" and Json.encode({as_of=orion.today()}) or presets[id] or "{}", "", ""
+  local parameters=presets[id] or "{}"
+  if id=="report.debt_aging" then parameters=Json.encode({as_of=orion.today()}) end
+  if id=="report.exact_tax_reconciliation" then local today=orion.today();parameters=Json.encode({date_from=today:sub(1,8).."01",date_to=today}) end
+  self.values.params, self.values.output, self.values.key = parameters, "", ""
   self.values.details = spec.description .. "\n" .. table.concat(names,", ")
 end
 

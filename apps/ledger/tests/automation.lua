@@ -6,7 +6,9 @@ local function fails(fn, fragment)
 end
 local function approx(a, b) assert(math.abs(a - b) < 0.00001, tostring(a) .. " ~= " .. tostring(b)) end
 local function count(t) return #ledger.fetch("ib", t) end
-assert(#A.recipes == 19 and #A.nodes == 16)
+assert(#A.recipes == 20 and #A.nodes == 16)
+assert(#A.search("report.exact_tax_reconciliation",nil,"recipe")==1)
+fails(function() A.preview("report.exact_tax_reconciliation",{date_from="2026-01-01",date_to="2027-01-03"}) end,"no reviewed exact tax paper")
 assert(#A.search("report.debt_aging",nil,"recipe")==1)
 fails(function() A.preview("report.debt_aging",{as_of="2027-01-03"}) end,"no reviewed debt aging profile")
 assert(#A.search("прайса", {"цены"}, "recipe") == 1)
@@ -134,4 +136,4 @@ fails(function() A.execute({nodes={{id="x",type="parse.csv",input="missing"}},ou
 fails(function() A.execute({nodes={{id="x",type="source.rows",params={rows={}}},{id="p",type="parse.csv",input="x"}},output="p"}) end, "incompatible node ports")
 fails(function() A.execute({nodes={{id="x",type="source.text",params={text='a;b\n"unterminated'}} ,{id="csv",type="parse.csv",input="x"}},output="csv"}) end, "unterminated")
 fails(function() A.execute({nodes={{id="x",type="source.text",params={text='a;a\n1;2'}} ,{id="csv",type="parse.csv",input="x"}},output="csv"}) end, "duplicate CSV header")
-print("Ledger automation: 19 recipes, 16 node types and real API integration passed")
+print("Ledger automation: 20 recipes, 16 node types and real API integration passed")
