@@ -16,8 +16,10 @@ import xml.etree.ElementTree as ET
 TOOLS=Path(__file__).resolve().parents[1]
 ROOT=TOOLS.parent
 sys.path.insert(0,str(TOOLS))
+sys.path.insert(0,str(Path(__file__).resolve().parent))
 import orion_server as server
 import orion_server_admin as admin
+from country_service_fixture import FIXTURES, seed
 RUNNER = ROOT/'build/bin/ledger-run'
 SHARE = ROOT/'apps/ledger/share'
 class CountryServiceTests(unittest.TestCase):
@@ -56,15 +58,12 @@ class CountryServiceTests(unittest.TestCase):
         return (c.root/'snapshots'/cur/'infobase.xml').read_bytes()
     def workflow(self,country):
         code=country.lower()+'-2026';source=self.root/'source';source.mkdir()
-        t=ET.parse(SHARE/'configurations'/code/'demo.xml');raw=t.getroot()
-        kind,reference,units,price,vatid,supply,issue,net,vat=('gb_once_sent','QA dispatch 230',1,'100.00',1,'2027-03-20','2027-04-04',10000,2000) if country=='GB' else ('ie_table_meal','QA table service 17',2,'24.99',3,'2027-01-01','2027-01-01',4998,450)
-        raw.find('counterparties/counterparty').set('vat_id','GB999999982' if country=='GB' else 'IE9999998Y')
-        if country=='IE':
-            ET.SubElement(raw.find('items'),'item',id='3',sku='QA-MEAL',name='Prepared hot meal served at restaurant table',kind='service',unit_id='2',vat_rate_id='0',price='0')
-        init=source/'infobase.xml';t.write(init,encoding='utf-8',xml_declaration=True);original=init.read_bytes()
+        spec=FIXTURES[country]
+        kind,reference,supply,issue,net,vat=(spec[k] for k in ('kind','reference','supply','issue','net','vat'))
+        init=source/'infobase.xml';seed(SHARE,country,init);original=init.read_bytes()
         dest=self.root/'company';server.initialize(argparse.Namespace(state=dest,application='ledger',country=country,configuration=None,executable=RUNNER,resources=SHARE,source=source))
         tokens={r:self.add(dest,r) for r in ('accountant','admin','auditor')};writer=tokens['accountant'];auditor=tokens['auditor']
-        line=dict(item_id=1 if country=='GB' else 3,vat_rate_id=vatid,quantity=str(units),price=price)
+        line=dict(item_id=spec['item'],vat_rate_id=spec['vatid'],quantity=spec['quantity'],price=spec['price'])
         base=dict(doc_type_id=2,counterparty_id=1,date=issue,supply_date=supply,tax_date=supply,due_date=issue,
                   supply_facts=dict(kind=kind,scheme='ordinary',reference=reference),lines=[line])
         with self.serve(dest) as c:
@@ -73,11 +72,34 @@ class CountryServiceTests(unittest.TestCase):
             before=self.bytes(c)
             self.call(c,auditor,'documents.create',base,ok=False,status=403)
             invalid=[dict(doc_type_id=1),dict(doc_type_id=3),dict(supply_facts=None),dict(supply_facts={}),dict(supply_facts=dict(base['supply_facts'],reference='  ')),dict(supply_facts=dict(base['supply_facts'],reference='invalid\x00tail')),dict(supply_facts=dict(base['supply_facts'],reference='x'*256)),dict(supply_facts=dict(base['supply_facts'],reference=123)),dict(supply_facts=dict(base['supply_facts'],kind='services')),dict(supply_facts=dict(base['supply_facts'],scheme='cash')),dict(supply_facts=dict(base['supply_facts'],approval=True)),dict(currency='USD'),dict(lines=[dict(line,price='0')]),dict(lines=[dict(line,quantity='1\x00x')]),dict(lines=[dict(line,vat_rate_id=2)])]
+            if country in ('NZ','MT'):
+                invalid += [dict(counterparty_id=4),dict(counterparty_id=5),dict(counterparty_id=6),
+                    dict(date='2026-12-31',supply_date='2026-12-31',tax_date='2026-12-31'),
+                    dict(date='2028-01-01',supply_date='2028-01-01',tax_date='2028-01-01'),
+                    dict(supply_date='2026-12-31'),dict(tax_date='2026-12-31'),dict(supply_date='2027-01-02'),
+                    dict(tax_date='2027-01-02'),dict(lines=[dict(line,item_id=3)])]
+                if country=='MT': invalid += [dict(counterparty_id=3),dict(counterparty_id=7),dict(counterparty_id=8)]
             for change in invalid:
                 args=dict(base,**change)
                 if change=={'supply_facts':None}:del args['supply_facts']
                 with self.subTest(country=country,change=repr(change)):
                     self.call(c,writer,'documents.create',args,ok=False);self.assertEqual(self.bytes(c),before)
+            if country=='NZ':
+                # Recipient identity band is defined by consideration inclusive of GST.
+                cases={99999:(86953,3),100000:(86954,3),100001:(86955,3)}
+                for cents,(p1,p2) in cases.items():
+                    values=[dict(line,price=f'{p/100:.2f}') for p in (p1,p2)]
+                    for party,allowed in [(3,cents<=100000),(8,True)]:
+                        with self.subTest(gross=cents,recipient=party):
+                            initial=self.bytes(c)
+                            d=self.call(c,writer,'documents.create',dict(base,counterparty_id=party,lines=values),ok=allowed)
+                            if not allowed:self.assertEqual(self.bytes(c),initial);continue
+                            row=next(r for r in self.call(c,auditor,'documents.list') if r['id']==d['document_id'])
+                            self.assertEqual(int(row['total_minor']),cents)
+                            self.assertFalse(row['posted'])
+                            self.call(c,writer,'documents.delete',d)
+                # Rebase the untouched comparison point after legitimate draft deletion.
+                before=self.bytes(c)
             doc=self.call(c,writer,'documents.create',base)
             # No new classification is inferred on update; an explicitly
             # identical reference and unchanged, revalidated lines are accepted.
@@ -119,16 +141,43 @@ class CountryServiceTests(unittest.TestCase):
         self.assertEqual(init.read_bytes(),original)
     def test_british_cross_quarter_synthetic_native_and_restore(self):self.workflow('GB')
     def test_irish_served_meal_synthetic_native_and_restore(self):self.workflow('IE')
+    def test_nz_taxable_supply_information_and_restore(self):self.workflow('NZ')
+    def test_malta_article_10_sale_and_restore(self):self.workflow('MT')
+    def test_nz_missing_seller_gst_number_only_qualified_small_supply(self):
+        source=self.root/'source';source.mkdir();init=source/'infobase.xml'
+        seed(SHARE,'NZ',init)
+        t=ET.parse(init);t.find('organizations/organization').set('vat_id','');t.write(init,encoding='utf-8',xml_declaration=True)
+        original=init.read_bytes();dest=self.root/'company'
+        server.initialize(argparse.Namespace(state=dest,application='ledger',country='NZ',configuration=None,executable=RUNNER,resources=SHARE,source=source))
+        writer=self.add(dest,'accountant');auditor=self.add(dest,'auditor')
+        line=dict(item_id=1,vat_rate_id=1,quantity='1.000')
+        with self.serve(dest) as c:
+            cases={19999:(17388,3),20000:(17389,3),20001:(17390,2)}
+            for cents,(p1,p2) in cases.items():
+                values=[dict(line,price=f'{p/100:.2f}') for p in (p1,p2)]
+                base=dict(doc_type_id=2,counterparty_id=3,date='2027-01-01',supply_date='2027-01-01',tax_date='2027-01-01',
+                          supply_facts=dict(kind='nz_b2b_tsi',scheme='ordinary',reference='QA small supply recorded'),lines=values)
+                with self.subTest(gross=cents):
+                    before=self.bytes(c)
+                    d=self.call(c,writer,'documents.create',base,ok=cents<=20000)
+                    if cents>20000:self.assertEqual(self.bytes(c),before);continue
+                    row=next(r for r in self.call(c,auditor,'documents.list') if r['id']==d['document_id'])
+                    self.assertEqual(int(row['total_minor']),cents)
+                    self.call(c,writer,'documents.post',d)
+                    entries=[x for x in self.call(c,auditor,'journal.list') if x['document_id']==d['document_id']]
+                    self.assertEqual(sum(int(x['amount_minor']) for x in entries),cents)
+                    self.assertEqual(sorted(int(x['amount_minor']) for x in entries),sorted([p1,p2,2608]))
+        self.assertEqual(init.read_bytes(),original)
     def test_unqualified_apps_countries_configurations_and_generated_views(self):
         released=server.jurisdictions
-        self.assertEqual(set(released.MATRIX['ledger']),{'RU','DE','GB','IE'})
+        self.assertEqual(set(released.MATRIX['ledger']),{'RU','DE','GB','IE','NZ','MT'})
         self.assertEqual(released.MATRIX['lodge'],{'RU':'RUB','DE':'EUR'})
         self.assertEqual((ROOT/'share/lua/orion/ledger_jurisdictions.lua').read_text(),released.generate('lua'))
-        for app,c,code in [('lodge','GB',None),('lodge','IE',None),('ledger','MT',None),('ledger','NZ',None),('ledger','GB','ie-2026'),('ledger','IE','gb-2026'),('ledger','RU','ru-2003')]:
+        for app,c,code in [('lodge','GB',None),('lodge','IE',None),('lodge','NZ',None),('lodge','MT',None),('ledger','AU',None),('ledger','NZ','mt-2026'),('ledger','MT','nz-2026'),('ledger','GB','ie-2026'),('ledger','IE','gb-2026'),('ledger','RU','ru-2003')]:
             target=self.root/(c+(code or ''))
             with self.assertRaises(ValueError):server.initialize(argparse.Namespace(state=target,application=app,country=c,configuration=code,executable=RUNNER,resources=SHARE,source=None))
             self.assertFalse(target.exists())
-        for cfg in ['mt-2026','nz-2026','de-2003']:
+        for cfg in ['au-2026','unknown-2026','de-2003']:
             target=self.root/('bad-'+cfg)
             r=subprocess.run([RUNNER,'--data',target,'--config',cfg,'--request',self.root/'nonexistent.json','--write'],capture_output=True,timeout=8)
             self.assertEqual(r.returncode,2);self.assertFalse(target.exists())
