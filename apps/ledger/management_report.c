@@ -135,8 +135,11 @@ static bool management_collect(management_t *r){
   // A report must not create even a missing report-settings row. The UI
   // normally creates one; no stored selection means all dates.
   static const db_report_setting_t empty_period={.id=1};
-  if(!management_singleton(r->ib,TABLE_REPORT_SETTINGS,&record))return false;
-  r->period=record?record:&empty_period;
+  if(g_ledger->report_session_book==r->ib)r->period=&g_ledger->report_session;
+  else{
+    if(!management_singleton(r->ib,TABLE_REPORT_SETTINGS,&record))return false;
+    r->period=record?record:&empty_period;
+  }
   if(!management_singleton(r->ib,TABLE_PERIOD_LOCKS,&record))return false;
   r->lock=record;
   if(!s||s->id!=1||!r->org||r->org->id!=1||!r->org->name[0]||r->period->id!=1||(r->lock&&r->lock->id!=1)||(!strcmp(s->code,"gb-2026")?strcmp(s->currency_code,"GBP"):
@@ -199,7 +202,11 @@ static bool management_collect(management_t *r){
     if(!ledger_valid_date(e->date)||strcmp(e->date,d->doc->date))goto fail;
     if(!management_in_cutoff(r,e->date))continue;
     int64_t minor;
-    if(e->source_inactive||e->source_currencies_set||e->currency_id||e->debit_currency_id||e->credit_currency_id||
+    if(e->source_line||e->source_inactive||e->source_period[0]||e->source_amount_exact||
+       e->debit_quantity_set||e->credit_quantity_set||e->debit_quantity_milli||e->credit_quantity_milli||
+       e->source_currencies_set||e->currency_id||e->debit_currency_id||e->credit_currency_id||
+       e->currency_amount!=0||e->debit_currency_amount!=0||e->credit_currency_amount!=0||
+       !isfinite(e->quantity)||e->quantity!=(double)e->quantity_milli/1000.0||
        !management_account(r,e->debit_id)||!management_account(r,e->credit_id)||!management_minor(e,&minor)||minor==INT64_MIN)goto fail;
     r->entries[r->entry_count++]=(management_entry_t){.entry=e,.doc=d,.minor=minor};
   }
