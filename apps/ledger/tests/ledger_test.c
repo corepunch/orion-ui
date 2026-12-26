@@ -3457,6 +3457,12 @@ static void test_issued_originals(void){
       ASSERT_TRUE(send_db_message(g_ledger->ib,dbUpdate,TABLE_COUNTERPARTIES,&buyer));
       ASSERT(ledger_reverse_posting(g_ledger->ib,g_ledger->cfg,doc_id,"2026-04-04","Original correction by reversal")>0,"new reversal retains original");
       ASSERT_TRUE(send_db_message(g_ledger->ib,dbSave,0,NULL));
+      ASSERT_EQUAL(remove(separate_backup), 0);
+      ASSERT_TRUE(db_schema_xml_export_copy(g_ledger->ib, separate_backup));
+      restored = db_schema_xml_open_backup("ib", "ledger_ib", ledger_local_book_schema(), separate);
+      ASSERT(restored && ledger_originals_validate(restored) && ledger_reversal_linked(restored, doc_id),
+        "backup can add a valid separate reversal without changing the original posting");
+      destroy_database(restored);
       ASSERT_TRUE(db_schema_xml_export_copy(g_ledger->ib,offline));
       ASSERT_FALSE(db_schema_xml_export_copy(g_ledger->ib,offline));
       snprintf(g_ledger->config_dir,sizeof(g_ledger->config_dir),"%s","nonexistent-template");
