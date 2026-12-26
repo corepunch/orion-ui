@@ -6,15 +6,20 @@ HTTP GET requests and never updates country configuration or accounting data.
 """
 import argparse
 import concurrent.futures
+import codecs
 import hashlib
 import json
 import re
 import sys
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
+from urllib.parse import urljoin
 from datetime import datetime, timezone
+from email.message import Message
+from html.parser import HTMLParser
 from pathlib import Path
 
 APP = Path(__file__).resolve().parents[1]
@@ -163,6 +168,100 @@ def render(doc):
     return "\n".join(out)
 
 
+class VisibleHTML(HTMLParser):
+    """Collect only visible text and navigable href values for a digest."""
+    VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
+    SUPPRESS = {"head", "script", "style", "noscript", "template", "title"}
+
+    def __init__(self, base_url):
+        super().__init__(convert_charrefs=True)
+        self.base_url = base_url
+        self.stack = []
+        self.suppressed = 0
+        self.text_parts = []
+        self.hrefs = set()
+        self.script_count = 0
+
+    @staticmethod
+    def hidden(attrs):
+        if "hidden" in attrs or attrs.get("aria-hidden", "").strip().lower() == "true":
+            return True
+        style = attrs.get("style", "")
+        return bool(re.search(r"(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)\b", style, re.I))
+
+    def handle_starttag(self, tag, raw_attrs):
+        tag = tag.lower()
+        attrs = {k.lower(): (v or "") for k, v in raw_attrs}
+        if tag == "base" and attrs.get("href"):
+            self.base_url = urljoin(self.base_url, attrs["href"].strip())
+        is_hidden = self.hidden(attrs)
+        if tag == "script":
+            self.script_count += 1
+        if tag in {"a", "area"} and not self.suppressed and not is_hidden and attrs.get("href", "").strip():
+            self.hrefs.add(urljoin(self.base_url, attrs["href"].strip()))
+        root_suppressed = self.suppressed == 0 and (tag in self.SUPPRESS or is_hidden)
+        if tag not in self.VOID:
+            self.stack.append((tag, root_suppressed))
+            if root_suppressed:
+                self.suppressed += 1
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+        if tag.lower() not in self.VOID:
+            self.handle_endtag(tag)
+
+    def handle_endtag(self, tag):
+        tag = tag.lower()
+        for i in range(len(self.stack) - 1, -1, -1):
+            if self.stack[i][0] == tag:
+                removed = self.stack[i:]
+                self.stack = self.stack[:i]
+                self.suppressed -= sum(1 for _, root in removed if root)
+                break
+
+    def handle_data(self, data):
+        if not self.suppressed:
+            self.text_parts.append(data)
+
+
+def _html_text(body, content_type):
+    message = Message()
+    message["content-type"] = content_type
+    charset = message.get_content_charset()
+    if not charset:
+        prefix = body[:8192].decode("ascii", errors="ignore")
+        match = re.search(r"<meta\b[^>]*?charset\s*=\s*[\"']?\s*([a-z0-9._-]+)", prefix, re.I)
+        if match:
+            charset = match.group(1)
+    if charset:
+        try:
+            codecs.lookup(charset)
+            return body.decode(charset, errors="replace")
+        except (LookupError, UnicodeError):
+            pass
+    return body.decode("utf-8-sig", errors="replace")
+
+
+def html_semantic_digest(body, content_type, base_url):
+    """Return a digest for substantial static HTML, or None when unsuitable."""
+    media_type = content_type.split(";", 1)[0].strip().lower()
+    if media_type not in {"text/html", "application/xhtml+xml"}:
+        return None
+    parser = VisibleHTML(base_url)
+    try:
+        parser.feed(_html_text(body, content_type))
+        parser.close()
+    except Exception:
+        return None
+    visible = unicodedata.normalize("NFC", re.sub(r"\s+", " ", " ".join(parser.text_parts))).strip()
+    # Small script shells are often single page applications with no source text.
+    if len(visible) < 24 or parser.script_count and len(visible) < 96:
+        return None
+    links = sorted(unicodedata.normalize("NFC", href.strip()) for href in parser.hrefs if href.strip())
+    material = "visible-text\0" + visible + "\0hrefs\0" + "\n".join(links)
+    return hashlib.sha256(material.encode("utf-8")).hexdigest()
+
+
 class LimitedRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         # Do not follow Location: it may leave approved official domains or
@@ -191,10 +290,15 @@ def fetch(url, timeout):
     if 300 <= status < 400:
         state = "manual_review"
         detail += "; redirect blocked; inspect destination manually (Location not stored)"
-    return {"status": state, "http_status": status, "detail": detail, "sha256": hashlib.sha256(body).hexdigest() if state == "available" else None, "elapsed_ms": int((time.monotonic()-start)*1000)}
+    result = {"status": state, "http_status": status, "detail": detail, "sha256": hashlib.sha256(body).hexdigest() if state == "available" else None, "elapsed_ms": int((time.monotonic()-start)*1000)}
+    if state == "available":
+        semantic = html_semantic_digest(body, ctype, url)
+        if semantic:
+            result["html_semantic_sha256"] = semantic
+    return result
 
 
-def collect(doc, timeout=5, total_seconds=60, max_urls=120):
+def collect(doc, timeout=5, total_seconds=60, max_urls=150):
     urls = sorted({r["url"] for r in doc["sources"]})
     if len(urls) > max_urls:
         raise ValueError(f"{len(urls)} unique URLs exceeds --max-urls {max_urls}")
@@ -218,7 +322,7 @@ def _load(path):
 
 
 def _write_snapshot(path, results, replace=False):
-    record = {"version": 1, "created_utc": datetime.now(timezone.utc).isoformat(), "sources": {u: {k: v for k, v in r.items() if k in ("status", "http_status", "sha256", "detail")} for u, r in sorted(results.items())}}
+    record = {"version": 2, "created_utc": datetime.now(timezone.utc).isoformat(), "sources": {u: {k: v for k, v in r.items() if k in ("status", "http_status", "sha256", "html_semantic_sha256", "detail")} for u, r in sorted(results.items())}}
     if path.exists() and not replace:
         raise ValueError(f"baseline already exists: {path} (use --replace only after review)")
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -228,8 +332,8 @@ def _write_snapshot(path, results, replace=False):
 
 
 def validate_baseline(baseline, urls):
-    if not isinstance(baseline, dict) or baseline.get("version") != 1 or not isinstance(baseline.get("sources"), dict):
-        return ["baseline must be a version 1 object with a sources map"]
+    if not isinstance(baseline, dict) or baseline.get("version") not in {1, 2} or not isinstance(baseline.get("sources"), dict):
+        return ["baseline must be a version 1 or 2 object with a sources map"]
     errors = []
     entries = baseline["sources"]
     for url, row in entries.items():
@@ -238,6 +342,9 @@ def validate_baseline(baseline, urls):
             continue
         if row.get("status") == "available" and not re.fullmatch(r"[a-f0-9]{64}", str(row.get("sha256", ""))):
             errors.append(f"baseline available entry has no valid hash: {url}")
+        semantic = row.get("html_semantic_sha256")
+        if semantic is not None and not re.fullmatch(r"[a-f0-9]{64}", str(semantic)):
+            errors.append(f"baseline has an invalid HTML diagnostic hash: {url}")
     for url in sorted(urls - set(entries), key=str):
         errors.append(f"baseline missing current URL: {url}")
     for url in sorted(set(entries) - urls, key=str):
@@ -251,10 +358,21 @@ def compare_results(baseline, results):
     for url, now in results.items():
         before = old.get(url)
         if now["status"] == "available" and before and before.get("status") == "available" and now.get("sha256") != before.get("sha256"):
-            changed.append(url)
+            old_semantic = before.get("html_semantic_sha256")
+            new_semantic = now.get("html_semantic_sha256")
+            if old_semantic and new_semantic:
+                if old_semantic != new_semantic:
+                    detail = "видимый текст или адреса ссылок изменились; требуется ручная проверка"
+                else:
+                    detail = "байты изменились, но видимый текст и адреса ссылок совпадают; вероятна только смена разметки"
+            elif baseline.get("version") == 1:
+                detail = "raw-ответ изменился; в старом baseline v1 нет метки для сравнения HTML"
+            else:
+                detail = "raw-ответ изменился; сравнение видимого текста недоступно (например, PDF или SPA)"
+            changed.append({"url": url, "kind": "raw-change", "detail": detail})
         elif now["status"] == "available" and before and before.get("status") != "available":
-            changed.append(url + " (availability recovered; inspect current content)")
-    return sorted(changed)
+            changed.append({"url": url, "kind": "recovered", "detail": "доступность восстановилась; содержимое нужно проверить вручную"})
+    return sorted(changed, key=lambda item: item["url"])
 
 
 def main(argv=None):
@@ -264,7 +382,7 @@ def main(argv=None):
     render_parser = sub.add_parser("render", help="generate or check the clickable source catalogue")
     render_parser.add_argument("--check", action="store_true")
     for name in ("snapshot", "monitor"):
-        p = sub.add_parser(name, help="bounded public GET checks; no credentials or data writes")
+        p = sub.add_parser(name, help="bounded public GET checks with raw and visible-HTML digests; no credentials or data writes")
         p.add_argument("--baseline", type=Path, required=True)
         p.add_argument("--timeout", type=float, default=5)
         p.add_argument("--total-seconds", type=float, default=60)
@@ -315,7 +433,8 @@ def main(argv=None):
             return 0
         baseline = _load(args.baseline)
         changed = compare_results(baseline, results)
-        for url in changed: print("CONTENT CHANGE: " + url)
+        for change in changed:
+            print("WARNING: " + change["url"] + " — " + change["detail"])
         return 1 if changed else (2 if counts["manual_review"] or counts["unavailable"] else 0)
     except (OSError, ValueError, json.JSONDecodeError) as ex:
         print("ERROR: " + str(ex), file=sys.stderr)
