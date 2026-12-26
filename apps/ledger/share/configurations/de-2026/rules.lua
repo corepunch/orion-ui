@@ -157,3 +157,7 @@ function validate_ubl(ctx)
     assert(unit and unit.code~="","UBL quantity requires a UN/ECE unit code")
   end
 end
+
+function refuse_direct_supply_correction()
+  error("Use the explicit local structured credit-note workflow; ordinary journal printing does not issue it.")
+end

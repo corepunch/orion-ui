@@ -82,6 +82,18 @@ static bool print_value(void *userdata, int row, const char *name, char *buf, si
     if (!mapped) { ctx->unknown_ubl_unit = true; return false; }
     return snprintf(buf, sz, "%s", mapped) < (int)sz;
   }
+  if (ctx->correction_source && row > 0 && row <= ctx->count && ctx->rows[row-1].table==TABLE_DOC_LINES) {
+    const db_doc_line_t *line = ctx->rows[row-1].record;
+    if (!strcmp(name,"exact_quantity")) {
+      snprintf(buf,sz,"%" PRId64 ".%03" PRId64,line->quantity_milli/1000,line->quantity_milli%1000);
+      return line->quantity_milli>0;
+    }
+    if (!strcmp(name,"exact_net") || !strcmp(name,"exact_tax")) {
+      int64_t minor = !strcmp(name,"exact_net") ? line->amount_minor : line->vat_minor;
+      snprintf(buf,sz,"%" PRId64 ".%02" PRId64,minor/100,minor%100);
+      return minor>=0;
+    }
+  }
   if (row > 0 && row <= ctx->count && table_has(g_ledger->ib, ctx->rows[row - 1].table, name))
     return db_get_field_text(g_ledger->ib, ctx->rows[row - 1].table, ctx->rows[row - 1].record, name, buf, sz);
   return ctx->doc && db_get_field_text(g_ledger->ib, TABLE_DOCUMENTS, ctx->doc, name, buf, sz);
@@ -131,12 +143,15 @@ static bool print_emit_row(print_ctx_t *ctx, int table, const void *record, bool
 static bool print_rows(void *userdata, const char *name, int parent, script_template_emit_t emit, void *target) {
   print_ctx_t *ctx = userdata;
   bool tax = !strcmp(name, "tax_totals");
-  const db_table_schema_t *table = db_schema_table_named(g_ledger->ib->schema, tax || !strcmp(name, "lines") ? "doc_lines" : name);
+  bool original_lines = !strcmp(name, "source_lines");
+  if (original_lines && !ctx->correction_source) return false;
+  const db_document_t *parent_doc = original_lines ? ctx->correction_source : ctx->doc;
+  const db_table_schema_t *table = db_schema_table_named(g_ledger->ib->schema, tax || original_lines || !strcmp(name, "lines") ? "doc_lines" : name);
   if (!table) return false;
   if (tax && !ctx->doc) return true;
   int by_doc = db_schema_field_index(table, "document_id");
   result_node_t *rows = (result_node_t *)send_db_message(g_ledger->ib, dbFetch,
-    MAKEDWORD(table->table_id, ctx->doc && by_doc >= 0 ? by_doc : 0), (void *)(intptr_t)(ctx->doc && by_doc >= 0 ? ctx->doc->id : 0));
+    MAKEDWORD(table->table_id, parent_doc && by_doc >= 0 ? by_doc : 0), (void *)(intptr_t)(parent_doc && by_doc >= 0 ? parent_doc->id : 0));
   bool ok = rows || !g_ledger->ib->error[0];
   for (result_node_t *node = rows; node && ok; node = node->next) {
     const void *record = *(void **)node->data;
@@ -295,12 +310,12 @@ bool ledger_render_original(const db_document_t *doc, int form_id, char **bytes,
   return render_form(form, doc, NULL, bytes, length, template_hash, error, cap);
 }
 
-bool ledger_render_nz_supply_correction(const db_document_t *reversal, const db_document_t *source,
+bool ledger_render_supply_correction(const db_document_t *reversal, const db_document_t *source,
                                         const db_print_form_t *form, char **bytes, size_t *length,
                                         char filename[256], char template_hash[65], char *error, size_t cap) {
   if (!reversal || !source || !form || reversal->correction_of != source->id || !reversal->posted ||
       !reversal->number[0] || form->doc_type_id != reversal->doc_type_id ||
-      strcmp(form->template, "supply-correction-information.html")) return false;
+      strcmp(form->validate_script, "refuse_direct_supply_correction")) return false;
   char number[128]; filename_part(reversal->number, number, sizeof(number));
   int n = snprintf(filename, 256, "%s-%s", number, form->template);
   if (n <= 0 || n >= 256) return false;
