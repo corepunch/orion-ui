@@ -206,6 +206,8 @@ static const correction_policy_t nz_correction={
   "nz-2026","NZ","NZD","nz_full_unpaid_service_cancel","nz_b2b_tsi","taxable-supply-info.html","supply-correction-information.html"
 },gb_credit={
   "gb-2026","GB","GBP","gb_full_unpaid_supply_offset","services","invoice.html","vat-credit-note.html"
+},ie_credit={
+  "ie-2026","IE","EUR","ie_full_unpaid_consultancy_credit","ie_mgmt","invoice.html","vat-credit-note.html"
 };
 static bool correction_available(const correction_policy_t *policy) {
   database_t *ib=g_ledger?g_ledger->ib:NULL;
@@ -214,6 +216,20 @@ static bool correction_available(const correction_policy_t *policy) {
 }
 bool ledger_nz_correction_available(void) { return correction_available(&nz_correction); }
 bool ledger_gb_credit_available(void) { return correction_available(&gb_credit); }
+bool ledger_ie_credit_available(void) { return correction_available(&ie_credit); }
+
+// Revenue: 15 days after the end of the month of supply. Our reviewed
+// route uses the actual same-day reduction and issue, with no deferred issue.
+static bool irish_credit_deadline(const char *supply,const char *issued) {
+  if(!ledger_valid_date(supply)||!ledger_valid_date(issued)||strcmp(issued,supply)<0)return false;
+  int year=0,month=0;
+  if(sscanf(supply,"%4d-%2d",&year,&month)!=2)return false;
+  if(++month==13){month=1;year++;}
+  char latest[16];
+  snprintf(latest,sizeof(latest),"%04d-%02d-15",year,month);
+  return strcmp(issued,latest)<=0;
+}
+
 
 // Restricted full reductions only. The operator supplies the actual event
 // date and attests the country-specific basis in the owning UI. This code
@@ -242,6 +258,9 @@ static bool issue_full_supply_correction(const correction_policy_t *policy,int d
      d->total_minor-d->vat_minor!=d->amount_minor||strcmp(date,d->date)<0)
     return fail(error,cap,"Only a reviewed exact issued domestic service can be fully cancelled here.");
   db_document_t source=*d;
+  if(policy==&ie_credit&&!irish_credit_deadline(source.supply_date,date))
+    return fail(error,cap,"The Irish credit note is outside the reviewed issue deadline.");
+
   const db_doc_type_t *type=(const void*)send_db_message(cfg,dbFind,TABLE_DOC_TYPES,(void*)(intptr_t)source.doc_type_id);
   if(!type||strcmp(type->code,"sale")||type->vat_book!=1)
     return fail(error,cap,"Only a supplier-issued taxable supply can be fully cancelled here.");
@@ -335,4 +354,10 @@ bool ledger_nz_cancel_issued_supply(int document_id,const char *date,const char 
 bool ledger_gb_issue_full_offset_credit(int document_id,const char *date,const char *reason,
                                         db_issued_original_t *out,char *error,size_t cap) {
   return issue_full_supply_correction(&gb_credit,document_id,date,reason,out,error,cap);
+}
+
+
+bool ledger_ie_issue_full_service_credit(int document_id,const char *date,const char *reason,
+                                         db_issued_original_t *out,char *error,size_t cap) {
+  return issue_full_supply_correction(&ie_credit,document_id,date,reason,out,error,cap);
 }

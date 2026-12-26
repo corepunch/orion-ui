@@ -87,6 +87,7 @@ function Controller:command(name)
   elseif action == "reverse" then ui.reverse(id)
   elseif action == "nz_full_cancellation" then ui.nz_full_cancellation(id)
   elseif action == "gb_full_offset_credit" then ui.gb_full_offset_credit(id)
+  elseif action == "ie_full_service_credit" then ui.ie_full_service_credit(id)
   elseif action == "print" then ui.print_document(id)
   elseif action == "original" then ui.original_document(id)
   elseif action == "delete" and ui.confirm(orion.tr("Delete the selected document and its entries?"), orion.tr("Delete Document")) then

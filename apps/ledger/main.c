@@ -77,9 +77,13 @@ static menu_def_t ledger_active_menus[ARRAY_LEN(kLedgerMenus)];
 static menu_item_t ledger_active_file[ARRAY_LEN(MENU_FILE_ITEMS)];
 static menu_item_t ledger_active_docs[ARRAY_LEN(MENU_DOC_ITEMS)];
 static ribbon_def_t ledger_active_ribbon;
-static int ledger_filter_menu(const menu_item_t *source, size_t count, menu_item_t *target, uint32_t exclude, uint32_t also_exclude) {
+static int ledger_filter_menu(const menu_item_t *source, size_t count, menu_item_t *target, const uint32_t *hidden, size_t hidden_count) {
   int n=0;
-  for(size_t i=0;i<count;i++)if(source[i].id!=exclude&&(!also_exclude||source[i].id!=also_exclude))target[n++]=source[i];
+  for(size_t i=0;i<count;i++){
+    bool show=true;
+    for(size_t k=0;k<hidden_count;k++)if(hidden[k]&&source[i].id==hidden[k]){show=false;break;}
+    if(show)target[n++]=source[i];
+  }
   for(size_t i=0;i<ARRAY_LEN(ledger_active_menus);i++)if(ledger_active_menus[i].items==source){
     ledger_active_menus[i].items=target;ledger_active_menus[i].item_count=n;
   }
@@ -88,13 +92,14 @@ static int ledger_filter_menu(const menu_item_t *source, size_t count, menu_item
 static void ledger_prepare_menus(void){
   memcpy(ledger_active_menus,kLedgerMenus,sizeof(ledger_active_menus));ledger_active_ribbon=ledger_ribbon;
   if(!ledger_import_formats(g_ledger->cfg)){
-    ledger_active_ribbon.menu_count=ledger_filter_menu(MENU_FILE_ITEMS,ARRAY_LEN(MENU_FILE_ITEMS),ledger_active_file,ID_FILE_IMPORT_1C,0);
+    const uint32_t hidden[]={ID_FILE_IMPORT_1C};
+    ledger_active_ribbon.menu_count=ledger_filter_menu(MENU_FILE_ITEMS,ARRAY_LEN(MENU_FILE_ITEMS),ledger_active_file,hidden,ARRAY_LEN(hidden));
     ledger_active_ribbon.menu_items=ledger_active_file;
   }
-  bool nz=ledger_nz_correction_available(),gb=ledger_gb_credit_available();
-  ledger_filter_menu(MENU_DOC_ITEMS,ARRAY_LEN(MENU_DOC_ITEMS),ledger_active_docs,
-    nz?ID_DOC_GB_FULL_OFFSET_CREDIT:ID_DOC_NZ_FULL_CANCELLATION,
-    nz||gb?0:ID_DOC_GB_FULL_OFFSET_CREDIT);
+  const uint32_t hidden[]={ledger_nz_correction_available()?0:ID_DOC_NZ_FULL_CANCELLATION,
+    ledger_gb_credit_available()?0:ID_DOC_GB_FULL_OFFSET_CREDIT,
+    ledger_ie_credit_available()?0:ID_DOC_IE_FULL_SERVICE_CREDIT};
+  ledger_filter_menu(MENU_DOC_ITEMS,ARRAY_LEN(MENU_DOC_ITEMS),ledger_active_docs,hidden,ARRAY_LEN(hidden));
 }
 
 bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
