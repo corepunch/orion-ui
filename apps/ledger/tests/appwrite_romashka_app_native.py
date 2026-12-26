@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
 """Actual public native Ledger account and storage seam, fake execution HTTP only."""
 import argparse
+from copy import deepcopy
+from collections import Counter
 import importlib.util
 import json
+import os
 from pathlib import Path
 import shutil
 import tempfile
 import sys
+import subprocess
+import threading
 import xml.etree.ElementTree as ET
 
 ROOT=Path(__file__).resolve().parents[3]
@@ -23,6 +28,7 @@ def verify_public_stage():
     assert built.is_dir(),'Run make share before testing staged public resources'
     config=json.loads((built/'appwrite-v5.json').read_text())
     assert config['enabled'] is False and config['reviewed_example'] is None
+    assert not (ROOT/'apps/ledger/tests/fixtures/appwrite-legacy').exists() and not (ROOT/'apps/ledger/tests/fixtures/appwrite-v2.lua').exists()
     assert {p.name for p in built.glob('*appwrite*')}=={'appwrite_v5.lua','appwrite-v5.json','appwrite-v5-client.lua','appwrite-v5-schema.json'}
     sys.path.insert(0,str(ROOT/'apps/ledger/tools'))
     import release_profiles
@@ -36,6 +42,79 @@ def verify_public_stage():
             assert {r.get('code') for r in rows}==countries
             assert {p.name for p in destination.iterdir() if p.is_dir()}==countries
     print('Actual built public bundle/package stage has exactly DE, GB, IE, NZ, MT; reviewed RU example absent, legacy provider resources absent, production config disabled.',flush=True)
+
+
+def verify_empty_current(binary,share,fixture):
+    with subprocess.Popen([str(binary.resolve()),'--wrapper-empty-client',str(share)],cwd=ROOT,
+                          stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,bufsize=1) as proc:
+        timer=threading.Timer(45,proc.kill);timer.daemon=True;timer.start()
+        assert proc.stdin and proc.stdout
+        for line in proc.stdout:
+            if 'ROMASHKA_RPC ' not in line:print(line,end='',flush=True);continue
+            prefix,raw=line.split('ROMASHKA_RPC ',1)
+            if prefix:print(prefix,end='',flush=True)
+            req=json.loads(raw);assert req['operation']=='__http';http=req['request']
+            if http['path']=='/functions/ledger-v5/executions':
+                inner=fixture.execution_http(http);body=json.loads(inner);op=body.pop('o')
+                try:
+                    response=fixture.handle(op,body,raw=inner);code=200;payload={'result':response}
+                except RuntimeError as err:
+                    assert str(err).startswith('Function HTTP ');code=int(str(err).split(':',1)[0].split()[-1]);payload={'error':str(err).split(': ',1)[-1]}
+                value={'code':201,'raw':json.dumps({'status':'completed','responseStatusCode':code,'responseBody':json.dumps(payload,separators=(',',':'))},separators=(',',':')),'retry':0}
+            else:value=fixture.account_http(http)
+            proc.stdin.write(json.dumps({'ok':True,'value':value},separators=(',',':'))+'\n');proc.stdin.flush()
+        timer.cancel();assert proc.wait(timeout=10)==0
+    assert fixture.counts()==(1,1) and not fixture.sessions
+    assert all(r['$permissions']==[] for r in fixture.endpoint.rows.values())
+    print('Actual new empty cloud v11: one organization row, one receipt, no documents, no entries, fresh sign-in/reopen and logout passed.',flush=True)
+
+
+def verify_demo_current(binary,share,disabled,fixture):
+    replies=Counter();page_rows=0;max_page=0;successful_saves=[];pending=None;expired_rows=None
+    with subprocess.Popen([str(binary.resolve()),'--wrapper-demo-client',str(share)],cwd=ROOT,
+                          env={**os.environ,'LEDGER_ROMASHKA_TEST_DISABLED_SHARE':str(disabled)},
+                          stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,bufsize=1) as proc:
+        timer=threading.Timer(60,proc.kill);timer.daemon=True;timer.start()
+        assert proc.stdin and proc.stdout
+        for line in proc.stdout:
+            if 'ROMASHKA_RPC ' not in line:print(line,end='',flush=True);continue
+            prefix,raw=line.split('ROMASHKA_RPC ',1)
+            if prefix:print(prefix,end='',flush=True)
+            req=json.loads(raw);operation=req['operation'];http=req['request']
+            if operation=='__demo_freeze':fixture.demo_frozen=True;value=True
+            elif operation=='__demo_advance':fixture.demo_clock+=2;fixture.demo_frozen=False;value=True
+            elif operation=='__demo_expire':
+                expired_rows=deepcopy(fixture.endpoint.rows);fixture.demo_clock+=3601;fixture.demo_frozen=True;value=True
+            else:
+                assert operation=='__http'
+                if http['path']=='/functions/ledger-v5/executions':
+                    inner=fixture.execution_http(http);body=json.loads(inner);op=body.pop('o')
+                    try:
+                        response=fixture.handle(op,body,raw=inner);code=200;payload={'result':response}
+                    except RuntimeError as err:
+                        assert str(err).startswith('Function HTTP ');code=int(str(err).split(':',1)[0].split()[-1]);payload={'error':str(err).split(': ',1)[-1]}
+                    replies[op,code]+=1
+                    if op=='demo_page' and code==200:
+                        count=len(response['rows']);assert 0<count<=24;page_rows+=count;max_page=max(max_page,count)
+                    if op=='demo_save':
+                        if code==429:pending=inner
+                        elif code==200:
+                            if pending is not None:assert inner==pending,'demo throttled retry changed exact request/token';pending=None
+                            successful_saves.append((len(inner.encode()),len(http['body'].encode())))
+                    value={'code':201,'raw':json.dumps({'status':'completed','responseStatusCode':code,'responseBody':json.dumps(payload,separators=(',',':'))},separators=(',',':')),'retry':0}
+                else:value=fixture.account_http(http)
+            proc.stdin.write(json.dumps({'ok':True,'value':value},separators=(',',':'))+'\n');proc.stdin.flush()
+        timer.cancel();assert proc.wait(timeout=10)==0
+    assert fixture.counts()==(192,3) and not fixture.sessions
+    assert expired_rows is not None and expired_rows==fixture.endpoint.rows
+    assert replies['open',403]==1 and replies['demo_open',200]==2 and replies['demo_open',403]==1
+    assert replies['demo_save',200]==2 and replies['demo_save',429]==1 and replies['demo_save',403]==1
+    assert replies['demo_page',200]>0 and max_page<=24 and pending is None
+    assert not any(code==200 and op not in ('demo_open','demo_page','demo_save') for op,code in replies)
+    books=[r for (t,_),r in fixture.endpoint.rows.items() if t=='books'];assert len(books)==1
+    assert all(r['$permissions']==[] for r in fixture.endpoint.rows.values())
+    print('Actual native dedicated signed-in demo: '+str(dict(replies))+'; pages max '+str(max_page)+' rows, '+str(page_rows)+' cumulative rows; successful inner/outer save bytes '+str(successful_saves),flush=True)
+    print('Native demo private role, one fixed book, exact rate-limited token retry, expiry refusal, zero partial writes and all sessions closed; no local substitute.',flush=True)
 
 
 def main():
@@ -61,7 +140,13 @@ def main():
             (path/'appwrite-v5.json').write_text(json.dumps({'enabled':enabled,'function_id':'ledger-v5','reviewed_example':'ru-2026' if enabled else None}))
         fixture=fixture_module.Fixture(protocol,verify_draft=True,wrapper_mode=True)
         runner.run(a.binary,protocol/'client.lua',fixture,draft=True,wrapper_share=share,disabled_share=disabled)
-        fixture.verify_transaction_limit();fixture.verify_private_old_protocol_refusal()
+        fixture.verify_transaction_limit();fixture.verify_private_old_protocol_refusal();fixture.verify_current_only_source_gate()
+        empty=fixture_module.Fixture(protocol,wrapper_mode=True)
+        verify_empty_current(a.binary,share,empty)
+        demo=fixture_module.Fixture(protocol,force_paged=True,wrapper_mode=True,demo_mode=True)
+        reviewed=(protocol/'reviewed-example.json').read_bytes()
+        demo.approve_reviewed_seed(json.loads(reviewed),reviewed)
+        verify_demo_current(a.binary,share,disabled,demo)
         print('Actual native C public session/login/example/save/logout + shipping wrapper verified with no live HTTP.',flush=True)
     verify_public_stage()
 

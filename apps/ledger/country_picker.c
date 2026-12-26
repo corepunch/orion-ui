@@ -1,6 +1,9 @@
+#include <ctype.h>
 // Startup and settings use the same read-only disclosure before choosing a profile.
 #include "country_picker.h"
 #include <orion/commdlg/commdlg.h>
+#include <libxml/parser.h>
+#include <libxml/tree.h>
 
 typedef struct {
   int configuration_id;
@@ -131,5 +134,82 @@ const db_configuration_t *ledger_pick_configuration(window_t *parent) {
   ledger_picker_t picker = {0};
   uint32_t id = show_dialog_from_form(&ledger_choose_country_form, NULL, parent, country_picker_proc, &picker);
   picker_release_scope(&picker);
+  return picker_configuration((int)id);
+}
+
+
+static bool demo_organization(const char *share,const char *code,char *out,size_t cap) {
+  if(!share || !code || !code[0] || !out || !cap)return false;
+  for(const char *p=code;*p;p++)if(!((*p>='a'&&*p<='z')||(*p>='0'&&*p<='9')||*p=='-'))return false;
+  char path[LEDGER_PATH_MAX * 2];
+  int n=snprintf(path,sizeof(path),"%s/configurations/%s/demo.xml",share,code);
+  if(n<0 || (size_t)n>=sizeof(path) || !axPathExists(path))return false;
+  xmlDocPtr xml=xmlReadFile(path,NULL,XML_PARSE_NONET | XML_PARSE_NOBLANKS);
+  xmlNodePtr root=xml ? xmlDocGetRootElement(xml):NULL;
+  bool ok=false;
+  if(root && xmlStrEqual(root->name,BAD_CAST "ib"))for(xmlNodePtr table=root->children;table&&!ok;table=table->next){
+    if(table->type!=XML_ELEMENT_NODE || !xmlStrEqual(table->name,BAD_CAST "organizations"))continue;
+    for(xmlNodePtr row=table->children;row&&!ok;row=row->next){
+      if(row->type!=XML_ELEMENT_NODE || !xmlStrEqual(row->name,BAD_CAST "organization"))continue;
+      xmlChar *name=xmlGetProp(row,BAD_CAST "name");
+      if(name && name[0] && (size_t)xmlStrlen(name)<cap){snprintf(out,cap,"%s",(const char *)name);ok=true;}
+      if(name)xmlFree(name);
+    }
+  }
+  if(xml)xmlFreeDoc(xml);
+  return ok;
+}
+
+size_t ledger_demo_choices(database_t *catalog,const char *share,ledger_demo_choice_t *out,size_t cap) {
+  if(!catalog || !share || !out || !cap)return 0;
+  size_t count=0;
+  result_node_t *rows=(result_node_t *)send_db_message(catalog,dbFetch,MAKEDWORD(TABLE_CONFIGURATIONS,0),NULL);
+  for(result_node_t *n=rows;n&&count<cap;n=n->next){
+    const db_configuration_t *profile=*(db_configuration_t **)n->data;
+    ledger_demo_choice_t choice={.configuration_id=profile->id};
+    if(!demo_organization(share,profile->code,choice.organization,sizeof(choice.organization)))continue;
+    snprintf(choice.country,sizeof(choice.country),"%s",profile->country);
+    snprintf(choice.code,sizeof(choice.code),"%s",profile->code);
+    out[count++]=choice;
+  }
+  free_result_list(rows);
+  return count;
+}
+
+typedef struct { size_t count; ledger_demo_choice_t choices[MAX_COMBOBOX_STRINGS]; } demo_picker_t;
+static result_t demo_picker_proc(window_t *w,uint32_t msg,uint32_t wp,void *arg) {
+  demo_picker_t *picker=w->userdata;
+  if(msg==evCreate){
+    picker=w->userdata=arg;
+    window_t *selector=get_window_item(w,ID_DEMO_PICK_DATABASE);
+    for(size_t i=0;i<picker->count;i++){
+      char label[352];
+      snprintf(label,sizeof(label),"%s — %s",picker->choices[i].organization,picker->choices[i].country);
+      if(strlen(label)>=sizeof(combobox_string_t)){
+        const char *code=picker->choices[i].code;
+        char region[3]={(char)toupper((unsigned char)code[0]),(char)toupper((unsigned char)code[1]),0};
+        snprintf(label,sizeof(label),"%s — %s",picker->choices[i].organization,region);
+      }
+      send_message(selector,cbAddString,0,label);
+    }
+    if(picker->count)send_message(selector,cbSetCurrentSelection,0,NULL);
+    enable_window(get_window_item(w,ID_DEMO_PICK_OPEN),picker->count!=0);
+    return true;
+  }
+  if(msg==evClose){end_dialog(w,0);return true;}
+  if(msg!=evCommand || HIWORD(wp)!=btnClicked)return false;
+  if(LOWORD(wp)==ID_DEMO_PICK_CANCEL){end_dialog(w,0);return true;}
+  if(LOWORD(wp)==ID_DEMO_PICK_OPEN){
+    int i=(int)send_message(get_window_item(w,ID_DEMO_PICK_DATABASE),cbGetCurrentSelection,0,NULL);
+    if(i>=0 && (size_t)i<picker->count)end_dialog(w,(uint32_t)picker->choices[i].configuration_id);
+    return true;
+  }
+  return false;
+}
+const db_configuration_t *ledger_pick_demo(window_t *parent) {
+  demo_picker_t picker={0};
+  picker.count=ledger_demo_choices(g_ledger->catalog,g_ledger->share_dir,picker.choices,ARRAY_LEN(picker.choices));
+  if(!picker.count){message_box(parent,ui_tr("No demo databases are installed."),ui_tr("Open demo database"),MB_OK);return NULL;}
+  uint32_t id=show_dialog_from_form(&ledger_demo_pick_form,NULL,parent,demo_picker_proc,&picker);
   return picker_configuration((int)id);
 }

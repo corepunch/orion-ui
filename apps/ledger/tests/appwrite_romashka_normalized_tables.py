@@ -9,6 +9,8 @@ import importlib
 import json
 from pathlib import Path
 import sys
+from contextlib import nullcontext
+from datetime import datetime,timezone
 from types import SimpleNamespace
 from unittest.mock import patch
 from urllib.parse import urlsplit, parse_qs
@@ -19,8 +21,10 @@ def encoded(data):
 
 
 class FakeTablesDB:
-    def __init__(self, http_error):
+    def __init__(self, http_error, database="ledger-normalized-native", clock=None):
         self.http_error = http_error
+        self.database=database
+        self.clock=clock
         self.rows = {}
         self.transactions = {}
         self.sequence = 0
@@ -45,6 +49,7 @@ class FakeTablesDB:
             if any(t==table and all(r.get(k)==data[k] for k in ('book_key','seed_key','ord')) for (t,_),r in rows.items()):
                 self.error(409)
         row = {'$id': rowid, **deepcopy(data)}
+        if self.clock:row['$createdAt']=datetime.fromtimestamp(self.clock(),timezone.utc).isoformat()
         rows[table, rowid] = row
         return deepcopy(row)
 
@@ -52,7 +57,7 @@ class FakeTablesDB:
         # Atomic conflict cannot expose any of the earlier staged operations.
         copy = deepcopy(self.rows)
         for entry in ops:
-            assert entry['databaseId'] == 'ledger-normalized-native'
+            assert entry['databaseId'] == self.database
             action, table, rowid, data = (entry[key] for key in ('action', 'tableId', 'rowId', 'data'))
             if action == 'create':
                 self._create(copy, table, rowid, data)
@@ -107,7 +112,7 @@ class FakeTablesDB:
                     raise
                 tx['status'] = 'committed'
             return {'$id': tx['$id'], 'status': tx['status']}
-        assert parts[:3] == ['tablesdb', 'ledger-normalized-native', 'tables'] and parts[4] == 'rows', path
+        assert parts[:3] == ['tablesdb', self.database, 'tables'] and parts[4] == 'rows', path
         table = parts[3]
         if len(parts) == 6:
             assert method == 'GET'
@@ -159,10 +164,14 @@ class FakeTablesDB:
 
 
 class Fixture:
-    def __init__(self, protocol, force_paged=False, verify_draft=False, wrapper_mode=False):
+    def __init__(self, protocol, force_paged=False, verify_draft=False, wrapper_mode=False, demo_mode=False):
         protocol=Path(protocol).resolve()
         self.protocol=protocol
         self.wrapper_mode=wrapper_mode
+        self.demo_mode=demo_mode
+        self.demo_clock=1766100000
+        self.demo_created=datetime.fromtimestamp(self.demo_clock,timezone.utc).isoformat()
+        self.demo_frozen=False
         self.book_name="ru-2026:Romashka native fixture" if wrapper_mode else "Romashka native fixture"
         self.sessions={}
         self.signup_emails=set()
@@ -174,7 +183,7 @@ class Fixture:
         self.store_module=importlib.import_module('store')
         self.rest_module=importlib.import_module('rest')
         self.function=importlib.import_module('main')
-        self.endpoint=FakeTablesDB(self.rest_module.HTTPFailure)
+        self.endpoint=FakeTablesDB(self.rest_module.HTTPFailure,self.function.OWNER_QA_DATABASE if demo_mode else 'ledger-normalized-native',lambda:self.demo_clock if demo_mode else None) if demo_mode else FakeTablesDB(self.rest_module.HTTPFailure)
         self.account={'$id':'native-test-owner','$createdAt':'2026-12-01T10:00:00.000+00:00',
                       'status':True,'email':'native@example.invalid'}
         self.approved_seed=None
@@ -190,19 +199,21 @@ class Fixture:
     def approve_reviewed_seed(self,snapshot,reviewed_package):
         self.approved_seed=self.store_module.digest(snapshot)
         self.reviewed_generation=snapshot['root']['orion-version']
-        assert int(self.reviewed_generation)>=9, 'No legacy provider schema projection allowed'
+        assert int(self.reviewed_generation)==11, 'Only current native v11 source is admitted'
         assert self.store_module.digest(json.loads(reviewed_package))==self.approved_seed
         if self.wrapper_mode:(self.protocol/'reviewed-example.json').write_bytes(reviewed_package)
         print('Independently materialized native generation '+self.reviewed_generation+' exact approved seed SHA '+self.approved_seed,flush=True)
 
     def transport(self,endpoint,project,auth,deadline):
-        assert endpoint=='https://test.cloud.appwrite.io/v1' and project=='native-test'
+        if self.demo_mode:assert endpoint==self.function.OWNER_QA_ENDPOINT and project==self.function.OWNER_QA_PROJECT
+        else:assert endpoint=='https://test.cloud.appwrite.io/v1' and project=='native-test'
         if set(auth)=={'X-Appwrite-JWT'}:
-            assert auth['X-Appwrite-JWT'] in ('native-owner-jwt','native-other-jwt')
+            assert auth['X-Appwrite-JWT'] in ('native-owner-jwt','native-other-jwt','native-demo-jwt')
             def verified_account(method,path,body):
                 assert (method,path,body)==('GET','/account',None)
                 result=deepcopy(self.account)
                 if auth['X-Appwrite-JWT']=='native-other-jwt':result['$id']='native-other-owner'
+                if auth['X-Appwrite-JWT']=='native-demo-jwt':result.update({'$id':'native-demo-owner','$createdAt':self.demo_created,'email':'demo-native@example.invalid'})
                 self.auth_calls+=1
                 self.auth_response_bytes+=len(encoded(result))
                 return result
@@ -223,11 +234,11 @@ class Fixture:
         if (method,path)==('POST','/account/sessions/email'):
             assert session not in self.sessions
             if body['password']!='qa-only-password':return reply(401,{'error':'fake_auth_failure'})
-            assert body['email'] in ({'native@example.invalid'}|self.signup_emails)
+            assert body['email'] in ({'native@example.invalid','demo-native@example.invalid'}|self.signup_emails)
             self.sessions[session]=body['email'];return reply(201,{'$id':'fake-session'})
         if (method,path)==('GET','/account'):
             if session not in self.sessions:return reply(401,{'error':'fake_auth_required'})
-            aid='native-signup-owner' if self.sessions[session] in self.signup_emails else 'native-test-owner'
+            aid='native-signup-owner' if self.sessions[session] in self.signup_emails else 'native-demo-owner' if self.sessions[session]=='demo-native@example.invalid' else 'native-test-owner'
             return reply(200,{**self.account,'$id':aid,'email':self.sessions[session]})
         if (method,path)==('DELETE','/account/sessions/current'):
             assert session in self.sessions
@@ -236,7 +247,7 @@ class Fixture:
 
     def execution_http(self,request):
         assert self.wrapper_mode and request['method']=='POST' and request['path']=='/functions/ledger-v5/executions'
-        assert self.sessions.get(request['session'])=='native@example.invalid','unauthenticated or unexpected account attempted execution'
+        assert self.sessions.get(request['session'])==('demo-native@example.invalid' if self.demo_mode else 'native@example.invalid'),'unauthenticated or unexpected account attempted execution'
         raw=request['body'];outer=json.loads(raw)
         assert set(outer)=={'async','method','body'} and outer['async'] is False and outer['method']=='POST'
         assert isinstance(outer['body'],str)
@@ -256,6 +267,13 @@ class Fixture:
              'LEDGER_V5_REVIEWED_EXAMPLE_CONFIG':'ru-2026' if self.wrapper_mode else '',
              'APPWRITE_FUNCTION_API_ENDPOINT':'https://test.cloud.appwrite.io/v1',
              'APPWRITE_FUNCTION_PROJECT_ID':'native-test'}
+        if self.demo_mode:
+            env.pop('LEDGER_V5_PREVIEW_ENABLED');env.pop('LEDGER_V5_ISOLATED_DATABASE')
+            env.update({'LEDGER_V5_OWNER_QA_ENABLED':'owner-internal-qa-only','LEDGER_V5_OWNER_QA_DATABASE':self.function.OWNER_QA_DATABASE,
+                        'LEDGER_V5_OWNER_QA_USERS':'native-demo-owner,native-test-owner','LEDGER_V5_OWNER_QA_DEMO_USERS':'native-demo-owner',
+                        'APPWRITE_FUNCTION_API_ENDPOINT':self.function.OWNER_QA_ENDPOINT,'APPWRITE_FUNCTION_PROJECT_ID':self.function.OWNER_QA_PROJECT})
+            if not self.demo_frozen:self.demo_clock+=2
+            principal='demo' if principal=='owner' else principal
         if raw is not None:
             assert json.loads(raw)==body
         req=SimpleNamespace(headers={'x-appwrite-user-jwt':'native-'+principal+'-jwt',
@@ -266,7 +284,7 @@ class Fixture:
         def store_factory(*a,**kw):
             if self.force_paged:kw['max_open_rows']=10
             return self.store_module.Store(*a,**kw)
-        with patch.dict('os.environ',env,clear=True),patch.object(self.function,'transport',self.transport),patch.object(self.function,'Store',store_factory):
+        with patch.dict('os.environ',env,clear=True),patch.object(self.function,'transport',self.transport),patch.object(self.function,'Store',store_factory), (patch.object(self.store_module.time,'time',lambda:self.demo_clock) if self.demo_mode else nullcontext()):
             result,status,headers=self.function.main(SimpleNamespace(req=req,res=res))
         if body.get('o') in ('open','page'):
             self.read_request_bytes+=len(req.body_text.encode())
@@ -373,6 +391,20 @@ class Fixture:
         assert self.endpoint.rows==before,'Limit violation leaked staged or partial data'
         assert self.handle('open',{'name':self.book_name})==snapshot
         print('Actual Function + Tables REST transaction operation-limit rejection left every native row and revision unchanged.',flush=True)
+
+    def verify_current_only_source_gate(self):
+        from schema import schema_for
+        prior=deepcopy(self.endpoint.rows)
+        complete={t:[] for t in schema_for(11)}
+        invalid=[{'root':{'orion-version':str(v)},'tables':complete} for v in (8,9,10)]
+        invalid.append({'root':{'orion-version':'11','orion-history':'9,10,11'},'tables':complete})
+        missing=deepcopy(complete);missing.pop('supplier_originals');invalid.append({'root':{'orion-version':'11'},'tables':missing})
+        for i,snapshot in enumerate(invalid):
+            try:self._invoke({'o':'seed','name':'Invalid current-source QA','t':'old-root-'+str(i),'snapshot':snapshot})
+            except RuntimeError as err:assert '400' in str(err),str(err)
+            else:raise AssertionError('Old, migrated or incomplete native root admitted')
+            assert self.endpoint.rows==prior
+        print('Actual Function rejected v8/v9/v10, migrated-history v11 and incomplete-table v11 before any registry or data write.',flush=True)
 
     def verify_private_old_protocol_refusal(self):
         prior=deepcopy(self.endpoint.rows)

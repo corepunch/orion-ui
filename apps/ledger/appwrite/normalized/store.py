@@ -7,6 +7,8 @@ migration, no snapshot-wide save, no local financial replica.
 from __future__ import annotations
 
 import hashlib
+import datetime
+import time
 import json
 from copy import deepcopy
 from collections import Counter
@@ -14,11 +16,15 @@ import re
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"identity"))
-from registry import Conflict
-from schema import schema_for,validate_row,validate_root,load_schema,native_double
+from registry import Conflict,DEMO_BOOK_HASH,is_demo_name
+from schema import schema_for,validate_row,current_cloud_root,load_schema,native_double
 
 MAX_DATA_OPS=99
 MAX_SEED_BATCH=50
+DEMO_MAX_ROWS=512
+DEMO_MAX_REVISIONS=32
+DEMO_MAX_DATA_OPS=32
+DEMO_MIN_SAVE_SECONDS=1
 PROTECTED={"posting_revisions","revision_entries","revision_lines","revision_bank_allocations",
            "stock_operations","period_closures","reversal_links","issued_originals","issued_original_chunks",
            "supplier_originals","supplier_original_chunks"}
@@ -31,6 +37,21 @@ IDENTITY="id"
 
 
 class Unresolved(Exception):pass
+class DemoThrottled(Exception):pass
+
+
+def demo_expiry(created):
+    try:
+        stamp=datetime.datetime.fromisoformat(created.replace("Z","+00:00"))
+        if stamp.tzinfo is None:raise ValueError
+        return stamp.timestamp()+3600
+    except (AttributeError,ValueError,OverflowError):
+        raise PermissionError("Invalid demo account creation time") from None
+
+
+def check_demo_expiry(expires_at):
+    if expires_at is not None and time.time()>=expires_at:
+        raise PermissionError("Demo expired")
 
 
 def canonical(value):
@@ -62,14 +83,24 @@ def native_data(row,fields):
 
 
 class Store:
-    def __init__(self,db,identity,schema=None,approved_seeds=(),max_open_rows=256):
+    def __init__(self,db,identity,schema=None,approved_seeds=(),max_open_rows=256,demo_expires_at=None):
         self.db,self.identity=db,identity
         self.schema=load_schema() if schema is None else schema
         self.schema_hash=digest(self.schema)
         self.max_open_rows=integer(max_open_rows,1,1000)
         self.approved_seeds=frozenset(approved_seeds)
+        self.demo_expires_at=demo_expires_at
+    def _demo_check(self):
+        check_demo_expiry(self.demo_expires_at)
+    def _name(self,name):
+        self._demo_check()
+        if is_demo_name(name)!=(self.demo_expires_at is not None):
+            raise PermissionError("Book namespace unavailable in this session")
     def _book(self,account,key,action="publish"):
+        self._demo_check()
         record=self.identity.resolve_book(account,key,action)
+        if (record.get("name_hash")==DEMO_BOOK_HASH)!=(self.demo_expires_at is not None):
+            raise PermissionError("Book namespace unavailable in this session")
         return key,record["owner_generation"]
     def _check(self,row,book,seed=None):
         if row.get("$permissions")!=[] or row.get("book_key")!=book or (seed is not None and row.get("seed_key")!=seed):
@@ -92,9 +123,9 @@ class Store:
         meta=json.loads(head["root"])
         if set(meta)!={"root","counts"} or type(meta["counts"]) is not dict:
             raise ValueError("Invalid native book metadata")
-        version=validate_root(meta["root"],self.schema)
+        version=current_cloud_root(meta["root"],self.schema)
         fields=schema_for(version,self.schema)
-        if set(meta["counts"])-set(fields) or any(type(n) is not int or n<0 for n in meta["counts"].values()):
+        if set(meta["counts"])!=set(fields) or any(type(n) is not int or n<0 for n in meta["counts"].values()):
             raise ValueError("Invalid table count")
         return meta,version,fields
     def _row(self,book,seed,t,n,fields):
@@ -111,15 +142,17 @@ class Store:
                 "delta":canonical(delta).decode(),"actor_generation":actor}
     def _result(self,receipt,fingerprint,actor):
         if receipt is None:raise Unresolved("Publication not acknowledged; exact retry or reopen")
+        # Even an idempotent receipt must belong to a complete current book.
+        self._meta(receipt)
         if receipt["request_hash"]!=fingerprint or receipt.get("actor_generation")!=actor:raise Conflict("Receipt token reused with different content")
         return {"b":receipt["book_key"],"r":receipt["revision"]}
     def seed(self,account,name,t,snapshot):
         """Fresh explicit seed from native data; no cloud migration or old book interpretation."""
-        token(t)
+        self._name(name);token(t)
         if set(snapshot)!={"root","tables"} or type(snapshot["tables"]) is not dict:
             raise ValueError("Invalid native seed")
-        version=validate_root(snapshot["root"],self.schema);fields=schema_for(version,self.schema)
-        if set(snapshot["tables"])-set(fields):raise ValueError("Unsupported native table")
+        version=current_cloud_root(snapshot["root"],self.schema);fields=schema_for(version,self.schema)
+        if set(snapshot["tables"])!=set(fields):raise ValueError("Cloud requires all current native tables")
         # Canonical binary64 JSON spelling is identical for approved native XML
         # and Lua/JSON snapshots; only schema DOUBLE fields are normalized.
         # This never rounds native int64 or permits an inexact integer double.
@@ -136,13 +169,14 @@ class Store:
                 if row["id"] in ids:raise ValueError("Duplicate native row identity")
                 ids.add(row["id"])
             counts[table]=len(rows)
-        if sum(counts.values())>1000:raise ValueError("Seed exceeds qualified preview bound")
+        if sum(counts.values())>(DEMO_MAX_ROWS if self.demo_expires_at is not None else 1000):
+            raise ValueError("Seed exceeds qualified preview bound")
         # Existing financial history is not trusted merely because the owner
         # can upload typed rows. Fresh reviewed demo seed or genuinely empty
         # master-data setup only; no arbitrary historical import/migration.
-        if any(rows for t,rows in snapshot["tables"].items() if t not in MASTER) and digest(snapshot) not in self.approved_seeds:
+        if (self.demo_expires_at is not None or any(rows for t,rows in snapshot["tables"].items() if t not in MASTER)) and digest(snapshot) not in self.approved_seeds:
             raise ValueError("Historical seed requires independently reviewed source")
-        self.identity.register(account)
+        self._demo_check();self.identity.register(account)
         try:book=self.identity.create_book(account,name)
         except Conflict:
             book=self.identity.find_book(account,name)
@@ -155,13 +189,14 @@ class Store:
         seed=digest([book,t,request_hash])
         intent_id=rid(["seed-intent",book])
         intent={"book_key":book,"seed_key":seed,"token_hash":digest(t),"request_hash":request_hash,"actor_generation":actor}
-        existing_intent=self.db.get("n_seed_intents",intent_id)
+        self._demo_check();existing_intent=self.db.get("n_seed_intents",intent_id)
         if existing_intent is None:
             try:existing_intent=self.db.create("n_seed_intents",intent_id,intent)
             except (Conflict,Unresolved,ConnectionError,TimeoutError):existing_intent=self.db.get("n_seed_intents",intent_id)
         if not existing_intent or existing_intent.get("$permissions")!=[] or any(existing_intent.get(k)!=v for k,v in intent.items()):
             raise Conflict("Book seed intent differs; retry exact reviewed seed only")
         for table,rows in snapshot["tables"].items():
+            self._demo_check()
             staged=[{"$id":rid(["row",book,seed,table,row["id"]]),"$permissions":[],
                      "book_key":book,"seed_key":seed,"ord":(i+1)*1024,**row}
                     for i,row in enumerate(rows)]
@@ -178,7 +213,7 @@ class Store:
                 actual_by_id[data["$id"]]=data
             missing=[data for data in staged if data["$id"] not in actual_by_id]
             for i in range(0,len(missing),MAX_SEED_BATCH):
-                batch=missing[i:i+MAX_SEED_BATCH]
+                self._demo_check();batch=missing[i:i+MAX_SEED_BATCH]
                 try:self.db.bulk_create("n_"+table,batch)
                 except (Conflict,Unresolved,ConnectionError,TimeoutError):
                     current={r["$id"]:r for r in self.db.all("n_"+table,{"book_key":book,"seed_key":seed},("ord","ASC"))}
@@ -199,11 +234,13 @@ class Store:
                 raise ValueError("Incorrect staged row order")
         meta={"root":snapshot["root"],"counts":counts}
         data=self._revision_data(book,seed,1,t,request_hash,meta,{"op":"seed","source_hash":request_hash},actor)
+        self._demo_check()
         try:self.db.create("n_revisions",rid(["revision",book,1]),data)
         except (Conflict,Unresolved,ConnectionError,TimeoutError):
             return self._result(self._receipt(book,t),request_hash,actor)
         return {"b":book,"r":1}
     def open(self,account,name):
+        self._name(name)
         book=self.identity.find_book(account,name)
         if not book:raise KeyError("Private book not found")
         book,actor=self._book(account,book,"read")
@@ -211,6 +248,7 @@ class Store:
         if head is None:raise KeyError("Private book has no committed seed")
         meta,version,fields=self._meta(head);seed=head["seed_key"]
         if sum(meta["counts"].values())>self.max_open_rows:
+            self._demo_check()
             return {"b":book,"r":head["revision"],"root":meta["root"],"counts":meta["counts"]}
         tables={}
         for t,count in meta["counts"].items():
@@ -228,6 +266,7 @@ class Store:
             tables[t]=out
         after=self._head(book)
         if not after or after["$id"]!=head["$id"]:raise Conflict("Book changed during read; reopen")
+        self._demo_check()
         result={"b":book,"r":head["revision"],"root":meta["root"],"tables":tables}
         if len(canonical(result))>768*1024:return {"b":book,"r":head["revision"],"root":meta["root"],"counts":meta["counts"]}
         return result
@@ -256,18 +295,20 @@ class Store:
             last_ord=order;result.append({"o":order,"v":item})
         after_head=self._head(book)
         if not after_head or after_head["$id"]!=head["$id"]:raise Conflict("Book changed during read; reopen")
+        self._demo_check()
         response={"rows":result}
         if len(canonical(response))>768*1024:raise ValueError("Page exceeds response bound")
         return response
 
-    def save(self,account,b,r,t,p,q=None,h=None):
+    def save(self,account,b,r,t,p,h=None):
         """One compact RPC. p rows: [table, native id, action, field patch].
         New row create includes 'ord' and all native fields except id. Update
         never changes id/ord; delete includes an empty patch.
         """
         integer(r,1,2147483646);token(t)
-        q=[] if q is None else q
-        if type(p) is not list or len(p)>MAX_DATA_OPS or type(q) is not list or (not p and not q):
+        self._demo_check()
+        limit=DEMO_MAX_DATA_OPS if self.demo_expires_at is not None else MAX_DATA_OPS
+        if type(p) is not list or not 1<=len(p)<=limit:
             raise ValueError("Bounded atomic save required")
         if len(canonical(p))>128*1024:raise ValueError("Atomic patch too large")
         seen=set();has_defaults=False
@@ -288,14 +329,23 @@ class Store:
         if (has_defaults and h!=self.schema_hash) or (not has_defaults and h is not None):
             raise ValueError("Compressed field ordinals require matching generated schema digest")
         book,actor=self._book(account,b)
-        fingerprint=digest(["save-v5",book,actor,r,p,q,h])
+        fingerprint=digest(["save-v5",book,actor,r,p,h])
         head=self._head(book)
         if not head or head["revision"]!=r:
             receipt=self._receipt(book,t)
             if receipt:return self._result(receipt,fingerprint,actor)
             raise Conflict("Stale book revision")
         meta,version,fields=self._meta(head);seed=head["seed_key"]
-        prior_present=set(meta["counts"])
+        if self.demo_expires_at is not None:
+            if r>=DEMO_MAX_REVISIONS or sum(meta["counts"].values())+sum(c[2]=="c" for c in p)>DEMO_MAX_ROWS:
+                raise PermissionError("Demo revision or row limit reached")
+            try:
+                stamp=datetime.datetime.fromisoformat(head["$createdAt"].replace("Z","+00:00"))
+                if stamp.tzinfo is None:raise ValueError
+                last=stamp.timestamp()
+            except (KeyError,AttributeError,ValueError,OverflowError):
+                raise PermissionError("Invalid demo revision timestamp") from None
+            if time.time()<last+DEMO_MIN_SAVE_SECONDS:raise DemoThrottled("Demo save rate limited")
         old,new,ops,delta={},{},[],[]; created_ord=set()
         for change in p:
             table,n,action,values=change[:4]
@@ -354,23 +404,13 @@ class Store:
                     new[key]=after
                     ops.append(("update","n_"+table,current["$id"],values))
                     delta.append([table,n,"u",changed])
-        seen_presence=set()
-        if len(q)>len(fields):raise ValueError("Too many native table-presence changes")
-        for entry in q:
-            if type(entry) is not list or len(entry)!=2 or entry[0] not in fields or type(entry[1]) is not bool:
-                raise ValueError("Invalid native table-presence patch")
-            table,present=entry
-            if table in seen_presence or present==(table in prior_present):
-                raise ValueError("Duplicate or unchanged table presence")
-            seen_presence.add(table)
-            if present:meta["counts"].setdefault(table,0)
-            else:
-                if meta["counts"].get(table,0)!=0:raise ValueError("Cannot omit nonempty native table")
-                meta["counts"].pop(table,None)
         self._validate_transition(book,seed,fields,old,new,version)
-        data=self._revision_data(book,seed,r+1,t,fingerprint,meta,{"rows":delta,"presence":q},actor)
+        data=self._revision_data(book,seed,r+1,t,fingerprint,meta,{"rows":delta},actor)
         ops.append(("create","n_revisions",rid(["revision",book,r+1]),data))
-        try:self.db.atomic(ops)
+        self._demo_check()
+        try:
+            if self.demo_expires_at is not None:self.db.atomic(ops,expires_at=self.demo_expires_at)
+            else:self.db.atomic(ops)
         except (Conflict,Unresolved,ConnectionError,TimeoutError):
             receipt=self._receipt(book,t)
             if receipt:return self._result(receipt,fingerprint,actor)

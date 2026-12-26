@@ -26,11 +26,11 @@ def run(binary, client, fixture, paged=False, draft=False, wrapper_share=None, d
     with tempfile.TemporaryDirectory(prefix='ledger-romashka-reviewed-seed-') as tmp:
         witness = Path(tmp)/'typed.json'
         materialized=Path(tmp)/'posted.xml'
-        baseline = subprocess.run([str(binary), '--local-materialize'], cwd=ROOT, text=True, stdout=subprocess.PIPE,
+        baseline = subprocess.run([str(binary), '--materialize-reviewed-fixture'], cwd=ROOT, text=True, stdout=subprocess.PIPE,
                                   env={**os.environ,'LEDGER_ROMASHKA_TEST_CAPTURE':str(witness),
                                        'LEDGER_ROMASHKA_TEST_MATERIALIZED':str(materialized),
                                        'LEDGER_ROMASHKA_TEST_SCHEMA':str(client.with_name('schema.json')),
-                                       'LEDGER_ROMASHKA_LOCAL_FILE':str(Path(tmp)/'local.xml')},
+                                       'LEDGER_ROMASHKA_TEST_FIXTURE_ONLY':'1'},
                                   timeout=60, check=True)
         # Pin the independently generated native Lua typed snapshot BEFORE
         # invoking the XML-based packager. Never repin to a different digest.
@@ -151,7 +151,7 @@ def run_materialized(binary,client,fixture,baseline,source,paged=False,draft=Fal
                     body_bytes += req['body_bytes']
                     envelope_bytes += req['envelope_bytes']
                     if op == 'save':
-                        assert {'b', 'r', 't', 'p'} <= set(data) <= {'b', 'r', 't', 'p', 'q', 'h'}, 'Normal save must not resend metadata'
+                        assert {'b', 'r', 't', 'p'} <= set(data) <= {'b', 'r', 't', 'p', 'h'}, 'Normal save must not resend metadata'
                         changes.extend(data['p'])
                         if fault in ('publish-failure','lost-publish'):
                             pending_request=req['envelope']
@@ -229,3 +229,4 @@ if __name__ == '__main__':
     run(args.binary,args.protocol/'client.lua',fixture,paged=args.paged,draft=args.draft)
     fixture.verify_transaction_limit()
     fixture.verify_private_old_protocol_refusal()
+    fixture.verify_current_only_source_gate()
