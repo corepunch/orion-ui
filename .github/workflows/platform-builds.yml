@@ -135,9 +135,16 @@ jobs:
             target="$RUNNER_TEMP/try-$app"
             mkdir -p "$target"
             tar -C "$target" -xzf "dist/$app-linux-x86_64.tar.gz"
+            if [ "$app" = ledger ]; then
+              test -f "$target/ledger/share/ledger/configurations/index.xml"
+              test ! -e "$target/ledger/share/ledger/configurations/ru-2026"
+              args=(--storage local --no-assistant)
+            else
+              args=()
+            fi
             (
               cd "$target"
-              HOME="$target" xvfb-run -a "./$app/bin/$app" --screenshot "$target/$app.jpg"
+              HOME="$target" xvfb-run -a "./$app/bin/$app" "${args[@]}" --screenshot "$target/$app.jpg"
             )
             test -s "$target/$app.jpg"
           done
