@@ -37,7 +37,8 @@ static database_t *open_authenticated_book(window_t *win,int action,const char *
   database_t *ib=NULL;
   if(ok){
     ib=create_database_with_schema("ib","ledger_ib",ledger_appwrite_book_schema(),"");
-    ok=ib && db_schema_xml_open_provider(ib,xml,len,persist,NULL);
+    ok=ib && db_schema_xml_open_provider(ib,xml,len,persist,NULL) && ledger_originals_validate(ib) &&
+       ledger_cloud_native_owner(g_ledger->archive_actor,sizeof(g_ledger->archive_actor));
   }
   free(xml);
   if(ok){

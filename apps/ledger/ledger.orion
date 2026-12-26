@@ -50,6 +50,7 @@
       <item name="reverse" label="Reverse Posting..." />
       <item name="lock_period" label="Close Accounting Period..." />
       <item name="print" label="Print Forms" shortcut="Ctrl+P" />
+      <item name="original" label="Issue or Export Original..." />
       <Separator />
       <item name="delete" label="Delete Document..." />
     </menu>
@@ -663,7 +664,7 @@
          class: numbering, recalculation of documents when they or their lines
          change. default= fills new records; on-delete= says what deleting a
          referenced record does: cascade, nullify or deny. -->
-    <database name="ib" class="ledger_ib" version="9" migration="additive">
+    <database name="ib" class="ledger_ib" version="10" baseline-version="9" migration="additive">
       <table name="organizations">
         <field name="id" type="integer" key="YES" />
         <field name="legal_details" type="string" length="512" />
@@ -832,7 +833,7 @@
       </table>
       <!-- Amounts are in the document's currency; posting converts them at
            its rate (the rate on the document date when left empty). -->
-      <table name="documents">
+      <table name="documents" retain-when="bank_transaction">
         <field name="id" type="integer" key="YES" />
         <field name="shipper" type="string" length="512" />
         <field name="consignee" type="string" length="512" />
@@ -964,7 +965,7 @@
         <field name="closed_through" type="date" />
       </table>
       <!-- Posting snapshots retain their original document and entry values. -->
-      <table name="posting_revisions">
+      <table name="posting_revisions" retain-when="bank_transaction">
         <field name="id" type="integer" key="YES" />
         <field name="document_id" type="integer" relation="documents.id" />
         <field name="doc_type_id" type="integer" />
@@ -1292,18 +1293,41 @@
         <field name="original_id" type="integer" relation="stock_operations.id" on-delete="deny" />
         <field name="document_id" type="integer" relation="documents.id" on-delete="deny" />
       </table>
-      <table name="bank_allocations" local-only="true">
+      <table name="bank_allocations" since-version="9" local-only="true">
         <field name="id" type="integer" key="YES" />
         <field name="document_id" type="integer" relation="documents.id" on-delete="cascade" />
         <field name="invoice_id" type="integer" relation="documents.id" on-delete="deny" />
         <field name="amount" type="string" length="32" />
       </table>
-      <table name="revision_bank_allocations" local-only="true">
+      <table name="revision_bank_allocations" since-version="9" local-only="true">
         <field name="id" type="integer" key="YES" />
         <field name="revision_id" type="integer" relation="posting_revisions.id" on-delete="deny" />
         <field name="invoice_id" type="integer" />
         <field name="invoice_revision_id" type="integer" />
         <field name="amount_minor" type="int64" />
+      </table>
+      <!-- Final issued bytes: never a generated preview, never rewritten by master edits. -->
+      <table name="issued_originals" since-version="10">
+        <field name="id" type="integer" key="YES" />
+        <field name="document_id" type="integer" relation="documents.id" on-delete="deny" />
+        <field name="posting_revision_id" type="integer" relation="posting_revisions.id" on-delete="deny" />
+        <field name="form_id" type="integer" />
+        <field name="configuration" type="string" length="32" />
+        <field name="form_name" type="string" length="160" />
+        <field name="filename" type="string" length="256" />
+        <field name="document_number" type="string" length="128" />
+        <field name="document_date" type="date" />
+        <field name="issued_utc" type="string" length="24" />
+        <field name="actor" type="string" length="128" />
+        <field name="size" type="int64" />
+        <field name="sha256" type="string" length="65" />
+        <field name="template_sha256" type="string" length="65" />
+      </table>
+      <table name="issued_original_chunks" since-version="10">
+        <field name="id" type="integer" key="YES" />
+        <field name="original_id" type="integer" relation="issued_originals.id" on-delete="deny" />
+        <field name="ordinal" type="integer" />
+        <field name="data" type="string" length="2045" />
       </table>
     </database>
   </databases>
@@ -1970,6 +1994,7 @@
         <Button name="post" text="Post" icon="ledger-post" tooltip="Save and post without closing" />
         <Button name="entries_toggle" text="Dr/Cr" tooltip="Show or hide the entries this document writes" />
         <Button name="print" text="Print" icon="ledger-print" tooltip="Save and write the print forms" />
+        <Button name="original" text="Original..." tooltip="Issue once or export the exact retained original" />
         <Space name="command_flex" />
         <Button name="cancel" text="Cancel" />
       </StackView>
