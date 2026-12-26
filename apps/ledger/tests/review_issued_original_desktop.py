@@ -7,10 +7,11 @@ import os
 from pathlib import Path
 import subprocess
 import shutil
+import socket
 import tempfile
 import time
 import xml.etree.ElementTree as ET
-from review_1c_desktop import ids, port, rc, take_shot
+from review_1c_desktop import ids, port, rc
 
 ROOT=Path(__file__).resolve().parents[3]
 
@@ -36,47 +37,76 @@ def scenario(app,header,checker,folder,proof,visible=False):
             proc=subprocess.Popen([str(app),*flags,'-rc',str(p),'--config','de-2026','--lang','en','--data',str(book),'--no-assistant'],cwd=ROOT,env=env,stdout=log,stderr=log)
             try:
                 linux=os.uname().sysname=='Linux'
-                def command(s):
-                    if not linux:return rc(p,s)
+                stage_start=time.monotonic()
+                stage_end=stage_start+(90 if linux else 210)
+
+                def remaining(deadline):
+                    wait=min(deadline,stage_end)-time.monotonic()
+                    if wait<=0:
+                        raise TimeoutError(f'Native witness stage {stage} exceeded its deadline')
+                    return wait
+
+                def command(s,deadline=None):
+                    timeout=remaining(stage_end if deadline is None else deadline)
+                    if not linux:return rc(p,s,timeout=min(timeout,60))
                     # Linux may be sleeping in the native X11 wait loop after
                     # the initial paint. Mouse motion wakes the actual event
                     # loop so the *read-only* RC query is processed.
                     with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-                        pending=pool.submit(rc,p,s);direction=1
+                        pending=pool.submit(rc,p,s,timeout=min(timeout,4));direction=1
                         while not pending.done():
                             subprocess.run(['xdotool','mousemove_relative','--',str(direction),'0'],check=True)
                             direction=-direction;time.sleep(.12)
                         return pending.result()
                 def window(title):
-                    end=time.monotonic()+(15 if linux else 45);last='';error=''
+                    end=min(stage_end,time.monotonic()+(15 if linux else 75));last='';error=''
                     while time.monotonic()<end and proc.poll() is None:
                         try:
-                            last=command('list_windows')
+                            last=command('list_windows',end)
                             if title in last:return last
                         except (ConnectionError,OSError) as exc:error=repr(exc)
+                        except RuntimeError as exc:
+                            if not str(exc).rstrip().endswith('err no query handler'):raise
+                            error=repr(exc)
                         time.sleep(.1)
                     raise RuntimeError(f'Native window missing: {title}; last={last[:300]} socket={error} exit={proc.poll()}')
                 def await_text(cid,title,expected,*,contains=False):
                     # RC queries and XTest input share the real UI event queue;
                     # wait for the observed control state, never assume that the
                     # last queued key completed after a fixed delay.
-                    end=time.monotonic()+8;last=''
+                    end=min(stage_end,time.monotonic()+(8 if linux else 60));last=''
                     while time.monotonic()<end and proc.poll() is None:
-                        last=command('get_text %d %s'%(cid,title)).splitlines()[0]
+                        try:
+                            last=command('get_text %d %s'%(cid,title),end).splitlines()[0]
+                        except (ConnectionError,OSError) as exc:
+                            last=repr(exc)
                         if (expected in last if contains else last==expected):return last
                         time.sleep(.10)
                     raise AssertionError(f'Native text in {title}: expected {expected!r}, saw {last!r}')
                 def shot(path):
-                    if not linux:return take_shot(p,path)
-                    # The EGL presentation surface supplies an actual renderer
-                    # capture; the Xvfb desktop's root pixels are not that surface.
-                    command('screenshot '+str(path));end=time.monotonic()+8;direction=1
+                    # RC acknowledges the queued capture before the renderer writes
+                    # it. Publish only a complete PNG under its final artifact name.
+                    capture=path.with_name('.'+path.stem+'.pending.png')
+                    capture.unlink(missing_ok=True)
+                    path.unlink(missing_ok=True)
+                    command('screenshot '+str(capture))
+                    end=min(stage_end,time.monotonic()+(8 if linux else 75))
+                    direction=1
                     footer=b'\x00\x00\x00\x00IEND\xaeB`\x82'
-                    while time.monotonic()<end:
-                        if path.is_file() and path.read_bytes().endswith(footer):return
-                        subprocess.run(['xdotool','mousemove_relative','--',str(direction),'0'],check=True)
-                        direction=-direction;time.sleep(.12)
-                    raise RuntimeError('Native renderer did not finish its screenshot')
+                    while time.monotonic()<end and proc.poll() is None:
+                        if capture.is_file() and capture.stat().st_size>=len(footer):
+                            with capture.open('rb') as image:
+                                image.seek(-len(footer),os.SEEK_END)
+                                if image.read()==footer:
+                                    capture.replace(path)
+                                    print(f'Native UI stage {stage}: {path.name} at {time.monotonic()-stage_start:.1f}s',flush=True)
+                                    return
+                        if linux:
+                            subprocess.run(['xdotool','mousemove_relative','--',str(direction),'0'],check=True)
+                            direction=-direction
+                        time.sleep(.12)
+                    capture.unlink(missing_ok=True)
+                    raise RuntimeError(f'Native renderer did not finish {path.name}; exit={proc.poll()}')
                 # The Linux RC event injector can block the X11 application
                 # dispatch. Read the actual control tree and use XTest input
                 # on the private Xvfb display, exactly like a real mouse/key.
@@ -90,16 +120,32 @@ def scenario(app,header,checker,folder,proof,visible=False):
                         rect=command('get_ctrl_rect %d %s'%(cid,title)).splitlines()[0].split()[1:]
                         x,y,w,h=map(int,rect);click_xy(x+w//2,y+h//2)
                     else:command('click_ctrl %d %s'%(cid,title));time.sleep(.12)
-                def key(n):
+                def clear_path(length):
                     if linux:
-                        name={13:'Return',127:'BackSpace',131:'Right',129:'Down'}[n]
-                        subprocess.run(['xdotool','key','--clearmodifiers',name],check=True)
-                    else:command('key %d 0'%n)
+                        for name in ('Right','BackSpace'):
+                            for _ in range(length):
+                                subprocess.run(['xdotool','key','--clearmodifiers',name],check=True)
+                        return
+                    # The stock RC server accepts several input lines per
+                    # connection. Keep their order and await every acknowledgement.
+                    commands=b'key 131 0\n'*length+b'key 127 0\n'*length
+                    expected=b'ok\n'*(2*length)
+                    if not expected:return
+                    with socket.create_connection(('127.0.0.1',p),min(3,remaining(stage_end))) as conn:
+                        conn.settimeout(remaining(stage_end))
+                        conn.sendall(commands)
+                        reply=b''
+                        while len(reply)<len(expected):
+                            conn.settimeout(remaining(stage_end))
+                            packet=conn.recv(len(expected)-len(reply))
+                            if not packet:break
+                            reply+=packet
+                    if reply!=expected:raise RuntimeError('RC did not acknowledge the path-edit keys')
                 def type_text(text):
                     if linux:subprocess.run(['xdotool','type','--clearmodifiers','--delay','8',text],check=True)
                     else:command('type '+text)
                 window('Home')
-                shot(proof/('00-home.png' if stage==0 else '00-home-reopen.png'))
+                shot(proof/('00-home.png', '00-home-reopen.png', '00-home-recovery.png')[stage])
                 # The screenshot confirms the target is the first recent
                 # document, created on the latest date by native posting.
                 rect=command('get_ctrl_rect %d Home'%controls['ID_HOME_PAGE_RECENT']).splitlines()[0].split()[1:]
@@ -125,8 +171,7 @@ def scenario(app,header,checker,folder,proof,visible=False):
                     click(5,'Save File')
                     # TextBox has native arrow/backspace editing but does not
                     # implement End. Move its actual cursor through the old text.
-                    for _ in current:key(131)
-                    for _ in current:key(127)
+                    clear_path(len(current))
                     await_text(5,'Save File','text ')
                     type_text(str(path));await_text(5,'Save File','text '+str(path))
                 if stage==1:
@@ -147,7 +192,7 @@ def scenario(app,header,checker,folder,proof,visible=False):
                 # Both the archive and export are already durable. Test a new actual
                 # process rather than reusing any UI or in-memory archive.
                 if linux:proc.terminate();proc.wait(timeout=10)
-                else:command('stop');proc.wait(timeout=10)
+                else:command('stop');proc.wait(timeout=25)
                 return destination.read_bytes()
             except Exception:
                 if proc.poll() is None:
@@ -160,7 +205,10 @@ def scenario(app,header,checker,folder,proof,visible=False):
                         except (OSError,subprocess.TimeoutExpired):pass
                 raise
             finally:
-                if proc.poll() is None:proc.terminate();proc.wait(timeout=10)
+                if proc.poll() is None:
+                    proc.terminate()
+                    try:proc.wait(timeout=10)
+                    except subprocess.TimeoutExpired:proc.kill();proc.wait(timeout=5)
     original=interact(0)
     root=ET.parse(target).getroot()
     assert root.get('orion-version')=='10'
