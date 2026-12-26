@@ -44,6 +44,8 @@ def run(exe, export=None):
             'earlier-supply':lambda d,l,r:d.set('supply_date','2026-12-31'),
             'discounted':lambda d,l,r:d.set('discount_terms','2%'),
             'advance':lambda d,l,r:d.set('tax_date','2026-12-29'),
+            'advance-invoice-reference':lambda d,l,r:d.set('advance_invoice_refs','earlier advance invoice'),
+            'correction-or-reversal':lambda d,l,r:d.set('correction_of','2'),
             'special-regime':lambda d,l,r:d.set('tax_scheme','reverse-charge'),
             'zero-rate':lambda d,l,r:l[0].set('vat_rate_id','3'),
         }.items():
@@ -55,7 +57,7 @@ def run(exe, export=None):
         val,dst=probe(exe,base,'de-2026','2027-01-01','small',small)
         assert val['required_form']==9 and val['default_outputs']==1 and val['selected_form']==0
         assert ET.parse(dst/'print'/f'{CASE_NUMBER}-invoice-ubl.xml').findtext('.//{*}PayableAmount')=='6.78'
-    print('DE: existing 2026 options, both 2027 boundaries, mandatory structured route and no silent HTML fallback; 8 exclusions and small invoice checked.')
+    print('DE: existing 2026 options, both 2027 boundaries, mandatory structured route and no silent HTML fallback; 10 exclusions and small invoice checked.')
 if __name__=='__main__':
     a=argparse.ArgumentParser(description=__doc__);a.add_argument('--checker',required=True,type=Path)
     a.add_argument('--emit-synthetic',type=Path,help='write the exact synthetic January UBL to a NEW path for independent validation')
