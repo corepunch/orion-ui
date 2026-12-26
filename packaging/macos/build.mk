@@ -22,7 +22,18 @@ APP_BINARY := $(BUILD_DIR)/bin/$(APP)
 SHARE_DIR := $(BUILD_DIR)/share
 BUNDLE := $(abspath $(BUILD_DIR)/macos/$(APP).app)
 
-.PHONY: deploy
+.PHONY: deploy ledger-sandbox-smoke
+ledger-sandbox-smoke:
+	@if [ "$(APP)" != "ledger" ] || [ "$(APP_SOURCE)" != "ledger" ]; then echo "Use make mac-ledger-sandbox-smoke" >&2; exit 2; fi
+	$(MAKE) --no-print-directory -f Makefile $(APP_BINARY) share
+	python3 -B packaging/macos/bundle.py \
+		--app ledger --source ledger --ledger-sandbox-smoke \
+		--bundle "$(abspath $(BUILD_DIR)/macos)/Ledger Sandbox Smoke.app" \
+		--binary "$(APP_BINARY)" --runtime-libs "$(BUILD_DIR)/lib" \
+		--share "$(SHARE_DIR)" --icon "$(APP_ICON)" \
+		--bundle-id com.orion.ledger.sandbox-smoke
+
+
 deploy:
 	$(MAKE) --no-print-directory -f Makefile $(APP_BINARY) share
 	python3 packaging/macos/bundle.py \
