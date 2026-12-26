@@ -58,7 +58,7 @@ def run(exe, base):
         master=next(x for x in raw.find('items') if x.get('id')=='1002');master.set('price','99.90');master.set('vat_rate_id','1')
         data=folder/'synthetic-later-price.xml';ET.ElementTree(raw).write(data,encoding='utf-8',xml_declaration=True)
         dest=folder/'offline-reopen';dest.mkdir();before=hashlib.sha256(data.read_bytes()).digest()
-        proc=subprocess.run([str(exe),'--verify-country-recovery','ie-2026',str(data),str(dest),date],cwd=ROOT.parents[1],capture_output=True,text=True,timeout=45)
+        proc=subprocess.run([str(exe),'--verify-country-fixture','ie-2026',str(data),str(dest),date],cwd=ROOT.parents[1],capture_output=True,text=True,timeout=45)
         assert proc.returncode==0 and f'entries=2 total_minor={4998+vat}' in proc.stdout,(proc.stdout,proc.stderr)
         assert html==(dest/'print/SAL-0002-invoice.html').read_bytes() and before==hashlib.sha256(data.read_bytes()).digest()
     for date,rate in [('2026-06-30',2),('2026-07-01',3),('2026-12-25',3),('2027-01-01',3),('2027-12-31',3)]:

@@ -37,7 +37,7 @@ def run(exe, base):
         f=folder/'print/SAL-0002-invoice.html'; rendered=f.read_bytes()
         for key,val in [('Date of issue',issue),('Supply date',completion),('Tax point',tax),('Total VAT','20.00 GBP'),('Total payable','120.00 GBP')]:assert f'{key}: {val}'.encode() in rendered,key
         dest=folder/'read-only-reopen';dest.mkdir();before=hashlib.sha256(p.read_bytes()).digest()
-        result=subprocess.run([str(exe),'--verify-country-recovery','gb-2026',str(p),str(dest),issue],cwd=ROOT.parents[1],text=True,capture_output=True,timeout=40)
+        result=subprocess.run([str(exe),'--verify-country-fixture','gb-2026',str(p),str(dest),issue],cwd=ROOT.parents[1],text=True,capture_output=True,timeout=40)
         assert result.returncode==0 and 'entries=2 total_minor=12000' in result.stdout,(result.stdout,result.stderr)
         assert rendered==(dest/'print/SAL-0002-invoice.html').read_bytes() and before==hashlib.sha256(p.read_bytes()).digest()
     # Day 14 and day 15 straddle calendar quarters. These are native VAT rows and native journal rows, not display dates.

@@ -17,13 +17,12 @@ static int aw_id(lua_State *L);
 static int aw_parse_xml(lua_State *L);
 static int aw_make_xml(lua_State *L);
 static lua_State *rom_mock;
-static const char *rom_segmented_client_path;
-static bool rom_normalized_client;
+static const char *rom_client_path;
 static bool rom_wrapper_client;
 static bool rom_paged_client;
 static bool rom_draft_client;
-static bool rom_local_mode;
-static const db_schema_def_t *rom_schema(void) {return (rom_normalized_client||rom_local_mode)?ledger_local_book_schema():ledger_appwrite_book_schema();}
+static bool rom_fixture_mode;
+static const db_schema_def_t *rom_schema(void) {return ledger_cloud_book_schema();}
 static ledger_t rom_book;
 static char *rom_last_xml;
 static size_t rom_last_size;
@@ -75,7 +74,7 @@ static bool rom_write(void *unused,const void *bytes,size_t size) {
 }
 static bool rom_refuse(void *unused,const void *bytes,size_t length){(void)unused;(void)bytes;(void)length;return false;}
 static char *rom_seed(size_t *size) {
-  const char *materialized=rom_normalized_client?getenv("LEDGER_ROMASHKA_TEST_MATERIALIZED"):NULL;
+  const char *materialized=!rom_fixture_mode?getenv("LEDGER_ROMASHKA_TEST_MATERIALIZED"):NULL;
   FILE *fp=fopen(materialized?materialized:"apps/ledger/share/configurations/ru-2026/demo.xml","rb");if(!fp)return NULL;
   if(fseek(fp,0,SEEK_END)){fclose(fp);return NULL;}long length=ftell(fp);
   if(length<=0||fseek(fp,0,SEEK_SET)){fclose(fp);return NULL;}
@@ -137,7 +136,7 @@ static bool rom_check_open(int expected_documents,int expected_entries,long long
 static bool rom_reopen_for_write(void) {
   if(rom_wrapper_client){
     ledger_cloud_native_close();void *bytes=NULL;size_t size=0;char error[256]="";
-    if(!ledger_cloud_native_login(rom_segmented_client_path,"ru-2026","Romashka native fixture","native@example.invalid","qa-only-password",LEDGER_BOOK_OPEN,&bytes,&size,error,sizeof(error)))return false;
+    if(!ledger_cloud_native_login(rom_client_path,"ru-2026","Romashka native fixture","native@example.invalid","qa-only-password",LEDGER_BOOK_OPEN,&bytes,&size,error,sizeof(error)))return false;
     database_t *reopened=create_database_with_schema("ib","ledger_ib",rom_schema(),"");
     bool ok=reopened&&db_schema_xml_open_provider(reopened,bytes,size,rom_write,NULL);free(bytes);
     if(!ok||reopened->source_path[0]){if(reopened)destroy_database(reopened);return false;}
@@ -153,6 +152,88 @@ static bool rom_reopen_for_write(void) {
   database_discard_on_destroy(old);destroy_database(old);
   return true;
 }
+static bool rom_demo_clock(const char *operation){
+  printf("ROMASHKA_RPC {\"operation\":\"%s\",\"request\":{}}\n",operation);fflush(stdout);
+  char *line=NULL;size_t cap=0;ssize_t n=getline(&line,&cap,stdin);
+  bool ok=n>0&&strstr(line,"\"ok\":true");free(line);return ok;
+}
+static void rom_demo_current_test(const char *share){
+  TEST("Actual native online-only reviewed guest demo, private role, rate and expiry, no local data");
+  const char *disabled=getenv("LEDGER_ROMASHKA_TEST_DISABLED_SHARE");ASSERT_NOT_NULL(disabled);
+  ASSERT_FALSE(ledger_cloud_native_demo_configured(disabled,"ru-2026"));
+  ASSERT_TRUE(ledger_cloud_native_demo_configured(share,"ru-2026"));ASSERT_FALSE(ledger_cloud_native_demo_configured(share,"de-2026"));
+  void *xml=NULL;size_t n=0;char error[256]="",owner[128]="";
+  ASSERT_FALSE(ledger_cloud_native_login(share,"ru-2026","","demo-native@example.invalid","qa-only-password",LEDGER_BOOK_DEMO,&xml,&n,error,sizeof(error)));
+  ASSERT(!xml&&!n&&!ledger_cloud_native_active(),"guest demo requires verified session");
+  DB_CLASS(db_schema_xml);DB_CLASS(ledger_ib);g_ledger=&rom_book;
+  snprintf(rom_book.configuration,sizeof(rom_book.configuration),"ru-2026");
+  snprintf(rom_book.config_dir,sizeof(rom_book.config_dir),"apps/ledger/share/configurations/ru-2026");
+  rom_book.cfg=ledger_open_configuration("cfg","apps/ledger/share/configurations/ru-2026/configuration.lua");ASSERT_NOT_NULL(rom_book.cfg);
+  register_database("cfg",rom_book.cfg);ASSERT_TRUE(ledger_script_open(rom_book.config_dir,NULL));
+  ASSERT_TRUE(ledger_cloud_native_auth(share,"demo-native@example.invalid","qa-only-password",false,error,sizeof(error)));
+  ASSERT_TRUE(ledger_cloud_native_owner(owner,sizeof(owner)));ASSERT_STR_EQUAL(owner,"appwrite:native-demo-owner");
+  ASSERT_FALSE(ledger_cloud_native_demo_active());
+  ASSERT_FALSE(ledger_cloud_native_login(share,"ru-2026","QA private name","","",LEDGER_BOOK_OPEN,&xml,&n,error,sizeof(error)));
+  ASSERT(!xml&&!n&&!ledger_cloud_native_demo_active(),"demo role cannot open a personal book");
+  ASSERT_TRUE(ledger_cloud_native_login(share,"ru-2026","","","",LEDGER_BOOK_DEMO,&xml,&n,error,sizeof(error)));
+  ASSERT_TRUE(ledger_cloud_native_demo_active());
+  rom_book.ib=create_database_with_schema("ib","ledger_ib",ledger_cloud_book_schema(),"");ASSERT_NOT_NULL(rom_book.ib);
+  ASSERT_TRUE(db_schema_xml_open_provider(rom_book.ib,xml,n,rom_write,NULL));free(xml);xml=NULL;
+  ASSERT(!rom_book.ib->source_path[0],"reviewed demo is server only");register_database("ib",rom_book.ib);
+  ASSERT_EQUAL(rom_rows(rom_book.ib,TABLE_DOCUMENTS),16);ASSERT_EQUAL(rom_rows(rom_book.ib,TABLE_ENTRIES),58);ASSERT_EQUAL(rom_report(rom_book.ib),703666400LL);
+  ASSERT_TRUE(rom_name(rom_book.ib,"QA Romashka demo edit"));ASSERT_TRUE(send_db_message(rom_book.ib,dbSave,0,NULL));
+  ASSERT_TRUE(rom_demo_clock("__demo_freeze"));
+  ASSERT_TRUE(rom_name(rom_book.ib,"QA Romashka demo retry"));ASSERT_FALSE(send_db_message(rom_book.ib,dbSave,0,NULL));
+  ASSERT_TRUE(send_db_message(rom_book.ib,dbGetDirty,0,NULL));
+  ASSERT_TRUE(rom_demo_clock("__demo_advance"));ASSERT_TRUE(send_db_message(rom_book.ib,dbSave,0,NULL));
+  database_discard_on_destroy(rom_book.ib);destroy_database(rom_book.ib);ledger_cloud_native_close();ASSERT_FALSE(ledger_cloud_native_demo_active());ASSERT_FALSE(ledger_cloud_native_active());
+  ASSERT_TRUE(ledger_cloud_native_auth(share,"demo-native@example.invalid","qa-only-password",false,error,sizeof(error)));
+  ASSERT_TRUE(ledger_cloud_native_login(share,"ru-2026","","","",LEDGER_BOOK_DEMO,&xml,&n,error,sizeof(error)));
+  ASSERT_TRUE(ledger_cloud_native_demo_active());
+  rom_book.ib=create_database_with_schema("ib","ledger_ib",ledger_cloud_book_schema(),"");ASSERT_NOT_NULL(rom_book.ib);
+  ASSERT_TRUE(db_schema_xml_open_provider(rom_book.ib,xml,n,rom_write,NULL));free(xml);xml=NULL;
+  ASSERT(!rom_book.ib->source_path[0],"reopened demo has no writable file");register_database("ib",rom_book.ib);
+  const db_counterparty_t *party=(const void*)send_db_message(rom_book.ib,dbFind,TABLE_COUNTERPARTIES,(void*)(intptr_t)1);ASSERT_NOT_NULL(party);
+  ASSERT_STR_EQUAL(party->name,"QA Romashka demo retry");ASSERT_EQUAL(rom_report(rom_book.ib),703666400LL);
+  ASSERT_TRUE(rom_demo_clock("__demo_expire"));
+  ASSERT_TRUE(rom_name(rom_book.ib,"QA demo expired refused"));ASSERT_FALSE(send_db_message(rom_book.ib,dbSave,0,NULL));
+  ASSERT_TRUE(send_db_message(rom_book.ib,dbGetDirty,0,NULL));ASSERT(!rom_book.ib->source_path[0],"no fallback when demo expires");
+  database_discard_on_destroy(rom_book.ib);destroy_database(rom_book.ib);ledger_cloud_native_close();ASSERT_FALSE(ledger_cloud_native_active());
+  ASSERT_TRUE(ledger_cloud_native_auth(share,"demo-native@example.invalid","qa-only-password",false,error,sizeof(error)));
+  ASSERT_FALSE(ledger_cloud_native_login(share,"ru-2026","","","",LEDGER_BOOK_DEMO,&xml,&n,error,sizeof(error)));
+  ASSERT(!xml&&!n&&!ledger_cloud_native_demo_active(),"expired demo cannot be reopened");ledger_cloud_native_close();ASSERT_FALSE(ledger_cloud_native_active());
+  free(rom_last_xml);rom_last_xml=NULL;ledger_script_close();destroy_database(rom_book.cfg);g_ledger=NULL;
+  PASS();
+}
+static void rom_empty_current_test(const char *share) {
+  TEST("Actual native cloud empty current-v11 book, sign out and fresh reopen, no local file");
+  DB_CLASS(db_schema_xml);DB_CLASS(ledger_ib);g_ledger=&rom_book;
+  snprintf(rom_book.configuration,sizeof(rom_book.configuration),"de-2026");
+  snprintf(rom_book.config_dir,sizeof(rom_book.config_dir),"apps/ledger/share/configurations/de-2026");
+  rom_book.cfg=ledger_open_configuration("cfg","apps/ledger/share/configurations/de-2026/configuration.lua");ASSERT_NOT_NULL(rom_book.cfg);
+  register_database("cfg",rom_book.cfg);ASSERT_TRUE(ledger_script_open(rom_book.config_dir,NULL));
+  void *xml=NULL;size_t n=0;char error[256]="",owner[128]="";
+  ASSERT_TRUE(ledger_cloud_native_login(share,"de-2026","Empty current native QA","native@example.invalid","qa-only-password",LEDGER_BOOK_CREATE,&xml,&n,error,sizeof(error)));
+  ASSERT_TRUE(ledger_cloud_native_active());ASSERT_TRUE(ledger_cloud_native_owner(owner,sizeof(owner)));
+  ASSERT_STR_EQUAL(owner,"appwrite:native-test-owner");
+  rom_book.ib=create_database_with_schema("ib","ledger_ib",ledger_cloud_book_schema(),"");ASSERT_NOT_NULL(rom_book.ib);
+  ASSERT_TRUE(db_schema_xml_open_provider(rom_book.ib,xml,n,rom_write,NULL));free(xml);xml=NULL;
+  ASSERT(!rom_book.ib->source_path[0],"new online book has no writable local infobase");
+  register_database("ib",rom_book.ib);ASSERT_TRUE(ledger_apply_extensions(rom_book.ib,rom_book.cfg));
+  ASSERT_EQUAL(rom_rows(rom_book.ib,TABLE_DOCUMENTS),0);ASSERT_EQUAL(rom_rows(rom_book.ib,TABLE_ENTRIES),0);
+  ASSERT_EQUAL(rom_rows(rom_book.ib,TABLE_ORGANIZATIONS),1);
+  rom_book.ib->dirty=true;ASSERT_TRUE(send_db_message(rom_book.ib,dbSave,0,NULL));
+  ASSERT(rom_last_xml&&strstr(rom_last_xml,"orion-version=\"11\"")&&!strstr(rom_last_xml,"orion-history"),"fresh v11 root without migration history");
+  database_discard_on_destroy(rom_book.ib);destroy_database(rom_book.ib);ledger_cloud_native_close();ASSERT_FALSE(ledger_cloud_native_active());
+  ASSERT_TRUE(ledger_cloud_native_login(share,"de-2026","Empty current native QA","native@example.invalid","qa-only-password",LEDGER_BOOK_OPEN,&xml,&n,error,sizeof(error)));
+  rom_book.ib=create_database_with_schema("ib","ledger_ib",ledger_cloud_book_schema(),"");ASSERT_NOT_NULL(rom_book.ib);
+  ASSERT_TRUE(db_schema_xml_open_provider(rom_book.ib,xml,n,rom_refuse,NULL));free(xml);
+  ASSERT(!rom_book.ib->source_path[0],"fresh online re-open has no local writable duplicate");
+  ASSERT_EQUAL(rom_rows(rom_book.ib,TABLE_ORGANIZATIONS),1);ASSERT_EQUAL(rom_rows(rom_book.ib,TABLE_DOCUMENTS),0);ASSERT_EQUAL(rom_rows(rom_book.ib,TABLE_ENTRIES),0);
+  database_discard_on_destroy(rom_book.ib);destroy_database(rom_book.ib);ledger_cloud_native_close();ASSERT_FALSE(ledger_cloud_native_active());
+  free(rom_last_xml);rom_last_xml=NULL;ledger_script_close();destroy_database(rom_book.cfg);g_ledger=NULL;
+  PASS();
+}
 static void romashka_mock_test(void) {
   TEST("Romashka native provider, changed save, failed publish, stale and lost acknowledgement");
   DB_CLASS(db_schema_xml);DB_CLASS(ledger_ib);
@@ -160,56 +241,77 @@ static void romashka_mock_test(void) {
   snprintf(rom_book.config_dir,sizeof(rom_book.config_dir),"apps/ledger/share/configurations/ru-2026");
   rom_book.cfg=ledger_open_configuration("cfg","apps/ledger/share/configurations/ru-2026/configuration.lua");
   rom_book.ib=create_database_with_schema("ib","ledger_ib",rom_schema(),"");
-  ASSERT(rom_book.cfg&&rom_book.ib,"open native configuration and v8 provider schema");
+  ASSERT(rom_book.cfg&&rom_book.ib,"open native configuration and current v11 provider schema");
   register_database("cfg",rom_book.cfg);register_database("ib",rom_book.ib);
   size_t seed_size=0;char *seed=rom_seed(&seed_size);ASSERT_NOT_NULL(seed);
   rom_mock=luaL_newstate();ASSERT_NOT_NULL(rom_mock);luaL_openlibs(rom_mock);
   lua_newtable(rom_mock);const luaL_Reg regs[]={{"sha",aw_sha},{"id",aw_id},{"xmlParse",aw_parse_xml},{"xmlMake",aw_make_xml},{NULL,NULL}};
   luaL_setfuncs(rom_mock,regs,0);lua_setglobal(rom_mock,"transport");
   ASSERT(luaL_dofile(rom_mock,"share/lua/orion/json.lua")==LUA_OK,"load shipping JSON");lua_setglobal(rom_mock,"json");
-  if(rom_segmented_client_path){lua_pushstring(rom_mock,rom_segmented_client_path);lua_setglobal(rom_mock,"rom_segmented_client");}
-  lua_pushboolean(rom_mock,rom_normalized_client);lua_setglobal(rom_mock,"rom_normalized_client");
-  const char *mock=rom_wrapper_client?"apps/ledger/tests/appwrite_romashka_wrapper.lua":rom_local_mode?"apps/ledger/tests/appwrite_romashka_local.lua":rom_segmented_client_path?"apps/ledger/tests/appwrite_romashka_segmented.lua":"apps/ledger/tests/appwrite_romashka_mock.lua";
+  if(rom_client_path){lua_pushstring(rom_mock,rom_client_path);lua_setglobal(rom_mock,"rom_client_path");}
+  const char *mock=rom_wrapper_client?"apps/ledger/tests/appwrite_romashka_wrapper.lua":rom_fixture_mode?"apps/ledger/tests/appwrite_romashka_fixture.lua":"apps/ledger/tests/appwrite_romashka_rpc.lua";
   ASSERT(luaL_dofile(rom_mock,mock)==LUA_OK,"load offline mock");lua_pop(rom_mock,1);
+  if(rom_fixture_mode){
+    // The checked-in demo is authored synthetic input, not a cloud book or an
+    // old-provider migration. Build fresh current-schema XML before opening.
+    ASSERT_TRUE(rom_call("rom_fixture_authored_seed",seed,1));
+    size_t n=0;const char *fresh=lua_tolstring(rom_mock,-1,&n);ASSERT(fresh&&n,"current v11 authored fixture");
+    char *copy=malloc(n+1);ASSERT_NOT_NULL(copy);memcpy(copy,fresh,n);copy[n]=0;lua_pop(rom_mock,1);free(seed);seed=copy;seed_size=n;
+  }
   if(rom_wrapper_client){
     char error[256]="",owner[128]="";const char *disabled=getenv("LEDGER_ROMASHKA_TEST_DISABLED_SHARE");ASSERT_NOT_NULL(disabled);
     ASSERT_FALSE(ledger_cloud_native_auth(disabled,"native@example.invalid","qa-only-password",false,error,sizeof(error)));
     ASSERT_FALSE(ledger_cloud_native_active());ASSERT_FALSE(ledger_cloud_native_owner(owner,sizeof(owner)));
     ASSERT_EQUAL(rom_counter("rom_mock_http_total"),0);
-    ASSERT_FALSE(ledger_cloud_native_auth(rom_segmented_client_path,"native@example.invalid","qa-invalid",false,error,sizeof(error)));
+    ASSERT_FALSE(ledger_cloud_native_auth(rom_client_path,"native@example.invalid","qa-invalid",false,error,sizeof(error)));
     ASSERT_FALSE(ledger_cloud_native_active());ASSERT_FALSE(ledger_cloud_native_owner(owner,sizeof(owner)));
-    ASSERT_TRUE(ledger_cloud_native_auth(rom_segmented_client_path,"native@example.invalid","qa-only-password",false,error,sizeof(error)));
+    ASSERT_TRUE(ledger_cloud_native_auth(rom_client_path,"native@example.invalid","qa-only-password",false,error,sizeof(error)));
     ASSERT_TRUE(ledger_cloud_native_active());ledger_cloud_native_close();ASSERT_FALSE(ledger_cloud_native_active());
     ASSERT_EQUAL(rom_counter("rom_mock_revisions"),0);
-    ASSERT_TRUE(ledger_cloud_native_auth(rom_segmented_client_path,"signup-native@example.invalid","qa-only-password",true,error,sizeof(error)));
+    ASSERT_TRUE(ledger_cloud_native_auth(rom_client_path,"signup-native@example.invalid","qa-only-password",true,error,sizeof(error)));
     ASSERT_TRUE(ledger_cloud_native_owner(owner,sizeof(owner)));ASSERT(!strcmp(owner,"appwrite:native-signup-owner"),"verified signup owner");
     ledger_cloud_native_close();ASSERT_FALSE(ledger_cloud_native_active());ASSERT_EQUAL(rom_counter("rom_mock_revisions"),0);
     ASSERT_TRUE(rom_call("rom_mock_start",NULL,0));
-    ASSERT_TRUE(ledger_cloud_native_auth(rom_segmented_client_path,"native@example.invalid","qa-only-password",false,error,sizeof(error)));
+    ASSERT_TRUE(ledger_cloud_native_auth(rom_client_path,"native@example.invalid","qa-only-password",false,error,sizeof(error)));
     ASSERT_TRUE(ledger_cloud_native_owner(owner,sizeof(owner)));ASSERT(!strcmp(owner,"appwrite:native-test-owner"),"verified owner");
     ASSERT_TRUE(ledger_cloud_native_example_available("ru-2026"));ASSERT_FALSE(ledger_cloud_native_example_available("de-2026"));
     void *cloud_xml=NULL;size_t cloud_size=0;
-    ASSERT_FALSE(ledger_cloud_native_login(rom_segmented_client_path,"ru-2026","Unknown QA book","","",LEDGER_BOOK_OPEN,&cloud_xml,&cloud_size,error,sizeof(error)));
+    ASSERT_FALSE(ledger_cloud_native_login(rom_client_path,"ru-2026","Unknown QA book","","",LEDGER_BOOK_OPEN,&cloud_xml,&cloud_size,error,sizeof(error)));
     ASSERT_EQUAL(rom_counter("rom_mock_revisions"),0);ASSERT_TRUE(ledger_cloud_native_active());ASSERT(!cloud_xml&&!cloud_size,"missing cloud book has no writable substitute");
-    ASSERT_TRUE(ledger_cloud_native_login(rom_segmented_client_path,"ru-2026","Romashka native fixture","","",LEDGER_BOOK_EXAMPLE,&cloud_xml,&cloud_size,error,sizeof(error)));
+    ASSERT_TRUE(ledger_cloud_native_login(rom_client_path,"ru-2026","Romashka native fixture","","",LEDGER_BOOK_EXAMPLE,&cloud_xml,&cloud_size,error,sizeof(error)));
     free(seed);seed=cloud_xml;seed_size=cloud_size;ASSERT_NOT_NULL(seed);
   } else {ASSERT_TRUE(rom_call("rom_mock_start",NULL,0));}
   ASSERT_TRUE(db_schema_xml_open_provider(rom_book.ib,seed,seed_size,rom_write,NULL));free(seed);
   ASSERT(!rom_book.ib->source_path[0],"cloud-backed native book has no local writable duplicate");
   ASSERT_TRUE(ledger_script_open(rom_book.config_dir,NULL));ASSERT_TRUE(ledger_apply_extensions(rom_book.ib,rom_book.cfg));
   rom_book.ib->dirty=true;
-  if(!rom_normalized_client) {ASSERT_TRUE(ledger_repost_all(rom_book.ib,rom_book.cfg));}
+  if(rom_fixture_mode) {ASSERT_TRUE(ledger_repost_all(rom_book.ib,rom_book.cfg));}
   ASSERT_TRUE(send_db_message(rom_book.ib,dbSave,0,NULL));
   ASSERT_TRUE(rom_call("rom_mock_summary","native canonical initial",0));
   ASSERT_EQUAL(rom_counter("rom_mock_revisions"),1);
   ASSERT_NOT_NULL(rom_last_xml);
-  if(!rom_normalized_client) {ASSERT(rom_last_size>seed_size,"actual native posting snapshots retained");}
+  if(rom_fixture_mode) {ASSERT(rom_last_size>seed_size,"actual native posting snapshots retained");}
+  ASSERT(strstr(rom_last_xml,"orion-version=\"11\""),"only current v11 native snapshots");
   ASSERT_TRUE(rom_call("rom_mock_digest",rom_last_xml,0));
   int entries=rom_rows(rom_book.ib,TABLE_ENTRIES);long long total=rom_report(rom_book.ib);
   ASSERT_EQUAL(rom_rows(rom_book.ib,TABLE_DOCUMENTS),16);ASSERT_EQUAL(entries,58);ASSERT_EQUAL(total,703666400LL);
   const db_counterparty_t *party=(void *)send_db_message(rom_book.ib,dbFind,TABLE_COUNTERPARTIES,(void *)(intptr_t)1);ASSERT_NOT_NULL(party);
   char original[sizeof(party->name)];snprintf(original,sizeof(original),"%s",party->name);
   ASSERT_TRUE(rom_check_open(16,entries,total,original));ASSERT_TRUE(rom_call("rom_mock_compare",rom_last_xml,0));
+  if(rom_fixture_mode){
+    // Independent current-schema accounting oracle. No local book, old
+    // provider, network or simulated offline storage is required.
+    ASSERT_TRUE(rom_name(rom_book.ib,"QA Romashka lost acknowledgement"));
+    int id=0;ASSERT_TRUE(rom_append_invoice(&id,true));ASSERT_EQUAL(id,17);
+    ASSERT_EQUAL(rom_rows(rom_book.ib,TABLE_DOCUMENTS),17);ASSERT_EQUAL(rom_rows(rom_book.ib,TABLE_ENTRIES),60);
+    ASSERT_EQUAL(rom_report(rom_book.ib),703739600LL);
+    ASSERT_TRUE(send_db_message(rom_book.ib,dbSave,0,NULL));ASSERT_TRUE(rom_call("rom_mock_digest",rom_last_xml,0));
+    ASSERT_TRUE(rom_check_open(17,60,703739600LL,"QA Romashka lost acknowledgement"));
+    ASSERT_TRUE(rom_call("rom_mock_compare",rom_last_xml,0));
+    printf("native fresh v11 Romashka fixture: 16 documents, 58 entries, debit=credit=703666400; purchase 17/60/703739600 minor units\n");
+    free(rom_last_xml);rom_last_xml=NULL;lua_close(rom_mock);ledger_script_close();database_discard_on_destroy(rom_book.ib);destroy_database(rom_book.ib);destroy_database(rom_book.cfg);g_ledger=NULL;
+    PASS();return;
+  }
   ASSERT_TRUE(rom_call("rom_mock_capture_stale",NULL,0));
   ASSERT_TRUE(rom_name(rom_book.ib,"QA Romashka ordinary edit"));
   ASSERT_TRUE(rom_call("rom_mock_reset",NULL,0));
@@ -276,15 +378,20 @@ static void romashka_mock_test(void) {
 int main(int argc,char **argv) {
   TEST_START("Ledger native Romashka cloud save");
 #ifdef LEDGER_NATIVE_APPWRITE
-  if(argc==3&&(!strcmp(argv[1],"--segmented-client")||!strcmp(argv[1],"--normalized-client")||!strcmp(argv[1],"--normalized-paged-client")||!strcmp(argv[1],"--normalized-draft-client")||!strcmp(argv[1],"--normalized-paged-draft-client")||!strcmp(argv[1],"--wrapper-client")||!strcmp(argv[1],"--wrapper-draft-client"))){
-    rom_segmented_client_path=argv[2];rom_paged_client=!strcmp(argv[1],"--normalized-paged-client")||!strcmp(argv[1],"--normalized-paged-draft-client");
+  if(argc==3&&!strcmp(argv[1],"--wrapper-demo-client")){
+    rom_wrapper_client=true;rom_demo_current_test(argv[2]);
+  } else if(argc==3&&!strcmp(argv[1],"--wrapper-empty-client")){
+    rom_wrapper_client=true;rom_empty_current_test(argv[2]);
+  } else {
+  if(argc==3&&(!strcmp(argv[1],"--normalized-client")||!strcmp(argv[1],"--normalized-paged-client")||!strcmp(argv[1],"--normalized-draft-client")||!strcmp(argv[1],"--normalized-paged-draft-client")||!strcmp(argv[1],"--wrapper-client")||!strcmp(argv[1],"--wrapper-draft-client"))){
+    rom_client_path=argv[2];rom_paged_client=!strcmp(argv[1],"--normalized-paged-client")||!strcmp(argv[1],"--normalized-paged-draft-client");
     rom_wrapper_client=!strcmp(argv[1],"--wrapper-client")||!strcmp(argv[1],"--wrapper-draft-client");
     rom_draft_client=!strcmp(argv[1],"--normalized-draft-client")||!strcmp(argv[1],"--normalized-paged-draft-client")||!strcmp(argv[1],"--wrapper-draft-client");
-    rom_normalized_client=rom_wrapper_client||rom_paged_client||rom_draft_client||!strcmp(argv[1],"--normalized-client");
   }
-  else if(argc==2&&!strcmp(argv[1],"--local-materialize"))rom_local_mode=true;
-  else if(argc!=1)return 2;
+  else if(argc==1||(argc==2&&!strcmp(argv[1],"--materialize-reviewed-fixture")))rom_fixture_mode=true;
+  else return 2;
   romashka_mock_test();
+  }
 #else
   TEST("native cloud bridge");SKIP("not built on this platform");
 #endif

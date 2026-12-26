@@ -1,4 +1,4 @@
--- luacheck: globals transport json rom_segmented_client rom_normalized_client
+-- luacheck: globals transport json rom_client_path
 -- Test RPC over standard input/output only. Python owns the independent
 -- in-memory reference server; this process supplies shipping native XML+SHA.
 local J,T=json,transport
@@ -7,8 +7,7 @@ local sequence=1
 local live,stale
 local function rpc(operation,request)
   local payload=J.encode(request)
-  local e={operation=operation,request=request}
-  if rom_normalized_client then e={o=operation};for k,v in pairs(request) do e[k]=v end end
+  local e={o=operation};for k,v in pairs(request) do e[k]=v end
   local envelope=J.encode(e)
   io.write('ROMASHKA_RPC ',J.encode({operation=operation,request=request,body_bytes=#payload,envelope_bytes=#envelope,envelope=envelope}),'\n');io.flush()
   local reply=J.decode(assert(io.read('*l'),'Reference server disconnected'))
@@ -18,8 +17,8 @@ local function rpc(operation,request)
 end
 T.call=rpc
 local function open(mode)
-  local argument=rom_normalized_client and rom_segmented_client:gsub("client%.lua$","schema.json") or share
-  local s=assert(loadfile(rom_segmented_client))()(argument,T,J)
+  local argument=rom_client_path:gsub("client%.lua$","schema.json")
+  local s=assert(loadfile(rom_client_path))()(argument,T,J)
   local xml=s.open('Romashka native fixture',mode or 'open')
   return s,xml
 end
