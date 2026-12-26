@@ -24,6 +24,12 @@ static bool backup_keeps_rows(database_t *primary, database_t *backup, int table
                               const char *foreign_key, int parent) {
   const db_table_schema_t *table = db_schema_table(primary->schema, table_id);
   int field = db_schema_field_index(table, foreign_key);
+  // dbFetch uses field zero for an unfiltered scan. Look up keys directly.
+  if (field == 0) {
+    const void *record = (void *)send_db_message(primary, dbFind, table_id, (void *)(intptr_t)parent);
+    const void *copy = (void *)send_db_message(backup, dbFind, table_id, (void *)(intptr_t)parent);
+    return record && copy && db_record_equal(table->meta, table->meta_count, record, copy);
+  }
   result_node_t *rows = (void *)send_db_message(primary, dbFetch, MAKEDWORD(table_id, field),
                                                 (void *)(intptr_t)parent);
   bool ok = rows || !primary->error[0];
@@ -49,13 +55,33 @@ static bool backup_keeps_rows(database_t *primary, database_t *backup, int table
   return ok;
 }
 
+static bool backup_keeps_reversals(database_t *primary, database_t *backup, int document_id) {
+  int field = ledger_field(primary, TABLE_REVERSAL_LINKS, "original_id");
+  result_node_t *links = (void *)send_db_message(primary, dbFetch, MAKEDWORD(TABLE_REVERSAL_LINKS, field),
+                                                 (void *)(intptr_t)document_id);
+  bool ok = links || !primary->error[0];
+  for (result_node_t *node = links; ok && node; node = node->next) {
+    const db_reversal_link_t *link = *(db_reversal_link_t **)node->data;
+    ok = backup_keeps_rows(primary, backup, TABLE_REVERSAL_LINKS, "id", link->id) &&
+         backup_keeps_rows(primary, backup, TABLE_DOCUMENTS, "id", link->reversal_id) &&
+         backup_keeps_rows(primary, backup, TABLE_ENTRIES, "document_id", link->reversal_id);
+  }
+  free_result_list(links);
+  return ok;
+}
+
 static bool backup_keeps_posting_evidence(database_t *primary, database_t *backup) {
   result_node_t *originals = (void *)send_db_message(primary, dbFetch, TABLE_ISSUED_ORIGINALS, NULL);
   bool ok = originals || !primary->error[0];
   for (result_node_t *node = originals; ok && node; node = node->next) {
     const db_issued_original_t *original = *(db_issued_original_t **)node->data;
-    ok = backup_keeps_rows(primary, backup, TABLE_REVISION_LINES, "revision_id", original->posting_revision_id) &&
-         backup_keeps_rows(primary, backup, TABLE_REVISION_ENTRIES, "revision_id", original->posting_revision_id);
+    ok = backup_keeps_rows(primary, backup, TABLE_DOCUMENTS, "id", original->document_id) &&
+         backup_keeps_rows(primary, backup, TABLE_DOC_LINES, "document_id", original->document_id) &&
+         backup_keeps_rows(primary, backup, TABLE_ENTRIES, "document_id", original->document_id) &&
+         backup_keeps_rows(primary, backup, TABLE_POSTING_REVISIONS, "id", original->posting_revision_id) &&
+         backup_keeps_rows(primary, backup, TABLE_REVISION_LINES, "revision_id", original->posting_revision_id) &&
+         backup_keeps_rows(primary, backup, TABLE_REVISION_ENTRIES, "revision_id", original->posting_revision_id) &&
+         backup_keeps_reversals(primary, backup, original->document_id);
   }
   free_result_list(originals);
   if (!ok) return false;
@@ -66,7 +92,8 @@ static bool backup_keeps_posting_evidence(database_t *primary, database_t *backu
     const db_posting_revision_t *revision = *(db_posting_revision_t **)node->data;
     if (!revision->bank_transaction[0]) continue;
     ok = backup_keeps_rows(primary, backup, TABLE_REVISION_ENTRIES, "revision_id", revision->id) &&
-         backup_keeps_rows(primary, backup, TABLE_ENTRIES, "document_id", revision->document_id);
+         backup_keeps_rows(primary, backup, TABLE_ENTRIES, "document_id", revision->document_id) &&
+         backup_keeps_reversals(primary, backup, revision->document_id);
   }
   free_result_list(revisions);
   return ok;
