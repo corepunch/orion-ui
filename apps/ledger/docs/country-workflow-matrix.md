@@ -52,7 +52,7 @@ Each cell links to its country section. The detailed table separates document de
 | Trial balance / journal reports | [tested](#ru-2026) | [tested](#de-2026) | [shared](#gb-2026) | [shared](#ie-2026) | [shared](#nz-2026) | [shared](#mt-2026) |
 | Customer/supplier aging | [shared](#ru-2026) | [tested](#de-2026) | [tested](#gb-2026) | [tested](#ie-2026) | [tested](#nz-2026) | [tested](#mt-2026) |
 | Outgoing invoice / evidence form | [tested](#ru-2026) | [tested](#de-2026) | [tested](#gb-2026) | [tested](#ie-2026) | [tested](#nz-2026) | [tested](#mt-2026) |
-| VAT/GST working papers / return | [tested](#ru-2026) | [authored](#de-2026) | [authored](#gb-2026) | [authored](#ie-2026) | [authored](#nz-2026) | [authored](#mt-2026) |
+| VAT/GST working papers / return | [tested](#ru-2026) | [tested](#de-2026) | [tested](#gb-2026) | [tested](#ie-2026) | [tested](#nz-2026) | [tested](#mt-2026) |
 | Statutory e-filing / delivery | [gap](#ru-2026) | [gap](#de-2026) | [gap](#gb-2026) | [gap](#ie-2026) | [gap](#nz-2026) | [gap](#mt-2026) |
 
 ## ru-2026
@@ -132,7 +132,7 @@ Each cell links to its country section. The detailed table separates document de
 | Trial balance / journal reports | **tested**: Journal/balance/DATEV-format export; compatible third-party import not proven. | forms 5, 7, 8 | [`test_de_2026`](../tests/ledger_test.c) |
 | Customer/supplier aging | **tested**: Read-only current posted GL at a booking cutoff, exact domestic minor units and separately aged receivable/payable ranges. Unattributed offsets, missing due dates, legacy or foreign money explicitly qualified/refused; no assumed invoice allocation. | — | [`test_country`](../tests/ledger_aging_test.c), [`aging_native.lua`](../tests/aging_native.lua) |
 | Outgoing invoice / evidence form | **tested**: 2026 printable and explicitly eligible 2027 structured domestic UBL; no approved transport/CIUS coverage claim. | `outgoing_invoice`; forms 1, 9 | [`de_structured_invoice_test.py`](../tests/de_structured_invoice_test.py) |
-| VAT/GST working papers / return | **authored**: VAT summary form, not a submitted UStVA. | forms 6 | — |
+| VAT/GST working papers / return | **tested**: Existing summary form retained; tested evidence is the restricted exact-line/GL review recipe, including domestic mixed rates and explicit omissions. No submitted UStVA or filing total. | forms 6 | [`exact_tax_reconciliation_test.py`](../tests/exact_tax_reconciliation_test.py), [`tax_native.lua`](../tests/tax_native.lua) |
 | Statutory e-filing / delivery | **gap**: No verified production filing or approved e-delivery route. | — | — |
 
 **Tested product date windows (not statutory effective dates):**
@@ -181,7 +181,7 @@ Each cell links to its country section. The detailed table separates document de
 | Trial balance / journal reports | **shared**: Synthetic receivable, input and output balances; no separate local statutory trial-balance template. | — | [`test_english_configurations`](../tests/ledger_test.c) |
 | Customer/supplier aging | **tested**: Read-only current posted GL at a booking cutoff, exact domestic minor units and separately aged receivable/payable ranges. Unattributed offsets, missing due dates, legacy or foreign money explicitly qualified/refused; no assumed invoice allocation. | — | [`test_country`](../tests/ledger_aging_test.c), [`aging_native.lua`](../tests/aging_native.lua) |
 | Outgoing invoice / evidence form | **tested**: Full GBP invoice: supply, delivered issue and validated tax point shown separately. VAT working book by tax date; journal by booking date. No proof of transmission or statutory return. | `sale`; forms 1 | [`year_boundary_test.py`](../tests/year_boundary_test.py), [`gb_completed_service_test.py`](../tests/gb_completed_service_test.py) |
-| VAT/GST working papers / return | **authored**: Internal reconciliation working paper, not the statutory VAT/GST return. | forms 2 | — |
+| VAT/GST working papers / return | **tested**: Existing generic form retained; tested evidence is the exact domestic invoice review recipe with original posting evidence, stored rate IDs and tax/booking periods. Explicit unresolved legacy, corrections, FX and other tax-account movements; not statutory return. | forms 2 | [`exact_tax_reconciliation_test.py`](../tests/exact_tax_reconciliation_test.py), [`tax_native.lua`](../tests/tax_native.lua) |
 | Statutory e-filing / delivery | **gap**: No verified production filing or approved e-delivery route. | — | — |
 
 **Tested product date windows (not statutory effective dates):**
@@ -221,7 +221,7 @@ Each cell links to its country section. The detailed table separates document de
 | Trial balance / journal reports | **shared**: Synthetic receivable, input and output balances; no separate local statutory trial-balance template. | — | [`test_english_configurations`](../tests/ledger_test.c) |
 | Customer/supplier aging | **tested**: Read-only current posted GL at a booking cutoff, exact domestic minor units and separately aged receivable/payable ranges. Unattributed offsets, missing due dates, legacy or foreign money explicitly qualified/refused; no assumed invoice allocation. | — | [`test_country`](../tests/ledger_aging_test.c), [`aging_native.lua`](../tests/aging_native.lua) |
 | Outgoing invoice / evidence form | **tested**: Full itemized EUR invoice; qualifying in-house served meal only, versioned June/July rate and historical reprint. No drinks, takeaway, bundles or amended invoice. | `sale`; forms 1 | [`year_boundary_test.py`](../tests/year_boundary_test.py), [`ie_table_meal_test.py`](../tests/ie_table_meal_test.py) |
-| VAT/GST working papers / return | **authored**: Internal reconciliation working paper, not the statutory VAT/GST return. | forms 2 | — |
+| VAT/GST working papers / return | **tested**: Existing generic form retained; tested evidence is the exact domestic invoice review recipe with original posting evidence, stored rate IDs and tax/booking periods. Explicit unresolved legacy, corrections, FX and other tax-account movements; not statutory return. | forms 2 | [`exact_tax_reconciliation_test.py`](../tests/exact_tax_reconciliation_test.py), [`tax_native.lua`](../tests/tax_native.lua) |
 | Statutory e-filing / delivery | **gap**: No verified production filing or approved e-delivery route. | — | — |
 
 **Tested product date windows (not statutory effective dates):**
@@ -265,7 +265,7 @@ Each cell links to its country section. The detailed table separates document de
 | Trial balance / journal reports | **shared**: Synthetic receivable, input and output balances; no separate local statutory trial-balance template. | — | [`test_english_configurations`](../tests/ledger_test.c) |
 | Customer/supplier aging | **tested**: Read-only current posted GL at a booking cutoff, exact domestic minor units and separately aged receivable/payable ranges. Unattributed offsets, missing due dates, legacy or foreign money explicitly qualified/refused; no assumed invoice allocation. | — | [`test_country`](../tests/ledger_aging_test.c), [`aging_native.lua`](../tests/aging_native.lua) |
 | Outgoing invoice / evidence form | **tested**: Actual local output: registered domestic supplier information; amount thresholds, not a mandatory invoice. Incoming does not authorize self-billing. | `sale`; forms 3 | [`nz_supply_info_test.py`](../tests/nz_supply_info_test.py) |
-| VAT/GST working papers / return | **authored**: Internal reconciliation working paper, not the statutory VAT/GST return. | forms 2 | — |
+| VAT/GST working papers / return | **tested**: Existing generic form retained; tested evidence is the exact domestic invoice review recipe with original posting evidence, stored rate IDs and tax/booking periods. Explicit unresolved legacy, corrections, FX and other tax-account movements; not statutory return. | forms 2 | [`exact_tax_reconciliation_test.py`](../tests/exact_tax_reconciliation_test.py), [`tax_native.lua`](../tests/tax_native.lua) |
 | Statutory e-filing / delivery | **gap**: No verified production filing or approved e-delivery route. | — | — |
 
 **Tested product date windows (not statutory effective dates):**
@@ -303,7 +303,7 @@ Each cell links to its country section. The detailed table separates document de
 | Trial balance / journal reports | **shared**: Synthetic receivable, input and output balances; no separate local statutory trial-balance template. | — | [`test_english_configurations`](../tests/ledger_test.c) |
 | Customer/supplier aging | **tested**: Read-only current posted GL at a booking cutoff, exact domestic minor units and separately aged receivable/payable ranges. Unattributed offsets, missing due dates, legacy or foreign money explicitly qualified/refused; no assumed invoice allocation. | — | [`test_country`](../tests/ledger_aging_test.c), [`aging_native.lua`](../tests/aging_native.lua) |
 | Outgoing invoice / evidence form | **tested**: Actual local output: private Article 10 on-site hourly software support (EUR), not fiscal receipts. Incoming does not authorize self-billing. | `sale`; forms 1 | [`mt_art10_test.py`](../tests/mt_art10_test.py) |
-| VAT/GST working papers / return | **authored**: Internal reconciliation working paper, not the statutory VAT/GST return. | forms 2 | — |
+| VAT/GST working papers / return | **tested**: Existing generic form retained; tested evidence is the exact domestic invoice review recipe with original posting evidence, stored rate IDs and tax/booking periods. Explicit unresolved legacy, corrections, FX and other tax-account movements; not statutory return. | forms 2 | [`exact_tax_reconciliation_test.py`](../tests/exact_tax_reconciliation_test.py), [`tax_native.lua`](../tests/tax_native.lua) |
 | Statutory e-filing / delivery | **gap**: No verified production filing or approved e-delivery route. | — | — |
 
 **Tested product date windows (not statutory effective dates):**
