@@ -967,7 +967,8 @@ static bool missing_legacy_goods_basis(const post_t *p, const db_doc_line_t *lin
 
 static bool exact_bank_payment_type(const db_doc_type_t *type) {
   if (!type) return false;
-  if (!strcmp(type->code, "payment") || !strcmp(type->code, "bank_in") || !strcmp(type->code, "bank_out")) return true;
+  if (!strcmp(type->code, "payment") || !strcmp(type->code, "bank_in") || !strcmp(type->code, "bank_out") ||
+      !strcmp(type->code, "bank_in_allocated")) return true;
   // The Russian `receipt` is a goods receipt and uses exact line money. Other
   // profiles use the same code for a customer payment with a total-only base.
   return !strcmp(type->code, "receipt") && !strcmp(type->base, "total") && type->vat_book == 0;
@@ -980,6 +981,7 @@ typedef struct {
   const char *workflow;
   const char *supply_kind;
   bool same_day_dates;
+  bool de_issued_receipt;
 } domestic_service_policy_t;
 
 // Exact bank settlement is deliberately narrower than the general country
@@ -987,10 +989,11 @@ typedef struct {
 // service workflow together; never infer permission from a matching VAT rate.
 static const domestic_service_policy_t *domestic_service_policy(database_t *cfg) {
   static const domestic_service_policy_t policies[] = {
-    { "gb-2026", "GBP", "gb_domestic_vat", "gb_domestic_b2b_service", NULL, false },
-    { "ie-2026", "EUR", "ie_domestic_vat", "ie_mgmt_2027", "ie_mgmt", true },
-    { "nz-2026", "NZD", "nz_tsi", "nz_service_tsi", "nz_b2b_tsi", true },
-    { "mt-2026", "EUR", "mt_domestic_vat", "mt_art10_2027", "mt_it_support", true },
+    { "de-2026", "EUR", "de_issued_domestic_invoice", "de_b2b_structured_2027", "services", true, true },
+    { "gb-2026", "GBP", "gb_domestic_vat", "gb_domestic_b2b_service", NULL, false, false },
+    { "ie-2026", "EUR", "ie_domestic_vat", "ie_mgmt_2027", "ie_mgmt", true, false },
+    { "nz-2026", "NZD", "nz_tsi", "nz_service_tsi", "nz_b2b_tsi", true, false },
+    { "mt-2026", "EUR", "mt_domestic_vat", "mt_art10_2027", "mt_it_support", true, false },
   };
   const db_setting_t *profile = settings(cfg);
   if (!profile) return NULL;
@@ -1020,12 +1023,16 @@ static int domestic_service_invoice_side(database_t *cfg, const db_document_t *d
       (doc->tax_scheme[0] && strcmp(doc->tax_scheme, "ordinary")) ||
       (policy->same_day_dates && (strcmp(doc->date, doc->tax_date) ||
                                   strcmp(doc->date, doc->supply_date)))) return 0;
+  if (policy->de_issued_receipt)
+    return !strcmp(type->code, "outgoing_invoice") && type->vat_book == 1 &&
+      doc->discount_terms[0] == 0 && doc->advance_invoice_refs[0] == 0 ? 1 : 0;
   if (!strcmp(type->code, "sale") && type->vat_book == 1) return 1;
   if (!strcmp(type->code, "purchase") && type->vat_book == 2) return 2;
   return 0;
 }
 
-static int bank_invoice_revision(database_t *ib, const db_document_t *doc, int side, int settlement) {
+static int bank_invoice_revision(database_t *ib, database_t *cfg,
+                                 const db_document_t *doc, int side, int settlement) {
   if (!doc->posted || doc->correction_of || doc->import_source[0] || doc->currency_id ||
       strcmp(doc->tax_scheme, "ordinary") || doc->total_minor <= 0) return 0;
   result_node_t *revisions = fetch(ib, TABLE_POSTING_REVISIONS, "document_id", doc->id);
@@ -1035,6 +1042,27 @@ static int bank_invoice_revision(database_t *ib, const db_document_t *doc, int s
     rev->total_minor == doc->total_minor ? rev->id : 0;
   free_result_list(revisions);
   if (!revision) return 0;
+  const domestic_service_policy_t *policy = domestic_service_policy(cfg);
+  if (policy && policy->de_issued_receipt) {
+    // The existing structured issue action verifies the recorded domestic B2B
+    // facts. Use its captured identity, not current editable master records.
+    db_issued_original_t original;
+    if (ledger_original_find(ib, doc->id, &original) <= 0 ||
+        original.posting_revision_id != revision || original.form_id != 9 ||
+        strcmp(original.configuration, policy->profile) ||
+        strcmp(original.document_date, doc->date) ||
+        strcmp(original.document_number, doc->number)) return 0;
+    result_node_t *lines = fetch(ib, TABLE_REVISION_LINES, "revision_id", revision);
+    bool standard_rate = lines != NULL;
+    EACH_RECORD(db_revision_line_t, line, lines) {
+      // The pinned German profile assigns captured rate ID 1 to 19%.
+      if (line->vat_rate_id != 1 || line->amount_minor <= 0 || line->vat_minor <= 0) {
+        standard_rate = false; break;
+      }
+    }
+    free_result_list(lines);
+    if (!standard_rate) return 0;
+  }
   result_node_t *snapshots = fetch(ib, TABLE_REVISION_ENTRIES, "revision_id", revision);
   result_node_t *current = fetch(ib, TABLE_ENTRIES, "document_id", doc->id);
   bool ok = matches_posting_entries(snapshots, current);
@@ -1101,7 +1129,7 @@ static bool bank_settlement_unambiguous(database_t *ib, database_t *cfg, int sid
       origin = original_revision ? find(ib, TABLE_DOCUMENTS, origin->correction_of) : NULL;
       const db_doc_type_t *original_type = origin ? find(cfg, TABLE_DOC_TYPES, origin->doc_type_id) : NULL;
       if (origin && entry->exact_money && domestic_service_invoice_side(cfg, origin, original_type) == side &&
-          bank_invoice_revision(ib, origin, side, account) == original_revision) continue;
+          bank_invoice_revision(ib, cfg, origin, side, account) == original_revision) continue;
     }
     const db_doc_type_t *type = origin ? find(cfg, TABLE_DOC_TYPES, origin->doc_type_id) : NULL;
     if (!origin || !entry->exact_money || !origin->exact_money || !origin->bank_transaction[0] ||
@@ -1123,16 +1151,19 @@ static bool post_bank_payment(const post_t *p, bool preview) {
   database_t *ib = p->ib;
   db_document_t *doc = p->doc;
   const db_doc_type_t *type = p->type;
-  bool incoming = !strcmp(type->code, "bank_in");
+  const domestic_service_policy_t *policy = domestic_service_policy(p->cfg);
+  bool german_receipt = policy && policy->de_issued_receipt;
+  bool incoming = !strcmp(type->code, german_receipt ? "bank_in_allocated" : "bank_in");
+  bool outgoing = !german_receipt && !strcmp(type->code, "bank_out");
   int bank = incoming ? type->debit_id : type->credit_id;
   int settlement = incoming ? type->credit_id : type->debit_id;
   const db_account_t *bank_chart = find(p->cfg, TABLE_ACCOUNTS, bank);
   const db_account_t *settlement_chart = find(p->cfg, TABLE_ACCOUNTS, settlement);
   if (!ib->source_path[0] || !form_is(type, "bank_payment") || strcmp(type->base, "total") ||
       !domestic_service_basis(p->cfg, doc->date) || !type->exact_money || !doc->exact_money ||
-      (!incoming && strcmp(type->code, "bank_out")) || type->vat_book || type->vat_debit_id ||
-      type->vat_credit_id || !bank_chart || strcmp(bank_chart->code, "1000") ||
-      !settlement_chart || strcmp(settlement_chart->code, incoming ? "1100" : "2000") ||
+      (!incoming && !outgoing) || type->vat_book || type->vat_debit_id ||
+      type->vat_credit_id || !bank_chart || strcmp(bank_chart->code, german_receipt ? "1200" : "1000") ||
+      !settlement_chart || strcmp(settlement_chart->code, german_receipt ? "1400" : incoming ? "1100" : "2000") ||
       ledger_subconto_table(p->cfg, bank)[0] || strcmp(ledger_subconto_table(p->cfg, settlement), "counterparties")) {
     snprintf(ib->error, sizeof(ib->error), "%s", LEDGER_EXACT_PAYMENT_UNSUPPORTED);
     return false;
@@ -1182,7 +1213,7 @@ static bool post_bank_payment(const post_t *p, bool preview) {
         ledger_reversal_linked(ib, invoice->id)) goto done;
     for (size_t i = 0; i < count; i++) if (parts[i].invoice_id == invoice->id) goto done;
 
-    int revision = bank_invoice_revision(ib, invoice, side, settlement);
+    int revision = bank_invoice_revision(ib, p->cfg, invoice, side, settlement);
     int64_t minor, paid;
     if (!revision || !money_parse_decimal(allocation->amount, 2, &minor) || minor <= 0 ||
         !bank_invoice_paid(ib, invoice->id, revision, doc->date, &paid) || paid > invoice->total_minor ||
@@ -1902,7 +1933,7 @@ bool ledger_document_settlement(database_t *ib, database_t *cfg, int doc_id, dou
   if (side && db_schema_table(ib->schema, TABLE_BANK_ALLOCATIONS)) {
     int account = debit ? type->debit_id : type->credit_id;
     if (!bank_settlement_unambiguous(ib, cfg, side, account, doc->counterparty_id)) return false;
-    int revision = bank_invoice_revision(ib, doc, side, account);
+    int revision = bank_invoice_revision(ib, cfg, doc, side, account);
     int64_t settled;
     if (!revision || ledger_reversal_linked(ib, doc_id) ||
         !bank_invoice_paid(ib, doc_id, revision, NULL, &settled) || settled > doc->total_minor) return false;
