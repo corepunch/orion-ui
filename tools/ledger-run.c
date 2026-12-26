@@ -79,7 +79,7 @@ int main(int argc, char **argv) {
     }
   }
   state.ib = create_database_with_schema("ib", "ledger_ib", &ledger_ib_schema, ib_path);
-  if (!state.cfg || !state.ib || !ledger_originals_validate(state.ib)) {
+  if (!state.cfg || !state.ib || !ledger_supplier_profile_ok(state.ib,configuration) || !ledger_originals_validate(state.ib)) {
     fprintf(stderr, "[ledger-run] cannot open databases\n");
     if (request) puts("{\"ok\":false,\"error\":\"cannot open databases\"}");
     if (state.ib) database_discard_on_destroy(state.ib);
