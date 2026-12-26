@@ -7,6 +7,10 @@ typedef struct { ledger_storage_kind_t primary; bool import_1c; ledger_local_act
 // Source formats and authoritative stores are different: one source may feed either store.
 bool ledger_choose_storage(ledger_storage_choice_t *choice,bool importing);
 bool ledger_choose_local(ledger_storage_choice_t *choice);
+#ifndef _WIN32
+// Preflight only: compare the selected directory with the actual book parent.
+bool ledger_local_book_folder_matches(const char *file, const char *selected);
+#endif
 bool ledger_choose_configuration(void);
 database_t *ledger_open_storage(const ledger_storage_choice_t *choice,bool restore_backup);
 void ledger_storage_closed(ledger_storage_kind_t primary);

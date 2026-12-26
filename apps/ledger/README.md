@@ -42,6 +42,13 @@ operator entry points, verification and outstanding pilot requirements.
 A normal launch welcomes you with **Sign in**, **Create account** or **Work offline**.
 Next choose the country configuration and open an existing book, create a new
 book or copy a teaching example. Explicit CLI flags bypass the welcome for automation.
+
+In a [sandboxed macOS build](https://developer.apple.com/documentation/security/accessing-files-from-the-macos-app-sandbox), select the book's folder when asked after choosing
+its filename. Ledger keeps the editable file, writer lock and backup together.
+Choose that exact folder to authorize writes; cancelling leaves the book
+unopened. A dedicated folder per book works well. Ledger does not remember the
+folder permission across launches.
+
 Only Russian configurations expose **File → Import from 1C**. Select a local or Appwrite destination, then the
 exchange XML, 1CD or staging file. The same importer and accounting rules run
 against the selected book. The existing [1C OData v3 connector](docs/unf-odata.md)
