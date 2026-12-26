@@ -83,6 +83,7 @@ put('gb ie nz mt','journal','authored','operation',(),(),'Manual journal only; n
 put('ru','advances','shared','',(),(CORE+'test_settlement',),'Settlement data exists. The statutory advance-VAT and adjustment-invoice sequence is incomplete.')
 put('ru','corrections','tested','return_to_supplier return_from_customer',(),('tests/ledger_home_settlements_test.c',CORE+'test_exact_correction_countries'),'Synthetic returns and linked accounting reversals; not legal electronic correction issuance.')
 put('de','corrections','tested','',(),(CORE+'test_exact_correction_countries',),'Linked accounting reversal only; not a German credit/correction invoice.')
+put('nz','corrections','tested','sale operation',(3,4),(CORE+'test_nz_issued_supply_correction',),'Local fully unpaid domestic service cancellation with original taxable supply information retained and one exact failure-closed correction archive. No partial correction, refund or filing.')
 put('ie','corrections','tested','',(),('tests/ie_classification_audit.lua',),'Read-only historical rate/reference check; no credit-note posting or issuance.')
 put('ru','stock','tested','receipt sale writeoff',(),('tests/ledger_stock_test.c',),'Native reserve, transfers, partial/multi-line fulfillment; pooled vs location costs remain distinct.')
 put('de','stock','shared','incoming_invoice outgoing_invoice',(),(CORE+'test_local_exact_trade',),'Shared exact-trade fixture; no independent country warehouse policy signoff.')

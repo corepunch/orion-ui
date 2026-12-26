@@ -95,3 +95,8 @@ function validate_company_service_facts(ctx)
   end
   validate_domestic_service(ctx)
 end
+
+-- An ordinary journal or an unissued preview cannot create this original.
+function refuse_direct_supply_correction()
+  error("Use the explicit local full-cancellation workflow on the issued taxable supply information")
+end

@@ -339,6 +339,46 @@ static void export_original(window_t *parent,const db_issued_original_t *a) {
   message_box(parent,ui_tr(ok?"Original exported. The book has not changed.":"The original could not be exported. Check its integrity and choose an unused filename."),
     ui_tr("Export Issued Original"),MB_OK);
 }
+typedef struct { int source_id; db_issued_original_t correction; } nz_cancellation_t;
+static result_t nz_cancellation_proc(window_t *win,uint32_t msg,uint32_t wparam,void *lparam) {
+  switch(msg) {
+    case evCreate: win->userdata=lparam; return true;
+    case evCommand: {
+      if(HIWORD(wparam)!=btnClicked)return false;
+      if(LOWORD(wparam)==ID_NZ_FULL_CANCELLATION_CANCEL){end_dialog(win,0);return true;}
+      if(LOWORD(wparam)!=ID_NZ_FULL_CANCELLATION_CONFIRM)return false;
+      char entered[64]="",date[16]="",reason[256]="",error[1024]="";
+      window_t *reason_input=get_window_item(win,ID_NZ_FULL_CANCELLATION_REASON);
+      send_message(get_window_item(win,ID_NZ_FULL_CANCELLATION_DATE),edGetText,sizeof(entered),entered);
+      size_t reason_len=(size_t)send_message(reason_input,edGetText,0,NULL);
+      send_message(reason_input,edGetText,sizeof(reason),reason);
+      if(reason_len>=sizeof(reason)||!ui_parse_date(entered,date,sizeof(date))||!ledger_valid_date(date)||!reason[0]){
+        message_box(win,ui_tr("Enter the actual provision date and a short cancellation reason."),ui_tr("Issue NZ Supply Correction"),MB_OK);
+        return true;
+      }
+      // Operator enters the NZ local date. The maximum current NZ civil
+      // offset includes the Chatham Islands; never print a future date.
+      time_t nz_latest=time(NULL)+14*60*60;
+      const struct tm *today=gmtime(&nz_latest);
+      char latest[16]="";
+      if(!today||!strftime(latest,sizeof(latest),"%Y-%m-%d",today)||strcmp(date,latest)>0){
+        message_box(win,ui_tr("The date provided cannot be in the future."),ui_tr("Issue NZ Supply Correction"),MB_OK);
+        return true;
+      }
+      if(message_box(win,ui_tr("Confirm that the whole supply was cancelled, no payment was received and you are providing the correction on the entered date. The original remains unchanged."),
+          ui_tr("Issue NZ Supply Correction"),MB_YESNO)!=IDYES)return true;
+      nz_cancellation_t *state=win->userdata;
+      if(!ledger_nz_cancel_issued_supply(state->source_id,date,reason,&state->correction,error,sizeof(error))){
+        message_box(win,error[0]?error:ui_tr("The supply correction could not be issued."),ui_tr("Issue NZ Supply Correction"),MB_OK);
+        return true;
+      }
+      end_dialog(win,1);return true;
+    }
+    case evClose: end_dialog(win,0);return true;
+    default: return false;
+  }
+}
+
 static void original_document(window_t *parent,int doc_id) {
   db_issued_original_t a;
   int original=ledger_original_find(g_ledger->ib,doc_id,&a);
@@ -989,6 +1029,18 @@ static void ledger_ui_reverse(lua_State *L, int id) {
   char message[160];
   snprintf(message, sizeof(message), ui_tr("Reversal %s was posted and saved."), result ? result->number : "");
   message_box(g_ledger->main_win, message, ui_tr("Reverse Posting"), MB_OK);
+}
+static void ledger_ui_nz_full_cancellation(lua_State *L, int id) {
+  (void)L;
+  if(!ledger_nz_correction_available()){
+    message_box(g_ledger->main_win,ui_tr("This supply correction is only available in a local New Zealand owner book."),
+                ui_tr("Issue NZ Supply Correction"),MB_OK);
+    return;
+  }
+  nz_cancellation_t state={.source_id=id};
+  if(!show_dialog_from_form(&ledger_nz_full_cancellation_form,NULL,g_ledger->main_win,nz_cancellation_proc,&state))return;
+  after_save(0);
+  export_original(g_ledger->main_win,&state.correction);
 }
 static void ledger_ui_stock(lua_State *L) {
   (void)L;
