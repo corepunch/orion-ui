@@ -99,6 +99,20 @@ function M.registered_parties_and_units(org, party, lines)
   end
 end
 
+-- Narrow reviewed domestic service workflows must not silently accept the
+-- accounting states that need separate advance, correction, or goods logic.
+-- Called only by country rules for a dated reviewed service workflow.
+function M.require_reviewed_domestic_service(ctx)
+  local d = assert(ctx.document, 'Invoice document is required')
+  assert((d.advance_invoice_refs or '') == '', 'Advance-linked invoices need a separate reviewed workflow')
+  assert((d.correction_of or 0) == 0, 'Corrections need a separate reviewed workflow')
+  for _, line in ipairs(ledger.fetch('ib', 'doc_lines', 'document_id', d.id)) do
+    local item = assert(ledger.find('ib', 'items', line.item_id), 'Missing service item')
+    local kind = item.kind or ''
+    assert(kind == '' or kind == 'service', 'This reviewed service workflow rejects an item explicitly classified outside services')
+  end
+end
+
 -- Informational classification is not authorization to post. Country rules
 -- must independently select an approved document workflow. Credits need their
 -- original invoice's actual tax basis, not today's rate or a guessed category.

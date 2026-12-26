@@ -34,10 +34,14 @@ end
 
 local function current_window(ctx)
   local date=ledger.invoice.date(ctx.document.date,"Invoice date")
+  local selected
   for _,w in ipairs(ledger.fetch("cfg","workflow_reviews")) do
-    if w.family=="mt_domestic_vat" and date>=w.valid_from and date<=w.reviewed_through then return w.code end
+    if w.family=="mt_domestic_vat" and date>=w.valid_from and date<=w.reviewed_through then
+      assert(not selected,"Overlapping Maltese domestic VAT workflow reviews")
+      selected=w
+    end
   end
-  error("No reviewed Maltese workflow covers this date")
+  return assert(selected,"No reviewed Maltese workflow covers this date").code
 end
 
 local function verified(p,date)
@@ -54,6 +58,7 @@ local function art10(ctx)
   assert(d.supply_kind=="mt_it_support","Select mt_it_support for eligible domestic on-site software support; no inference from item names")
   assert(d.date==d.tax_date and d.date==d.supply_date,"Same-day issue/supply/tax point required; no advances")
   assert(not d.discount_terms or d.discount_terms=="","Discount adjustments are not supported")
+  ledger.invoice.require_reviewed_domestic_service(ctx)
   local org,party,lines=ledger.invoice.check(ctx,{country="MT",standard_only=true})
   local supplier=ctx.type.code=="sale" and org or party
   local buyer=ctx.type.code=="sale" and party or org

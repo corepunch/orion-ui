@@ -76,9 +76,21 @@ def probe(exe, base, cfg, date, label, edit=None, source='sale', base_book=None,
 def run(exe):
     with tempfile.TemporaryDirectory(prefix='ledger-synthetic-year-') as tmp:
         base=Path(tmp)
+        mt_verified=base/'mt-verified.xml'
+        mt_root=ET.parse(ROOT/'share/configurations/mt-2026/demo.xml').getroot()
+        mt_org=mt_root.find('organizations/organization')
+        mt_org.set('vat_verified_on','2026-10-01')
+        mt_org.set('vat_verification_reference','SYNTHETIC recorded registration evidence - no live service')
+        ET.ElementTree(mt_root).write(mt_verified,encoding='utf-8',xml_declaration=True)
+        def mt_reviewed_facts(d,lines,root):
+            party=copy.deepcopy(next(p for p in root.find('counterparties') if p.get('id')==d.get('counterparty_id')))
+            party.set('id','1002');party.set('name','MT synthetic registered business B');party.set('vat_id','MT88888888')
+            root.find('counterparties').append(party);d.set('counterparty_id','1002');d.set('supply_kind','mt_it_support')
         for cfg in ['gb-2026','de-2026','ie-2026','mt-2026','nz-2026','ru-2026']:
             for date in ['2026-12-31','2027-01-01']:
-                val,dst=probe(exe,base,cfg,date,date)
+                val,dst=probe(exe,base,cfg,date,date,
+                              mt_reviewed_facts if cfg=='mt-2026' and date>='2027-01-01' else None,
+                              base_book=mt_verified if cfg=='mt-2026' and date>='2027-01-01' else None)
                 assert date!='2026-12-31' or val['posted']==val['printed']==1,(cfg,val)
                 if cfg=='gb-2026':
                     assert val['posted']==val['printed']==1 and val['entries']==2 and val['total_minor']==12000,val
@@ -141,6 +153,39 @@ def run(exe):
             assert v['posted']==v['printed']==posted and v['total_minor']==posted*12300,v
         v,_=probe(exe,base,'ie-2026','2027-01-01','purchase',source='purchase')
         assert v['posted']==1 and v['entries']==2 and v['total_minor']==4920,v
+        def transition_edit(field):
+            def edit(d,lines,root):
+                if field=='advance':d.set('advance_invoice_refs','Prior advance invoice')
+                elif field=='correction':d.set('correction_of','2')
+                else:
+                    old=next(i for i in root.find('items') if i.get('id')==lines[0].get('item_id'))
+                    item=copy.deepcopy(old);item.set('id','1002')
+                    item.set('kind','goods' if field=='goods' else 'inventory')
+                    root.find('items').append(item);lines[0].set('item_id','1002')
+            return edit
+        for cfg in ('gb-2026','ie-2026','nz-2026','mt-2026'):
+            for source in ('sale','purchase'):
+                mt_setup=mt_reviewed_facts if cfg=='mt-2026' else None
+                mt_book=mt_verified if cfg=='mt-2026' else None
+                positive,_=probe(exe,base,cfg,'2027-01-01','reviewed-positive-'+source,
+                                 edit=mt_setup,source=source,base_book=mt_book)
+                assert positive['posted']==1 and positive['entries']==2 and positive['total_minor']>0,(cfg,source,positive)
+                def set_explicit_service(d,lines,root,setup=mt_setup):
+                    if setup:setup(d,lines,root)
+                    next(i for i in root.find('items') if i.get('id')==lines[0].get('item_id')).set('kind','service')
+                service_control,_=probe(exe,base,cfg,'2027-01-01','explicit-service-'+source,
+                                        set_explicit_service,source=source,base_book=mt_book)
+                assert service_control['posted']==1 and service_control['entries']==2,(cfg,source,service_control)
+                for field in ('advance','correction','goods','other-kind'):
+                    def combined(d,lines,root,setup=mt_setup,control=transition_edit(field)):
+                        if setup:setup(d,lines,root)
+                        control(d,lines,root)
+                    rejected,_=probe(exe,base,cfg,'2027-01-01','reject-'+field+'-'+source,
+                                     combined,source=source,base_book=mt_book)
+                    assert rejected['posted']==0 and rejected['entries']==rejected['total_minor']==0,(cfg,field,source,rejected)
+                    assert rejected['historical_reprint']==1,(cfg,field,source,rejected)
+                    if source=='sale':assert rejected['printed']==0,(cfg,field,source,rejected)
+        print('GB/IE/NZ/MT: positive domestic service sales/purchases with missing and explicit service kind; 32 advance/correction/goods/other-kind refusals and outgoing print refusals.')
         ie=dict(cases)
         # Edit only newly inserted synthetic objects. The genuine prior-year
         # invoice and customer stay byte-for-byte unchanged on every rejection.

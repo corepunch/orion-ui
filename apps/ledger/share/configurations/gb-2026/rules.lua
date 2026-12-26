@@ -70,6 +70,7 @@ local function workflow_document(ctx, posting)
   else assert(d.supply_date == date and d.tax_date == date,
               "Same-day supply, invoice and tax point required without explicit completed-service issue evidence") end
   assert(not d.discount_terms or d.discount_terms == "", "Discounted invoice terms require a separate calculation")
+  ledger.invoice.require_reviewed_domestic_service(ctx)
   return true
 end
 
