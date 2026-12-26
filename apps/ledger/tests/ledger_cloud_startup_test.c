@@ -119,6 +119,11 @@ static void startup_paths(void){
   deregister_window_hook(evCreate,aw_on_create,NULL);
   ASSERT(aw_login_seen && aw_login_masked,"real cloud account dialog with secure password control");
   ASSERT(!opened && g_ledger && !g_ledger->ib && !g_ledger->data_dir[0] && !ledger_cloud_active(),"cancel must not open a local book");
+  char failed[256]={0};
+  ASSERT(!ledger_cloud_native_auth(g_ledger->share_dir,"synthetic@example.invalid","test-only",false,failed,sizeof(failed)) &&
+         strstr(failed,"not enabled") && !ledger_cloud_native_active(),"disabled packaged cloud provider must fail before network and clean session");
+  ASSERT(!ledger_cloud_native_auth(g_ledger->share_dir,"synthetic@example.invalid","test-only",false,failed,sizeof(failed)) &&
+         !ledger_cloud_native_active(),"repeat disabled login leaves no stale session");
   gem_shutdown();
 #endif
   remove(file);snprintf(file,sizeof(file),"%s/infobase.xml.bak",path);remove(file);

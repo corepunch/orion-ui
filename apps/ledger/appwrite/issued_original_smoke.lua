@@ -24,7 +24,7 @@ local function client(old,name,mode)
     xmlMake=function(meta,rows)return J.encode(J.array({meta,rows}))end,
   }
   local globals=setmetatable({transport=transport,json=J},{__index=_G})
-  local module=assert(loadfile(old and root.."/apps/ledger/tests/fixtures/appwrite-v2.lua" or share.."/appwrite.lua","t",globals))(share)
+  local module=assert(loadfile(old and root.."/apps/ledger/tests/fixtures/appwrite-v2.lua" or root.."/apps/ledger/tests/fixtures/appwrite-legacy/appwrite.lua","t",globals))(share)
   local content=module.login("de-2026","Original QA","synthetic@example.com","synthetic",mode or "open")
   return module,J.decode(content)
 end
