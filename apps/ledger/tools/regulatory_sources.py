@@ -340,8 +340,14 @@ def validate_baseline(baseline, urls):
         if not isinstance(url, str) or not isinstance(row, dict) or row.get("status") not in {"available", "manual_review", "unavailable"}:
             errors.append("baseline contains an invalid source entry")
             continue
-        if row.get("status") == "available" and not re.fullmatch(r"[a-f0-9]{64}", str(row.get("sha256", ""))):
-            errors.append(f"baseline available entry has no valid hash: {url}")
+        status_number = row.get("http_status")
+        if status_number is not None and (isinstance(status_number, bool) or not isinstance(status_number, int) or not 100 <= status_number <= 599):
+            errors.append(f"baseline has an invalid HTTP status number: {url}")
+        if row.get("status") == "available":
+            if not re.fullmatch(r"[a-f0-9]{64}", str(row.get("sha256", ""))):
+                errors.append(f"baseline available entry has no valid hash: {url}")
+            if status_number is not None and status_number != 200:
+                errors.append(f"baseline available entry does not have HTTP 200: {url}")
         semantic = row.get("html_semantic_sha256")
         if semantic is not None and not re.fullmatch(r"[a-f0-9]{64}", str(semantic)):
             errors.append(f"baseline has an invalid HTML diagnostic hash: {url}")
@@ -362,14 +368,18 @@ def compare_results(baseline, results):
             new_semantic = now.get("html_semantic_sha256")
             if old_semantic and new_semantic:
                 if old_semantic != new_semantic:
+                    kind = "visible-change"
                     detail = "видимый текст или адреса ссылок изменились; требуется ручная проверка"
                 else:
+                    kind = "technical-change"
                     detail = "байты изменились, но видимый текст и адреса ссылок совпадают; вероятна только смена разметки"
             elif baseline.get("version") == 1:
+                kind = "unclassified-change"
                 detail = "raw-ответ изменился; в старом baseline v1 нет метки для сравнения HTML"
             else:
+                kind = "unclassified-change"
                 detail = "raw-ответ изменился; сравнение видимого текста недоступно (например, PDF или SPA)"
-            changed.append({"url": url, "kind": "raw-change", "detail": detail})
+            changed.append({"url": url, "kind": kind, "detail": detail})
         elif now["status"] == "available" and before and before.get("status") != "available":
             changed.append({"url": url, "kind": "recovered", "detail": "доступность восстановилась; содержимое нужно проверить вручную"})
     return sorted(changed, key=lambda item: item["url"])
