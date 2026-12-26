@@ -73,3 +73,11 @@ product's review boundary, not a statutory expiry. The last official consolidati
 verified for this slice is dated 27 March 2026. A rendered copy is neither
 proof of electronic delivery/recipient consent nor an immutable issued archive.
 No VAT return, MTCA certification or full commercial readiness is claimed.
+
+### Local credit note: 2027 restricted Article 10 service
+
+The original and reduction must be in the reviewed local EUR domestic Article 10 on-site IT-support route. Issue and record the actual agreed full reduction on the same day. The desktop action refuses historical or ambiguous issue dates. Use only one authoritative local book for this issuer and series; Ledger does not coordinate numbers with external systems or other books. A previously allocated payment (even reversed), a partial reduction, bad debt, refund, foreign currency, missing original, or a changed invoice identity is excluded. No filing or external dispatch is performed.
+
+The standalone archived note uses the separate sequential `MT-CN-` series and identifies the original invoice, parties, dates, reason, and exact original net and VAT. The native local writer lock protects concurrent allocation; the linked accounting reversal and verified bytes save in the same scope. Existing JRN journals are unchanged. Reopen after an unconfirmed save before any further writes.
+
+Sources: [MTCA Fiscal Receipts, Invoices and Credit Notes](https://mtca.gov.mt/business-tax/vat1/vat-compliance/fiscal-receipts--invoices-and--credit-notes/fiscal-receipts--invoices-and--credit-notes), [specimen, Annex 3](https://mtca.gov.mt/docs/default-source/documents/business-tax/vat/faqs/tax-invoice-and-fiscal-receipts---faqs.pdf#page=13), and [VAT Act, Cap. 406](https://legislation.mt/eli/cap/406/20261001/eng/portalpdf). This is not a general VAT-credit or certification claim.
