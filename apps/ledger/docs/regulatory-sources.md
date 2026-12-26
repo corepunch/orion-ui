@@ -93,7 +93,7 @@
 
 | Орган | Полное название источника | Темы | Что проверять | ID реестра |
 |---|---|---|---|---|
-| HM Revenue & Customs / GOV.UK | [Completed services and actual issue of a VAT invoice](https://www.gov.uk/guidance/vat-guide-notice-700) | НДС/GST | Проверять ставки, дату их применения, исключения и официальные разъяснения. | gb-reg-7 |
+| HM Revenue & Customs, HM Revenue & Customs / GOV.UK | [Completed services and actual issue of a VAT invoice / HMRC: actual refund or offset for a genuine reduction / HMRC: valid VAT credit note contents](https://www.gov.uk/guidance/vat-guide-notice-700) | формы, счета, законодательство, отчётность, НДС/GST | Проверять даты фактического возмещения, зачёта и выпуска кредит-ноты по разделу 18; профиль отслеживает только полный зачёт.<br>Проверять поля кредит-ноты и ставки исходной поставки по разделу 18.<br>Проверять ставки, дату их применения, исключения и официальные разъяснения. | gb-reg-7, gb-reg-8, gb-reg-9 |
 | Companies House | [Find and update company information](https://find-and-update.company-information.service.gov.uk/) | бухучёт, законодательство, отчётность | Проверять регистрационные сведения и поданную отчётность; статус компании не заменяет проверку VAT у HMRC. | gb-companies-house |
 | HM Revenue & Customs / GOV.UK | [Full VAT invoice: required fields](https://www.gov.uk/guidance/record-keeping-for-vat-notice-70021) | формы, счета | Проверять текущую форму/схему, идентификатор версии, дату её применения и замену прежних редакций. | gb-reg-3 |
 | HM Revenue & Customs Developer Hub | [HMRC Developer Hub — API documentation](https://developer.service.hmrc.gov.uk/api-documentation) | формы, отчётность | Проверять API specifications, versions, notices и deprecation dates; документация API не подтверждает допуск конкретного software. | gb-mtd-api |
@@ -204,4 +204,4 @@
 | Department of Information Malta | [Официальные пресс-релизы правительства Мальты](https://departmentofinformation.gov.mt/mt/search/press-releases) | законодательство, обновления | Отслеживать официальные объявления и сверять изменения с принятым актом и датой вступления нормы в силу. | mt-government-updates |
 | Malta Tax and Customs Administration | [Фискальные чеки, счета и кредитные ноты](https://mtca.gov.mt/business-tax/vat1/vat-compliance/fiscal-receipts--invoices-and--credit-notes/fiscal-receipts--invoices-and-credit-notes) | формы, счета, НДС/GST | Проверять действующие требования к фискальным чекам, счетам и кредитным нотам, включая даты действия и исключения. | mt-fiscal-receipts-invoices |
 
-Всего: 162 записей по областям; 150 точных URL. Совпадающие URL не удаляются из реестра: у них могут быть разные названия, устойчивые ID и указания.
+Всего: 164 записей по областям; 150 точных URL. Совпадающие URL не удаляются из реестра: у них могут быть разные названия, устойчивые ID и указания.

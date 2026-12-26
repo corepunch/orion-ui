@@ -93,16 +93,14 @@ legal expiry. Historical 2026 documents retain their form and rules.
   $1,000.00 and $1,000.01, with qualifying and missing fields. Only synthetic
   documents and prices are used.
 
-## Local supply correction since 2027
+## Internal native supply correction evidence since 2027
 
-**Documents → Issue NZ Supply Correction…** records one full cancellation of a
-reviewed, unpaid supplier-issued domestic NZD service in a local owner book.
-Select the posted sale with retained taxable supply information. Enter the
-actual NZ date on which the full cancellation is effective and the correction
-is provided, and record the reason. The action posts one exact linked inverse
-journal and retains the separate correction output in the same save. Export
-and provide that document yourself; exporting it does not send it to the
-customer. Ledger preserves the original issue bytes and does not infer a
+The synthetic native regression records one full cancellation of a reviewed,
+unpaid supplier-issued domestic NZD service with retained taxable supply
+information, using the supplied effective/provision date and reason. It posts
+one exact linked inverse and retains the separate correction output in the
+same save. Future cloud issuance would require actual provision to the
+customer; the archive alone is not delivery. Ledger preserves the original issue bytes and does not infer a
 return adjustment. A repeated identical action exports the same retained
 output; a changed date or reason cannot create a second correction.
 
@@ -116,3 +114,5 @@ filing or unseen statutory case is supported.
 [IRD: supply correction information](https://www.ird.govt.nz/gst/tax-invoices-for-gst/credit-and-debit-notes)
 and [GST Act 1985 §19E, §19N and §25](https://www.legislation.govt.nz/act/public/1985/141/en/latest/)
 are the 2026-12-26 review sources.
+
+**Online release boundary:** this country correction evidence is an internal native-engine regression only. The public cloud cannot yet issue the original/correction archive or publish its inverse. No local desktop correction route or fallback is part of the commercial app.
