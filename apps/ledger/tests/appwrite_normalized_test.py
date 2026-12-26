@@ -338,6 +338,80 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
             Context.req.body_text=json.dumps({"o":"open","name":"Romashka","owner":"forged"})
             self.assertEqual(function.main(Context())[1],400)
 
+    def test_owner_internal_gate_exact_environment_and_verified_allowlist(self):
+        import main as function
+        class Req:
+            headers={"x-appwrite-user-jwt":"session","x-appwrite-key":"dynamic","x-appwrite-user-id":ACCOUNT["$id"]}
+            body_text=json.dumps({"o":"open","name":"Missing QA book"})
+        class Res:
+            @staticmethod
+            def json(body,status,headers):return body,status,headers
+        class Context:req=Req();res=Res()
+        env={"LEDGER_V5_OWNER_QA_ENABLED":"owner-internal-qa-only",
+             "APPWRITE_FUNCTION_API_ENDPOINT":function.OWNER_QA_ENDPOINT,
+             "APPWRITE_FUNCTION_PROJECT_ID":function.OWNER_QA_PROJECT,
+             "LEDGER_V5_OWNER_QA_DATABASE":function.OWNER_QA_DATABASE,
+             "LEDGER_V5_OWNER_QA_USERS":ACCOUNT["$id"],
+             "LEDGER_V5_REVIEWED_SEED_SHA":digest(self.snapshot)}
+        calls=[];provider_paths=[];verified=ACCOUNT
+        def fake_transport(endpoint,project,headers,deadline):
+            calls.append((endpoint,project,headers))
+            self.assertEqual((endpoint,project),(function.OWNER_QA_ENDPOINT,function.OWNER_QA_PROJECT))
+            if "X-Appwrite-JWT" in headers:
+                self.assertEqual(headers,{"X-Appwrite-JWT":"session"})
+                return lambda method,path,body:verified
+            self.assertEqual(headers,{"X-Appwrite-Key":"dynamic"})
+            def request(method,path,body):
+                provider_paths.append(path)
+                if "/tables/" in path:
+                    self.assertTrue(path.startswith("/tablesdb/"+function.OWNER_QA_DATABASE+"/tables/"))
+                    path=path.replace("/tablesdb/"+function.OWNER_QA_DATABASE+"/","/tablesdb/ledger-normalized-test/",1)
+                return self.rest(method,path,body)
+            return request
+        cases=[
+            {},
+            {**env,"LEDGER_V5_OWNER_QA_ENABLED":"enabled"},
+            {**env,"APPWRITE_FUNCTION_API_ENDPOINT":"https://other.cloud.appwrite.io/v1"},
+            {**env,"APPWRITE_FUNCTION_PROJECT_ID":"wrong-project"},
+            {**env,"LEDGER_V5_OWNER_QA_DATABASE":"ledger-normalized-test"},
+            {**env,"LEDGER_V5_OWNER_QA_USERS":""},
+            {**env,"LEDGER_V5_OWNER_QA_USERS":ACCOUNT["$id"]+","+ACCOUNT["$id"]},
+            {**env,"LEDGER_V5_OWNER_QA_USERS":"owner$wildcard"},
+            {**env,"LEDGER_V5_PREVIEW_ENABLED":"isolated-qualification-only"},
+            {**env,"LEDGER_V5_ISOLATED_DATABASE":"ledger-normalized-test"},
+            {"LEDGER_V5_PREVIEW_ENABLED":"isolated-qualification-only",
+             "APPWRITE_FUNCTION_API_ENDPOINT":function.OWNER_QA_ENDPOINT,
+             "APPWRITE_FUNCTION_PROJECT_ID":function.OWNER_QA_PROJECT,
+             "LEDGER_V5_ISOLATED_DATABASE":"ledger-normalized-test"},
+            {"LEDGER_V5_PREVIEW_ENABLED":"isolated-qualification-only",
+             "APPWRITE_FUNCTION_API_ENDPOINT":"https://test.cloud.appwrite.io/v1",
+             "APPWRITE_FUNCTION_PROJECT_ID":"isolated-test",
+             "LEDGER_V5_ISOLATED_DATABASE":function.OWNER_QA_DATABASE},
+        ]
+        for invalid in cases:
+            with self.subTest(env=invalid),patch.dict("os.environ",invalid,clear=True),patch.object(function,"transport",fake_transport):
+                calls.clear()
+                self.assertEqual(function.main(Context())[1],503)
+                self.assertEqual(calls,[])
+        with patch.dict("os.environ",env,clear=True),patch.object(function,"transport",fake_transport):
+            calls.clear();Context.req.headers={"x-appwrite-key":"dynamic"}
+            self.assertEqual(function.main(Context())[1],401);self.assertEqual(calls,[])
+            Context.req.headers=Req.headers={"x-appwrite-user-jwt":"session","x-appwrite-key":"dynamic","x-appwrite-user-id":ACCOUNT["$id"]}
+            for account,status in (({**ACCOUNT,"email":""},401),({**ACCOUNT,"$id":"unapproved-owner"},403)):
+                verified=account;calls.clear()
+                self.assertEqual(function.main(Context())[1],status)
+                self.assertEqual([x[2]for x in calls],[{"X-Appwrite-JWT":"session"}])
+                self.assertEqual(provider_paths,[])
+            verified=ACCOUNT;calls.clear()
+            Context.req.body_text=json.dumps({"o":"open","name":"Missing QA book","owner":"unapproved-owner"})
+            self.assertEqual(function.main(Context())[1],400);self.assertEqual(provider_paths,[])
+            Context.req.body_text=json.dumps({"o":"open","name":"Missing QA book"})
+            self.assertEqual(function.main(Context())[1],404)
+            self.assertTrue(provider_paths);self.assertFalse(self.rest.rows)
+            Context.req.body_text=json.dumps({"o":"seed","name":"Reviewed synthetic book","t":"qa-seed","snapshot":self.snapshot})
+            result,status,_=function.main(Context());self.assertEqual(status,200)
+            self.assertEqual(result["result"]["r"],1)
+            self.assertTrue(self.rest.rows)
     def test_identity_new_generation_and_unapproved_seed(self):
         b=self.seed()["b"]
         other={**ACCOUNT,"$createdAt":"2026-12-02T10:00:00.000+00:00"}
