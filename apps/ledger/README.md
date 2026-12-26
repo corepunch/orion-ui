@@ -47,7 +47,9 @@ In a [sandboxed macOS build](https://developer.apple.com/documentation/security/
 its filename. Ledger keeps the editable file, writer lock and backup together.
 Choose that exact folder to authorize writes; cancelling leaves the book
 unopened. A dedicated folder per book works well. Ledger does not remember the
-folder permission across launches.
+folder permission across launches. Protected exports and offline book copies also ask for
+their chosen output folder so that a complete file can be published atomically
+without replacing an existing file.
 
 Only Russian configurations expose **File → Import from 1C**. Select a local or Appwrite destination, then the
 exchange XML, 1CD or staging file. The same importer and accounting rules run
