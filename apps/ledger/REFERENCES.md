@@ -1,0 +1,9 @@
+# Ledger references
+
+## First-run and demo UX
+
+- [QuickBooks Desktop getting started](https://quickbooks.intuit.com/learn-support/en-ca/help-article/product-setup/getting-started-quickbooks-desktop/L9o53ewxM_CA_en_CA) and [official visual guide, page 2](https://intuitglobal.intuit.com/iq/quickbooks/docs/50806_50806%20Intuit_50806_Intuit_DigiProof_700400_GSG_ProPrem2012_Korr_p1-2.pdf#page=2): its no-company-open screen separates creating/opening a company from opening a sample. Ledger should make demo access an equally obvious first-run action.
+- [Moneydance first opening](https://infinitekind.tenderapp.com/kb/getting-started-3/opening-moneydance): first-run entry screen distinguishes creating and opening data; keep a compact choice screen instead of asking for credentials before the user chooses a mode.
+- [1C first application infobase](https://1c-dn.com/library/tutorials/first_application_infobase/): the infobase list identifies demonstration books by name. Ledger's picker should show the actual sample organization's name and its jurisdiction.
+- [Xero demo company](https://central.xero.com/0/article/Use-the-demo-company): a designated demo company is separate from one's own organization; each Ledger demo should be a fresh, isolated sample and marked as such.
+- [QuickBooks Online test drive](https://quickbooks.intuit.com/learn-support/en-us/help-article/small-business-processes/test-drive-quickbooks-online/L9C12ODlA_US_en_US): a sample lets prospective users explore before making a commitment. Ledger should offer an offline demo without account creation, file-picker preparation, or a cloud request.
