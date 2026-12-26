@@ -62,6 +62,13 @@ class RegulatorySourcesTests(unittest.TestCase):
         doc["sources"][0]["url"] = "http://example.org/law"
         self.assertTrue(any("must be HTTPS" in e or "not allowlisted" in e for e in reg.validate_catalog(doc, model)))
 
+    def test_new_official_domains_are_scoped_to_their_country(self):
+        self.assertTrue(reg._official("finance.ec.europa.eu", "ru"))
+        self.assertFalse(reg._official("ec.europa.eu", "ru"))
+        self.assertFalse(reg._official("taxation-customs.ec.europa.eu", "ru"))
+        self.assertTrue(reg._official("www.bmas.de", "de"))
+        self.assertFalse(reg._official("bmas.de", "de"))
+
     def test_duplicate_ids_and_bad_topic_fail(self):
         doc, model = fixture()
         duplicate = dict(doc["sources"][0], topics=["not-a-topic"])
@@ -105,6 +112,76 @@ class RegulatorySourcesTests(unittest.TestCase):
         with mock.patch.object(reg.urllib.request, "build_opener", side_effect=TimeoutError("late")):
             result = reg.fetch("https://gov.uk/a", 1)
         self.assertEqual("unavailable", result["status"])
+
+    def test_fetch_accepts_complete_bounded_pdf_and_checks_full_digest(self):
+        body = b"%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\nstartxref\n9\n%%EOF\n"
+
+        class Response:
+            status = 200
+            headers = {"Content-Type":"application/pdf", "Content-Length":str(len(body))}
+            def __init__(self, content): self.body = content
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self, limit): return self.body[:limit]
+
+        opener = mock.Mock()
+        opener.open.return_value = Response(body)
+        with mock.patch.object(reg.urllib.request, "build_opener", return_value=opener):
+            result = reg.fetch("https://legislation.mt/eli/cap/386/eng/pdf", 1)
+        self.assertEqual("available", result["status"])
+        self.assertEqual("b8ff3526bba42ed5ca0c6854e986d02a2e7ea2ecdc2f1771bd52111e096bbd7f", result["sha256"])
+        self.assertNotIn("body", result)
+
+        large = b"%PDF-1.7\n" + b"x" * (reg.MAX_BODY + 4096) + b"\nstartxref\n9\n%%EOF\n"
+        large_response = Response(large)
+        large_response.headers = {"Content-Type":"application/pdf", "Content-Length":str(len(large))}
+        opener.open.return_value = large_response
+        with mock.patch.object(reg.urllib.request, "build_opener", return_value=opener):
+            large_result = reg.fetch("https://legislation.mt/eli/cap/386/eng/pdf", 1)
+        self.assertEqual("available", large_result["status"])
+        self.assertEqual("de312af270356869e3b7fe72386a096a8b38aeeff768cb9c16bad9c7fdaf9253", large_result["sha256"])
+        self.assertGreater(len(large), reg.MAX_BODY)
+        self.assertLessEqual(len(large), reg.MAX_PDF_BODY)
+        self.assertNotIn("body", large_result)
+
+    def test_fetch_pdf_rejects_truncation_partial_range_fake_type_and_oversize(self):
+        complete = b"%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\nstartxref\n9\n%%EOF\n"
+
+        class Response:
+            def __init__(self, status, content_type, body, content_length=None):
+                self.status = status
+                self.headers = {"Content-Type":content_type}
+                if content_length is not None:
+                    self.headers["Content-Length"] = str(content_length)
+                self.body = body
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self, limit): return self.body[:limit]
+
+        cases = (
+            ("https://legislation.mt/eli/cap/386/eng/pdf", 200, "application/pdf", complete[:-5], len(complete), "truncated body", "manual_review"),
+            ("https://legislation.mt/eli/cap/386/eng/pdf", 200, "application/pdf", complete, len(complete) + 1, "wrong content length", "manual_review"),
+            ("https://legislation.mt/eli/cap/386/eng/pdf", 206, "application/pdf", complete, len(complete), "partial status", "manual_review"),
+            ("https://legislation.mt/eli/cap/386/eng/pdf", 200, "application/pdf", b"%PDF-1.7\nnot a completed pdf", None, "fake pdf", "manual_review"),
+            ("https://legislation.mt/eli/cap/386/eng/pdf", 200, "text/html", complete, len(complete), "wrong MIME type", "manual_review"),
+            ("https://legislation.mt/eli/cap/386/eng/pdf", 200, "application/pdf", b"%PDF-1.6\ninvalid\nstartxref\n99999999\n%%EOF", None, "xref beyond file", "manual_review"),
+            ("https://legislation.mt/eli/cap/386/eng/pdf", 200, "application/pdf", b"%PDF-1.6\ninvalid\nstartxref\n0\n%%EOF", None, "zero xref", "manual_review"),
+            ("https://legislation.mt/eli/cap/386/eng/pdf", 200, "application/pdf", b"%PDF-1.7\n" + b"x" * (reg.MAX_PDF_BODY + 1), reg.MAX_PDF_BODY + 10, "oversize PDF", "manual_review"),
+            ("https://legislation.mt/eli/cap/386/eng/pdf/", 200, "text/html", b"Access denied", None, "HTML on explicit PDF path", "manual_review"),
+            ("https://www.bmf-steuerrechner.de/lohnsteuer2026.pdf?form=official", 200, "text/html", b"Access denied", None, "HTML on PDF filename", "manual_review"),
+            ("https://legislation.mt/eli/cap/386/eng/pdf", 403, "", b"", None, "forbidden PDF URL", "unavailable"),
+            ("https://legislation.mt/eli/cap/386/eng/pdf/", 503, "", b"", None, "server error on PDF URL", "unavailable"),
+        )
+        for url, status, content_type, body, content_length, name, expected in cases:
+            with self.subTest(case=name):
+                opener = mock.Mock()
+                opener.open.return_value = Response(status, content_type, body, content_length)
+                with mock.patch.object(reg.urllib.request, "build_opener", return_value=opener):
+                    result = reg.fetch(url, 1)
+                self.assertEqual(expected, result["status"])
+                if expected != "available":
+                    self.assertIsNone(result["sha256"])
+                self.assertNotIn("body", result)
 
     def test_redirect_is_blocked_without_persisting_location(self):
         error = reg.urllib.error.HTTPError("https://gov.uk/a", 301, "Moved", {"Location":"https://evil.example/?token=private"}, None)

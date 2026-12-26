@@ -29,9 +29,10 @@ COUNTRIES = ("ru", "de", "gb", "ie", "nz", "mt")
 TOPICS = {"law", "vat", "payroll", "forms", "invoicing", "updates", "reporting", "accounting"}
 FIELDS = {"id", "countries", "authority", "topics", "title", "url", "watch"}
 MAX_BODY = 2 * 1024 * 1024
+MAX_PDF_BODY = 8 * 1024 * 1024
 DOMAINS = {
-    "ru": {"nalog.gov.ru", "nalog.ru", "publication.pravo.gov.ru", "pravo.gov.ru", "minfin.gov.ru", "sfr.gov.ru", "cbr.ru", "eur-lex.europa.eu"},
-    "de": {"ec.europa.eu", "eur-lex.europa.eu", "taxation-customs.ec.europa.eu", "gesetze-im-internet.de", "bundesfinanzministerium.de", "bundesregierung.de", "elster.de", "datev.de", "gkv-spitzenverband.de", "minijob-zentrale.de", "bundesanzeiger.de", "unternehmensregister.de", "recht.bund.de", "formulare-bfinv.de", "www.bmf-steuerrechner.de"},
+    "ru": {"nalog.gov.ru", "nalog.ru", "publication.pravo.gov.ru", "pravo.gov.ru", "minfin.gov.ru", "sfr.gov.ru", "cbr.ru", "eur-lex.europa.eu", "finance.ec.europa.eu"},
+    "de": {"ec.europa.eu", "eur-lex.europa.eu", "taxation-customs.ec.europa.eu", "gesetze-im-internet.de", "bundesfinanzministerium.de", "bundesregierung.de", "elster.de", "datev.de", "gkv-spitzenverband.de", "minijob-zentrale.de", "bundesanzeiger.de", "unternehmensregister.de", "recht.bund.de", "formulare-bfinv.de", "www.bmf-steuerrechner.de", "www.bmas.de"},
     "gb": {"frc.org.uk", "gov.uk", "legislation.gov.uk", "hmrc.gov.uk"},
     "ie": {"ec.europa.eu", "eur-lex.europa.eu", "taxation-customs.ec.europa.eu", "revenue.ie", "cro.ie", "irishstatutebook.ie", "data.oireachtas.ie", "president.ie", "revisedacts.lawreform.ie", "gov.ie"},
     "nz": {"xrb.govt.nz", "ird.govt.nz", "companiesoffice.govt.nz", "legislation.govt.nz", "treasury.govt.nz", "taxtechnical.ird.govt.nz"},
@@ -269,27 +270,71 @@ class LimitedRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def _complete_pdf(body, content_length):
+    """Accept only a bounded PDF with a signature and a final xref/EOF trailer."""
+    if not body.startswith(b"%PDF-"):
+        return False
+    tail = body[-1024:].rstrip()
+    match = re.search(rb"startxref\s+(\d+)\s+%%EOF\s*$", tail)
+    if not match:
+        return False
+    xref_offset = int(match.group(1))
+    final_startxref = body.rfind(b"startxref")
+    if not 0 < xref_offset < final_startxref:
+        return False
+    if content_length not in (None, ""):
+        try:
+            if not re.fullmatch(r"\d+", str(content_length).strip()) or int(content_length) != len(body):
+                return False
+        except (TypeError, ValueError):
+            return False
+    return True
+
+
 def fetch(url, timeout):
     request = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "text/html,application/pdf,application/json;q=0.8,*/*;q=0.1"}, method="GET")
     start = time.monotonic()
     try:
         opener = urllib.request.build_opener(LimitedRedirect())
         with opener.open(request, timeout=timeout) as response:
-            body = response.read(MAX_BODY + 1)
             status = response.status
             ctype = response.headers.get("Content-Type", "")
+            content_length = response.headers.get("Content-Length")
+            media_type = ctype.split(";", 1)[0].strip().lower()
+            limit = MAX_PDF_BODY if media_type == "application/pdf" else MAX_BODY
+            body = response.read(limit + 1)
     except urllib.error.HTTPError as ex:
-        status, body, ctype = ex.code, b"", ""
+        status, body, ctype, content_length = ex.code, b"", "", None
     except Exception as ex:
         return {"status": "unavailable", "detail": type(ex).__name__, "elapsed_ms": int((time.monotonic()-start)*1000)}
     detail = f"HTTP {status}; {len(body)} bytes; {ctype or 'content type unknown'}"
-    state = "available" if status == 200 and body and len(body) <= MAX_BODY else "unavailable"
-    if status in (202, 204, 206) or status == 200 and not body or len(body) > MAX_BODY:
-        state = "manual_review"
-        detail += "; response does not establish a comparable source body"
+    media_type = ctype.split(";", 1)[0].strip().lower()
+    is_pdf_type = media_type == "application/pdf"
+    path = urllib.parse.urlsplit(url).path.rstrip("/").lower()
+    explicit_pdf_url = path.endswith(".pdf") or path.rsplit("/", 1)[-1] == "pdf"
+    pdf_claim = is_pdf_type or body.startswith(b"%PDF-") or explicit_pdf_url
     if 300 <= status < 400:
         state = "manual_review"
         detail += "; redirect blocked; inspect destination manually (Location not stored)"
+    elif status in (202, 204, 206):
+        state = "manual_review"
+        detail += "; response does not establish a comparable source body"
+    elif status >= 400:
+        state = "unavailable"
+    elif status == 200 and pdf_claim:
+        valid_pdf = is_pdf_type and len(body) <= MAX_PDF_BODY and _complete_pdf(body, content_length)
+        state = "available" if body and valid_pdf else "manual_review"
+        if not valid_pdf:
+            detail += "; PDF signature, length, or completion check failed"
+        if len(body) > MAX_PDF_BODY:
+            detail += "; PDF exceeds 8 MiB limit"
+    elif status == 200:
+        state = "available" if body and len(body) <= MAX_BODY else "unavailable"
+        if not body or len(body) > MAX_BODY:
+            state = "manual_review"
+            detail += "; response does not establish a comparable source body"
+    else:
+        state = "unavailable"
     result = {"status": state, "http_status": status, "detail": detail, "sha256": hashlib.sha256(body).hexdigest() if state == "available" else None, "elapsed_ms": int((time.monotonic()-start)*1000)}
     if state == "available":
         semantic = html_semantic_digest(body, ctype, url)
