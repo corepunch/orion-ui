@@ -1354,3 +1354,32 @@ Generated from `apps/ledger/ledger.orion`. Read methods return these fields as L
 | `original_id` | `integer` | issued_originals.id |
 | `ordinal` | `integer` |  |
 | `data` | `string` |  |
+
+## `ib.supplier_originals`
+
+| Field | XML type | Relation |
+|---|---|---|
+| `id` | `integer` |  |
+| `document_id` | `integer` | documents.id |
+| `posting_revision_id` | `integer` | posting_revisions.id |
+| `counterparty_id` | `integer` | counterparties.id |
+| `source_number` | `string` |  |
+| `supplier_vat` | `string` |  |
+| `buyer_vat` | `string` |  |
+| `supplier_name` | `string` |  |
+| `buyer_name` | `string` |  |
+| `item_name` | `string` |  |
+| `issue_date` | `date` |  |
+| `due_date` | `date` |  |
+| `recorded_utc` | `string` |  |
+| `size` | `int64` |  |
+| `sha256` | `string` |  |
+
+## `ib.supplier_original_chunks`
+
+| Field | XML type | Relation |
+|---|---|---|
+| `id` | `integer` |  |
+| `original_id` | `integer` | supplier_originals.id |
+| `ordinal` | `integer` |  |
+| `data` | `string` |  |
