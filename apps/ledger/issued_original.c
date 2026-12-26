@@ -199,23 +199,25 @@ bool ledger_original_issue(int document_id,int form_id,db_issued_original_t *out
 }
 
 
-bool ledger_nz_correction_available(void) {
+static bool nz_correction_context(bool trusted_transient) {
   database_t *ib=g_ledger?g_ledger->ib:NULL;
   return ib&&g_ledger->cfg&&!ib->read_only&&!ib->edit_parent&&!ib->access_enabled&&ib->source_path[0]&&
-    !g_ledger->archive_actor[0]&&!strcmp(g_ledger->configuration,"nz-2026");
+    (trusted_transient?(g_ledger->trusted_transient_intent&&g_ledger->archive_actor[0]!=0):g_ledger->archive_actor[0]==0)&&
+    !strcmp(g_ledger->configuration,"nz-2026");
 }
+bool ledger_nz_correction_available(void) { return nz_correction_context(false); }
 
 // NZ IRD: a same-day full cancellation of a reviewed, unpaid supply can be
 // documented independently of the original. No tax return or money movement
 // is generated. The operator supplies the actual provision date and confirms
 // the cancellation; the archive cannot verify delivery to the customer.
-bool ledger_nz_cancel_issued_supply(int document_id,const char *date,const char *reason,
-                                   db_issued_original_t *out,char *error,size_t cap) {
+static bool nz_cancel_issued_supply(int document_id,const char *date,const char *reason,
+                                   db_issued_original_t *out,char *error,size_t cap,bool trusted_transient) {
   if(!g_ledger||!out||!error||!cap)return false;
   error[0]=0;
   memset(out,0,sizeof(*out));
   database_t *ib=g_ledger->ib,*cfg=g_ledger->cfg;
-  if(!ledger_nz_correction_available())
+  if(!nz_correction_context(trusted_transient))
     return fail(error,cap,"This supply correction is only available in a local New Zealand owner book.");
   if(!ledger_valid_date(date)||!reason||strlen(reason)>=sizeof(((db_document_t*)0)->comment))
     return fail(error,cap,"Enter the actual provision date and the reason for the full cancellation.");
@@ -310,4 +312,9 @@ bool ledger_nz_cancel_issued_supply(int document_id,const char *date,const char 
   }
   *out=a;
   return true;
+}
+
+bool ledger_nz_cancel_issued_supply(int document_id,const char *date,const char *reason,
+                                   db_issued_original_t *out,char *error,size_t cap) {
+  return nz_cancel_issued_supply(document_id,date,reason,out,error,cap,false);
 }

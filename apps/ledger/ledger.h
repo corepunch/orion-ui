@@ -39,6 +39,7 @@ typedef struct {
   bool import_on_open;                  // explicit one-time welcome choice, never persisted
   uint8_t assistant_index;              // user preference, independent of the books
   char archive_actor[128];              // authenticated provider owner; empty if no verified actor
+  bool trusted_transient_intent;        // explicit server-owned computation; never set by UI/provider
   char configuration[32];               // active configuration code
   char config_dir[LEDGER_PATH_MAX];     // share/configurations/<code>
   char data_dir[LEDGER_PATH_MAX];       // settings/ledger/<code>
