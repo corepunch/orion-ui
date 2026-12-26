@@ -51,6 +51,7 @@
       <item name="nz_full_cancellation" label="Issue NZ Supply Correction..." />
       <item name="gb_full_offset_credit" label="Issue GB VAT Credit Note..." />
       <item name="ie_full_service_credit" label="Issue IE VAT Credit Note..." />
+      <item name="mt_full_service_credit" label="Issue MT VAT Credit Note..." />
       <item name="lock_period" label="Close Accounting Period..." />
       <item name="print" label="Print Forms" shortcut="Ctrl+P" />
       <item name="original" label="Issue or Export Original..." />

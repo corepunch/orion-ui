@@ -9,7 +9,7 @@ Generated from the six active country configurations and named regressions. **No
 | gb-2026 | 9 | 7 | 3 | 0 | 0 | 0 |
 | ie-2026 | 9 | 7 | 3 | 0 | 0 | 0 |
 | nz-2026 | 9 | 7 | 4 | 0 | 0 | 0 |
-| mt-2026 | 9 | 7 | 2 | 0 | 0 | 0 |
+| mt-2026 | 9 | 7 | 3 | 0 | 0 | 0 |
 
 ## How to read the matrix
 
@@ -42,7 +42,7 @@ Each cell links to its country section. The detailed table separates document de
 | Bank receipts / supplier payments | [authored](#ru-2026) | [tested](#de-2026) | [tested](#gb-2026) | [tested](#ie-2026) | [tested](#nz-2026) | [tested](#mt-2026) |
 | Opening balances / manual journal | [tested](#ru-2026) | [authored](#de-2026) | [authored](#gb-2026) | [authored](#ie-2026) | [authored](#nz-2026) | [authored](#mt-2026) |
 | Advance VAT / deposit and settlement | [shared](#ru-2026) | [gap](#de-2026) | [gap](#gb-2026) | [gap](#ie-2026) | [gap](#nz-2026) | [gap](#mt-2026) |
-| Returns / credit and original invoice | [tested](#ru-2026) | [tested](#de-2026) | [tested](#gb-2026) | [tested](#ie-2026) | [tested](#nz-2026) | [gap](#mt-2026) |
+| Returns / credit and original invoice | [tested](#ru-2026) | [tested](#de-2026) | [tested](#gb-2026) | [tested](#ie-2026) | [tested](#nz-2026) | [tested](#mt-2026) |
 | Warehouse / reserved stock movement | [tested](#ru-2026) | [shared](#de-2026) | [gap](#gb-2026) | [gap](#ie-2026) | [gap](#nz-2026) | [gap](#mt-2026) |
 | Asset acquisition / depreciation | [tested](#ru-2026) | [authored](#de-2026) | [gap](#gb-2026) | [gap](#ie-2026) | [gap](#nz-2026) | [gap](#mt-2026) |
 | Foreign currency / exchange | [tested](#ru-2026) | [gap](#de-2026) | [gap](#gb-2026) | [gap](#ie-2026) | [gap](#nz-2026) | [gap](#mt-2026) |
@@ -300,7 +300,7 @@ Each cell links to its country section. The detailed table separates document de
 | Bank receipts / supplier payments | **tested**: 2027 local exact bank receipts and supplier payments use the reviewed country service workflow and profile currency (IE management consultancy/EUR, NZ registered domestic taxable-supply information/NZD, Malta Article 10 hourly IT support/EUR). Irish served-meal workflows are excluded. Native cases cover partial allocation and remainder, wrong counterparty, duplicate source, overpayment by 0.01, FX, closed period, reversal/cancellation, and save/reopen. A reversal releases an allocation from the reversal posting date; any replacement applies only from its own posting date. Source IDs remain reserved after reversal. Existing 2026 receipt/payment documents remain unchanged; cloud providers do not accept these local bank-evidence rows. | `bank_in`, `bank_out`, `receipt`, `payment` | [`test_exact_bank_country`](../tests/ledger_aging_test.c) |
 | Opening balances / manual journal | **authored**: Manual journal only; no dedicated opening-balance workflow. | `operation` | — |
 | Advance VAT / deposit and settlement | **gap**: No verified local advance-VAT or deposit correction workflow. | — | — |
-| Returns / credit and original invoice | **gap**: No verified country-specific credit-note issuance. | — | — |
+| Returns / credit and original invoice | **tested**: Local wholly unpaid Article 10 on-site software-support credit. Original bytes and exact EUR VAT remain retained; one separate contiguous transactional credit-note series. No refund, partial credit or external filing. | `sale`, `operation`; forms 1, 3 | [`test_mt_issued_sequential_credit`](../tests/ledger_test.c) |
 | Warehouse / reserved stock movement | **gap**: No qualified local stock transaction/valuation workflow. | — | — |
 | Asset acquisition / depreciation | **gap**: No verified local asset/depreciation workflow. | — | — |
 | Foreign currency / exchange | **gap**: Foreign-currency invoicing and tax translation not covered. | — | — |
@@ -316,6 +316,7 @@ Each cell links to its country section. The detailed table separates document de
 **Tested product date windows (not statutory effective dates):**
 - `mt_legacy_2026`: 2026-01-01 to 2026-12-31; reviewed 2026-10-28. Original 2026 development workflows only (source IDs 1).
 - `mt_art10_2027`: 2027-01-01 to 2027-12-31; reviewed 2026-12-25. Domestic privately supplied hourly on-site software support: Article 10 supplier and identified Article 10 customer, EUR, ordinary full invoice, fully recoverable input where applicable, no advance or discount (source IDs 2, 3, 5).
+- `mt_full_unpaid_service_credit`: 2027-01-01 to 2027-12-31; reviewed 2026-12-26. Full agreed same-day credit on retained and wholly unpaid 2027 EUR Article 10 on-site software support; no partial credit or refund (source IDs 2, 3, 3).
 
 **Authored source register.** Dates are shown verbatim as claims in the canonical data; a checked date is not a legal effective date.
 - 1 · [VAT rates and guidance](https://mtca.gov.mt/business-tax/vat1/vat-compliance/vat-rates/vat-rates) · authored from 2026-01-01.

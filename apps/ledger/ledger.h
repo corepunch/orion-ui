@@ -77,6 +77,9 @@ bool ledger_original_export(database_t *ib, int original_id, const char *path);
 bool ledger_nz_correction_available(void);
 bool ledger_gb_credit_available(void);
 bool ledger_ie_credit_available(void);
+bool ledger_mt_credit_available(void);
+bool ledger_mt_issue_full_service_credit(int document_id,const char *operating_date,const char *reason,
+                                         db_issued_original_t *out,char *error,size_t cap);
 bool ledger_ie_issue_full_service_credit(int document_id,const char *operating_date,const char *reason,
                                          db_issued_original_t *out,char *error,size_t cap);
 bool ledger_gb_issue_full_offset_credit(int document_id,const char *operating_date,const char *reason,
@@ -142,6 +145,8 @@ bool ledger_period_boundary(database_t *db, char *boundary, size_t size);
 bool ledger_close_document_blocks(const db_document_t *doc, const char *date);
 int ledger_record_revision(database_t *ib, const db_document_t *doc, const char *action);
 int ledger_reverse_posting(database_t *ib, database_t *cfg, int original_id, const char *date, const char *reason);
+int ledger_reverse_posting_numbered(database_t *ib, database_t *cfg, int original_id, const char *date,
+                                   const char *reason, const char *number);
 // Writes the entries posting would, leaving the posted flag and plugins alone:
 // the document form previews them in its editing context.
 bool ledger_preview_entries(database_t *ib, database_t *cfg, int doc_id);
