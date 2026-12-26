@@ -940,4 +940,22 @@ In die Datenbank importieren?</string>
   <string source="Original filename is too long.">Der Dateiname des Originals ist zu lang.</string>
   <string source="Invalid print template path.">Ungültiger Druckvorlagenpfad.</string>
   <string source="Print template is unavailable.">Die Druckvorlage ist nicht verfügbar.</string>
+  <string source="Record Bank Payment...">Bankbuchung erfassen ...</string>
+  <string source="Record Bank Payment">Bankbuchung erfassen</string>
+  <string source="Bank Payment">Bankbuchung</string>
+  <string source="Direction">Zahlungsrichtung</string>
+  <string source="Bank booking date">Buchungsdatum laut Kontoauszug</string>
+  <string source="Own bank account">Eigenes Bankkonto</string>
+  <string source="Bank transaction ID">Transaktionsreferenz</string>
+  <string source="Local-currency amount">Betrag in Buchwährung</string>
+  <string source="Add allocation">Zuordnung hinzufügen</string>
+  <string source="Edit allocation">Zuordnung bearbeiten</string>
+  <string source="Delete allocation">Zuordnung löschen</string>
+  <string source="Invoice Allocation">Rechnungszuordnung</string>
+  <string source="Posted invoice">Gebuchte Rechnung</string>
+  <string source="Save and Post">Speichern und buchen</string>
+  <string source="Exact bank payments require a local book.">Bankbuchungen mit Rechnungszuordnung benötigen einen lokalen Mandanten.</string>
+  <string source="Check the local-currency bank account, transaction ID, amount and allocations to supported open invoices. The payment was not posted.">Prüfen Sie das Bankkonto in Buchwährung, die Transaktionsreferenz, den Betrag und die Zuordnungen zu unterstützten offenen Rechnungen. Die Zahlung wurde nicht gebucht.</string>
+  <string source="Review unmatched trade-control movements for this counterparty before posting a bank allocation.">Prüfen Sie ungeklärte Bewegungen auf dem Forderungs- oder Verbindlichkeitskonto dieses Geschäftspartners, bevor Sie die Zahlung zuordnen.</string>
+  <string source="This bank transaction ID already has a posting in this book.">Diese Transaktionsreferenz wurde in diesem Mandanten bereits gebucht.</string>
 </strings>

@@ -117,21 +117,49 @@ return function(params)
     end
   end
   local docs=index(ledger.fetch("ib","documents"));local parties=index(ledger.fetch("ib","counterparties"));local groups={receivable={},payable={}}
-  -- The exact local bank path is deliberately limited to the four reviewed
-  -- profiles. Allocation facts are accepted only from a complete, internally
+  -- Allocation facts are accepted only from a complete, internally
   -- consistent posting snapshot; no FIFO inference is made from ledger totals.
-  local exact_bank_profiles={ ["gb-2026"]={in_code="bank_in",out_code="bank_out"},["ie-2026"]={in_code="bank_in",out_code="bank_out"},["nz-2026"]={in_code="bank_in",out_code="bank_out"},["mt-2026"]={in_code="bank_in",out_code="bank_out"} }
+  local exact_bank_profiles={
+    ["de-2026"]={in_code="bank_in_allocated",sales="outgoing_invoice",bank="1200",kind="services",issued_form=9},
+    ["gb-2026"]={in_code="bank_in",out_code="bank_out",flex_dates=true},
+    ["ie-2026"]={in_code="bank_in",out_code="bank_out",kind="ie_mgmt"},
+    ["nz-2026"]={in_code="bank_in",out_code="bank_out",kind="nz_b2b_tsi"},
+    ["mt-2026"]={in_code="bank_in",out_code="bank_out",kind="mt_it_support"},
+  }
+  local bank_policy=exact_bank_profiles[cfg.code]
   local allocation_by_side_party={receivable={},payable={}}
   local bank_documents={};local bank_reversals={}
   local all_entries=ledger.fetch("ib","entries");local entries_by_doc={}
   for _,e in ipairs(all_entries) do entries_by_doc[e.document_id]=entries_by_doc[e.document_id] or {};table.insert(entries_by_doc[e.document_id],e) end
   local account_by_id=index(ledger.fetch("cfg","accounts"))
   local revisions={};local revision_entries={};local revision_allocations={};local reversal_links={}
-  if exact_bank_profiles[cfg.code] then
+  if bank_policy then
     revisions=index(ledger.fetch("ib","posting_revisions"));revision_entries=ledger.fetch("ib","revision_entries")
     local ok,rows=pcall(ledger.fetch,"ib","revision_bank_allocations")
     if ok and type(rows)=="table" then revision_allocations=rows end
     reversal_links=ledger.fetch("ib","reversal_links")
+  end
+  local definite_issued={}
+  if bank_policy and bank_policy.issued_form and #revision_allocations>0 then
+    local ok,originals=pcall(ledger.fetch,"ib","issued_originals")
+    local lines=ledger.fetch("ib","revision_lines")
+    local standard={}
+    for _,line in ipairs(lines) do
+      if line.vat_rate_id~=1 or line.amount_minor<=0 or line.vat_minor<=0 then standard[line.revision_id]=false
+      elseif standard[line.revision_id]==nil then standard[line.revision_id]=true end
+    end
+    if ok and type(originals)=="table" then
+      local seen={}
+      for _,original in ipairs(originals) do
+        local doc=docs[original.document_id]
+        if doc and not seen[original.document_id] and original.form_id==bank_policy.issued_form and
+            original.configuration==cfg.code and original.document_date==doc.date and
+            original.document_number==doc.number and standard[original.posting_revision_id] then
+          definite_issued[original.document_id]=original.posting_revision_id
+        else definite_issued[original.document_id]=nil end
+        seen[original.document_id]=true
+      end
+    end
   end
   local latest_revision={};for _,rev in pairs(revisions) do if not latest_revision[rev.document_id] or latest_revision[rev.document_id].id<rev.id then latest_revision[rev.document_id]=rev end end
   local rev_entries_by={};for _,e in ipairs(revision_entries) do rev_entries_by[e.revision_id]=rev_entries_by[e.revision_id] or {};table.insert(rev_entries_by[e.revision_id],e) end
@@ -143,12 +171,12 @@ return function(params)
   end
   for _,doc in pairs(docs) do if doc.correction_of and doc.correction_of>0 and doc.posted then reverse_docs_by_original[doc.correction_of]=reverse_docs_by_original[doc.correction_of] or {};table.insert(reverse_docs_by_original[doc.correction_of],doc) end end
   local bank_payments={}
-  if exact_bank_profiles[cfg.code] then
+  if bank_policy then
     for _,rev in pairs(revisions) do
       local payment=docs[rev.document_id]
       local type=payment and types[payment.doc_type_id]
-      local incoming=type and type.code==exact_bank_profiles[cfg.code].in_code
-      local outgoing=type and type.code==exact_bank_profiles[cfg.code].out_code
+      local incoming=type and type.code==bank_policy.in_code
+      local outgoing=type and type.code==bank_policy.out_code
       if (incoming or outgoing) and payment and payment.posted and latest_revision[rev.document_id]==rev and rev.action=="post" and
           rev.date>="2027-01-01" and rev.date<="2027-12-31" and
           (not pcall(ordinal,rev.date) or rev.date<=as_of) then
@@ -166,7 +194,7 @@ return function(params)
           pcall(ordinal,rev.date) and
           math.type(rev.total_minor)=="integer" and rev.total_minor>0 and party and party>0 and party==payment.counterparty_id and rev.counterparty_id==party and
           rev.date>="2027-01-01" and rev.date<="2027-12-31" and payment.currency_id==0 and (payment.tax_scheme=="" or payment.tax_scheme=="ordinary")
-        local expected_bank="1000"
+        local expected_bank=bank_policy.bank or "1000"
         local matched_entry=false
         if #actual_entries==1 then
           local e=actual_entries[1];local settlement=incoming and e.credit_id or e.debit_id
@@ -184,7 +212,7 @@ return function(params)
         for _,a in ipairs(rows) do
           local invoice=docs[a.invoice_id];local invoice_rev=revisions[a.invoice_revision_id]
           local invoice_type=invoice and types[invoice.doc_type_id]
-          local eligible_code=incoming and "sale" or "purchase"
+          local eligible_code=incoming and (bank_policy.sales or "sale") or "purchase"
           local invoice_entries=invoice and entries_by_doc[invoice.id] or {}
           local ok=invoice and invoice_rev and invoice.posted and invoice.exact_money and pcall(ordinal,invoice.date) and latest_revision[a.invoice_id]==invoice_rev and
             invoice_rev.lines_captured and invoice_rev.action=="post" and invoice_rev.document_id==invoice.id and
@@ -192,9 +220,13 @@ return function(params)
             invoice_rev.total_minor==invoice.total_minor and invoice_type and invoice_type.form=="document" and invoice_type.exact_money and invoice_type.code==eligible_code and
             invoice.counterparty_id==party and invoice.currency_id==0 and (invoice.tax_scheme=="" or invoice.tax_scheme=="ordinary") and
             invoice.date<rev.date or false
-          local supply_kind=cfg.code=="ie-2026" and "ie_mgmt" or cfg.code=="nz-2026" and "nz_b2b_tsi" or cfg.code=="mt-2026" and "mt_it_support" or nil
-          if supply_kind then ok=ok and invoice.supply_kind==supply_kind end
-          if cfg.code~="gb-2026" then ok=ok and invoice.tax_date==invoice.date and invoice.supply_date==invoice.date end
+          if bank_policy.kind then ok=ok and invoice.supply_kind==bank_policy.kind end
+          if not bank_policy.flex_dates then ok=ok and invoice.tax_date==invoice.date and invoice.supply_date==invoice.date end
+          if bank_policy.issued_form then
+            ok=ok and definite_issued[a.invoice_id]==a.invoice_revision_id and
+              invoice.date>="2027-01-01" and invoice.date<="2027-12-31" and invoice.discount_terms=="" and
+              invoice.advance_invoice_refs==""
+          end
           ok=ok and invoice.import_source=="" and invoice.correction_of==0
           local invoice_side=incoming and "receivable" or "payable";local invoice_party=invoice and invoice.counterparty_id or 0
           local invoice_account=incoming and invoice_type and invoice_type.debit_id or invoice_type and invoice_type.credit_id
@@ -266,9 +298,9 @@ return function(params)
     -- from the ordinary range calculation and the affected party is blocked.
     for _,doc in pairs(docs) do
       local t=types[doc.doc_type_id]
-      if doc.posted and t and t.form=="bank_payment" and (t.code==exact_bank_profiles[cfg.code].in_code or t.code==exact_bank_profiles[cfg.code].out_code) and
+      if doc.posted and t and t.form=="bank_payment" and (t.code==bank_policy.in_code or t.code==bank_policy.out_code) and
           doc.date>="2027-01-01" and doc.date<="2027-12-31" and (not pcall(ordinal,doc.date) or doc.date<=as_of) and not bank_documents[doc.id] then
-        local side=t.code==exact_bank_profiles[cfg.code].in_code and "receivable" or "payable";local party=doc.counterparty_id or 0;local key=side..":"..tostring(party)
+        local side=t.code==bank_policy.in_code and "receivable" or "payable";local party=doc.counterparty_id or 0;local key=side..":"..tostring(party)
         local state=bank_payments[key] or {invalid=false,amount_minor=0};bank_payments[key]=state;state.invalid=true;bank_documents[doc.id]=key
       end
     end
@@ -306,8 +338,7 @@ return function(params)
       local invoice_candidate=bank_state and doc.exact_money and doc.currency_id==0 and doc.import_source=="" and doc.correction_of==0 and
         doc.date==e.date and (cfg.code=="gb-2026" or doc.tax_date==doc.date and doc.supply_date==doc.date) and (doc.tax_scheme=="" or doc.tax_scheme=="ordinary") and
         inv_type and wanted[side][inv_type.code]
-      local supply_kind=cfg.code=="ie-2026" and "ie_mgmt" or cfg.code=="nz-2026" and "nz_b2b_tsi" or cfg.code=="mt-2026" and "mt_it_support" or nil
-      if supply_kind then invoice_candidate=invoice_candidate and doc.supply_kind==supply_kind end
+      if bank_policy and bank_policy.kind then invoice_candidate=invoice_candidate and doc.supply_kind==bank_policy.kind end
       if invoice_candidate then
         p.invoice_lines_by_doc=p.invoice_lines_by_doc or {}
         local line=p.invoice_lines_by_doc[doc.id]
