@@ -26,11 +26,12 @@ def run_test(test,runner,lua):
             result=subprocess.run([lua,str(TOOLS/'marketplace_workbench.lua'),str(workspace),*args],capture_output=True,check=True)
             return json.loads(result.stdout)
         work('sync',str(source));work('map','0007','blue','alias-A','000123')
-        def review(act='review',ok=True,config='ru-2026'):
+        def review(act='review',ok=True,config='ru-2026',use_default=False):
             nonlocal checks
             original=(target.read_bytes(),state.read_bytes())
             cmd=[sys.executable,'-IB',str(TOOLS/'marketplace_stock_review.py'),act,'--lua',lua,'--runner',runner,
                  '--workspace',workspace,'--book',book,'--config',config,'--order','O41','--binding',binding]
+            if use_default:del cmd[cmd.index('--lua'):cmd.index('--lua')+2]
             r=subprocess.run(cmd,capture_output=True,timeout=60)
             assert (r.returncode==0)==ok,(r.returncode,r.stdout,r.stderr)
             assert original==(target.read_bytes(),state.read_bytes()),'a read-only preview changed input bytes'
@@ -47,7 +48,7 @@ def run_test(test,runner,lua):
             line['mapping'].update(item_id=sku,book_sku='QA-AMEND',warehouse_id=location,
                      warehouse_name='Synthetic amendment location',unit_id=1,unit_code='796',base_units_milli_per_sold_unit=1000)
         base['lines'][0]['mapping']['hold']={'status':'operator-linked','id':hold,'source_key':hold_key}
-        write(base);out=review();g,=out['groups']
+        write(base);out=review();assert review(use_default=True)==out;g,=out['groups']
         assert g['ordered_milli']=='5000' and g['picked_milli']=='1000' and g['unpicked_milli']=='4000'
         assert (g['on_hand_milli'],g['reserved_milli'],g['unreserved_milli'])==('6750','6750','0')
         assert g['unpicked_exceeds_unreserved'] and g['operator_linked_remaining_milli']=='2500'
