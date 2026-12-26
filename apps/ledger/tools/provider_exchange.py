@@ -11,6 +11,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import sys
 import subprocess
 import tempfile
@@ -194,7 +195,7 @@ def exact_keys(row, names):
     require(type(row) is dict and set(row) == set(names.split()), "unexpected or missing review fields")
 
 
-def bank_review_partial(statement_bytes, selection_bytes, lua="lua"):
+def bank_review_partial(statement_bytes, selection_bytes, lua=None):
     """Read-only bridge from saved booked rows into the shared settlement calculator.
     Starting amount is a reviewed opening receivable, not the original invoice face."""
     statement = json_data(statement_bytes)
@@ -278,8 +279,10 @@ def bank_review_partial(statement_bytes, selection_bytes, lua="lua"):
     query=dict(snapshot=dict(invoice_ref=invoice,configuration="ru-2026",currency="RUB",tax_scheme="ordinary",
                              tax_date=tax,total_minor=opening),events=events)
     try:
-        proc=subprocess.run([lua,str(Path(__file__).with_name("review_settlement_evidence.lua"))],
+        runtime = lua or shutil.which("lua5.4") or shutil.which("lua54") or "lua"
+        proc=subprocess.run([runtime,str(Path(__file__).with_name("review_settlement_evidence.lua"))],
                             input=json.dumps(query).encode(),capture_output=True,timeout=20)
+        require(proc.stderr.strip() != b"LEDGER_EXACT_LUA_UNAVAILABLE", "Lua with exact integer support is required; choose Lua 5.4 with --lua")
         require(proc.returncode == 0, "shared settlement evaluator refused the evidence; no report written")
         shared=json_data(proc.stdout)
     except (subprocess.TimeoutExpired,OSError):
@@ -415,7 +418,7 @@ def main(argv=None, *, connect=transport, read_token=getpass.getpass):
     partial = commands.add_parser("review-partial", help="offline review of selected booked incoming invoice payments")
     partial.add_argument("--statement",required=True,type=Path)
     partial.add_argument("--selection",required=True,type=Path)
-    partial.add_argument("--lua",default="lua")
+    partial.add_argument("--lua",help="exact-integer Lua interpreter (prefers lua5.4, then lua54, then lua)")
     for command in (b, i, d, partial):
         command.add_argument("--output", required=True, help="new owner-only output file")
     args = parser.parse_args(argv)

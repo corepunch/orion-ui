@@ -129,6 +129,8 @@ python3 apps/ledger/tools/provider_exchange.py review-partial \
   --statement statement-review.json --selection selected-payments.json --output proposed-settlement.json
 ```
 
+The existing calculator requires exact integer Lua. The offline tool prefers an installed `lua5.4`, then `lua54`, then `lua`; use `--lua /path/to/lua5.4` if needed. A bare Lua 5.1 interpreter is refused without output.
+
 The example leaves **35.00 RUB** of the opening **100.00 RUB** after candidate receipts of **40.01** and **24.99**. Only positively identified booked incoming amounts with the exact payer and a single strict reference purpose are eligible (the reference alone, `Payment for invoice REF`, or `Оплата по счету REF` with optional final period). A bank document number is never an invoice reference. Multi-invoice text, free-form descriptions, explicit advance/refund text, foreign currency, mismatched dates, duplicate IDs and partially assigning one transaction are unsupported. Select known ordinary payments only; leave all other operations unallocated. If the total selected exceeds the opening balance, **no amount**, not even the portion that fits, is proposed applied. The report preserves individual source IDs, native booking timestamps and operator-reviewed local dates, input hashes, unassigned IDs and the residual in integer kopecks, without restating payee personal details.
 
 Compare the actual current book independently before recording anything. Re-running the same review is deterministic, not a durable import, real-bank validation, posting or payment authorization. Use a new owner-only output file (`0600` on POSIX); existing reports and both inputs are never overwritten.
