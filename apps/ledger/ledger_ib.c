@@ -20,6 +20,29 @@ static int g_recalculating;  // the rules write through this proc too
 
 static database_t *cfg(void) { return get_database_by_name("cfg"); }
 
+// The deployed Appwrite snapshot contract is v8. The local-only bank suffixes
+// in ledger.orion have no representation in that contract.
+const db_schema_def_t *ledger_appwrite_book_schema(void) {
+  static db_table_schema_t tables[ARRAY_LEN(ledger_ib_tables)];
+  static db_schema_def_t schema;
+  if (schema.tables) return &schema;
+  schema = ledger_ib_schema;
+  schema.table_count = 0;
+  schema.version = 8;
+  for (size_t i = 0; i < ARRAY_LEN(ledger_ib_tables); i++) {
+    const db_table_schema_t *local = &ledger_ib_tables[i];
+    if (local->table_id == TABLE_BANK_ALLOCATIONS || local->table_id == TABLE_REVISION_BANK_ALLOCATIONS) continue;
+    db_table_schema_t *cloud = &tables[schema.table_count++];
+    *cloud = *local;
+    if (cloud->table_id == TABLE_DOCUMENTS || cloud->table_id == TABLE_POSTING_REVISIONS) {
+      cloud->field_count = db_schema_field_index(local, "bank_transaction");
+      cloud->meta_count = cloud->field_count;
+    }
+  }
+  schema.tables = tables;
+  return &schema;
+}
+
 static bool exact_trade_type(int id) {
   const db_doc_type_t *type = cfg() ? (const void *)send_db_message(cfg(), dbFind, TABLE_DOC_TYPES, (void *)(intptr_t)id) : NULL;
   return type && type->exact_money;
@@ -309,6 +332,17 @@ lresult_t ledger_ib(database_t *db, uint32_t msg, uint32_t wparam, void *lparam)
     reserved_doc.id = reserve_document_id(db);
     if (reserved_doc.id <= 0) return 0;
     lparam = &reserved_doc;
+  }
+
+  if ((msg == dbInsert || msg == dbUpdate) && LOWORD(wparam) == TABLE_DOCUMENTS && lparam &&
+      !db_schema_table(db->schema, TABLE_BANK_ALLOCATIONS)) {
+    const db_document_t *doc = lparam;
+    const db_doc_type_t *type = cfg() ? (const void *)send_db_message(cfg(), dbFind, TABLE_DOC_TYPES,
+      (void *)(intptr_t)doc->doc_type_id) : NULL;
+    if (doc->bank_transaction[0] || doc->bank_amount[0] || (type && !strcmp(type->form, "bank_payment"))) {
+      snprintf(db->error, sizeof(db->error), "%s", LEDGER_EXACT_PAYMENT_UNSUPPORTED);
+      return 0;
+    }
   }
 
   if (msg == dbInsert || msg == dbUpdate || msg == dbDelete) {

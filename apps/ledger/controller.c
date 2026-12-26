@@ -480,9 +480,15 @@ static int first_doc_type(const char *form) {
 // The document is created by its dialog, inside the dialog's editing context:
 // Cancel leaves no trace. date (ISO) may be empty.
 static void new_document_of(int type_id, const char *date) {
+  const db_doc_type_t *type = document_type(&(db_document_t){ .doc_type_id = type_id });
+  if (type && !strcmp(type->form, "bank_payment") &&
+      !db_schema_table(g_ledger->ib->schema, TABLE_BANK_ALLOCATIONS)) {
+    message_box(g_ledger->main_win, ui_tr("Exact bank payments require a local book."), ui_tr("Bank Payment"), MB_OK);
+    return;
+  }
   char defaults[64];
   snprintf(defaults, sizeof(defaults), "doc_type_id=%d%s%s", type_id, date && date[0] ? ";date=" : "", date ? date : "");
-  size_t f = document_form(document_type(&(db_document_t){ .doc_type_id = type_id }));
+  size_t f = document_form(type);
   db_dialog_opts_t opts = { .hook = kDocumentForms[f].hook, .defaults = defaults };
   db_form_open(kDocumentForms[f].def, ui_tr(kDocumentForms[f].new_title), view(ID_MAIN_WINDOW_DOCUMENTS_CLIENT), 0, &opts, document_saved, NULL);
 }

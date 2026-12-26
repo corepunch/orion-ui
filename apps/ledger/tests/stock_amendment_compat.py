@@ -25,6 +25,28 @@ def verify(stock_test, runner, previous=None):
         item=find('items','sku','QA-AMEND'); location=find('warehouses','name','Synthetic amendment location')
         def run(binary,label,lua,delta=0):
             book=base/label; shutil.copytree(seed,book)
+            expected=record
+            if label.startswith('older-'):
+                # Construct a v8 stock-only fixture for the old binary. A v9 book
+                # with bank evidence must never be downgraded by this fixture.
+                expected=ET.fromstring(ET.tostring(record))
+                history=expected.attrib.pop('orion-history','').split(',')
+                if history != ['']:
+                    assert history[-1]=='9'
+                    expected.set('orion-history',','.join(history[:-1]))
+                expected.set('orion-version','8')
+                for table in ('bank_allocations','revision_bank_allocations'):
+                    rows=expected.find(table)
+                    assert rows is not None and not len(rows)
+                    expected.remove(rows)
+                for table, fields in {
+                    'documents': ('bank_transaction','bank_amount'),
+                    'posting_revisions': ('bank_transaction','bank_account_number','bank_account_id','counterparty_id'),
+                }.items():
+                    for row in expected.find(table):
+                        for field in fields:
+                            assert row.attrib.pop(field,'') in ('','0')
+                ET.ElementTree(expected).write(book/'infobase.xml',encoding='utf-8',xml_declaration=True)
             script=base/(label+'.lua'); script.write_text(f"""local h={hold}; local k="{KEY}"
 local function balance(held)
   local b=ledger.stock_balance({item},{location}); assert(b.on_hand_milli==6750 and b.reserved_milli==held and b.available_milli==6750-held)
@@ -35,9 +57,9 @@ balance(6750)
             subprocess.run([binary,'--config','ru-2026','--share',str(ROOT/'apps/ledger/share'),'--data',str(book),
                             '--script',str(script),'--write'],check=True,cwd=ROOT)
             saved=ET.parse(book/'infobase.xml').getroot()
-            assert record.get('orion-version')==saved.get('orion-version')=='8'
+            assert saved.get('orion-version')==expected.get('orion-version')==('9' if label=='current' else '8')
             # Compare accounting and inventory rows, not optional formatting.
-            for table in record:
+            for table in expected:
                 old=[r.attrib for r in table]; new=[r.attrib for r in saved.find(table.tag)]
                 if table.tag=='stock_operations' and delta:
                     assert new[:-1]==old and len(new)==len(old)+1
