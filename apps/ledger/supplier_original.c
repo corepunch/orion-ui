@@ -284,3 +284,11 @@ bool ledger_supplier_originals_validate(database_t *ib){
   for(result_node_t *n=rows;n&&ok;n=n->next){const db_supplier_original_chunk_t *p=*(db_supplier_original_chunk_t**)n->data;ok=p&&supplier_get(ib,TABLE_SUPPLIER_ORIGINALS,p->original_id);}
   free_result_list(rows);return ok;
 }
+
+bool ledger_supplier_profile_ok(database_t *ib,const char *profile){
+  if(!ib||!profile)return false;
+  if(!db_schema_table_named(ib->schema,"supplier_originals"))return true;
+  result_node_t *rows=(void*)send_db_message(ib,dbFetch,TABLE_SUPPLIER_ORIGINALS,NULL);
+  bool ok=rows?!strcmp(profile,"de-2026"):!ib->error[0];
+  free_result_list(rows);return ok;
+}
