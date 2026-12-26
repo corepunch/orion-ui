@@ -14,6 +14,7 @@ import urllib.request
 import uuid
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from provision import ROOT,api_key
+from provision import synthetic_fixture_v8
 from reference_client import Appwrite,Books,ENDPOINT,PROJECT,META,NoRedirect,model,parse_xml,q
 sys.path.insert(0,str(ROOT/'tests'))
 from country_provider_reference import references
@@ -44,10 +45,12 @@ def run(env_file,exe):
             for cfg,case in cases.items():
                 reference=case['file'];copied=reference.parent/'cloud-export.xml';dest=reference.parent/'recovered-cloud';dest.mkdir()
                 b=Books(api,uid,cfg,'Synthetic country provider proof');assert b.head()==(0,None)
-                native(['--country-qa-cloud-new',cfg,reference])
+                fixture=reference.parent/'cloud-fixture.xml'
+                fixture.write_bytes(synthetic_fixture_v8(reference.read_bytes()))
+                native(['--country-qa-cloud-new',cfg,fixture])
                 before=b.head();assert before[0]==2 and before[1]['v']==2
                 native(['--country-qa-cloud-reopen',cfg,copied])
-                persisted=parse_xml(reference.read_bytes(),model())
+                persisted=parse_xml(fixture.read_bytes(),model())
                 assert persisted==parse_xml(copied.read_bytes(),model())==parse_xml(b.load(),model()),'Complete typed native/remote comparison failed: '+cfg
                 assert len(persisted[1])==35 and b.head()==before
                 prev=hashlib.sha256(copied.read_bytes()).digest()

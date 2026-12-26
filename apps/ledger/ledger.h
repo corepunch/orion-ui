@@ -45,6 +45,7 @@ typedef struct {
 } ledger_t;
 
 extern ledger_t *g_ledger;
+const db_schema_def_t *ledger_appwrite_book_schema(void);
 database_t *ledger_open_configuration(const char *name,const char *path);
 database_t *ledger_open_archived_chart(const char *path);
 // Source conventions belong to the book configuration, not the language or primary store.

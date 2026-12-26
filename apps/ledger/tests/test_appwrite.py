@@ -43,6 +43,24 @@ class Tests(unittest.TestCase):
     def test_schema(self):
         self.assertEqual(self.schema,{t:{k:f["type"] for k,f in fs.items()} for t,fs in provision.native_types().items()})
         self.assertEqual(len(self.schema),35)
+    def test_local_bank_evidence_is_outside_the_cloud_contract(self):
+        for version,tables in (
+            ("9", {"organizations":[{"id":1}]}),
+            ("8", {"documents":[{"id":1,"bank_transaction":"SYNTHETIC"}]}),
+            ("8", {"bank_allocations":[{"id":1}]}),
+        ):
+            with self.subTest(version=version, tables=tables):
+                xml=cloud.as_xml({"orion-version":version},tables)
+                self.assertRaises(cloud.Failure,self.book.save,xml)
+        self.assertFalse(self.api.rows)
+    def test_synthetic_reference_projection_refuses_nonempty_local_evidence(self):
+        empty = cloud.as_xml({"orion-version":"9", "orion-history":"8,9"},
+                             {"organizations":[{"id":1}], "bank_allocations":[]})
+        projected = provision.synthetic_fixture_v8(empty)
+        self.assertEqual(cloud.parse_xml(projected,self.schema)[0],
+                         {"orion-version":"8", "orion-history":"8"})
+        nonempty = cloud.as_xml({"orion-version":"9"},{"documents":[{"id":1,"bank_transaction":"0"}]})
+        self.assertRaises(ValueError,provision.synthetic_fixture_v8,nonempty)
     def test_atomic_all_and_conflicts(self):
         old=self.open();self.book.save(self.xml(with_lock=True));reopened=self.open()
         self.assertEqual(cloud.parse_xml(reopened.load(),self.schema),cloud.parse_xml(self.xml(with_lock=True),self.schema))
