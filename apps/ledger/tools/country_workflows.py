@@ -75,7 +75,7 @@ put('ru','cash','tested','cash_in cash_out cash_from_bank cash_to_employee',(4,5
 put('de','cash','authored','cash_in cash_out',(2,4),(),'Receipt and cash-book templates; fiscal hardware/GoBD completeness not established.')
 put('ru','bank','authored','bank_in bank_out tax_payment',(6,9),(),'Domestic postings/templates, not verified bank-ready transfers.')
 put('de','bank','authored','bank_in bank_out',(),(),'Domestic account documents, not bank submission/reconciliation.')
-put('gb ie nz mt','bank','authored','receipt payment',(),(),'2026 bank postings defined; these 2027 invoice-only reviews do not extend payments.')
+put('gb ie nz mt','bank','authored','receipt payment',(),('tests/ledger_aging_test.c:test_country',),'2026 legacy bank postings defined; actual 2027 receipt and payment posting is refused. Exact header amounts and durable invoice allocation remain unsupported.')
 put('ru','journal','tested','opening operation',(),(CORE+'test_manual_operation',),'Manual entries; fixtures are not a reconciled external 1C cutover.')
 put('de','journal','authored','opening journal',(),(),'Separate opening and journal types; no accounting migration opinion.')
 put('gb ie nz mt','journal','authored','operation',(),(),'Manual journal only; no dedicated opening-balance workflow.')
@@ -99,6 +99,7 @@ put('ru','balances','tested','',(14,15),(CORE+'test_unpost_and_trial_balance',),
 put('de','balances','tested','',(5,7,8),(CORE+'test_de_2026',),'Journal/balance/DATEV-format export; compatible third-party import not proven.')
 put('gb ie nz mt','balances','shared','',(),(CORE+'test_english_configurations',),'Synthetic receivable, input and output balances; no separate local statutory trial-balance template.')
 put('ru','aging','shared','',(),(CORE+'test_settlement','tests/ledger_home_settlements_test.c'),'Settlements and dashboard balances; not a validated aging-by-due-date report.')
+put('de gb ie nz mt','aging','tested','',(),('tests/ledger_aging_test.c:test_country','tests/aging_native.lua'),'Read-only current posted GL at a booking cutoff, exact domestic minor units and separately aged receivable/payable ranges. Unattributed offsets, missing due dates, legacy or foreign money explicitly qualified/refused; no assumed invoice allocation.')
 put('ru','invoice','tested','sale',(1,2,3),(CORE+'test_invoice_requirements',Y),'2026 native invoice and UPD checks; no future statutory output inferred from posting.')
 put('de','invoice','tested','outgoing_invoice',(1,9),('tests/de_structured_invoice_test.py',),'2026 printable and explicitly eligible 2027 structured domestic UBL; no approved transport/CIUS coverage claim.')
 put('ru','tax_report','tested','',(11,12,13),(CORE+'test_ru_2026',),'Purchase/sales books and VAT summary are working papers, not complete statutory returns.')
@@ -195,6 +196,8 @@ def snapshot(config_dir=None):
         paths.update({f'share/configurations/{cfg}/print/'+f['template']:p/'print'/f['template'] for f in forms.values()})
         for w in scopes:
             paths.update({t.split(':')[0]:APP/t.split(':')[0] for t in w['tests']})
+            if w['id']=='aging' and w['status']=='tested':
+                ref='share/stdplugs/automation/aging.lua';paths[ref]=APP/ref
         entry['implementation_fingerprints']={key:hashlib.sha256(path.read_bytes()).hexdigest() for key,path in sorted(paths.items())}
         for k in ('vat_rates','regulations','workflow_reviews','vat_class_windows','supply_evidence_reviews'):
             entry[k]=sorted(data.get(k,[]),key=lambda r:r['id'])

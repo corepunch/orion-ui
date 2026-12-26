@@ -186,7 +186,7 @@ static void test_recipe_browser(void) {
   script_page_t *page = script_page_open(SHARE "/stdplugs/automation/browser.orion", error, sizeof(error));
   ASSERT(page, error);
   ASSERT_NOT_NULL(script_page_create(page, NULL));
-  ASSERT_EQUAL(count_rows("ledger_recipes", 0), 18);
+  ASSERT_EQUAL(count_rows("ledger_recipes", 0), 19);
   set_text(page, "query", "ПЕЧАТЬ");
   set_text(page, "tags", " СКЛАД , ЭТИКЕТКИ ");
   ASSERT_TRUE(script_page_perform(page, "search"));

@@ -50,7 +50,7 @@ Each cell links to its country section. The detailed table separates document de
 | Tax settlements / prepayments | [authored](#ru-2026) | [authored](#de-2026) | [gap](#gb-2026) | [gap](#ie-2026) | [gap](#nz-2026) | [gap](#mt-2026) |
 | Period close / immutable lock | [tested](#ru-2026) | [authored](#de-2026) | [shared](#gb-2026) | [shared](#ie-2026) | [shared](#nz-2026) | [shared](#mt-2026) |
 | Trial balance / journal reports | [tested](#ru-2026) | [tested](#de-2026) | [shared](#gb-2026) | [shared](#ie-2026) | [shared](#nz-2026) | [shared](#mt-2026) |
-| Customer/supplier aging | [shared](#ru-2026) | [gap](#de-2026) | [gap](#gb-2026) | [gap](#ie-2026) | [gap](#nz-2026) | [gap](#mt-2026) |
+| Customer/supplier aging | [shared](#ru-2026) | [tested](#de-2026) | [tested](#gb-2026) | [tested](#ie-2026) | [tested](#nz-2026) | [tested](#mt-2026) |
 | Outgoing invoice / evidence form | [tested](#ru-2026) | [tested](#de-2026) | [tested](#gb-2026) | [tested](#ie-2026) | [tested](#nz-2026) | [tested](#mt-2026) |
 | VAT/GST working papers / return | [tested](#ru-2026) | [authored](#de-2026) | [authored](#gb-2026) | [authored](#ie-2026) | [authored](#nz-2026) | [authored](#mt-2026) |
 | Statutory e-filing / delivery | [gap](#ru-2026) | [gap](#de-2026) | [gap](#gb-2026) | [gap](#ie-2026) | [gap](#nz-2026) | [gap](#mt-2026) |
@@ -130,7 +130,7 @@ Each cell links to its country section. The detailed table separates document de
 | Tax settlements / prepayments | **authored**: VAT prepayment posting; no ELSTER submission. | `vat_prepayment` | — |
 | Period close / immutable lock | **authored**: Two authored closing rules; no complete annual financial statements. | `closing` | — |
 | Trial balance / journal reports | **tested**: Journal/balance/DATEV-format export; compatible third-party import not proven. | forms 5, 7, 8 | [`test_de_2026`](../tests/ledger_test.c) |
-| Customer/supplier aging | **gap**: No documented, tested local receivable/payable aging report. | — | — |
+| Customer/supplier aging | **tested**: Read-only current posted GL at a booking cutoff, exact domestic minor units and separately aged receivable/payable ranges. Unattributed offsets, missing due dates, legacy or foreign money explicitly qualified/refused; no assumed invoice allocation. | — | [`test_country`](../tests/ledger_aging_test.c), [`aging_native.lua`](../tests/aging_native.lua) |
 | Outgoing invoice / evidence form | **tested**: 2026 printable and explicitly eligible 2027 structured domestic UBL; no approved transport/CIUS coverage claim. | `outgoing_invoice`; forms 1, 9 | [`de_structured_invoice_test.py`](../tests/de_structured_invoice_test.py) |
 | VAT/GST working papers / return | **authored**: VAT summary form, not a submitted UStVA. | forms 6 | — |
 | Statutory e-filing / delivery | **gap**: No verified production filing or approved e-delivery route. | — | — |
@@ -168,7 +168,7 @@ Each cell links to its country section. The detailed table separates document de
 | Goods purchase / sale and cost | **gap**: Four-country service scope excludes stock goods and their VAT treatment. | — | — |
 | Expense / employee advance | **gap**: No verified local employee-expense or advance-report workflow. | — | — |
 | Cash receipt / disbursement | **gap**: No localized cash-register or fiscal receipt workflow. | — | — |
-| Bank receipts / supplier payments | **authored**: 2026 bank postings defined; these 2027 invoice-only reviews do not extend payments. | `receipt`, `payment` | — |
+| Bank receipts / supplier payments | **authored**: 2026 legacy bank postings defined; actual 2027 receipt and payment posting is refused. Exact header amounts and durable invoice allocation remain unsupported. | `receipt`, `payment` | [`test_country`](../tests/ledger_aging_test.c) |
 | Opening balances / manual journal | **authored**: Manual journal only; no dedicated opening-balance workflow. | `operation` | — |
 | Advance VAT / deposit and settlement | **gap**: No verified local advance-VAT or deposit correction workflow. | — | — |
 | Returns / credit and original invoice | **gap**: No verified country-specific credit-note issuance. | — | — |
@@ -179,7 +179,7 @@ Each cell links to its country section. The detailed table separates document de
 | Tax settlements / prepayments | **gap**: No tax settlement document or approved payment workflow. | — | — |
 | Period close / immutable lock | **shared**: Shared period-lock concept; no local close-rule set. | — | — |
 | Trial balance / journal reports | **shared**: Synthetic receivable, input and output balances; no separate local statutory trial-balance template. | — | [`test_english_configurations`](../tests/ledger_test.c) |
-| Customer/supplier aging | **gap**: No documented, tested local receivable/payable aging report. | — | — |
+| Customer/supplier aging | **tested**: Read-only current posted GL at a booking cutoff, exact domestic minor units and separately aged receivable/payable ranges. Unattributed offsets, missing due dates, legacy or foreign money explicitly qualified/refused; no assumed invoice allocation. | — | [`test_country`](../tests/ledger_aging_test.c), [`aging_native.lua`](../tests/aging_native.lua) |
 | Outgoing invoice / evidence form | **tested**: Full GBP invoice: supply, delivered issue and validated tax point shown separately. VAT working book by tax date; journal by booking date. No proof of transmission or statutory return. | `sale`; forms 1 | [`year_boundary_test.py`](../tests/year_boundary_test.py), [`gb_completed_service_test.py`](../tests/gb_completed_service_test.py) |
 | VAT/GST working papers / return | **authored**: Internal reconciliation working paper, not the statutory VAT/GST return. | forms 2 | — |
 | Statutory e-filing / delivery | **gap**: No verified production filing or approved e-delivery route. | — | — |
@@ -208,7 +208,7 @@ Each cell links to its country section. The detailed table separates document de
 | Goods purchase / sale and cost | **gap**: Four-country service scope excludes stock goods and their VAT treatment. | — | — |
 | Expense / employee advance | **gap**: No verified local employee-expense or advance-report workflow. | — | — |
 | Cash receipt / disbursement | **gap**: No localized cash-register or fiscal receipt workflow. | — | — |
-| Bank receipts / supplier payments | **authored**: 2026 bank postings defined; these 2027 invoice-only reviews do not extend payments. | `receipt`, `payment` | — |
+| Bank receipts / supplier payments | **authored**: 2026 legacy bank postings defined; actual 2027 receipt and payment posting is refused. Exact header amounts and durable invoice allocation remain unsupported. | `receipt`, `payment` | [`test_country`](../tests/ledger_aging_test.c) |
 | Opening balances / manual journal | **authored**: Manual journal only; no dedicated opening-balance workflow. | `operation` | — |
 | Advance VAT / deposit and settlement | **gap**: No verified local advance-VAT or deposit correction workflow. | — | — |
 | Returns / credit and original invoice | **tested**: Read-only historical rate/reference check; no credit-note posting or issuance. | — | [`ie_classification_audit.lua`](../tests/ie_classification_audit.lua) |
@@ -219,7 +219,7 @@ Each cell links to its country section. The detailed table separates document de
 | Tax settlements / prepayments | **gap**: No tax settlement document or approved payment workflow. | — | — |
 | Period close / immutable lock | **shared**: Shared period-lock concept; no local close-rule set. | — | — |
 | Trial balance / journal reports | **shared**: Synthetic receivable, input and output balances; no separate local statutory trial-balance template. | — | [`test_english_configurations`](../tests/ledger_test.c) |
-| Customer/supplier aging | **gap**: No documented, tested local receivable/payable aging report. | — | — |
+| Customer/supplier aging | **tested**: Read-only current posted GL at a booking cutoff, exact domestic minor units and separately aged receivable/payable ranges. Unattributed offsets, missing due dates, legacy or foreign money explicitly qualified/refused; no assumed invoice allocation. | — | [`test_country`](../tests/ledger_aging_test.c), [`aging_native.lua`](../tests/aging_native.lua) |
 | Outgoing invoice / evidence form | **tested**: Full itemized EUR invoice; qualifying in-house served meal only, versioned June/July rate and historical reprint. No drinks, takeaway, bundles or amended invoice. | `sale`; forms 1 | [`year_boundary_test.py`](../tests/year_boundary_test.py), [`ie_table_meal_test.py`](../tests/ie_table_meal_test.py) |
 | VAT/GST working papers / return | **authored**: Internal reconciliation working paper, not the statutory VAT/GST return. | forms 2 | — |
 | Statutory e-filing / delivery | **gap**: No verified production filing or approved e-delivery route. | — | — |
@@ -252,7 +252,7 @@ Each cell links to its country section. The detailed table separates document de
 | Goods purchase / sale and cost | **gap**: Four-country service scope excludes stock goods and their VAT treatment. | — | — |
 | Expense / employee advance | **gap**: No verified local employee-expense or advance-report workflow. | — | — |
 | Cash receipt / disbursement | **gap**: No localized cash-register or fiscal receipt workflow. | — | — |
-| Bank receipts / supplier payments | **authored**: 2026 bank postings defined; these 2027 invoice-only reviews do not extend payments. | `receipt`, `payment` | — |
+| Bank receipts / supplier payments | **authored**: 2026 legacy bank postings defined; actual 2027 receipt and payment posting is refused. Exact header amounts and durable invoice allocation remain unsupported. | `receipt`, `payment` | [`test_country`](../tests/ledger_aging_test.c) |
 | Opening balances / manual journal | **authored**: Manual journal only; no dedicated opening-balance workflow. | `operation` | — |
 | Advance VAT / deposit and settlement | **gap**: No verified local advance-VAT or deposit correction workflow. | — | — |
 | Returns / credit and original invoice | **gap**: No verified country-specific credit-note issuance. | — | — |
@@ -263,7 +263,7 @@ Each cell links to its country section. The detailed table separates document de
 | Tax settlements / prepayments | **gap**: No tax settlement document or approved payment workflow. | — | — |
 | Period close / immutable lock | **shared**: Shared period-lock concept; no local close-rule set. | — | — |
 | Trial balance / journal reports | **shared**: Synthetic receivable, input and output balances; no separate local statutory trial-balance template. | — | [`test_english_configurations`](../tests/ledger_test.c) |
-| Customer/supplier aging | **gap**: No documented, tested local receivable/payable aging report. | — | — |
+| Customer/supplier aging | **tested**: Read-only current posted GL at a booking cutoff, exact domestic minor units and separately aged receivable/payable ranges. Unattributed offsets, missing due dates, legacy or foreign money explicitly qualified/refused; no assumed invoice allocation. | — | [`test_country`](../tests/ledger_aging_test.c), [`aging_native.lua`](../tests/aging_native.lua) |
 | Outgoing invoice / evidence form | **tested**: Actual local output: registered domestic supplier information; amount thresholds, not a mandatory invoice. Incoming does not authorize self-billing. | `sale`; forms 3 | [`nz_supply_info_test.py`](../tests/nz_supply_info_test.py) |
 | VAT/GST working papers / return | **authored**: Internal reconciliation working paper, not the statutory VAT/GST return. | forms 2 | — |
 | Statutory e-filing / delivery | **gap**: No verified production filing or approved e-delivery route. | — | — |
@@ -290,7 +290,7 @@ Each cell links to its country section. The detailed table separates document de
 | Goods purchase / sale and cost | **gap**: Four-country service scope excludes stock goods and their VAT treatment. | — | — |
 | Expense / employee advance | **gap**: No verified local employee-expense or advance-report workflow. | — | — |
 | Cash receipt / disbursement | **gap**: No localized cash-register or fiscal receipt workflow. | — | — |
-| Bank receipts / supplier payments | **authored**: 2026 bank postings defined; these 2027 invoice-only reviews do not extend payments. | `receipt`, `payment` | — |
+| Bank receipts / supplier payments | **authored**: 2026 legacy bank postings defined; actual 2027 receipt and payment posting is refused. Exact header amounts and durable invoice allocation remain unsupported. | `receipt`, `payment` | [`test_country`](../tests/ledger_aging_test.c) |
 | Opening balances / manual journal | **authored**: Manual journal only; no dedicated opening-balance workflow. | `operation` | — |
 | Advance VAT / deposit and settlement | **gap**: No verified local advance-VAT or deposit correction workflow. | — | — |
 | Returns / credit and original invoice | **gap**: No verified country-specific credit-note issuance. | — | — |
@@ -301,7 +301,7 @@ Each cell links to its country section. The detailed table separates document de
 | Tax settlements / prepayments | **gap**: No tax settlement document or approved payment workflow. | — | — |
 | Period close / immutable lock | **shared**: Shared period-lock concept; no local close-rule set. | — | — |
 | Trial balance / journal reports | **shared**: Synthetic receivable, input and output balances; no separate local statutory trial-balance template. | — | [`test_english_configurations`](../tests/ledger_test.c) |
-| Customer/supplier aging | **gap**: No documented, tested local receivable/payable aging report. | — | — |
+| Customer/supplier aging | **tested**: Read-only current posted GL at a booking cutoff, exact domestic minor units and separately aged receivable/payable ranges. Unattributed offsets, missing due dates, legacy or foreign money explicitly qualified/refused; no assumed invoice allocation. | — | [`test_country`](../tests/ledger_aging_test.c), [`aging_native.lua`](../tests/aging_native.lua) |
 | Outgoing invoice / evidence form | **tested**: Actual local output: private Article 10 on-site hourly software support (EUR), not fiscal receipts. Incoming does not authorize self-billing. | `sale`; forms 1 | [`mt_art10_test.py`](../tests/mt_art10_test.py) |
 | VAT/GST working papers / return | **authored**: Internal reconciliation working paper, not the statutory VAT/GST return. | forms 2 | — |
 | Statutory e-filing / delivery | **gap**: No verified production filing or approved e-delivery route. | — | — |
