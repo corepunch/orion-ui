@@ -7,6 +7,9 @@
 #include "storage_progress.h"
 #include <platform/platform.h>
 #include <orion/commdlg/commdlg.h>
+#ifndef _WIN32
+#include <sys/stat.h>
+#endif
 // A new infobase starts from the configuration's demo data, posted.
 static database_t *open_infobase(const ledger_storage_choice_t *choice,bool restore_backup) {
   char path[LEDGER_PATH_MAX * 2], demo[LEDGER_PATH_MAX * 2];
@@ -107,6 +110,46 @@ bool ledger_choose_storage(ledger_storage_choice_t *choice,bool importing){
 }
 
 
+#ifndef _WIN32
+// Book writes include a lock, an atomic replacement and a sibling backup. A
+// file grant alone cannot authorize them; the folder grant must match exactly.
+static bool ledger_book_parent(const char *file, char *out, size_t cap) {
+  if (!file || file[0] != '/') return false;
+  const char *separator = strrchr(file, '/');
+  if (!separator[1]) return false;
+  const size_t size = separator == file ? 1 : (size_t)(separator - file);
+  if (size >= cap) return false;
+  memcpy(out, file, size);
+  out[size] = 0;
+  return true;
+}
+
+bool ledger_local_book_folder_matches(const char *file, const char *selected) {
+  char parent[LEDGER_PATH_MAX];
+  struct stat expected, allowed;
+  return selected && selected[0] == '/' && ledger_book_parent(file, parent, sizeof(parent)) &&
+    stat(parent, &expected) == 0 && stat(selected, &allowed) == 0 &&
+    S_ISDIR(expected.st_mode) && S_ISDIR(allowed.st_mode) &&
+    expected.st_dev == allowed.st_dev && expected.st_ino == allowed.st_ino;
+}
+#endif
+
+#if defined(__APPLE__) && TARGET_OS_OSX
+static bool ledger_authorize_book_folder(const char *file) {
+  char folder[LEDGER_PATH_MAX];
+  if (!ledger_book_parent(file, folder, sizeof(folder))) return false;
+  // macOS starts the panel at the book's parent. Processing the book does not
+  // begin until the user grants that same directory; no bookmark is retained.
+  AXopenfilename request = { .lpstrFile = folder, .nMaxFile = sizeof(folder), .Flags = AX_OFN_PATHMUSTEXIST,
+    .lpstrTitle = ui_tr("Allow saves and backups in the book's folder") };
+  if (!axGetFolderName(&request)) return false;
+  if (ledger_local_book_folder_matches(file, folder)) return true;
+  message_box(NULL, ui_tr("Select the folder that contains the chosen book, not another folder. No book was opened or created."),
+    ui_tr("Offline Ledger book"), MB_OK);
+  return false;
+}
+#endif
+
 bool ledger_choose_local(ledger_storage_choice_t *c){
   int action=show_dialog_from_form(&ledger_local_book_form,NULL,NULL,provider_dialog,NULL);
   if(action==ID_LOCAL_BOOK_OPEN)c->local=LEDGER_LOCAL_OPEN;
@@ -116,5 +159,12 @@ bool ledger_choose_local(ledger_storage_choice_t *c){
   snprintf(c->path,sizeof(c->path),"%s","infobase.xml");const char filter[]="Ledger XML (*.xml)\0*.xml\0";
   openfilename_t file={.lStructSize=sizeof(file),.lpstrFile=c->path,.nMaxFile=sizeof(c->path),.lpstrFilter=filter,
     .Flags=c->local==LEDGER_LOCAL_OPEN ? OFN_FILEMUSTEXIST:OFN_PATHMUSTEXIST};
-  return c->local==LEDGER_LOCAL_OPEN ? get_open_filename(&file) : get_save_filename(&file);
+  if (!(c->local==LEDGER_LOCAL_OPEN ? get_open_filename(&file) : get_save_filename(&file))) return false;
+#if defined(__APPLE__) && TARGET_OS_OSX
+  if (axFileDialogsRequireNative() && !ledger_authorize_book_folder(c->path)) {
+    c->path[0] = 0;
+    return false;
+  }
+#endif
+  return true;
 }
