@@ -214,7 +214,7 @@ lua apps/ledger/tools/marketplace_workbench.lua shop-work report
 
 ## Compare one pick list with the native book (read-only)
 
-The workbench's `map` value is an **opaque local picking alias**, not a native Ledger item ID. A seller SKU or barcode is not proof of base units, warehouse or reservation ownership. The checkout operator tool joins them only after a human explicitly identifies each line in a particular existing, single-organization local book.
+Use Lua with native integer support; the preview prefers `lua5.4`, then `lua54`, then `lua`. Override with `--lua` if needed. The workbench's `map` value is an **opaque local picking alias**, not a native Ledger item ID. A seller SKU or barcode is not proof of base units, warehouse or reservation ownership. The checkout operator tool joins them only after a human explicitly identifies each line in a particular existing, single-organization local book.
 
 1. Choose one open, eligible order and the actual local financial book. Start with a private directory (`umask 077`). Run:
    ```sh
