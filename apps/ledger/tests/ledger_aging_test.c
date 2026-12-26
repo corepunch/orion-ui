@@ -39,7 +39,7 @@ static void test_country(const char *config,const char *country) {
   char title[128];snprintf(title,sizeof(title),"%s: real exact aging movements, booking date, reversal, separate balances and legacy blockers",config);TEST(title);
   DB_CLASS(db_schema_xml);DB_CLASS(ledger_ib);g_ledger=&aging_book;memset(g_ledger,0,sizeof(*g_ledger));
   char filename[512];snprintf(g_ledger->config_dir,sizeof(g_ledger->config_dir),"%s%s",CONFIGS,config);
-  snprintf(filename,sizeof(filename),"%s/configuration.lua",g_ledger->config_dir);g_ledger->cfg=ledger_open_configuration("cfg",filename);
+  snprintf(filename,sizeof(filename),"%s/configuration.lua",g_ledger->config_dir);g_ledger->cfg=ledger_test_writable_seed("cfg","db_schema_xml",&ledger_cfg_schema,filename);
   snprintf(filename,sizeof(filename),"%s/demo.xml",g_ledger->config_dir);g_ledger->ib=ledger_test_infobase(filename);
   ASSERT_NOT_NULL(g_ledger->cfg);ASSERT_NOT_NULL(g_ledger->ib);
   register_database("cfg",g_ledger->cfg);register_database("ib",g_ledger->ib);
@@ -70,6 +70,28 @@ static void test_country(const char *config,const char *country) {
       ASSERT_FALSE(ledger_post(g_ledger->ib,g_ledger->cfg,later));
       const db_document_t *d=(void *)send_db_message(g_ledger->ib,dbFind,TABLE_DOCUMENTS,(void *)(intptr_t)later);
       ASSERT(d&&!d->posted&&ledger_count_references(g_ledger->ib,TABLE_ENTRIES,"document_id",later)==0,"existing 2027 bank-writing gap, no posting on failure");
+
+      // Supplying integer minor units on the header alone must not make an
+      // unsupported bank receipt/payment exact-postable. Exact posting also
+      // needs durable invoice allocation evidence before creating GL entries.
+      const db_doc_type_t *payment_type=dtype(dir?"payment":payment);ASSERT_NOT_NULL(payment_type);
+      db_doc_type_t original_type=*payment_type, exact_type=original_type;exact_type.exact_money=true;
+      ASSERT(send_db_message(g_ledger->cfg,dbUpdate,TABLE_DOC_TYPES,&exact_type),"enable exact draft representation for the unsupported workflow probe");
+      db_document_t exact={.doc_type_id=payment_type->id,.counterparty_id=c,.exact_money=true,
+        .amount=20,.total=20,.amount_minor=2000,.total_minor=2000};
+      snprintf(exact.date,sizeof(exact.date),"2027-01-03");
+      const db_document_t *exact_row=(void *)send_db_message(g_ledger->ib,dbInsert,TABLE_DOCUMENTS,&exact);
+      ASSERT_NOT_NULL(exact_row);int exact_id=exact_row->id;
+      exact_row=(void *)send_db_message(g_ledger->ib,dbFind,TABLE_DOCUMENTS,(void *)(intptr_t)exact_id);
+      ASSERT(exact_row&&exact_row->exact_money,"exact payment document type creates an exact draft");
+      ASSERT_FALSE(ledger_post(g_ledger->ib,g_ledger->cfg,exact_id));
+      ASSERT(!strcmp(g_ledger->ib->error,LEDGER_EXACT_PAYMENT_UNSUPPORTED),
+        "unsupported exact bank document reports a specific operator-facing reason");
+      exact_row=(void *)send_db_message(g_ledger->ib,dbFind,TABLE_DOCUMENTS,(void *)(intptr_t)exact_id);
+      ASSERT(exact_row&&exact_row->exact_money&&!exact_row->posted&&
+        ledger_count_references(g_ledger->ib,TABLE_ENTRIES,"document_id",exact_id)==0,
+        "integer header amount alone never posts without a validated exact payment workflow");
+      ASSERT(send_db_message(g_ledger->cfg,dbUpdate,TABLE_DOC_TYPES,&original_type),"restore the original payment document type");
     }
   }
   // Currency evidence in a posted manual journal: the report must not guess
