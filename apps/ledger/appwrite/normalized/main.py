@@ -18,6 +18,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from store import Store,Conflict,Unresolved,DemoThrottled,demo_expiry,check_demo_expiry,canonical,digest
 from rest import Tables,HTTPFailure
 from registry import Registry,verified_identity,DEMO_BOOK_NAME
+from public_demo import admit,anonymous_account
 
 
 def strict_loads(raw):
@@ -49,6 +50,7 @@ def transport(endpoint,project,authorization,deadline):
         try:
             with opener.open(Request(endpoint+path,data=payload,headers=headers,method=method),timeout=min(6,remaining)) as response:
                 raw=response.read(2*1024*1024+1)
+                if method=="DELETE" and response.status==204 and not raw:return {}
                 if len(raw)>2*1024*1024:raise ConnectionError("Provider response too large")
                 try: result=strict_loads(raw)
                 except (ValueError,UnicodeDecodeError):raise ConnectionError("Unconfirmed provider response") from None
@@ -118,10 +120,19 @@ OWNER_QA_DATABASE="ledger-normalized-v5"
 def qualification(env):
     isolated="LEDGER_V5_PREVIEW_ENABLED" in env
     owner="LEDGER_V5_OWNER_QA_ENABLED" in env
-    if not isolated and not owner:return None
-    if isolated and owner:raise ValueError("Ambiguous qualification gate")
+    public="LEDGER_V5_PUBLIC_DEMO_ENABLED" in env
+    if not isolated and not owner and not public:return None
+    if sum((isolated,owner,public))!=1:raise ValueError("Ambiguous qualification gate")
     endpoint=env.get("APPWRITE_FUNCTION_API_ENDPOINT","")
     project=env.get("APPWRITE_FUNCTION_PROJECT_ID","")
+    if public:
+        if (env["LEDGER_V5_PUBLIC_DEMO_ENABLED"]!="anonymous-demo-only" or
+            env.get("LEDGER_V5_PUBLIC_DEMO_DATABASE")!=OWNER_QA_DATABASE or
+            endpoint!=OWNER_QA_ENDPOINT or project!=OWNER_QA_PROJECT or
+            any(k in env for k in ("LEDGER_V5_ISOLATED_DATABASE","LEDGER_V5_OWNER_QA_DATABASE","LEDGER_V5_OWNER_QA_USERS","LEDGER_V5_OWNER_QA_DEMO_USERS"))):
+            raise ValueError("Incorrect public demo environment")
+        return endpoint,project,OWNER_QA_DATABASE,frozenset(),frozenset()
+    if "LEDGER_V5_PUBLIC_DEMO_DATABASE" in env:raise ValueError("Unexpected demo database")
     if owner:
         if (env["LEDGER_V5_OWNER_QA_ENABLED"]!="owner-internal-qa-only" or
             "LEDGER_V5_ISOLATED_DATABASE" in env or
@@ -155,22 +166,27 @@ def main(context):
     except ValueError:return reply({"error":"invalid_qualification_configuration"},503)
     if config is None:return reply({"error":"not_enabled"},503)
     endpoint,project,database,qa_users,demo_users=config
+    public_demo="LEDGER_V5_PUBLIC_DEMO_ENABLED" in os.environ
     try:
         deadline=time.monotonic()+20
         headers=context.req.headers
         jwt=headers.get("x-appwrite-user-jwt");ephemeral=headers.get("x-appwrite-key")
         if not jwt or not ephemeral:return reply({"error":"authentication_required"},401)
-        try:account=transport(endpoint,project,{"X-Appwrite-JWT":jwt},deadline)("GET","/account",None)
+        auth=transport(endpoint,project,{"X-Appwrite-JWT":jwt},deadline)
+        try:
+            account=auth("GET","/account",None)
+            if public_demo:
+                anonymous_account(account,auth("GET","/account/sessions/current",None))
         except HTTPFailure as e:
             return reply({"error":"authentication_required" if e.status in (401,403) else "provider_unavailable"},401 if e.status in (401,403) else 503)
         except (ConnectionError,TimeoutError):return reply({"error":"provider_unavailable"},503)
         uid,created=verified_identity(account)
-        is_demo=uid in demo_users
+        is_demo=public_demo or uid in demo_users
         # Anonymous accounts remain forbidden for normal account/book RPCs.
         # The only exception is a separately preapproved disposable demo ID.
         if not is_demo and (not isinstance(account.get("email"),str) or not account["email"]):
             return reply({"error":"authentication_required"},401)
-        if qa_users is not None and uid not in qa_users:
+        if not public_demo and qa_users is not None and uid not in qa_users:
             return reply({"error":"permission_denied"},403)
         expiry=demo_expiry(created) if is_demo else None
         check_demo_expiry(expiry)
@@ -185,6 +201,10 @@ def main(context):
         if allowed and not re.fullmatch("[a-f0-9]{64}",allowed):return reply({"error":"invalid_seed_configuration"},503)
         db=Tables(transport(endpoint,project,{"X-Appwrite-Key":ephemeral},deadline),database)
         store=Store(db,Registry(db),approved_seeds={allowed}if allowed else (),demo_expires_at=expiry)
+        if public_demo:
+            creating=op=="demo_open" and set(body)=={"o","config"}
+            if creating:reviewed_example(store,body["config"])
+            admit(db,account,create=creating)
         result=demo_dispatch(store,account,body) if is_demo else dispatch(store,account,body)
         return reply({"result":result},200)
     except DemoThrottled:return reply({"error":"demo_save_rate_limited"},429)
