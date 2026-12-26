@@ -21,9 +21,9 @@
       "revision": "Reviewed Malta Article 10 private domestic software-support service (2026-12-25); local EUR bank allocations tested against 2027 invoices; new native service documents now persist exact cents/milli"
     },
     "nz-2026": {
-      "rows": 34,
-      "typed_sha256": "9475b6877ffdc6ba3f42be5ebac16d56464eec5969f54ac4e6686e50ceba72ae",
-      "revision": "Reviewed NZ supplier-issued domestic taxable supply information through 2027 (2026-12-25); local NZD bank allocations tested against 2027 invoices; new native service documents now persist exact cents/milli"
+      "rows": 38,
+      "typed_sha256": "0c38697b9e8ea8ad864919725c88eb84c681fa51892f1c69feef505bdd99fded",
+      "revision": "Reviewed NZ supplier-issued domestic taxable supply information through 2027 (2026-12-25); local NZD bank allocations tested against 2027 invoices; new native service documents now persist exact cents/milli; local full unpaid issued supply cancellation (reviewed 2026-12-26)"
     },
     "ru-2026": {
       "rows": 217,
