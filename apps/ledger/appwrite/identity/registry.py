@@ -56,6 +56,16 @@ def _name_hash(name):
     return _hash(["book-name", unicodedata.normalize("NFC", name)])
 
 
+# Reserved fixed book namespace for one disposable editable demo per principal.
+# Ordinary books cannot claim it, even by guessing the display name or key.
+DEMO_BOOK_NAME="__ledger_internal_reviewed_demo_v11"
+DEMO_BOOK_HASH=_name_hash(DEMO_BOOK_NAME)
+
+
+def is_demo_name(name):
+    return _name_hash(name)==DEMO_BOOK_HASH
+
+
 def _private_row(row):
     if not isinstance(row, dict) or row.get("$permissions") != []:
         raise PermissionError("Unsafe private registry row")

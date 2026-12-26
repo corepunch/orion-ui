@@ -954,43 +954,31 @@ static void test_de_allocated_bank_receipt(void) {
 }
 
 static bool check_appwrite_snapshot(void *context, const void *bytes, size_t length) {
-  bool *saved = context;
-  char *xml = malloc(length + 1);
-  if (!xml) return false;
-  memcpy(xml, bytes, length);
-  xml[length] = 0;
-  *saved = strstr(xml, "orion-version=\"8\"") && strstr(xml, "Synthetic cloud") &&
-    !strstr(xml, "bank_allocations") && !strstr(xml, "bank_transaction") && !strstr(xml, "bank_amount");
-  free(xml);
-  return *saved;
+  bool *saved=context;char *xml=malloc(length+1);if(!xml)return false;
+  memcpy(xml,bytes,length);xml[length]=0;
+  *saved=strstr(xml,"orion-version=\"11\"")&&strstr(xml,"Synthetic current cloud")&&
+    strstr(xml,"bank_allocations")&&strstr(xml,"supplier_originals")&&strstr(xml,"issued_originals");
+  free(xml);return *saved;
 }
 
-static void test_cloud_bank_boundary(void) {
-  TEST("Deployed v8 provider retains native writes and refuses local bank drafts");
-  database_t *cfg = ledger_open_configuration("cfg", CONFIGS "gb-2026/configuration.lua");
-  database_t *ib = create_database_with_schema("ib", "ledger_ib", ledger_appwrite_book_schema(), "");
-  ASSERT(cfg && ib, "open offline provider fixtures");
-  register_database("cfg", cfg);
-  static const char original[] = "<ib orion-version=\"8\"><organizations><organization id=\"1\" name=\"Synthetic cloud\"/></organizations></ib>";
-  bool saved = false;
-  ASSERT_TRUE(db_schema_xml_open_provider(ib, original, sizeof(original)-1, check_appwrite_snapshot, &saved));
-  const db_doc_type_t *bank = (void *)send_db_message(cfg, dbFind,
-    MAKEDWORD(TABLE_DOC_TYPES, ledger_field(cfg, TABLE_DOC_TYPES, "code")), "bank_in");
-  ASSERT_NOT_NULL(bank);
-  db_document_t draft = { .doc_type_id = bank->id };
-  snprintf(draft.date, sizeof(draft.date), "2027-01-01");
-  ASSERT_FALSE(send_db_message(ib, dbInsert, TABLE_DOCUMENTS, &draft));
-  ASSERT(!strcmp(ib->error, LEDGER_EXACT_PAYMENT_UNSUPPORTED), "local-only draft is rejected before storing any row");
-  ASSERT_FALSE(send_db_message(ib, dbGetDirty, 0, NULL));
-  db_document_t invoice = { .id = 1, .doc_type_id = 1, .date = "2026-12-01", .number = "PUR-0001" };
-  ASSERT_TRUE(db_schema_xml(ib, dbInsert, TABLE_DOCUMENTS, &invoice));
-  db_posting_revision_t revision = { .document_id = 1 };
-  ASSERT_TRUE(db_schema_xml(ib, dbInsert, TABLE_POSTING_REVISIONS, &revision));
-  ASSERT_TRUE(send_db_message(ib, dbSave, 0, NULL));
-  ASSERT_TRUE(saved);
-  destroy_database(ib);
-  destroy_database(cfg);
-  PASS();
+static void test_cloud_current_schema_boundary(void) {
+  TEST("Current v11 cloud native schema retains complete evidence without legacy projection");
+  const db_schema_def_t *schema=ledger_cloud_book_schema();
+  ASSERT(schema&&schema->version==11&&schema->baseline_version==11,"current cloud generation only");
+  ASSERT(db_schema_table_named(schema,"bank_allocations")&&db_schema_table_named(schema,"revision_bank_allocations")&&
+         db_schema_table_named(schema,"issued_originals")&&db_schema_table_named(schema,"supplier_originals"),"all typed current tables survive");
+  const db_table_schema_t *documents=db_schema_table_named(schema,"documents");ASSERT_NOT_NULL(documents);
+  ASSERT(db_schema_field_index(documents,"bank_transaction")>=0,"full current bank evidence remains in native schema");
+  database_t *ib=create_database_with_schema("ib","ledger_ib",schema,"");ASSERT_NOT_NULL(ib);
+  static const char original[]="<ib orion-version=\"11\"><organizations><organization id=\"1\" name=\"Synthetic seed\"/></organizations></ib>";
+  bool saved=false;
+  ASSERT_TRUE(db_schema_xml_open_provider(ib,original,sizeof(original)-1,check_appwrite_snapshot,&saved));
+  ASSERT(!ib->source_path[0],"provider has no writable file");
+  const db_organization_t *org=(const void*)send_db_message(ib,dbFind,TABLE_ORGANIZATIONS,(void*)(intptr_t)1);ASSERT_NOT_NULL(org);
+  db_organization_t edited=*org;snprintf(edited.name,sizeof(edited.name),"Synthetic current cloud");
+  ASSERT_TRUE(send_db_message(ib,dbUpdate,TABLE_ORGANIZATIONS,&edited));
+  ASSERT_TRUE(send_db_message(ib,dbSave,0,NULL));ASSERT_TRUE(saved);
+  database_discard_on_destroy(ib);destroy_database(ib);PASS();
 }
 
 int main(void) {
@@ -1002,6 +990,6 @@ int main(void) {
   test_exact_bank_country("ie-2026", "IE", "ie_mgmt", "EUR", "123.00", 12300);
   test_exact_bank_country("nz-2026", "NZ", "nz_b2b_tsi", "NZD", "115.00", 11500);
   test_exact_bank_country("mt-2026", "MT", "mt_it_support", "EUR", "118.00", 11800);
-  test_cloud_bank_boundary();
+  test_cloud_current_schema_boundary();
   TEST_END();
 }
