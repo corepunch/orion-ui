@@ -1114,6 +1114,12 @@ conversion_done:
 static bool ledger_ui_dirty(lua_State *L) { return send_db_message(g_ledger->ib, dbGetDirty, 0, NULL); }
 static const char *ledger_ui_asof(lua_State *L) { return page_host_selection(g_ledger->main_win) == ID_VIEW_HOME ? ledger_home_asof() : ""; }
 static void ledger_ui_status(lua_State *L, const char *text, const char *subtitle) {
+  char demo_status[2048],demo_subtitle[512];
+  if(g_ledger->demo_mode){
+    snprintf(demo_status,sizeof(demo_status),"%s · %s",ui_tr("Cloud demo"),text);
+    snprintf(demo_subtitle,sizeof(demo_subtitle),"%s · %s",ui_tr("Cloud demo"),subtitle);
+    text=demo_status;subtitle=demo_subtitle;
+  }
   send_message(g_ledger->main_win, evStatusBar, 0, (void *)text);
   update_home();
   window_t *page = window_active_page(g_ledger->main_win);
@@ -1200,14 +1206,15 @@ static void ledger_ui_message(lua_State *L, const char *text, const char *title)
 // Explicit recovery export, from the currently open in-memory view even after a
 // network failure. Opening the resulting local copy is a separate user action.
 static void ledger_ui_export_book(lua_State *L) {
-  (void)L;char path[LEDGER_PATH_MAX]="infobase.xml";
+  (void)L;if(!ledger_command_allowed(ID_FILE_EXPORT_BOOK))return;
+  char path[LEDGER_PATH_MAX]="infobase.xml";
   const char filters[]="Ledger XML (*.xml)\0*.xml\0";
   openfilename_t file={.lStructSize=sizeof(file),.hwndOwner=g_ledger->main_win,
     .lpstrFile=path,.nMaxFile=sizeof(path),.lpstrFilter=filters,.Flags=OFN_PATHMUSTEXIST|OFN_NOREPLACE};
   if(!get_save_filename(&file) || !ledger_authorize_atomic_path(g_ledger->main_win,path,false))return;
   if(!db_schema_xml_export_copy(g_ledger->ib,path))
-    message_box(g_ledger->main_win,ui_tr("The copy could not be written. Choose a new filename; existing books are never replaced."),ui_tr("Export Offline Book Copy"),MB_OK);
-  else message_box(g_ledger->main_win,ui_tr("Offline copy saved. Store it privately. Your open book and its storage provider have not changed."),ui_tr("Export Offline Book Copy"),MB_OK);
+    message_box(g_ledger->main_win,ui_tr("The copy could not be written. Choose a new filename; existing books are never replaced."),ui_tr("Export Book Copy"),MB_OK);
+  else message_box(g_ledger->main_win,ui_tr("Book copy saved. Store it privately. Your open book and its storage provider have not changed."),ui_tr("Export Book Copy"),MB_OK);
 }
 static void ledger_ui_save(lua_State *L) {
   window_t *document = mdi_active_document(view(ID_MAIN_WINDOW_DOCUMENTS_CLIENT));
@@ -1328,7 +1335,7 @@ static void ledger_ui_window(lua_State *L, const char *operation) {
     if (button) send_message(document, evCommand, MAKEDWORD(button->id, btnClicked), button);
   } else if (strcmp(operation, "close_document")) luaL_error(L, "unknown window operation '%s'", operation);
 }
-static void ledger_ui_configuration(lua_State *L) { select_configuration(); }
+static void ledger_ui_configuration(lua_State *L) { if(ledger_command_allowed(ID_FILE_CONFIGURATION))select_configuration(); }
 static void ledger_ui_language(lua_State *L) { select_language(); }
 static result_t one_c_source_proc(window_t *w,uint32_t msg,uint32_t wp,void *arg){
   (void)arg;
@@ -1369,14 +1376,14 @@ static result_t odata_login_proc(window_t *w,uint32_t msg,uint32_t wp,void *arg)
   after_save(0);ledger_update_status();message_box(w,summary,ui_tr("1C catalogs imported"),MB_OK);end_dialog(w,1);return true;
 }
 static void ledger_ui_import(lua_State *L) {
-  (void)L;if(!ledger_import_formats(g_ledger->cfg))return;
+  (void)L;if(!ledger_command_allowed(ID_FILE_IMPORT_1C))return;
   int pick=show_dialog_from_form(&ledger_one_c_source_form,NULL,g_ledger->main_win,one_c_source_proc,NULL);
   if(pick==ID_ONE_C_SOURCE_EXCHANGE)import_from_1c(LEDGER_IMPORT_EXCHANGE);
   else if(pick==ID_ONE_C_SOURCE_ONECD)import_from_1c(LEDGER_IMPORT_ONECD);
   else if(pick==ID_ONE_C_SOURCE_STAGE)import_from_1c(LEDGER_IMPORT_STAGE);
   else if(pick==ID_ONE_C_SOURCE_ODATA && ledger_import_allowed(g_ledger->cfg,LEDGER_IMPORT_ODATA))show_dialog_from_form(&ledger_odata_login_form,NULL,g_ledger->main_win,odata_login_proc,NULL);
 }
-static void ledger_ui_addon(lua_State *L) { ledger_open_addon(); }
+static void ledger_ui_addon(lua_State *L) { if(ledger_command_allowed(ID_FILE_ADDON))ledger_open_addon(); }
 static void ledger_ui_labels(lua_State *L) {
   char path[LEDGER_PATH_MAX + 48], error[1024] = "";
   snprintf(path, sizeof(path), "%s/addons/labels/labels.orion", g_ledger->share_dir);
@@ -1386,6 +1393,7 @@ static void ledger_ui_labels(lua_State *L) {
   script_page_close(page);
 }
 static void ledger_ui_recipes(lua_State *L) {
+  if(!ledger_command_allowed(ID_FILE_RECIPES))return;
   char path[LEDGER_PATH_MAX + 48], error[1024] = "";
   snprintf(path, sizeof(path), "%s/stdplugs/automation/browser.orion", g_ledger->share_dir);
   script_page_t *page = script_page_open(path, error, sizeof(error));
@@ -1418,6 +1426,7 @@ static int ledger_ui_recipe_file(lua_State *L) {
   return 1;
 }
 static void ledger_ui_marketplace(lua_State *L) {
+  if(!ledger_command_allowed(ID_FILE_MARKETPLACE))return;
   (void)L;
   ledger_market_open(g_ledger->main_win,g_ledger->share_dir);
 }
@@ -1523,8 +1532,20 @@ void ledger_ui_close(void) {
   script_runtime_release(g_ledger->runtime, g_ledger->controller);
   script_runtime_close(g_ledger->runtime); g_ledger->runtime = NULL;
 }
+bool ledger_command_allowed(uint16_t id) {
+  if(!g_ledger)return false;
+  if(id==ID_FILE_IMPORT_1C && (ledger_cloud_active() || !ledger_import_formats(g_ledger->cfg)))return false;
+  if(g_ledger->demo_mode){
+    switch(id){
+      case ID_FILE_EXPORT_BOOK:case ID_FILE_CONFIGURATION:case ID_FILE_IMPORT_1C:
+      case ID_FILE_IMPORTED_ATTACHMENTS:case ID_FILE_RECIPES:case ID_FILE_MARKETPLACE:case ID_FILE_ADDON:
+        return false;
+    }
+  }
+  return true;
+}
 void ledger_command(uint16_t id) {
-  if (!g_ledger || (id==ID_FILE_IMPORT_1C && (ledger_cloud_active() || !ledger_import_formats(g_ledger->cfg)))) return;
+  if(!ledger_command_allowed(id))return;
   if (!g_ledger->runtime && !ledger_ui_open(g_ledger->share_dir)) return;
   const char *name = id == ID_HOME_PAGE_ALL_DOCUMENTS ? "view.journal" : NULL;
   for (int i = 0; !name && i < ledger_action_meta_count; i++) if (ledger_action_meta[i].id == id) name = ledger_action_meta[i].name;
