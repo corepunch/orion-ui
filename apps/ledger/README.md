@@ -358,7 +358,7 @@ build/bin/orionc --input apps/ledger/ledger.orion --strings apps/ledger/share/lo
 
 ### Country profile source
 
-Maintain official regulatory source references with the [Russian review instructions](docs/regulatory-updates.ru.md) and the [generated clickable source catalogue](docs/regulatory-sources.md). The offline registry check is part of `make ledger-regulatory-check`; public URL monitoring is optional and never updates country rules.
+Maintain official regulatory source references with the [Russian review instructions](docs/regulatory-updates.ru.md) and the [generated clickable source catalogue](docs/regulatory-sources.md). See the [worked change example](docs/regulatory-change-example.ru.md) and the [dated source snapshot review](docs/regulatory-review-2026-12-26.ru.md) for practical review records. The offline registry check is part of `make ledger-regulatory-check`; public URL monitoring is optional and never updates country rules.
 
 Only `configuration.lua` is authored or shipped for each country. It returns literal data, **not executable business logic**. Use named tables containing ordered lists of records: `settings = { { id = 1, … } }`. Record fields are validated against the generated `cfg` schema: exact integer/boolean/number types, valid dates, UTF-8 byte widths, positive unique IDs and known field names. Expressions, function calls, globals and trailing code are not accepted. The app reads these files directly into its immutable typed in-memory configuration; there is no intermediate configuration XML or external Lua process. Posting behavior stays in each configuration’s separate `rules.lua` and plugins.
 
