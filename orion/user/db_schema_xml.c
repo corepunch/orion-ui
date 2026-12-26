@@ -418,6 +418,7 @@ static bool dbs_parse_document(database_t *db, dbs_context_t *ctx, xmlDocPtr doc
     fprintf(stderr, "[db_schema_xml] invalid migration history db=%s path=%s\n", db->name, db->source_path);
     fflush(stderr); xmlFreeDoc(doc); db->open_failed = true; return false;
   }
+  unsigned source_version = found;
   unsigned baseline = dbs_baseline(db->schema);
   bool migrated = found < baseline;
   if (migrated && !ctx->history[0] && !dbs_append_history(ctx, found)) {
@@ -443,7 +444,7 @@ static bool dbs_parse_document(database_t *db, dbs_context_t *ctx, xmlDocPtr doc
   for (xmlNodePtr tn = root->children; tn; tn = tn->next) {
     if (tn->type != XML_ELEMENT_NODE) continue;
     const db_table_schema_t *t = db_schema_table_named(db->schema, (const char *)tn->name);
-    if (!t || t->since_version > found) {
+    if (!t || t->since_version > source_version) {
       fprintf(stderr, "[db_schema_xml] unknown table db=%s table=%s\n", db->name, tn->name);
       fflush(stderr); xmlFreeDoc(doc); dbs_clear(db, ctx); db->open_failed = true; return false;
     }
@@ -710,6 +711,13 @@ static bool dbs_restore_retains_evidence(database_t *db, dbs_context_t *replacem
         ok = found >= 0 && db_record_equal(t->meta, t->meta_count, record, replacement->tables[i].rows[found]);
       }
     }
+    if (ok && db->schema->retains_backup_evidence) {
+      database_t backup = *db;
+      source.userdata = &previous;
+      backup.userdata = replacement;
+      backup.read_only = true;
+      ok = db->schema->retains_backup_evidence(&source, &backup);
+    }
     if (!ok) fprintf(stderr, "[db_schema_xml] backup cannot replace retained evidence; recover it separately\n");
   } else {
     // The operator explicitly asked to restore a backup of an unreadable book.
@@ -752,7 +760,7 @@ bool db_schema_xml_restore_backup(database_t *db) {
     for (xmlNodePtr tn = root->children; valid && tn; tn = tn->next) {
       if (tn->type != XML_ELEMENT_NODE) continue;
       const db_table_schema_t *table = db_schema_table_named(db->schema, (const char *)tn->name);
-      if (!table || table->since_version > checking) { valid = false; break; }
+      if (!table || table->since_version > found) { valid = false; break; }
       for (xmlNodePtr row = tn->children; valid && row; row = row->next) {
         if (row->type != XML_ELEMENT_NODE) continue;
         for (xmlAttrPtr a = row->properties; a; a = a->next)
