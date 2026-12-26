@@ -1408,7 +1408,7 @@ void ledger_unpost(database_t *ib, database_t *cfg, int doc_id) {
   g_posting_depth--;
 }
 
-int ledger_reverse_posting(database_t *ib, database_t *cfg, int original_id, const char *date, const char *reason) {
+static int reverse_posting(database_t *ib, database_t *cfg, int original_id, const char *date, const char *reason, const char *number) {
   if (!ib || !cfg || !ledger_valid_date(date) || !reason || !*reason || strlen(reason) >= 256 || ledger_period_closed(ib, date)) goto rejected;
   const unsigned char *nonspace = (const unsigned char *)reason;
   while (*nonspace && isspace(*nonspace)) nonspace++;
@@ -1448,6 +1448,7 @@ int ledger_reverse_posting(database_t *ib, database_t *cfg, int original_id, con
     .warehouse_id = doc->warehouse_id };
   snprintf(reverse.date, sizeof(reverse.date), "%s", date);
   snprintf(reverse.comment, sizeof(reverse.comment), "%s", reason);
+  if (number) snprintf(reverse.number, sizeof(reverse.number), "%s", number);
   const db_document_t *created = (const void *)send_db_message(ib, dbInsert, TABLE_DOCUMENTS, &reverse);
   int id = created ? created->id : 0;
   bool ok = id != 0;
@@ -1477,6 +1478,17 @@ int ledger_reverse_posting(database_t *ib, database_t *cfg, int original_id, con
 rejected:
   fprintf(stderr, "[ledger] reversal rejected: document=%d date=%s\n", original_id, date ? date : "(null)"); fflush(stderr);
   return 0;
+}
+
+int ledger_reverse_posting(database_t *ib, database_t *cfg, int original_id, const char *date, const char *reason) {
+  return reverse_posting(ib,cfg,original_id,date,reason,NULL);
+}
+
+// The issuing owner transaction has verified and allocated its legal sequence.
+int ledger_reverse_posting_numbered(database_t *ib, database_t *cfg, int original_id, const char *date,
+                                   const char *reason, const char *number) {
+  if (!number || !number[0] || strlen(number)>=sizeof(((db_document_t *)0)->number)) return 0;
+  return reverse_posting(ib,cfg,original_id,date,reason,number);
 }
 
 // Numbers follow the configuration's prefix per document type: ПТ-0001, ...

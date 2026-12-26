@@ -98,7 +98,8 @@ static void ledger_prepare_menus(void){
   }
   const uint32_t hidden[]={ledger_nz_correction_available()?0:ID_DOC_NZ_FULL_CANCELLATION,
     ledger_gb_credit_available()?0:ID_DOC_GB_FULL_OFFSET_CREDIT,
-    ledger_ie_credit_available()?0:ID_DOC_IE_FULL_SERVICE_CREDIT};
+    ledger_ie_credit_available()?0:ID_DOC_IE_FULL_SERVICE_CREDIT,
+    ledger_mt_credit_available()?0:ID_DOC_MT_FULL_SERVICE_CREDIT};
   ledger_filter_menu(MENU_DOC_ITEMS,ARRAY_LEN(MENU_DOC_ITEMS),ledger_active_docs,hidden,ARRAY_LEN(hidden));
 }
 
