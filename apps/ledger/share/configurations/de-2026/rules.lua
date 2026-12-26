@@ -4,6 +4,14 @@
 -- COMPLIANCE.md). Gesetzesänderungen sind Änderungen dieser Datei und der
 -- configuration.lua, kein neuer Programmstand.
 
+-- The configured Lohnsteuer and social-insurance figures are reviewed for
+-- 2025 and 2026 only. This document validator runs for both preview and post.
+function validate_payroll_review_window(ctx)
+  local date = ctx.document.date
+  assert(date >= "2025-01-01" and date <= "2026-12-31",
+    "German payroll parameters are reviewed only for 2025–2026; verify the dated rules before calculating this payroll")
+end
+
 -- Solidaritätszuschlag 5,5 % der Lohnsteuer (§§ 3, 4 SolZG). Freigrenze 2026:
 -- 20.350 € Jahreslohnsteuer in Steuerklasse I, monatlich 1.695,83 €;
 -- Milderungszone: höchstens 11,9 % des die Freigrenze übersteigenden Betrags.
