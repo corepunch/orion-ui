@@ -1655,6 +1655,190 @@
       "title": "Календарь налогоплательщика",
       "url": "https://www.nalog.gov.ru/rn77/taxation/deadlines/",
       "watch": "Проверять официальные сроки налоговых платежей и отчётности на нужный период; при HTTP-ограничении открыть ведомственную страницу вручную."
+    },
+    {
+      "id": "de-payroll-pap-2027-html",
+      "countries": [
+        "de"
+      ],
+      "authority": "Bundesministerium der Finanzen",
+      "topics": [
+        "payroll",
+        "forms",
+        "updates"
+      ],
+      "title": "BMF-Übergangsschreiben vom 04.12.2026 zur Berechnung bzw. Ermittlung der Lohnsteuer ab Januar 2027 (HTML)",
+      "url": "https://www.bundesfinanzministerium.de/Content/DE/Downloads/Steuern/Steuerarten/Lohnsteuer/Programmablaufplan/2026-12-04-berechnung-ermittlung-LSt-ab-Januar-2027.html",
+      "watch": "Проверять официальное письмо от 04.12.2026 и его условия переходного применения PAP 2026 с последующим перерасчётом. Это не новый утверждённый PAP 2027; отдельно уточнять сроки, охват и опубликованные исправления."
+    },
+    {
+      "id": "de-payroll-pap-2027-pdf",
+      "countries": [
+        "de"
+      ],
+      "authority": "Bundesministerium der Finanzen",
+      "topics": [
+        "payroll",
+        "forms",
+        "updates"
+      ],
+      "title": "BMF-Übergangsschreiben vom 04.12.2026 zur Berechnung bzw. Ermittlung der Lohnsteuer ab Januar 2027 (PDF)",
+      "url": "https://www.bundesfinanzministerium.de/Content/DE/Downloads/Steuern/Steuerarten/Lohnsteuer/Programmablaufplan/2026-12-04-berechnung-ermittlung-LSt-ab-Januar-2027.pdf?__blob=publicationFile&v=3",
+      "watch": "Сверять PDF письма от 04.12.2026 с HTML-версией и её исправлениями. Проверять переходное использование PAP 2026 и последующий перерасчёт; не считать письмо новым утверждённым PAP 2027."
+    },
+    {
+      "id": "de-payroll-sgb11-55",
+      "countries": [
+        "de"
+      ],
+      "authority": "Bundesministerium der Justiz — Gesetze im Internet",
+      "topics": [
+        "law",
+        "payroll"
+      ],
+      "title": "SGB XI § 55 — Beitragssatz",
+      "url": "https://www.gesetze-im-internet.de/sgb_11/__55.html",
+      "watch": "Проверять ставки, надбавки/уменьшения, условия по детям и даты действия; не обобщать flat row на особые случаи."
+    },
+    {
+      "id": "de-payroll-sgb11-58",
+      "countries": [
+        "de"
+      ],
+      "authority": "Bundesministerium der Justiz — Gesetze im Internet",
+      "topics": [
+        "law",
+        "payroll"
+      ],
+      "title": "SGB XI § 58 — Beitragstragung bei Beschäftigten",
+      "url": "https://www.gesetze-im-internet.de/sgb_11/__58.html",
+      "watch": "Проверять распределение взносов работодателя и работника, исключения и дату действия."
+    },
+    {
+      "id": "de-payroll-sgb3-341",
+      "countries": [
+        "de"
+      ],
+      "authority": "Bundesministerium der Justiz — Gesetze im Internet",
+      "topics": [
+        "law",
+        "payroll"
+      ],
+      "title": "SGB III § 341 — Beitragssatz in der Arbeitsförderung",
+      "url": "https://www.gesetze-im-internet.de/sgb_3/__341.html",
+      "watch": "Отслеживать редакцию параграфа, изменяющие акты и даты действия; не переносить ставку 2026 года автоматически."
+    },
+    {
+      "id": "de-payroll-sgb3-346",
+      "countries": [
+        "de"
+      ],
+      "authority": "Bundesministerium der Justiz — Gesetze im Internet",
+      "topics": [
+        "law",
+        "payroll"
+      ],
+      "title": "SGB III § 346 — Beitragstragung bei Beschäftigten",
+      "url": "https://www.gesetze-im-internet.de/sgb_3/__346.html",
+      "watch": "Проверять распределение взносов, исключения и даты действия нормы для применимых категорий занятых."
+    },
+    {
+      "id": "de-payroll-sgb3-358",
+      "countries": [
+        "de"
+      ],
+      "authority": "Bundesministerium der Justiz — Gesetze im Internet",
+      "topics": [
+        "law",
+        "payroll"
+      ],
+      "title": "SGB III § 358 — Insolvenzgeldumlage",
+      "url": "https://www.gesetze-im-internet.de/sgb_3/__358.html",
+      "watch": "Проверять норму и ссылки на исключения/освобождения; ставка и предел базы требуют отдельного подтверждения."
+    },
+    {
+      "id": "de-payroll-sgb3-360",
+      "countries": [
+        "de"
+      ],
+      "authority": "Bundesministerium der Justiz — Gesetze im Internet",
+      "topics": [
+        "law",
+        "payroll"
+      ],
+      "title": "SGB III § 360 — Umlagesatz",
+      "url": "https://www.gesetze-im-internet.de/sgb_3/__360.html",
+      "watch": "Проверять установленный Umlagesatz, дату действия, изменения и исключения. Отдельно подтвердить параметры 2027 года и предел базы до изменения профиля."
+    },
+    {
+      "id": "de-payroll-sgb5-241",
+      "countries": [
+        "de"
+      ],
+      "authority": "Bundesministerium der Justiz — Gesetze im Internet",
+      "topics": [
+        "law",
+        "payroll"
+      ],
+      "title": "SGB V § 241 — Allgemeiner Beitragssatz",
+      "url": "https://www.gesetze-im-internet.de/sgb_5/__241.html",
+      "watch": "Отслеживать редакцию общего взноса и даты изменений; не считать её индивидуальной ставкой конкретной Krankenkasse."
+    },
+    {
+      "id": "de-payroll-sgb5-242a",
+      "countries": [
+        "de"
+      ],
+      "authority": "Bundesministerium der Justiz — Gesetze im Internet",
+      "topics": [
+        "law",
+        "payroll"
+      ],
+      "title": "SGB V § 242a — Durchschnittlicher Zusatzbeitragssatz",
+      "url": "https://www.gesetze-im-internet.de/sgb_5/__242a.html",
+      "watch": "Проверять официальное годовое значение среднего Zusatzbeitrag и дату действия; не выводить ставку отдельной кассы из среднего значения."
+    },
+    {
+      "id": "de-payroll-sgb5-249",
+      "countries": [
+        "de"
+      ],
+      "authority": "Bundesministerium der Justiz — Gesetze im Internet",
+      "topics": [
+        "law",
+        "payroll"
+      ],
+      "title": "SGB V § 249 — Tragung der Beiträge bei versicherungspflichtiger Beschäftigung",
+      "url": "https://www.gesetze-im-internet.de/sgb_5/__249.html",
+      "watch": "Проверять распределение взносов и исключения, не распространяя правило на другие категории."
+    },
+    {
+      "id": "de-payroll-sgb6-158",
+      "countries": [
+        "de"
+      ],
+      "authority": "Bundesministerium der Justiz — Gesetze im Internet",
+      "topics": [
+        "law",
+        "payroll"
+      ],
+      "title": "SGB VI § 158 — Beitragssätze",
+      "url": "https://www.gesetze-im-internet.de/sgb_6/__158.html",
+      "watch": "Сверять ставку и дату действия с официальными параметрами расчётного периода."
+    },
+    {
+      "id": "de-payroll-sgb6-168",
+      "countries": [
+        "de"
+      ],
+      "authority": "Bundesministerium der Justiz — Gesetze im Internet",
+      "topics": [
+        "law",
+        "payroll"
+      ],
+      "title": "SGB VI § 168 — Beitragstragung bei Beschäftigten",
+      "url": "https://www.gesetze-im-internet.de/sgb_6/__168.html",
+      "watch": "Проверять распределение взносов, условия и дату действия; сверять расчётную базу отдельно."
     }
   ]
 }
