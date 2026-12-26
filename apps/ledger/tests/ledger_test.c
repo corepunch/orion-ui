@@ -4092,6 +4092,14 @@ static void test_mt_issued_sequential_credit(void) {
 
   ASSERT(ledger_mt_issue_full_service_credit(ids[0],"2027-01-19",reason,&notes[0],error,sizeof(error)),error);
   ASSERT_STR_EQUAL(notes[0].document_number,"MT-CN-000001");
+  // The actual correction has the correct operation type and exact evidence,
+  // but generic rendering must never recreate it outside explicit issuance.
+  const db_document_t *correction=(const void*)send_db_message(ib,dbFind,TABLE_DOCUMENTS,(void*)(intptr_t)notes[0].document_id);
+  ASSERT_NOT_NULL(correction);
+  char *generic=NULL,generic_name[256],generic_sha[65];size_t generic_size=0;
+  ASSERT_FALSE(ledger_render_original(correction,3,&generic,&generic_size,generic_name,generic_sha,error,sizeof(error)));
+  ASSERT(!generic&&!generic_size&&strstr(error,"Use the explicit local credit-note workflow"),"explicit MT refusal, no generic rendered bytes");
+
   ASSERT(ledger_mt_issue_full_service_credit(ids[0],"2027-01-19",reason,&again,error,sizeof(error)),error);
   ASSERT_EQUAL(again.id,notes[0].id);
   ASSERT_FALSE(ledger_mt_issue_full_service_credit(ids[0],"2027-01-20",reason,&again,error,sizeof(error)));
