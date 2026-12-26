@@ -988,4 +988,13 @@ In die Datenbank importieren?</string>
   <string source="Choose a bank booking date in an open period.">Wählen Sie ein Buchungsdatum in einer offenen Periode.</string>
   <string source="No amount or allocation slot is available. Edit or remove an existing allocation.">Kein Betrag oder Platz für eine weitere Zuordnung verfügbar. Bearbeiten oder entfernen Sie eine vorhandene Zuordnung.</string>
   <string source="Too many eligible invoices to display without omitting entries.">Zu viele geeignete Rechnungen für eine vollständige Anzeige.</string>
+  <string source="Your bookkeeping, online or offline.">Ihre Buchhaltung, online oder offline.</string>
+  <string source="Open demo database">Demodatenbank öffnen</string>
+  <string source="Explore sample books. No account needed.">Beispiele ansehen, ohne Konto.</string>
+  <string source="Ledger account">Ledger-Konto</string>
+  <string source="Choose a sample company">Beispielfirma auswählen</string>
+  <string source="A fresh local demo opens without an account.">Eine neue lokale Demo wird ohne Konto geöffnet.</string>
+  <string source="No demo databases are installed.">Keine Demodatenbanken installiert.</string>
+  <string source="The demo folder could not be created.">Der Demoordner konnte nicht erstellt werden.</string>
+  <string source="Demo book">Demobuch</string>
 </strings>

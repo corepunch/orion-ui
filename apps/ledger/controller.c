@@ -1074,6 +1074,12 @@ conversion_done:
 static bool ledger_ui_dirty(lua_State *L) { return send_db_message(g_ledger->ib, dbGetDirty, 0, NULL); }
 static const char *ledger_ui_asof(lua_State *L) { return page_host_selection(g_ledger->main_win) == ID_VIEW_HOME ? ledger_home_asof() : ""; }
 static void ledger_ui_status(lua_State *L, const char *text, const char *subtitle) {
+  char demo_status[2048],demo_subtitle[512];
+  if(g_ledger->demo_mode){
+    snprintf(demo_status,sizeof(demo_status),"%s · %s",ui_tr("Demo book"),text);
+    snprintf(demo_subtitle,sizeof(demo_subtitle),"%s · %s",ui_tr("Demo book"),subtitle);
+    text=demo_status;subtitle=demo_subtitle;
+  }
   send_message(g_ledger->main_win, evStatusBar, 0, (void *)text);
   update_home();
   window_t *page = window_active_page(g_ledger->main_win);

@@ -7,8 +7,14 @@
 #include "storage_progress.h"
 #include <platform/platform.h>
 #include <orion/commdlg/commdlg.h>
-#ifndef _WIN32
+#include <errno.h>
+#include <time.h>
+#ifdef _WIN32
+#include <direct.h>
+#define demo_mkdir(p) _mkdir(p)
+#else
 #include <sys/stat.h>
+#define demo_mkdir(p) mkdir((p),0700)
 #endif
 // A new infobase starts from the configuration's demo data, posted.
 static database_t *open_infobase(const ledger_storage_choice_t *choice,bool restore_backup) {
@@ -76,37 +82,86 @@ static result_t provider_dialog(window_t *w,uint32_t msg,uint32_t wp,void *arg){
   if(cmd==ID_LOCAL_BOOK_OPEN || cmd==ID_LOCAL_BOOK_CREATE || cmd==ID_LOCAL_BOOK_EXAMPLE)
     g_ledger->import_on_open=ledger_import_formats(g_ledger->cfg)!=0 &&
       send_message(get_window_item(w,ID_LOCAL_BOOK_IMPORT_1C),btnGetCheck,0,NULL)!=0;
-  if(cmd==ID_STORAGE_PICK_LOGIN || cmd==ID_STORAGE_PICK_SIGNUP){
-#ifdef LEDGER_NATIVE_APPWRITE
-    char email[320]={0},pass[512]={0},error[256]="Could not start the account request.";
-    send_message(get_window_item(w,ID_STORAGE_PICK_EMAIL),edGetText,sizeof(email),email);
-    if(!email[0] || !textedit_take_password(get_window_item(w,ID_STORAGE_PICK_PASSWORD),pass,sizeof(pass))){
-      message_box(w,ui_tr("Enter your email and password."),ui_tr("Welcome to Ledger"),MB_OK);return true;
-    }
-    welcome_auth_job job={g_ledger->share_dir,email,pass,cmd==ID_STORAGE_PICK_SIGNUP,error,sizeof(error)};
-    bool ok=ledger_storage_wait(w,"Connecting to your account…",welcome_auth,&job);
-    for(volatile char *p=pass;p<pass+sizeof(pass);++p)*p=0;
-    if(!ok){ledger_cloud_close();message_box(w,error,ui_tr("Cannot sign in"),MB_OK);return true;}
-#else
-    message_box(w,ui_tr("Cloud accounts currently require macOS or Linux."),ui_tr("Welcome to Ledger"),MB_OK);return true;
-#endif
-  }
   if(cmd==ID_STORAGE_PICK_CANCEL || cmd==ID_STORAGE_IMPORT_PICK_CANCEL || cmd==ID_LOCAL_BOOK_CANCEL){end_dialog(w,0);return true;}
   end_dialog(w,cmd);return true;
+}
+static result_t welcome_account_dialog(window_t *w,uint32_t msg,uint32_t wp,void *arg) {
+  if(msg==evCreate){
+    const bool *signup=w->userdata=arg;
+    const char *title=ui_tr(*signup ? "Create account" : "Sign in");
+    set_window_item_text(w,ID_STORAGE_AUTH_HEADING,"%s",title);
+    set_window_item_text(w,ID_STORAGE_AUTH_SUBMIT,"%s",title);
+    return true;
+  }
+  if(msg==evClose){end_dialog(w,0);return true;}
+  if(msg!=evCommand || HIWORD(wp)!=btnClicked)return false;
+  const uint16_t cmd=LOWORD(wp);
+  if(cmd==ID_STORAGE_AUTH_CANCEL){end_dialog(w,0);return true;}
+  if(cmd!=ID_STORAGE_AUTH_SUBMIT)return false;
+#ifdef LEDGER_NATIVE_APPWRITE
+  const bool *signup=w->userdata;
+  char email[320]={0},pass[512]={0},error[256]="Could not start the account request.";
+  send_message(get_window_item(w,ID_STORAGE_AUTH_EMAIL),edGetText,sizeof(email),email);
+  if(!email[0] || !textedit_take_password(get_window_item(w,ID_STORAGE_AUTH_PASSWORD),pass,sizeof(pass))){
+    message_box(w,ui_tr("Enter your email and password."),ui_tr("Welcome to Ledger"),MB_OK);return true;
+  }
+  welcome_auth_job job={g_ledger->share_dir,email,pass,*signup,error,sizeof(error)};
+  bool ok=ledger_storage_wait(w,"Connecting to your account…",welcome_auth,&job);
+  for(volatile char *p=pass;p<pass+sizeof(pass);++p)*p=0;
+  if(!ok){ledger_cloud_close();message_box(w,error,ui_tr("Cannot sign in"),MB_OK);return true;}
+  end_dialog(w,1);
+#else
+  message_box(w,ui_tr("Cloud accounts currently require macOS or Linux."),ui_tr("Welcome to Ledger"),MB_OK);
+#endif
+  return true;
+}
+bool ledger_choose_account(bool signup) {
+  return show_dialog_from_form(&ledger_storage_auth_form,NULL,NULL,welcome_account_dialog,&signup)!=0;
 }
 bool ledger_choose_storage(ledger_storage_choice_t *choice,bool importing){
   int result=0;
   if(!importing){
-    result=show_dialog_from_form(&ledger_storage_pick_form,NULL,NULL,provider_dialog,NULL);
-    if(!result)return false;
-    if(result==ID_STORAGE_PICK_LOCAL){*choice=(ledger_storage_choice_t){LEDGER_STORAGE_LOCAL,false};return true;}
-    if(result==ID_STORAGE_PICK_LOGIN || result==ID_STORAGE_PICK_SIGNUP){*choice=(ledger_storage_choice_t){LEDGER_STORAGE_APPWRITE,false};return true;}
-    return false;
+    for(;;){
+      result=show_dialog_from_form(&ledger_storage_pick_form,NULL,NULL,provider_dialog,NULL);
+      if(!result)return false;
+      if(result==ID_STORAGE_PICK_LOCAL){*choice=(ledger_storage_choice_t){LEDGER_STORAGE_LOCAL,false};return true;}
+      if(result==ID_STORAGE_PICK_DEMO){*choice=(ledger_storage_choice_t){.primary=LEDGER_STORAGE_LOCAL,.local=LEDGER_LOCAL_EXAMPLE,.demo=true};return true;}
+      if(result==ID_STORAGE_PICK_LOGIN || result==ID_STORAGE_PICK_SIGNUP){
+        bool signup=result==ID_STORAGE_PICK_SIGNUP;
+        if(ledger_choose_account(signup)){
+          *choice=(ledger_storage_choice_t){LEDGER_STORAGE_APPWRITE,false};return true;
+        }
+        // Cancel or close returns to the uncluttered welcome without opening any data.
+        continue;
+      }
+      return false;
+    }
   }
   result=show_dialog_from_form(&ledger_storage_import_pick_form,NULL,NULL,provider_dialog,NULL);
   if(result==ID_STORAGE_IMPORT_PICK_LOCAL){*choice=(ledger_storage_choice_t){LEDGER_STORAGE_LOCAL,true};return true;}
   if(result==ID_STORAGE_IMPORT_PICK_APPWRITE){*choice=(ledger_storage_choice_t){LEDGER_STORAGE_APPWRITE,true};return true;}
   return false;
+}
+
+
+bool ledger_demo_book_path(const char *settings,const char *code,char *out,size_t cap) {
+  if(!settings || !settings[0] || !code || !code[0] || !out || !cap)return false;
+  out[0]=0;
+  for(const char *p=code;*p;p++)if(!((*p>='a'&&*p<='z')||(*p>='0'&&*p<='9')||*p=='-'))return false;
+  char parent[LEDGER_PATH_MAX],folder[LEDGER_PATH_MAX];
+  int n=snprintf(parent,sizeof(parent),"%s/ledger-demos",settings);
+  if(n<0 || (size_t)n>=sizeof(parent) || !axMkDir(parent))return false;
+  const long long now=(long long)time(NULL);
+  for(unsigned i=0;i<1000;i++){
+    n=snprintf(folder,sizeof(folder),"%s/%s-%lld-%u",parent,code,now,i);
+    if(n<0 || (size_t)n>=sizeof(folder))return false;
+    n=snprintf(out,cap,"%s/infobase.xml",folder);
+    if(n<0 || (size_t)n>=cap){out[0]=0;return false;}
+    // Unlike axMkDir, mkdir itself refuses existing paths, even for simultaneous opens.
+    if(!demo_mkdir(folder))return true;
+    if(errno!=EEXIST)break;
+  }
+  out[0]=0;return false;
 }
 
 

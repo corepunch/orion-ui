@@ -2434,15 +2434,32 @@
       <Button name="example" text="Create example book"/>
       <Button name="cancel" text="Cancel"/>
     </form>
-    <form name="storage_pick" title="Welcome to Ledger" width="460" spacing="6" padding="10">
-      <Label text="Sign in for private cloud books or work offline without an account."/>
-      <Label text="Email"/><TextBox name="email"/>
-      <Label text="Password"/><TextBox name="password" flags="TEXTEDIT_PASSWORD"/>
-      <StackView orientation="horizontal" spacing="5">
-        <Button name="login" text="Sign in" flags="BUTTON_DEFAULT"/><Button name="signup" text="Create account"/>
+    <form name="storage_pick" title="Welcome to Ledger" width="420" spacing="9" padding="18">
+      <Label text="Ledger" font="title"/>
+      <Label text="Your bookkeeping, online or offline."/>
+      <StackView orientation="horizontal" spacing="6">
+        <Button name="login" text="Sign in"/><Button name="signup" text="Create account"/>
       </StackView>
       <Button name="local" text="Work offline"/>
+      <Button name="demo" text="Open demo database" flags="BUTTON_DEFAULT"/>
+      <Label text="Explore sample books. No account needed." font="small" color="text-disabled"/>
       <Button name="cancel" text="Cancel"/>
+    </form>
+    <form name="storage_auth" title="Ledger account" width="400" spacing="8" padding="18">
+      <Label name="heading" font="title"/>
+      <Label text="Email"/><TextBox name="email"/>
+      <Label text="Password"/><TextBox name="password" flags="TEXTEDIT_PASSWORD"/>
+      <StackView orientation="horizontal" spacing="6">
+        <Button name="submit" text="Continue" flags="BUTTON_DEFAULT"/><Button name="cancel" text="Cancel"/>
+      </StackView>
+    </form>
+    <form name="demo_pick" title="Open demo database" width="420" spacing="9" padding="18">
+      <Label text="Choose a sample company" font="title"/>
+      <ComboBox name="database"/>
+      <Label text="A fresh local demo opens without an account."/>
+      <StackView orientation="horizontal" spacing="6">
+        <Button name="open" text="Open demo database" flags="BUTTON_DEFAULT"/><Button name="cancel" text="Cancel"/>
+      </StackView>
     </form>
     <form name="retired_book" title="Recover existing private book" width="460" spacing="6" padding="10">
       <Label text="Sign in to export this retired book and its original chart. No book is created or changed."/>

@@ -18,13 +18,17 @@
 // The dedicated visual harness is the outer shell and must run its own render loop.
 #undef ui_is_running
 #undef ui_request_quit
-static bool aw_login_seen,aw_login_masked,aw_welcome_seen;
+static bool aw_login_seen,aw_login_masked,aw_welcome_seen,aw_auth_masked;
 static void aw_on_create(window_t *w,uint32_t msg,uint32_t wp,void *arg,void *unused){
   (void)msg;(void)wp;(void)arg;(void)unused;
   if(!(w->flags&WINDOW_DIALOG))return;
   if(get_window_item(w,ID_STORAGE_PICK_LOGIN)){
-    window_t *password=get_window_item(w,ID_STORAGE_PICK_PASSWORD);
-    aw_welcome_seen=get_window_item(w,ID_STORAGE_PICK_SIGNUP) && get_window_item(w,ID_STORAGE_PICK_LOCAL) && password && (password->flags&TEXTEDIT_PASSWORD);
+    aw_welcome_seen=get_window_item(w,ID_STORAGE_PICK_SIGNUP) && get_window_item(w,ID_STORAGE_PICK_LOCAL) && get_window_item(w,ID_STORAGE_PICK_DEMO) && !get_window_item(w,ID_STORAGE_AUTH_PASSWORD);
+    return;
+  }
+  if(get_window_item(w,ID_STORAGE_AUTH_SUBMIT)){
+    window_t *password=get_window_item(w,ID_STORAGE_AUTH_PASSWORD);
+    aw_auth_masked=password && (password->flags&TEXTEDIT_PASSWORD);
     return;
   }
   if(!get_window_item(w,ID_CLOUD_LOGIN_CANCEL))return;
@@ -61,6 +65,28 @@ static void startup_paths(void){
   ASSERT(count_result_list(release_rows)==5 &&
          !ledger_catalog_has_configuration(release_catalog,"ru-2026"),"filtered release catalog offers five profiles and no Russian profile");
   free_result_list(release_rows);
+  ledger_demo_choice_t demos[16];
+  size_t count=ledger_demo_choices(release_catalog,g_ledger->share_dir,demos,ARRAY_LEN(demos));
+  ASSERT_EQUAL(count,5); // No RU hardcode or inaccessible profile leaked through a filtered catalog.
+  for(size_t i=0;i<count;i++)ASSERT(demos[i].configuration_id!=3 && demos[i].organization[0],"installed profile has its bundled organization name");
+  count=ledger_demo_choices(g_ledger->catalog,g_ledger->share_dir,demos,ARRAY_LEN(demos));
+  ASSERT_EQUAL(count,6);
+  bool found_romashka=false;
+  for(size_t i=0;i<count;i++)if(demos[i].configuration_id==3)found_romashka=!strcmp(demos[i].organization,"ООО \"Ромашка\"");
+  ASSERT(found_romashka,"actual Russian demo name is read from XML");
+  char first_demo[LEDGER_PATH_MAX],second_demo[LEDGER_PATH_MAX];
+  ASSERT(ledger_demo_book_path(path,"ru-2026",first_demo,sizeof(first_demo)),"first fresh app-controlled demo folder");
+  FILE *marker=fopen(first_demo,"wb");ASSERT(marker,"first demo marker");fputs("preserve",marker);fclose(marker);
+  ASSERT(ledger_demo_book_path(path,"ru-2026",second_demo,sizeof(second_demo)) && strcmp(first_demo,second_demo) && !axPathExists(second_demo),"repeat demo allocates a different fresh path");
+  marker=fopen(first_demo,"rb");char marker_text[16]={0};ASSERT(marker && fgets(marker_text,sizeof(marker_text),marker),"prior demo unchanged");fclose(marker);ASSERT_STR_EQUAL(marker_text,"preserve");
+  char invalid[LEDGER_PATH_MAX];ASSERT(!ledger_demo_book_path(path,"../../outside",invalid,sizeof(invalid)),"demo path rejects invalid catalog code");
+  remove(first_demo);strrchr(first_demo,'/')[0]=0;strrchr(second_demo,'/')[0]=0;
+  char demo_parent[LEDGER_PATH_MAX];snprintf(demo_parent,sizeof(demo_parent),"%s/ledger-demos",path);
+#ifdef _WIN32
+  _rmdir(first_demo);_rmdir(second_demo);_rmdir(demo_parent);
+#else
+  rmdir(first_demo);rmdir(second_demo);rmdir(demo_parent);
+#endif
   snprintf(g_ledger->configuration,sizeof(g_ledger->configuration),"ru-2026");
   ledger_prepare_interactive_configuration(release_catalog);
   ASSERT_STR_EQUAL(g_ledger->configuration,"de-2026");
@@ -109,7 +135,8 @@ static void startup_paths(void){
   gem_shutdown();
   bool prior_running=g_ui_runtime.running;g_ui_runtime.running=false;
   register_window_hook(evCreate,aw_on_create,NULL);
-  const char *welcome[]={"ledger"};ASSERT(!gem_init(1,(char **)welcome,0) && aw_welcome_seen && g_ledger && !g_ledger->ib && !g_ledger->data_dir[0],"normal welcome: sign in, create account or work offline, cancel creates no book");
+  const char *welcome[]={"ledger"};ASSERT(!gem_init(1,(char **)welcome,0) && aw_welcome_seen && g_ledger && !g_ledger->ib && !g_ledger->data_dir[0],"normal welcome: distinct sign in, create account, offline and demo actions; cancel creates no book");
+  ASSERT(!ledger_choose_account(false) && aw_auth_masked,"separate welcome account form masks password and cancel is safe");
   deregister_window_hook(evCreate,aw_on_create,NULL);g_ui_runtime.running=prior_running;gem_shutdown();
 #ifdef LEDGER_NATIVE_APPWRITE
   register_window_hook(evCreate,aw_on_create,NULL);
@@ -161,7 +188,7 @@ int main(int argc,char **argv){
   // Optional offscreen walkthrough. Only loopback Orion QA control; never capture a desktop.
   if((argc==3 || argc==4) && !strcmp(argv[1],"--visual-qa")){
     int port=atoi(argv[2]);if(port<1024 || port>65535)return 2;
-    if(!ui_init_graphics(UI_INIT_HIDDEN,"Ledger synthetic visual QA",900,620))return 2;
+    if(!ui_init_graphics(UI_INIT_HIDDEN,"Ledger synthetic visual QA",LEDGER_SCREEN_W,LEDGER_SCREEN_H))return 2;
     set_appearance(APPEARANCE_LIGHT);if(!axRCStart((uint16_t)port))return 2;
     char *args[]={"ledger","--storage","choose","--config",argc==4?argv[3]:NULL,"--no-assistant",NULL};
     bool opened=gem_init(argc==4?6:1,args,0);

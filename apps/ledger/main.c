@@ -200,9 +200,9 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   g_ledger->catalog = create_database_with_schema_readonly("catalog", "db_schema_xml", &ledger_catalog_schema, path);
   if(!g_ledger->catalog){ledger_storage_closed(ledger_opened_store);return false;}
   register_database("catalog",g_ledger->catalog);
-  if (choose && !explicit_configuration) {
+  if (storage.demo || (choose && !explicit_configuration)) {
     if (!data_dir) ledger_prepare_interactive_configuration(g_ledger->catalog);
-    const db_configuration_t *selected = ledger_pick_configuration(NULL);
+    const db_configuration_t *selected = storage.demo ? ledger_pick_demo(NULL) : ledger_pick_configuration(NULL);
     if (!selected) { ledger_storage_closed(ledger_opened_store); return false; }
     snprintf(g_ledger->configuration, sizeof(g_ledger->configuration), "%s", selected->code);
   }
@@ -233,7 +233,12 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
     fprintf(stderr,"[ledger] %s\n",LEDGER_IMPORT_DISABLED);ledger_storage_closed(ledger_opened_store);return false;
   }
   choose_ui_language(language, share);
-  if(choose && !cloud_mode && !ledger_choose_local(&storage))return false;
+  if(storage.demo){
+    if(!ledger_demo_book_path(axSettingsDirectory(),g_ledger->configuration,storage.path,sizeof(storage.path))){
+      message_box(NULL,ui_tr("The demo folder could not be created."),ui_tr("Open demo database"),MB_OK);return false;
+    }
+    g_ledger->demo_mode=true;
+  }else if(choose && !cloud_mode && !ledger_choose_local(&storage))return false;
   if (!cloud_mode) {
     if(storage.path[0]){
       snprintf(g_ledger->data_dir,sizeof(g_ledger->data_dir),"%s",storage.path);

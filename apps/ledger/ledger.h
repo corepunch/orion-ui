@@ -37,6 +37,7 @@ typedef struct {
   window_t      *chrome_win;
   accel_table_t *accel;
   bool import_on_open;                  // explicit one-time welcome choice, never persisted
+  bool demo_mode;                       // isolated local example, never a cloud or regular book
   uint8_t assistant_index;              // user preference, independent of the books
   char archive_actor[128];              // authenticated provider owner; empty if no verified actor
   char configuration[32];               // active configuration code

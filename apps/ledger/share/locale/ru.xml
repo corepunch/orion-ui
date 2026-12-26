@@ -951,4 +951,13 @@
   <string source="Original filename is too long.">Имя файла оригинала слишком длинное.</string>
   <string source="Invalid print template path.">Недопустимый путь к печатной форме.</string>
   <string source="Print template is unavailable.">Печатная форма недоступна.</string>
+  <string source="Your bookkeeping, online or offline.">Бухгалтерский учёт онлайн и офлайн.</string>
+  <string source="Open demo database">Открыть демонстрационную базу</string>
+  <string source="Explore sample books. No account needed.">Попробуйте готовые примеры. Аккаунт не нужен.</string>
+  <string source="Ledger account">Аккаунт Ledger</string>
+  <string source="Choose a sample company">Выберите демонстрационную компанию</string>
+  <string source="A fresh local demo opens without an account.">Откроется новая локальная копия без аккаунта.</string>
+  <string source="No demo databases are installed.">Демонстрационные базы не установлены.</string>
+  <string source="The demo folder could not be created.">Не удалось создать папку демонстрационной базы.</string>
+  <string source="Demo book">Демонстрационная база</string>
 </strings>
