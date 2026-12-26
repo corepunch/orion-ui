@@ -225,6 +225,14 @@
     <tag>payables</tag>
     <param name="as_of" type="string" optional="false">Inclusive ISO booking cutoff date; not a historical database snapshot.</param>
   </recipe>
+  <recipe id="report.exact_tax_reconciliation" title="Exact VAT/GST reconciliation (DE, GB, IE, NZ, MT)" impl="report_exact_tax_reconciliation">
+    <description>Compare exact existing posted taxable domestic invoice lines with original native line and GL snapshots. Separate recorded tax and booking periods, show stored rate identities, identify omitted/unmatched evidence. Working paper only, not a return or tax liability calculation.</description>
+    <alias>Tax VAT GST purchase sales verification working paper</alias>
+    <tag>tax</tag>
+    <tag>reconciliation</tag>
+    <param name="date_from" type="string" optional="false">Inclusive ISO start of tax/booking comparison period.</param>
+    <param name="date_to" type="string" optional="false">Inclusive ISO end of tax/booking comparison period.</param>
+  </recipe>
   <recipe id="check.month" title="Check before closing" impl="check_month">
     <description>Check period for unposted documents and missing exchange rates. Does not perform closing or repair accounting automatically.</description>
     <alias>Почему не закрывается месяц проверка</alias>
