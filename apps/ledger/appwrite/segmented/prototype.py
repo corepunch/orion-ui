@@ -11,6 +11,7 @@ import hmac
 import json
 import threading
 import struct
+import re
 from datetime import date
 from collections import Counter
 from copy import deepcopy
@@ -20,8 +21,112 @@ PROTOCOL = 4
 ROWS = 128
 MAX_SEGMENT_BYTES = 192 * 1024
 MAX_BATCH_SEGMENTS = 4
-SCHEMA = json.loads((Path(__file__).resolve().parents[2] / "share/ledger_appwrite_schema.json").read_text())
+_schema_path = Path(__file__).with_name("ledger_appwrite_schema.json")
+if not _schema_path.is_file():
+    _schema_path = Path(__file__).resolve().parents[2] / "share/ledger_appwrite_schema.json"
+SCHEMA = json.loads(_schema_path.read_text())
 
+
+def revision_number(n, allow_zero=True):
+    if type(n) is not int or not (0 if allow_zero else 1) <= n <= 2147483647:
+        raise ValueError("Invalid exact revision number")
+    return n
+
+
+def predecessor_number(n,allow_zero=True):
+    if revision_number(n,allow_zero)>=2147483647:raise ValueError("Revision space exhausted")
+    return n
+
+
+def native_id(i, zero=False):
+    if type(i) is not int or not (0 if zero else 1)<=i<=2147483647:
+        raise ValueError("Invalid native row identity")
+    return i
+
+
+def bucket_id(i):
+    if type(i) is not int or not 0<=i<=(2147483647-1)//ROWS:
+        raise ValueError("Invalid bucket")
+    return i
+
+
+def require_hash(value):
+    if type(value) is not str or not re.fullmatch("[a-f0-9]{64}",value):
+        raise ValueError("Invalid content hash")
+
+
+def reference_shape(ref):
+    if type(ref) is not dict or set(ref)!={"hash","count","bucket"}:
+        raise ValueError("Invalid segment reference")
+    require_hash(ref["hash"]);bucket_id(ref["bucket"])
+    if type(ref["count"]) is not int or not 1<=ref["count"]<=ROWS:
+        raise ValueError("Invalid segment count")
+
+
+def manifest_shape(manifest):
+    if type(manifest) is not dict or set(manifest)!=set(SCHEMA):
+        raise ValueError("Unknown or incomplete manifest tables")
+    for desc in manifest.values():
+        if type(desc) is not dict or set(desc)!={"segments","order"} or type(desc["segments"]) is not list or type(desc["order"]) is not list:
+            raise ValueError("Invalid table descriptor")
+        for ref in desc["segments"]:reference_shape(ref)
+        for rid in desc["order"]:native_id(rid)
+        if len(set(desc["order"]))!=len(desc["order"]):
+            raise ValueError("Duplicate native row identity in manifest")
+
+
+def patch_shape(patch):
+    if type(patch) is not dict or set(patch)-set(SCHEMA):
+        raise ValueError("Invalid manifest patch")
+    for change in patch.values():
+        if type(change) is not dict or set(change)-{"buckets","order"} or type(change.get("buckets")) is not list:
+            raise ValueError("Invalid table patch")
+        for b in change["buckets"]:
+            if type(b) is not dict or set(b)!={"bucket","segments"} or type(b["segments"]) is not list:
+                raise ValueError("Invalid bucket patch")
+            bucket_id(b["bucket"])
+            for ref in b["segments"]:reference_shape(ref)
+        if "order" in change:
+            order=change["order"]
+            if type(order) is not dict or set(order)!={"remove","insert"} or type(order["remove"]) is not list or type(order["insert"]) is not list:
+                raise ValueError("Invalid order patch")
+            for rid in order["remove"]:native_id(rid)
+            for x in order["insert"]:
+                if type(x) is not dict or set(x)!={"id","after"}:raise ValueError("Invalid order insertion")
+                native_id(x["id"]);native_id(x["after"],True)
+
+
+def strict_loads(raw):
+    def pairs(items):
+        result={}
+        for key,value in items:
+            if key in result:raise ValueError("Duplicate JSON field")
+            result[key]=value
+        return result
+    def constant(_):raise ValueError("Non-finite JSON number")
+    return json.loads(raw,object_pairs_hook=pairs,parse_constant=constant)
+
+def rpc_shape(operation, request):
+    required = {
+        "head": set(), "status":{"token"}, "missing":{"expected","refs"},
+        "stage":{"expected","segments"}, "stage_delta":{"expected","segments"},
+        "commit":{"expected","token","root","manifest"},
+        "commit_patch":{"expected","token","root","patch"},
+        "manifest":{"revision"}, "segment":{"revision","table","hash"},
+    }
+    if operation not in required or type(request) is not dict:
+        raise ValueError("Invalid RPC")
+    if any(k in request for k in ("principal","permissions","owner","book_key","database","tableId")):
+        raise PermissionError("Caller may not choose identity, ACL or storage")
+    if set(request) != required[operation] | {"book"}:
+        raise ValueError("Invalid RPC fields")
+    if "expected" in request: predecessor_number(request["expected"])
+    if "revision" in request: revision_number(request["revision"],False)
+    if "manifest" in request:manifest_shape(request["manifest"])
+    if "patch" in request:patch_shape(request["patch"])
+    if "token" in request and (type(request["token"]) is not str or not request["token"] or len(request["token"])>128):
+        raise ValueError("Invalid receipt token")
+    return request
 
 def canonical(value):
     return json.dumps(value, separators=(",", ":"), sort_keys=True, ensure_ascii=False,
@@ -55,7 +160,7 @@ def segment_sha(table, rows):
 
 
 def validate_row(table, row):
-    if not isinstance(row, dict) or type(row.get("id")) is not int or row["id"] <= 0:
+    if not isinstance(row, dict) or type(row.get("id")) is not int or not 1<=row["id"]<=2147483647:
         raise ValueError("Invalid row identity")
     for field, value in row.items():
         kind = SCHEMA[table].get(field)
@@ -147,7 +252,7 @@ class MemoryStore:
     def _book(self, principal, book):
         if not principal or type(principal) is not str:
             raise PermissionError("Verified identity required")
-        if type(book) is not str or not book or len(book) > 256:
+        if type(book) is not str or not book or len(book.encode()) > 256 or any(ord(c)<32 or ord(c)==127 for c in book):
             raise ValueError("Invalid book reference")
         return hmac.new(self.secret, canonical([principal, book]), hashlib.sha256).hexdigest()
 
@@ -167,6 +272,7 @@ class MemoryStore:
             return self.commits.get((key, token))
 
     def missing(self, principal, book, expected, refs):
+        predecessor_number(expected)
         key = self._book(principal, book)
         if len(refs) > 128:
             raise ValueError("Missing query bounded")
@@ -177,6 +283,7 @@ class MemoryStore:
             return [r for r in refs if (key, *r) not in self.segments]
 
     def stage(self, principal, book, expected, segments):
+        predecessor_number(expected)
         key = self._book(principal, book)
         if not 1 <= len(segments) <= MAX_BATCH_SEGMENTS:
             raise ValueError("Stage bounded")
@@ -200,6 +307,7 @@ class MemoryStore:
     def stage_delta(self, principal, book, expected, records):
         """Apply changed rows to committed stable buckets on the trusted server.
         The client never transmits unchanged existing row bodies."""
+        predecessor_number(expected)
         key = self._book(principal, book)
         if not 1 <= len(records) <= MAX_BATCH_SEGMENTS:
             raise ValueError("Delta batch bounded")
@@ -214,9 +322,9 @@ class MemoryStore:
                     raise ValueError("Invalid delta fields")
                 table, digest, bucket = record["table"], record["hash"], record["bucket"]
                 remove, changes = record["remove_ids"], record["changes"]
-                if table not in SCHEMA or type(bucket) is not int or bucket < 0:
+                if table not in SCHEMA or type(bucket) is not int or not 0 <= bucket <= (2147483647-1)//ROWS:
                     raise ValueError("Invalid delta table or range")
-                if len(remove)>ROWS or remove!=sorted(set(remove)) or any(
+                if type(remove) is not list or type(changes) is not list or len(remove)>ROWS or len(changes)>ROWS or remove!=sorted(set(remove)) or any(
                     type(i) is not int or i<=0 or (i-1)//ROWS!=bucket for i in remove
                 ):
                     raise ValueError("Invalid removed row identity")
@@ -254,15 +362,14 @@ class MemoryStore:
             self.wire_rows += wire_rows
 
     def _read(self, key, manifest):
-        if set(manifest) != set(SCHEMA):
-            raise ValueError("Missing or unknown manifest tables")
+        manifest_shape(manifest)
         result = {}
         for table, descriptor in manifest.items():
             if set(descriptor) != {"segments", "order"}:
                 raise ValueError("Invalid table descriptor")
             rows = {}
             for ref in descriptor["segments"]:
-                if set(ref) != {"hash", "count", "bucket"}:
+                if set(ref) != {"hash", "count", "bucket"} or type(ref["count"]) is not int or not 1<=ref["count"]<=ROWS or type(ref["bucket"]) is not int or not 0<=ref["bucket"]<=(2147483647-1)//ROWS or not isinstance(ref["hash"],str) or not re.fullmatch("[a-f0-9]{64}",ref["hash"]):
                     raise ValueError("Invalid segment reference")
                 segment = self.segments.get((key, table, ref["hash"]))
                 if segment is None:
@@ -276,12 +383,13 @@ class MemoryStore:
                         raise ValueError("Duplicate or misplaced native row identity")
                     rows[rid] = deepcopy(row)
             order = descriptor["order"]
-            if len(order) != len(rows) or set(order) != set(rows):
+            if type(order) is not list or any(type(rid) is not int or not 1<=rid<=2147483647 for rid in order) or len(order) != len(rows) or set(order) != set(rows):
                 raise ValueError("Invalid native row order")
             result[table] = [rows[rid] for rid in order]
         return result
 
     def commit(self, principal, book, expected, token, manifest, root=None):
+        predecessor_number(expected)
         key = self._book(principal, book)
         if type(token) is not str or not token or len(token) > 128:
             raise ValueError("Invalid idempotency key")
@@ -360,6 +468,8 @@ class MemoryStore:
             return revision
 
     def commit_patch(self, principal, book, expected, token, patch, root):
+        predecessor_number(expected,False)
+        patch_shape(patch)
         key = self._book(principal, book)
         with self.lock:
             previous = self.revisions.get((key, expected))
@@ -375,7 +485,7 @@ class MemoryStore:
                     by_bucket.setdefault(ref["bucket"], []).append(ref)
                 seen = set()
                 for bucket in change.get("buckets", []):
-                    if set(bucket) != {"bucket","segments"} or bucket["bucket"] in seen:
+                    if set(bucket) != {"bucket","segments"} or type(bucket["bucket"]) is not int or not 0<=bucket["bucket"]<=(2147483647-1)//ROWS or bucket["bucket"] in seen:
                         raise ValueError("Malformed bucket patch")
                     seen.add(bucket["bucket"])
                     if any(r["bucket"] != bucket["bucket"] for r in bucket["segments"]):
@@ -388,9 +498,10 @@ class MemoryStore:
                         raise ValueError("Malformed row order patch")
                     order = desc["order"]
                     for rid in order_change["remove"]:
+                        if type(rid) is not int or rid<=0:raise ValueError("Invalid removed row ID")
                         order.remove(rid)
                     for item in order_change["insert"]:
-                        if set(item) != {"id","after"} or item["id"] in order:
+                        if set(item) != {"id","after"} or type(item["id"]) is not int or item["id"]<=0 or type(item["after"]) is not int or item["after"]<0 or item["id"] in order:
                             raise ValueError("Duplicate or invalid order insertion")
                         i = 0 if item["after"] == 0 else order.index(item["after"]) + 1
                         order.insert(i,item["id"])
@@ -435,8 +546,7 @@ class MemoryStore:
     def handle(self, principal, operation, request):
         """Transport boundary: identity comes from verified session context.
         This reference handler is offline and intentionally has no HTTP bind."""
-        if not isinstance(request, dict) or "principal" in request or "permissions" in request or "owner" in request:
-            raise PermissionError("Caller may not choose identity or ACL")
+        rpc_shape(operation,request)
         book = request["book"]
         if operation == "head":
             return self.head(principal, book)
