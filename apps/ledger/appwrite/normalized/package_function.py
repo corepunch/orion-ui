@@ -24,7 +24,7 @@ if args.reviewed_romashka or args.reviewed_digest:
 if schema.generate(args.source)!=schema.load_schema():
     raise ValueError("Generated normalized schema differs from canonical native source")
 args.destination.mkdir(parents=False,exist_ok=False)
-files={p:source/p for p in ("main.py","store.py","rest.py","schema.py","schema.json","public_demo.py")}
+files={p:source/p for p in ("main.py","store.py","rest.py","schema.py","schema.json","public_demo.py","storage_policy.py")}
 files["registry.py"]=source.parent/"identity/registry.py"
 files["registry-schema.json"]=source.parent/"identity/schema.json"
 receipt={}

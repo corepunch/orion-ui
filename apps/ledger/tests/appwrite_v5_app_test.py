@@ -83,14 +83,14 @@ def run(demo=False):
         proc.stdin.close();assert proc.wait(timeout=10)==0
     saves=[x for x in commands if x["o"]==("demo_save" if demo else "save")]
     assert len(saves)==2 and saves[0]==saves[1]
-    assert len([r for (table,_),r in rest.rows.items() if table=="books"])==(1 if demo else 6)
-    assert len([r for (table,_),r in rest.rows.items() if table=="n_revisions"])==(2 if demo else 7)
+    assert len([r for (table,_),r in rest.rows.items() if table=="books"])==(1 if demo else 5)
+    assert len([r for (table,_),r in rest.rows.items() if table=="n_revisions"])==(2 if demo else 6)
     if demo:
         assert sum(x["o"]=="demo_open" for x in commands)==2
         assert sum(x["o"]=="seed" for x in commands)==0
         print("V5 app demo adapter: one private editable sandbox, exact lost-response retry, fresh reopen and logout; ordinary book denied.")
     else:
         assert sum(x["o"]=="example" for x in commands)==1
-        print("V5 app adapter: five clean profile opens, reviewed Romashka, exact lost-response retry, no-op, logout; no direct client TablesDB calls.")
+        print("V5 app adapter: four eligible profile opens and NZ off-shore refusal, reviewed Romashka, exact lost-response retry, no-op, logout; no direct client TablesDB calls.")
 
 if __name__=="__main__":run();run(demo=True)

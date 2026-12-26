@@ -16,7 +16,8 @@ import re
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"identity"))
-from registry import Conflict,DEMO_BOOK_HASH,is_demo_name
+from registry import Conflict,DEMO_BOOK_HASH,is_demo_name,profile_for_name
+from storage_policy import require_storage,require_organization,FRANKFURT
 from schema import schema_for,validate_row,current_cloud_root,load_schema,native_double
 
 MAX_DATA_OPS=99
@@ -83,25 +84,31 @@ def native_data(row,fields):
 
 
 class Store:
-    def __init__(self,db,identity,schema=None,approved_seeds=(),max_open_rows=256,demo_expires_at=None):
+    def __init__(self,db,identity,schema=None,approved_seeds=(),max_open_rows=256,demo_expires_at=None,provider_endpoint=FRANKFURT):
         self.db,self.identity=db,identity
         self.schema=load_schema() if schema is None else schema
         self.schema_hash=digest(self.schema)
         self.max_open_rows=integer(max_open_rows,1,1000)
         self.approved_seeds=frozenset(approved_seeds)
         self.demo_expires_at=demo_expires_at
+        self.provider_endpoint=provider_endpoint
     def _demo_check(self):
         check_demo_expiry(self.demo_expires_at)
     def _name(self,name):
         self._demo_check()
         if is_demo_name(name)!=(self.demo_expires_at is not None):
             raise PermissionError("Book namespace unavailable in this session")
+        profile=profile_for_name(name)
+        require_storage(profile,self.provider_endpoint,self.demo_expires_at is not None)
+        return profile
     def _book(self,account,key,action="publish"):
         self._demo_check()
         record=self.identity.resolve_book(account,key,action)
         if (record.get("name_hash")==DEMO_BOOK_HASH)!=(self.demo_expires_at is not None):
             raise PermissionError("Book namespace unavailable in this session")
-        return key,record["owner_generation"]
+        profile=record.get("profile")
+        require_storage(profile,self.provider_endpoint,self.demo_expires_at is not None)
+        return key,record["owner_generation"],profile
     def _check(self,row,book,seed=None):
         if row.get("$permissions")!=[] or row.get("book_key")!=book or (seed is not None and row.get("seed_key")!=seed):
             raise PermissionError("Unexpected private row ownership")
@@ -119,13 +126,13 @@ class Store:
         if row["$id"]!=rid(["revision",book,integer(row["revision"])]) or row["token_hash"]!=digest(t):
             raise ValueError("Invalid receipt identity")
         return row
-    def _meta(self,head):
+    def _meta(self,head,profile):
         meta=json.loads(head["root"])
-        if set(meta)!={"root","counts"} or type(meta["counts"]) is not dict:
+        if set(meta)!={"root","counts","profile"} or meta["profile"]!=profile or type(meta["counts"]) is not dict:
             raise ValueError("Invalid native book metadata")
         version=current_cloud_root(meta["root"],self.schema)
         fields=schema_for(version,self.schema)
-        if set(meta["counts"])!=set(fields) or any(type(n) is not int or n<0 for n in meta["counts"].values()):
+        if set(meta["counts"])!=set(fields) or any(type(n) is not int or n<0 for n in meta["counts"].values()) or meta["counts"]["organizations"]!=1:
             raise ValueError("Invalid table count")
         return meta,version,fields
     def _row(self,book,seed,t,n,fields):
@@ -140,19 +147,21 @@ class Store:
         return {"book_key":book,"seed_key":seed,"revision":n,"token_hash":digest(t),
                 "request_hash":request_hash,"root":canonical(meta).decode(),
                 "delta":canonical(delta).decode(),"actor_generation":actor}
-    def _result(self,receipt,fingerprint,actor):
+    def _result(self,receipt,fingerprint,actor,profile):
         if receipt is None:raise Unresolved("Publication not acknowledged; exact retry or reopen")
         # Even an idempotent receipt must belong to a complete current book.
-        self._meta(receipt)
+        self._meta(receipt,profile)
         if receipt["request_hash"]!=fingerprint or receipt.get("actor_generation")!=actor:raise Conflict("Receipt token reused with different content")
         return {"b":receipt["book_key"],"r":receipt["revision"]}
     def seed(self,account,name,t,snapshot):
         """Fresh explicit seed from native data; no cloud migration or old book interpretation."""
-        self._name(name);token(t)
+        profile=self._name(name);token(t)
         if set(snapshot)!={"root","tables"} or type(snapshot["tables"]) is not dict:
             raise ValueError("Invalid native seed")
         version=current_cloud_root(snapshot["root"],self.schema);fields=schema_for(version,self.schema)
         if set(snapshot["tables"])!=set(fields):raise ValueError("Cloud requires all current native tables")
+        if type(snapshot["tables"]["organizations"]) is not list or len(snapshot["tables"]["organizations"])!=1:
+            raise PermissionError("Exactly one profile-bound own organization required")
         # Canonical binary64 JSON spelling is identical for approved native XML
         # and Lua/JSON snapshots; only schema DOUBLE fields are normalized.
         # This never rounds native int64 or permits an inexact integer double.
@@ -164,6 +173,7 @@ class Store:
             ids=set()
             for row in rows:
                 validate_row(table,row,version,self.schema)
+                if table=="organizations":require_organization(profile,row)
                 for k,v in row.items():
                     if fields[table][k]["type"]=="double":row[k]=native_double(v)
                 if row["id"] in ids:raise ValueError("Duplicate native row identity")
@@ -181,10 +191,11 @@ class Store:
         except Conflict:
             book=self.identity.find_book(account,name)
             if book is None:raise
-        book,actor=self._book(account,book)
+        book,actor,stored_profile=self._book(account,book)
+        if stored_profile!=profile:raise PermissionError("Book profile mismatch")
         request_hash=digest(["seed-v5",actor,snapshot])
         existing=self._receipt(book,t)
-        if existing:return self._result(existing,request_hash,actor)
+        if existing:return self._result(existing,request_hash,actor,profile)
         if self._head(book):raise Conflict("Book already published")
         seed=digest([book,t,request_hash])
         intent_id=rid(["seed-intent",book])
@@ -232,21 +243,22 @@ class Store:
                 raise ValueError("Incomplete staged native table")
             if [r["ord"] for r in actual]!=[(i+1)*1024 for i in range(len(rows))]:
                 raise ValueError("Incorrect staged row order")
-        meta={"root":snapshot["root"],"counts":counts}
+        meta={"root":snapshot["root"],"counts":counts,"profile":profile}
         data=self._revision_data(book,seed,1,t,request_hash,meta,{"op":"seed","source_hash":request_hash},actor)
         self._demo_check()
         try:self.db.create("n_revisions",rid(["revision",book,1]),data)
         except (Conflict,Unresolved,ConnectionError,TimeoutError):
-            return self._result(self._receipt(book,t),request_hash,actor)
+            return self._result(self._receipt(book,t),request_hash,actor,profile)
         return {"b":book,"r":1}
     def open(self,account,name):
-        self._name(name)
+        profile=self._name(name)
         book=self.identity.find_book(account,name)
         if not book:raise KeyError("Private book not found")
-        book,actor=self._book(account,book,"read")
+        book,actor,stored_profile=self._book(account,book,"read")
+        if stored_profile!=profile:raise PermissionError("Book profile mismatch")
         head=self._head(book)
         if head is None:raise KeyError("Private book has no committed seed")
-        meta,version,fields=self._meta(head);seed=head["seed_key"]
+        meta,version,fields=self._meta(head,profile);seed=head["seed_key"]
         if sum(meta["counts"].values())>self.max_open_rows:
             self._demo_check()
             return {"b":book,"r":head["revision"],"root":meta["root"],"counts":meta["counts"]}
@@ -259,6 +271,7 @@ class Store:
                 ids=set();last=0
                 for r in rows:
                     self._check(r,book,seed);data=native_data(r,fields[t]);validate_row(t,data,version,self.schema)
+                    if t=="organizations":require_organization(profile,data)
                     o=integer(r["ord"])
                     if data["id"] in ids or o<=last or r["$id"]!=rid(["row",book,seed,t,data["id"]]):
                         raise ValueError("Invalid native order")
@@ -274,10 +287,10 @@ class Store:
         """Bounded current typed page scoped to an exact open revision."""
         integer(r)
         if after is not None:integer(after)
-        book,_=self._book(account,b,"read")
+        book,_,profile=self._book(account,b,"read")
         head=self._head(book)
         if not head or head["revision"]!=r:raise Conflict("Book changed during read; reopen")
-        meta,version,fields=self._meta(head);seed=head["seed_key"]
+        meta,version,fields=self._meta(head,profile);seed=head["seed_key"]
         if t not in meta["counts"]:raise ValueError("Table absent in native root")
         cursor=None;last_ord=0
         if after is not None:
@@ -289,6 +302,7 @@ class Store:
         for rdata in raw:
             self._check(rdata,book,seed)
             item=native_data(rdata,fields[t]);validate_row(t,item,version,self.schema)
+            if t=="organizations":require_organization(profile,item)
             order=integer(rdata["ord"])
             if order<=last_ord or rdata["$id"]!=rid(["row",book,seed,t,item["id"]]):
                 raise ValueError("Invalid native page order/identity")
@@ -328,14 +342,14 @@ class Store:
                 raise ValueError("Native identity/order immutable")
         if (has_defaults and h!=self.schema_hash) or (not has_defaults and h is not None):
             raise ValueError("Compressed field ordinals require matching generated schema digest")
-        book,actor=self._book(account,b)
+        book,actor,profile=self._book(account,b)
         fingerprint=digest(["save-v5",book,actor,r,p,h])
         head=self._head(book)
         if not head or head["revision"]!=r:
             receipt=self._receipt(book,t)
-            if receipt:return self._result(receipt,fingerprint,actor)
+            if receipt:return self._result(receipt,fingerprint,actor,profile)
             raise Conflict("Stale book revision")
-        meta,version,fields=self._meta(head);seed=head["seed_key"]
+        meta,version,fields=self._meta(head,profile);seed=head["seed_key"]
         if self.demo_expires_at is not None:
             if r>=DEMO_MAX_REVISIONS or sum(meta["counts"].values())+sum(c[2]=="c" for c in p)>DEMO_MAX_ROWS:
                 raise PermissionError("Demo revision or row limit reached")
@@ -366,12 +380,14 @@ class Store:
             current=self._row(book,seed,table,n,fields)
             key=(table,n)
             if action=="c":
+                if table=="organizations":raise PermissionError("Additional own organizations not qualified")
                 if current is not None or "ord" not in values:raise Conflict("Native row already exists or missing order")
                 order=integer(values["ord"])
                 if (table,order) in created_ord:raise ValueError("Duplicate new order")
                 created_ord.add((table,order))
                 data={"id":n,**{k:v for k,v in values.items() if k!="ord"}}
                 validate_row(table,data,version,self.schema)
+                if table=="organizations":require_organization(profile,data)
                 if table in GATED:raise ValueError("New regulated/native archive evidence not yet qualified")
                 # Existing stable order index cannot have duplicate ordinals.
                 # Unique book/seed/ord index is required by schema.
@@ -382,6 +398,7 @@ class Store:
             else:
                 if current is None:raise Conflict("Native row missing")
                 before=native_data(current,fields[table]);validate_row(table,before,version,self.schema)
+                if table=="organizations":require_organization(profile,before)
                 old[key]=before
                 if table in PROTECTED or table in GATED:raise ValueError("Protected native evidence cannot change")
                 if action=="d":
@@ -401,6 +418,7 @@ class Store:
                         changed[k]={"before":before.get(k),"after":v}
                     if not changed:raise ValueError("Empty field patch")
                     validate_row(table,after,version,self.schema)
+                    if table=="organizations":require_organization(profile,after)
                     new[key]=after
                     ops.append(("update","n_"+table,current["$id"],values))
                     delta.append([table,n,"u",changed])
@@ -413,7 +431,7 @@ class Store:
             else:self.db.atomic(ops)
         except (Conflict,Unresolved,ConnectionError,TimeoutError):
             receipt=self._receipt(book,t)
-            if receipt:return self._result(receipt,fingerprint,actor)
+            if receipt:return self._result(receipt,fingerprint,actor,profile)
             current=self._head(book)
             if current and current["revision"]!=r:raise Conflict("Stale book revision")
             raise Unresolved("Atomic save unresolved; reopen or retry exact token")

@@ -52,11 +52,11 @@ def run(source, export, original):
     initial=new()
     # An altered archive specimen has no approved digest and must fail without writes.
     mutated=copy.deepcopy(snapshot);mutated['tables']['supplier_originals'][0]['source_number']='FORGED'
-    try: initial.seed(ACCOUNT,'unapproved','forged',mutated)
+    try: initial.seed(ACCOUNT,'de-2026:unapproved','forged',mutated)
     except ValueError: pass
     else: raise AssertionError('unapproved history admitted')
     assert not rest.rows and not rest.txs
-    seed=initial.seed(ACCOUNT,'v11-reviewed-archive','initial',snapshot)
+    seed=initial.seed(ACCOUNT,'de-2026:v11-reviewed-archive','initial',snapshot)
     assert seed['r']==1
     book=seed['b']
     def plain(opened):
@@ -64,7 +64,7 @@ def run(source, export, original):
         for t,rows in opened['tables'].items():
             assert [x['o'] for x in rows]==[(i+1)*1024 for i in range(len(rows))]
         return {'root':opened['root'],'tables':{t:[x['v'] for x in rows] for t,rows in opened['tables'].items()}}
-    opened=new().open(ACCOUNT,'v11-reviewed-archive')
+    opened=new().open(ACCOUNT,'de-2026:v11-reviewed-archive')
     assert canonical(plain(opened))==canonical(snapshot)
     check_archive(plain(opened))
     # No unsupported archive write may stage any transaction or mutate persisted rows.
@@ -91,11 +91,11 @@ def run(source, export, original):
         except (ValueError,TypeError): pass
         else: raise AssertionError('nonempty archive omission admitted')
         assert all(m=='GET' for m,_,_ in rest.requests[n:])
-    assert new().open(ACCOUNT,'v11-reviewed-archive')['r']==1
+    assert new().open(ACCOUNT,'de-2026:v11-reviewed-archive')['r']==1
     # One permitted master-name edit, archive snapshot remains totally untouched.
     renamed='Synthetic renamed supplier after capture'
     assert new().save(ACCOUNT,book,1,'rename',[['counterparties',party['id'],'u',{'name':renamed}]])['r']==2
-    reopened=plain(new().open(ACCOUNT,'v11-reviewed-archive'))
+    reopened=plain(new().open(ACCOUNT,'de-2026:v11-reviewed-archive'))
     expect=copy.deepcopy(snapshot)
     next(r for r in expect['tables']['counterparties'] if r['id']==party['id'])['name']=renamed
     assert canonical(reopened)==canonical(expect)
@@ -118,13 +118,14 @@ def run(source, export, original):
     assert canonical(roundtrip)==canonical(reopened)
     assert check_archive(roundtrip)[2]==original_bytes
     # Distinct synthetic type-boundary fixture, never altering genuine archive or approved history.
-    # Positive/negative values >2^53 in otherwise empty master-free test book.
+    # Positive/negative values >2^53 in otherwise empty profile-bound test book.
     precision={'root':{'orion-version':'11'},'tables':{t:[] for t in schema_for(11)}}
+    precision['tables']['organizations']=[{'id':1,'name':'Synthetic precision fixture','country_code':'DE'}]
     precision['tables']['entries']=[{'id':1,'amount_minor':9007199254740993},{'id':2,'amount_minor':-9223372036854775808},{'id':3,'amount_minor':9223372036854775807}]
     db=Tables(rest,'ledger-normalized-test')
     prec=Store(db,Registry(db),approved_seeds={digest(precision)})
-    prec.seed(ACCOUNT,'int64-synthetic','prec',precision)
-    actual=prec.open(ACCOUNT,'int64-synthetic')
+    prec.seed(ACCOUNT,'de-2026:int64-synthetic','prec',precision)
+    actual=prec.open(ACCOUNT,'de-2026:int64-synthetic')
     assert canonical([x['v'] for x in actual['tables']['entries']])==canonical(precision['tables']['entries'])
     print('exact native v11 typed fields, source SHA',orig['sha256'],'source bytes',len(payload),'row count',sum(map(len,snapshot['tables'].values())))
     print('opening and source relations',orig['id'],orig['document_id'],orig['posting_revision_id'],orig['counterparty_id'])

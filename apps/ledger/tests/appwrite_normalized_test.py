@@ -134,7 +134,7 @@ class TestNormalized(unittest.TestCase):
         db=Tables(self.rest,"ledger-normalized-test")
         return Store(db,Registry(db),approved_seeds={digest(self.snapshot)},max_open_rows=max_open_rows)
     def seed(self):
-        return self.store().seed(ACCOUNT,"Romashka","seed",self.snapshot)
+        return self.store().seed(ACCOUNT,"ru-2026:Romashka","seed",self.snapshot)
     def test_packaged_entrypoint_import_without_module_path(self):
         # Actual Appwrite runtime loads the file as an entrypoint without its
         # sibling folder on sys.path; runpy in isolated mode reproduces it.
@@ -159,6 +159,47 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
 """
             subprocess.run([sys.executable,"-IB","-c",probe,str(package/"main.py")],
                            check=True,capture_output=True,text=True,cwd=work)
+    def test_nz_offshore_profile_policy_and_immutable_country(self):
+        # NZ remains selectable as a configuration, but normal Frankfurt
+        # storage is blocked before registry creation or any privileged write.
+        from storage_policy import require_storage,StorageAuthorizationRequired,FRANKFURT
+        from datetime import date
+        for endpoint,when in ((FRANKFURT,date(2026,12,25)),(FRANKFURT,date(2026,12,26)),
+                              ("https://unknown.cloud.appwrite.io/v1",date(2027,1,1))):
+            with self.assertRaises(StorageAuthorizationRequired):require_storage("nz-2026",endpoint,today=when)
+        with self.assertRaises(PermissionError):require_storage("nz-2026",FRANKFURT,demo=True)
+        require_storage("ru-2026",FRANKFURT,demo=True)
+        store=self.store()
+        empty={"root":{"orion-version":"11"},"tables":{t:[] for t in self.snapshot["tables"]}}
+        nz=deepcopy(empty);nz["tables"]["organizations"]=[{"id":1,"name":"Synthetic","country_code":"NZ"}]
+        for name,snapshot in (("nz-2026:Test",nz),("de-2026:Disguised NZ",nz),("de-2026:Empty",empty),
+                              ("de-2026:Multiple", {**empty,"tables":{**empty["tables"],"organizations":[{"id":1,"name":"A","country_code":"DE"},{"id":2,"name":"B","country_code":"DE"}]}}),
+                              ("de-2026:Missing country",{**empty,"tables":{**empty["tables"],"organizations":[{"id":1,"name":"Synthetic"}]}})):
+            with self.assertRaises(PermissionError):store.seed(ACCOUNT,name,"deny",snapshot)
+            self.assertFalse(self.rest.rows);self.assertEqual(self.rest.txs,{})
+        with self.assertRaises(ValueError):store.seed(ACCOUNT,"unqualified","deny",empty)
+        with self.assertRaises(PermissionError):store.open(ACCOUNT,"nz-2026:Test")
+        book=store.seed(ACCOUNT,"de-2026:Eligible","seed",{
+            **empty,"tables":{**empty["tables"],"organizations":[{"id":1,"name":"Synthetic","country_code":"DE"}]}})["b"]
+        self.assertEqual(self.rest.rows["books",book]["profile"],"de-2026")
+        self.assertEqual(store.open(ACCOUNT,"de-2026:Eligible")["r"],1)
+        for change in ([["organizations",1,"u",{"country_code":"NZ"}]],
+                       [["organizations",1,"u",{"country_code":None}]],
+                       [["organizations",2,"c",{"ord":2048,"name":"Synthetic","country_code":"NZ"}]],
+                       [["organizations",2,"c",{"ord":2048,"name":"Synthetic","country_code":"DE"}]]):
+            prior=deepcopy(self.rest.rows);n=len(self.rest.requests)
+            with self.assertRaises(PermissionError):store.save(ACCOUNT,book,1,"deny",change)
+            self.assertEqual(self.rest.rows,prior)
+            self.assertTrue(all(m=="GET" for m,_,_ in self.rest.requests[n:]))
+        self.assertEqual(store.save(ACCOUNT,book,1,"rename",[["organizations",1,"u",{"name":"New"}]])["r"],2)
+        # Registry tampering cannot recast a key as an NZ book or another profile.
+        prior=deepcopy(self.rest.rows);self.rest.rows["books",book]["profile"]="nz-2026"
+        for action in (lambda:store.page(ACCOUNT,book,2,"organizations"),
+                       lambda:store.save(ACCOUNT,book,2,"deny",[["organizations",1,"u",{"name":"No"}]])):
+            with self.assertRaises(PermissionError):action()
+        self.rest.rows["books",book]["profile"]="gb-2026"
+        with self.assertRaises(ValueError):store.page(ACCOUNT,book,2,"organizations")
+        self.rest.rows=prior
     def test_seed_canonical_double_only(self):
         # Semantically identical DOUBLE values are canonical, but exact
         # integer/int64 data must never be coerced or silently rounded.
@@ -170,22 +211,22 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
             for row in rows:
                 for k,v in row.items():
                     if fields[t][k]["type"]=="double":row[k]=float(v) if v else -0.0
-        self.assertEqual(store.seed(ACCOUNT,"Romashka","seed",alias)["r"],1)
+        self.assertEqual(store.seed(ACCOUNT,"ru-2026:Romashka","seed",alias)["r"],1)
         self.assertEqual(self.seed()["r"],1)
         bad=deepcopy(self.snapshot);bad["tables"]["entries"][0]["amount"]=9007199254740993
         before=len(self.rest.requests)
-        with self.assertRaises(ValueError):store.seed(ACCOUNT,"bad","seed",bad)
+        with self.assertRaises(ValueError):store.seed(ACCOUNT,"ru-2026:bad","seed",bad)
         self.assertEqual(len(self.rest.requests),before)
     def test_current_cloud_envelope_only(self):
         for root in ({"orion-version":"8"},{"orion-version":"9"},{"orion-version":"10"},
                      {"orion-version":"11","orion-history":"9,10,11"}):
             invalid=deepcopy(self.snapshot);invalid["root"]=root
-            with self.assertRaises(ValueError):self.store().seed(ACCOUNT,"old","seed",invalid)
+            with self.assertRaises(ValueError):self.store().seed(ACCOUNT,"ru-2026:old","seed",invalid)
         invalid=deepcopy(self.snapshot);invalid["tables"].pop("supplier_originals")
-        with self.assertRaises(ValueError):self.store().seed(ACCOUNT,"incomplete","seed",invalid)
+        with self.assertRaises(ValueError):self.store().seed(ACCOUNT,"ru-2026:incomplete","seed",invalid)
         self.assertEqual(self.rest.requests,[])
         result=self.seed();b=result["b"]
-        opened=self.store().open(ACCOUNT,"Romashka")
+        opened=self.store().open(ACCOUNT,"ru-2026:Romashka")
         self.assertEqual(opened["root"],{"orion-version":"11"})
         from schema import schema_for
         self.assertEqual(set(opened["tables"]),set(schema_for(11)))
@@ -193,17 +234,17 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
         head=next(v for (t,_),v in self.rest.rows.items() if t=="n_revisions")
         original=head["root"];meta=json.loads(original);meta["root"]={"orion-version":"10"}
         head["root"]=canonical(meta).decode()
-        with self.assertRaises(ValueError):self.store().open(ACCOUNT,"Romashka")
+        with self.assertRaises(ValueError):self.store().open(ACCOUNT,"ru-2026:Romashka")
         meta=json.loads(original);meta["counts"].pop("supplier_original_chunks")
         head["root"]=canonical(meta).decode()
-        with self.assertRaises(ValueError):self.store().open(ACCOUNT,"Romashka")
+        with self.assertRaises(ValueError):self.store().open(ACCOUNT,"ru-2026:Romashka")
         head["root"]=original
-        self.assertEqual(self.store().open(ACCOUNT,"Romashka")["r"],1)
+        self.assertEqual(self.store().open(ACCOUNT,"ru-2026:Romashka")["r"],1)
     def test_seed_compact_edit_and_reopen(self):
         first=self.seed()
         self.assertEqual(self.seed(),first)
-        with self.assertRaises(Conflict):self.store().seed(ACCOUNT,"Romashka","wrong",self.snapshot)
-        opened=self.store().open(ACCOUNT,"Romashka")
+        with self.assertRaises(Conflict):self.store().seed(ACCOUNT,"ru-2026:Romashka","wrong",self.snapshot)
+        opened=self.store().open(ACCOUNT,"ru-2026:Romashka")
         self.assertEqual({t:[x["v"]for x in rows]for t,rows in opened["tables"].items()},self.snapshot["tables"])
         b=first["b"]
         before=len(self.rest.requests)
@@ -216,7 +257,7 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
         self.assertEqual(len(stage["operations"]),2)
         typed=next(x for x in stage["operations"]if x["action"]=="update")
         self.assertEqual(typed["data"],{"name":"Private reviewed supplier"})
-        after=self.store().open(ACCOUNT,"Romashka")
+        after=self.store().open(ACCOUNT,"ru-2026:Romashka")
         self.assertEqual(after["tables"]["counterparties"][0]["v"]["name"],"Private reviewed supplier")
         self.assertEqual(after["tables"]["entries"],opened["tables"]["entries"])
     def test_atomic_disjoint_and_lost_ack(self):
@@ -229,7 +270,7 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
         self.assertEqual(sum(r=="stale"for r in results),1)
         self.assertEqual(sum(isinstance(r,dict)for r in results),1)
         winner=1 if isinstance(results[0],dict)else 2
-        opened=self.store().open(ACCOUNT,"Romashka")
+        opened=self.store().open(ACCOUNT,"ru-2026:Romashka")
         self.assertEqual(opened["r"],2)
         self.assertEqual(opened["tables"]["counterparties"][winner-1]["v"]["name"],"Winner "+str(winner))
         loser=3-winner
@@ -242,7 +283,7 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
     def test_partial_stage_and_audit_guards(self):
         b=self.seed()["b"];self.rest.partial_stage=True
         with self.assertRaises(Unresolved):self.store().save(ACCOUNT,b,1,"partial",[["counterparties",1,"u",{"name":"Fail"}]])
-        self.assertEqual(self.store().open(ACCOUNT,"Romashka")["r"],1)
+        self.assertEqual(self.store().open(ACCOUNT,"ru-2026:Romashka")["r"],1)
         self.assertEqual(self.store().save(ACCOUNT,b,1,"partial",[["counterparties",1,"u",{"name":"Retry"}]])["r"],2)
         for patch in (
             [["documents",1,"u",{"comment":"Rewrite posted"}]],
@@ -251,7 +292,7 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
             [["counterparties",1,"d",{}]],
         ):
             with self.assertRaises((ValueError,Conflict)):self.store().save(ACCOUNT,b,2,"malicious",patch)
-        self.assertEqual(self.store().open(ACCOUNT,"Romashka")["r"],2)
+        self.assertEqual(self.store().open(ACCOUNT,"ru-2026:Romashka")["r"],2)
     def test_compact_create_defaults_and_present_empty(self):
         b=self.seed()["b"];store=self.store()
         from schema import schema_for
@@ -265,7 +306,7 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
         invalid=deepcopy(p);invalid[0][3]["price"]=1.0
         with self.assertRaises(ValueError):store.save(ACCOUNT,b,1,"duplicate",invalid,h=store.schema_hash)
         self.assertEqual(store.save(ACCOUNT,b,1,"new-item",p,h=store.schema_hash)["r"],2)
-        reopened=store.open(ACCOUNT,"Romashka")
+        reopened=store.open(ACCOUNT,"ru-2026:Romashka")
         row=next(x["v"]for x in reopened["tables"]["items"]if x["v"]["id"]==999)
         self.assertEqual(row,{"id":999,"name":"Review item","price":0,"sku":""})
         self.assertNotIn("unit_id",row)
@@ -273,7 +314,7 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
         # storage is the full typed superset.
         target=next(r for (t,_),r in self.rest.rows.items()if t=="n_documents")
         target["unqualified_future_field"]="unqualified-newer-evidence"
-        with self.assertRaises(ValueError):store.open(ACCOUNT,"Romashka")
+        with self.assertRaises(ValueError):store.open(ACCOUNT,"ru-2026:Romashka")
 
     def test_existing_draft_complete_capture(self):
         # Actual existing Romashka draft #10 has two source lines. These are
@@ -307,13 +348,13 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
             with self.assertRaises(ValueError):store.save(ACCOUNT,b,2,"bad-post",bad)
             self.assertFalse(any(m=="POST" for m,_,_ in self.rest.requests[before:]))
         self.assertEqual(store.save(ACCOUNT,b,2,"ordinary-post",post)["r"],3)
-        reopened=store.open(ACCOUNT,"Romashka")
+        reopened=store.open(ACCOUNT,"ru-2026:Romashka")
         self.assertEqual([r["v"]for r in reopened["tables"]["doc_lines"]if r["v"]["document_id"]==10],exact)
         self.assertTrue(next(r["v"] for r in reopened["tables"]["documents"] if r["v"]["id"]==10)["posted"])
         with self.assertRaises(ValueError):store.save(ACCOUNT,b,3,"rewrite",[["doc_lines",lines[0]["id"],"u",{"amount_minor":1}]])
     def test_paged_exact_open_and_torn_read(self):
         self.seed()
-        opened=self.store(10).open(ACCOUNT,"Romashka")
+        opened=self.store(10).open(ACCOUNT,"ru-2026:Romashka")
         self.assertIn("counts",opened);self.assertNotIn("tables",opened)
         b,r=opened["b"],opened["r"]
         reconstructed={}
@@ -331,14 +372,14 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
         with self.assertRaises(Conflict):
             self.store(10).page(ACCOUNT,b,r,"documents",first[-1]["v"]["id"])
         # Explicit reopen starts at the newer immutable fence.
-        self.assertEqual(self.store(10).open(ACCOUNT,"Romashka")["r"],2)
+        self.assertEqual(self.store(10).open(ACCOUNT,"ru-2026:Romashka")["r"],2)
         with self.assertRaises(ValueError):self.store(10).page(ACCOUNT,b,2,"documents",999999)
 
     def test_function_auth_and_compact_envelope(self):
         import main as function
         class Req:
             headers={"x-appwrite-user-jwt":"session","x-appwrite-key":"dynamic","x-appwrite-user-id":"forged"}
-            body_text=json.dumps({"o":"seed","name":"Romashka","t":"seed","snapshot":self.snapshot})
+            body_text=json.dumps({"o":"seed","name":"ru-2026:Romashka","t":"seed","snapshot":self.snapshot})
         class Res:
             @staticmethod
             def json(body,status,headers):return body,status,headers
@@ -368,14 +409,14 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
                 self.assertEqual(function.main(Context())[1],expected)
                 self.assertEqual(auth,[{"X-Appwrite-JWT":"session"}])
             fail=None
-            Context.req.body_text=json.dumps({"o":"open","name":"Romashka","owner":"forged"})
+            Context.req.body_text=json.dumps({"o":"open","name":"ru-2026:Romashka","owner":"forged"})
             self.assertEqual(function.main(Context())[1],400)
 
     def test_owner_internal_gate_exact_environment_and_verified_allowlist(self):
         import main as function
         class Req:
             headers={"x-appwrite-user-jwt":"session","x-appwrite-key":"dynamic","x-appwrite-user-id":ACCOUNT["$id"]}
-            body_text=json.dumps({"o":"open","name":"Missing QA book"})
+            body_text=json.dumps({"o":"open","name":"ru-2026:Missing QA book"})
         class Res:
             @staticmethod
             def json(body,status,headers):return body,status,headers
@@ -438,12 +479,16 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
                 self.assertEqual([x[2]for x in calls],[{"X-Appwrite-JWT":"session"}])
                 self.assertEqual(provider_paths,[])
             verified=ACCOUNT;calls.clear()
-            Context.req.body_text=json.dumps({"o":"open","name":"Missing QA book","owner":"unapproved-owner"})
+            Context.req.body_text=json.dumps({"o":"open","name":"ru-2026:Missing QA book","owner":"unapproved-owner"})
             self.assertEqual(function.main(Context())[1],400);self.assertEqual(provider_paths,[])
-            Context.req.body_text=json.dumps({"o":"open","name":"Missing QA book"})
+            Context.req.body_text=json.dumps({"o":"open","name":"ru-2026:Missing QA book"})
             self.assertEqual(function.main(Context())[1],404)
             self.assertTrue(provider_paths);self.assertFalse(self.rest.rows)
-            Context.req.body_text=json.dumps({"o":"seed","name":"Reviewed synthetic book","t":"qa-seed","snapshot":self.snapshot})
+            provider_paths.clear()
+            Context.req.body_text=json.dumps({"o":"seed","name":"nz-2026:Direct RPC","t":"qa-seed","snapshot":self.snapshot})
+            self.assertEqual(function.main(Context())[:2],({"error":"storage_authorization_unverified"},403))
+            self.assertEqual(provider_paths,[]);self.assertFalse(self.rest.rows)
+            Context.req.body_text=json.dumps({"o":"seed","name":"ru-2026:Reviewed synthetic book","t":"qa-seed","snapshot":self.snapshot})
             result,status,_=function.main(Context());self.assertEqual(status,200)
             self.assertEqual(result["result"]["r"],1)
             self.assertTrue(self.rest.rows)
@@ -662,10 +707,10 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
         b=self.seed()["b"]
         other={**ACCOUNT,"$createdAt":"2026-12-02T10:00:00.000+00:00"}
         with self.assertRaises(PermissionError):self.store().save(other,b,1,"cross",[["counterparties",1,"u",{"name":"Cross"}]])
-        with self.assertRaises(KeyError):self.store().open(other,"Romashka")
+        with self.assertRaises(KeyError):self.store().open(other,"ru-2026:Romashka")
         forged=deepcopy(self.snapshot);forged["tables"]["documents"][0]["comment"]="fabricated"
         n=len(self.rest.rows)
-        with self.assertRaises(ValueError):self.store().seed(ACCOUNT,"forged","seed",forged)
+        with self.assertRaises(ValueError):self.store().seed(ACCOUNT,"ru-2026:forged","seed",forged)
         self.assertEqual(len(self.rest.rows),n)
 
 

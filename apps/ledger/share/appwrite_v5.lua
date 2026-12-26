@@ -33,7 +33,10 @@ local function check(method,path,body)
   if not result then error("Appwrite returned HTTP "..tostring(code)..".",0)end
   return result
 end
-local function failure(status)
+local function failure(status,reason)
+  if status==403 and reason=="storage_authorization_unverified" then
+    return "New Zealand cloud record storage is unavailable until applicable Inland Revenue authorization is verified. No book was created or changed."
+  end
   local text={
     [400]="This cloud operation is not supported or its data was invalid. Reopen before editing.",
     [401]="Your cloud session expired. Sign in again.",
@@ -53,15 +56,18 @@ local function execute(op,body)
   if not result then return nil,status end
   if type(result)~="table" or result.status~="completed" or math.type(result.responseStatusCode)~="integer" then return nil,503 end
   status=result.responseStatusCode
-  if status~=200 then return nil,status end
+  if status~=200 then
+    local ok,envelope=pcall(J.decode,result.responseBody or "")
+    return nil,status,ok and type(envelope)=="table" and envelope.error or nil
+  end
   if type(result.responseBody)~="string" then return nil,503 end
   local ok,envelope=pcall(J.decode,result.responseBody)
   if not ok or type(envelope)~="table" or type(envelope.result)~="table" then return nil,503 end
   return envelope.result,200
 end
 local function rpc(op,body)
-  local result,status=execute(op,body)
-  if not result then error(failure(status),0)end
+  local result,status,reason=execute(op,body)
+  if not result then error(failure(status,reason),0)end
   return result
 end
 local factory=assert(loadfile(share.."/appwrite-v5-client.lua"))()
@@ -107,9 +113,9 @@ function M.book(profile,name,mode)
   active_name=key;save_token=nil;pending_create=false
   if mode=="open" then return client.open(key,"open")end
   assert(mode=="create" or mode=="signup" or mode=="example","Unknown cloud book action.")
-  local prior,status=execute("open",{name=key})
+  local prior,status,reason=execute("open",{name=key})
   if prior then error("That private cloud book already exists. Choose Open.",0)end
-  if status~=404 then error(failure(status),0)end
+  if status~=404 then error(failure(status,reason),0)end
   if mode=="example" then
     assert(M.exampleAvailable(profile),"A reviewed cloud example is not enabled for this configuration.")
     -- Stable seed-intent token allows exact seed recovery after a failed
