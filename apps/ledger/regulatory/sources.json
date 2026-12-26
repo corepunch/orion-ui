@@ -1,0 +1,1660 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "id": "ru-reg-1",
+      "countries": [
+        "ru"
+      ],
+      "authority": "Минфин России",
+      "topics": [
+        "accounting"
+      ],
+      "title": "План счетов бухгалтерского учета и Инструкция по его применению",
+      "url": "https://minfin.gov.ru/ru/document/?id_4=2293",
+      "watch": "Проверять официальные редакции, даты начала применения и влияние на учётные правила."
+    },
+    {
+      "id": "ru-reg-2",
+      "countries": [
+        "ru"
+      ],
+      "authority": "Минфин России",
+      "topics": [
+        "accounting"
+      ],
+      "title": "Бухгалтерская (финансовая) отчетность",
+      "url": "https://minfin.gov.ru/ru/perfomance/accounting/accounting/standards/fsbu",
+      "watch": "Проверять официальные редакции, даты начала применения и влияние на учётные правила."
+    },
+    {
+      "id": "ru-reg-3",
+      "countries": [
+        "ru"
+      ],
+      "authority": "ФНС России",
+      "topics": [
+        "vat"
+      ],
+      "title": "Ставка НДС 22% (основная), 10%, 0%",
+      "url": "https://www.nalog.gov.ru/rn77/taxation/taxes/nds/",
+      "watch": "Проверять ставки, дату их применения, исключения и официальные разъяснения."
+    },
+    {
+      "id": "ru-reg-4",
+      "countries": [
+        "ru"
+      ],
+      "authority": "Официальный интернет-портал правовой информации",
+      "topics": [
+        "vat",
+        "forms",
+        "invoicing"
+      ],
+      "title": "Формы счета-фактуры, книг покупок и продаж",
+      "url": "https://publication.pravo.gov.ru/",
+      "watch": "Проверять текущую форму/схему, идентификатор версии, дату её применения и замену прежних редакций."
+    },
+    {
+      "id": "ru-reg-5",
+      "countries": [
+        "ru"
+      ],
+      "authority": "ФНС России",
+      "topics": [
+        "vat",
+        "forms",
+        "invoicing"
+      ],
+      "title": "Электронные форматы счета-фактуры и УПД (версия 5.03)",
+      "url": "https://www.nalog.gov.ru/rn77/about_fts/docs/",
+      "watch": "Проверять форматы ФНС для электронных счетов-фактур/УПД, версию, дату обязательного применения и замену прежней схемы."
+    },
+    {
+      "id": "ru-reg-6",
+      "countries": [
+        "ru"
+      ],
+      "authority": "ФНС России",
+      "topics": [
+        "vat",
+        "forms",
+        "reporting"
+      ],
+      "title": "Декларация по НДС",
+      "url": "https://www.nalog.gov.ru/rn77/taxation/taxes/nds/",
+      "watch": "Проверять действующую декларацию, технический формат, периоды и сроки представления."
+    },
+    {
+      "id": "ru-reg-7",
+      "countries": [
+        "ru"
+      ],
+      "authority": "ФНС России",
+      "topics": [
+        "payroll"
+      ],
+      "title": "НДФЛ: прогрессивная шкала 13/15/18/20/22%",
+      "url": "https://www.nalog.gov.ru/rn77/taxation/taxes/ndfl/",
+      "watch": "Проверять годовые тарифы, лимиты, вычеты, таблицы и даты применения к начислению/взносам."
+    },
+    {
+      "id": "ru-reg-8",
+      "countries": [
+        "ru"
+      ],
+      "authority": "ФНС России",
+      "topics": [
+        "payroll"
+      ],
+      "title": "Стандартные вычеты на детей 1 400 / 2 800 / 6 000 руб., предел дохода 450 000 руб.",
+      "url": "https://www.nalog.gov.ru/rn77/taxation/taxes/ndfl/nalog_vichet/",
+      "watch": "Проверять годовые тарифы, лимиты, вычеты, таблицы и даты применения к начислению/взносам."
+    },
+    {
+      "id": "ru-reg-9",
+      "countries": [
+        "ru"
+      ],
+      "authority": "ФНС России",
+      "topics": [
+        "payroll"
+      ],
+      "title": "Единый тариф страховых взносов 30% / 15,1% свыше предельной базы",
+      "url": "https://www.nalog.gov.ru/rn77/taxation/insprem/",
+      "watch": "Проверять годовые тарифы, лимиты, вычеты, таблицы и даты применения к начислению/взносам."
+    },
+    {
+      "id": "ru-reg-10",
+      "countries": [
+        "ru"
+      ],
+      "authority": "Официальный интернет-портал правовой информации",
+      "topics": [
+        "payroll"
+      ],
+      "title": "Единая предельная база 2 979 000 руб.",
+      "url": "https://publication.pravo.gov.ru/",
+      "watch": "Проверять годовые тарифы, лимиты, вычеты, таблицы и даты применения к начислению/взносам."
+    },
+    {
+      "id": "ru-reg-11",
+      "countries": [
+        "ru"
+      ],
+      "authority": "ФНС России",
+      "topics": [
+        "payroll"
+      ],
+      "title": "Пониженный тариф МСП 15% свыше 1,5 МРОТ — только приоритетные отрасли",
+      "url": "https://www.nalog.gov.ru/rn77/taxation/insprem/",
+      "watch": "Проверять годовые тарифы, лимиты, вычеты, таблицы и даты применения к начислению/взносам."
+    },
+    {
+      "id": "ru-reg-12",
+      "countries": [
+        "ru"
+      ],
+      "authority": "Социальный фонд России",
+      "topics": [
+        "payroll"
+      ],
+      "title": "Тарифы взносов на травматизм 0,2–8,5% по классам риска",
+      "url": "https://sfr.gov.ru/",
+      "watch": "Проверять годовые тарифы, лимиты, вычеты, таблицы и даты применения к начислению/взносам."
+    },
+    {
+      "id": "ru-reg-13",
+      "countries": [
+        "ru"
+      ],
+      "authority": "Официальный интернет-портал правовой информации",
+      "topics": [
+        "payroll"
+      ],
+      "title": "МРОТ 27 093 руб.",
+      "url": "https://publication.pravo.gov.ru/",
+      "watch": "Проверять годовые тарифы, лимиты, вычеты, таблицы и даты применения к начислению/взносам."
+    },
+    {
+      "id": "ru-reg-14",
+      "countries": [
+        "ru"
+      ],
+      "authority": "Минфин России",
+      "topics": [
+        "accounting"
+      ],
+      "title": "Основные средства, амортизация (линейный способ, с месяца после признания)",
+      "url": "https://minfin.gov.ru/ru/perfomance/accounting/accounting/standards/fsbu",
+      "watch": "Проверять официальные редакции, даты начала применения и влияние на учётные правила."
+    },
+    {
+      "id": "ru-reg-15",
+      "countries": [
+        "ru"
+      ],
+      "authority": "Минфин России",
+      "topics": [
+        "accounting"
+      ],
+      "title": "Запасы: оценка по средней себестоимости",
+      "url": "https://minfin.gov.ru/ru/perfomance/accounting/accounting/standards/fsbu",
+      "watch": "Проверять официальные редакции, даты начала применения и влияние на учётные правила."
+    },
+    {
+      "id": "ru-reg-16",
+      "countries": [
+        "ru"
+      ],
+      "authority": "Банк России",
+      "topics": [
+        "accounting",
+        "forms"
+      ],
+      "title": "Порядок ведения кассовых операций, формы КО-1, КО-2, КО-4",
+      "url": "https://www.cbr.ru/",
+      "watch": "Проверять официальные редакции, даты начала применения и влияние на учётные правила."
+    },
+    {
+      "id": "ru-reg-17",
+      "countries": [
+        "ru"
+      ],
+      "authority": "Банк России",
+      "topics": [
+        "accounting",
+        "forms"
+      ],
+      "title": "Платежное поручение, форма 0401060",
+      "url": "https://www.cbr.ru/",
+      "watch": "Проверять официальные редакции, даты начала применения и влияние на учётные правила."
+    },
+    {
+      "id": "ru-reg-18",
+      "countries": [
+        "ru"
+      ],
+      "authority": "Официальный интернет-портал правовой информации",
+      "topics": [
+        "forms",
+        "invoicing"
+      ],
+      "title": "Первичные учетные документы: формы утверждает руководитель",
+      "url": "https://publication.pravo.gov.ru/",
+      "watch": "Проверять текущую форму/схему, идентификатор версии, дату её применения и замену прежних редакций."
+    },
+    {
+      "id": "ru-reg-19",
+      "countries": [
+        "ru"
+      ],
+      "authority": "ФНС России",
+      "topics": [
+        "forms",
+        "invoicing"
+      ],
+      "title": "Универсальный передаточный документ",
+      "url": "https://www.nalog.gov.ru/",
+      "watch": "Проверять текущую форму/схему, идентификатор версии, дату её применения и замену прежних редакций."
+    },
+    {
+      "id": "ru-reg-20",
+      "countries": [
+        "ru"
+      ],
+      "authority": "Минфин России",
+      "topics": [
+        "reporting"
+      ],
+      "title": "Доходы (замена ПБУ 9/99); обязателен с 2027 г., досрочно — с 2026 г.",
+      "url": "https://minfin.gov.ru/ru/perfomance/accounting/accounting/standards/fsbu",
+      "watch": "Проверять актуальные формы отчётности, технический формат, периоды и сроки представления."
+    },
+    {
+      "id": "ru-reg-22",
+      "countries": [
+        "ru"
+      ],
+      "authority": "Банк России",
+      "topics": [
+        "accounting",
+        "forms"
+      ],
+      "title": "Предельный размер наличных расчетов 100 000 руб. по одному договору (плагин plugins/10-cash-limit.lua)",
+      "url": "https://www.cbr.ru/",
+      "watch": "Проверять официальные редакции, даты начала применения и влияние на учётные правила."
+    },
+    {
+      "id": "ru-reg-21",
+      "countries": [
+        "ru"
+      ],
+      "authority": "ФНС России",
+      "topics": [
+        "law",
+        "vat"
+      ],
+      "title": "Единый налоговый счет и единый налоговый платеж",
+      "url": "https://www.nalog.gov.ru/rn77/ens/",
+      "watch": "Проверять официальную редакцию акта, поправки и дату вступления нужной нормы в силу."
+    },
+    {
+      "id": "ru-reg-23",
+      "countries": [
+        "ru"
+      ],
+      "authority": "ФНС России",
+      "topics": [
+        "forms",
+        "invoicing"
+      ],
+      "title": "Счёт-фактура 2026: строка 5б, реквизиты отгрузки и авансов",
+      "url": "https://www.nalog.gov.ru/rn77/news/activities_fts/16614411/",
+      "watch": "Проверять текущую форму/схему, идентификатор версии, дату её применения и замену прежних редакций."
+    },
+    {
+      "id": "de-reg-1",
+      "countries": [
+        "de"
+      ],
+      "authority": "DATEV eG",
+      "topics": [
+        "accounting"
+      ],
+      "title": "Kontenrahmen SKR 03 (Standardkontenrahmen 2026)",
+      "url": "https://www.datev.de/web/de/service-und-support/wichtige-informationen-zum-jahreswechsel/",
+      "watch": "Проверять официальные редакции, даты начала применения и влияние на учётные правила."
+    },
+    {
+      "id": "de-reg-2",
+      "countries": [
+        "de"
+      ],
+      "authority": "Федеральное министерство юстиции Германии",
+      "topics": [
+        "vat"
+      ],
+      "title": "Umsatzsteuersätze 19 % und 7 %; Speisen in der Gastronomie 7 % ab 2026",
+      "url": "https://www.gesetze-im-internet.de/ustg_1980/__12.html",
+      "watch": "Проверять ставки, дату их применения, исключения и официальные разъяснения."
+    },
+    {
+      "id": "de-reg-3",
+      "countries": [
+        "de"
+      ],
+      "authority": "Федеральное министерство юстиции Германии",
+      "topics": [
+        "vat"
+      ],
+      "title": "Pflichtangaben der Rechnung",
+      "url": "https://www.gesetze-im-internet.de/ustg_1980/__14.html",
+      "watch": "Проверять ставки, дату их применения, исключения и официальные разъяснения."
+    },
+    {
+      "id": "de-reg-4",
+      "countries": [
+        "de"
+      ],
+      "authority": "Федеральное министерство финансов Германии",
+      "topics": [
+        "vat",
+        "forms",
+        "invoicing"
+      ],
+      "title": "E-Rechnung im B2B-Bereich (EN 16931): Empfangspflicht ab 2025, Ausstellungspflicht ab 2027 (Vorjahresumsatz > 800.000 €) bzw. 2028",
+      "url": "https://www.bundesfinanzministerium.de/",
+      "watch": "Проверять применимые схемы и форматы, сроки, исключения и переходные правила электронного выставления; отделять B2B от публичных закупок."
+    },
+    {
+      "id": "de-reg-5",
+      "countries": [
+        "de"
+      ],
+      "authority": "Федеральное министерство юстиции Германии",
+      "topics": [
+        "vat"
+      ],
+      "title": "Kleinunternehmerregelung: 25.000 € Vorjahr / 100.000 € laufendes Jahr",
+      "url": "https://www.gesetze-im-internet.de/ustg_1980/__19.html",
+      "watch": "Проверять ставки, дату их применения, исключения и официальные разъяснения."
+    },
+    {
+      "id": "de-reg-6",
+      "countries": [
+        "de"
+      ],
+      "authority": "ELSTER — налоговый портал федерации и земель Германии",
+      "topics": [
+        "vat",
+        "forms",
+        "reporting"
+      ],
+      "title": "Umsatzsteuer-Voranmeldung, Abgabe bis zum 10. des Folgemonats (ELSTER)",
+      "url": "https://www.elster.de/",
+      "watch": "Проверять действующую декларацию, технический формат, периоды и сроки представления."
+    },
+    {
+      "id": "de-reg-7",
+      "countries": [
+        "de"
+      ],
+      "authority": "Федеральное министерство юстиции Германии",
+      "topics": [
+        "payroll"
+      ],
+      "title": "Einkommensteuertarif 2026 (Grundfreibetrag 12.348 €)",
+      "url": "https://www.gesetze-im-internet.de/estg/__32a.html",
+      "watch": "Проверять годовые тарифы, лимиты, вычеты, таблицы и даты применения к начислению/взносам."
+    },
+    {
+      "id": "de-reg-8",
+      "countries": [
+        "de"
+      ],
+      "authority": "Федеральное министерство финансов Германии",
+      "topics": [
+        "payroll"
+      ],
+      "title": "Lohnsteuerabzug: Programmablaufplan 2026, Vorsorgepauschale ab 2026",
+      "url": "https://www.bundesfinanzministerium.de/Web/DE/Themen/Steuern/Steuerarten/Lohnsteuer/Programmablaufplan/programmablaufplan.html",
+      "watch": "Проверять годовые тарифы, лимиты, вычеты, таблицы и даты применения к начислению/взносам."
+    },
+    {
+      "id": "de-reg-9",
+      "countries": [
+        "de"
+      ],
+      "authority": "Федеральное правительство Германии",
+      "topics": [
+        "payroll"
+      ],
+      "title": "Sozialversicherungs-Rechengrößen 2026: BBG KV/PV 5.812,50 €, RV/AV 8.450 € je Monat",
+      "url": "https://www.bundesregierung.de/",
+      "watch": "Проверять годовые тарифы, лимиты, вычеты, таблицы и даты применения к начислению/взносам."
+    },
+    {
+      "id": "de-reg-10",
+      "countries": [
+        "de"
+      ],
+      "authority": "GKV-Spitzenverband",
+      "topics": [
+        "payroll"
+      ],
+      "title": "Beitragssätze 2026: KV 14,6 % + Zusatzbeitrag Ø 2,9 %, PV 3,6 %, RV 18,6 %, AV 2,6 %, Insolvenzgeldumlage 0,15 %",
+      "url": "https://www.gkv-spitzenverband.de/",
+      "watch": "Проверять годовые тарифы, лимиты, вычеты, таблицы и даты применения к начислению/взносам."
+    },
+    {
+      "id": "de-reg-11",
+      "countries": [
+        "de"
+      ],
+      "authority": "Deutsche Rentenversicherung Knappschaft-Bahn-See / Minijob-Zentrale",
+      "topics": [
+        "payroll"
+      ],
+      "title": "Mindestlohn 13,90 €; Geringfügigkeitsgrenze 603 €",
+      "url": "https://www.minijob-zentrale.de/",
+      "watch": "Проверять годовые тарифы, лимиты, вычеты, таблицы и даты применения к начислению/взносам."
+    },
+    {
+      "id": "de-reg-12",
+      "countries": [
+        "de"
+      ],
+      "authority": "Федеральное министерство юстиции Германии",
+      "topics": [
+        "accounting"
+      ],
+      "title": "Lineare AfA monatsgenau; GWG bis 800 € netto; degressive AfA bis 30 % für Anschaffungen 01.07.2025–31.12.2027",
+      "url": "https://www.gesetze-im-internet.de/estg/__7.html",
+      "watch": "Проверять официальные редакции, даты начала применения и влияние на учётные правила."
+    },
+    {
+      "id": "de-reg-13",
+      "countries": [
+        "de"
+      ],
+      "authority": "Федеральное министерство юстиции Германии",
+      "topics": [
+        "accounting",
+        "forms"
+      ],
+      "title": "Kassenbuch: tägliche Aufzeichnung der Kasseneinnahmen und -ausgaben; GoBD",
+      "url": "https://www.gesetze-im-internet.de/ao_1977/__146.html",
+      "watch": "Проверять официальные редакции, даты начала применения и влияние на учётные правила."
+    },
+    {
+      "id": "de-reg-14",
+      "countries": [
+        "de"
+      ],
+      "authority": "Федеральное министерство юстиции Германии",
+      "topics": [
+        "reporting"
+      ],
+      "title": "Buchführungspflicht, Aufbewahrung 8 Jahre für Buchungsbelege",
+      "url": "https://www.gesetze-im-internet.de/hgb/__257.html",
+      "watch": "Проверять актуальные формы отчётности, технический формат, периоды и сроки представления."
+    },
+    {
+      "id": "de-reg-16",
+      "countries": [
+        "de"
+      ],
+      "authority": "Федеральное министерство юстиции Германии",
+      "topics": [
+        "payroll"
+      ],
+      "title": "Solidaritätszuschlag 5,5 %, Freigrenze 20.350 € / 40.700 €, Milderungszone 11,9 % (rules.lua: soli)",
+      "url": "https://www.gesetze-im-internet.de/solzg_1995/",
+      "watch": "Проверять годовые тарифы, лимиты, вычеты, таблицы и даты применения к начислению/взносам."
+    },
+    {
+      "id": "de-reg-15",
+      "countries": [
+        "de"
+      ],
+      "authority": "DATEV eG",
+      "topics": [
+        "accounting",
+        "reporting"
+      ],
+      "title": "DATEV-Buchungsstapel (EXTF) für die Übergabe an den Steuerberater",
+      "url": "https://developer.datev.de/datev/platform/de/dtvf",
+      "watch": "Проверять официальные редакции, даты начала применения и влияние на учётные правила."
+    },
+    {
+      "id": "de-reg-17",
+      "countries": [
+        "de"
+      ],
+      "authority": "Федеральное министерство юстиции Германии",
+      "topics": [
+        "vat",
+        "forms",
+        "invoicing"
+      ],
+      "title": "Übergangsregelung 2027: Ausgabeform ist nicht für alle Unternehmen gleich",
+      "url": "https://www.gesetze-im-internet.de/ustg_1980/__27.html",
+      "watch": "Проверять применимые схемы и форматы, сроки, исключения и переходные правила электронного выставления; отделять B2B от публичных закупок."
+    },
+    {
+      "id": "de-reg-18",
+      "countries": [
+        "de"
+      ],
+      "authority": "Федеральное министерство финансов Германии",
+      "topics": [
+        "vat",
+        "forms",
+        "invoicing"
+      ],
+      "title": "BMF: E-Rechnung im inländischen B2B-Bereich",
+      "url": "https://www.bundesfinanzministerium.de/Content/DE/FAQ/e-rechnung.html",
+      "watch": "Проверять применимые схемы и форматы, сроки, исключения и переходные правила электронного выставления; отделять B2B от публичных закупок."
+    },
+    {
+      "id": "gb-reg-1",
+      "countries": [
+        "gb"
+      ],
+      "authority": "HM Revenue & Customs / GOV.UK",
+      "topics": [
+        "vat"
+      ],
+      "title": "VAT rates and guidance",
+      "url": "https://www.gov.uk/vat-rates",
+      "watch": "Проверять ставки, дату их применения, исключения и официальные разъяснения."
+    },
+    {
+      "id": "gb-reg-2",
+      "countries": [
+        "gb"
+      ],
+      "authority": "The National Archives / legislation.gov.uk",
+      "topics": [
+        "vat"
+      ],
+      "title": "VAT standard rate: 20%",
+      "url": "https://www.legislation.gov.uk/ukpga/1994/23/section/2",
+      "watch": "Проверять ставки, дату их применения, исключения и официальные разъяснения."
+    },
+    {
+      "id": "gb-reg-3",
+      "countries": [
+        "gb"
+      ],
+      "authority": "HM Revenue & Customs / GOV.UK",
+      "topics": [
+        "forms",
+        "invoicing"
+      ],
+      "title": "Full VAT invoice: required fields",
+      "url": "https://www.gov.uk/guidance/record-keeping-for-vat-notice-70021",
+      "watch": "Проверять текущую форму/схему, идентификатор версии, дату её применения и замену прежних редакций."
+    },
+    {
+      "id": "gb-reg-4",
+      "countries": [
+        "gb"
+      ],
+      "authority": "HM Revenue & Customs / GOV.UK",
+      "topics": [
+        "vat"
+      ],
+      "title": "UK Budget 2026: rate coverage across 1 January 2027",
+      "url": "https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/annex-a-rates-and-allowances",
+      "watch": "Это обзор бюджета и ставок: сопоставить с принятым Finance Act и датами начала действия; бюджетное объявление само по себе не подтверждает применимую норму."
+    },
+    {
+      "id": "gb-reg-5",
+      "countries": [
+        "gb"
+      ],
+      "authority": "The National Archives / legislation.gov.uk",
+      "topics": [
+        "forms",
+        "invoicing"
+      ],
+      "title": "Invoice particulars",
+      "url": "https://www.legislation.gov.uk/uksi/1995/2518/regulation/14",
+      "watch": "Проверять текущую форму/схему, идентификатор версии, дату её применения и замену прежних редакций."
+    },
+    {
+      "id": "gb-reg-6",
+      "countries": [
+        "gb"
+      ],
+      "authority": "The National Archives / legislation.gov.uk",
+      "topics": [
+        "vat"
+      ],
+      "title": "Tax point: ordinary services and exceptions",
+      "url": "https://www.legislation.gov.uk/ukpga/1994/23/section/6",
+      "watch": "Проверять ставки, дату их применения, исключения и официальные разъяснения."
+    },
+    {
+      "id": "gb-reg-7",
+      "countries": [
+        "gb"
+      ],
+      "authority": "HM Revenue & Customs / GOV.UK",
+      "topics": [
+        "vat"
+      ],
+      "title": "Completed services and actual issue of a VAT invoice",
+      "url": "https://www.gov.uk/guidance/vat-guide-notice-700",
+      "watch": "Проверять ставки, дату их применения, исключения и официальные разъяснения."
+    },
+    {
+      "id": "ie-reg-1",
+      "countries": [
+        "ie"
+      ],
+      "authority": "Revenue Commissioners Ireland",
+      "topics": [
+        "vat"
+      ],
+      "title": "VAT rates and guidance",
+      "url": "https://www.revenue.ie/en/vat/vat-rates/search-vat-rates/current-vat-rates.aspx",
+      "watch": "Проверять ставки, дату их применения, исключения и официальные разъяснения."
+    },
+    {
+      "id": "ie-reg-2",
+      "countries": [
+        "ie"
+      ],
+      "authority": "Law Reform Commission Ireland",
+      "topics": [
+        "vat"
+      ],
+      "title": "VATCA 2010 section 46",
+      "url": "https://revisedacts.lawreform.ie/eli/2010/act/31/section/46/revised/en/html",
+      "watch": "Проверять ставки, дату их применения, исключения и официальные разъяснения."
+    },
+    {
+      "id": "ie-reg-3",
+      "countries": [
+        "ie"
+      ],
+      "authority": "Revenue Commissioners Ireland",
+      "topics": [
+        "vat"
+      ],
+      "title": "Revenue: management consultancy services",
+      "url": "https://www.revenue.ie/en/vat/vat-rates/search-vat-rates/M/management-consultancy-services.aspx",
+      "watch": "Проверять ставки, дату их применения, исключения и официальные разъяснения."
+    },
+    {
+      "id": "ie-reg-4",
+      "countries": [
+        "ie"
+      ],
+      "authority": "Revenue Commissioners Ireland",
+      "topics": [
+        "vat",
+        "forms",
+        "invoicing"
+      ],
+      "title": "Revenue: VAT invoice particulars",
+      "url": "https://www.revenue.ie/en/vat/vat-records-invoices-credit-notes/invoices/information-required-vat-invoice.aspx",
+      "watch": "Проверять ставки, дату их применения, исключения и официальные разъяснения."
+    },
+    {
+      "id": "ie-reg-5",
+      "countries": [
+        "ie"
+      ],
+      "authority": "Office of the President of Ireland",
+      "topics": [
+        "updates"
+      ],
+      "title": "2026 Acts signed by the President",
+      "url": "https://president.ie/en/the-president/2026-legislation",
+      "watch": "Проверять официальный статус и дату опубликования; проект/бюджетное объявление сами по себе не подтверждают действующую норму."
+    },
+    {
+      "id": "ie-reg-6",
+      "countries": [
+        "ie"
+      ],
+      "authority": "Houses of the Oireachtas",
+      "topics": [
+        "vat"
+      ],
+      "title": "Finance (No. 2) Bill 2026 as passed",
+      "url": "https://data.oireachtas.ie/ie/oireachtas/bill/2026/98/eng/ver_c/b98c26d.pdf",
+      "watch": "Это текст законопроекта: проверить последующий принятый акт и дату действия каждой нормы до использования в настройках."
+    },
+    {
+      "id": "ie-reg-7",
+      "countries": [
+        "ie"
+      ],
+      "authority": "Revenue Commissioners Ireland",
+      "topics": [
+        "vat"
+      ],
+      "title": "Revenue: restaurant and catering",
+      "url": "https://www.revenue.ie/en/vat/vat-on-services/restaurant-catering-and-canteen-services/index.aspx",
+      "watch": "Проверять ставки, дату их применения, исключения и официальные разъяснения."
+    },
+    {
+      "id": "ie-reg-8",
+      "countries": [
+        "ie"
+      ],
+      "authority": "Office of the Attorney General / Irish Statute Book",
+      "topics": [
+        "vat"
+      ],
+      "title": "Finance Act 2025: changes to section 46(1)(cb)",
+      "url": "https://www.irishstatutebook.ie/eli/2025/act/18/enacted/en/print.html",
+      "watch": "Проверять ставки, дату их применения, исключения и официальные разъяснения."
+    },
+    {
+      "id": "ie-reg-9",
+      "countries": [
+        "ie"
+      ],
+      "authority": "Revenue Commissioners Ireland",
+      "topics": [
+        "vat",
+        "forms",
+        "invoicing"
+      ],
+      "title": "Revenue: VAT credit-note particulars",
+      "url": "https://www.revenue.ie/en/vat/vat-records-invoices-credit-notes/credit-notes/information-required.aspx",
+      "watch": "Проверять ставки, дату их применения, исключения и официальные разъяснения."
+    },
+    {
+      "id": "ie-reg-10",
+      "countries": [
+        "ie"
+      ],
+      "authority": "Office of the Attorney General / Irish Statute Book",
+      "topics": [
+        "vat"
+      ],
+      "title": "Finance Act 2025 §71 as enacted",
+      "url": "https://www.irishstatutebook.ie/eli/2025/act/18/section/71/enacted/en/html",
+      "watch": "Проверять ставки, дату их применения, исключения и официальные разъяснения."
+    },
+    {
+      "id": "ie-reg-11",
+      "countries": [
+        "ie"
+      ],
+      "authority": "Revenue Commissioners Ireland",
+      "topics": [
+        "vat"
+      ],
+      "title": "Finance Act 2025 VAT notes §71",
+      "url": "https://www.revenue.ie/en/tax-professionals/documents/notes-for-guidance/vat/vat-guidance-notes-fa2025.pdf",
+      "watch": "Проверять ставки, дату их применения, исключения и официальные разъяснения."
+    },
+    {
+      "id": "nz-reg-1",
+      "countries": [
+        "nz"
+      ],
+      "authority": "Inland Revenue New Zealand",
+      "topics": [
+        "vat"
+      ],
+      "title": "GST rates and guidance",
+      "url": "https://www.ird.govt.nz/gst",
+      "watch": "Проверять ставки, дату их применения, исключения и официальные разъяснения."
+    },
+    {
+      "id": "nz-reg-2",
+      "countries": [
+        "nz"
+      ],
+      "authority": "Inland Revenue New Zealand",
+      "topics": [
+        "vat"
+      ],
+      "title": "IRD: charging GST",
+      "url": "https://www.ird.govt.nz/charging-gst",
+      "watch": "Проверять ставки, дату их применения, исключения и официальные разъяснения."
+    },
+    {
+      "id": "nz-reg-3",
+      "countries": [
+        "nz"
+      ],
+      "authority": "Inland Revenue New Zealand",
+      "topics": [
+        "vat",
+        "forms",
+        "invoicing"
+      ],
+      "title": "IRD: taxable supply information since April 2023",
+      "url": "https://www.ird.govt.nz/gst/tax-invoices-for-gst",
+      "watch": "Проверять ставки, дату их применения, исключения и официальные разъяснения."
+    },
+    {
+      "id": "nz-reg-4",
+      "countries": [
+        "nz"
+      ],
+      "authority": "Inland Revenue New Zealand",
+      "topics": [
+        "vat",
+        "forms",
+        "invoicing"
+      ],
+      "title": "IRD: GST-inclusive supply information thresholds",
+      "url": "https://www.ird.govt.nz/gst/tax-invoices-for-gst/how-tax-invoices-for-gst-work",
+      "watch": "Проверять ставки, дату их применения, исключения и официальные разъяснения."
+    },
+    {
+      "id": "nz-reg-5",
+      "countries": [
+        "nz"
+      ],
+      "authority": "Parliamentary Counsel Office New Zealand",
+      "topics": [
+        "law"
+      ],
+      "title": "2026 No 8: GST Act amendments",
+      "url": "https://www.legislation.govt.nz/act/public/2026/8/en/latest/",
+      "watch": "Проверять официальную редакцию акта, поправки и дату вступления нужной нормы в силу."
+    },
+    {
+      "id": "nz-reg-6",
+      "countries": [
+        "nz"
+      ],
+      "authority": "Parliamentary Counsel Office New Zealand",
+      "topics": [
+        "vat"
+      ],
+      "title": "GST Act 1985: supply, timing, records",
+      "url": "https://www.legislation.govt.nz/act/public/1985/141/en/latest/",
+      "watch": "Проверять ставки, дату их применения, исключения и официальные разъяснения."
+    },
+    {
+      "id": "mt-reg-1",
+      "countries": [
+        "mt"
+      ],
+      "authority": "Malta Tax and Customs Administration",
+      "topics": [
+        "vat"
+      ],
+      "title": "VAT rates and guidance",
+      "url": "https://mtca.gov.mt/business-tax/vat1/vat-compliance/vat-rates/vat-rates",
+      "watch": "Проверять ставки, дату их применения, исключения и официальные разъяснения."
+    },
+    {
+      "id": "mt-reg-2",
+      "countries": [
+        "mt"
+      ],
+      "authority": "Malta Tax and Customs Administration",
+      "topics": [
+        "vat"
+      ],
+      "title": "MTCA: VAT rates",
+      "url": "https://mtca.gov.mt/business-tax/vat1/vat-compliance/vat-rates",
+      "watch": "Проверять ставки, дату их применения, исключения и официальные разъяснения."
+    },
+    {
+      "id": "mt-reg-3",
+      "countries": [
+        "mt"
+      ],
+      "authority": "Legislation Malta",
+      "topics": [
+        "vat",
+        "forms",
+        "invoicing"
+      ],
+      "title": "Value Added Tax Act, Cap. 406, Article 50 and Twelfth Schedule",
+      "url": "https://legislation.mt/eli/cap/406/20260327/eng/pdf",
+      "watch": "Проверять ставки, дату их применения, исключения и официальные разъяснения."
+    },
+    {
+      "id": "mt-reg-4",
+      "countries": [
+        "mt"
+      ],
+      "authority": "Malta Tax and Customs Administration",
+      "topics": [
+        "law"
+      ],
+      "title": "MTCA registration FAQs",
+      "url": "https://mtca.gov.mt/docs/default-source/documents/registrations-and-de-registrations-faqs.pdf",
+      "watch": "Проверять официальную редакцию акта, поправки и дату вступления нужной нормы в силу."
+    },
+    {
+      "id": "mt-reg-5",
+      "countries": [
+        "mt"
+      ],
+      "authority": "Ministry for Finance Malta",
+      "topics": [
+        "updates"
+      ],
+      "title": "Malta Finance Ministry: Budget Speech 2027",
+      "url": "https://finance.gov.mt/wp-content/uploads/2026/11/Budget-Speech-2027.pdf",
+      "watch": "Это бюджетное обращение, не закон: найти принятый акт/официальное уведомление и точную дату начала действия прежде чем менять ставки или правила."
+    },
+    {
+      "id": "ru-registration-service",
+      "countries": [
+        "ru"
+      ],
+      "authority": "service.nalog.ru",
+      "topics": [
+        "law",
+        "forms"
+      ],
+      "title": "Регистрация юридических лиц и ИП — сервис ФНС",
+      "url": "https://service.nalog.ru/gosreg/",
+      "watch": "Проверять официальную редакцию акта, поправки и дату вступления нужной нормы в силу."
+    },
+    {
+      "id": "ru-fns-updates",
+      "countries": [
+        "ru"
+      ],
+      "authority": "ФНС России",
+      "topics": [
+        "updates",
+        "law"
+      ],
+      "title": "Новости ФНС России",
+      "url": "https://www.nalog.gov.ru/rn77/news/",
+      "watch": "Проверять официальный статус и дату опубликования; проект/бюджетное объявление сами по себе не подтверждают действующую норму."
+    },
+    {
+      "id": "de-official-forms",
+      "countries": [
+        "de"
+      ],
+      "authority": "Федеральная налоговая администрация Германии",
+      "topics": [
+        "forms",
+        "reporting"
+      ],
+      "title": "Формы федеральной налоговой администрации",
+      "url": "https://www.formulare-bfinv.de/",
+      "watch": "Проверять текущую форму/схему, идентификатор версии, дату её применения и замену прежних редакций."
+    },
+    {
+      "id": "de-elster-forms",
+      "countries": [
+        "de"
+      ],
+      "authority": "ELSTER — налоговый портал федерации и земель Германии",
+      "topics": [
+        "forms",
+        "reporting"
+      ],
+      "title": "Все формы ELSTER",
+      "url": "https://www.elster.de/eportal/formulare-leistungen/alleformulare",
+      "watch": "Проверять текущую форму/схему, идентификатор версии, дату её применения и замену прежних редакций."
+    },
+    {
+      "id": "de-bmf-updates",
+      "countries": [
+        "de"
+      ],
+      "authority": "Федеральное министерство финансов Германии",
+      "topics": [
+        "updates",
+        "law",
+        "vat",
+        "payroll"
+      ],
+      "title": "Пресс-релизы Федерального министерства финансов",
+      "url": "https://www.bundesfinanzministerium.de/Web/DE/Presse/Pressemitteilungen/pressemitteilungen.html",
+      "watch": "Проверять официальный статус и дату опубликования; проект/бюджетное объявление сами по себе не подтверждают действующую норму."
+    },
+    {
+      "id": "gb-vat-registration",
+      "countries": [
+        "gb"
+      ],
+      "authority": "HM Revenue & Customs / GOV.UK",
+      "topics": [
+        "vat",
+        "law",
+        "forms"
+      ],
+      "title": "Зарегистрироваться плательщиком VAT",
+      "url": "https://www.gov.uk/register-for-vat",
+      "watch": "Проверять ставки, дату их применения, исключения и официальные разъяснения."
+    },
+    {
+      "id": "gb-payroll-rates",
+      "countries": [
+        "gb"
+      ],
+      "authority": "HM Revenue & Customs / GOV.UK",
+      "topics": [
+        "payroll"
+      ],
+      "title": "PAYE: ставки и пороги работодателя 2026–2027",
+      "url": "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027",
+      "watch": "Проверять годовые тарифы, лимиты, вычеты, таблицы и даты применения к начислению/взносам."
+    },
+    {
+      "id": "gb-income-tax-rates",
+      "countries": [
+        "gb"
+      ],
+      "authority": "HM Revenue & Customs / GOV.UK",
+      "topics": [
+        "payroll"
+      ],
+      "title": "Ставки подоходного налога",
+      "url": "https://www.gov.uk/income-tax-rates",
+      "watch": "Проверять годовые тарифы, лимиты, вычеты, таблицы и даты применения к начислению/взносам."
+    },
+    {
+      "id": "gb-ni-codes",
+      "countries": [
+        "gb"
+      ],
+      "authority": "HM Revenue & Customs / GOV.UK",
+      "topics": [
+        "payroll"
+      ],
+      "title": "Категории и ставки National Insurance",
+      "url": "https://www.gov.uk/national-insurance-rates-letters",
+      "watch": "Проверять годовые тарифы, лимиты, вычеты, таблицы и даты применения к начислению/взносам."
+    },
+    {
+      "id": "gb-hmrc-updates",
+      "countries": [
+        "gb"
+      ],
+      "authority": "HM Revenue & Customs / GOV.UK",
+      "topics": [
+        "updates",
+        "vat",
+        "payroll"
+      ],
+      "title": "Страница HMRC на GOV.UK",
+      "url": "https://www.gov.uk/government/organisations/hm-revenue-customs",
+      "watch": "Проверять официальный статус и дату опубликования; проект/бюджетное объявление сами по себе не подтверждают действующую норму."
+    },
+    {
+      "id": "ie-tax-registration",
+      "countries": [
+        "ie"
+      ],
+      "authority": "Revenue Commissioners Ireland",
+      "topics": [
+        "law",
+        "forms"
+      ],
+      "title": "Регистрация для налогообложения при начале бизнеса",
+      "url": "https://www.revenue.ie/en/starting-a-business/registering-for-tax/index.aspx",
+      "watch": "Проверять официальную редакцию акта, поправки и дату вступления нужной нормы в силу."
+    },
+    {
+      "id": "ie-paye-modernisation",
+      "countries": [
+        "ie"
+      ],
+      "authority": "Revenue Commissioners Ireland",
+      "topics": [
+        "payroll",
+        "reporting"
+      ],
+      "title": "PAYE Modernisation",
+      "url": "https://www.revenue.ie/en/employing-people/paye-modernisation/index.aspx",
+      "watch": "Проверять годовые тарифы, лимиты, вычеты, таблицы и даты применения к начислению/взносам."
+    },
+    {
+      "id": "ie-employer-payroll",
+      "countries": [
+        "ie"
+      ],
+      "authority": "Revenue Commissioners Ireland",
+      "topics": [
+        "payroll"
+      ],
+      "title": "Выплата работнику: обязанности работодателя",
+      "url": "https://www.revenue.ie/en/employing-people/paying-an-employee/index.aspx",
+      "watch": "Проверять годовые тарифы, лимиты, вычеты, таблицы и даты применения к начислению/взносам."
+    },
+    {
+      "id": "ie-revenue-updates",
+      "countries": [
+        "ie"
+      ],
+      "authority": "Revenue Commissioners Ireland",
+      "topics": [
+        "updates",
+        "vat",
+        "payroll"
+      ],
+      "title": "Пресс-релизы Revenue",
+      "url": "https://www.revenue.ie/en/corporate/press-office/press-releases/index.aspx",
+      "watch": "Проверять официальный статус и дату опубликования; проект/бюджетное объявление сами по себе не подтверждают действующую норму."
+    },
+    {
+      "id": "nz-gst-registration",
+      "countries": [
+        "nz"
+      ],
+      "authority": "Inland Revenue New Zealand",
+      "topics": [
+        "vat",
+        "law",
+        "forms"
+      ],
+      "title": "Регистрация GST",
+      "url": "https://www.ird.govt.nz/gst/registering-for-gst",
+      "watch": "Проверять ставки, дату их применения, исключения и официальные разъяснения."
+    },
+    {
+      "id": "nz-employer-hub",
+      "countries": [
+        "nz"
+      ],
+      "authority": "Inland Revenue New Zealand",
+      "topics": [
+        "payroll",
+        "reporting"
+      ],
+      "title": "Информация для работодателей",
+      "url": "https://www.ird.govt.nz/employing-staff",
+      "watch": "Проверять годовые тарифы, лимиты, вычеты, таблицы и даты применения к начислению/взносам."
+    },
+    {
+      "id": "mt-vat-registration",
+      "countries": [
+        "mt"
+      ],
+      "authority": "Malta Tax and Customs Administration",
+      "topics": [
+        "vat",
+        "law",
+        "forms"
+      ],
+      "title": "VAT registration",
+      "url": "https://mtca.gov.mt/business-tax/vat1/vat-compliance/vat-registration",
+      "watch": "Проверять ставки, дату их применения, исключения и официальные разъяснения."
+    },
+    {
+      "id": "mt-social-security",
+      "countries": [
+        "mt"
+      ],
+      "authority": "Department of Social Security Malta",
+      "topics": [
+        "payroll"
+      ],
+      "title": "Social Security Contributions",
+      "url": "https://socialsecurity.gov.mt/en/information-and-applications-for-benefits-and-services/social-security-contributions/",
+      "watch": "Проверять годовые тарифы, лимиты, вычеты, таблицы и даты применения к начислению/взносам."
+    },
+    {
+      "id": "mt-government-updates",
+      "countries": [
+        "mt"
+      ],
+      "authority": "Department of Information Malta",
+      "topics": [
+        "updates",
+        "law"
+      ],
+      "title": "Официальные пресс-релизы правительства Мальты",
+      "url": "https://departmentofinformation.gov.mt/mt/search/press-releases",
+      "watch": "Отслеживать официальные объявления и сверять изменения с принятым актом и датой вступления нормы в силу."
+    },
+    {
+      "id": "de-eu-vat-rates",
+      "countries": [
+        "de",
+        "ie",
+        "mt"
+      ],
+      "authority": "European Commission",
+      "topics": [
+        "vat"
+      ],
+      "title": "VAT rates applied in the Member States of the European Union",
+      "url": "https://taxation-customs.ec.europa.eu/taxation/vat/vat-directive/vat-rates_en",
+      "watch": "Проверять ставки, дату их применения, исключения и официальные разъяснения."
+    },
+    {
+      "id": "de-eu-vat-directive-2006-112",
+      "countries": [
+        "de",
+        "ie",
+        "mt"
+      ],
+      "authority": "EUR-Lex — Official Journal of the European Union",
+      "topics": [
+        "law",
+        "vat"
+      ],
+      "title": "Council Directive 2006/112/EC on the common system of value added tax",
+      "url": "https://eur-lex.europa.eu/eli/dir/2006/112/oj",
+      "watch": "Проверять официальную редакцию акта, поправки и дату вступления нужной нормы в силу."
+    },
+    {
+      "id": "de-eu-b2g-einvoice-2014-55",
+      "countries": [
+        "de",
+        "ie",
+        "mt"
+      ],
+      "authority": "EUR-Lex — Official Journal of the European Union",
+      "topics": [
+        "law",
+        "forms",
+        "invoicing"
+      ],
+      "title": "Directive 2014/55/EU on electronic invoicing in public procurement",
+      "url": "https://eur-lex.europa.eu/eli/dir/2014/55/oj",
+      "watch": "Проверять официальную редакцию акта, поправки и дату вступления нужной нормы в силу."
+    },
+    {
+      "id": "de-eu-vida-2025-516",
+      "countries": [
+        "de",
+        "ie",
+        "mt"
+      ],
+      "authority": "EUR-Lex — Official Journal of the European Union",
+      "topics": [
+        "law",
+        "vat",
+        "invoicing",
+        "reporting"
+      ],
+      "title": "Council Directive (EU) 2025/516 (VAT in the Digital Age)",
+      "url": "https://eur-lex.europa.eu/eli/dir/2025/516/oj",
+      "watch": "Проверять официальную редакцию акта, поправки и дату вступления нужной нормы в силу."
+    },
+    {
+      "id": "de-eu-vies",
+      "countries": [
+        "de",
+        "ie",
+        "mt"
+      ],
+      "authority": "European Commission",
+      "topics": [
+        "vat",
+        "law"
+      ],
+      "title": "VIES VAT number validation service",
+      "url": "https://ec.europa.eu/taxation_customs/vies/",
+      "watch": "Проверять официальную редакцию акта, поправки и дату вступления нужной нормы в силу."
+    },
+    {
+      "id": "de-eu-einvoice-validation",
+      "countries": [
+        "de",
+        "ie",
+        "mt"
+      ],
+      "authority": "European Commission",
+      "topics": [
+        "forms",
+        "invoicing"
+      ],
+      "title": "European eInvoicing validation artefacts",
+      "url": "https://ec.europa.eu/digital-building-blocks/sites/spaces/DIGITAL/pages/467108940/Validations",
+      "watch": "Проверять текущую форму/схему, идентификатор версии, дату её применения и замену прежних редакций."
+    },
+    {
+      "id": "gb-accounting-standards",
+      "countries": [
+        "gb"
+      ],
+      "authority": "Financial Reporting Council",
+      "topics": [
+        "accounting",
+        "reporting"
+      ],
+      "title": "UK Accounting Standards",
+      "url": "https://www.frc.org.uk/library/standards-codes-policy/accounting-and-reporting/uk-accounting-standards/",
+      "watch": "Проверять применимые FRS, поправки, дату вступления и категорию организации."
+    },
+    {
+      "id": "ie-accounting-law",
+      "countries": [
+        "ie"
+      ],
+      "authority": "Office of the Attorney General / Irish Statute Book",
+      "topics": [
+        "law",
+        "accounting",
+        "reporting"
+      ],
+      "title": "Companies Act 2014",
+      "url": "https://www.irishstatutebook.ie/eli/2014/act/38/enacted/en/html",
+      "watch": "Проверять актуальные поправки, обязанности компаний и даты начала действия положений."
+    },
+    {
+      "id": "nz-accounting-standards",
+      "countries": [
+        "nz"
+      ],
+      "authority": "External Reporting Board New Zealand",
+      "topics": [
+        "accounting",
+        "reporting"
+      ],
+      "title": "Accounting Standards",
+      "url": "https://www.xrb.govt.nz/standards/accounting-standards/",
+      "watch": "Проверять применимые стандарты, редакции, даты перехода и категорию отчитывающейся организации."
+    },
+    {
+      "id": "nz-tax-policy-updates",
+      "countries": [
+        "nz"
+      ],
+      "authority": "Inland Revenue New Zealand / Tax Policy",
+      "topics": [
+        "updates",
+        "law",
+        "vat",
+        "payroll"
+      ],
+      "title": "Tax policy publications",
+      "url": "https://www.taxpolicy.ird.govt.nz/publications",
+      "watch": "Отслеживать tax policy publications; различать предложения, принятые акты и даты действия."
+    },
+    {
+      "id": "mt-accounting-law",
+      "countries": [
+        "mt"
+      ],
+      "authority": "Legislation Malta",
+      "topics": [
+        "law",
+        "accounting",
+        "reporting"
+      ],
+      "title": "Companies Act, Chapter 386",
+      "url": "https://legislation.mt/eli/cap/386/eng/pdf",
+      "watch": "Проверять официальную редакцию, amendments, обязанности компаний и применимые даты."
+    },
+    {
+      "id": "gb-vat-forms",
+      "countries": [
+        "gb"
+      ],
+      "authority": "HM Revenue & Customs / GOV.UK",
+      "topics": [
+        "forms",
+        "vat",
+        "reporting"
+      ],
+      "title": "VAT forms and notes",
+      "url": "https://www.gov.uk/government/collections/vat-forms",
+      "watch": "Проверять актуальную версию формы/notes, версию и налоговый период."
+    },
+    {
+      "id": "ru-egrul",
+      "countries": [
+        "ru"
+      ],
+      "authority": "ФНС России",
+      "topics": [
+        "law",
+        "reporting"
+      ],
+      "title": "Сервис проверки сведений ЕГРЮЛ и ЕГРИП",
+      "url": "https://egrul.nalog.ru/index.html",
+      "watch": "Проверять актуальные сведения о регистрации организации/ИП; недоступность сервиса не подтверждает статус."
+    },
+    {
+      "id": "de-company-register",
+      "countries": [
+        "de"
+      ],
+      "authority": "Bundesanzeiger Verlag / Unternehmensregister",
+      "topics": [
+        "law",
+        "reporting",
+        "accounting"
+      ],
+      "title": "Unternehmensregister — официальный реестр компаний и раскрытий",
+      "url": "https://www.unternehmensregister.de/de",
+      "watch": "Проверять раскрытые сведения и отчётность компании с учётом обязательности и отчётного периода."
+    },
+    {
+      "id": "gb-companies-house",
+      "countries": [
+        "gb"
+      ],
+      "authority": "Companies House",
+      "topics": [
+        "law",
+        "reporting",
+        "accounting"
+      ],
+      "title": "Find and update company information",
+      "url": "https://find-and-update.company-information.service.gov.uk/",
+      "watch": "Проверять регистрационные сведения и поданную отчётность; статус компании не заменяет проверку VAT у HMRC."
+    },
+    {
+      "id": "ie-company-register",
+      "countries": [
+        "ie"
+      ],
+      "authority": "Companies Registration Office Ireland",
+      "topics": [
+        "law",
+        "reporting",
+        "accounting"
+      ],
+      "title": "CORE — Companies Online Registration Environment",
+      "url": "https://core.cro.ie/",
+      "watch": "Проверять регистрационные сведения и annual returns; если HTTP-доступ ограничен, открыть реестр вручную."
+    },
+    {
+      "id": "nz-company-register",
+      "countries": [
+        "nz"
+      ],
+      "authority": "Companies Office New Zealand",
+      "topics": [
+        "law",
+        "reporting",
+        "accounting"
+      ],
+      "title": "New Zealand Companies Register",
+      "url": "https://companies-register.companiesoffice.govt.nz/",
+      "watch": "Проверять регистрационные сведения и filings юридического лица на дату отчёта."
+    },
+    {
+      "id": "mt-company-register",
+      "countries": [
+        "mt"
+      ],
+      "authority": "Malta Business Registry",
+      "topics": [
+        "law",
+        "reporting",
+        "accounting"
+      ],
+      "title": "Malta Business Registry",
+      "url": "https://www.mbr.mt/",
+      "watch": "Проверять регистрационные сведения, annual returns и опубликованную отчётность."
+    },
+    {
+      "id": "de-bmf-publications",
+      "countries": [
+        "de"
+      ],
+      "authority": "Федеральное министерство финансов Германии",
+      "topics": [
+        "updates",
+        "law",
+        "forms",
+        "reporting"
+      ],
+      "title": "BMF publications",
+      "url": "https://www.bundesfinanzministerium.de/Web/DE/Service/Publikationen/publikationen.html",
+      "watch": "Проверять BMF-Schreiben, публикации, формы и даты применения."
+    },
+    {
+      "id": "de-bundesanzeiger",
+      "countries": [
+        "de"
+      ],
+      "authority": "Bundesanzeiger",
+      "topics": [
+        "law",
+        "updates"
+      ],
+      "title": "Amtlicher Teil — Bundesanzeiger",
+      "url": "https://www.bundesanzeiger.de/pub/de/amtlicher-teil",
+      "watch": "Проверять официальные публикации и дату promulgation; для конкретного акта сверять окончательную редакцию."
+    },
+    {
+      "id": "gb-mtd-api",
+      "countries": [
+        "gb"
+      ],
+      "authority": "HM Revenue & Customs Developer Hub",
+      "topics": [
+        "forms",
+        "reporting"
+      ],
+      "title": "HMRC Developer Hub — API documentation",
+      "url": "https://developer.service.hmrc.gov.uk/api-documentation",
+      "watch": "Проверять API specifications, versions, notices и deprecation dates; документация API не подтверждает допуск конкретного software."
+    },
+    {
+      "id": "ie-ros-vat-return",
+      "countries": [
+        "ie"
+      ],
+      "authority": "Revenue Commissioners Ireland",
+      "topics": [
+        "forms",
+        "vat",
+        "reporting"
+      ],
+      "title": "ROS VAT return",
+      "url": "https://www.revenue.ie/en/vat/technology/ros-vat-return/index.aspx",
+      "watch": "Проверять текущий ROS VAT return workflow, используемые поля/схемы и сроки."
+    },
+    {
+      "id": "ie-vat-filing",
+      "countries": [
+        "ie"
+      ],
+      "authority": "Revenue Commissioners Ireland",
+      "topics": [
+        "forms",
+        "vat",
+        "reporting"
+      ],
+      "title": "Filing VAT returns",
+      "url": "https://www.revenue.ie/en/vat/filing-vat-returns/index.aspx",
+      "watch": "Проверять периоды, сроки, способы подачи и требования к VAT return."
+    },
+    {
+      "id": "mt-fss",
+      "countries": [
+        "mt"
+      ],
+      "authority": "Malta Tax and Customs Administration",
+      "topics": [
+        "payroll",
+        "forms",
+        "reporting"
+      ],
+      "title": "Final Settlement System (FSS)",
+      "url": "https://mtca.gov.mt/personal-tax/fss",
+      "watch": "Проверять FSS формы, правила удержания и применимые налоговые периоды."
+    },
+    {
+      "id": "mt-vat-forms",
+      "countries": [
+        "mt"
+      ],
+      "authority": "Malta Tax and Customs Administration",
+      "topics": [
+        "vat",
+        "forms",
+        "reporting"
+      ],
+      "title": "VAT e-Services",
+      "url": "https://mtca.gov.mt/1/top-level-menu-bar/eservices/vat",
+      "watch": "Проверять актуальные VAT электронные формы/услуги и требования к отчётному периоду."
+    },
+    {
+      "id": "mt-fss-employer-forms",
+      "countries": [
+        "mt"
+      ],
+      "authority": "Malta Tax and Customs Administration",
+      "topics": [
+        "payroll",
+        "forms",
+        "reporting"
+      ],
+      "title": "Employers eForms — FSS",
+      "url": "https://mtca.gov.mt/personal-tax/fss/employers-eforms",
+      "watch": "Проверять актуальные payroll eForms, версию и период подачи."
+    },
+    {
+      "id": "nz-forms-guides",
+      "countries": [
+        "nz"
+      ],
+      "authority": "Inland Revenue New Zealand",
+      "topics": [
+        "forms",
+        "vat",
+        "payroll",
+        "reporting"
+      ],
+      "title": "Forms and guides",
+      "url": "https://www.ird.govt.nz/index/all-forms-and-guides",
+      "watch": "Проверять формы и guides по GST/payroll за нужный период; отслеживать redirect на действующий каталог."
+    },
+    {
+      "id": "de-eu-ifrs-regulation",
+      "countries": [
+        "de",
+        "ie",
+        "mt"
+      ],
+      "authority": "EUR-Lex — Official Journal of the European Union",
+      "topics": [
+        "law",
+        "accounting",
+        "reporting"
+      ],
+      "title": "Regulation (EC) No 1606/2002 on the application of international accounting standards",
+      "url": "https://eur-lex.europa.eu/eli/reg/2002/1606/oj",
+      "watch": "Проверять консолидированный текст и изменения; не выводить применимость IFRS для конкретной компании только из этой ссылки."
+    },
+    {
+      "id": "ru-deadline-calendar",
+      "countries": [
+        "ru"
+      ],
+      "authority": "ФНС России",
+      "topics": [
+        "reporting",
+        "updates"
+      ],
+      "title": "Календарь налогоплательщика",
+      "url": "https://www.nalog.gov.ru/rn77/taxation/deadlines/",
+      "watch": "Проверять официальные сроки налоговых платежей и отчётности на нужный период; при HTTP-ограничении открыть ведомственную страницу вручную."
+    }
+  ]
+}
