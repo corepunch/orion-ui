@@ -6,7 +6,9 @@ This unencrypted export is a user-controlled snapshot, not an editable
 local provider; it may include changes applied in memory but not synchronized,
 and excludes unsaved forms, other books and account-level data. Demo and
 developer fixture sessions cannot open account management. A production
-account-deletion request is not sent by this build.
+account-deletion request is not sent by this build. The separate
+[isolated request and transaction-fence proof](account-lifecycle-isolated-proof.md)
+qualifies synthetic local protocol behavior only; it is not deployed.
 
 [Apple 5.1.1(v)](https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion/)
 requires apps supporting account creation to permit people to initiate deletion
