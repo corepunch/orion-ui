@@ -3,6 +3,7 @@ local share='apps/ledger/share';json=dofile('share/lua/orion/json.lua')
 local rows,fail,lost,limited,delays={},nil,false,false,0
 local missing_archive = false
 local sequence, template_reads=0,0
+local http_calls=0
 local function hex(s)
   -- A deterministic test double only. The native bridge uses platform SHA-256.
   local n=42;for i=1,#s do n=((n*33)~s:byte(i))&0xffffffff end
@@ -16,6 +17,7 @@ transport={
   xmlMake=function(meta,all)return json.encode({meta,all})end,
   xmlParse=function(text)local d=json.decode(text);return d[1],d[2]end,
   http=function(method,path,payload)
+    http_calls=http_calls+1
     local p=payload and json.decode(payload) or {};local t=path:match('tables/([%w_]+)/rows')
     if path=='/functions/ledger-namespace/executions' then return body({status='completed',responseStatusCode=200,responseBody=json.encode({namespace=('a'):rep(64)})}) end
     if path=='/account' then return body({['$id']='synthetic'})end
@@ -98,6 +100,24 @@ local candidate=open("open","Original archive")
 local headcount=table_count(rows)
 candidate.save(fixture("Before issue"))
 assert(table_count(rows)==headcount,"ordinary v2 save must still be a no-op")
+-- A local-only v11 receipt book must be rejected before *any* request,
+-- including on a server with only the old v2 tables. Changing the version
+-- tag cannot authorize projecting away the source evidence.
+for _,generation in ipairs({"11","10","8"}) do
+  local local_source=json.decode(fixture("Local supplier evidence"))
+  local_source[1]["orion-version"]=generation
+  local_source[2].supplier_originals={{id="1",document_id="17",source_number="QA-IN"}}
+  local_source[2].supplier_original_chunks={{id="1",original_id="1",ordinal="0",data="QUJDRA=="}}
+  local calls,count=http_calls,table_count(rows)
+  assert(not pcall(candidate.save,json.encode(local_source)) and http_calls==calls and table_count(rows)==count,
+    "shipping provider must reject local receipt source before requests")
+  assert(not pcall(version2.save,json.encode(local_source)) and http_calls==calls and table_count(rows)==count,
+    "frozen v2 provider must reject local receipt source before requests")
+end
+local _,local_reject_still_v2=open("open","Original archive")
+assert(local_reject_still_v2[1]["orion-version"]=="8" and local_reject_still_v2[2].organizations[1].name=="Before issue")
+print("Local v11 receipt bytes and forged v8/v10 tags are refused by shipping and frozen v2 providers before HTTP.")
+
 local function issued(org,part,append)
   local snapshot=json.decode(fixture(org));snapshot[1]["orion-version"]="10";snapshot[1]["orion-history"]="8,9,10"
   snapshot[2].documents={{id="17",number="QA-17",date="2026-03-10",posted="1",exact_money="1",doc_type_id="1",amount_minor="400",vat_minor="76",total_minor="476"}}
