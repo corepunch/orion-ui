@@ -223,6 +223,19 @@ static void test_exact_bank(void) {
     ASSERT_EQUAL(ledger_count_references(ib, TABLE_POSTING_REVISIONS, "document_id", draft), 0);
     ASSERT_TRUE(send_db_message(ib, dbDelete, TABLE_DOCUMENTS, (void *)(intptr_t)draft));
   }
+  for (int i = 0; i < 2; i++) {
+    int draft = bank_draft("bank_in", 1, own, "2027-02-02", "QA-UNSUPPORTED-FACTS", "1.00");
+    ASSERT(draft && allocate_bank(draft, first, "1.00"), "bank draft with explicit settlement facts");
+    const db_document_t *row = (void *)send_db_message(ib, dbFind, TABLE_DOCUMENTS, (void *)(intptr_t)draft);
+    ASSERT_NOT_NULL(row);
+    db_document_t changed = *row;
+    if (i == 0) snprintf(changed.tax_scheme, sizeof(changed.tax_scheme), "cash");
+    else snprintf(changed.discount_terms, sizeof(changed.discount_terms), "2%% settlement discount");
+    ASSERT_TRUE(send_db_message(ib, dbUpdate, TABLE_DOCUMENTS, &changed));
+    ASSERT_FALSE(ledger_post(ib, cfg, draft));
+    ASSERT_EQUAL(ledger_count_references(ib, TABLE_ENTRIES, "document_id", draft), 0);
+    ASSERT_TRUE(send_db_message(ib, dbDelete, TABLE_DOCUMENTS, (void *)(intptr_t)draft));
+  }
   ASSERT_FALSE(ledger_reverse_posting(ib, cfg, first, "2027-02-02", "Allocated invoice"));
   ASSERT_TRUE(ledger_close_through(ib, "2027-02-01"));
   ASSERT_FALSE(ledger_reverse_posting(ib, cfg, receipt, "2027-02-01", "Closed period"));
@@ -242,6 +255,28 @@ static void test_exact_bank(void) {
   ASSERT_TRUE(paid_amount(first, 120.00));
   ASSERT_TRUE(paid_amount(second, 0));
   ASSERT_TRUE(paid_amount(untouched, 0));
+
+  int mixed_party = create_party("Synthetic journal settlement", "GB");
+  int mixed_invoice = create_document("sale", mixed_party, 1, "2027-04-01", "", true, 0);
+  ASSERT_TRUE(mixed_invoice);
+  ASSERT_TRUE(paid_amount(mixed_invoice, 0));
+  int journal = create_document("operation", mixed_party, 0, "2027-04-02", "", false, 0);
+  ASSERT_TRUE(journal);
+  db_entry_t movement = { .document_id = journal, .debit_id = 1, .credit_id = 2,
+    .credit_subconto_id = mixed_party, .amount = 120.00 };
+  ASSERT_TRUE(send_db_message(ib, dbInsert, TABLE_ENTRIES, &movement));
+  ASSERT_TRUE(ledger_post(ib, cfg, journal));
+  double due, paid;
+  ASSERT_FALSE(ledger_document_settlement(ib, cfg, mixed_invoice, &due, &paid));
+  ASSERT_TRUE(paid_amount(first, 120.00));
+  int mixed_payment = bank_draft("bank_in", mixed_party, own, "2027-04-03", "QA-MIXED", "120.00");
+  ASSERT(mixed_payment && allocate_bank(mixed_payment, mixed_invoice, "120.00"), "mixed book duplicate settlement probe");
+  ASSERT_FALSE(ledger_post(ib, cfg, mixed_payment));
+  ASSERT_EQUAL(ledger_count_references(ib, TABLE_ENTRIES, "document_id", mixed_payment), 0);
+  int unrelated = bank_draft("bank_in", 1, own, "2027-04-03", "QA-UNRELATED", "1.00");
+  ASSERT(unrelated && allocate_bank(unrelated, untouched, "1.00"), "unrelated counterparty remains eligible");
+  ASSERT_TRUE(ledger_preview_entries(ib, cfg, unrelated));
+  ASSERT_TRUE(send_db_message(ib, dbDelete, TABLE_DOCUMENTS, (void *)(intptr_t)unrelated));
 
   ledger_build_reports(ib, cfg);
   const int payments[] = {receipt, supplier, reverse, replacement};
