@@ -57,7 +57,11 @@ def witness(app: Path, proof: Path) -> None:
     # Powerbox grant. It contains only synthetic data created by this witness.
     with tempfile.TemporaryDirectory(prefix='.ledger-sandbox-witness-', dir=Path.home()) as outside:
         work = Path(outside)
-        books = container / 'Data/Library/Application Support/CorePunch/ledger'
+        # axSettingsDirectory creates CorePunch and its ancestors. The QA
+        # executable now takes an explicit fixture path and no longer creates
+        # a legacy intermediate 'ledger' directory. One child per profile
+        # avoids depending on implicit local startup or recursive mkdir.
+        books = container / 'Data/Library/Application Support/CorePunch'
         binary = app / 'Contents/MacOS/ledger'
 
         def launch(profile: str, suffix: str, data: Path | None = None):
@@ -66,7 +70,7 @@ def witness(app: Path, proof: Path) -> None:
             with log_path.open('w') as log:
                 result = subprocess.run(
                     [str(binary), '--storage', 'local', '--config', profile, '--lang', 'en',
-                     '--no-assistant', '--screenshot', str(destination), '--data', str(data or books / profile)],
+                     '--offscreen', '--no-assistant', '--screenshot', str(destination), '--data', str(data or books / profile)],
                     stdout=log, stderr=subprocess.STDOUT, cwd=work, timeout=100)
             return result.returncode, destination
 

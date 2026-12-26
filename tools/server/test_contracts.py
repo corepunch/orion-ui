@@ -32,9 +32,27 @@ class ContractTests(unittest.TestCase):
             self.assertEqual(application.get('baseline_schema', application['schema']),
                              int(schema.get('baseline-version', schema.attrib['version'])))
         ledger = matrix['applications']['ledger']
-        provider = (ROOT / 'apps/ledger/ledger_ib.c').read_text()
-        self.assertEqual(ledger['appwrite_schema_max'], int(re.search(r'schema\.version = (\d+);', provider)[1]))
-        self.assertEqual(ledger['local_only_schema_generations'], list(range(ledger['appwrite_schema_max'] + 1, ledger['schema'] + 1)))
+        # The normalized cloud has one exact current generation, not a
+        # projected backwards-compatible native schema. Verify generation
+        # against the same authoritative ledger.orion input as the provider.
+        normalized = ROOT / 'apps/ledger/appwrite/normalized'
+        provider = json.loads((normalized / 'schema.json').read_text())
+        spec = importlib.util.spec_from_file_location('ledger_normalized_schema_contract', normalized / 'schema.py')
+        generator = importlib.util.module_from_spec(spec); spec.loader.exec_module(generator)
+        self.assertEqual(generator.generate(), provider)
+        current = provider['version']
+        self.assertEqual(ledger['schema'], current)
+        self.assertEqual(ledger['appwrite_schema_min'], current)
+        self.assertEqual(ledger['appwrite_schema_max'], current)
+        # Earlier generations may still be read by explicit native QA tools;
+        # no production cloud or offline editable book accepts them.
+        self.assertEqual(ledger['local_only_schema_generations'], list(range(ledger['baseline_schema'], current)))
+        self.assertEqual(generator.current_cloud_root({'orion-version': str(current)}, provider), current)
+        for version in range(generator.MIN_VERSION, current):
+            with self.subTest(version=version), self.assertRaises(ValueError):
+                generator.current_cloud_root({'orion-version': str(version)}, provider)
+        with self.assertRaises(ValueError):
+            generator.current_cloud_root({'orion-version': str(current), 'orion-history': f'{current-1},{current}'}, provider)
         for code in matrix['applications']['ledger']['configurations']:
             self.assertTrue((ROOT / 'apps/ledger/share/configurations' / code / 'configuration.lua').is_file())
         self.assertEqual(matrix['service_api'], 1)  # /v1 is the advertised wire contract.
