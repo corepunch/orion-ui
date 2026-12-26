@@ -178,6 +178,16 @@ class Lifecycle(unittest.TestCase):
             "impersonated":actor({**ACCOUNT,"impersonator":True}),
             "impersonated-id":actor({**ACCOUNT,"impersonator":False,"impersonatorUserId":"operator"}),
             "session-impersonated":actor(impersonatorUserId="operator"),
+            "marker-empty":actor({**ACCOUNT,"impersonator":False,"impersonatorUserId":""}),
+            "marker-false":actor({**ACCOUNT,"impersonator":False,"impersonatorUserId":False}),
+            "marker-zero":actor({**ACCOUNT,"impersonator":False,"impersonatorUserId":0}),
+            "marker-object":actor({**ACCOUNT,"impersonator":False,"impersonatorUserId":{}}),
+            "session-marker-empty":actor(impersonatorUserId=""),"session-marker-zero":actor(impersonatorUserId=0),
+            "capability-null":actor({**ACCOUNT,"impersonator":None}),"capability-string":actor({**ACCOUNT,"impersonator":"false"}),
+            "capability-zero":actor({**ACCOUNT,"impersonator":0}),"session-capability-null":actor(impersonator=None),
+            "session-capability-true":actor(impersonator=True),
+            "ordinary-provider-null":actor({**ACCOUNT,"impersonator":False,"impersonatorUserId":None}),
+            "explicit-null-session":actor({**ACCOUNT,"impersonator":False,"impersonatorUserId":None},impersonatorUserId=None),
             "mfa-missing":actor(BASE_ACCOUNT),"mfa-string":actor({**ACCOUNT,"mfa":"invalid"}),
             "mfa-bogus":actor({**ACCOUNT,"mfa":True},factors=["password","bogus"],mfaUpdatedAt=iso(NOW-20)),
             "mfa-custom":actor({**ACCOUNT,"mfa":True},factors=["password","custom"],mfaUpdatedAt=iso(NOW-20)),
@@ -226,7 +236,9 @@ class Lifecycle(unittest.TestCase):
         intent=self.preview()
         for token in ("invalid","stale","guest","wrong","future","expired","mfa","impersonated","impersonated-id","session-impersonated",
                       "mfa-missing","mfa-string","mfa-bogus","mfa-custom","mfa-recovery","mfa-duplicate","mfa-stale","mfa-future",
-                      "mfa-inconsistent","internal-demo"):
+                      "mfa-inconsistent","internal-demo","marker-empty","marker-false","marker-zero","marker-object",
+                      "session-marker-empty","session-marker-zero","capability-null","capability-string","capability-zero",
+                      "session-capability-null","session-capability-true"):
             self.assertIn(self.rpc(token,intent)[0],(401,403),token)
         for body in ({**intent,"confirmed":False},{**intent,"confirmed":1},{**intent,"account_id":B["$id"]},
                      {**intent,"generation":"0"*32},{**intent,"account_binding":"0"*64},{**intent,"policy_version":"old"}):
@@ -238,6 +250,16 @@ class Lifecycle(unittest.TestCase):
         self.assertEqual(self.native(),{})
         self.assertNotIn("email",str(self.receipts()))
         self.assertNotIn("session",str(self.receipts()))
+
+    def test_actual_provider_null_marker_regular_session(self):
+        # Actual disposable provider returns Account.get marker null and
+        # capability false, current session omits both. The modeled explicit
+        # null session is also a no-impersonation sentinel; other values deny.
+        intent=self.preview("ordinary-provider-null");self.assertEqual(self.data(),{})
+        self.assertEqual(self.preview("explicit-null-session"),intent)
+        status,receipt=self.rpc("ordinary-provider-null",intent);self.assertEqual(status,202)
+        self.assertEqual(receipt["state"],"pending_review")
+        self.assertEqual(self.rpc("explicit-null-session",intent),(status,receipt))
 
     def test_fresh_verified_mfa_only_known_second_factor(self):
         intent=self.preview("mfa-valid")

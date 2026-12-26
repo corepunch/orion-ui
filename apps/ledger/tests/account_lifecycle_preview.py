@@ -48,13 +48,21 @@ def timestamp(value):
         raise PermissionError("Invalid verified session timestamp") from None
 
 
+def direct_identity_metadata(value):
+    # The actual ordinary JWT Account.get returns impersonatorUserId=null,
+    # while the current session omits it. Only absence/null are qualified;
+    # an empty string, false/zero, other types or any non-null ID are not.
+    # The optional impersonator capability must be absent or boolean false.
+    return (isinstance(value,dict) and value.get("impersonatorUserId") is None and
+            value.get("impersonator",False) is False)
+
+
 def regular_actor(account, session, now, recent=False):
     uid, created = verified_identity(account)
     # The provider's `impersonator` capability flag is not its active
     # impersonation marker. The latter is present only for acted-as users.
-    if (account.get("impersonator") or "impersonatorUserId" in account or type(account.get("mfa")) is not bool or
+    if (not direct_identity_metadata(account) or not direct_identity_metadata(session) or type(account.get("mfa")) is not bool or
         not isinstance(account.get("email"), str) or not account["email"] or
-        not isinstance(session, dict) or session.get("impersonator") or "impersonatorUserId" in session or
         session.get("userId") != uid or session.get("current") is not True or session.get("provider") != "email" or
         not isinstance(session.get("factors"), list) or not isinstance(session.get("$id"), str) or not session["$id"]):
         raise PermissionError("Regular verified password session required")
