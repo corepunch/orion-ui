@@ -11,6 +11,7 @@ from pathlib import Path
 import stat
 import sys
 import tempfile
+from unittest.mock import patch
 from unittest import TestCase, main
 from urllib import error, parse
 
@@ -152,6 +153,12 @@ class ProviderExchangeTest(TestCase):
         self.assertEqual((6500,6500,3500),(result["selected_incoming_minor"],result["proposed_applied_minor"],result["proposed_outstanding_minor"]))
         self.assertEqual([third,refund,advance],result["unallocated_source_ids"])
         self.assertEqual(0,len([k for k in ("account","counterparty_inn","purpose","name") if k in result]))
+        # Ubuntu installs lua-check's Lua 5.1 as the generic alternative.
+        # Prefer an explicitly versioned exact-integer interpreter in production,
+        # not just in this test harness.
+        runtime=exchange.shutil.which("lua5.4") or exchange.shutil.which("lua")
+        with patch.object(exchange.shutil,"which",side_effect=lambda n:runtime if n=="lua5.4" else self.fail("unexpected generic fallback")):
+            self.assertEqual(review(selected),result)
         full=copy.deepcopy(selected);full["invoice"]["opening_outstanding_minor"]=6500
         self.assertEqual((0,6500),(review(full)["proposed_outstanding_minor"],review(full)["proposed_applied_minor"]))
         excess=copy.deepcopy(selected);excess["invoice"]["opening_outstanding_minor"]=6499
