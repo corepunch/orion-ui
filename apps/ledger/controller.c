@@ -1160,8 +1160,8 @@ static void ledger_ui_lock_period(lua_State *L) {
 static bool ledger_ui_repost(lua_State *L) { return ledger_repost_all(g_ledger->ib, g_ledger->cfg); }
 static bool ledger_ui_confirm(lua_State *L, const char *text, const char *title) { return message_box(g_ledger->main_win, text, title, MB_YESNO) == IDYES; }
 static void ledger_ui_message(lua_State *L, const char *text, const char *title) { message_box(g_ledger->main_win, text, title, MB_OK); }
-// Explicit recovery export, from the currently open in-memory view even after a
-// network failure. Opening the resulting local copy is a separate user action.
+// Portable read-only export of the currently open in-memory view, even after
+// a network failure. The product never opens the exported file as an editable book.
 static void ledger_ui_export_book(lua_State *L) {
   (void)L;if(!ledger_command_allowed(ID_FILE_EXPORT_BOOK))return;
   char path[LEDGER_PATH_MAX]="infobase.xml";
