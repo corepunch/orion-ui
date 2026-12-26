@@ -3,11 +3,17 @@ import hashlib
 import json
 import os
 import re
+import sys
 import time
 from http.client import HTTPException
 from pathlib import Path
 from urllib.request import Request,build_opener,HTTPRedirectHandler
 from urllib.error import HTTPError,URLError
+
+# Appwrite's Python entrypoint loader may execute this file without adding
+# the deployment directory to sys.path. Resolve bundled sibling modules from
+# the entrypoint itself, not the process cwd or a caller-provided path.
+sys.path.insert(0,str(Path(__file__).resolve().parent))
 
 from store import Store,Conflict,Unresolved,canonical,digest
 from rest import Tables,HTTPFailure
