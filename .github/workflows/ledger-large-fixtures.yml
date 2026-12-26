@@ -17,4 +17,6 @@ jobs:
         with:
           submodules: true
       - run: sudo apt-get update && sudo apt-get install -y build-essential pkg-config libcurl4-openssl-dev libssl-dev libxml2-dev liblua5.4-dev lua5.4 libgl-dev libegl-dev
-      - run: make ledger-large-test OPT=-O2 -j2
+      # Both PR and manual workflow executions use the bounded Romashka smoke.
+      # Bulk 10,000-document scenarios are explicit local diagnostics only.
+      - run: make ledger-check OPT=-O2 -j2

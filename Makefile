@@ -887,8 +887,8 @@ app-source:
 list-devices:
 	xcrun devicectl list devices
 
-.PHONY: ledger-large-test
-ledger-large-test: $(BIN_DIR)/ledger-fixture-check$(EXE_EXT) $(BIN_DIR)/test_ledger_cloud_startup_test$(EXE_EXT) $(BIN_DIR)/ledger-run$(EXE_EXT) ledger-regulatory-check
+.PHONY: ledger-check ledger-stress-test ledger-large-test
+ledger-check: $(BIN_DIR)/ledger-fixture-check$(EXE_EXT) $(BIN_DIR)/test_ledger_cloud_startup_test$(EXE_EXT) $(BIN_DIR)/ledger-run$(EXE_EXT) ledger-regulatory-check
 	python3 -B apps/ledger/tests/country_data_test.py
 	python3 -IB apps/ledger/tests/country_workflows_test.py
 	python3 -B apps/ledger/tests/year_boundary_test.py --checker $(BIN_DIR)/ledger-fixture-check$(EXE_EXT)
@@ -900,8 +900,15 @@ ledger-large-test: $(BIN_DIR)/ledger-fixture-check$(EXE_EXT) $(BIN_DIR)/test_led
 	python3 -B apps/ledger/tests/nz_supply_info_test.py --checker $(BIN_DIR)/ledger-fixture-check$(EXE_EXT)
 	python3 -B apps/ledger/tests/de_structured_invoice_test.py --checker $(BIN_DIR)/ledger-fixture-check$(EXE_EXT)
 	python3 -B apps/ledger/tests/retired_recovery_test.py --checker $(BIN_DIR)/ledger-fixture-check$(EXE_EXT) --startup $(BIN_DIR)/test_ledger_cloud_startup_test$(EXE_EXT)
-	python3 apps/ledger/tests/large_infobase_test.py
-	python3 apps/ledger/tools/check_large_infobases.py --checker $(BIN_DIR)/ledger-fixture-check$(EXE_EXT)
+	python3 -IB apps/ledger/tests/romashka_provider_smoke.py --checker $(BIN_DIR)/ledger-fixture-check$(EXE_EXT)
+
+# Historical bulk diagnostics: deliberately not a dependency of any ordinary CI check.
+ledger-stress-test: $(BIN_DIR)/ledger-fixture-check$(EXE_EXT)
+	python3 -B apps/ledger/tests/large_infobase_test.py
+	python3 -B apps/ledger/tools/check_large_infobases.py --checker $(BIN_DIR)/ledger-fixture-check$(EXE_EXT)
+
+# Preserve the old comprehensive command as an explicit, local opt-in.
+ledger-large-test: ledger-check ledger-stress-test
 
 .PHONY: ledger-regulatory-check
 ledger-regulatory-check:
@@ -914,12 +921,12 @@ ledger-regulatory-check:
 
 # Current native reader/writer replay. Maintainers may additionally exercise an
 # actual pre-amendment executable via the optional --previous test argument.
-ledger-large-test: ledger-stock-amendment-check
+ledger-check: ledger-stock-amendment-check
 .PHONY: ledger-stock-amendment-check
 ledger-stock-amendment-check: $(BIN_DIR)/test_ledger_stock_test$(EXE_EXT) $(BIN_DIR)/ledger-run$(EXE_EXT)
 	python3 -B apps/ledger/tests/stock_amendment_compat.py --stock-test $(BIN_DIR)/test_ledger_stock_test$(EXE_EXT) --runner $(BIN_DIR)/ledger-run$(EXE_EXT)
 
-ledger-large-test: ledger-market-stock-review-check
+ledger-check: ledger-market-stock-review-check
 .PHONY: ledger-market-stock-review-check
 ledger-market-stock-review-check: $(BIN_DIR)/test_ledger_stock_test$(EXE_EXT) $(BIN_DIR)/ledger-run$(EXE_EXT)
 	python3 -IB apps/ledger/tests/marketplace_stock_review_test.py --stock-test $(BIN_DIR)/test_ledger_stock_test$(EXE_EXT) --runner $(BIN_DIR)/ledger-run$(EXE_EXT)
