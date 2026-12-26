@@ -12,6 +12,7 @@ ledger_t *g_ledger;
 #include "apps/ledger/print.c"
 #include "apps/ledger/payload.c"
 #include "apps/ledger/issued_original.c"
+#include "apps/ledger/supplier_original.c"
 #include "apps/ledger/home.c"
 
 int main(int argc, char **argv) {
