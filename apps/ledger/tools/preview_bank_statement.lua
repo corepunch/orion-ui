@@ -36,6 +36,10 @@ local function html(report)
     ("<p>Расчётный счёт: %s · Период: %s — %s</p>"):format(escape(report.account), escape(report.period_start), escape(report.period_end)),
     ("<p>Начальный остаток: %s · Поступило: %s · Списано: %s · Конечный остаток: %s</p>"):format(
       money(report.opening_minor), money(report.incoming_minor), money(report.outgoing_minor), money(report.closing_minor)),
+    ("<p>Итоги выписки — поступило: %s · списано: %s</p>"):format(
+      money(report.statement_incoming_minor), money(report.statement_outgoing_minor)),
+    ("<p>Расчётный остаток по включённым строкам: %s · разница (остаток выписки − расчётный): %s</p>"):format(
+      money(report.calculated_closing_minor), money(report.closing_difference_minor)),
   }
   local function append(s) parts[#parts+1] = s end
   if #report.issues > 0 then
