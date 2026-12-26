@@ -57,9 +57,17 @@ def generate(source=SOURCE):
         if fields.get("id",{}).get("type")!="integer":
             raise ValueError(f"{name}: invalid native identity")
         tables[name] = {"since":since,"fields":fields}
-        storage.append(table_meta("n_"+name,columns,[
+        indexes=[
             index("native_identity","unique",["book_key","seed_key","id"]),
-            index("native_order","unique",["book_key","seed_key","ord"],["ASC","ASC","ASC"])]))
+            index("native_order","unique",["book_key","seed_key","ord"],["ASC","ASC","ASC"])]
+        # Ordinary draft posting loads complete affected child groups only.
+        # Include the deterministic native ID for bounded keyset pagination.
+        if name in ("doc_lines","entries","posting_revisions","asset_lines","payroll_lines"):
+            indexes.append(index("document_group","key",["book_key","seed_key","document_id","id"],["ASC"]*4))
+        if name=="bank_allocations":
+            for parent in ("document_id","invoice_id"):
+                indexes.append(index(parent+"_group","key",["book_key","seed_key",parent,"id"],["ASC"]*4))
+        storage.append(table_meta("n_"+name,columns,indexes))
     storage.append(table_meta("n_revisions",[
         col("book_key","varchar",64,True),col("seed_key","varchar",64,True),
         col("revision","integer",required=True),col("token_hash","varchar",64,True),
