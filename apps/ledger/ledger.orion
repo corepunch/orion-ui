@@ -2143,11 +2143,11 @@
         </Column>
       </GridView>
       <StackView name="actions" orientation="horizontal" spacing="6">
-        <Button name="add" text="Add allocation" target="allocations" action="insert" />
-        <Button name="edit" text="Edit allocation" target="allocations" action="edit" />
+        <Button name="add" text="Add allocation" />
+        <Button name="edit" text="Edit allocation" />
         <Button name="delete" text="Delete allocation" target="allocations" action="delete" />
       </StackView>
-      <TableView name="allocations" source="ib.bank_allocations" form="bank_allocation" flags="notitle,nofill,vscroll,flexspace">
+      <TableView name="allocations" source="ib.bank_allocations" flags="notitle,nofill,vscroll,flexspace">
         <Column field="invoice.number" title="Invoice" width="0" />
         <Column field="amount" title="Amount" width="120" />
       </TableView>
@@ -2157,19 +2157,19 @@
       </StackView>
     </form>
 
-    <form name="bank_allocation" title="Invoice Allocation" width="460" spacing="8" padding="12">
+    <form name="bank_allocation" title="Invoice Allocation" width="560" spacing="8" padding="12">
       <GridView name="allocation_fields" spacing="6">
         <Column name="labels" width="auto">
-          <Label name="lbl_invoice" text="Posted invoice" />
+          <Label name="lbl_invoice" text="Eligible invoice" />
           <Label name="lbl_amount" text="Local-currency amount" />
         </Column>
         <Column name="inputs">
-          <ComboBox name="invoice" field="ib.bank_allocations.invoice_id" source="ib.documents" display="number" value="id" filter-field="posted" filter-value="1" />
-          <TextBox name="amount" field="ib.bank_allocations.amount" placeholder="0.00" />
+          <ComboBox name="invoice" />
+          <TextBox name="amount" placeholder="0.00" />
         </Column>
       </GridView>
       <StackView name="buttons" orientation="horizontal" spacing="6">
-        <Button name="ok" text="OK" action="ib.bank_allocations.insert" flags="BUTTON_DEFAULT" />
+        <Button name="ok" text="OK" flags="BUTTON_DEFAULT" />
         <Button name="cancel" text="Cancel" />
       </StackView>
     </form>
