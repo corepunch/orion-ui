@@ -178,6 +178,17 @@
       "http_status": 302,
       "status": "manual_review"
     },
+    "https://www.bundesfinanzministerium.de/Content/DE/Downloads/Steuern/Steuerarten/Lohnsteuer/Programmablaufplan/2026-12-04-berechnung-ermittlung-LSt-ab-Januar-2027.html": {
+      "html_semantic_sha256": "dcdeebad48b9218f5a561520402c5c5f7317636202c7c2e887838b7a5750ee7d",
+      "http_status": 200,
+      "sha256": "21038eac3a9c5012af288903c737ed5591f0b0d3da9698b6580a173ee6c5f193",
+      "status": "available"
+    },
+    "https://www.bundesfinanzministerium.de/Content/DE/Downloads/Steuern/Steuerarten/Lohnsteuer/Programmablaufplan/2026-12-04-berechnung-ermittlung-LSt-ab-Januar-2027.pdf?__blob=publicationFile&v=3": {
+      "http_status": 200,
+      "sha256": "4601fc203996941d109ddfa65513b21101d8270c03b1dc60ecebad4302af72ab",
+      "status": "available"
+    },
     "https://www.bundesfinanzministerium.de/Content/DE/FAQ/e-rechnung.html": {
       "html_semantic_sha256": "396d84663bcd452873eced1c317a038fce2f7fa518f72298ebc0067c068fee06",
       "http_status": 200,
@@ -260,6 +271,72 @@
       "html_semantic_sha256": "fe8db44ba42a2282a9ba8f9ab0159cf07e178dbb4881d64fca04ee5202130818",
       "http_status": 200,
       "sha256": "87f4548609435a1a91dbe5ed5537ff7ca23e13a11d2d6b139a2896f55ee6703e",
+      "status": "available"
+    },
+    "https://www.gesetze-im-internet.de/sgb_11/__55.html": {
+      "html_semantic_sha256": "14eb1dcbc78fdfb6b02e185287ffc7d2f60d2f6673207e5f7f24d8b12b3e53b1",
+      "http_status": 200,
+      "sha256": "b8fc98b7a5d2724871a37d7a9e69e922b02907b4405cb8176c8c9c63aa4330d2",
+      "status": "available"
+    },
+    "https://www.gesetze-im-internet.de/sgb_11/__58.html": {
+      "html_semantic_sha256": "e52a32aaedb75eeb5a70973006e7304f858a6c3d929970790651e8e6fca5bbde",
+      "http_status": 200,
+      "sha256": "408a6e8f91d0299ebd08aef25a633874c276905c73358b44d7373d195d3551ad",
+      "status": "available"
+    },
+    "https://www.gesetze-im-internet.de/sgb_3/__341.html": {
+      "html_semantic_sha256": "9a1110c196e90c78bd4c4d80e21809b2f5b0e5a9512c68709ceb4a2732d6f2c7",
+      "http_status": 200,
+      "sha256": "eaf446ba529d56b7e3bf1e04a5c2dbbd6adf3519132347d57b947dd72f62baa4",
+      "status": "available"
+    },
+    "https://www.gesetze-im-internet.de/sgb_3/__346.html": {
+      "html_semantic_sha256": "d49be1ebae6331176fccf1d1427ce934dae2b27e99ed4324fdaaadaf89c5efb7",
+      "http_status": 200,
+      "sha256": "63656d2f1f4d70c3887927ce9dfdda5b806545123b5371cdd14daaf6701f7826",
+      "status": "available"
+    },
+    "https://www.gesetze-im-internet.de/sgb_3/__358.html": {
+      "html_semantic_sha256": "c1d72de7e94e52bede0cba5db97d6ee4691e00c1757952aae96efe092bb623bb",
+      "http_status": 200,
+      "sha256": "bde1d7fa51e2015b16576782e95026ab59b7363664b6b1d49bc0b2df1dfc7b39",
+      "status": "available"
+    },
+    "https://www.gesetze-im-internet.de/sgb_3/__360.html": {
+      "html_semantic_sha256": "be88cfa3ff5f5e57e60f1e9da639b442498f51beb0797abb981429ec65f23077",
+      "http_status": 200,
+      "sha256": "715b448f33581a44254e39a3dab41b8c83c597ce6d548f18cda65449e904f30b",
+      "status": "available"
+    },
+    "https://www.gesetze-im-internet.de/sgb_5/__241.html": {
+      "html_semantic_sha256": "5e98cdf6a4abd90b0a122043115f7defaf9647c7359f21d5ce3e2315dd5f27f1",
+      "http_status": 200,
+      "sha256": "fc3425fe626214608d19ae99bfee6acc7243f27b67c9c159a3232293072197ed",
+      "status": "available"
+    },
+    "https://www.gesetze-im-internet.de/sgb_5/__242a.html": {
+      "html_semantic_sha256": "366b4dbd569493ef863396e43aacf1ff11dd96e8aab969ce13136ff11a19d289",
+      "http_status": 200,
+      "sha256": "935d42516f0aea4878bbe40b8776767f30329c9afe78127520447dd1077c33d4",
+      "status": "available"
+    },
+    "https://www.gesetze-im-internet.de/sgb_5/__249.html": {
+      "html_semantic_sha256": "dbf7632b4c12dfb61363ff02a667c4a4546d64fe75334d88c6293c814b07e0e5",
+      "http_status": 200,
+      "sha256": "fb9d6df036588f6de628148883bbb72d806ba8c8d73f8862d42f9afa12df66fd",
+      "status": "available"
+    },
+    "https://www.gesetze-im-internet.de/sgb_6/__158.html": {
+      "html_semantic_sha256": "7d5e72adb14d86b2bc326877476ead2d1855aa7fd6912e49db6dfcf0ebb041f2",
+      "http_status": 200,
+      "sha256": "45c1ba1aa082dfa81891b14fd671a9276bad32307e61408778e86def4d190507",
+      "status": "available"
+    },
+    "https://www.gesetze-im-internet.de/sgb_6/__168.html": {
+      "html_semantic_sha256": "0ee91582f755dd7a49bbab598fff8ad9af0ada7425a8197067390eea751e4d1e",
+      "http_status": 200,
+      "sha256": "0046c1be59b1cf96269f6427ebd46c9736d4520bb629af9b69ffa28f5c14cf98",
       "status": "available"
     },
     "https://www.gesetze-im-internet.de/solzg_1995/": {
