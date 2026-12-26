@@ -3612,6 +3612,15 @@ static void test_issued_originals(void){
       cloud=create_database_with_schema("ib","ledger_ib",ledger_cloud_book_schema(),"");
       ASSERT(cloud&&db_schema_xml_open_provider(cloud,store.bytes,store.length,archive_provider_save,&store),"reopening provider archive");
       ASSERT_TRUE(ledger_originals_validate(cloud));register_database("ib",cloud);g_ledger->ib=cloud;
+      // Optional, test-only portability fixture of the already validated
+      // synthetic original and independently captured native provider snapshot.
+      const char *portability_snapshot=getenv("LEDGER_TEST_PORTABILITY_ISSUED_SNAPSHOT");
+      const char *portability_payload=getenv("LEDGER_TEST_PORTABILITY_ISSUED_PAYLOAD");
+      if(portability_snapshot||portability_payload){
+        ASSERT(portability_snapshot&&portability_payload,"both private test destinations required");
+        ASSERT_TRUE(file_write_new(portability_snapshot,store.bytes,store.length));
+        ASSERT_TRUE(file_write_new(portability_payload,expected,expected_size));
+      }
       snprintf(g_ledger->config_dir,sizeof(g_ledger->config_dir),"%s","nonexistent-template");
       ASSERT_TRUE(ledger_original_export(cloud,a.id,again));
       ASSERT_TRUE(ledger_original_export(cloud,a.id,recovered_name));
