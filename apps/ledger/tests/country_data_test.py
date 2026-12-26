@@ -1,14 +1,16 @@
 """Regression coverage for migrating all pre-existing typed country records to data-only Lua."""
-import datetime, hashlib, json, sys, tempfile, unittest
+import datetime, hashlib, json, shutil, sys, tempfile, unittest
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tools'))
 import country_data
-from check_configuration import check_payroll_families
+from check_configuration import PAYROLL_SUPPORT_WINDOWS, check, check_payroll_families
 from regulatory_deadlines import payroll_family
 
 class CountryDataTest(unittest.TestCase):
     def test_payroll_family_ranges_and_current_year_completeness(self):
+        self.assertEqual(len(PAYROLL_SUPPORT_WINDOWS['ru'])+len(PAYROLL_SUPPORT_WINDOWS['de']),14)
+        self.assertEqual(PAYROLL_SUPPORT_WINDOWS['de']['soli'][0],'2026-01-01')
         source=ROOT/'share/configurations'
         for country in ('ru','de'):
             data=country_data.read_country(source/f'{country}-2026'/'configuration.lua')
@@ -45,8 +47,23 @@ class CountryDataTest(unittest.TestCase):
         partial={"kv_an":[{"code":"kv_an","valid_from":"2026-01-01","valid_to":"2027-12-31"}],
                  "pv_an":[{"code":"pv_an","valid_from":"2026-01-01","valid_to":"2026-12-31"}]}
         findings=check_payroll_families(partial,datetime.date(2027,1,1),'de')
-        self.assertEqual(len([item for item in findings if 'no configured rule is in force' in item]),1)
-        self.assertIn('pv_an',findings[0])
+        uncovered=[item for item in findings if 'no configured rule is in force' in item]
+        self.assertEqual(len(uncovered),1)
+        self.assertIn('pv_an',uncovered[0])
+        removed=check_payroll_families({},datetime.date(2027,1,1),'ru')
+        self.assertTrue(any('expected logical tax family has no configured rows' in item for item in removed))
+        for extended_end in ('2027-01-02','2027-12-31'):
+            extended={"ndfl":[{"code":"ndfl","valid_from":"2025-01-01","valid_to":extended_end}]}
+            findings=check_payroll_families(extended,datetime.date(2026,12,26),'ru')
+            self.assertTrue(any('exceeds configured support' in item for item in findings))
+
+        sequential={family:[{"code":family,"valid_from":start,"valid_to":end}]
+                    for family,(start,end) in PAYROLL_SUPPORT_WINDOWS['de'].items()}
+        sequential['lst']=[
+            {"code":"lst_2025","valid_from":"2025-01-01","valid_to":"2025-12-31"},
+            {"code":"lst","valid_from":"2026-01-01","valid_to":"2026-12-31"},
+        ]
+        self.assertEqual(check_payroll_families(sequential,datetime.date(2026,12,26),'de'),[])
         other_country={"salary":[
             {"code":"salary","valid_from":"2025-01-01","valid_to":"2025-12-31"},
             {"code":"salary","valid_from":"2025-01-01","valid_to":"2026-12-31"},
@@ -55,6 +72,35 @@ class CountryDataTest(unittest.TestCase):
         self.assertEqual(len(findings),1)
         self.assertIn('validity ranges overlap',findings[0])
         self.assertEqual(check_payroll_families({},datetime.date(2027,1,1),'gb'),[])
+
+    def test_full_configuration_checker_rejects_missing_partial_and_undated_families(self):
+        cases=(('ru-2026',('contributions_2','contributions')),
+               ('de-2026',('av_ag_2025','av_ag')))
+        for profile,codes in cases:
+            source=ROOT/'share/configurations'/profile
+            original=(source/'configuration.lua').read_text(encoding='utf-8')
+            current=codes[-1]
+            def without_family(text):
+                for code in codes:
+                    line=next(row for row in text.splitlines(keepends=True) if f'code = "{code}"' in row)
+                    text=text.replace(line,'',1)
+                return text
+            current_line=next(row for row in original.splitlines(keepends=True) if f'code = "{current}"' in row)
+            short_line=current_line.replace('valid_to = "2026-12-31"','valid_to = "2026-01-02"')
+            undated_line=current_line.replace('valid_to = "2026-12-31"','valid_to = ""')
+            self.assertNotEqual(short_line,current_line)
+            self.assertNotEqual(undated_line,current_line)
+            variants=(('removed',without_family(original)),
+                      ('short',original.replace(current_line,short_line,1)),
+                      ('undated',original.replace(current_line,undated_line,1)))
+            for label,content in variants:
+                with self.subTest(profile=profile,case=label), tempfile.TemporaryDirectory() as temp:
+                    package=Path(temp)/profile
+                    shutil.copytree(source,package)
+                    (package/'configuration.lua').write_text(content,encoding='utf-8')
+                    findings=check(str(package),datetime.date(2026,12,26))
+                    expected_family=payroll_family(profile[:2],current)
+                    self.assertTrue(any(f'payroll family {expected_family}' in item for item in findings),findings)
 
     def test_all_authoritative_profiles(self):
         manifest=json.loads((ROOT/'tests/fixtures/country_data_parity.json').read_text())['profiles']
