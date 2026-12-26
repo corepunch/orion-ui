@@ -14,6 +14,7 @@ local explanations = {
   missing_account = "Не указан счет плательщика или получателя",
   unsupported_balance_section_period_or_duplicate = "Неожиданный период или повтор секции остатков",
   invalid_balance_total = "Некорректный итог выписки",
+  balance_comparison_incomplete = "Некоторые итоги отсутствуют: сравнение неполное, отсутствующие значения не приняты за ноль",
   incoming_total_mismatch = "Поступления не совпадают с итогом выписки",
   outgoing_total_mismatch = "Списания не совпадают с итогом выписки",
   closing_balance_mismatch = "Конечный остаток не совпадает с рассчитанным по строкам",

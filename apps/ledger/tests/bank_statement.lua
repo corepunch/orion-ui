@@ -44,6 +44,16 @@ assert(p.rows[1].number == "01" and p.rows[1].purpose == "<тест>& = Тест
 assert(p.incoming_minor == 12345 and p.outgoing_minor == 2525 and p.closing_minor == 109820)
 assert(p.statement_incoming_minor == 12345 and p.statement_outgoing_minor == 2525)
 assert(p.calculated_closing_minor == 109820 and p.closing_difference_minor == 0)
+-- Omitted balance totals stay nil and are called out as an incomplete comparison.
+local partial_header = header:gsub("ВсегоПоступило=123%.45\n", "")
+  :gsub("ВсегоСписано=25%.25\n", ""):gsub("КонечныйОстаток=1098%.20\n", "")
+p = bank.preview(partial_header .. incoming .. outgoing .. eof, a)
+assert(#p.issues == 1 and p.issues[1].code == "balance_comparison_incomplete")
+assert(p.issues[1].missing_fields[1] == "ВсегоПоступило")
+assert(p.issues[1].missing_fields[2] == "ВсегоСписано")
+assert(p.issues[1].missing_fields[3] == "КонечныйОстаток")
+assert(p.statement_incoming_minor == nil and p.statement_outgoing_minor == nil)
+assert(p.closing_minor == nil and p.closing_difference_minor == nil)
 p = bank.preview(header .. incoming .. outgoing .. incoming .. eof, a)
 assert(#p.rows == 2 and #p.issues == 1 and p.issues[1].code == "duplicate_payment")
 local conflict = incoming:gsub("Сумма=123%.45","Сумма=999.45")
@@ -97,6 +107,9 @@ assert(source.outgoing_minor == 5025 and source.incoming_minor == 0)
 assert(#target.rows == 1 and #target.issues == 0 and target.rows[1].direction == "incoming")
 assert(target.rows[1].booking_date == "2026-10-05")
 assert(target.incoming_minor == 5025 and target.outgoing_minor == 0)
+-- A declared zero is a real total, not a missing value.
+assert(source.statement_incoming_minor == 0 and source.statement_outgoing_minor == 5025)
+assert(#source.issues == 0 and source.closing_difference_minor == 0)
 
 -- Verify raw Cyrillic declarations and values in both legacy code pages.
 local function legacy(s, upper_start, lower_start, special)
