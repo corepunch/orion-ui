@@ -402,7 +402,108 @@ static int prepare_original_ui(const char *directory) {
 }
 
 
+
+// Separate 2027 service/bank workload: never repost raw records as protected
+// accounting evidence. Each draft is created and posted through the native API.
+static int country_workload_invoice(database_t *ib, database_t *cfg, int type,
+                                    int party, const char *kind, int serial) {
+  db_document_t draft = { .doc_type_id=type, .counterparty_id=party, .rate=1 };
+  snprintf(draft.date,sizeof(draft.date),"2027-01-01");
+  snprintf(draft.supply_date,sizeof(draft.supply_date),"2027-01-01");
+  snprintf(draft.tax_date,sizeof(draft.tax_date),"2027-01-01");
+  snprintf(draft.due_date,sizeof(draft.due_date),"2027-01-31");
+  snprintf(draft.tax_scheme,sizeof(draft.tax_scheme),"ordinary");
+  snprintf(draft.supply_kind,sizeof(draft.supply_kind),"%s",kind);
+  snprintf(draft.number,sizeof(draft.number),"%s-%06d",type==2?"SAL":"PUR",serial);
+  const db_document_t *row=(void *)send_db_message(ib,dbInsert,TABLE_DOCUMENTS,&draft);
+  CHECK(row); int id=row->id;
+  db_doc_line_t line={.document_id=id,.item_id=1,.vat_rate_id=1,.quantity=1,.price=100};
+  CHECK(send_db_message(ib,dbInsert,TABLE_DOC_LINES,&line));
+  bool posted=ledger_post(ib,cfg,id);
+  if (!posted) fprintf(stderr,"Invoice posting failed: %s\n",ib->error);
+  CHECK(posted);
+  row=(void *)send_db_message(ib,dbFind,TABLE_DOCUMENTS,(void *)(intptr_t)id);
+  CHECK(row && row->posted && row->exact_money && row->amount_minor==10000);
+  return id;
+}
+static void country_workload_payment(database_t *ib,database_t *cfg,int type,int party,int bank,
+                                     int invoice,int minor,int serial) {
+  db_document_t draft={.doc_type_id=type,.counterparty_id=party,.bank_account_id=bank};
+  snprintf(draft.date,sizeof(draft.date),"2027-02-01");
+  snprintf(draft.bank_transaction,sizeof(draft.bank_transaction),"QA-STRESS-%d-%d",type,serial);
+  snprintf(draft.bank_amount,sizeof(draft.bank_amount),"%d.%02d",minor/100,minor%100);
+  const db_document_t *row=(void *)send_db_message(ib,dbInsert,TABLE_DOCUMENTS,&draft);
+  CHECK(row); int id=row->id;
+  db_bank_allocation_t part={.document_id=id,.invoice_id=invoice};
+  snprintf(part.amount,sizeof(part.amount),"%s",draft.bank_amount);
+  CHECK(send_db_message(ib,dbInsert,TABLE_BANK_ALLOCATIONS,&part));
+  bool posted=ledger_post(ib,cfg,id);
+  if (!posted) fprintf(stderr,"Payment posting failed: %s\n",ib->error);
+  CHECK(posted);
+}
+static int country_workload(const char *config,const char *folder,int count) {
+  const char *kind=NULL; int gross=0;
+  if (!strcmp(config,"gb-2026")) { kind="services"; gross=12000; }
+  if (!strcmp(config,"ie-2026")) { kind="ie_mgmt"; gross=12300; }
+  if (!strcmp(config,"nz-2026")) { kind="nz_b2b_tsi"; gross=11500; }
+  if (!strcmp(config,"mt-2026")) { kind="mt_it_support"; gross=11800; }
+  CHECK(kind && count>=4 && count<=100000 && count%4==0);
+  ledger_t state={0};g_ledger=&state;
+  snprintf(state.configuration,sizeof(state.configuration),"%s",config);
+  snprintf(state.config_dir,sizeof(state.config_dir),"apps/ledger/share/configurations/%s",config);
+  CHECK(snprintf(state.data_dir,sizeof(state.data_dir),"%s",folder)<(int)sizeof(state.data_dir));
+  char cfg_path[LEDGER_PATH_MAX*2],ib_path[LEDGER_PATH_MAX*2];
+  snprintf(cfg_path,sizeof(cfg_path),"%s/configuration.lua",state.config_dir);
+  snprintf(ib_path,sizeof(ib_path),"%s/infobase.xml",state.data_dir);
+  CHECK(axPathExists(ib_path));
+  DB_CLASS(db_schema_xml);DB_CLASS(ledger_ib);
+  state.cfg=ledger_open_configuration("cfg",cfg_path);
+  state.ib=create_database_with_schema("ib","ledger_ib",&ledger_ib_schema,ib_path);
+  CHECK(state.cfg && state.ib);
+  register_database("cfg",state.cfg);register_database("ib",state.ib);
+  CHECK(ledger_script_open(state.config_dir,state.data_dir));
+  const db_organization_t *org=(void *)send_db_message(state.ib,dbFind,TABLE_ORGANIZATIONS,(void *)(intptr_t)1);
+  CHECK(org && !strcmp(org->tax_id,"TEST-ONLY") && strstr(org->name,"SYNTHETIC"));
+  CHECK(rows(state.ib,TABLE_DOCUMENTS)==0 && rows(state.ib,TABLE_ENTRIES)==0 &&
+        rows(state.ib,TABLE_POSTING_REVISIONS)==0 && rows(state.ib,TABLE_BANK_ACCOUNTS)==0);
+  db_bank_account_t account={.organization_id=1};
+  snprintf(account.number,sizeof(account.number),"QA-STRESS-BANK");
+  const db_bank_account_t *saved=(void *)send_db_message(state.ib,dbInsert,TABLE_BANK_ACCOUNTS,&account);
+  CHECK(saved);int bank=saved->id;
+  int groups=count/4;
+  int *sales=calloc((size_t)groups,sizeof(*sales)),*purchases=calloc((size_t)groups,sizeof(*purchases));
+  CHECK(sales&&purchases);clock_t mark=clock();
+  for(int i=0;i<groups;i++) {
+    sales[i]=country_workload_invoice(state.ib,state.cfg,2,1,kind,i+1);
+    purchases[i]=country_workload_invoice(state.ib,state.cfg,1,2,kind,i+1);
+  }
+  double invoices=elapsed(mark);mark=clock();
+  for(int i=0;i<groups;i++) {
+    country_workload_payment(state.ib,state.cfg,6,1,bank,sales[i],5000,i+1);
+    country_workload_payment(state.ib,state.cfg,7,2,bank,purchases[i],gross,i+1);
+  }
+  double payments=elapsed(mark);mark=clock();
+  for(int i=0;i<groups;i++) {
+    double due,paid;
+    CHECK(ledger_document_settlement(state.ib,state.cfg,sales[i],&due,&paid)&&due==gross/100.0&&paid==50.0);
+    CHECK(ledger_document_settlement(state.ib,state.cfg,purchases[i],&due,&paid)&&due==gross/100.0&&paid==due);
+  }
+  CHECK(rows(state.ib,TABLE_DOCUMENTS)==count);
+  CHECK(rows(state.ib,TABLE_ENTRIES)==groups*6);
+  CHECK(rows(state.ib,TABLE_POSTING_REVISIONS)==count);
+  CHECK(rows(state.ib,TABLE_REVISION_BANK_ALLOCATIONS)==groups*2);
+  double settlement=elapsed(mark);mark=clock();
+  CHECK(send_db_message(state.ib,dbSave,0,NULL));
+  double save=elapsed(mark);
+  printf("%s documents=%d entries=%d CPU_seconds invoices=%.3f payments=%.3f settlement=%.3f save=%.3f\n",
+         config,count,groups*6,invoices,payments,settlement,save);
+  free(sales);free(purchases);
+  ledger_script_close();database_discard_on_destroy(state.ib);destroy_database(state.ib);destroy_database(state.cfg);
+  return 0;
+}
+
 int main(int argc, char **argv) {
+  if(argc==5 && !strcmp(argv[1],"--country-workload"))return country_workload(argv[2],argv[3],atoi(argv[4]));
   if(argc==3&&!strcmp(argv[1],"--prepare-original-ui"))return prepare_original_ui(argv[2]);
 #ifdef LEDGER_NATIVE_APPWRITE
   if(argc==4 && (!strcmp(argv[1],"--country-qa-cloud-new") || !strcmp(argv[1],"--country-qa-cloud-reopen")))
