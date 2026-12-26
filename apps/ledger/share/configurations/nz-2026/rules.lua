@@ -75,3 +75,18 @@ function validate_invoice(ctx)
     assert(ctx.document.supply_kind=="services" and ctx.document.tax_date<=w.reviewed_through,"Unsupported original supply")
   else supply(ctx,w) end
 end
+
+-- Shared-company authoring qualifies only the existing 2027 reviewed sale,
+-- never old generic profiles, purchases or an automatically inferred supply.
+function validate_company_service_facts(ctx)
+  local d=ctx.document
+  assert(ctx.type.code=="sale" and d.supply_kind=="nz_b2b_tsi" and d.tax_scheme=="ordinary",
+         "Unreviewed shared-company service or tax scheme")
+  assert(window(d).code=="nz_service_tsi","No reviewed shared-company workflow covers this date")
+  ledger.invoice.required(d.comment,"Source review reference")
+  for _,line in ipairs(ledger.fetch("ib","doc_lines","document_id",d.id)) do
+    local item=assert(ledger.find("ib","items",line.item_id),"Missing service item")
+    assert(item.kind=="service","Use an explicitly classified service item")
+  end
+  validate_domestic_service(ctx)
+end
