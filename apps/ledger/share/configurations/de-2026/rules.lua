@@ -60,6 +60,8 @@ function validate_ubl(ctx)
     assert(d.supply_date==d.date and d.tax_date==d.date,"The reviewed workflow requires same-day supply, issue and tax point")
     assert(d.supply_kind=="goods" or d.supply_kind=="services","Only ordinary supplies are supported")
     assert(d.discount_terms=="","Discounts, advances and adjustments require a separate workflow")
+    assert(d.advance_invoice_refs=="","Advance invoice references require a separate workflow")
+    assert(d.correction_of==0,"Corrections and reversals require a separate workflow")
     local buyer=assert(ledger.find("ib","counterparties",d.counterparty_id))
     assert(buyer.tax_id~="" or buyer.vat_id~="","Record the domestic business counterparty's tax identity; do not infer B2B from its name")
   end
