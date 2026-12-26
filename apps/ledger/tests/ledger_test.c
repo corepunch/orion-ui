@@ -3788,6 +3788,20 @@ static void test_nz_issued_supply_correction(void) {
   ASSERT_FALSE(ledger_nz_cancel_issued_supply(id,"2028-01-01","Cancellation",&note,error,sizeof(error)));
   ASSERT_FALSE(ledger_nz_cancel_issued_supply(id,"2027-01-18"," ",&note,error,sizeof(error)));
   const char *reason="Cancellation <confirmed>";
+  // A persistence error may follow rename. Fence the owner until a fresh
+  // open, even when the test fixture forces the known pre-rename error.
+  char fence_book[sizeof(ib->source_path)];
+  snprintf(fence_book,sizeof(fence_book),"%s",ib->source_path);
+  ASSERT_TRUE(send_db_message(ib,dbSave,0,NULL));
+  snprintf(ib->source_path,sizeof(ib->source_path),"./synthetic-nz-unlocked.xml");
+  ASSERT_FALSE(ledger_nz_cancel_issued_supply(id,"2027-01-18",reason,&note,error,sizeof(error)));
+  ASSERT(ib->read_only&&!ledger_nz_correction_available(),"unconfirmed save fences the owner");
+  ASSERT_EQUAL(ledger_count_references(ib,TABLE_REVERSAL_LINKS,"original_id",id),0);
+  ASSERT_FALSE(ledger_nz_cancel_issued_supply(id,"2027-01-18",reason,&note,error,sizeof(error)));
+  destroy_database(ib);ib=g_ledger->ib=create_database_with_schema("ib","ledger_ib",ledger_local_book_schema(),fence_book);
+  ASSERT_NOT_NULL(ib);register_database("ib",ib);ASSERT_TRUE(ledger_originals_validate(ib));
+  ASSERT_FALSE(ib->read_only);
+  ASSERT_EQUAL(ledger_count_references(ib,TABLE_REVERSAL_LINKS,"original_id",id),0);
   ASSERT(ledger_nz_cancel_issued_supply(id,"2027-01-18",reason,&note,error,sizeof(error)),error);
   ASSERT(note.document_id!=id&&note.id!=prior.id&&note.posting_revision_id!=prior.posting_revision_id,"independent correction identity");
   ASSERT_EQUAL(ledger_count_references(ib,TABLE_REVERSAL_LINKS,"original_id",id),1);
@@ -3888,6 +3902,20 @@ static void test_gb_issued_offset_credit(void) {
   ASSERT_FALSE(ledger_nz_cancel_issued_supply(id,"2027-01-18",reason,&note,error,sizeof(error)));
   ASSERT_FALSE(ledger_gb_issue_full_offset_credit(id,"2026-12-31",reason,&note,error,sizeof(error)));
   ASSERT_FALSE(ledger_gb_issue_full_offset_credit(id,"2028-01-01",reason,&note,error,sizeof(error)));
+  // A persistence error may follow rename. Fence the owner until a fresh
+  // open, even when the test fixture forces the known pre-rename error.
+  char fence_book[sizeof(ib->source_path)];
+  snprintf(fence_book,sizeof(fence_book),"%s",ib->source_path);
+  ASSERT_TRUE(send_db_message(ib,dbSave,0,NULL));
+  snprintf(ib->source_path,sizeof(ib->source_path),"./synthetic-gb-unlocked.xml");
+  ASSERT_FALSE(ledger_gb_issue_full_offset_credit(id,"2027-01-18",reason,&note,error,sizeof(error)));
+  ASSERT(ib->read_only&&!ledger_gb_credit_available(),"unconfirmed save fences the owner");
+  ASSERT_EQUAL(ledger_count_references(ib,TABLE_REVERSAL_LINKS,"original_id",id),0);
+  ASSERT_FALSE(ledger_gb_issue_full_offset_credit(id,"2027-01-18",reason,&note,error,sizeof(error)));
+  destroy_database(ib);ib=g_ledger->ib=create_database_with_schema("ib","ledger_ib",ledger_local_book_schema(),fence_book);
+  ASSERT_NOT_NULL(ib);register_database("ib",ib);ASSERT_TRUE(ledger_originals_validate(ib));
+  ASSERT_FALSE(ib->read_only);
+  ASSERT_EQUAL(ledger_count_references(ib,TABLE_REVERSAL_LINKS,"original_id",id),0);
   ASSERT(ledger_gb_issue_full_offset_credit(id,"2027-01-18",reason,&note,error,sizeof(error)),error);
   ASSERT(note.document_id!=id&&note.id!=prior.id&&note.posting_revision_id!=prior.posting_revision_id,"independent credit-note identity");
   source=(const void*)send_db_message(ib,dbFind,TABLE_DOCUMENTS,(void*)(intptr_t)id);
@@ -3962,6 +3990,20 @@ static void test_ie_issued_consultancy_credit(void) {
   ASSERT_EQUAL(ledger_count_references(ib,TABLE_REVERSAL_LINKS,"original_id",id),0);
   ASSERT_TRUE(ledger_close_through(ib,"2027-01-31"));
   ASSERT_FALSE(ledger_ie_issue_full_service_credit(id,"2027-01-31",reason,&note,error,sizeof(error)));
+  // A persistence error may follow rename. Fence the owner until a fresh
+  // open, even when the test fixture forces the known pre-rename error.
+  char fence_book[sizeof(ib->source_path)];
+  snprintf(fence_book,sizeof(fence_book),"%s",ib->source_path);
+  ASSERT_TRUE(send_db_message(ib,dbSave,0,NULL));
+  snprintf(ib->source_path,sizeof(ib->source_path),"./synthetic-ie-unlocked.xml");
+  ASSERT_FALSE(ledger_ie_issue_full_service_credit(id,"2027-02-15",reason,&note,error,sizeof(error)));
+  ASSERT(ib->read_only&&!ledger_ie_credit_available(),"unconfirmed save fences the owner");
+  ASSERT_EQUAL(ledger_count_references(ib,TABLE_REVERSAL_LINKS,"original_id",id),0);
+  ASSERT_FALSE(ledger_ie_issue_full_service_credit(id,"2027-02-15",reason,&note,error,sizeof(error)));
+  destroy_database(ib);ib=g_ledger->ib=create_database_with_schema("ib","ledger_ib",ledger_local_book_schema(),fence_book);
+  ASSERT_NOT_NULL(ib);register_database("ib",ib);ASSERT_TRUE(ledger_originals_validate(ib));
+  ASSERT_FALSE(ib->read_only);
+  ASSERT_EQUAL(ledger_count_references(ib,TABLE_REVERSAL_LINKS,"original_id",id),0);
   ASSERT(ledger_ie_issue_full_service_credit(id,"2027-02-15",reason,&note,error,sizeof(error)),error);
   ASSERT(note.document_id!=id&&note.id!=prior.id&&note.posting_revision_id!=prior.posting_revision_id,"independent credit-note identity");
   source=(const void*)send_db_message(ib,dbFind,TABLE_DOCUMENTS,(void*)(intptr_t)id);

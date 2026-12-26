@@ -402,7 +402,7 @@ static bool issue_full_supply_correction(const correction_policy_t *policy,int d
     send_db_message(ib,dbRevertChanges,0,NULL);
     // A write can return an error after its rename. Never allocate or save
     // again from this in-memory generation until the book has been reopened.
-    if(save_attempted&&policy==&mt_credit)ib->read_only=true;
+    if(save_attempted)ib->read_only=true;
     if(error[0])return false;
     return fail(error,cap,"The correction could not be confirmed. Reopen the book before retrying.");
   }
