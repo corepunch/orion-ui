@@ -23,6 +23,7 @@
       "columns": [
         {"key": "owner_generation", "type": "varchar", "size": 64, "required": true},
         {"key": "name_hash", "type": "varchar", "size": 64, "required": true},
+        {"key": "profile", "type": "varchar", "size": 16, "required": true},
         {"key": "state", "type": "varchar", "size": 32, "required": true}
       ],
       "indexes": [

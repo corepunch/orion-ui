@@ -14,6 +14,7 @@ from copy import deepcopy
 from datetime import date, datetime, timezone
 from dataclasses import dataclass
 from zoneinfo import ZoneInfo
+from unittest.mock import patch
 import hashlib
 import json
 import shutil
@@ -23,6 +24,8 @@ import xml.etree.ElementTree as ET
 
 from appwrite_normalized_test import APP, ACCOUNT, FakeREST
 from schema import parse_native, validate_row
+import store as store_module
+from storage_policy import require_storage,StorageAuthorizationRequired
 from store import Store, Conflict, Unresolved, canonical, digest, rid, integer, token, native_data
 from rest import Tables
 from registry import Registry
@@ -32,6 +35,7 @@ MAX_ROWS = 256  # Whole-book materialization is allowed in this synthetic proof 
 MAX_BYTES = 128 * 1024
 MAX_DATA_OPS = 99
 PROFILE = "nz-2026"
+OFFLINE_FIXTURE_ENDPOINT = "offline-trusted-native-intent-test"
 
 
 def as_native(snapshot):
@@ -284,16 +288,16 @@ def publish(store, worker, account, name, revision, request_token, intent, *, cl
         raise ValueError("Actual documented cancellation required")
     book=store.identity.find_book(account,name)
     if not book:raise KeyError("Private book missing")
-    book,generation=store._book(account,book)
-    if type(grant) is not BookGrant or (grant.book,grant.generation,grant.profile)!=(book,generation,PROFILE):
+    book,generation,profile=store._book(account,book)
+    if type(grant) is not BookGrant or (grant.book,grant.generation,grant.profile)!=(book,generation,profile) or profile!=PROFILE:
         raise PermissionError("Trusted book/profile binding required")
     fingerprint=digest(["trusted-native-v11-prototype-v2",book,generation,grant.seed,grant.profile,revision,intent])
     if (receipt:=store._receipt(book,request_token)):
         if receipt["seed_key"]!=grant.seed:raise Conflict("Receipt belongs to another seed")
-        return store._result(receipt,fingerprint,generation)
+        return store._result(receipt,fingerprint,generation,profile)
     head=store._head(book)
     if not head or head["revision"]!=revision or head["seed_key"]!=grant.seed:raise Conflict("Stale or unbound intent")
-    meta,version,fields=store._meta(head)
+    meta,version,fields=store._meta(head,profile)
     if version!=11 or sum(meta["counts"].values())>MAX_ROWS:raise ValueError("Only bounded current-v11 proof")
     # Verify bounded complete closure, including all declared empty tables.
     opened=load_complete_closure(store,book,head,meta,version,fields)
@@ -357,7 +361,7 @@ def publish(store, worker, account, name, revision, request_token, intent, *, cl
     # Validate authority again before requesting write; unique revision slot
     # is the transaction CAS. Actual provider owner-revocation race still
     # requires qualification; this isolated mock is not production authority.
-    if store._book(account,book)!=(book,generation) or store._head(book)!=head:
+    if store._book(account,book)!=(book,generation,profile) or store._head(book)!=head:
         raise Conflict("Authority or revision changed during computation")
     if clock.civil()!=trusted_today:
         raise Conflict("Civil date changed during computation")
@@ -373,7 +377,7 @@ def publish(store, worker, account, name, revision, request_token, intent, *, cl
     try:store.db.atomic(ops)
     except (Conflict,Unresolved,ConnectionError,TimeoutError):
         if (receipt:=store._receipt(book,request_token)):
-            return store._result(receipt,fingerprint,generation)
+            return store._result(receipt,fingerprint,generation,profile)
         raise Conflict("Stale or unresolved native intent")
     return {"b":book,"r":revision+1}
 
@@ -452,7 +456,23 @@ class MidnightFixtureClock(FixtureClock):
 
 
 def run(worker):
+    # Shipping policy must reject NZ before any registry, receipt, row or
+    # transaction I/O. Only the test process's explicitly offline FakeREST
+    # accounting proof is then permitted to exercise the previously qualified
+    # native computation. No authorization is recorded or exposed in runtime.
     snapshot=draft(worker)
+    refused=FakeREST();db=Tables(refused,"ledger-normalized-test")
+    try:Store(db,Registry(db),approved_seeds={digest(snapshot)}).seed(ACCOUNT,"nz-2026:Denied offshore","deny",snapshot)
+    except StorageAuthorizationRequired:pass
+    else:raise AssertionError("Shipping NZ storage policy unexpectedly allowed")
+    assert not refused.rows and not refused.requests and not refused.txs
+    def isolated_test_only(profile,endpoint,demo=False):
+        if endpoint==OFFLINE_FIXTURE_ENDPOINT and profile==PROFILE and not demo:return
+        return require_storage(profile,endpoint,demo)
+    with patch.object(store_module,"require_storage",isolated_test_only):
+        run_offline_fixture(worker,snapshot)
+
+def run_offline_fixture(worker,snapshot):
     # A pinned-but-invalid test package (not the operator's approved pin)
     # proves native initialization refuses any incomplete trusted policy.
     with tempfile.TemporaryDirectory(prefix="ledger-invalid-policy-") as directory:
@@ -467,9 +487,9 @@ def run(worker):
         except ValueError:pass
         else:raise AssertionError("Trusted policy failed to initialize but native computation proceeded")
     rest=LostReceiptREST();db=Tables(rest,"ledger-normalized-test")
-    store=Store(db,Registry(db),approved_seeds={digest(snapshot)})
-    name="Synthetic trusted NZ v11";seed=store.seed(ACCOUNT,name,"synthetic-seed",snapshot)
-    bound_book,generation=store._book(ACCOUNT,seed["b"])
+    store=Store(db,Registry(db),approved_seeds={digest(snapshot)},provider_endpoint=OFFLINE_FIXTURE_ENDPOINT)
+    name="nz-2026:Synthetic trusted NZ v11";seed=store.seed(ACCOUNT,name,"synthetic-seed",snapshot)
+    bound_book,generation,profile=store._book(ACCOUNT,seed["b"])
     binding=BookGrant(bound_book,generation,store._head(bound_book)["seed_key"],PROFILE)
     # Compare ordinary vs strict indexed business-row GETs for the SAME
     # tiny current book; ordinary open path is not changed by this proof.
@@ -479,7 +499,7 @@ def run(worker):
                    for method,path,_ in rest.requests[begin:])
     begin=len(rest.requests)
     ordinary=store.open(ACCOUNT,name);ordinary_pages=business_queries(begin)
-    head=store._head(bound_book);meta,version,fields=store._meta(head)
+    head=store._head(bound_book);meta,version,fields=store._meta(head,profile)
     begin=len(rest.requests)
     strict=load_complete_closure(store,bound_book,head,meta,version,fields)
     strict_pages=business_queries(begin)
@@ -488,7 +508,7 @@ def run(worker):
     def call(rev,t,intent,today="2027-01-08",account=ACCOUNT,clock=None,grant=binding,qualified_worker=worker):
         # Fresh per-request provider budget; fixed civil dates are tests only.
         db=Tables(rest,"ledger-normalized-test")
-        scoped=Store(db,Registry(db),approved_seeds={digest(snapshot)})
+        scoped=Store(db,Registry(db),approved_seeds={digest(snapshot)},provider_endpoint=OFFLINE_FIXTURE_ENDPOINT)
         return publish(scoped,qualified_worker,account,name,rev,t,intent,
                        clock=clock or FixtureClock(today+"T12:00:00+13:00"),grant=grant)
     def refuse(fn):

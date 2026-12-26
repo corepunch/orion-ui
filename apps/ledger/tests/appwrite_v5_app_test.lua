@@ -47,13 +47,16 @@ if arg[4]=="demo" then
   io.write(J.encode({done=true}),"\n");io.flush()
   return
 end
-for _,profile in ipairs({"de-2026","gb-2026","ie-2026","nz-2026","mt-2026"})do
+for _,profile in ipairs({"de-2026","gb-2026","ie-2026","mt-2026"})do
   local initial=M.book(profile,"Shared name","create")
   assert(M.save(initial)==1)
   local reopened=M.book(profile,"Shared name","open")
   assert(reopened==initial)
   assert(not pcall(M.book,profile,"Shared name","create"))
 end
+local permitted,why=pcall(M.book,"nz-2026","Unapproved offshore","create")
+assert(not permitted and tostring(why):find("Inland Revenue authorization",1,true))
+assert(not pcall(M.book,"nz-2026","Unapproved offshore","open"))
 assert(not pcall(M.book,"de-2026","Wrong profile","example"))
 assert(not pcall(M.book,"de-2026","Missing book","open"))
 local initial=M.book("ru-2026","Romashka","example")
