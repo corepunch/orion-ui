@@ -25,7 +25,7 @@ def verify_signature(app: Path) -> None:
         raise RuntimeError('Refusing to exercise an app other than the isolated Ledger QA bundle')
     subprocess.run(['/usr/bin/codesign', '--verify', '--deep', '--strict', str(app)], check=True)
     # stdout is the signed plist; diagnostic lines go to stderr.
-    raw = subprocess.check_output(['/usr/bin/codesign', '--display', '--entitlements', '-', str(app)])
+    raw = subprocess.check_output(['/usr/bin/codesign', '--display', '--entitlements', '-', '--xml', str(app)])
     signed = plistlib.loads(raw)
     expected = plistlib.loads(LEDGER_SMOKE_ENTITLEMENTS.read_bytes())
     if signed != expected or any(value is not True for value in signed.values()):
