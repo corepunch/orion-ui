@@ -139,4 +139,37 @@ static void test_received_supplier(void){
   free(source);free(pre);free(current);ledger_script_close();database_discard_on_destroy(ib);destroy_database(ib);destroy_database(cfg);
   PASS();
 }
-int main(void){TEST_START("Ledger local supplier original");test_received_supplier();TEST_END();}
+#define V5_CHECK(x) do { if(!(x)){fprintf(stderr,"archive witness failure line %d: %s\n",__LINE__,#x);return 1;} }while(0)
+static int verify_v5_archive(const char *input,const char *output){
+  FILE *f=fopen(input,"rb");V5_CHECK(f && !fseek(f,0,SEEK_END));
+  long size=ftell(f);V5_CHECK(size>0&&!fseek(f,0,SEEK_SET));char *xml=malloc((size_t)size);V5_CHECK(xml&&fread(xml,1,(size_t)size,f)==(size_t)size);fclose(f);
+  DB_CLASS(db_schema_xml);DB_CLASS(ledger_ib);g_ledger=&book;
+  snprintf(book.configuration,sizeof(book.configuration),"de-2026");
+  snprintf(book.config_dir,sizeof(book.config_dir),"apps/ledger/share/configurations/de-2026");
+  book.cfg=ledger_open_configuration("cfg","apps/ledger/share/configurations/de-2026/configuration.lua");V5_CHECK(book.cfg);
+  book.ib=create_database_with_schema("ib","ledger_ib",ledger_local_book_schema(),"");V5_CHECK(book.ib);
+  int writes=0;V5_CHECK(db_schema_xml_open_provider(book.ib,xml,(size_t)size,reject_provider_write,&writes));free(xml);V5_CHECK(!book.ib->source_path[0]);
+  register_database("cfg",book.cfg);register_database("ib",book.ib);
+  V5_CHECK(ledger_originals_validate(book.ib));V5_CHECK(ledger_supplier_originals_validate(book.ib));
+  V5_CHECK(ledger_supplier_profile_ok(book.ib,"de-2026"));
+  db_supplier_original_t receipt;V5_CHECK(ledger_supplier_original_find(book.ib,11,&receipt)==1);
+  V5_CHECK(receipt.id==1&& receipt.posting_revision_id==10&&receipt.counterparty_id==5&&receipt.size==2711);
+  V5_CHECK(!strcmp(receipt.sha256,"ce368c397d47a42ad169413e548c45849212acb2d3df9871a5e67bf2d09d7e8d"));
+  const db_document_t *d=(void*)send_db_message(book.ib,dbFind,TABLE_DOCUMENTS,(void*)(intptr_t)11);
+  V5_CHECK(d&&d->posted&&d->exact_money&&d->doc_type_id==16&&d->amount_minor==2006&&d->vat_minor==381&&d->total_minor==2387);
+  const db_counterparty_t *party=(void*)send_db_message(book.ib,dbFind,TABLE_COUNTERPARTIES,(void*)(intptr_t)5);
+  V5_CHECK(party&&!strcmp(party->name,"Synthetic renamed supplier after capture"));
+  V5_CHECK(ledger_supplier_export(book.ib,receipt.id,output));
+  V5_CHECK(!ledger_supplier_export(book.ib,receipt.id,output));
+  V5_CHECK(writes==0);
+  database_discard_on_destroy(book.ib);destroy_database(book.ib);destroy_database(book.cfg);
+  printf("Native v11 provider opened read-only, exact 20.06 + 3.81 = 23.87, received source exported; zero writes.\n");
+  return 0;
+}
+
+#undef V5_CHECK
+int main(int argc,char **argv){
+  if(argc==4&&!strcmp(argv[1],"--verify-v5-archive"))return verify_v5_archive(argv[2],argv[3]);
+  if(argc!=1)return 2;
+  TEST_START("Ledger local supplier original");test_received_supplier();TEST_END();
+}

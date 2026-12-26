@@ -78,6 +78,5 @@ def run(env_file,exe):
             else:raise RuntimeError('Disposable owner still exists after cleanup')
             print(f'Cleanup verified: {removed} exact synthetic owner rows removed; owner 404.',flush=True)
 
-if __name__=='__main__':
-    a=argparse.ArgumentParser(description=__doc__);a.add_argument('--checker',required=True,type=Path);a.add_argument('--env-file',required=True);args=a.parse_args()
-    run(args.env_file,args.checker.resolve())
+if __name__=="__main__":
+    raise SystemExit("Retired Ledger cloud manifest tooling: no live calls are permitted. Use the normalized v5 qualification plan.")

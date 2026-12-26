@@ -545,6 +545,9 @@ share: $(HELP_BOOKS) | $(SHARE_DIR)
 	@for profile in $(APPS)/ledger/share/configurations/*/configuration.lua; do \
 	  code=$$(basename "$$(dirname "$$profile")"); rm -f "$(SHARE_DIR)/ledger/configurations/$$code/configuration.xml"; \
 	done
+	@cp $(APPS)/ledger/appwrite/normalized/client.lua $(SHARE_DIR)/ledger/appwrite-v5-client.lua
+	@cp $(APPS)/ledger/appwrite/normalized/schema.json $(SHARE_DIR)/ledger/appwrite-v5-schema.json
+	@rm -f $(SHARE_DIR)/ledger/appwrite.lua $(SHARE_DIR)/ledger/ledger_appwrite_schema.json $(SHARE_DIR)/ledger/ledger_appwrite_schema_v3.json
 	@cp $(LEDGER_ASSISTANT_VOCABULARY) $(SHARE_DIR)/ledger/addons/assistant/vocabulary.lua
 	@mkdir -p $(SHARE_DIR)/ledger/tools/vendor/onecreader
 	@cp $(APPS)/ledger/tools/inspect_1cd.py $(APPS)/ledger/tools/onecd_*.py $(SHARE_DIR)/ledger/tools/

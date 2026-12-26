@@ -67,6 +67,10 @@ jobs:
     - name: Exercise offline Ledger workflows
       run: |
         python3 -B apps/ledger/tests/test_appwrite.py
+        python3 -B apps/ledger/tests/appwrite_normalized_schema_test.py
+        python3 -B apps/ledger/tests/appwrite_identity_test.py
+        python3 -B apps/ledger/tests/appwrite_normalized_test.py
+        python3 -B apps/ledger/tests/appwrite_v5_app_test.py
         lua5.4 apps/ledger/tests/appwrite_storage_test.lua
         lua5.4 apps/ledger/tests/marketplace_transport_test.lua
         python3 -IB apps/ledger/tests/ebay_checkpoint_test.py
@@ -85,6 +89,12 @@ jobs:
 
     - name: Build and run tests
       run: env -u DISPLAY -u WAYLAND_DISPLAY make test
+
+    - name: Verify native normalized Ledger cloud contract (offline)
+      run: |
+        python3 -B apps/ledger/tests/appwrite_romashka_app_native.py
+        python3 -B apps/ledger/tests/appwrite_romashka_normalized_native.py --protocol apps/ledger/appwrite/normalized --paged --draft
+        python3 -B apps/ledger/tests/appwrite_v5_supplier_archive_test.py --supplier-test build/bin/test_ledger_supplier_test
 
     - name: Check business server and real application hosts
       run: env -u DISPLAY -u WAYLAND_DISPLAY make business-server-check

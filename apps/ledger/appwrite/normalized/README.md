@@ -1,0 +1,173 @@
+# Fresh normalized Ledger cloud model (V5, disabled preview)
+
+This is the new proposed cloud storage contract for an unreleased product,
+**not a migration of the existing Appwrite database**. The production v2/v3
+provider, data and settings are untouched. Do not silently interpret older
+cloud manifests as this model, and do not deploy without isolated qualification.
+The local native accounting/posting engine remains shared.
+
+## Storage and one compact save
+
+- One private Appwrite database, not one database or collection set per user.
+  The generated schema is derived from the actual native `ledger.orion`:
+  current v11 source has 41 native persistent typed business tables (425 native
+  fields), plus immutable revisions, seed intents and authenticated identity/book
+  registry. Every table is server-only with row security and no table/row
+  permissions; indexed book+seed+native ID and unique stable order. No floating
+  representation for minor-unit int64 values.
+- Each authenticated account gets a server-issued immutable generation bound to
+  the verified Appwrite account creation identity; a reused account ID cannot
+  regain old books. Book identifiers are random, independent of email or UID.
+  Owner-only membership is verified every operation; account deletion,
+  membership changes and transfer are **not enabled** by this prototype.
+- Fresh approved seed uses deterministic private generation and one immutable
+  seed intent per book; exact same token+approved normalized SHA may resume.
+  A concurrent different token cannot attach to an abandoned seed. Ordinary
+  new book may contain genuinely empty/master setup; arbitrary historical seed
+  is explicitly rejected. The internal Romashka demo must be independently
+  materialized using the actual native engine; an authorized server-side
+  reviewed canonical digest (or no seed approval) is configured, not supplied
+  in an untrusted request. Private staged typed rows are bulk-created in
+  <=50-row batches, exact generation contents/order verified, and first
+  immutable revision selects the generation; no visible partial book.
+- Native transport sends one compact authenticated edit RPC. Example:
+  `{"o":"save","b":"<opaque book>","r":1,"t":"edit-token","p":[["counterparties",1,"u",{"name":"New name"}]]}`.
+  Only changed field values and stable identities are sent; no full row,
+  table, segment, manifest, status/missing preflight or unchanged rows. Created
+  row patches use generated **explicit typed-default presence ordinals** to
+  avoid repeatedly shipping empty strings, zeros and false fields. The
+  generated-schema digest binds ordinals; server restores exact field presence;
+  absent/null differs from present zero/default. No ad hoc tax/default rules.
+- Trusted server validates exact types, permissions, native field/version
+  membership, prior references and protected audit structure. It stages only
+  touched typed rows plus a deterministic unique immutable revision slot
+  N+1 in the **same Appwrite transaction**. Revision contains authenticated actor
+  generation, exact request fingerprint/token receipt and reversible changed
+  before/after fields. No mutable head row, no upsert, no client privileged
+  actions. Disjoint competing writers share revision-slot CAS; one wins, the
+  other leaves all rows untouched. Exact lost commit acknowledgment reuses the
+  same token and receipt. Unconfirmed stays unresolved; never auto-rebase,
+  create a new token or rollback unknown committing transaction.
+- Indexed reads fence latest immutable head before and after the current-row
+  read, TTL0 and bounded pagination. If revision changes, reject/reopen rather
+  than return mixed current rows. Local XML serializes exact typed fields,
+  stable order, root metadata; no newer field can be silently projected away
+  from an older native book. Native v8..v11 metadata covers available fields,
+  but availability of typed storage is **not** workflow/compliance qualification.
+
+## Honest scope
+
+Ordinary supplier/catalog edits and a complete new exact-money captured
+ordinary document post are tested. Existing ordinary draft posting validates
+the complete indexed prior source group plus the proposed changes, including
+untouched lines. A prior posting revision, provisional journal, payroll,
+asset or bank allocation group is rejected; the bounded group read never
+loads the entire book. Portable structural tests cover omission and mutation
+of previously saved source lines. Native draft-to-post and live provider
+qualification remain independent gates. Arbitrary raw GL append, changed/missing
+captured rows, account transfers, deletion, stock/import writes, bank
+allocations, original archive creation, correction/reversal, period close and
+unsupported native transitions fail closed. Existing immutable data in the
+approved fresh sample remains protected. The server verifies structural
+header/source line/GL capture correspondence and period locks but does not
+duplicate country-specific posting/tax business logic. Native accounting
+engine remains authoritative; approved demo/empty seed is not a general
+migration/import or hostile-client statutory assurance claim.
+
+The local preview enforces <=99 data ops plus one revision in an atomic
+transaction; over-limit saves stop with no partial write. Initial seed bulk
+stages outside publication because Free plan supports 100 operations per
+transaction and 100 rows per bulk request; actual limits and runtime body
+sizes must be verified. Larger cold opens use bounded current-row page reads after an exact native root
++ table-count manifest. Each private table page fences the immutable current
+revision before and after the read, checks stable native ordinal and scoped
+cursor, and the Lua client exposes no book until all counts and ordered IDs
+are assembled. Concurrent edits force an explicit reopen, never mixed revisions
+or a second writable active store. Tested with forced 8-row pages on existing
+Romashka only; real provider performance remains unqualified. Appwrite schema capacity
+and one shared database plan are not inferred from mocks.
+
+## Offline commands and exact evidence
+
+    python3 -B apps/ledger/appwrite/normalized/schema.py --verify
+    python3 -B apps/ledger/tests/appwrite_normalized_schema_test.py
+    python3 -B apps/ledger/tests/appwrite_identity_test.py
+    python3 -B apps/ledger/tests/appwrite_normalized_test.py
+    python3 -B apps/ledger/appwrite/normalized/package_function.py /tmp/new-ledger-normalized-dry-package
+    python3 -B apps/ledger/appwrite/normalized/provision_plan.py --project qualification-offline --database ledger-normalized-test
+
+Dry creation plan only: no CLI execution, network, schema or billing changes.
+Fresh database spec with identity and seed intent is 45 tables, 568 columns,
+97 indexes (seven scoped affected-document group indexes); max estimated native inline row 14,996 bytes. Verify all columns,
+available unique indexes, server-only ACL, DB direct-user access disabled if
+supported, regional endpoint/identity, actual staged transaction operation
+counts, HTTP limits/quotas and isolated capacity before any provisioning.
+The Function hard gate is `LEDGER_V5_PREVIEW_ENABLED=isolated-qualification-only`
+and a separately verified `LEDGER_V5_ISOLATED_DATABASE=ledger-normalized-...`;
+`LEDGER_V5_REVIEWED_SEED_SHA` is a pinned independently reviewed normalized
+sample digest. Authenticated execute only, no anonymous or public direct
+table access; JWT-only Account.get validation then separate dynamic server
+key with only necessary permitted scopes for isolated rows/transactions.
+Explicitly qualify storage quota/rate limits, pending seed and transaction
+expiry, read/retry, concurrent disable/deletion before any release.
+
+Independent native Romashka generation9 mock: 192 typed rows before append,
+16 documents,58 GL entries, debit=credit 703,666,400 minor RUB. One supplier
+field edit one client RPC 149-byte Function envelope (138 args,36B value);
+actual native purchase append compressed 3,076-byte envelope, 8 exact new rows
+versus prior v2 149,175 request-body bytes/168 calls. Function+Registry+Tables
+fake witness supplier one JWT +5 GET/2 POST/1 PATCH, 1,774B server request,
+2,633B response; purchase one JWT +13 GET/2 POST/1 PATCH, 15,152B server
+requests, 2,066B response. Exact 17 docs/60 GL entries,
+debit=credit 703,739,600 after append and fresh native reopens.
+Stale concurrent writer, failed atomic commit, exact lost acknowledgment retry,
+no-op, over-limit, owner isolation and legacy version refusal were exercised.
+These are in-process native/fake HTTP results, **not real Appwrite latency,
+cost or deployment approval**.
+
+Official sources: [TablesDB transactions](https://appwrite.io/docs/products/databases/tablesdb/transactions),
+[bulk](https://appwrite.io/docs/products/databases/tablesdb/bulk-operations),
+[Functions JWT/dynamic key](https://appwrite.io/docs/products/functions/develop),
+[pagination](https://appwrite.io/docs/products/databases/tablesdb/pagination),
+[table/index schema](https://appwrite.io/docs/products/databases/tablesdb/tables).
+
+## Native application integration and explicit gate
+
+The staged Ledger app includes only the v5 client and generated canonical
+schema, copied from this directory. The old manifest provider, schemas and
+live CLI entrypoints are retired. `cloud_native.c` uses fixed regional HTTPS
+and the public existing project identifier; the app's `appwrite-v5.json`
+contains a public Function ID and `enabled:false`. No app API key, direct
+TablesDB access, disk cookie jar or local fallback. When a separately approved
+build enables it, the account session invokes authenticated synchronous
+Function execution, verifies its acknowledged response, retains an exact
+pending save token and checks the revision before exposing native XML.
+The same native local typed book schema is used without old cloud projection.
+An explicit create opens an empty native book, then confirms its first
+publication; Open never creates. Configuration-prefixed book names isolate
+same-named companies across jurisdictions. Local mode is independent.
+
+A reviewed example is optional **server-owned** isolated QA data. Supply the
+already independently approved materialized canonical Romashka fixture and
+its exact digest to the dry package builder; arbitrary caller history is not
+approved. This command only creates a new local package directory:
+
+    python3 -B apps/ledger/appwrite/normalized/package_function.py /tmp/ledger-v5-example-package       --reviewed-romashka /path/to/approved-synthetic-native.xml       --reviewed-digest <independently-reviewed-normalized-digest>
+
+For isolated internal qualification, both server environment
+`LEDGER_V5_REVIEWED_EXAMPLE_CONFIG=ru-2026` and the existing exact digest
+gate must be set; unapproved, absent or changed fixture fails closed. Public
+builds have no internal RU profile or reviewed example. The example is seeded
+before open, without re-posting immutable native accounting records. German
+or other examples require their own independently approved sources later.
+Cloud import, regulated archive mutations and other unqualified writes are
+not silently offered as supported.
+
+Portable app seam check uses actual app Lua module, actual Function and fake
+TablesDB endpoint: five profile-specific empty books, separately scoped
+same-name reopen, approved canonical example, lost response exact retry,
+changed pending refusal and zero-RPC no-op. No network:
+
+    python3 -B apps/ledger/tests/appwrite_v5_app_test.py
+
+Actual provider qualification and release switch remain separate.

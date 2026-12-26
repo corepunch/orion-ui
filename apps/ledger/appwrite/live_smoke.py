@@ -95,5 +95,4 @@ def smoke(env,admin_users=False,checker=None):
         if bad: raise Failure(f"Cleanup of {len(bad)} synthetic resources failed.")
         print("Removed all tracked QA records and accounts.",flush=True)
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--env-file",required=True);p.add_argument("--admin-users",action="store_true",help="Use operator setup for test accounts rather than exercising public signup.");p.add_argument("--checker",type=Path);args=p.parse_args()
-    smoke(args.env_file,args.admin_users,args.checker)
+    raise SystemExit("Retired Ledger cloud manifest tooling: no live calls are permitted. Use the normalized v5 qualification plan.")
