@@ -3,6 +3,8 @@
 import json
 import sys
 import threading
+import subprocess
+import tempfile
 from unittest.mock import patch
 import unittest
 from copy import deepcopy
@@ -123,6 +125,30 @@ class TestNormalized(unittest.TestCase):
         return Store(db,Registry(db),approved_seeds={digest(self.snapshot)},max_open_rows=max_open_rows)
     def seed(self):
         return self.store().seed(ACCOUNT,"Romashka","seed",self.snapshot)
+    def test_packaged_entrypoint_import_without_module_path(self):
+        # Actual Appwrite runtime loads the file as an entrypoint without its
+        # sibling folder on sys.path; runpy in isolated mode reproduces it.
+        with tempfile.TemporaryDirectory() as working:
+            work=Path(working);package=work/"deployed";source=APP/"appwrite/normalized"
+            subprocess.run([sys.executable,"-B",str(source/"package_function.py"),str(package)],
+                           check=True,capture_output=True,text=True,cwd=work)
+            probe="""
+import os,runpy,sys
+from pathlib import Path
+entry=Path(sys.argv[1]).resolve();directory=entry.parent
+assert str(directory) not in sys.path and Path.cwd()!=directory
+mod=runpy.run_path(str(entry))
+for name in ("store","rest","schema","registry"):
+    assert Path(sys.modules[name].__file__).resolve().parent==directory
+assert callable(mod["main"])
+os.environ.pop("LEDGER_V5_PREVIEW_ENABLED",None)
+class Res:
+    def json(self,body,status,headers):return body,status,headers
+class Context:res=Res()
+assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
+"""
+            subprocess.run([sys.executable,"-IB","-c",probe,str(package/"main.py")],
+                           check=True,capture_output=True,text=True,cwd=work)
     def test_seed_compact_edit_and_reopen(self):
         first=self.seed()
         self.assertEqual(self.seed(),first)
