@@ -31,6 +31,10 @@ class ContractTests(unittest.TestCase):
             self.assertEqual(application['schema'], int(schema.attrib['version']))
             self.assertEqual(application.get('baseline_schema', application['schema']),
                              int(schema.get('baseline-version', schema.attrib['version'])))
+        ledger = matrix['applications']['ledger']
+        provider = (ROOT / 'apps/ledger/ledger_ib.c').read_text()
+        self.assertEqual(ledger['appwrite_schema_max'], int(re.search(r'schema\.version = (\d+);', provider)[1]))
+        self.assertEqual(ledger['local_only_schema_generations'], list(range(ledger['appwrite_schema_max'] + 1, ledger['schema'] + 1)))
         for code in matrix['applications']['ledger']['configurations']:
             self.assertTrue((ROOT / 'apps/ledger/share/configurations' / code / 'configuration.lua').is_file())
         self.assertEqual(matrix['service_api'], 1)  # /v1 is the advertised wire contract.
