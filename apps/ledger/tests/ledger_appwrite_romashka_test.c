@@ -1,0 +1,230 @@
+// Real native provider serialization, production Lua storage and mocked HTTP.
+// This native test never enables cloud networking or opens a user's book.
+#include "test_framework.h"
+#include "apps/ledger/ledger.h"
+#include "apps/ledger/cloud_native.h"
+#include <math.h>
+#include <platform/platform.h>
+#ifdef LEDGER_NATIVE_APPWRITE
+#include <lua.h>
+#include <lualib.h>
+#include <lauxlib.h>
+
+// The Ledger test unity build includes cloud_native.c after this source.
+static int aw_sha(lua_State *L);
+static int aw_id(lua_State *L);
+static int aw_parse_xml(lua_State *L);
+static int aw_make_xml(lua_State *L);
+static lua_State *rom_mock;
+static const char *rom_segmented_client_path;
+static bool rom_normalized_client;
+static bool rom_paged_client;
+static bool rom_draft_client;
+static bool rom_local_mode;
+static const db_schema_def_t *rom_schema(void) {return (rom_normalized_client||rom_local_mode)?ledger_local_book_schema():ledger_appwrite_book_schema();}
+static ledger_t rom_book;
+static char *rom_last_xml;
+static size_t rom_last_size;
+
+static bool rom_call(const char *fn,const char *argument,int returns) {
+  lua_getglobal(rom_mock,fn);
+  if(argument)lua_pushstring(rom_mock,argument);
+  if(lua_pcall(rom_mock,argument?1:0,returns,0)==LUA_OK)return true;
+  fprintf(stderr,"[Romashka mock] %s: %s\n",fn,lua_tostring(rom_mock,-1));lua_pop(rom_mock,1);return false;
+}
+static int rom_counter(const char *name) {
+  if(!rom_call(name,NULL,1))return -1;
+  int result=(int)lua_tointeger(rom_mock,-1);lua_pop(rom_mock,1);return result;
+}
+static bool rom_write(void *unused,const void *bytes,size_t size) {
+  (void)unused;
+  char *copy=malloc(size+1);if(!copy)return false;
+  memcpy(copy,bytes,size);copy[size]=0;
+  lua_getglobal(rom_mock,"rom_mock_save");lua_pushlstring(rom_mock,copy,size);
+  if(lua_pcall(rom_mock,1,0,0)!=LUA_OK) {
+    fprintf(stderr,"[Romashka mock save] %s\n",lua_tostring(rom_mock,-1));lua_pop(rom_mock,1);free(copy);return false;
+  }
+  free(rom_last_xml);rom_last_xml=copy;rom_last_size=size;return true;
+}
+static bool rom_refuse(void *unused,const void *bytes,size_t length){(void)unused;(void)bytes;(void)length;return false;}
+static char *rom_seed(size_t *size) {
+  const char *materialized=rom_normalized_client?getenv("LEDGER_ROMASHKA_TEST_MATERIALIZED"):NULL;
+  FILE *fp=fopen(materialized?materialized:"apps/ledger/share/configurations/ru-2026/demo.xml","rb");if(!fp)return NULL;
+  if(fseek(fp,0,SEEK_END)){fclose(fp);return NULL;}long length=ftell(fp);
+  if(length<=0||fseek(fp,0,SEEK_SET)){fclose(fp);return NULL;}
+  char *p=malloc((size_t)length);if(!p){fclose(fp);return NULL;}
+  bool ok=fread(p,1,(size_t)length,fp)==(size_t)length;fclose(fp);if(!ok){free(p);return NULL;}
+  *size=(size_t)length;return p;
+}
+static int rom_rows(database_t *db,int table){
+  result_node_t *list=(void *)send_db_message(db,dbFetch,MAKEDWORD(table,0),NULL);int n=count_result_list(list);free_result_list(list);return n;
+}
+static long long rom_report(database_t *ib) {
+  ledger_build_reports(ib,rom_book.cfg);long long debit=0,credit=0;
+  result_node_t *r=(void *)send_db_message(ib,dbFetch,MAKEDWORD(TABLE_BALANCES,0),NULL);
+  for(result_node_t *n=r;n;n=n->next){db_balance_t *b=*(db_balance_t **)n->data;if(!b->subaccount){debit+=llround(b->debit_turnover*100);credit+=llround(b->credit_turnover*100);}}
+  free_result_list(r);return debit==credit?debit:-1;
+}
+static bool rom_name(database_t *ib,const char *name) {
+  const db_counterparty_t *old=(void *)send_db_message(ib,dbFind,TABLE_COUNTERPARTIES,(void *)(intptr_t)1);
+  if(!old)return false;
+  db_counterparty_t copy=*old;snprintf(copy.name,sizeof(copy.name),"%s",name);
+  return send_db_message(ib,dbUpdate,TABLE_COUNTERPARTIES,&copy)!=0;
+}
+// Create exactly one new goods purchase from the existing native Romashka
+// purchase scenario, reusing its actual supplier and product. Historic stock
+// is legacy, so an exact outgoing cost posting correctly refuses this seed.
+static bool rom_append_invoice(int *document_id,bool post_now) {
+  database_t *ib=rom_book.ib;
+  const db_document_t *source=(void *)send_db_message(ib,dbFind,TABLE_DOCUMENTS,(void *)(intptr_t)3);
+  if(!source || !source->posted || source->doc_type_id!=1)return false;
+  db_document_t d=*source;d.id=0;d.number[0]=0;d.posted=false;
+  d.amount=d.vat=d.total=0;d.amount_minor=d.vat_minor=d.total_minor=0;
+  snprintf(d.date,sizeof(d.date),"2026-04-01");snprintf(d.supply_date,sizeof(d.supply_date),"2026-04-01");
+  snprintf(d.tax_date,sizeof(d.tax_date),"2026-04-01");snprintf(d.due_date,sizeof(d.due_date),"2026-04-30");
+  snprintf(d.comment,sizeof(d.comment),"QA Romashka actual appended purchase");
+  snprintf(d.shipment_reference,sizeof(d.shipment_reference),"QA shipment 2026-04-01");
+  const db_document_t *created=(void *)send_db_message(ib,dbInsert,TABLE_DOCUMENTS,&d);
+  if(!created)return false;
+  int id=created->id;
+  db_doc_line_t line={.document_id=id,.item_id=1,.vat_rate_id=1,.quantity=1,.price=600};
+  if(!send_db_message(ib,dbInsert,TABLE_DOC_LINES,&line))return false;
+  ledger_recalc_document(ib,rom_book.cfg,id);
+  if(post_now&&!ledger_post(ib,rom_book.cfg,id))return false;
+  const db_document_t *posted=(void *)send_db_message(ib,dbFind,TABLE_DOCUMENTS,(void *)(intptr_t)id);
+  if(!posted||posted->posted!=post_now||!posted->exact_money||posted->amount_minor!=60000||
+      posted->vat_minor!=13200||posted->total_minor!=73200)return false;
+  *document_id=id;return true;
+}
+static bool rom_check_open(int expected_documents,int expected_entries,long long expected_sum,const char *name) {
+  if(!rom_call("rom_mock_open",NULL,1))return false;
+  size_t size=0;const char *bytes=lua_tolstring(rom_mock,-1,&size);
+  database_t *reopened=create_database_with_schema("ib","ledger_ib",rom_schema(),"");
+  if(!reopened||!db_schema_xml_open_provider(reopened,bytes,size,rom_refuse,NULL)){if(reopened)destroy_database(reopened);lua_pop(rom_mock,1);return false;}
+  lua_pop(rom_mock,1);register_database("ib",reopened);
+  const db_counterparty_t *party=(void *)send_db_message(reopened,dbFind,TABLE_COUNTERPARTIES,(void *)(intptr_t)1);
+  bool ok=party&&!strcmp(party->name,name)&&rom_rows(reopened,TABLE_DOCUMENTS)==expected_documents&&
+    rom_rows(reopened,TABLE_ENTRIES)==expected_entries&&rom_report(reopened)==expected_sum;
+  database_discard_on_destroy(reopened);destroy_database(reopened);register_database("ib",rom_book.ib);return ok;
+}
+static bool rom_reopen_for_write(void) {
+  if(!rom_call("rom_mock_reopen_live",NULL,1))return false;
+  size_t size=0;const char *bytes=lua_tolstring(rom_mock,-1,&size);
+  database_t *reopened=create_database_with_schema("ib","ledger_ib",rom_schema(),"");
+  if(!reopened||!db_schema_xml_open_provider(reopened,bytes,size,rom_write,NULL)){if(reopened)destroy_database(reopened);lua_pop(rom_mock,1);return false;}
+  lua_pop(rom_mock,1);
+  database_t *old=rom_book.ib;rom_book.ib=reopened;register_database("ib",reopened);
+  database_discard_on_destroy(old);destroy_database(old);
+  return true;
+}
+static void romashka_mock_test(void) {
+  TEST("Romashka native provider, changed save, failed publish, stale and lost acknowledgement");
+  DB_CLASS(db_schema_xml);DB_CLASS(ledger_ib);
+  g_ledger=&rom_book;snprintf(rom_book.configuration,sizeof(rom_book.configuration),"ru-2026");
+  snprintf(rom_book.config_dir,sizeof(rom_book.config_dir),"apps/ledger/share/configurations/ru-2026");
+  rom_book.cfg=ledger_open_configuration("cfg","apps/ledger/share/configurations/ru-2026/configuration.lua");
+  rom_book.ib=create_database_with_schema("ib","ledger_ib",rom_schema(),"");
+  ASSERT(rom_book.cfg&&rom_book.ib,"open native configuration and v8 provider schema");
+  register_database("cfg",rom_book.cfg);register_database("ib",rom_book.ib);
+  size_t seed_size=0;char *seed=rom_seed(&seed_size);ASSERT_NOT_NULL(seed);
+  rom_mock=luaL_newstate();ASSERT_NOT_NULL(rom_mock);luaL_openlibs(rom_mock);
+  lua_newtable(rom_mock);const luaL_Reg regs[]={{"sha",aw_sha},{"id",aw_id},{"xmlParse",aw_parse_xml},{"xmlMake",aw_make_xml},{NULL,NULL}};
+  luaL_setfuncs(rom_mock,regs,0);lua_setglobal(rom_mock,"transport");
+  ASSERT(luaL_dofile(rom_mock,"share/lua/orion/json.lua")==LUA_OK,"load shipping JSON");lua_setglobal(rom_mock,"json");
+  if(rom_segmented_client_path){lua_pushstring(rom_mock,rom_segmented_client_path);lua_setglobal(rom_mock,"rom_segmented_client");}
+  lua_pushboolean(rom_mock,rom_normalized_client);lua_setglobal(rom_mock,"rom_normalized_client");
+  const char *mock=rom_local_mode?"apps/ledger/tests/appwrite_romashka_local.lua":rom_segmented_client_path?"apps/ledger/tests/appwrite_romashka_segmented.lua":"apps/ledger/tests/appwrite_romashka_mock.lua";
+  ASSERT(luaL_dofile(rom_mock,mock)==LUA_OK,"load offline mock");lua_pop(rom_mock,1);
+  ASSERT_TRUE(rom_call("rom_mock_start",NULL,0));
+  ASSERT_TRUE(db_schema_xml_open_provider(rom_book.ib,seed,seed_size,rom_write,NULL));free(seed);
+  ASSERT_TRUE(ledger_script_open(rom_book.config_dir,NULL));ASSERT_TRUE(ledger_apply_extensions(rom_book.ib,rom_book.cfg));
+  rom_book.ib->dirty=true;
+  if(!rom_normalized_client) {ASSERT_TRUE(ledger_repost_all(rom_book.ib,rom_book.cfg));}
+  ASSERT_TRUE(send_db_message(rom_book.ib,dbSave,0,NULL));
+  ASSERT_TRUE(rom_call("rom_mock_summary","native canonical initial",0));
+  ASSERT_EQUAL(rom_counter("rom_mock_revisions"),1);
+  ASSERT_NOT_NULL(rom_last_xml);
+  if(!rom_normalized_client) {ASSERT(rom_last_size>seed_size,"actual native posting snapshots retained");}
+  ASSERT_TRUE(rom_call("rom_mock_digest",rom_last_xml,0));
+  int entries=rom_rows(rom_book.ib,TABLE_ENTRIES);long long total=rom_report(rom_book.ib);
+  ASSERT_EQUAL(rom_rows(rom_book.ib,TABLE_DOCUMENTS),16);ASSERT_EQUAL(entries,58);ASSERT_EQUAL(total,703666400LL);
+  const db_counterparty_t *party=(void *)send_db_message(rom_book.ib,dbFind,TABLE_COUNTERPARTIES,(void *)(intptr_t)1);ASSERT_NOT_NULL(party);
+  char original[sizeof(party->name)];snprintf(original,sizeof(original),"%s",party->name);
+  ASSERT_TRUE(rom_check_open(16,entries,total,original));ASSERT_TRUE(rom_call("rom_mock_compare",rom_last_xml,0));
+  ASSERT_TRUE(rom_call("rom_mock_capture_stale",NULL,0));
+  ASSERT_TRUE(rom_name(rom_book.ib,"QA Romashka ordinary edit"));
+  ASSERT_TRUE(rom_call("rom_mock_reset",NULL,0));
+  ASSERT_TRUE(send_db_message(rom_book.ib,dbSave,0,NULL));
+  ASSERT_TRUE(rom_call("rom_mock_summary","native changed-row save",0));
+  ASSERT_EQUAL(rom_counter("rom_mock_revisions"),2);
+  ASSERT_TRUE(rom_check_open(16,entries,total,"QA Romashka ordinary edit"));
+  ASSERT_TRUE(rom_call("rom_mock_compare",rom_last_xml,0));
+  ASSERT_TRUE(rom_name(rom_book.ib,"QA Romashka changed supplier"));
+  ASSERT_TRUE(rom_call("rom_mock_reset",NULL,0));ASSERT_TRUE(rom_call("rom_mock_fault","publish-failure",0));
+  ASSERT_FALSE(send_db_message(rom_book.ib,dbSave,0,NULL));ASSERT_TRUE(send_db_message(rom_book.ib,dbGetDirty,0,NULL));
+  ASSERT_TRUE(rom_check_open(16,entries,total,"QA Romashka ordinary edit"));ASSERT_TRUE(rom_call("rom_mock_compare",rom_last_xml,0));
+  ASSERT_EQUAL(rom_counter("rom_mock_revisions"),2);
+  ASSERT_TRUE(rom_call("rom_mock_fault",NULL,0));ASSERT_TRUE(rom_call("rom_mock_reset",NULL,0));
+  ASSERT_TRUE(send_db_message(rom_book.ib,dbSave,0,NULL));ASSERT_TRUE(rom_call("rom_mock_summary","native changed-row retry",0));
+  ASSERT_EQUAL(rom_counter("rom_mock_revisions"),3);ASSERT_TRUE(rom_check_open(16,entries,total,"QA Romashka changed supplier"));
+  ASSERT_TRUE(rom_call("rom_mock_compare",rom_last_xml,0));
+  ASSERT_TRUE(rom_call("rom_mock_stale",rom_last_xml,0));
+  ASSERT_TRUE(rom_name(rom_book.ib,"QA Romashka lost acknowledgement"));
+  ASSERT_TRUE(rom_call("rom_mock_fault","lost-publish",0));ASSERT_FALSE(send_db_message(rom_book.ib,dbSave,0,NULL));
+  ASSERT_EQUAL(rom_counter("rom_mock_revisions"),4);ASSERT_TRUE(rom_check_open(16,entries,total,"QA Romashka lost acknowledgement"));
+  ASSERT_TRUE(rom_call("rom_mock_reset",NULL,0));ASSERT_TRUE(send_db_message(rom_book.ib,dbSave,0,NULL));
+  ASSERT_EQUAL(rom_counter("rom_mock_posts"),0);ASSERT_EQUAL(rom_counter("rom_mock_revisions"),4);
+  ASSERT_TRUE(rom_call("rom_mock_summary","native lost-ack retry",0));
+  ASSERT_TRUE(rom_call("rom_mock_compare",rom_last_xml,0));
+  rom_book.ib->dirty=true;ASSERT_TRUE(rom_call("rom_mock_reset",NULL,0));ASSERT_TRUE(send_db_message(rom_book.ib,dbSave,0,NULL));
+  ASSERT_EQUAL(rom_counter("rom_mock_posts"),0);ASSERT_EQUAL(rom_counter("rom_mock_revisions"),4);
+  ASSERT_TRUE(rom_call("rom_mock_summary","native no-op save",0));
+  int appended_id=0;ASSERT_TRUE(rom_append_invoice(&appended_id,!rom_draft_client));ASSERT_TRUE(appended_id>16);
+  if(rom_draft_client){
+    ASSERT_TRUE(rom_call("rom_mock_reset",NULL,0));ASSERT_TRUE(send_db_message(rom_book.ib,dbSave,0,NULL));
+    ASSERT_TRUE(rom_call("rom_mock_summary","native draft save",0));
+    ASSERT_EQUAL(rom_counter("rom_mock_revisions"),5);
+    ASSERT_TRUE(rom_check_open(17,entries,total,"QA Romashka lost acknowledgement"));
+    ASSERT_TRUE(rom_call("rom_mock_compare",rom_last_xml,0));
+    ASSERT_TRUE(rom_reopen_for_write());
+    const db_document_t *draft=(void *)send_db_message(rom_book.ib,dbFind,TABLE_DOCUMENTS,(void *)(intptr_t)appended_id);
+    ASSERT(draft&&!draft->posted&&draft->exact_money,"fresh native draft was not posted prematurely");
+    ASSERT_TRUE(ledger_post(rom_book.ib,rom_book.cfg,appended_id));
+  }
+  ASSERT_EQUAL(rom_rows(rom_book.ib,TABLE_DOCUMENTS),17);
+  int appended_entries=rom_rows(rom_book.ib,TABLE_ENTRIES);
+  long long appended_total=rom_report(rom_book.ib);
+  ASSERT_EQUAL(appended_entries,60);ASSERT_EQUAL(appended_total,703739600LL);
+  ASSERT_EQUAL(appended_total-total,73200LL);
+  ASSERT_TRUE(rom_call("rom_mock_reset",NULL,0));ASSERT_TRUE(send_db_message(rom_book.ib,dbSave,0,NULL));
+  ASSERT_TRUE(rom_call("rom_mock_summary","native invoice append",0));
+  ASSERT_EQUAL(rom_counter("rom_mock_revisions"),rom_draft_client?6:5);
+  ASSERT_TRUE(rom_check_open(17,appended_entries,appended_total,"QA Romashka lost acknowledgement"));
+  ASSERT_TRUE(rom_call("rom_mock_compare",rom_last_xml,0));ASSERT_TRUE(rom_call("rom_mock_digest",rom_last_xml,0));
+  printf("native appended invoice: ID=%d documents=17 entries=%d debit=credit=%lld minor units; gross=73200 minor\n",appended_id,appended_entries,appended_total);
+  if(rom_paged_client){
+    ASSERT_TRUE(rom_call("rom_mock_torn",NULL,0));
+    ASSERT_EQUAL(rom_counter("rom_mock_revisions"),rom_draft_client?7:6);
+    ASSERT_TRUE(rom_check_open(17,appended_entries,appended_total,"QA Romashka torn read winner"));
+  }
+  printf("native Romashka: 16 documents, %d entries, debit=credit=%lld minor units\n",entries,total);
+  free(rom_last_xml);rom_last_xml=NULL;lua_close(rom_mock);ledger_script_close();database_discard_on_destroy(rom_book.ib);destroy_database(rom_book.ib);destroy_database(rom_book.cfg);g_ledger=NULL;
+  PASS();
+}
+#endif
+int main(int argc,char **argv) {
+  TEST_START("Ledger native Romashka cloud save");
+#ifdef LEDGER_NATIVE_APPWRITE
+  if(argc==3&&(!strcmp(argv[1],"--segmented-client")||!strcmp(argv[1],"--normalized-client")||!strcmp(argv[1],"--normalized-paged-client")||!strcmp(argv[1],"--normalized-draft-client")||!strcmp(argv[1],"--normalized-paged-draft-client"))){
+    rom_segmented_client_path=argv[2];rom_paged_client=!strcmp(argv[1],"--normalized-paged-client")||!strcmp(argv[1],"--normalized-paged-draft-client");
+    rom_draft_client=!strcmp(argv[1],"--normalized-draft-client")||!strcmp(argv[1],"--normalized-paged-draft-client");
+    rom_normalized_client=rom_paged_client||rom_draft_client||!strcmp(argv[1],"--normalized-client");
+  }
+  else if(argc==2&&!strcmp(argv[1],"--local-materialize"))rom_local_mode=true;
+  else if(argc!=1)return 2;
+  romashka_mock_test();
+#else
+  TEST("native cloud bridge");SKIP("not built on this platform");
+#endif
+  TEST_END();
+}
