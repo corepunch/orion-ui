@@ -5,10 +5,11 @@ import os
 import re
 import time
 from http.client import HTTPException
+from pathlib import Path
 from urllib.request import Request,build_opener,HTTPRedirectHandler
 from urllib.error import HTTPError,URLError
 
-from store import Store,Conflict,Unresolved,canonical
+from store import Store,Conflict,Unresolved,canonical,digest
 from rest import Tables,HTTPFailure
 from registry import Registry,verified_identity
 
@@ -61,6 +62,15 @@ def dispatch(store,account,body):
         return store.page(account,body["b"],body["r"],body["t"],body.get("after"))
     if op=="seed" and set(body)=={"o","name","t","snapshot"}:
         return store.seed(account,body["name"],body["t"],body["snapshot"])
+    if op=="example" and set(body)=={"o","name","t","config"}:
+        config=os.getenv("LEDGER_V5_REVIEWED_EXAMPLE_CONFIG","")
+        if config!="ru-2026" or body["config"]!=config or not isinstance(body["name"],str) or not body["name"].startswith(config+":"):
+            raise KeyError("Reviewed cloud example unavailable")
+        path=Path(__file__).with_name("reviewed-example.json")
+        if not path.is_file() or path.stat().st_size>1024*1024:raise KeyError("Reviewed cloud example unavailable")
+        snapshot=strict_loads(path.read_text(encoding="utf-8"))
+        if digest(snapshot) not in store.approved_seeds:raise KeyError("Reviewed cloud example unavailable")
+        return store.seed(account,body["name"],body["t"],snapshot)
     if op=="save" and {"o","b","r","t","p"}<=set(body)<={"o","b","r","t","p","q","h"}:
         return store.save(account,body["b"],body["r"],body["t"],body["p"],body.get("q"),body.get("h"))
     raise ValueError("Unknown or malformed RPC")

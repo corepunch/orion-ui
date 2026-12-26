@@ -48,7 +48,4 @@ def setup(key,cli_bin,backup,deploy):
             time.sleep(2);d=fn("get-deployment","--deployment-id",d["$id"])
         raise RuntimeError("Namespace deployment still building.")
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--env-file",type=Path,required=True);p.add_argument("--cli",default="appwrite");p.add_argument("--deploy",action="store_true");args=p.parse_args()
-    binary=shutil.which(args.cli)
-    if not binary:p.error("Official Appwrite CLI not installed.")
-    setup(api_key(args.env_file),binary,args.env_file.with_name(".env.namespace"),args.deploy)
+    raise SystemExit("Retired Ledger cloud manifest tooling: no live calls are permitted. Use the normalized v5 qualification plan.")

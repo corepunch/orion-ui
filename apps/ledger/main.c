@@ -78,7 +78,7 @@ static menu_item_t ledger_active_file[ARRAY_LEN(MENU_FILE_ITEMS)];
 static ribbon_def_t ledger_active_ribbon;
 static void ledger_prepare_menus(void){
   memcpy(ledger_active_menus,kLedgerMenus,sizeof(ledger_active_menus));ledger_active_ribbon=ledger_ribbon;
-  if(ledger_import_formats(g_ledger->cfg))return;
+  if(!ledger_cloud_active() && ledger_import_formats(g_ledger->cfg))return;
   int count=0;for(size_t i=0;i<ARRAY_LEN(MENU_FILE_ITEMS);i++)
     if(MENU_FILE_ITEMS[i].id!=ID_FILE_IMPORT_1C)ledger_active_file[count++]=MENU_FILE_ITEMS[i];
   for(size_t i=0;i<ARRAY_LEN(ledger_active_menus);i++)if(ledger_active_menus[i].items==MENU_FILE_ITEMS){
@@ -226,7 +226,7 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   g_ledger->cfg = ledger_open_configuration("cfg",path);
   if (!g_ledger->catalog || !g_ledger->cfg) return false;
   register_database("cfg", g_ledger->cfg);
-  if(storage.import_1c && !ledger_import_formats(g_ledger->cfg)){
+  if(storage.import_1c && (cloud_mode || !ledger_import_formats(g_ledger->cfg))){
     fprintf(stderr,"[ledger] %s\n",LEDGER_IMPORT_DISABLED);ledger_storage_closed(ledger_opened_store);return false;
   }
   choose_ui_language(language, share);

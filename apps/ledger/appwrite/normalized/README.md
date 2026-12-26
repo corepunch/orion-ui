@@ -130,3 +130,44 @@ Official sources: [TablesDB transactions](https://appwrite.io/docs/products/data
 [Functions JWT/dynamic key](https://appwrite.io/docs/products/functions/develop),
 [pagination](https://appwrite.io/docs/products/databases/tablesdb/pagination),
 [table/index schema](https://appwrite.io/docs/products/databases/tablesdb/tables).
+
+## Native application integration and explicit gate
+
+The staged Ledger app includes only the v5 client and generated canonical
+schema, copied from this directory. The old manifest provider, schemas and
+live CLI entrypoints are retired. `cloud_native.c` uses fixed regional HTTPS
+and the public existing project identifier; the app's `appwrite-v5.json`
+contains a public Function ID and `enabled:false`. No app API key, direct
+TablesDB access, disk cookie jar or local fallback. When a separately approved
+build enables it, the account session invokes authenticated synchronous
+Function execution, verifies its acknowledged response, retains an exact
+pending save token and checks the revision before exposing native XML.
+The same native local typed book schema is used without old cloud projection.
+An explicit create opens an empty native book, then confirms its first
+publication; Open never creates. Configuration-prefixed book names isolate
+same-named companies across jurisdictions. Local mode is independent.
+
+A reviewed example is optional **server-owned** isolated QA data. Supply the
+already independently approved materialized canonical Romashka fixture and
+its exact digest to the dry package builder; arbitrary caller history is not
+approved. This command only creates a new local package directory:
+
+    python3 -B apps/ledger/appwrite/normalized/package_function.py /tmp/ledger-v5-example-package       --reviewed-romashka /path/to/approved-synthetic-native.xml       --reviewed-digest <independently-reviewed-normalized-digest>
+
+For isolated internal qualification, both server environment
+`LEDGER_V5_REVIEWED_EXAMPLE_CONFIG=ru-2026` and the existing exact digest
+gate must be set; unapproved, absent or changed fixture fails closed. Public
+builds have no internal RU profile or reviewed example. The example is seeded
+before open, without re-posting immutable native accounting records. German
+or other examples require their own independently approved sources later.
+Cloud import, regulated archive mutations and other unqualified writes are
+not silently offered as supported.
+
+Portable app seam check uses actual app Lua module, actual Function and fake
+TablesDB endpoint: five profile-specific empty books, separately scoped
+same-name reopen, approved canonical example, lost response exact retry,
+changed pending refusal and zero-RPC no-op. No network:
+
+    python3 -B apps/ledger/tests/appwrite_v5_app_test.py
+
+Actual provider qualification and release switch remain separate.

@@ -36,7 +36,7 @@ static database_t *open_authenticated_book(window_t *win,int action,const char *
   if(!ok){if(win)message_box(win,error,ui_tr("Cannot open cloud book"),MB_OK);else fprintf(stderr,"[ledger] %s\n",error);}
   database_t *ib=NULL;
   if(ok){
-    ib=create_database_with_schema("ib","ledger_ib",ledger_appwrite_book_schema(),"");
+    ib=create_database_with_schema("ib","ledger_ib",ledger_local_book_schema(),"");
     ok=ib && db_schema_xml_open_provider(ib,xml,len,persist,NULL) && ledger_originals_validate(ib) &&
        ledger_cloud_native_owner(g_ledger->archive_actor,sizeof(g_ledger->archive_actor));
   }
@@ -44,10 +44,13 @@ static database_t *open_authenticated_book(window_t *win,int action,const char *
   if(ok){
     register_database("ib",ib);g_ledger->ib=ib;
     ok=ledger_apply_extensions(ib,g_ledger->cfg);
-    if(ok && action==ID_CLOUD_LOGIN_EXAMPLE){ib->dirty=true;ok=ledger_repost_all(ib,g_ledger->cfg) && send_db_message(ib,dbSave,0,NULL);}
-    else if(ok){
+    if(ok){
       bool dirty=ib->dirty;ledger_build_reports(ib,g_ledger->cfg);ib->dirty=dirty;
-      if(mode!=LEDGER_BOOK_OPEN){ib->dirty=true;ok=send_db_message(ib,dbSave,0,NULL)!=0;}
+      // The server publishes the independently reviewed example before open.
+      // Repost would fabricate timestamps and overwrite immutable evidence.
+      if(mode==LEDGER_BOOK_CREATE || mode==LEDGER_BOOK_SIGNUP_CREATE){
+        ib->dirty=true;ok=send_db_message(ib,dbSave,0,NULL)!=0;
+      }
     }
   }
   if(!ok){if(ib){if(g_ledger->ib==ib)unregister_database("ib");database_discard_on_destroy(ib);destroy_database(ib);g_ledger->ib=NULL;}if(!was_signed_in)ledger_cloud_close();return NULL;}
@@ -60,13 +63,13 @@ static result_t account_proc(window_t *win,uint32_t msg,uint32_t wparam,void *ar
   if(msg==evCreate){
     bool ready=ledger_cloud_native_active();
     set_window_item_text(win,ready?ID_CLOUD_BOOK_BOOK:ID_CLOUD_LOGIN_BOOK,"%s","My ledger");
-    if(ready)show_window(get_window_item(win,ID_CLOUD_BOOK_IMPORT_1C),ledger_import_formats(g_ledger->cfg)!=0);
+    if(ready)show_window(get_window_item(win,ID_CLOUD_BOOK_IMPORT_1C),false);
     bool example=false;
     result_node_t *profiles=(void*)send_db_message(g_ledger->catalog,dbFetch,MAKEDWORD(TABLE_CONFIGURATIONS,0),NULL);
     for(result_node_t *n=profiles;n;n=n->next){const db_configuration_t *c=*(db_configuration_t**)n->data;
       if(!strcmp(c->code,g_ledger->configuration)){example=c->cloud_example;break;}}
     free_result_list(profiles);
-    if(!example)
+    if(!example || !ledger_cloud_native_example_available(g_ledger->configuration))
       show_window(get_window_item(win,ready?ID_CLOUD_BOOK_EXAMPLE:ID_CLOUD_LOGIN_EXAMPLE),false);
     return true;
   }
@@ -87,8 +90,7 @@ static result_t account_proc(window_t *win,uint32_t msg,uint32_t wparam,void *ar
   }
   opening_window=win;database_t *ib=open_authenticated_book(win,action,name,email,pass,sizeof(pass));opening_window=NULL;
   if(!ib)return true;
-  if(prior_session)g_ledger->import_on_open=ledger_import_formats(g_ledger->cfg)!=0 &&
-    send_message(get_window_item(win,ID_CLOUD_BOOK_IMPORT_1C),btnGetCheck,0,NULL)!=0;
+  if(prior_session)g_ledger->import_on_open=false;
   opened=ib;end_dialog(win,1);return true;
 }
 database_t *ledger_open_appwrite(void){
