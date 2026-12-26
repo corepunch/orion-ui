@@ -1,0 +1,40 @@
+name: Ledger macOS sandbox
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'packaging/macos/**'
+      - 'apps/ledger/**'
+      - 'orion/commdlg/filepicker*'
+      - 'orion/user/db_schema_xml.c'
+      - 'platform'
+      - 'Makefile'
+      - '.github/workflows/ledger-macos-sandbox.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  sandbox-witness:
+    runs-on: macos-15
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - run: brew install cglm lua@5.4 libxml2
+      - name: Build and verify the isolated Ledger App Sandbox bundle
+        run: make -j3 mac-ledger-sandbox-smoke
+      - name: Launch five public profiles from the signed bundle outside the checkout
+        timeout-minutes: 11
+        run: |
+          python3 -B packaging/macos/ledger_sandbox_witness.py \
+            --app 'build/macos/Ledger Sandbox Smoke.app' \
+            --proof build/ledger-macos-sandbox-proof
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ledger-macos-sandbox-proof
+          path: build/ledger-macos-sandbox-proof
+          if-no-files-found: warn

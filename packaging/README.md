@@ -308,3 +308,22 @@ For a user-local source installation:
 ```sh
 make install PREFIX="$HOME/.local"
 ```
+
+### Ledger App Sandbox witness (not for distribution)
+
+`make mac-ledger-sandbox-smoke` builds
+`build/macos/Ledger Sandbox Smoke.app` with its own bundle identifier and an
+ad-hoc signature carrying the [App Sandbox](https://developer.apple.com/documentation/xcode/configuring-the-macos-app-sandbox),
+outgoing network, and [user-selected read/write](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.files.user-selected.read-write)
+entitlements. It uses the same five-country resource filter as the downloads.
+It does not replace the ordinary development bundle or GitHub download.
+
+The separate CI witness uses a fresh macOS account. It checks the signed
+entitlements, launches each packaged country with synthetic local data,
+retains the first native frame, and checks that writing to a non-selected
+external directory fails without leaving files. It does not test the system
+picker granting access, account networking, a Mac App Store distribution
+identity, or a store install. Cloud release still needs an in-app
+[account deletion](https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion/)
+workflow and independent retention/privacy review; the witness supplies no
+approval to distribute.
