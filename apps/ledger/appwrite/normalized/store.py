@@ -62,10 +62,11 @@ def native_data(row,fields):
 
 
 class Store:
-    def __init__(self,db,identity,schema=None,approved_seeds=()):
+    def __init__(self,db,identity,schema=None,approved_seeds=(),max_open_rows=256):
         self.db,self.identity=db,identity
         self.schema=load_schema() if schema is None else schema
         self.schema_hash=digest(self.schema)
+        self.max_open_rows=integer(max_open_rows,1,1000)
         self.approved_seeds=frozenset(approved_seeds)
     def _book(self,account,key,action="publish"):
         record=self.identity.resolve_book(account,key,action)
@@ -203,6 +204,8 @@ class Store:
         head=self._head(book)
         if head is None:raise KeyError("Private book has no committed seed")
         meta,version,fields=self._meta(head);seed=head["seed_key"]
+        if sum(meta["counts"].values())>self.max_open_rows:
+            return {"b":book,"r":head["revision"],"root":meta["root"],"counts":meta["counts"]}
         tables={}
         for t,count in meta["counts"].items():
             out=[]
@@ -220,8 +223,37 @@ class Store:
         after=self._head(book)
         if not after or after["$id"]!=head["$id"]:raise Conflict("Book changed during read; reopen")
         result={"b":book,"r":head["revision"],"root":meta["root"],"tables":tables}
-        if len(canonical(result))>1024*1024:raise ValueError("Large open requires paged qualification")
+        if len(canonical(result))>768*1024:return {"b":book,"r":head["revision"],"root":meta["root"],"counts":meta["counts"]}
         return result
+    def page(self,account,b,r,t,after=None):
+        """Bounded current typed page scoped to an exact open revision."""
+        integer(r)
+        if after is not None:integer(after)
+        book,_=self._book(account,b,"read")
+        head=self._head(book)
+        if not head or head["revision"]!=r:raise Conflict("Book changed during read; reopen")
+        meta,version,fields=self._meta(head);seed=head["seed_key"]
+        if t not in meta["counts"]:raise ValueError("Table absent in native root")
+        cursor=None;last_ord=0
+        if after is not None:
+            row=self._row(book,seed,t,after,fields)
+            if row is None:raise ValueError("Unknown table cursor")
+            cursor=row["$id"];last_ord=integer(row["ord"])
+        raw=self.db.page("n_"+t,{"book_key":book,"seed_key":seed},("ord","ASC"),24,cursor)
+        result=[]
+        for rdata in raw:
+            self._check(rdata,book,seed)
+            item=native_data(rdata,fields[t]);validate_row(t,item,version,self.schema)
+            order=integer(rdata["ord"])
+            if order<=last_ord or rdata["$id"]!=rid(["row",book,seed,t,item["id"]]):
+                raise ValueError("Invalid native page order/identity")
+            last_ord=order;result.append({"o":order,"v":item})
+        after_head=self._head(book)
+        if not after_head or after_head["$id"]!=head["$id"]:raise Conflict("Book changed during read; reopen")
+        response={"rows":result}
+        if len(canonical(response))>768*1024:raise ValueError("Page exceeds response bound")
+        return response
+
     def save(self,account,b,r,t,p,q=None,h=None):
         """One compact RPC. p rows: [table, native id, action, field patch].
         New row create includes 'ord' and all native fields except id. Update
