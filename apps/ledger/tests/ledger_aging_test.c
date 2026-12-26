@@ -554,6 +554,36 @@ static void test_exact_bank_country(const char *config, const char *country,
   int receipt = bank_draft("bank_in", customer, own, "2027-02-01", "QA-BANK-IN", gross);
   int payment = bank_draft("bank_out", supplier, own, "2027-02-01", "QA-BANK-OUT", gross);
   ASSERT(receipt && payment, "exact local bank drafts");
+  ledger_bank_choice_t choices[4];
+  const char *pick_error = NULL;
+  const db_document_t *receipt_draft = (void *)send_db_message(g_ledger->ib, dbFind, TABLE_DOCUMENTS,
+    (void *)(intptr_t)receipt);
+  const db_document_t *payment_draft = (void *)send_db_message(g_ledger->ib, dbFind, TABLE_DOCUMENTS,
+    (void *)(intptr_t)payment);
+  ASSERT(receipt_draft && payment_draft, "load bank draft picker context");
+  ASSERT_EQUAL(ledger_bank_choices(g_ledger->ib, g_ledger->cfg, receipt_draft, 0,
+    choices, ARRAY_LEN(choices), &pick_error), 2);
+  ASSERT(choices[0].invoice_id == older_open && choices[1].invoice_id == sale &&
+    choices[0].open_minor == gross_minor && choices[1].limit_minor == gross_minor,
+    "only same-party domestic sales appear; amount is exact");
+  ASSERT_EQUAL(ledger_bank_choices(g_ledger->ib, g_ledger->cfg, receipt_draft, 0,
+    choices, 1, &pick_error), -1);
+  ASSERT_NOT_NULL(pick_error);
+  ASSERT_EQUAL(ledger_bank_choices(g_ledger->ib, g_ledger->cfg, payment_draft, 0,
+    choices, ARRAY_LEN(choices), &pick_error), 1);
+  ASSERT_EQUAL(choices[0].invoice_id, purchase);
+  int temporary = allocate_bank(receipt, sale, "1.00");
+  ASSERT_TRUE(temporary);
+  ASSERT_EQUAL(ledger_bank_choices(g_ledger->ib, g_ledger->cfg, receipt_draft, 0,
+    choices, ARRAY_LEN(choices), &pick_error), 1);
+  ASSERT(choices[0].invoice_id == older_open && choices[0].limit_minor == gross_minor - 100,
+    "already selected invoice omitted; draft reduces the remaining payment available");
+  ASSERT_EQUAL(ledger_bank_choices(g_ledger->ib, g_ledger->cfg, receipt_draft, temporary,
+    choices, ARRAY_LEN(choices), &pick_error), 2);
+  ASSERT(choices[1].invoice_id == sale && choices[1].limit_minor == gross_minor,
+    "editing the selected allocation restores its own amount and choice");
+  ASSERT_TRUE(send_db_message(g_ledger->ib, dbDelete, TABLE_BANK_ALLOCATIONS, (void *)(intptr_t)temporary));
+
   ASSERT(allocate_bank(receipt, sale, gross) && allocate_bank(payment, purchase, gross),
     "bank movements allocate to matching original invoice sides");
   ASSERT_TRUE(ledger_post(g_ledger->ib, g_ledger->cfg, receipt));
@@ -822,6 +852,37 @@ static void test_de_allocated_bank_receipt(void) {
   const db_bank_account_t *saved = (void *)send_db_message(ib, dbInsert, TABLE_BANK_ACCOUNTS, &account);
   ASSERT_NOT_NULL(saved);
   int own = saved->id;
+  int picker_draft = bank_draft("bank_in_allocated", customer, own, "2027-02-01", "QA-DE-PICKER", "100.00");
+  int picker_unissued = bank_draft("bank_in_allocated", unissued_customer, own, "2027-02-01", "QA-DE-PICKER-NO", "100.00");
+  ASSERT_TRUE(picker_draft && picker_unissued);
+  ledger_bank_choice_t choices[4];
+  const char *pick_error = NULL;
+  const db_document_t *picker = (void *)send_db_message(ib, dbFind, TABLE_DOCUMENTS, (void *)(intptr_t)picker_draft);
+  ASSERT_NOT_NULL(picker);
+  ASSERT_EQUAL(ledger_bank_choices(ib, cfg, picker, 0, choices, ARRAY_LEN(choices), &pick_error), 2);
+  ASSERT(choices[0].invoice_id == older && choices[1].invoice_id == newer &&
+    choices[0].open_minor == 11900 && choices[0].limit_minor == 10000,
+    "German picker includes only verified issued open invoices and caps at the amount entered");
+  // Deliberately break a retained journal snapshot using the low-level fixture
+  // interface, which normal book editing cannot use to mutate its posting.
+  result_node_t *snapshots = (void *)send_db_message(ib, dbFetch,
+    MAKEDWORD(TABLE_REVISION_ENTRIES, ledger_field(ib, TABLE_REVISION_ENTRIES, "revision_id")),
+    (void *)(intptr_t)original.posting_revision_id);
+  ASSERT_NOT_NULL(snapshots);
+  db_revision_entry_t exact_snapshot = **(db_revision_entry_t **)snapshots->data;
+  free_result_list(snapshots);
+  db_revision_entry_t damaged = exact_snapshot;
+  damaged.amount_minor++;
+  ASSERT_TRUE(db_schema_xml(ib, dbUpdate, TABLE_REVISION_ENTRIES, &damaged));
+  ASSERT_EQUAL(ledger_bank_choices(ib, cfg, picker, 0, choices, ARRAY_LEN(choices), &pick_error), 1);
+  ASSERT_EQUAL(choices[0].invoice_id, newer);
+  ASSERT_TRUE(db_schema_xml(ib, dbUpdate, TABLE_REVISION_ENTRIES, &exact_snapshot));
+  picker = (void *)send_db_message(ib, dbFind, TABLE_DOCUMENTS, (void *)(intptr_t)picker_unissued);
+  ASSERT_NOT_NULL(picker);
+  ASSERT_EQUAL(ledger_bank_choices(ib, cfg, picker, 0, choices, ARRAY_LEN(choices), &pick_error), 0);
+  ASSERT_TRUE(send_db_message(ib, dbDelete, TABLE_DOCUMENTS, (void *)(intptr_t)picker_draft));
+  ASSERT_TRUE(send_db_message(ib, dbDelete, TABLE_DOCUMENTS, (void *)(intptr_t)picker_unissued));
+
 
   struct rejected_receipt {
     int party, invoice;
