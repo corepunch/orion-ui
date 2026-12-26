@@ -1,5 +1,6 @@
 """Offline unit coverage for the regulatory source registry tooling."""
 import importlib.util
+import json
 import unittest
 import tempfile
 from unittest import mock
@@ -127,9 +128,63 @@ class RegulatorySourcesTests(unittest.TestCase):
             "https://gov.uk/c": {"status":"unavailable"},
         }
         changed = reg.compare_results(baseline, current)
-        self.assertIn("https://gov.uk/a", changed)
-        self.assertTrue(any("https://gov.uk/b (availability recovered" in item for item in changed))
-        self.assertFalse(any("https://gov.uk/c" in item for item in changed))
+        self.assertTrue(any(item["url"] == "https://gov.uk/a" for item in changed))
+        self.assertTrue(any(item["kind"] == "recovered" and item["url"] == "https://gov.uk/b" for item in changed))
+        self.assertFalse(any(item["url"] == "https://gov.uk/c" for item in changed))
+
+    def test_html_digest_ignores_hidden_tokens_and_technical_attributes(self):
+        first = """<html><head><title>private title</title></head><body>
+        <p>Published 15.01.2027: rate 17,5 percent. Официальное уведомление о сроках и порядке заполнения действующей формы учёта.</p>
+        <script>const token = 'secret-token-one';</script><style>.a { color: red }</style>
+        <div hidden>person@example.test private hidden text</div><input type='hidden' name='token' value='secret-form-token-one'>
+        <a class='layout-one' data-token='secret-attribute-one' href='/forms/v2'>Новая форма</a></body></html>""".encode("utf-8")
+        second = first.replace(b"secret-token-one", b"secret-token-two").replace(b"secret-form-token-one", b"secret-form-token-two").replace(b"secret-attribute-one", b"secret-attribute-two").replace(b"color: red", b"color: blue")
+        second = second.replace(b"hidden text", b"other hidden words").replace(b"layout-one", b"layout-two").replace(b"internal-1", b"internal-2")
+        digest1 = reg.html_semantic_digest(first, "text/html; charset=utf-8", "https://gov.example.test/law/")
+        digest2 = reg.html_semantic_digest(second, "text/html; charset=utf-8", "https://gov.example.test/law/")
+        self.assertEqual(digest1, digest2)
+        self.assertNotIn("secret-token", digest1)
+        self.assertNotIn("person@example", digest1)
+
+    def test_html_digest_tracks_link_text_dates_numbers_and_cyrillic_encoding(self):
+        text = "<html><body><p>Ставка 17,5 процента с 15.01.2027. Новая форма опубликована.</p><a href='/forms/v1'>Форма для отчёта</a></body></html>"
+        utf8 = text.encode("utf-8")
+        cp1251_same = text.encode("windows-1251")
+        cp1251_changed = text.replace("17,5", "17,6").encode("windows-1251")
+        first = reg.html_semantic_digest(utf8, "text/html; charset=utf-8", "https://gov.example.test/law/")
+        self.assertEqual(first, reg.html_semantic_digest(cp1251_same, "text/html; charset=windows-1251", "https://gov.example.test/law/"))
+        amount_changed = reg.html_semantic_digest(cp1251_changed, "text/html; charset=windows-1251", "https://gov.example.test/law/")
+        self.assertNotEqual(first, amount_changed)
+        changed_link = text.replace("/forms/v1", "/forms/v2").encode("utf-8")
+        changed_date = text.replace("15.01.2027", "16.01.2027").encode("utf-8")
+        self.assertNotEqual(first, reg.html_semantic_digest(changed_link, "text/html; charset=utf-8", "https://gov.example.test/law/"))
+        self.assertNotEqual(first, reg.html_semantic_digest(changed_date, "text/html; charset=utf-8", "https://gov.example.test/law/"))
+        self.assertIsNone(reg.html_semantic_digest(utf8, "application/pdf", "https://gov.example.test/law/"))
+
+    def test_snapshot_stores_only_digests_not_html_text_or_extracted_links(self):
+        private_text = "Личный номер 123-45-6789"
+        private_link = "https://gov.example.test/private-form-path"
+        body = f"<html><body><p>{private_text}. Официальный текст этого документа содержит достаточное количество видимого содержимого.</p><a href='{private_link}'>Форма</a></body></html>".encode("utf-8")
+        semantic = reg.html_semantic_digest(body, "text/html; charset=utf-8", "https://gov.example.test/")
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "baseline.json"
+            result = {"https://gov.example.test/": {"status":"available", "http_status":200, "sha256":"a"*64, "html_semantic_sha256":semantic, "detail":"HTTP 200"}}
+            reg._write_snapshot(path, result)
+            saved = path.read_text()
+            self.assertIn(semantic, saved)
+            self.assertNotIn(private_text, saved)
+            self.assertNotIn(private_link, saved)
+            self.assertEqual(2, json.loads(saved)["version"])
+
+    def test_monitor_classifies_markup_text_and_legacy_v1_changes(self):
+        url = "https://gov.example.test/law"
+        current = {url: {"status":"available", "sha256":"b"*64, "html_semantic_sha256":"x"*64}}
+        same_text = {"version":2, "sources":{url:{"status":"available", "sha256":"a"*64, "html_semantic_sha256":"x"*64}}}
+        changed_text = {"version":2, "sources":{url:{"status":"available", "sha256":"a"*64, "html_semantic_sha256":"y"*64}}}
+        old_v1 = {"version":1, "sources":{url:{"status":"available", "sha256":"a"*64}}}
+        self.assertIn("разметки", reg.compare_results(same_text, current)[0]["detail"])
+        self.assertIn("видимый текст", reg.compare_results(changed_text, current)[0]["detail"])
+        self.assertIn("v1", reg.compare_results(old_v1, current)[0]["detail"])
 
     def test_baseline_replace_is_atomic_and_refuses_unrequested_overwrite(self):
         with tempfile.TemporaryDirectory() as folder:
