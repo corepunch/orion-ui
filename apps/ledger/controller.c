@@ -297,6 +297,10 @@ static result_t print_picker_proc(window_t *win, uint32_t msg, uint32_t wparam, 
   switch (msg) {
     case evCreate: {
       const print_picker_t *picker = lparam;
+      if(!picker->document_type){
+        set_window_item_text(win,ID_SELECT_PRINT_FORM_HINT,"%s",ui_tr("Choose an internal report to export for the selected period."));
+        set_window_item_text(win,ID_SELECT_PRINT_FORM_PRINT,"%s",ui_tr("Export"));
+      }
       send_message(get_window_item(win, ID_SELECT_PRINT_FORM_FORMS), tvSetFilter,
         (uint32_t)ledger_field(g_ledger->cfg, TABLE_PRINT_FORMS, "doc_type_id"), (void *)(intptr_t)picker->document_type);
       return true;
@@ -1471,9 +1475,19 @@ static void ledger_ui_tutorial(lua_State *L, const char *name) {
 }
 static void ledger_ui_account_card(lua_State *L) { show_account_card(); }
 static void ledger_ui_print_reports(lua_State *L) {
-  char report[2048]; bool ok = ledger_print_reports(report, sizeof(report));
-  message_box(g_ledger->main_win, report[0] ? report : ui_tr("The configuration defines no report forms."), ui_tr(ok ? "Print Forms Written" : "Print"), MB_OK);
+  window_t *parent=g_ledger->main_win;
+  if(g_ledger->demo_mode){message_box(parent,ui_tr("Report export is available in private account books."),ui_tr("Report Export"),MB_OK);return;}
+  print_picker_t picker={.document_type=0};
+  int selected=(int)show_dialog_from_form(&ledger_select_print_form_form,NULL,parent,print_picker_proc,&picker);
+  if(selected<=0)return;
+  const db_print_form_t *form=(const void*)send_db_message(g_ledger->cfg,dbFind,TABLE_PRINT_FORMS,(void*)(intptr_t)selected);
+  if(!form||form->doc_type_id||!form->report[0])return;
+  char path[LEDGER_PATH_MAX],error[2048]="";
+  if(!output_path(parent,form->template,path))return;
+  bool ok=ledger_preview_report_to(selected,path,error,sizeof(error));
+  message_box(parent,ok?ui_tr("Report saved. The book has not changed."):error[0]?error:ui_tr("No incomplete report was exported."),ui_tr("Report Export"),MB_OK);
 }
+
 #include "build/generated/apps/ledger/controller_lua.h"
 
 bool ledger_ui_open(const char *directory) {
