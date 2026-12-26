@@ -14,9 +14,9 @@ def port():
     with socket.socket() as s:
         s.bind(('127.0.0.1',0))
         return s.getsockname()[1]
-def rc(p,cmd):
-    with socket.create_connection(('127.0.0.1',p),3) as s:
-        s.settimeout(4);s.sendall(cmd.encode()+b'\n')
+def rc(p,cmd,*,timeout=4):
+    with socket.create_connection(('127.0.0.1',p),min(3,timeout)) as s:
+        s.settimeout(timeout);s.sendall(cmd.encode()+b'\n')
         b=b''
         while not b.endswith((b'ok\n',b'err\n')) and not b.startswith(b'err') and len(b)<32768:
             packet=s.recv(4096)
@@ -24,6 +24,7 @@ def rc(p,cmd):
             b+=packet
         a=b.decode()
         if 'err ' in a:raise RuntimeError('UI action failed: '+cmd[:50]+' '+a[:120])
+        if not b.endswith(b'ok\n'):raise ConnectionError('Incomplete UI reply: '+cmd[:50])
         return a
 def wait(proc,cmd,p,expected):
     deadline=time.monotonic()+15
