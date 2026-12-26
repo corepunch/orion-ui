@@ -32,7 +32,10 @@ a schema change, design the migration explicitly and regenerate the runtime type
     python3 -I apps/ledger/appwrite/provision.py --write-runtime-schema
 
 The separate book_revisions table records a private book's committed revisions. example_templates has
-**no table-level permissions**: the current RU/DE synthetic examples have row-level authenticated read permission.
+**no table-level permissions**: the public seed filters `cloud_example=1` through the release-country
+allowlist in `tools/release_profiles.py`; the command currently selects only the DE example. Seeded
+template rows use authenticated read permission. The RU fixture remains available to internal local
+and 1C workflows; this selection change does not remove existing cloud rows.
 They are versioned source fixtures, not a public directory of user books. Each is pinned to the exact
 bundled file before native migration/posting. Re-running the seed command cannot replace a modified fixture. The catalog explicitly marks published examples. Only after verifying the new live examples and release, the operator may add `--retire-verified-2003-templates` to remove the two former known template IDs, only if bytes, SHA and ACL match. No business rows are listed or deleted. See the app README for existing private-book recovery.
 
