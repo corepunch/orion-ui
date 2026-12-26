@@ -20,6 +20,15 @@ static int g_recalculating;  // the rules write through this proc too
 
 static database_t *cfg(void) { return get_database_by_name("cfg"); }
 
+const db_schema_def_t *ledger_local_book_schema(void) {
+  static db_schema_def_t schema;
+  if (!schema.tables) {
+    schema = ledger_ib_schema;
+    schema.validate_backup = ledger_originals_validate;
+  }
+  return &schema;
+}
+
 // Appwrite starts at native v8 and can advance to an archive snapshot.
 // Local bank evidence has no representation in either manifest.
 const db_schema_def_t *ledger_appwrite_book_schema(void) {
