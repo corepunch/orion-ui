@@ -8,7 +8,7 @@ local function read(path)
   local bytes=f:read("*a");f:close();return bytes
 end
 local config=J.decode(read(share.."/appwrite-v5.json"))
-assert(config.enabled==true,"Cloud books are not enabled in this build. Work offline until cloud qualification is complete.")
+assert(config.enabled==true,"Cloud books are not enabled in this build. Please try again when cloud service is available.")
 assert(type(config.function_id)=="string" and #config.function_id<=36 and
        config.function_id:match("^[%w][%w%._%-]*$"),"Invalid cloud service configuration.")
 local endpoint="/functions/"..config.function_id.."/executions"

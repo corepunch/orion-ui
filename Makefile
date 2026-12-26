@@ -232,6 +232,7 @@ app_plugin = $(if $(call app_plugin_file,$(1)),-x none $(call app_plugin_file,$(
 # Phony apps are alternative builds of existing apps with extra compiler
 # flags.  Define PHONY_APPS_SRC_<name> + PHONY_APPS_CFLAGS_<name> and add
 # <name> to PHONY_APP_NAMES; the source example must exist under $(APPS)/.
+PHONY_APPS_SRC_ledger-qa    = ledger
 PHONY_APPS_SRC_penciltest    = imageeditor
 PHONY_APPS_CFLAGS_penciltest = -DIMAGEEDITOR_BW=1 -DIMAGEEDITOR_BW_RETINA
 PHONY_APP_NAMES = penciltest
@@ -241,6 +242,7 @@ PHONY_APP_NAMES = penciltest
 # Values: classic, modern (dark, omit / default), light, navy, amber.
 # Override per build: make imageeditor THEME_imageeditor=light
 THEME_ledger ?= porcelain
+THEME_ledger-qa ?= porcelain
 THEME_lodge ?= porcelain
 THEME_gitclient ?= porcelain
 app_theme_cflags = $(if $(filter-out modern,$(THEME_$(1))),-DORION_THEME=$(THEME_$(1)))
@@ -465,7 +467,7 @@ ledger-executor-check: $(CGEN_BIN)
 ledger-api: ledger-executor
 ledger-api-check: ledger-executor-check
 share: $(LEDGER_EXECUTOR_LUA)
-$(BIN_DIR)/ledger-run$(EXE_EXT) $(BIN_DIR)/ledger$(EXE_EXT) $(GEM_DIR)/ledger.gem $(patsubst apps/ledger/tests/%.c,$(BIN_DIR)/test_%$(EXE_EXT),$(wildcard apps/ledger/tests/*.c)): $(LEDGER_EXECUTOR_HEADER)
+$(BIN_DIR)/ledger-run$(EXE_EXT) $(BIN_DIR)/ledger$(EXE_EXT) $(BIN_DIR)/ledger-qa$(EXE_EXT) $(GEM_DIR)/ledger.gem $(patsubst apps/ledger/tests/%.c,$(BIN_DIR)/test_%$(EXE_EXT),$(wildcard apps/ledger/tests/*.c)): $(LEDGER_EXECUTOR_HEADER)
 
 # The native and offline authoring tools read the same non-executing Lua data grammar.
 # Pin and embed the trusted Ledger service, seven shipped factories and helper.
@@ -477,14 +479,14 @@ LEDGER_CONFIG_PARSER = $(GENERATED_DIR)/apps/ledger/config_data.h
 $(LEDGER_CONFIG_PARSER): apps/ledger/config_data.lua tools/embed_text.py
 	@mkdir -p $(@D)
 	@python3 tools/embed_text.py $< ledger_config_data_parser > $@
-$(BIN_DIR)/ledger$(EXE_EXT) $(GEM_DIR)/ledger.gem $(BIN_DIR)/ledger-run$(EXE_EXT) $(BIN_DIR)/ledger-fixture-check$(EXE_EXT) $(patsubst apps/ledger/tests/%.c,$(BIN_DIR)/test_%$(EXE_EXT),$(wildcard apps/ledger/tests/*.c)): $(LEDGER_CONFIG_PARSER) $(LEDGER_BUILTIN_BUNDLE)
+$(BIN_DIR)/ledger$(EXE_EXT) $(BIN_DIR)/ledger-qa$(EXE_EXT) $(GEM_DIR)/ledger.gem $(BIN_DIR)/ledger-run$(EXE_EXT) $(BIN_DIR)/ledger-fixture-check$(EXE_EXT) $(patsubst apps/ledger/tests/%.c,$(BIN_DIR)/test_%$(EXE_EXT),$(wildcard apps/ledger/tests/*.c)): $(LEDGER_CONFIG_PARSER) $(LEDGER_BUILTIN_BUNDLE)
 
 # Ledger's in-process Appwrite provider uses system HTTPS, not a Python subprocess.
 # Other games/apps do not link these libraries. macOS ships CommonCrypto; Linux
 # uses the OpenSSL already required by the platform HTTPS build.
 ifneq ($(IS_WIN),1)
 LEDGER_CLOUD_LINK = -lcurl $(if $(filter Linux,$(UNAME_S)),-lcrypto)
-LEDGER_CLOUD_TARGETS = $(BIN_DIR)/ledger$(EXE_EXT) $(GEM_DIR)/ledger.gem $(BIN_DIR)/ledger-fixture-check$(EXE_EXT) $(patsubst apps/ledger/tests/%.c,$(BIN_DIR)/test_%$(EXE_EXT),$(wildcard apps/ledger/tests/*.c))
+LEDGER_CLOUD_TARGETS = $(BIN_DIR)/ledger$(EXE_EXT) $(BIN_DIR)/ledger-qa$(EXE_EXT) $(GEM_DIR)/ledger.gem $(BIN_DIR)/ledger-fixture-check$(EXE_EXT) $(patsubst apps/ledger/tests/%.c,$(BIN_DIR)/test_%$(EXE_EXT),$(wildcard apps/ledger/tests/*.c))
 LIBS += $(if $(filter $(LEDGER_CLOUD_TARGETS),$@),$(LEDGER_CLOUD_LINK))
 endif
 
@@ -496,7 +498,7 @@ $(GENERATED_DIR)/apps/ledger/service_jurisdictions.h: docs/business-platform-api
 	python3 -IB tools/company_jurisdictions.py c $@
 $(BIN_DIR)/ledger-run$(EXE_EXT): $(GENERATED_DIR)/apps/ledger/executor_lua.h $(GENERATED_DIR)/apps/ledger/service_jurisdictions.h
 $(BIN_DIR)/ledger-run$(EXE_EXT): $(LEDGER_API_HEADER) $(GENERATED_DIR)/apps/ledger/ledger.h $(call app_srcs,ledger) $(LEDGER_CATALOG)
-$(BIN_DIR)/ledger$(EXE_EXT) $(GEM_DIR)/ledger.gem $(patsubst apps/ledger/tests/%.c,$(BIN_DIR)/test_%$(EXE_EXT),$(wildcard apps/ledger/tests/*.c)): $(LEDGER_API_HEADER) $(LEDGER_CATALOG)
+$(BIN_DIR)/ledger$(EXE_EXT) $(BIN_DIR)/ledger-qa$(EXE_EXT) $(GEM_DIR)/ledger.gem $(patsubst apps/ledger/tests/%.c,$(BIN_DIR)/test_%$(EXE_EXT),$(wildcard apps/ledger/tests/*.c)): $(LEDGER_API_HEADER) $(LEDGER_CATALOG)
 share: $(LEDGER_CATALOG)
 
 LEDGER_ASSISTANT_VOCABULARY = $(GENERATED_DIR)/apps/ledger/assistant/vocabulary.lua
@@ -638,13 +640,13 @@ scener: $(BIN_DIR)/scener$(EXE_EXT) exporters generators
 # Launch localized Ledger demos: make run-ledger-ru / make run-ledger-de.
 # A fresh infobase loads and posts the configuration's original demo documents.
 .PHONY: run-ledger-ru run-ledger-de
-run-ledger-ru run-ledger-de: run-ledger-%: $(BIN_DIR)/ledger$(EXE_EXT) share
+run-ledger-ru run-ledger-de: run-ledger-%: $(BIN_DIR)/ledger-qa$(EXE_EXT) share
 	@set -e; \
 	  sample_dir=$$(mktemp -d "$${TMPDIR:-/tmp}/orion-ledger-$*-XXXXXX"); \
 	  printf 'Ledger demo data: %s\n' "$$sample_dir"; \
-	  "$(BIN_DIR)/ledger$(EXE_EXT)" --config $*-2026 --lang $* --data "$$sample_dir"
+	  "$(BIN_DIR)/ledger-qa$(EXE_EXT)" --config $*-2026 --lang $* --data "$$sample_dir"
 
-INSTALL_BINS = $(EXAMPLE_BINS) $(PHONY_APP_BINS) $(TOOLS_BINS)
+INSTALL_BINS = $(EXAMPLE_BINS) $(PHONY_APP_BINS) $(filter-out $(BIN_DIR)/ledger-fixture-check$(EXE_EXT),$(TOOLS_BINS))
 INSTALL_RUNTIME_LIBS = $(KERNEL_LIB) $(USER_LIB) $(COMMCTL_LIB) $(COMMDLG_LIB) $(SCRIPT_LIB) $(PLATFORM_LIB)
 INSTALL_GEMS = $(if $(IS_WIN),,$(GEM_BINS) $(PHONY_APP_GEMS))
 
@@ -709,6 +711,14 @@ $(BIN_DIR)/groove: $(BUILD_DIR)/groove_share.o
 $(BIN_DIR)/groove: CFLAGS_EXAMPLE += -DGROOVE_SHARE_LINKS=1
 $(BIN_DIR)/groove: LDFLAGS_EXAMPLE += -x none $(BUILD_DIR)/groove_share.o -framework Foundation
 endif
+
+# Explicit development/CI fixture UI only. It is not in apps, gems, tools,
+# INSTALL_BINS or distribution package targets.
+$(BIN_DIR)/ledger-qa$(EXE_EXT): $(BIN_DIR)/%$(EXE_EXT): tools/app_sources.mk $(call app_srcs,ledger) $(CORE_LIBS) $(GENERATED_HEADERS) | $(BIN_DIR) share
+	@printf '%-8s%s\n' 'QA' "$@"
+	@{ $(call unity_tu,$(call appdir,$*)); } | \
+	    $(CC) $(CFLAGS) $(CFLAGS_EXAMPLE) -DLEDGER_LOCAL_QA=1 $(call app_theme_cflags,$*) $(app_inc) -x c -o $@ - \
+	    $(LDFLAGS_EXAMPLE) $(app_libs)
 
 # Ledger's native launcher identity uses the same artwork on every platform.
 ifeq ($(IS_WIN),1)

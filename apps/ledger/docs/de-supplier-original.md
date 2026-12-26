@@ -49,10 +49,10 @@ is not authenticated cryptographic provenance.
 ## Reproduce
 
 ```sh
-make -j2 share build/bin/test_ledger_supplier_test build/bin/ledger-fixture-check build/bin/ledger
+make -j2 share build/bin/test_ledger_supplier_test build/bin/ledger-fixture-check build/bin/ledger-qa
 ./build/bin/test_ledger_supplier_test
 xvfb-run -a -s "-screen 0 1280x900x24" python3 -B apps/ledger/tests/review_supplier_original_desktop.py \
-  --app build/bin/ledger --checker build/bin/ledger-fixture-check \
+  --app build/bin/ledger-qa --checker build/bin/ledger-fixture-check \
   --header build/generated/apps/ledger/ledger.h --proof /tmp/ledger-supplier-witness
 ```
 

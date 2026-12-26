@@ -82,7 +82,7 @@ supported Mac after building and signing Ledger:
 
 ```sh
 python3 -B apps/ledger/tests/review_issued_original_desktop.py \
-  --app build/bin/ledger --checker build/bin/ledger-fixture-check \
+  --app build/bin/ledger-qa --checker build/bin/ledger-fixture-check \
   --header build/generated/apps/ledger/ledger.h --proof /tmp/ledger-originals-witness --visible
 ```
 

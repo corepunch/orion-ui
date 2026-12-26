@@ -814,7 +814,6 @@
   <string source="Password">Пароль</string>
   <string source="Sign in">Войти</string>
   <string source="Create account">Создать учётную запись</string>
-  <string source="Work offline">Работать локально</string>
   <string source="Choose country and configuration">Страна и конфигурация</string>
   <string source="Select the accounting rules for this book. Existing books must use the same configuration.">Для существующей книги выберите её исходную конфигурацию.</string>
   <string source="Reviewed workflow scope">Проверенные сценарии</string>
@@ -951,4 +950,16 @@
   <string source="Original filename is too long.">Имя файла оригинала слишком длинное.</string>
   <string source="Invalid print template path.">Недопустимый путь к печатной форме.</string>
   <string source="Print template is unavailable.">Печатная форма недоступна.</string>
+  <string source="Your bookkeeping, securely online.">Ваш бухгалтерский учёт в защищённом облаке.</string>
+  <string source="Open demo database">Открыть демонстрационную базу</string>
+  <string source="Explore sample books online.">Попробуйте готовые примеры онлайн.</string>
+  <string source="Ledger account">Аккаунт Ledger</string>
+  <string source="Choose a sample company">Выберите демонстрационную компанию</string>
+  <string source="Choose a cloud demo to explore Ledger.">Выберите облачную демонстрационную базу.</string>
+  <string source="No demo databases are installed.">Демонстрационные базы не установлены.</string>
+  <string source="Cloud demos are not available in this build yet.">Облачные демонстрационные базы пока недоступны в этой версии.</string>
+  <string source="Cloud import is not available yet.">Облачный импорт пока недоступен.</string>
+  <string source="Sign in to open your private cloud demo.">Войдите в аккаунт, чтобы открыть личную облачную демонстрационную базу.</string>
+  <string source="This cloud demo is not available for your account.">Эта облачная демонстрационная база недоступна для вашего аккаунта.</string>
+  <string source="Cloud demo">Облачная демонстрационная база</string>
 </strings>

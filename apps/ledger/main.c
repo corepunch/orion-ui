@@ -4,14 +4,14 @@
 //
 // Options:
 //   --config CODE   open configuration CODE (default: last selected, de-2026)
-//   --data DIR      infobase directory (default: <settings>/ledger/CODE)
+//   --data DIR      explicit fixture directory (LEDGER_LOCAL_QA builds only)
 //   --lang CODE     UI language (default: last selected, the configuration's,
 //                   then the system's)
-//   --storage local|appwrite|1c|choose   choose a primary store or import source
+//   --storage appwrite|choose   online book or welcome (local only in QA build)
 //   --offscreen     render to a private surface for desktop automation (no user display)
 //   --import-1c     choose a 1C input after opening the selected primary store
 //   --appwrite      account-owned online book (macOS/Linux); never opens a local infobase
-//   --restore-backup  explicitly restore infobase.xml.bak; requires --data
+//   --restore-backup  QA fixture recovery only; requires --data
 
 #include "ledger.h"
 #include "cloud_store.h"
@@ -73,14 +73,20 @@ static void choose_ui_language(const char *requested, const char *share) {
 }
 
 // Generated menus are immutable. Filter unavailable commands in session copies;
-// their owning action handlers still validate context when invoked directly.
+// their owning handlers still validate context when invoked directly.
 static menu_def_t ledger_active_menus[ARRAY_LEN(kLedgerMenus)];
 static menu_item_t ledger_active_file[ARRAY_LEN(MENU_FILE_ITEMS)];
 static menu_item_t ledger_active_docs[ARRAY_LEN(MENU_DOC_ITEMS)];
 static ribbon_def_t ledger_active_ribbon;
 static int ledger_filter_menu(const menu_item_t *source, size_t count, menu_item_t *target, uint32_t exclude) {
   int n=0;
-  for(size_t i=0;i<count;i++)if(source[i].id!=exclude)target[n++]=source[i];
+  for(size_t i=0;i<count;i++){
+    const menu_item_t *item=&source[i];
+    if(item->id && ((exclude && item->id==exclude) || !ledger_command_allowed(item->id)))continue;
+    if(!item->id && (!n || !target[n-1].id))continue;
+    target[n++]=*item;
+  }
+  if(n && !target[n-1].id)n--;
   for(size_t i=0;i<ARRAY_LEN(ledger_active_menus);i++)if(ledger_active_menus[i].items==source){
     ledger_active_menus[i].items=target;ledger_active_menus[i].item_count=n;
   }
@@ -88,10 +94,8 @@ static int ledger_filter_menu(const menu_item_t *source, size_t count, menu_item
 }
 static void ledger_prepare_menus(void){
   memcpy(ledger_active_menus,kLedgerMenus,sizeof(ledger_active_menus));ledger_active_ribbon=ledger_ribbon;
-  if(ledger_cloud_active() || !ledger_import_formats(g_ledger->cfg)){
-    ledger_active_ribbon.menu_count=ledger_filter_menu(MENU_FILE_ITEMS,ARRAY_LEN(MENU_FILE_ITEMS),ledger_active_file,ID_FILE_IMPORT_1C);
-    ledger_active_ribbon.menu_items=ledger_active_file;
-  }
+  ledger_active_ribbon.menu_count=ledger_filter_menu(MENU_FILE_ITEMS,ARRAY_LEN(MENU_FILE_ITEMS),ledger_active_file,0);
+  ledger_active_ribbon.menu_items=ledger_active_file;
   if(ledger_cloud_active() || !ledger_nz_correction_available())
     ledger_filter_menu(MENU_DOC_ITEMS,ARRAY_LEN(MENU_DOC_ITEMS),ledger_active_docs,ID_DOC_NZ_FULL_CANCELLATION);
 }
@@ -126,7 +130,7 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
 
   const char *data_dir = NULL, *language = NULL;
   ledger_storage_choice_t storage={LEDGER_STORAGE_LOCAL,false};
-  bool choose=argc==1,select_target=false,explicit_store=false;
+  bool choose=false,select_target=false,explicit_store=false;
   bool show_assistant = true, open_assistant = false, restore_backup = false;
   size_t loaded = 0;
   if (!axSettingsLoad("ledger_assistant", &g_ledger->assistant_index, sizeof(g_ledger->assistant_index), &loaded) ||
@@ -166,6 +170,14 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
     return false;
   }
   snprintf(g_ledger->share_dir, sizeof(g_ledger->share_dir), "%s", share);
+  #ifndef LEDGER_LOCAL_QA
+  if(data_dir || restore_backup ||
+     (explicit_store && storage.primary==LEDGER_STORAGE_LOCAL && !choose && !select_target) ||
+     (argc>1 && (!strcmp(argv[1],"--recover-local") || !strcmp(argv[1],"--recover-cloud")))){
+    fprintf(stderr,"[ledger] This build is online-only; local editable books and legacy recovery flags are not available.\n");
+    return false;
+  }
+  #else
   // Explicit read-only recovery only: never load current rules for an old private identity.
   if(argc>1 && (!strcmp(argv[1],"--recover-cloud") || !strcmp(argv[1],"--recover-local"))){
     if(argc!=5 || !ledger_retired_profile(argv[2])){fprintf(stderr,"Usage: Ledger --recover-local|--recover-cloud RETIRED_PROFILE EXISTING_FILE_OR_NAME NEW_EXPORT_DIRECTORY\n");return false;}
@@ -178,6 +190,7 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
     fprintf(stderr,"[ledger] Recovered original book and chart without posting, modifying or replacing any data.\n");
     ui_request_quit();return true;
   }
+  #endif
   if (data_dir && !explicit_configuration) {
     char existing[LEDGER_PATH_MAX * 2];
     snprintf(existing, sizeof(existing), "%s/infobase.xml", data_dir);
@@ -191,26 +204,33 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
       return false;
     }
   }
+  // Every ordinary launch goes through online onboarding, even with language
+  // or appearance options. The local provider remains for explicit QA tooling
+  // with an explicit data directory, never as a user-facing fallback.
+  if(!explicit_store && !data_dir)choose=true;
+  if(data_dir && (choose || select_target)){fprintf(stderr,"[ledger] interactive online storage cannot use a local data directory\n");return false;}
+  if(!choose && !select_target && storage.primary==LEDGER_STORAGE_LOCAL && !data_dir){
+    fprintf(stderr,"[ledger] explicit local QA tooling requires --data\n");return false;
+  }
+  DB_CLASS(db_schema_xml);DB_CLASS(ledger_ib);
+  snprintf(path, sizeof(path), "%s/configurations/index.xml", share);
+  g_ledger->catalog = create_database_with_schema_readonly("catalog", "db_schema_xml", &ledger_catalog_schema, path);
+  if(!g_ledger->catalog)return false;
+  register_database("catalog",g_ledger->catalog);
   if(choose || select_target){
     register_commctl_classes();
     choose_ui_language(language,share);
+    ledger_prepare_interactive_configuration(g_ledger->catalog);
     if(!ledger_choose_storage(&storage,select_target || storage.import_1c))return false;
   }
   bool cloud_mode=storage.primary==LEDGER_STORAGE_APPWRITE;
   ledger_opened_store=storage.primary;
-  if (cloud_mode && (data_dir || restore_backup)) { fprintf(stderr, "[ledger] --appwrite cannot be combined with local storage options\n"); return false; }
+  if (cloud_mode && (data_dir || restore_backup)) { fprintf(stderr, "[ledger] --appwrite cannot be combined with local storage options\n"); ledger_storage_closed(ledger_opened_store);return false; }
   if (restore_backup && !data_dir) {
     fprintf(stderr, "[ledger] --restore-backup requires an explicit --data directory\n"); fflush(stderr); return false;
   }
-
-  DB_CLASS(db_schema_xml);DB_CLASS(ledger_ib);
-  snprintf(path, sizeof(path), "%s/configurations/index.xml", share);
-  g_ledger->catalog = create_database_with_schema_readonly("catalog", "db_schema_xml", &ledger_catalog_schema, path);
-  if(!g_ledger->catalog){ledger_storage_closed(ledger_opened_store);return false;}
-  register_database("catalog",g_ledger->catalog);
-  if (choose && !explicit_configuration) {
-    if (!data_dir) ledger_prepare_interactive_configuration(g_ledger->catalog);
-    const db_configuration_t *selected = ledger_pick_configuration(NULL);
+  if (choose && !explicit_configuration && !storage.demo) {
+    const db_configuration_t *selected=ledger_pick_configuration(NULL);
     if (!selected) { ledger_storage_closed(ledger_opened_store); return false; }
     snprintf(g_ledger->configuration, sizeof(g_ledger->configuration), "%s", selected->code);
   }
@@ -241,17 +261,9 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
     fprintf(stderr,"[ledger] %s\n",LEDGER_IMPORT_DISABLED);ledger_storage_closed(ledger_opened_store);return false;
   }
   choose_ui_language(language, share);
-  if(choose && !cloud_mode && !ledger_choose_local(&storage))return false;
   if (!cloud_mode) {
-    if(storage.path[0]){
-      snprintf(g_ledger->data_dir,sizeof(g_ledger->data_dir),"%s",storage.path);
-      char *slash=strrchr(g_ledger->data_dir,'/'),*back=strrchr(g_ledger->data_dir,'\\');
-      if(!slash || (back && back>slash))slash=back;
-      if(slash){if(slash==g_ledger->data_dir)slash[1]=0;else *slash=0;}else strcpy(g_ledger->data_dir,".");
-    } else if (data_dir) snprintf(g_ledger->data_dir, sizeof(g_ledger->data_dir), "%s", data_dir);
-    else snprintf(g_ledger->data_dir, sizeof(g_ledger->data_dir), "%.900s/ledger/%s", axSettingsDirectory(), g_ledger->configuration);
-    snprintf(path, sizeof(path), "%s/ledger", axSettingsDirectory());
-    axMkDir(path);
+    if(!data_dir)return false;
+    snprintf(g_ledger->data_dir, sizeof(g_ledger->data_dir), "%s", data_dir);
     axMkDir(g_ledger->data_dir);
   }
 
@@ -259,6 +271,7 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   ledger_script_open(g_ledger->config_dir, g_ledger->data_dir);  // rules.lua and plugins
   ledger_addons_init();
   if (!(g_ledger->ib = ledger_open_storage(&storage,restore_backup))) {ledger_storage_closed(ledger_opened_store);return false;}
+  g_ledger->demo_mode=storage.demo;
   if (!ledger_ui_open(share)) return false;
   ledger_prepare_menus();
 
