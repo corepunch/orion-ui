@@ -7,22 +7,22 @@
     },
     "gb-2026": {
       "revision": "Source-reviewed ordinary domestic service VAT across January 2027, exact new cents/milli, and optional completed-service issue timing (reviewed 2026-12-25); local GBP bank allocations tested against 2027 invoices; local full unpaid VAT offset credit note (reviewed 2026-12-26)",
-      "rows": 39,
-      "typed_sha256": "929204f5c020ae743cf8e957fe08fb7a321dfcdb9f8650f8aa5ac441c34341cc"
+      "rows": 41,
+      "typed_sha256": "3a47b6dac51414f374788e48f0d16685e86f447fcfdc87ed3ecf59c18552d25b"
     },
     "ie-2026": {
-      "rows": 48,
-      "typed_sha256": "3a2cf5d9d970595aa6958ca9bb5bce03cb6bac36dd4317f0a909c3a794544c59",
+      "rows": 50,
+      "typed_sha256": "96fbdc8bc8f0f86e0331a7a4321b9bb80eaa7a1b0d755c946fffbdb80a4c3451",
       "revision": "Source-reviewed 2027 ordinary exact service support and separately qualified whole table-service meals from 2026 including July applicability change (reviewed 2026-12-25); local EUR bank allocations tested against 2027 invoices; local full unpaid management-consultancy credit with Revenue issue deadline (reviewed 2026-12-26)"
     },
     "mt-2026": {
-      "rows": 37,
-      "typed_sha256": "3f1e116b7ffce1829f61aacd0ef13fe2f872a4f98f48d9b5079f159fddeffa98",
+      "rows": 39,
+      "typed_sha256": "56c1e9d5cb2a710aff3313b42749000e8f28428ca673a0bc3d9df97405ce4ac0",
       "revision": "Reviewed Malta Article 10 private domestic software-support service (2026-12-25); local EUR bank allocations tested against 2027 invoices; new native service documents now persist exact cents/milli; local sequential unpaid Article 10 credit note (reviewed 2026-12-26)"
     },
     "nz-2026": {
-      "rows": 38,
-      "typed_sha256": "b5f1bd572f0c2c5e72d30287fadeed9fcdba43e16525672c4bdb0949add75ba6",
+      "rows": 40,
+      "typed_sha256": "9cedf8dfdd7c93fa430da36c4923c42dbff5ae12e20dafa4d659e52ebcd97d2b",
       "revision": "Reviewed NZ supplier-issued domestic taxable supply information through 2027 (2026-12-25); local NZD bank allocations tested against 2027 invoices; new native service documents now persist exact cents/milli; local full unpaid issued supply cancellation (reviewed 2026-12-26)"
     },
     "ru-2026": {
