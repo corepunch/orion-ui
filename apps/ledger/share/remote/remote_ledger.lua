@@ -15,7 +15,9 @@ local inputs = {"type_id", "draft_party_id", "draft_date", "item_id", "vat_id", 
 -- checks this once per new draft after reading the country-specific terms.
 local reviewed = {
   GB={kind="gb_once_sent", note="Completed GB business service; ordinary accounting. The invoice was sent on the issue date. No earlier invoice, payment, special election or extension."},
-  IE={kind="ie_table_meal", note="Irish restaurant sale to a registered business. One hot food-only table service; no drinks, takeaway, prepayment or discount. Ordinary invoice accounting."}
+  IE={kind="ie_table_meal", note="Irish restaurant sale to a registered business. One hot food-only table service; no drinks, takeaway, prepayment or discount. Ordinary invoice accounting."},
+  NZ={kind="nz_b2b_tsi", note="Domestic NZD taxable service to a registered customer that disclosed its status; ordinary invoice basis. Same-day supply, issue and tax point. No advance, discount or buyer-created record. Use a service item and documented party details for the GST-inclusive band."},
+  MT={kind="mt_it_support", note="Domestic Malta hourly, human-delivered on-site software support, EUR. Both businesses have distinct, documented Article 10 registrations. Same-day supply, issue and tax point; no earlier payment, discount, stock goods or special scheme."}
 }
 local review_inputs={"source_attested","source_reference","source_supply","source_tax","source_due"}
 for _,k in ipairs(review_inputs) do inputs[#inputs+1]=k;controls[#controls+1]=k end
