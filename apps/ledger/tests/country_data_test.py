@@ -1,11 +1,61 @@
 """Regression coverage for migrating all pre-existing typed country records to data-only Lua."""
-import hashlib, json, sys, tempfile, unittest
+import datetime, hashlib, json, sys, tempfile, unittest
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tools'))
 import country_data
+from check_configuration import check_payroll_families
+from regulatory_deadlines import payroll_family
 
 class CountryDataTest(unittest.TestCase):
+    def test_payroll_family_ranges_and_current_year_completeness(self):
+        source=ROOT/'share/configurations'
+        for country in ('ru','de'):
+            data=country_data.read_country(source/f'{country}-2026'/'configuration.lua')
+            families={}
+            for row in data['payroll_taxes']:
+                families.setdefault(payroll_family(country,row['code']),[]).append(row)
+            with self.subTest(real_profile=country):
+                self.assertEqual(check_payroll_families(families,datetime.date(2026,1,1),country),[])
+                not_refreshed=check_payroll_families(families,datetime.date(2027,1,1),country)
+                self.assertEqual(len([item for item in not_refreshed
+                                      if 'no configured rule is in force' in item]),len(families))
+
+        overlap={"av_ag":[
+            {"code":"av_ag_2025","valid_from":"2025-01-01","valid_to":"2025-12-31"},
+            {"code":"av_ag","valid_from":"2025-01-01","valid_to":"2026-12-31"},
+        ]}
+        findings=check_payroll_families(overlap,datetime.date(2026,1,1),'de')
+        self.assertTrue(any('validity ranges overlap' in item for item in findings))
+
+        invalid_history={"av_ag":[
+            {"code":"av_ag_2025","valid_from":"2025-01-01","valid_to":"2025-02-31"},
+            {"code":"av_ag","valid_from":"2026-01-01","valid_to":"2026-12-31"},
+        ]}
+        findings=check_payroll_families(invalid_history,datetime.date(2026,1,1),'de')
+        self.assertTrue(any('invalid calendar date' in item and 'av_ag_2025' in item for item in findings))
+
+        gap={"contributions":[
+            {"code":"contributions_2","valid_from":"2025-01-01","valid_to":"2025-12-30"},
+            {"code":"contributions","valid_from":"2026-01-01","valid_to":"2027-12-31"},
+        ]}
+        findings=check_payroll_families(gap,datetime.date(2026,1,1),'ru')
+        self.assertTrue(any('internal validity gap' in item for item in findings))
+
+        partial={"kv_an":[{"code":"kv_an","valid_from":"2026-01-01","valid_to":"2027-12-31"}],
+                 "pv_an":[{"code":"pv_an","valid_from":"2026-01-01","valid_to":"2026-12-31"}]}
+        findings=check_payroll_families(partial,datetime.date(2027,1,1),'de')
+        self.assertEqual(len([item for item in findings if 'no configured rule is in force' in item]),1)
+        self.assertIn('pv_an',findings[0])
+        other_country={"salary":[
+            {"code":"salary","valid_from":"2025-01-01","valid_to":"2025-12-31"},
+            {"code":"salary","valid_from":"2025-01-01","valid_to":"2026-12-31"},
+        ]}
+        findings=check_payroll_families(other_country,datetime.date(2027,1,1),'gb')
+        self.assertEqual(len(findings),1)
+        self.assertIn('validity ranges overlap',findings[0])
+        self.assertEqual(check_payroll_families({},datetime.date(2027,1,1),'gb'),[])
+
     def test_all_authoritative_profiles(self):
         manifest=json.loads((ROOT/'tests/fixtures/country_data_parity.json').read_text())['profiles']
         source=ROOT/'share/configurations'

@@ -29,6 +29,10 @@ The exact-trade, reversal and service limitations below were updated on
   repost rollback boundaries, and a malformed source date.
 - Scripted payroll taxes must return finite numbers; invalid/missing results
   reject posting instead of silently removing a tax.
+- The offline configuration checker validates RU/DE authored payroll tax
+  families at the selected year boundary, including overlaps, internal gaps
+  and partial refreshes in [`check_configuration.py`](../tools/check_configuration.py);
+  dated regression cases are in [`country_data_test.py`](../tests/country_data_test.py).
 - Exact trade posting and preview verify line and document totals against the
   current representable tax rate, rejecting stale or inconsistent amounts.
 - Posting and preview reject invalid document or non-empty tax dates, including
