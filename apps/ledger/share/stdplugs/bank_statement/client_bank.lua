@@ -187,9 +187,18 @@ function M.preview(raw, account)
     if closing and result.calculated_closing_minor then
       result.closing_difference_minor = closing - result.calculated_closing_minor
     end
-    if not opening or (f["КонечныйОстаток"] and not closing) or
+    if (f["НачальныйОстаток"] ~= nil and not opening) or (f["КонечныйОстаток"] and not closing) or
       (f["ВсегоПоступило"] and (not in_total or in_total < 0)) or
       (f["ВсегоСписано"] and (not out_total or out_total < 0)) then warn("invalid_balance_total", matching.at) end
+    local missing = {}
+    for _, key in ipairs({"НачальныйОстаток", "ВсегоПоступило", "ВсегоСписано", "КонечныйОстаток"}) do
+      if f[key] == nil then missing[#missing + 1] = key end
+    end
+    if #missing > 0 then
+      result.issues[#result.issues + 1] = {
+        code = "balance_comparison_incomplete", line = matching.at, missing_fields = missing
+      }
+    end
     if in_total and in_total ~= result.incoming_minor then warn("incoming_total_mismatch", matching.at) end
     if out_total and out_total ~= result.outgoing_minor then warn("outgoing_total_mismatch", matching.at) end
     if opening and closing and opening + (result.incoming_minor - result.outgoing_minor) ~= closing then
