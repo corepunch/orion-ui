@@ -1,0 +1,110 @@
+-- Ledger's only active cloud provider. Authenticated Function execution, never
+-- privileged tables or an old snapshot backend. Local mode never loads this.
+local share = ...
+local T,J = transport,json
+local function read(path)
+  local f=assert(io.open(path,"rb"),"Packaged cloud configuration is missing.")
+  local bytes=f:read("*a");f:close();return bytes
+end
+local config=J.decode(read(share.."/appwrite-v5.json"))
+assert(config.enabled==true,"Cloud books are not enabled in this build. Work offline until cloud qualification is complete.")
+assert(type(config.function_id)=="string" and #config.function_id<=36 and
+       config.function_id:match("^[%w][%w%._%-]*$"),"Invalid cloud service configuration.")
+local endpoint="/functions/"..config.function_id.."/executions"
+local account,authenticated,active_name,save_token,pending_create
+local function request(method,path,body)
+  local code,raw=T.http(method,path,body and J.encode(body) or nil)
+  if type(code)~="number" or code<200 or code>=300 then return nil,code end
+  if #raw==0 then return true,code end
+  local ok,obj=pcall(J.decode,raw)
+  if not ok or type(obj)~="table" then error("Cloud service response was not confirmed. Reopen or retry the exact save.",0)end
+  return obj,code
+end
+local function check(method,path,body)
+  local result,code=request(method,path,body)
+  if not result then error("Appwrite returned HTTP "..tostring(code)..".",0)end
+  return result
+end
+local function failure(status)
+  local text={
+    [400]="This cloud operation is not supported or its data was invalid. Reopen before editing.",
+    [401]="Your cloud session expired. Sign in again.",
+    [403]="Access to this private cloud book was denied.",
+    [404]="No private book with this name and configuration exists. Nothing was created.",
+    [409]="A newer or conflicting cloud revision exists. Reopen the book; nothing was overwritten.",
+    [413]="The operation exceeds the qualified cloud size limit.",
+    [429]="Cloud request limit reached. Retry the exact operation later.",
+    [503]="Cloud publication was not confirmed. Reopen or retry the exact pending state."
+  }
+  return text[status] or "Cloud execution did not confirm the operation. Reopen or retry the exact pending state."
+end
+local function execute(op,body)
+  assert(authenticated,"Sign in to open a cloud book.")
+  local payload={o=op};for k,v in pairs(body)do payload[k]=v end
+  local result,status=request("POST",endpoint,{async=false,method="POST",body=J.encode(payload)})
+  if not result then return nil,status end
+  if type(result)~="table" or result.status~="completed" or math.type(result.responseStatusCode)~="integer" then return nil,503 end
+  status=result.responseStatusCode
+  if status~=200 then return nil,status end
+  if type(result.responseBody)~="string" then return nil,503 end
+  local ok,envelope=pcall(J.decode,result.responseBody)
+  if not ok or type(envelope)~="table" or type(envelope.result)~="table" then return nil,503 end
+  return envelope.result,200
+end
+local function rpc(op,body)
+  local result,status=execute(op,body)
+  if not result then error(failure(status),0)end
+  return result
+end
+local factory=assert(loadfile(share.."/appwrite-v5-client.lua"))()
+local client=factory(share.."/appwrite-v5-schema.json",{
+  xmlParse=T.xmlParse,xmlMake=T.xmlMake,sha=T.sha,call=rpc
+},J)
+local M={}
+function M.auth(email,password,signup)
+  if signup then check("POST","/account",{userId="unique()",email=email,password=password})end
+  check("POST","/account/sessions/email",{email=email,password=password})
+  authenticated=true
+  local obj=check("GET","/account")
+  account=obj["$id"]
+  assert(type(account)=="string" and #account>0,"Invalid account response.")
+end
+function M.exampleAvailable(profile)
+  return config.reviewed_example==profile
+end
+function M.book(profile,name,mode)
+  assert(authenticated,"Sign in to open a cloud book.")
+  assert(type(profile)=="string" and profile:match("^[a-z][a-z]%-[0-9][0-9][0-9][0-9]$"),"Invalid book configuration.")
+  assert(type(name)=="string" and #name>=1 and #name<=256 and not name:find("%c") and name:match("%S"),"Enter a nonempty book name.")
+  local key=profile..":"..name
+  active_name=key;save_token=nil;pending_create=false
+  if mode=="open" then return client.open(key,"open")end
+  assert(mode=="create" or mode=="signup" or mode=="example","Unknown cloud book action.")
+  local prior,status=execute("open",{name=key})
+  if prior then error("That private cloud book already exists. Choose Open.",0)end
+  if status~=404 then error(failure(status),0)end
+  if mode=="example" then
+    assert(M.exampleAvailable(profile),"A reviewed cloud example is not enabled for this configuration.")
+    -- Stable seed-intent token allows exact seed recovery after a failed
+    -- first response, without deriving ownership from the client.
+    rpc("example",{name=key,t=T.sha("ledger-demo-v5:"..key),config=profile})
+    return client.open(key,"open")
+  end
+  pending_create=true
+  return client.open(key,"create")
+end
+function M.save(bytes)
+  assert(active_name,"No cloud book session.")
+  -- Retained until confirmed. The client also retains exact request content,
+  -- so a changed snapshot cannot reuse an ambiguous token.
+  save_token=save_token or (pending_create and T.sha("ledger-empty-v5:"..active_name) or T.id())
+  local revision=client.save(bytes,save_token)
+  save_token=nil;pending_create=false
+  return revision
+end
+function M.owner()return authenticated and account or nil end
+function M.logout()
+  local was=authenticated;authenticated=false;account=nil;active_name=nil;save_token=nil;pending_create=false
+  if was then request("DELETE","/account/sessions/current")end
+end
+return M

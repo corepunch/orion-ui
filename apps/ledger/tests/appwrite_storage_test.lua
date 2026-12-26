@@ -1,4 +1,4 @@
--- Exercises the shipping Lua provider, with local-only requests and quota/failure injection.
+-- Historical network-free regression for the retired manifest Lua provider, with local-only requests and quota/failure injection.
 local share='apps/ledger/share';json=dofile('share/lua/orion/json.lua')
 local rows,fail,lost,limited,delays={},nil,false,false,0
 local missing_archive = false
@@ -50,7 +50,7 @@ transport={
   end
 }
 local function open(mode,name,config)
-  local s=assert(loadfile(arg[1] or share..'/appwrite.lua'))(share)
+  local s=assert(loadfile(arg[1] or 'apps/ledger/tests/fixtures/appwrite-legacy/appwrite.lua'))(share)
   local content=s.login(config or 'de-2026',name or 'Fictional','none@example.com','test',mode or 'open')
   return s,json.decode(content)
 end

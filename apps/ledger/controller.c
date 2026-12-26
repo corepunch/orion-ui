@@ -1384,7 +1384,7 @@ void ledger_ui_close(void) {
   script_runtime_close(g_ledger->runtime); g_ledger->runtime = NULL;
 }
 void ledger_command(uint16_t id) {
-  if (!g_ledger || (id==ID_FILE_IMPORT_1C && !ledger_import_formats(g_ledger->cfg))) return;
+  if (!g_ledger || (id==ID_FILE_IMPORT_1C && (ledger_cloud_active() || !ledger_import_formats(g_ledger->cfg)))) return;
   if (!g_ledger->runtime && !ledger_ui_open(g_ledger->share_dir)) return;
   const char *name = id == ID_HOME_PAGE_ALL_DOCUMENTS ? "view.journal" : NULL;
   for (int i = 0; !name && i < ledger_action_meta_count; i++) if (ledger_action_meta[i].id == id) name = ledger_action_meta[i].name;

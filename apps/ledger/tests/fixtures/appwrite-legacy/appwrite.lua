@@ -1,14 +1,15 @@
 -- Optional cloud-only persistence. The host supplies fixed-origin HTTPS, a RAM-only
 -- cookie jar, native XML, secure random IDs, and SHA-256. Never accept a server key.
 local share = ...
+local legacy=share:gsub("/share$","/tests/fixtures/appwrite-legacy")
 local T, J = transport, json
 local function read(path)
   local f = assert(io.open(path, 'rb'), 'Packaged Ledger resource missing.')
   local bytes = f:read('*a'); f:close(); return bytes
 end
 local schemas = {
-  [2] = J.decode(read(share .. '/ledger_appwrite_schema.json')),
-  [3] = J.decode(read(share .. '/ledger_appwrite_schema_v3.json')),
+  [2] = J.decode(read(legacy .. '/ledger_appwrite_schema.json')),
+  [3] = J.decode(read(legacy .. '/ledger_appwrite_schema_v3.json')),
 }
 local function format_schema(v, root)
   local model = schemas[v]
