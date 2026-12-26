@@ -2,6 +2,8 @@
 #include "apps/ledger/ledger.h"
 #include "apps/ledger/service_jurisdictions.h"
 #include <platform/platform.h>
+#include <errno.h>
+#include <limits.h>
 
 ledger_t *g_ledger;
 #include "apps/ledger/config_data.c"
@@ -26,6 +28,8 @@ int main(int argc, char **argv) {
   g_ledger = &state;
   const char *configuration = "ru-2026", *data = NULL, *script = NULL, *request = NULL, *share = NULL;
   const char *profile_file=NULL;
+  const char *intent=NULL,*actor=NULL,*event_date=NULL,*reason=NULL;
+  int intent_document=0,intent_form=0;
   bool write = false;
   for (int i = 1; i < argc; i++) {
     if (!strcmp(argv[i], "--write")) write = true;
@@ -35,9 +39,34 @@ int main(int argc, char **argv) {
     else if (i + 1 < argc && !strcmp(argv[i], "--request")) request = argv[++i];
     else if (i + 1 < argc && !strcmp(argv[i], "--business-profile") && !profile_file) profile_file=argv[++i];
     else if (i + 1 < argc && !strcmp(argv[i], "--share")) share = argv[++i];
+    else if(i+1<argc&&!strcmp(argv[i],"--trusted-intent")&&!intent)intent=argv[++i];
+    else if(i+1<argc&&!strcmp(argv[i],"--verified-actor")&&!actor)actor=argv[++i];
+    else if(i+1<argc&&!strcmp(argv[i],"--event-date")&&!event_date)event_date=argv[++i];
+    else if(i+1<argc&&!strcmp(argv[i],"--reason")&&!reason)reason=argv[++i];
+    else if(i+1<argc&&(!strcmp(argv[i],"--document-id")||!strcmp(argv[i],"--form-id"))){
+      bool doc=!strcmp(argv[i],"--document-id");char *end=NULL;
+      const char *raw=argv[++i];errno=0;long value=strtol(raw,&end,10);
+      if(errno||!end||*end||value<=0||value>INT_MAX||(doc?intent_document:intent_form))return 2;
+      if(doc)intent_document=(int)value;else intent_form=(int)value;
+    }
     else { fprintf(stderr, "Usage: ledger-run --data DIR (--script FILE | --request FILE [--business-profile LOCK]) [--config CODE] [--share DIR] [--write]\n"); return 2; }
   }
-  if (!data || (!!script == !!request) || strchr(configuration, '/') || strchr(configuration, '\\') ||
+#ifndef LEDGER_TRUSTED_INTENT_PROTOTYPE
+  if(intent)return 2;  // never available in standard public/headless builds
+#endif
+  bool trusted_nz=intent&&!strcmp(configuration,"nz-2026")&&
+    (!strcmp(intent,"post")||!strcmp(intent,"issue-original")||!strcmp(intent,"cancel-unpaid"));
+  if(intent){
+    if(!trusted_nz||!write||script||request||profile_file||!intent_document||!actor||strncmp(actor,"appwrite:",9)||
+       !actor[9]||strlen(actor)>=sizeof(state.archive_actor))return 2;
+    if(!strcmp(intent,"post")&&(intent_form||event_date||reason))return 2;
+    if(!strcmp(intent,"issue-original")&&(!intent_form||event_date||reason))return 2;
+    if(!strcmp(intent,"cancel-unpaid")&&(intent_form||!event_date||!reason))return 2;
+    snprintf(state.archive_actor,sizeof(state.archive_actor),"%s",actor);
+    state.trusted_transient_intent=true;
+    snprintf(state.configuration,sizeof(state.configuration),"%s",configuration);
+  }else if(actor||event_date||reason||intent_form||intent_document)return 2;
+  if (!data || ((!!script + !!request + !!intent)!=1) || strchr(configuration, '/') || strchr(configuration, '\\') ||
       (request && !ledger_request_config(configuration))) {
     fprintf(stderr, "[ledger-run] --data and exactly one of --script or --request are required; request mode requires a published Ledger jurisdiction\n");
     if (request) puts("{\"ok\":false,\"error\":\"invalid invocation\"}"); return 2;
@@ -68,11 +97,12 @@ int main(int argc, char **argv) {
   DB_CLASS(db_schema_xml);
   DB_CLASS(ledger_ib);
   bool fresh = !axPathExists(ib_path);
+  if(intent&&fresh)return 2;
   if (request && fresh && !write) {
     puts("{\"ok\":false,\"error\":\"new infobase requires write mode\"}"); return 0;
   }
   state.cfg = ledger_open_configuration("cfg",cfg_path);
-  if (request && state.cfg) {
+  if ((request||intent) && state.cfg) {
     const db_setting_t *settings=(const void*)send_db_message(state.cfg,dbFind,TABLE_SETTINGS,(void*)(intptr_t)1);
     if(!settings || strcmp(settings->code,configuration)) {
       destroy_database(state.cfg);puts("{\"ok\":false,\"error\":\"configuration identity mismatch\"}");return 2;
@@ -97,9 +127,17 @@ int main(int argc, char **argv) {
   }
   char error[1024] = "cannot open script runtime";
   char *response = request ? calloc(1, 1024 * 1024) : NULL;
-  bool ok = ledger_script_open(state.config_dir, state.data_dir) &&
-            (request ? response && ledger_script_service_with_profile(selected->text, request, write, response, 1024 * 1024) :
-                       ledger_script_run(script, write, error, sizeof(error)));
+  bool ok = ledger_script_open(state.config_dir, state.data_dir);
+  if(ok&&intent){
+    db_issued_original_t evidence;
+    if(!strcmp(intent,"post")){
+      ledger_recalc_document(state.ib,state.cfg,intent_document);
+      ok=ledger_post(state.ib,state.cfg,intent_document);
+    }
+    else if(!strcmp(intent,"issue-original"))ok=ledger_original_issue(intent_document,intent_form,&evidence,error,sizeof(error));
+    else ok=nz_cancel_issued_supply(intent_document,event_date,reason,&evidence,error,sizeof(error),true);
+  }else if(ok)ok=request?response&&ledger_script_service_with_profile(selected->text,request,write,response,1024 * 1024):
+                    ledger_script_run(script,write,error,sizeof(error));
   if (!ok && !request) fprintf(stderr, "[ledger-run] %s\n", error);
   if (ok && write && state.ib->dirty && !send_db_message(state.ib, dbSave, 0, NULL)) {
     fprintf(stderr, "[ledger-run] cannot save infobase\n"); ok = false;
