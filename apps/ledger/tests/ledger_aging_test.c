@@ -498,9 +498,19 @@ static void test_exact_bank_country(const char *config, const char *country,
     snprintf(verified_org.vat_verification_reference, sizeof(verified_org.vat_verification_reference), "SYNTHETIC recorded registration evidence");
   }
   ASSERT_TRUE(send_db_message(g_ledger->ib, dbUpdate, TABLE_ORGANIZATIONS, &verified_org));
+  int customer=0,supplier=0;
   for (int id = 1; id <= 2; id++) {
-    db_counterparty_t *party = (void *)send_db_message(g_ledger->ib, dbFind, TABLE_COUNTERPARTIES,
+    db_counterparty_t *seed = (void *)send_db_message(g_ledger->ib, dbFind, TABLE_COUNTERPARTIES,
       (void *)(intptr_t)id);
+    ASSERT_NOT_NULL(seed);
+    db_counterparty_t copy = *seed;
+    copy.id = 0;
+    snprintf(copy.name, sizeof(copy.name), "QA BANK %s %s", country, id == 1 ? "customer" : "supplier");
+    const db_counterparty_t *saved = (void *)send_db_message(g_ledger->ib, dbInsert, TABLE_COUNTERPARTIES, &copy);
+    ASSERT_NOT_NULL(saved);
+    if (id == 1) customer = saved->id; else supplier = saved->id;
+    db_counterparty_t *party = (void *)send_db_message(g_ledger->ib, dbFind, TABLE_COUNTERPARTIES,
+      (void *)(intptr_t)saved->id);
     ASSERT_NOT_NULL(party);
     db_counterparty_t verified_party = *party;
     snprintf(verified_party.vat_id, sizeof(verified_party.vat_id), "%s", id == 1 ? customer_reg : supplier_reg);
@@ -519,12 +529,13 @@ static void test_exact_bank_country(const char *config, const char *country,
   const db_item_t *saved_service = (void *)send_db_message(g_ledger->ib, dbInsert, TABLE_ITEMS, &service);
   ASSERT_NOT_NULL(saved_service);
   int item = saved_service->id;
-  const int customer = 1, supplier = 2;
-  int sale = create_document("sale", customer, item, "2027-01-11", "", false, 0);
-  int purchase = create_document("purchase", supplier, item, "2027-01-12", "", false, 0);
-  ASSERT(sale && purchase, "country-qualified invoice drafts");
-  for (size_t i = 0; i < 2; i++) {
-    int doc_id = i ? purchase : sale;
+  int older_open = create_document("sale", customer, item, "2027-01-01", "2027-01-01", false, 0);
+  int sale = create_document("sale", customer, item, "2027-01-11", "2027-03-01", false, 0);
+  int purchase = create_document("purchase", supplier, item, "2027-01-12", "2027-02-10", false, 0);
+  ASSERT(sale && purchase && older_open, "country-qualified invoice drafts");
+  int reviewed_invoices[] = { older_open, sale, purchase };
+  for (size_t i = 0; i < sizeof(reviewed_invoices) / sizeof(reviewed_invoices[0]); i++) {
+    int doc_id = reviewed_invoices[i];
     db_document_t *doc = (void *)send_db_message(g_ledger->ib, dbFind, TABLE_DOCUMENTS,
       (void *)(intptr_t)doc_id);
     ASSERT_NOT_NULL(doc);
@@ -622,9 +633,9 @@ static void test_exact_bank_country(const char *config, const char *country,
   ASSERT_EQUAL(ledger_count_references(g_ledger->ib, TABLE_POSTING_REVISIONS, "document_id", fx), 0);
   ASSERT_TRUE(send_db_message(g_ledger->ib, dbDelete, TABLE_DOCUMENTS, (void *)(intptr_t)fx));
 
-  int legacy = create_document("sale", customer, item, "2026-12-01", "", true, 0);
+  int legacy = create_document("sale", 1, item, "2026-12-01", "", true, 0);
   ASSERT_TRUE(legacy);
-  int old_payment = bank_draft("bank_in", customer, own, "2026-12-02", "QA-BANK-LEGACY", gross);
+  int old_payment = bank_draft("bank_in", 1, own, "2026-12-02", "QA-BANK-LEGACY", gross);
   ASSERT(old_payment && allocate_bank(old_payment, legacy, gross), "legacy date boundary draft");
   ASSERT_FALSE(ledger_post(g_ledger->ib, g_ledger->cfg, old_payment));
   ASSERT_EQUAL(ledger_count_references(g_ledger->ib, TABLE_ENTRIES, "document_id", old_payment), 0);
@@ -648,6 +659,91 @@ static void test_exact_bank_country(const char *config, const char *country,
   int replacement = bank_draft("bank_in", customer, own, "2027-03-02", "QA-BANK-REPLACEMENT", gross);
   ASSERT_TRUE(replacement && allocate_bank(replacement, sale, gross));
   ASSERT_TRUE(ledger_post(g_ledger->ib, g_ledger->cfg, replacement));
+
+  char aging_error[512];
+  bool aging_reconciled = ledger_script_run("apps/ledger/tests/bank_aging_native.lua", false,
+    aging_error, sizeof(aging_error));
+  if (!aging_reconciled) fprintf(stderr, "%s\n", aging_error);
+  ASSERT_TRUE(aging_reconciled);
+
+  result_node_t *receipt_revisions = (void *)send_db_message(g_ledger->ib, dbFetch,
+    MAKEDWORD(TABLE_POSTING_REVISIONS, ledger_field(g_ledger->ib, TABLE_POSTING_REVISIONS, "document_id")),
+    (void *)(intptr_t)receipt);
+  ASSERT(receipt_revisions && !receipt_revisions->next, "one exact receipt posting revision for damaged-evidence probe");
+  int receipt_revision_id = (*(db_posting_revision_t **)receipt_revisions->data)->id;
+  free_result_list(receipt_revisions);
+  result_node_t *receipt_allocations = (void *)send_db_message(g_ledger->ib, dbFetch,
+    MAKEDWORD(TABLE_REVISION_BANK_ALLOCATIONS, ledger_field(g_ledger->ib, TABLE_REVISION_BANK_ALLOCATIONS, "revision_id")),
+    (void *)(intptr_t)receipt_revision_id);
+  ASSERT(receipt_allocations && !receipt_allocations->next, "receipt has one allocation row to remove and restore");
+  db_revision_bank_allocation_t saved_allocation = **(db_revision_bank_allocation_t **)receipt_allocations->data;
+  free_result_list(receipt_allocations);
+  db_revision_bank_allocation_t damaged_allocation = saved_allocation;
+  damaged_allocation.invoice_revision_id = INT_MAX;
+  ASSERT_TRUE(db_schema_xml(g_ledger->ib, dbUpdate, TABLE_REVISION_BANK_ALLOCATIONS, &damaged_allocation));
+  bool integrity_blocked = ledger_script_run("apps/ledger/tests/bank_aging_integrity_native.lua", false,
+    aging_error, sizeof(aging_error));
+  if (!integrity_blocked) fprintf(stderr, "%s\n", aging_error);
+  ASSERT_TRUE(integrity_blocked);
+  ASSERT_TRUE(db_schema_xml(g_ledger->ib, dbUpdate, TABLE_REVISION_BANK_ALLOCATIONS, &saved_allocation));
+
+  const db_document_t *saved_receipt = (void *)send_db_message(g_ledger->ib, dbFind,
+    TABLE_DOCUMENTS, (void *)(intptr_t)receipt);
+  ASSERT_NOT_NULL(saved_receipt);
+  db_document_t damaged_receipt = *saved_receipt;
+  result_node_t *payment_entries = (void *)send_db_message(g_ledger->ib, dbFetch,
+    MAKEDWORD(TABLE_ENTRIES, ledger_field(g_ledger->ib, TABLE_ENTRIES, "document_id")), (void *)(intptr_t)receipt);
+  ASSERT(payment_entries && !payment_entries->next, "receipt has one entry for the invalid-date probe");
+  db_entry_t damaged_payment_entry = **(db_entry_t **)payment_entries->data;
+  free_result_list(payment_entries);
+  result_node_t *payment_snapshots = (void *)send_db_message(g_ledger->ib, dbFetch,
+    MAKEDWORD(TABLE_REVISION_ENTRIES, ledger_field(g_ledger->ib, TABLE_REVISION_ENTRIES, "revision_id")),
+    (void *)(intptr_t)receipt_revision_id);
+  ASSERT(payment_snapshots && !payment_snapshots->next, "receipt has one entry snapshot for the invalid-date probe");
+  db_revision_entry_t damaged_payment_snapshot = **(db_revision_entry_t **)payment_snapshots->data;
+  free_result_list(payment_snapshots);
+  result_node_t *payment_revision_rows = (void *)send_db_message(g_ledger->ib, dbFetch,
+    MAKEDWORD(TABLE_POSTING_REVISIONS, ledger_field(g_ledger->ib, TABLE_POSTING_REVISIONS, "document_id")),
+    (void *)(intptr_t)receipt);
+  ASSERT(payment_revision_rows && !payment_revision_rows->next, "receipt has one posting revision for the invalid-date probe");
+  db_posting_revision_t damaged_payment_revision = **(db_posting_revision_t **)payment_revision_rows->data;
+  free_result_list(payment_revision_rows);
+  ASSERT_TRUE(send_db_message(g_ledger->ib, dbBeginChanges, 0, NULL));
+  snprintf(damaged_receipt.date, sizeof(damaged_receipt.date), "2027-01-32");
+  snprintf(damaged_payment_revision.date, sizeof(damaged_payment_revision.date), "2027-01-32");
+  snprintf(damaged_payment_entry.date, sizeof(damaged_payment_entry.date), "2027-01-32");
+  snprintf(damaged_payment_snapshot.date, sizeof(damaged_payment_snapshot.date), "2027-01-32");
+  ASSERT_TRUE(db_schema_xml(g_ledger->ib, dbUpdate, TABLE_DOCUMENTS, &damaged_receipt));
+  ASSERT_TRUE(db_schema_xml(g_ledger->ib, dbUpdate, TABLE_POSTING_REVISIONS, &damaged_payment_revision));
+  ASSERT_TRUE(db_schema_xml(g_ledger->ib, dbUpdate, TABLE_ENTRIES, &damaged_payment_entry));
+  ASSERT_TRUE(db_schema_xml(g_ledger->ib, dbUpdate, TABLE_REVISION_ENTRIES, &damaged_payment_snapshot));
+  bool invalid_date_blocked = ledger_script_run("apps/ledger/tests/bank_aging_integrity_native.lua", false,
+    aging_error, sizeof(aging_error));
+  if (!invalid_date_blocked) fprintf(stderr, "%s\n", aging_error);
+  ASSERT_TRUE(send_db_message(g_ledger->ib, dbRevertChanges, 0, NULL));
+  ASSERT_TRUE(invalid_date_blocked);
+
+  result_node_t *reversal_revisions = (void *)send_db_message(g_ledger->ib, dbFetch,
+    MAKEDWORD(TABLE_POSTING_REVISIONS, ledger_field(g_ledger->ib, TABLE_POSTING_REVISIONS, "document_id")),
+    (void *)(intptr_t)reversal);
+  ASSERT(reversal_revisions && !reversal_revisions->next, "reversal has one posting revision for the snapshot probe");
+  int reversal_revision_id = (*(db_posting_revision_t **)reversal_revisions->data)->id;
+  free_result_list(reversal_revisions);
+  result_node_t *reversal_snapshots = (void *)send_db_message(g_ledger->ib, dbFetch,
+    MAKEDWORD(TABLE_REVISION_ENTRIES, ledger_field(g_ledger->ib, TABLE_REVISION_ENTRIES, "revision_id")),
+    (void *)(intptr_t)reversal_revision_id);
+  ASSERT(reversal_snapshots && !reversal_snapshots->next, "reversal has one entry snapshot to damage and restore");
+  db_revision_entry_t saved_reversal_snapshot = **(db_revision_entry_t **)reversal_snapshots->data;
+  free_result_list(reversal_snapshots);
+  db_revision_entry_t damaged_reversal_snapshot = saved_reversal_snapshot;
+  damaged_reversal_snapshot.amount_minor++;
+  ASSERT_TRUE(send_db_message(g_ledger->ib, dbBeginChanges, 0, NULL));
+  ASSERT_TRUE(db_schema_xml(g_ledger->ib, dbUpdate, TABLE_REVISION_ENTRIES, &damaged_reversal_snapshot));
+  bool damaged_reversal_blocked = ledger_script_run("apps/ledger/tests/bank_aging_integrity_native.lua", false,
+    aging_error, sizeof(aging_error));
+  if (!damaged_reversal_blocked) fprintf(stderr, "%s\n", aging_error);
+  ASSERT_TRUE(send_db_message(g_ledger->ib, dbRevertChanges, 0, NULL));
+  ASSERT_TRUE(damaged_reversal_blocked);
 
   ASSERT_TRUE(send_db_message(g_ledger->ib, dbSave, 0, NULL));
   char path[sizeof(g_ledger->ib->source_path)];
@@ -715,6 +811,7 @@ int main(void) {
   TEST_START("Ledger conservative exact debt aging");
   test_country("de-2026","DE");test_country("gb-2026","GB");test_country("ie-2026","IE");test_country("nz-2026","NZ");test_country("mt-2026","MT");
   test_exact_bank();
+  test_exact_bank_country("gb-2026", "GB", "services", "GBP", "120.00", 12000);
   test_exact_bank_country("ie-2026", "IE", "ie_mgmt", "EUR", "123.00", 12300);
   test_exact_bank_country("nz-2026", "NZ", "nz_b2b_tsi", "NZD", "115.00", 11500);
   test_exact_bank_country("mt-2026", "MT", "mt_it_support", "EUR", "118.00", 11800);
