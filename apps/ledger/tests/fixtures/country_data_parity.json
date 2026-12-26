@@ -11,9 +11,9 @@
       "typed_sha256": "e0e09ccabb65f153a44357f3ea265400c0cbf9e3b23f10797cb1768e93ac9dca"
     },
     "ie-2026": {
-      "rows": 46,
-      "typed_sha256": "84c7bb090241a10e927960c1a8f17f46510a7ccc9136b261927d0a8d0650bfb8",
-      "revision": "Source-reviewed 2027 ordinary exact service support and separately qualified whole table-service meals from 2026 including July applicability change (reviewed 2026-12-25); local EUR bank allocations tested against 2027 invoices"
+      "rows": 48,
+      "typed_sha256": "9af3152f11df875e29bb057d7bf43a0f66c0926badb5a906ea4db1a3c19a8f82",
+      "revision": "Source-reviewed 2027 ordinary exact service support and separately qualified whole table-service meals from 2026 including July applicability change (reviewed 2026-12-25); local EUR bank allocations tested against 2027 invoices; local full unpaid management-consultancy credit with Revenue issue deadline (reviewed 2026-12-26)"
     },
     "mt-2026": {
       "rows": 35,

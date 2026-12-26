@@ -141,7 +141,7 @@ class CountryDataTest(unittest.TestCase):
                             if country_data.schema()[table][k]['kind'] in ('float','double'):row[k]=float(v)
                 canonical=json.dumps(data,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()
                 self.assertEqual(hashlib.sha256(canonical).hexdigest(),expected['typed_sha256'])
-        self.assertEqual(sum(x['rows'] for x in manifest.values()),504)
+        self.assertEqual(sum(x['rows'] for x in manifest.values()),506)
 
     def test_exact_bank_payment_declarations_are_limited_to_reviewed_profiles(self):
         source=ROOT/'share/configurations'

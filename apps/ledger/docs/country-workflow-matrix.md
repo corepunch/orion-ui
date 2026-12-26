@@ -7,7 +7,7 @@ Generated from the six active country configurations and named regressions. **No
 | ru-2026 | 83 | 25 | 15 | 6 | 10 | 4 |
 | de-2026 | 34 | 15 | 9 | 2 | 5 | 21 |
 | gb-2026 | 9 | 7 | 3 | 0 | 0 | 0 |
-| ie-2026 | 9 | 7 | 2 | 0 | 0 | 0 |
+| ie-2026 | 9 | 7 | 3 | 0 | 0 | 0 |
 | nz-2026 | 9 | 7 | 4 | 0 | 0 | 0 |
 | mt-2026 | 9 | 7 | 2 | 0 | 0 | 0 |
 
@@ -214,7 +214,7 @@ Each cell links to its country section. The detailed table separates document de
 | Bank receipts / supplier payments | **tested**: 2027 local exact bank receipts and supplier payments use the reviewed country service workflow and profile currency (IE management consultancy/EUR, NZ registered domestic taxable-supply information/NZD, Malta Article 10 hourly IT support/EUR). Irish served-meal workflows are excluded. Native cases cover partial allocation and remainder, wrong counterparty, duplicate source, overpayment by 0.01, FX, closed period, reversal/cancellation, and save/reopen. A reversal releases an allocation from the reversal posting date; any replacement applies only from its own posting date. Source IDs remain reserved after reversal. Existing 2026 receipt/payment documents remain unchanged; cloud providers do not accept these local bank-evidence rows. | `bank_in`, `bank_out`, `receipt`, `payment` | [`test_exact_bank_country`](../tests/ledger_aging_test.c) |
 | Opening balances / manual journal | **authored**: Manual journal only; no dedicated opening-balance workflow. | `operation` | — |
 | Advance VAT / deposit and settlement | **gap**: No verified local advance-VAT or deposit correction workflow. | — | — |
-| Returns / credit and original invoice | **tested**: Read-only historical rate/reference check; no credit-note posting or issuance. | — | [`ie_classification_audit.lua`](../tests/ie_classification_audit.lua) |
+| Returns / credit and original invoice | **tested**: Local exact full unpaid management-consultancy credit after a real reduction, with linked original and Revenue deadline. Food-only historical rate/reference review does not permit credit issuance for meals. No refunds or filing. | `sale`, `operation`; forms 1, 3 | [`test_ie_issued_consultancy_credit`](../tests/ledger_test.c), [`ie_classification_audit.lua`](../tests/ie_classification_audit.lua) |
 | Warehouse / reserved stock movement | **gap**: No qualified local stock transaction/valuation workflow. | — | — |
 | Asset acquisition / depreciation | **gap**: No verified local asset/depreciation workflow. | — | — |
 | Foreign currency / exchange | **gap**: Foreign-currency invoicing and tax translation not covered. | — | — |
@@ -231,6 +231,7 @@ Each cell links to its country section. The detailed table separates document de
 - `ie_legacy_2026`: 2026-01-01 to 2026-12-31; reviewed 2026-10-28. Original 2026 development workflows; no new tax treatments (source IDs 1).
 - `ie_mgmt_2027`: 2027-01-01 to 2027-12-31; reviewed 2026-12-25. Explicit management consultancy only, private Irish VAT-registered B2B, EUR invoice basis, full recovery, same-day supply and issue; no discounts or advances (source IDs 2, 4, 6).
 - `ie_food_table_sale`: 2026-01-01 to 2027-12-31; reviewed 2026-12-25. Sale only: one separately priced class of hot prepared food served at table on the Irish supplier premises for immediate consumption. Whole meals only; no beverages, takeaway, tips, bundles, lodging or input VAT claim. (source IDs 8, 4, 10).
+- `ie_full_unpaid_consultancy_credit`: 2027-01-01 to 2027-12-31; reviewed 2026-12-26. Ordinary domestic EUR management consultancy; a documented full reduction on a previously issued unpaid invoice with same-day credit note, within 15 days after the month of supply (source IDs 2, 9, 9).
 
 **Authored source register.** Dates are shown verbatim as claims in the canonical data; a checked date is not a legal effective date.
 - 1 · [VAT rates and guidance](https://www.revenue.ie/en/vat/vat-rates/search-vat-rates/current-vat-rates.aspx) · authored from 2026-01-01.
