@@ -80,3 +80,7 @@ Reviewed on 2026-12-26 against [HMRC VATSC06635](https://www.gov.uk/hmrc-interna
 and [VAT Notice 700 §18](https://www.gov.uk/guidance/vat-guide-notice-700#credits-and-debts).
 
 **Online release boundary:** this country correction evidence is an internal native-engine regression only. The public cloud cannot yet issue the original/correction archive or publish its inverse. No local desktop correction route or fallback is part of the commercial app.
+
+### Internal management exports
+
+Forms 5 and 6 export an exact current-evidence Trial Balance and General Journal, respectively. They use the profile currency, booking period and exact minor units, retain posted entry and revision identifiers, identify accounting reversals and exclude drafts. The closing boundary is shown; a closed period remains readable. Export uses a user-selected new destination and does not change the cloud book. Legacy/non-exact, unsupported currency or incomplete posting evidence is refused. This is verified against native current v11 fixtures and the isolated typed TablesDB mock, not live service, statutory financial statements, tax returns or filing.

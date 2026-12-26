@@ -901,7 +901,7 @@ list-devices:
 	xcrun devicectl list devices
 
 .PHONY: ledger-check ledger-stress-test ledger-large-test
-ledger-check: $(BIN_DIR)/ledger-fixture-check$(EXE_EXT) $(BIN_DIR)/test_ledger_cloud_startup_test$(EXE_EXT) $(BIN_DIR)/test_ledger_appwrite_romashka_test$(EXE_EXT) $(BIN_DIR)/ledger-run$(EXE_EXT) ledger-regulatory-check
+ledger-check: $(BIN_DIR)/ledger-fixture-check$(EXE_EXT) $(BIN_DIR)/test_ledger_cloud_startup_test$(EXE_EXT) $(BIN_DIR)/test_ledger_appwrite_romashka_test$(EXE_EXT) $(BIN_DIR)/ledger-run$(EXE_EXT) ledger-regulatory-check $(BIN_DIR)/test_ledger_management_report_test$(EXE_EXT)
 	python3 -B apps/ledger/tests/country_data_test.py
 	python3 -IB apps/ledger/tests/country_workflows_test.py
 	python3 -B apps/ledger/tests/year_boundary_test.py --checker $(BIN_DIR)/ledger-fixture-check$(EXE_EXT)
@@ -913,6 +913,7 @@ ledger-check: $(BIN_DIR)/ledger-fixture-check$(EXE_EXT) $(BIN_DIR)/test_ledger_c
 	python3 -B apps/ledger/tests/nz_supply_info_test.py --checker $(BIN_DIR)/ledger-fixture-check$(EXE_EXT)
 	python3 -B apps/ledger/tests/de_structured_invoice_test.py --checker $(BIN_DIR)/ledger-fixture-check$(EXE_EXT)
 	python3 -IB apps/ledger/tests/appwrite_romashka_normalized_native.py --binary $(BIN_DIR)/test_ledger_appwrite_romashka_test$(EXE_EXT) --protocol apps/ledger/appwrite/normalized --paged --draft
+	python3 -IB apps/ledger/tests/appwrite_management_report_native.py --binary $(BIN_DIR)/test_ledger_management_report_test$(EXE_EXT)
 
 # Historical bulk diagnostics: deliberately not a dependency of any ordinary CI check.
 ledger-stress-test: $(BIN_DIR)/ledger-fixture-check$(EXE_EXT)

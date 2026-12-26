@@ -1,0 +1,201 @@
+#include "test_framework.h"
+#include "apps/ledger/ledger.h"
+#include "apps/ledger/cloud_native.h"
+#include "apps/ledger/tests/test_databases.h"
+#include <orion/user/file.h>
+#include <libxml/parser.h>
+#include <libxml/tree.h>
+#include <libxml/HTMLparser.h>
+#include <libxml/xpath.h>
+#ifdef LEDGER_NATIVE_APPWRITE
+#include <lua.h>
+#include <lualib.h>
+#include <lauxlib.h>
+static int aw_sha(lua_State *L);
+static int aw_id(lua_State *L);
+static int aw_parse_xml(lua_State *L);
+static int aw_make_xml(lua_State *L);
+static const char *report_client;
+#endif
+
+// Current native v11 mock commit callback, independent of any file-backed
+// database. A second native instance reopens the exact committed bytes.
+typedef struct { char *bytes; size_t length; int commits; } report_mock_t;
+static ledger_t report_book;
+static bool report_commit(void *ctx,const void *bytes,size_t n){
+  report_mock_t *m=ctx;char *copy=malloc(n+1);if(!copy)return false;
+  memcpy(copy,bytes,n);copy[n]=0;
+  if(!strstr(copy,"orion-version=\"11\"")){free(copy);return false;}
+  free(m->bytes);m->bytes=copy;m->length=n;m->commits++;return true;
+}
+static char *report_read(const char *path){
+  FILE *fp=fopen(path,"rb");if(!fp)return NULL;
+  if(fseek(fp,0,SEEK_END)){fclose(fp);return NULL;}long length=ftell(fp);
+  if(length<=0||fseek(fp,0,SEEK_SET)){fclose(fp);return NULL;}
+  char *out=malloc((size_t)length+1);if(!out){fclose(fp);return NULL;}
+  bool ok=fread(out,1,(size_t)length,fp)==(size_t)length;fclose(fp);
+  if(!ok){free(out);return NULL;}out[length]=0;return out;
+}
+static bool report_html_equals(const char *html,const char *xpath,const char *expected){
+  htmlDocPtr doc=htmlReadMemory(html,(int)strlen(html),NULL,NULL,HTML_PARSE_NONET|HTML_PARSE_NOERROR|HTML_PARSE_NOWARNING);
+  if(!doc)return false;
+  xmlXPathContextPtr ctx=xmlXPathNewContext(doc);
+  xmlXPathObjectPtr value=ctx?xmlXPathEvalExpression((const xmlChar*)xpath,ctx):NULL;
+  xmlChar *text=value?xmlXPathCastToString(value):NULL;
+  bool ok=text&&!strcmp((const char*)text,expected);
+  xmlFree(text);if(value)xmlXPathFreeObject(value);if(ctx)xmlXPathFreeContext(ctx);xmlFreeDoc(doc);
+  return ok;
+}
+static bool report_refuse(void *ctx,const void *bytes,size_t n){(void)ctx;(void)bytes;(void)n;return false;}
+static int report_sale(const char *date,int64_t minor,const char *kind,bool post){
+  database_t *ib=g_ledger->ib;
+  const db_doc_type_t *type=(void*)send_db_message(g_ledger->cfg,dbFind,MAKEDWORD(TABLE_DOC_TYPES,ledger_field(g_ledger->cfg,TABLE_DOC_TYPES,"code")),(void*)"sale");
+  if(!type)return 0;
+  db_document_t d={.doc_type_id=type->id,.counterparty_id=1,.rate=1};
+  snprintf(d.date,sizeof(d.date),"%s",date);snprintf(d.supply_date,sizeof(d.supply_date),"%s",date);
+  snprintf(d.tax_date,sizeof(d.tax_date),"%s",date);snprintf(d.due_date,sizeof(d.due_date),"%s",date);
+  snprintf(d.supply_kind,sizeof(d.supply_kind),"%s",kind);snprintf(d.tax_scheme,sizeof(d.tax_scheme),"ordinary");
+  const db_document_t *created=(void*)send_db_message(ib,dbInsert,TABLE_DOCUMENTS,&d);
+  if(!created)return 0;int id=created->id;
+  db_doc_line_t line={.document_id=id,.item_id=1,.vat_rate_id=1,.quantity=1,.price=(double)minor/100};
+  if(!send_db_message(ib,dbInsert,TABLE_DOC_LINES,&line))return 0;
+  return !post||ledger_post(ib,g_ledger->cfg,id)?id:0;
+}
+static bool report_period(const char *from,const char *to){
+  db_report_setting_t p={.id=1};
+  snprintf(p.date_from,sizeof(p.date_from),"%s",from);snprintf(p.date_to,sizeof(p.date_to),"%s",to);
+  return send_db_message(g_ledger->ib,dbFind,TABLE_REPORT_SETTINGS,(void*)(intptr_t)1)?
+    send_db_message(g_ledger->ib,dbUpdate,TABLE_REPORT_SETTINGS,&p):send_db_message(g_ledger->ib,dbInsert,TABLE_REPORT_SETTINGS,&p);
+}
+#ifdef LEDGER_NATIVE_APPWRITE
+static bool report_reopen_backend(database_t *ib){
+  lua_State *l=luaL_newstate();if(!l)return false;luaL_openlibs(l);
+  lua_newtable(l);const luaL_Reg regs[]={{"sha",aw_sha},{"id",aw_id},{"xmlParse",aw_parse_xml},{"xmlMake",aw_make_xml},{NULL,NULL}};
+  luaL_setfuncs(l,regs,0);lua_setglobal(l,"transport");
+  bool ok=luaL_dofile(l,"share/lua/orion/json.lua")==LUA_OK;
+  if(ok){lua_setglobal(l,"json");lua_pushstring(l,report_client);lua_setglobal(l,"rom_client_path");
+    ok=luaL_dofile(l,"apps/ledger/tests/appwrite_romashka_rpc.lua")==LUA_OK;}
+  if(ok){lua_pop(l,1);lua_getglobal(l,"rom_mock_open");ok=lua_pcall(l,0,1,0)==LUA_OK;}
+  if(ok){size_t n=0;const char *bytes=lua_tolstring(l,-1,&n);
+    ok=bytes&&db_schema_xml_open_provider(ib,bytes,n,report_refuse,NULL);}
+  if(!ok)fprintf(stderr,"[report mocked Functions reopen] %s\n",lua_tostring(l,-1));
+  lua_close(l);return ok;
+}
+#endif
+static void report_country(const char*cc,const char*currency){
+  char title[160];snprintf(title,sizeof(title),"%s exact management reports, v11 committed reopen and fail-closed output",cc);TEST(title);
+  memset(&report_book,0,sizeof(report_book));g_ledger=&report_book;
+  snprintf(report_book.configuration,sizeof(report_book.configuration),"%s",cc);
+  snprintf(report_book.config_dir,sizeof(report_book.config_dir),"apps/ledger/share/configurations/%s",cc);
+  char cfg[512],dir[128],path[512],error[1024];
+  snprintf(cfg,sizeof(cfg),"%s/configuration.lua",report_book.config_dir);
+  report_book.cfg=ledger_open_configuration("cfg",cfg);ASSERT_NOT_NULL(report_book.cfg);
+  report_book.ib=create_database_with_schema("ib","ledger_ib",ledger_cloud_book_schema(),"");ASSERT_NOT_NULL(report_book.ib);
+  report_mock_t mock={0};
+  const char *country=!strncmp(cc,"gb",2)?"GB":!strncmp(cc,"ie",2)?"IE":!strncmp(cc,"nz",2)?"NZ":"MT";
+  const char *kind=!strcmp(country,"GB")?"services":!strcmp(country,"IE")?"ie_mgmt":!strcmp(country,"NZ")?"nz_b2b_tsi":"mt_it_support";
+  const char *orgvat=!strcmp(country,"GB")?"GB999999973":!strcmp(country,"IE")?"IE0000001A":!strcmp(country,"NZ")?"NZ000000001":"MT12345678";
+  const char *partyvat=!strcmp(country,"GB")?"GB999999957":!strcmp(country,"IE")?"IE0000001B":!strcmp(country,"NZ")?"NZ000000002":"MT87654321";
+  const char *reg=!strcmp(country,"MT")?"article10":"vat";
+#ifdef LEDGER_NATIVE_APPWRITE
+  if(report_client){
+    ASSERT_TRUE(report_reopen_backend(report_book.ib));
+    register_database("cfg",report_book.cfg);register_database("ib",report_book.ib);
+    ASSERT_TRUE(ledger_script_open(report_book.config_dir,NULL));
+  } else
+#endif
+  {
+  char seed[2048];
+  snprintf(seed,sizeof(seed),"<ib orion-version=\"11\"><organizations><organization id=\"1\" name=\"QA Reports only\" country_code=\"%s\" vat_id=\"%s\" registration_kind=\"%s\" address=\"QA Synthetic Address\" vat_verified_on=\"2026-10-01\" vat_verification_reference=\"SYNTHETIC\"/></organizations><counterparties><counterparty id=\"1\" name=\"QA Synthetic customer\" country_code=\"%s\" vat_id=\"%s\" registration_kind=\"%s\" address=\"QA Synthetic Address\" vat_verified_on=\"2026-10-01\" vat_verification_reference=\"SYNTHETIC\"/></counterparties><items><item id=\"1\" name=\"QA Service\" sku=\"QA-SERVICE\" unit_id=\"1\" vat_rate_id=\"1\" kind=\"service\"/></items></ib>",country,orgvat,reg,country,partyvat,reg);
+  ASSERT_TRUE(db_schema_xml_open_provider(report_book.ib,seed,strlen(seed),report_commit,&mock));
+  register_database("cfg",report_book.cfg);register_database("ib",report_book.ib);
+  ASSERT_TRUE(ledger_script_open(report_book.config_dir,NULL));
+  ASSERT_TRUE(ledger_apply_extensions(report_book.ib,report_book.cfg));
+  int first=report_sale("2027-01-03",4001,kind,true);
+  int second=report_sale("2027-02-04",10003,kind,true);
+  ASSERT(first&&second,"native posted exact journals");
+  ASSERT_TRUE(report_sale("2027-04-04",7000,kind,true));
+  ASSERT_TRUE(report_sale("2027-02-05",9900,kind,false));
+  ASSERT_TRUE(ledger_close_through(report_book.ib,"2027-01-31"));
+  int reversal=ledger_reverse_posting(report_book.ib,report_book.cfg,second,"2027-03-01","QA accounting reversal");
+  ASSERT_TRUE(reversal);
+  ASSERT_TRUE(report_period("2027-02-01","2027-02-28"));
+  ASSERT_TRUE(send_db_message(report_book.ib,dbSave,0,NULL));
+  ASSERT(mock.commits>0&&mock.bytes,"current v11 committed native bytes");
+  const char *capture=getenv("LEDGER_REPORT_CAPTURE_DIR");
+  if(capture){snprintf(path,sizeof(path),"%s/%s.xml",capture,cc);ASSERT_TRUE(file_write_new(path,mock.bytes,mock.length));}
+  database_t *prior=report_book.ib;report_book.ib=create_database_with_schema("ib","ledger_ib",ledger_cloud_book_schema(),"");
+  ASSERT_TRUE(db_schema_xml_open_provider(report_book.ib,mock.bytes,mock.length,report_refuse,NULL));
+  register_database("ib",report_book.ib);database_discard_on_destroy(prior);destroy_database(prior);
+  }
+  ASSERT(!report_book.ib->source_path[0]&&!report_book.ib->dirty,"committed online provider, not an editable local file");
+  ASSERT_TRUE(ledger_test_directory(dir,sizeof(dir)));
+  int saved=mock.commits;
+  const char *opening=!strcmp(country,"GB")?"48.01":!strcmp(country,"IE")?"49.21":!strcmp(country,"NZ")?"46.01":"47.21";
+  const char *turnover=!strcmp(country,"GB")?"120.04":!strcmp(country,"IE")?"123.04":!strcmp(country,"NZ")?"115.03":"118.04";
+  const char *closing=!strcmp(country,"GB")?"168.05":!strcmp(country,"IE")?"172.25":!strcmp(country,"NZ")?"161.04":"165.25";
+  for(int form=5;form<=6;form++){
+    snprintf(path,sizeof(path),"%s/%d.html",dir,form);
+    ASSERT(ledger_preview_report_to(form,path,error,sizeof(error)),error);
+    char *html=report_read(path);ASSERT_NOT_NULL(html);
+    ASSERT(strstr(html,currency)&&strstr(html,"2027-01-31")&&strstr(html,"2027-02-28"),"period and profile currency");
+    ASSERT(strstr(html,turnover)&&!strstr(html,"99.00")&&!strstr(html,"70.00"),"period turnover, no draft or future movement");
+    if(form==5){
+      const char *numbers[]={opening,opening,turnover,turnover,closing,closing};
+      for(int col=0;col<6;col++){char query[128];snprintf(query,sizeof(query),"string(//tfoot/tr/td[%d])",col+2);
+        ASSERT(report_html_equals(html,query,numbers[col]),"actual table totals match independent debit and credit oracle");}
+    }
+    if(form==6){
+      ASSERT(report_html_equals(html,"string(//tfoot/tr/td[2])",turnover),"journal signed turnover");
+      ASSERT(report_html_equals(html,"string(count(//tbody/tr))","2"),"one exact source invoice, two rows; no draft/opening or future records");
+      ASSERT(strstr(html,"retained entry #")&&!strstr(html,"Reversed by"),"exact evidence IDs and cutoff-aware reversal");
+    }
+    ASSERT_FALSE(ledger_preview_report_to(form,path,error,sizeof(error)));
+    char *again=report_read(path);ASSERT(again&&!strcmp(again,html),"no-replace original retained");free(again);free(html);
+  }
+  ASSERT(!report_book.ib->dirty&&mock.commits==saved,"read-only reports did not mutate or publish the book");
+  ASSERT_TRUE(report_period("2027-03-01","2027-03-31"));
+  snprintf(path,sizeof(path),"%s/reversal.html",dir);
+  ASSERT(ledger_preview_report_to(6,path,error,sizeof(error)),error);
+  char *html=report_read(path);ASSERT(html&&strstr(html,"Reverses document #")&&strstr(html,turnover),"later reversal references posted source");free(html);
+  snprintf(path,sizeof(path),"%s/march-balance.html",dir);
+  ASSERT(ledger_preview_report_to(5,path,error,sizeof(error)),error);
+  html=report_read(path);ASSERT(html&&strstr(html,closing)&&strstr(html,opening),"March opening/closing exact");free(html);
+  // A deliberately corrupted mock-provider view cannot publish another report.
+  result_node_t *entries=(void*)send_db_message(report_book.ib,dbFetch,MAKEDWORD(TABLE_ENTRIES,0),NULL);ASSERT_NOT_NULL(entries);
+  db_entry_t original=**(db_entry_t**)entries->data,corrupt=original;free_result_list(entries);corrupt.amount_minor++;
+  ASSERT_TRUE(db_schema_xml(report_book.ib,dbUpdate,TABLE_ENTRIES,&corrupt));
+  snprintf(path,sizeof(path),"%s/refused.html",dir);
+  ASSERT_FALSE(ledger_preview_report_to(5,path,error,sizeof(error)));
+  ASSERT(!report_read(path),"corrupt evidence must not create output");
+  ASSERT_TRUE(db_schema_xml(report_book.ib,dbUpdate,TABLE_ENTRIES,&original));
+  corrupt.exact_money=false;corrupt.amount_minor=0;corrupt.amount=original.amount;
+  ASSERT_TRUE(db_schema_xml(report_book.ib,dbUpdate,TABLE_ENTRIES,&corrupt));
+  ASSERT_FALSE(ledger_preview_report_to(6,path,error,sizeof(error)));
+  ASSERT(!report_read(path),"non-current cents must never be inferred");
+  ASSERT_TRUE(db_schema_xml(report_book.ib,dbUpdate,TABLE_ENTRIES,&original));
+  const result_node_t *snapshots=(void*)send_db_message(report_book.ib,dbFetch,MAKEDWORD(TABLE_REVISION_ENTRIES,0),NULL);ASSERT_NOT_NULL(snapshots);
+  int missing=(*(db_revision_entry_t**)snapshots->data)->id;free_result_list((void*)snapshots);
+  ASSERT_TRUE(db_schema_xml(report_book.ib,dbDelete,TABLE_REVISION_ENTRIES,(void*)(intptr_t)missing));
+  ASSERT_FALSE(ledger_preview_report_to(5,path,error,sizeof(error)));
+  ASSERT_FALSE(ledger_preview_report_to(6,path,error,sizeof(error)));
+  ASSERT(!report_read(path),"missing immutable captured entry must not create output");
+  ledger_script_close();database_discard_on_destroy(report_book.ib);destroy_database(report_book.ib);destroy_database(report_book.cfg);
+  free(mock.bytes);g_ledger=NULL;PASS();
+}
+int main(int argc,char **argv){
+  TEST_START("Ledger exact internal management reports");
+  DB_CLASS(db_schema_xml);DB_CLASS(ledger_ib);
+#ifdef LEDGER_NATIVE_APPWRITE
+  if(argc==4&&!strcmp(argv[1],"--normalized-reopen")){
+    report_client=argv[2];const char *cc=argv[3];
+    if(strcmp(cc,"gb-2026")&&strcmp(cc,"ie-2026")&&strcmp(cc,"nz-2026")&&strcmp(cc,"mt-2026"))return 2;
+    report_country(cc,!strcmp(cc,"gb-2026")?"GBP":!strcmp(cc,"nz-2026")?"NZD":"EUR");
+  } else
+#endif
+  {
+    if(argc!=1)return 2;
+    report_country("gb-2026","GBP");report_country("ie-2026","EUR");report_country("nz-2026","NZD");report_country("mt-2026","EUR");
+  }
+  TEST_END();
+}

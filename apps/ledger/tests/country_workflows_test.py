@@ -14,6 +14,18 @@ class TestCountryMatrix(unittest.TestCase):
     def setUpClass(cls):
         cls.model=M.snapshot()
 
+    def test_management_report_pack_parity(self):
+        for stem,report,formid in [('trial-balance','exact_balances',5),('general-journal','exact_journal',6)]:
+            templates=[]
+            for country in ('gb','ie','nz','mt'):
+                config=APP/'share/configurations'/self.model['countries'][country]['profile']
+                rows=M.country_data.read_country(config/'configuration.lua')['print_forms']
+                selected=[r for r in rows if r['id']==formid]
+                self.assertEqual(len(selected),1)
+                self.assertEqual(selected[0]['report'],report)
+                self.assertEqual(selected[0]['template'],stem+'.html')
+                templates.append((config/'print'/selected[0]['template']).read_bytes())
+            self.assertTrue(all(x==templates[0] for x in templates))
     def test_graph_complete_and_pins_real(self):
         countries=self.model['countries']
         self.assertEqual(list(countries),list(M.COUNTRIES))

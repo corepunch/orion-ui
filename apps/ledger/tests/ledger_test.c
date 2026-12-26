@@ -2387,7 +2387,7 @@ static void test_configuration_integrity(void) {
       const db_print_form_t *form = *(db_print_form_t **)r->data;
       snprintf(path, sizeof(path), SHARE "/%s/print/%s", c->code, form->template);
       if (!axPathExists(path)) { problems++; fprintf(stderr, "  %s: template %s missing\n", c->code, form->template); }
-      if (form->report[0] && !db_schema_table_named(&ledger_ib_schema, form->report)) { problems++; fprintf(stderr, "  %s: report table %s unknown\n", c->code, form->report); }
+      if (form->report[0] && !ledger_management_report_form(form) && !db_schema_table_named(&ledger_ib_schema, form->report)) { problems++; fprintf(stderr, "  %s: report table %s unknown\n", c->code, form->report); }
     }
     free_result_list(forms);
     snprintf(path, sizeof(path), SHARE "/%s", c->code);

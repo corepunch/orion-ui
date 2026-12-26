@@ -11,6 +11,7 @@ ledger_t *g_ledger;
 #include "apps/ledger/inventory.c"
 #include "apps/ledger/ledger_script.c"
 #include "apps/ledger/posting.c"
+#include "apps/ledger/management_report.c"
 #include "apps/ledger/print.c"
 #include "apps/ledger/payload.c"
 #include "apps/ledger/issued_original.c"

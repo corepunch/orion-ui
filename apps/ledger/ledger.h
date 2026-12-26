@@ -257,6 +257,9 @@ lresult_t ledger_ib(database_t *db, uint32_t msg, uint32_t wparam, void *lparam)
 // A dated output policy may require a particular form. -1 means invalid policy.
 int ledger_required_output(const db_document_t *doc);
 int  ledger_print_form(int doc_id, int form_id, char *report, size_t report_sz);
+bool ledger_management_report_form(const db_print_form_t *form);
+bool ledger_management_report_render(const db_print_form_t *form,const char *template_text,char **out,char *error,size_t cap);
+bool ledger_preview_report_to(int form_id,const char *path,char *error,size_t cap);
 bool ledger_preview_form_to(int doc_id,int form_id,const char *path,char *error,size_t cap);
 int  ledger_print_document(int doc_id, char *report, size_t report_sz);
 // Writes the configuration's report forms (cash book) for the report period.
