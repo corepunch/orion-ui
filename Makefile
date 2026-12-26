@@ -896,6 +896,7 @@ ledger-large-test: $(BIN_DIR)/ledger-fixture-check$(EXE_EXT) $(BIN_DIR)/test_led
 	python3 -B apps/ledger/tests/de_structured_invoice_test.py --checker $(BIN_DIR)/ledger-fixture-check$(EXE_EXT)
 	python3 -B apps/ledger/tests/retired_recovery_test.py --checker $(BIN_DIR)/ledger-fixture-check$(EXE_EXT) --startup $(BIN_DIR)/test_ledger_cloud_startup_test$(EXE_EXT)
 	python3 apps/ledger/tests/large_infobase_test.py
+	python3 -IB apps/ledger/tools/check_country_workloads.py --checker $(BIN_DIR)/ledger-fixture-check$(EXE_EXT) --runner $(BIN_DIR)/ledger-run$(EXE_EXT) --documents 1000
 	python3 apps/ledger/tools/check_large_infobases.py --checker $(BIN_DIR)/ledger-fixture-check$(EXE_EXT)
 
 .PHONY: ledger-regulatory-check
