@@ -880,6 +880,36 @@
       "watch": "Проверять ставки, дату их применения, исключения и официальные разъяснения."
     },
     {
+      "id": "nz-reg-7",
+      "countries": [
+        "nz"
+      ],
+      "authority": "Inland Revenue New Zealand",
+      "topics": [
+        "vat",
+        "forms",
+        "invoicing"
+      ],
+      "title": "IRD: GST records and supply correction information index",
+      "url": "https://www.ird.govt.nz/gst/tax-invoices-for-gst",
+      "watch": "Проверять состав сведений для исправления, дату передачи получателю и исключения."
+    },
+    {
+      "id": "nz-reg-8",
+      "countries": [
+        "nz"
+      ],
+      "authority": "Parliamentary Counsel Office New Zealand",
+      "topics": [
+        "law",
+        "vat",
+        "reporting"
+      ],
+      "title": "GST Act 1985: supply correction and adjustment",
+      "url": "https://www.legislation.govt.nz/act/public/1985/141/en/latest/",
+      "watch": "Проверять статьи 19E, 19N и 25: отмена поставки и порядок исправления GST."
+    },
+    {
       "id": "mt-reg-1",
       "countries": [
         "mt"
