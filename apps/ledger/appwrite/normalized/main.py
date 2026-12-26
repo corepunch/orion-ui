@@ -57,6 +57,8 @@ def dispatch(store,account,body):
     if type(body) is not dict:raise ValueError("Invalid RPC")
     op=body.get("o")
     if op=="open" and set(body)=={"o","name"}:return store.open(account,body["name"])
+    if op=="page" and set(body) in ({"o","b","r","t"},{"o","b","r","t","after"}):
+        return store.page(account,body["b"],body["r"],body["t"],body.get("after"))
     if op=="seed" and set(body)=={"o","name","t","snapshot"}:
         return store.seed(account,body["name"],body["t"],body["snapshot"])
     if op=="save" and {"o","b","r","t","p"}<=set(body)<={"o","b","r","t","p","q","h"}:
