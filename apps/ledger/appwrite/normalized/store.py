@@ -1,0 +1,434 @@
+"""Fresh typed cloud storage contract. Server-only, unprovisioned.
+
+Appwrite normalized current rows are authoritative; an immutable revision
+receipt and all row changes publish in one bounded transaction. No v2/v3
+migration, no snapshot-wide save, no local financial replica.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from copy import deepcopy
+from collections import Counter
+import re
+import sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"identity"))
+from registry import Conflict
+from schema import schema_for,validate_row,validate_root,load_schema
+
+MAX_DATA_OPS=99
+MAX_SEED_BATCH=50
+PROTECTED={"posting_revisions","revision_entries","revision_lines","revision_bank_allocations",
+           "stock_operations","period_closures","reversal_links","issued_originals","issued_original_chunks",
+           "supplier_originals","supplier_original_chunks"}
+MASTER={"organizations","counterparties","items"}
+SUPPORTED=MASTER|{"documents","doc_lines","entries","posting_revisions","revision_entries","revision_lines"}
+GATED={"period_locks","period_closures","reversal_links","bank_allocations","revision_bank_allocations",
+       "issued_originals","issued_original_chunks","supplier_originals","supplier_original_chunks"}
+CHILDREN={"doc_lines","entries","asset_lines","payroll_lines"}
+IDENTITY="id"
+
+
+class Unresolved(Exception):pass
+
+
+def canonical(value):
+    return json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(",",":"),allow_nan=False).encode()
+
+
+def digest(value):return hashlib.sha256(canonical(value)).hexdigest()
+def rid(parts):return digest(parts)[:36]
+
+
+def integer(value,minimum=1,maximum=2147483647):
+    if type(value) is not int or not minimum<=value<=maximum:raise ValueError("Invalid exact identity")
+    return value
+
+
+def token(value):
+    if type(value) is not str or not re.fullmatch(r"[a-zA-Z0-9._-]{1,128}",value):
+        raise ValueError("Invalid idempotency token")
+    return value
+
+
+def native_data(row,fields):
+    # Null from an optional typed database column means omitted native field,
+    # not false/zero/empty string. Exact native output preserves the distinction.
+    metadata={"$id","$createdAt","$updatedAt","$permissions","$databaseId","$tableId","$sequence","book_key","seed_key","ord"}
+    if any(k not in fields and k not in metadata and v is not None for k,v in row.items()):
+        raise ValueError("Stored row has unsupported native fields")
+    return {k:v for k,v in row.items() if k in fields and v is not None}
+
+
+class Store:
+    def __init__(self,db,identity,schema=None,approved_seeds=()):
+        self.db,self.identity=db,identity
+        self.schema=load_schema() if schema is None else schema
+        self.schema_hash=digest(self.schema)
+        self.approved_seeds=frozenset(approved_seeds)
+    def _book(self,account,key,action="publish"):
+        record=self.identity.resolve_book(account,key,action)
+        return key,record["owner_generation"]
+    def _check(self,row,book,seed=None):
+        if row.get("$permissions")!=[] or row.get("book_key")!=book or (seed is not None and row.get("seed_key")!=seed):
+            raise PermissionError("Unexpected private row ownership")
+    def _head(self,book):
+        rows=self.db.list("n_revisions",{"book_key":book},("revision","DESC"),1)
+        if not rows:return None
+        row=rows[0];self._check(row,book);n=integer(row["revision"])
+        if row["$id"]!=rid(["revision",book,n]):raise ValueError("Invalid revision slot")
+        return row
+    def _receipt(self,book,t):
+        rows=self.db.list("n_revisions",{"book_key":book,"token_hash":digest(t)},None,2)
+        if len(rows)>1:raise ValueError("Duplicate receipt")
+        if not rows:return None
+        row=rows[0];self._check(row,book)
+        if row["$id"]!=rid(["revision",book,integer(row["revision"])]) or row["token_hash"]!=digest(t):
+            raise ValueError("Invalid receipt identity")
+        return row
+    def _meta(self,head):
+        meta=json.loads(head["root"])
+        if set(meta)!={"root","counts"} or type(meta["counts"]) is not dict:
+            raise ValueError("Invalid native book metadata")
+        version=validate_root(meta["root"],self.schema)
+        fields=schema_for(version,self.schema)
+        if set(meta["counts"])-set(fields) or any(type(n) is not int or n<0 for n in meta["counts"].values()):
+            raise ValueError("Invalid table count")
+        return meta,version,fields
+    def _row(self,book,seed,t,n,fields):
+        row=self.db.get("n_"+t,rid(["row",book,seed,t,n]))
+        if row is None:return None
+        self._check(row,book,seed)
+        if row["$id"]!=rid(["row",book,seed,t,n]) or integer(row["id"])!=n:
+            raise ValueError("Invalid native row identity")
+        integer(row["ord"])
+        return row
+    def _revision_data(self,book,seed,n,t,request_hash,meta,delta,actor):
+        return {"book_key":book,"seed_key":seed,"revision":n,"token_hash":digest(t),
+                "request_hash":request_hash,"root":canonical(meta).decode(),
+                "delta":canonical(delta).decode(),"actor_generation":actor}
+    def _result(self,receipt,fingerprint,actor):
+        if receipt is None:raise Unresolved("Publication not acknowledged; exact retry or reopen")
+        if receipt["request_hash"]!=fingerprint or receipt.get("actor_generation")!=actor:raise Conflict("Receipt token reused with different content")
+        return {"b":receipt["book_key"],"r":receipt["revision"]}
+    def seed(self,account,name,t,snapshot):
+        """Fresh explicit seed from native data; no cloud migration or old book interpretation."""
+        token(t)
+        if set(snapshot)!={"root","tables"} or type(snapshot["tables"]) is not dict:
+            raise ValueError("Invalid native seed")
+        version=validate_root(snapshot["root"],self.schema);fields=schema_for(version,self.schema)
+        if set(snapshot["tables"])-set(fields):raise ValueError("Unsupported native table")
+        # Validate all rows before registry or staged data writes.
+        counts={}
+        for table,rows in snapshot["tables"].items():
+            if type(rows) is not list:raise ValueError("Invalid native table")
+            ids=set()
+            for row in rows:
+                validate_row(table,row,version,self.schema)
+                if row["id"] in ids:raise ValueError("Duplicate native row identity")
+                ids.add(row["id"])
+            counts[table]=len(rows)
+        if sum(counts.values())>1000:raise ValueError("Seed exceeds qualified preview bound")
+        # Existing financial history is not trusted merely because the owner
+        # can upload typed rows. Fresh reviewed demo seed or genuinely empty
+        # master-data setup only; no arbitrary historical import/migration.
+        if any(rows for t,rows in snapshot["tables"].items() if t not in MASTER) and digest(snapshot) not in self.approved_seeds:
+            raise ValueError("Historical seed requires independently reviewed source")
+        self.identity.register(account)
+        try:book=self.identity.create_book(account,name)
+        except Conflict:
+            book=self.identity.find_book(account,name)
+            if book is None:raise
+        book,actor=self._book(account,book)
+        request_hash=digest(["seed-v5",actor,snapshot])
+        existing=self._receipt(book,t)
+        if existing:return self._result(existing,request_hash,actor)
+        if self._head(book):raise Conflict("Book already published")
+        seed=digest([book,t,request_hash])
+        intent_id=rid(["seed-intent",book])
+        intent={"book_key":book,"seed_key":seed,"token_hash":digest(t),"request_hash":request_hash,"actor_generation":actor}
+        existing_intent=self.db.get("n_seed_intents",intent_id)
+        if existing_intent is None:
+            try:existing_intent=self.db.create("n_seed_intents",intent_id,intent)
+            except (Conflict,Unresolved,ConnectionError,TimeoutError):existing_intent=self.db.get("n_seed_intents",intent_id)
+        if not existing_intent or existing_intent.get("$permissions")!=[] or any(existing_intent.get(k)!=v for k,v in intent.items()):
+            raise Conflict("Book seed intent differs; retry exact reviewed seed only")
+        for table,rows in snapshot["tables"].items():
+            staged=[{"$id":rid(["row",book,seed,table,row["id"]]),"$permissions":[],
+                     "book_key":book,"seed_key":seed,"ord":(i+1)*1024,**row}
+                    for i,row in enumerate(rows)]
+            if not staged:continue
+            existing_rows=self.db.all("n_"+table,{"book_key":book,"seed_key":seed},("ord","ASC"))
+            actual_by_id={}
+            intended={data["$id"]:data for data in staged}
+            for data in existing_rows:
+                self._check(data,book,seed)
+                expected=intended.get(data["$id"])
+                if expected is None or any(data.get(k)!=v for k,v in expected.items()):
+                    raise Conflict("Seed content changed")
+                if data["$id"] in actual_by_id:raise ValueError("Duplicate staged native row")
+                actual_by_id[data["$id"]]=data
+            missing=[data for data in staged if data["$id"] not in actual_by_id]
+            for i in range(0,len(missing),MAX_SEED_BATCH):
+                batch=missing[i:i+MAX_SEED_BATCH]
+                try:self.db.bulk_create("n_"+table,batch)
+                except (Conflict,Unresolved,ConnectionError,TimeoutError):
+                    current={r["$id"]:r for r in self.db.all("n_"+table,{"book_key":book,"seed_key":seed},("ord","ASC"))}
+                    for data in batch:
+                        actual=current.get(data["$id"])
+                        if actual is None or any(actual.get(k)!=v for k,v in data.items()):
+                            raise Unresolved("Seed stage not acknowledged")
+        # Verify exact staged generation by indexed rows before publication.
+        for table,rows in snapshot["tables"].items():
+            actual=self.db.all("n_"+table,{"book_key":book,"seed_key":seed},("ord","ASC"))
+            for r in actual:
+                self._check(r,book,seed)
+                native=native_data(r,fields[table]);validate_row(table,native,version,self.schema)
+                if r["$id"]!=rid(["row",book,seed,table,native["id"]]):raise ValueError("Invalid staged identity")
+            if [native_data(r,fields[table]) for r in actual]!=rows:
+                raise ValueError("Incomplete staged native table")
+            if [r["ord"] for r in actual]!=[(i+1)*1024 for i in range(len(rows))]:
+                raise ValueError("Incorrect staged row order")
+        meta={"root":snapshot["root"],"counts":counts}
+        data=self._revision_data(book,seed,1,t,request_hash,meta,{"op":"seed","source_hash":request_hash},actor)
+        try:self.db.create("n_revisions",rid(["revision",book,1]),data)
+        except (Conflict,Unresolved,ConnectionError,TimeoutError):
+            return self._result(self._receipt(book,t),request_hash,actor)
+        return {"b":book,"r":1}
+    def open(self,account,name):
+        book=self.identity.find_book(account,name)
+        if not book:raise KeyError("Private book not found")
+        book,actor=self._book(account,book,"read")
+        head=self._head(book)
+        if head is None:raise KeyError("Private book has no committed seed")
+        meta,version,fields=self._meta(head);seed=head["seed_key"]
+        tables={}
+        for t,count in meta["counts"].items():
+            out=[]
+            if count:
+                rows=self.db.all("n_"+t,{"book_key":book,"seed_key":seed},("ord","ASC"))
+                if len(rows)!=count:raise ValueError("Incorrect native row count")
+                ids=set();last=0
+                for r in rows:
+                    self._check(r,book,seed);data=native_data(r,fields[t]);validate_row(t,data,version,self.schema)
+                    o=integer(r["ord"])
+                    if data["id"] in ids or o<=last or r["$id"]!=rid(["row",book,seed,t,data["id"]]):
+                        raise ValueError("Invalid native order")
+                    ids.add(data["id"]);last=o;out.append({"o":o,"v":data})
+            tables[t]=out
+        after=self._head(book)
+        if not after or after["$id"]!=head["$id"]:raise Conflict("Book changed during read; reopen")
+        result={"b":book,"r":head["revision"],"root":meta["root"],"tables":tables}
+        if len(canonical(result))>1024*1024:raise ValueError("Large open requires paged qualification")
+        return result
+    def save(self,account,b,r,t,p,q=None,h=None):
+        """One compact RPC. p rows: [table, native id, action, field patch].
+        New row create includes 'ord' and all native fields except id. Update
+        never changes id/ord; delete includes an empty patch.
+        """
+        integer(r,1,2147483646);token(t)
+        q=[] if q is None else q
+        if type(p) is not list or len(p)>MAX_DATA_OPS or type(q) is not list or (not p and not q):
+            raise ValueError("Bounded atomic save required")
+        if len(canonical(p))>128*1024:raise ValueError("Atomic patch too large")
+        seen=set();has_defaults=False
+        for change in p:
+            if type(change) is not list or len(change) not in (4,5):raise ValueError("Malformed patch")
+            table,n,action,values=change[:4]
+            integer(n)
+            if type(table) is not str or table not in self.schema["tables"] or action not in ("c","u","d") or type(values) is not dict or (table,n) in seen:
+                raise ValueError("Invalid patch row")
+            if len(change)==5:
+                has_defaults=True
+                zeros=change[4]
+                if action!="c" or type(zeros) is not list or any(type(i) is not int or i<1 for i in zeros) or len(set(zeros))!=len(zeros):
+                    raise ValueError("Invalid explicit default field ordinals")
+            seen.add((table,n))
+            if "id" in values or (action!="c" and "ord" in values) or (action=="d" and values):
+                raise ValueError("Native identity/order immutable")
+        if (has_defaults and h!=self.schema_hash) or (not has_defaults and h is not None):
+            raise ValueError("Compressed field ordinals require matching generated schema digest")
+        book,actor=self._book(account,b)
+        fingerprint=digest(["save-v5",book,actor,r,p,q,h])
+        head=self._head(book)
+        if not head or head["revision"]!=r:
+            receipt=self._receipt(book,t)
+            if receipt:return self._result(receipt,fingerprint,actor)
+            raise Conflict("Stale book revision")
+        meta,version,fields=self._meta(head);seed=head["seed_key"]
+        prior_present=set(meta["counts"])
+        old,new,ops,delta={},{},[],[]; created_ord=set()
+        for change in p:
+            table,n,action,values=change[:4]
+            values=deepcopy(values)
+            if table not in fields:raise ValueError("Native table not in book version")
+            if table not in SUPPORTED:raise ValueError("Native operation not qualified by preview")
+            if len(change)==5:
+                # Ordinals are generated from the effective native schema's
+                # sorted field names. These mark *present* typed zero/defaults,
+                # never silently omitted fields. Unknown or colliding ordinal
+                # is rejected, and explicit absent/null differs from present zero.
+                names=sorted(k for k in fields[table] if k!="id")
+                for i in change[4]:
+                    if i>len(names) or names[i-1] in values:raise ValueError("Invalid or duplicate default field")
+                    k=names[i-1];kind=fields[table][k]["type"]
+                    values[k]="" if kind in ("string","date") else False if kind=="boolean" else 0
+            if action=="d":raise ValueError("Native deletion not qualified by preview; retain existing records")
+            current=self._row(book,seed,table,n,fields)
+            key=(table,n)
+            if action=="c":
+                if current is not None or "ord" not in values:raise Conflict("Native row already exists or missing order")
+                order=integer(values["ord"])
+                if (table,order) in created_ord:raise ValueError("Duplicate new order")
+                created_ord.add((table,order))
+                data={"id":n,**{k:v for k,v in values.items() if k!="ord"}}
+                validate_row(table,data,version,self.schema)
+                if table in GATED:raise ValueError("New regulated/native archive evidence not yet qualified")
+                # Existing stable order index cannot have duplicate ordinals.
+                # Unique book/seed/ord index is required by schema.
+                old[key]=None;new[key]=data
+                ops.append(("create","n_"+table,rid(["row",book,seed,table,n]),
+                            {"book_key":book,"seed_key":seed,"ord":order,**data}))
+                delta.append([table,n,"c",{"ord":order,"after":data}]);meta["counts"][table]=meta["counts"].get(table,0)+1
+            else:
+                if current is None:raise Conflict("Native row missing")
+                before=native_data(current,fields[table]);validate_row(table,before,version,self.schema)
+                old[key]=before
+                if table in PROTECTED or table in GATED:raise ValueError("Protected native evidence cannot change")
+                if action=="d":
+                    new[key]=None
+                    ops.append(("delete","n_"+table,current["$id"],None))
+                    delta.append([table,n,"d",{"ord":current["ord"],"before":before}]);meta["counts"][table]-=1
+                else:
+                    after=deepcopy(before);changed={}
+                    for k,v in values.items():
+                        if k not in fields[table]:raise ValueError("Unknown native field")
+                        if v is None:
+                            if k not in before:raise ValueError("Unchanged field omission")
+                            after.pop(k,None)
+                        else:
+                            if k in before and type(before[k]) is type(v) and before[k]==v:raise ValueError("Unchanged field sent")
+                            after[k]=v
+                        changed[k]={"before":before.get(k),"after":v}
+                    if not changed:raise ValueError("Empty field patch")
+                    validate_row(table,after,version,self.schema)
+                    new[key]=after
+                    ops.append(("update","n_"+table,current["$id"],values))
+                    delta.append([table,n,"u",changed])
+        seen_presence=set()
+        if len(q)>len(fields):raise ValueError("Too many native table-presence changes")
+        for entry in q:
+            if type(entry) is not list or len(entry)!=2 or entry[0] not in fields or type(entry[1]) is not bool:
+                raise ValueError("Invalid native table-presence patch")
+            table,present=entry
+            if table in seen_presence or present==(table in prior_present):
+                raise ValueError("Duplicate or unchanged table presence")
+            seen_presence.add(table)
+            if present:meta["counts"].setdefault(table,0)
+            else:
+                if meta["counts"].get(table,0)!=0:raise ValueError("Cannot omit nonempty native table")
+                meta["counts"].pop(table,None)
+        self._validate_transition(book,seed,fields,old,new)
+        data=self._revision_data(book,seed,r+1,t,fingerprint,meta,{"rows":delta,"presence":q},actor)
+        ops.append(("create","n_revisions",rid(["revision",book,r+1]),data))
+        try:self.db.atomic(ops)
+        except (Conflict,Unresolved,ConnectionError,TimeoutError):
+            receipt=self._receipt(book,t)
+            if receipt:return self._result(receipt,fingerprint,actor)
+            current=self._head(book)
+            if current and current["revision"]!=r:raise Conflict("Stale book revision")
+            raise Unresolved("Atomic save unresolved; reopen or retry exact token")
+        return {"b":book,"r":r+1}
+    def _validate_transition(self,book,seed,fields,old,new):
+        cache={}
+        def prior(table,i):
+            key=(table,i)
+            if key in old:return old[key]
+            if key not in cache:
+                row=self._row(book,seed,table,i,fields)
+                cache[key]=native_data(row,fields[table]) if row else None
+            return cache[key]
+        def current(table,i):
+            return new[(table,i)] if (table,i) in new else prior(table,i)
+        affected_docs=set()
+        posted_new=set()
+        revisions_new={}
+        for (table,n),after in new.items():
+            before=old[table,n]
+            if table=="documents":
+                affected_docs.add(n)
+                if before and before.get("posted") is True:raise ValueError("Existing posted document protected")
+                if after and (after.get("correction_of",0) or after.get("bank_transaction") or after.get("bank_amount")):
+                    raise ValueError("New correction/bank operation not yet qualified")
+                if after and after.get("posted") is True:
+                    if before is not None:raise ValueError("Posting an existing draft is not yet qualified; missing untouched group could differ")
+                    posted_new.add(n)
+            if table=="posting_revisions" and after is not None:
+                source=after.get("document_id")
+                if not source or after.get("action")!="post":raise ValueError("Unsupported posting revision")
+                if source not in {i for t,i in new if t=="documents"}:raise ValueError("Posting requires document change")
+                revisions_new[n]=source
+        for (table,n),after in new.items():
+            before=old[table,n]
+            if table in CHILDREN:
+                for row in (before,after):
+                    if row is None:continue
+                    docid=row.get("document_id")
+                    if not docid:raise ValueError("Missing linked document")
+                    affected_docs.add(docid)
+                    olddoc=prior("documents",docid)
+                    if olddoc and olddoc.get("posted") is True:raise ValueError("Prior posted group protected")
+                    if after and not current("documents",docid):raise ValueError("Unknown linked document")
+                if table=="entries" and (not after or after.get("document_id") not in posted_new):
+                    raise ValueError("Raw journal changes require new captured post")
+            if table in ("revision_entries","revision_lines"):
+                if not after or after.get("revision_id") not in revisions_new:raise ValueError("Historical captured posting group protected")
+        # No private bookkeeping period can be bypassed.
+        if affected_docs:
+            lock=prior("period_locks",1)
+            boundary=lock.get("closed_through","") if lock else ""
+            for i in affected_docs:
+                for d in (prior("documents",i),current("documents",i)):
+                    if d and boundary and (not d.get("date") or d["date"]<=boundary):
+                        raise ValueError("Closed accounting period")
+        # Generic exact posting evidence correspondence, NOT a second country
+        # tax engine. The reviewed preview accepts only single exact-money
+        # ordinary new posted groups; no standalone journal/stock/import writes.
+        if set(revisions_new.values())!=posted_new or len(revisions_new)!=len(posted_new):
+            raise ValueError("New posted documents require distinct captured post revision")
+        def defaults(table,k,value):
+            if value is not None:return value
+            kind=fields[table][k]["type"]
+            return "" if kind in ("string","date") else False if kind=="boolean" else 0
+        def equivalent(table,left,right,keys):
+            return all(defaults(table,k,left.get(k))==defaults(table,k,right.get(k))for k in keys)
+        header_keys={"doc_type_id","date","number","amount","vat","total","amount_minor","vat_minor","total_minor","exact_money"}
+        gl_keys=set(fields["revision_entries"])-{"id","revision_id"}
+        line_keys=set(fields["revision_lines"])-{"id","revision_id","source_line_id"}
+        for rev,doc in revisions_new.items():
+            source=current("documents",doc);capture=new["posting_revisions",rev]
+            if source.get("exact_money") is not True or capture.get("exact_money") is not True or capture.get("lines_captured") is not True:
+                raise ValueError("Only exact-money captured ordinary post qualified")
+            if not equivalent("posting_revisions",source,capture,header_keys):
+                raise ValueError("Posting header differs from captured revision")
+            if source.get("amount_minor",0)+source.get("vat_minor",0)!=source.get("total_minor",0):
+                raise ValueError("Stored exact invoice composition is inconsistent")
+            journal=[row for (t,_),row in new.items() if t=="entries" and row and row.get("document_id")==doc]
+            captured=[row for (t,_),row in new.items() if t=="revision_entries" and row and row.get("revision_id")==rev]
+            if not journal or not captured or any(not row.get("debit_id") or not row.get("credit_id") or row.get("exact_money") is not True for row in journal):
+                raise ValueError("New exact posting lacks balanced captured journal")
+            def signature(row):
+                return canonical({k:defaults("revision_entries",k,row.get(k)) for k in sorted(gl_keys)})
+            if Counter(map(signature,journal))!=Counter(map(signature,captured)):
+                raise ValueError("Captured journal differs from posted journal")
+            lines={row["id"]:row for (t,_),row in new.items() if t=="doc_lines" and row and row.get("document_id")==doc}
+            evidence=[row for (t,_),row in new.items() if t=="revision_lines" and row and row.get("revision_id")==rev]
+            if not lines or {row.get("source_line_id") for row in evidence}!=set(lines) or len(evidence)!=len(lines):
+                raise ValueError("Missing or duplicate captured source line")
+            for row in evidence:
+                if not equivalent("revision_lines",lines[row["source_line_id"]],row,line_keys):
+                    raise ValueError("Captured source line differs")
+            for k in ("amount_minor","vat_minor","total_minor"):
+                if sum(row.get(k,0) for row in lines.values())!=source.get(k,0):
+                    raise ValueError("Invoice header differs from exact source-line totals")
