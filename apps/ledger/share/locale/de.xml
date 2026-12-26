@@ -999,4 +999,7 @@ In die Datenbank importieren?</string>
   <string source="Sign in to open your private cloud demo.">Melden Sie sich an, um Ihre private Cloud-Demo zu öffnen.</string>
   <string source="This cloud demo is not available for your account.">Diese Cloud-Demo ist für Ihr Konto nicht verfügbar.</string>
   <string source="Cloud demo">Cloud-Demo</string>
+  <string source="Private cloud book">Privates Cloud-Buch</string>
+  <string source="Your private books">Ihre privaten Bücher</string>
+  <string source="Open an existing book or create a new one.">Öffnen Sie ein vorhandenes Buch oder erstellen Sie ein neues.</string>
 </strings>

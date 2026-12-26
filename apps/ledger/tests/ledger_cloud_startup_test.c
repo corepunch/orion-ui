@@ -19,7 +19,7 @@
 // The dedicated visual harness is the outer shell and must run its own render loop.
 #undef ui_is_running
 #undef ui_request_quit
-static bool aw_login_seen,aw_login_masked,aw_welcome_seen,aw_auth_masked;
+static bool aw_welcome_seen,aw_auth_masked;
 static void aw_on_create(window_t *w,uint32_t msg,uint32_t wp,void *arg,void *unused){
   (void)msg;(void)wp;(void)arg;(void)unused;
   if(!(w->flags&WINDOW_DIALOG))return;
@@ -32,10 +32,7 @@ static void aw_on_create(window_t *w,uint32_t msg,uint32_t wp,void *arg,void *un
     aw_auth_masked=password && (password->flags&TEXTEDIT_PASSWORD);
     return;
   }
-  if(!get_window_item(w,ID_CLOUD_LOGIN_CANCEL))return;
-  window_t *password=get_window_item(w,ID_CLOUD_LOGIN_PASSWORD);
-  aw_login_seen=true;aw_login_masked=password && (password->flags&TEXTEDIT_PASSWORD);
-  // The headless modal exits without a selection; no external endpoint is contacted.
+
 }
 static bool menu_has_import(void){
   for(int i=0;i<ledger_active_ribbon.menu_count;i++)if(ledger_active_ribbon.menu_items[i].id==ID_FILE_IMPORT_1C)return true;
@@ -133,12 +130,13 @@ static void startup_paths(void){
   ASSERT(!gem_init(3,(char **)no_local_dir,0) && !g_ledger->ib && !g_ledger->data_dir[0],"implicit offline book is forbidden even in developer mode");
   deregister_window_hook(evCreate,aw_on_create,NULL);g_ui_runtime.running=prior_running;gem_shutdown();
 #ifdef LEDGER_NATIVE_APPWRITE
+  aw_auth_masked=false;
   register_window_hook(evCreate,aw_on_create,NULL);
   const char *cloud[]={"ledger","--appwrite","--config","de-2026","--no-assistant"};
   bool was_running=g_ui_runtime.running;g_ui_runtime.running=false; // no graphics context in the headless harness
   bool opened=gem_init(5,(char **)cloud,0);g_ui_runtime.running=was_running;
   deregister_window_hook(evCreate,aw_on_create,NULL);
-  ASSERT(aw_login_seen && aw_login_masked,"real cloud account dialog with secure password control");
+  ASSERT(aw_auth_masked,"explicit cloud startup uses same secure aligned account form");
   ASSERT(!opened && g_ledger && !g_ledger->ib && !g_ledger->data_dir[0] && !ledger_cloud_active(),"cancel must not open a local book");
   char failed[256]={0};
   ASSERT(!ledger_cloud_native_auth(g_ledger->share_dir,"synthetic@example.invalid","test-only",false,failed,sizeof(failed)) &&
