@@ -1,4 +1,7 @@
 -- Only the existing offline calculator; no native book, bank or writable API.
+if type(math.type)~="function" or type(utf8)~="table" then
+  io.stderr:write("LEDGER_EXACT_LUA_UNAVAILABLE\n");os.exit(2)
+end
 local root=assert(arg[0]:match("^(.*)apps/ledger/tools/review_settlement_evidence%.lua$"))
 local json=dofile(root.."share/lua/orion/json.lua")
 ledger={}
