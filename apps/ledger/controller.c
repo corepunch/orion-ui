@@ -6,6 +6,7 @@
 #include "one_c_odata.h"
 #include "storage_progress.h"
 #include "ledger.h"
+#include "country_picker.h"
 #include "marketplace_host.h"
 #include <orion/commdlg/commdlg.h>
 #include <orion/user/file.h>
@@ -659,16 +660,7 @@ static void catalog_action(uint32_t table_view, uint32_t action) {
 }
 
 static void select_configuration(void) {
-  db_choice_t choice = {0};
-  result_node_t *all = (result_node_t *)send_db_message(g_ledger->catalog, dbFetch, MAKEDWORD(TABLE_CONFIGURATIONS, 0), NULL);
-  for (result_node_t *n = all; n; n = n->next) {
-    db_configuration_t *c = *(db_configuration_t **)n->data;
-    if (!strcmp(c->code, g_ledger->configuration)) choice.configuration_id = c->id;
-  }
-  free_result_list(all);
-  if (!show_ddx_dialog(&ledger_select_configuration_form, NULL, g_ledger->main_win, &choice)) return;
-  db_configuration_t *c = (db_configuration_t *)send_db_message(g_ledger->catalog, dbFind,
-    MAKEDWORD(TABLE_CONFIGURATIONS, 0), (void *)(intptr_t)choice.configuration_id);
+  const db_configuration_t *c = ledger_pick_configuration(g_ledger->main_win);
   if (!c || !strcmp(c->code, g_ledger->configuration)) return;
   axSettingsSave("ledger_configuration", c->code, strlen(c->code) + 1);
   message_box(g_ledger->main_win, ui_tr("The selected configuration opens with its own infobase\n"
