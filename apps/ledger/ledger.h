@@ -20,6 +20,7 @@
 #define LEDGER_PATH_MAX   1024
 #define LEDGER_DEFAULT_CONFIGURATION "ru-2026"
 #define LEDGER_MISSING_GOODS_BASIS "A priced goods line has no stored posting amount. Check it against the original document before posting. No entries were changed."
+#define LEDGER_EXACT_PAYMENT_UNSUPPORTED "Exact bank receipts and supplier payments are not supported yet. A durable invoice allocation cannot be recorded, so no accounting entries were posted."
 
 typedef struct {
   script_runtime_t *runtime;
