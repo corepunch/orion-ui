@@ -70,6 +70,23 @@ class Contract(unittest.TestCase):
         schema.validate_row("counterparties",{"id":1,"name":"Ж"*79},8,self.s)
         with self.assertRaises(ValueError):
             schema.validate_row("counterparties",{"id":1,"name":"Ж"*80},8,self.s)
+    def test_binary64_native_wire_codec(self):
+        for v in ("0","0.0","-0","-0.0",0.0,-0.0):
+            n=schema.native_double(v)
+            self.assertIs(type(n),int);self.assertEqual(n,0)
+        for v in ("1.0","-123.0",1.0,9007199254740992):
+            n=schema.native_double(v)
+            self.assertIs(type(n),int);self.assertEqual(n,float(v))
+        for v in ("0.1","1.2345678901234567","5e-324","1e+17","1.7976931348623157e+308"):
+            n=schema.native_double(v)
+            self.assertIs(type(n),float);self.assertEqual(n,float(v))
+        for v in ("NaN","Inf","1e309",float("nan"),float("inf"),False,9007199254740993,1<<1025,"9007199254740993"):
+            with self.assertRaises(ValueError):schema.native_double(v)
+        xml=b'<ib orion-version="8"><entries><row id="1" amount="-0.0" amount_minor="9007199254740993"/></entries></ib>'
+        row=schema.parse_native(xml,self.s)["tables"]["entries"][0]
+        self.assertIs(type(row["amount"]),int);self.assertEqual(row["amount"],0)
+        self.assertEqual(row["amount_minor"],9007199254740993)
+        with self.assertRaises(ValueError):schema.validate_row("entries",{"id":1,"amount":9007199254740993},8,self.s)
     def test_xml10_text(self):
         for ch in ("\x00","\x01","\x08","\x0b","\x0c","\x1f","\ud800","\udfff","\ufffe","\uffff"):
             with self.assertRaises(ValueError):
