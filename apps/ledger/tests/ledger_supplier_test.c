@@ -23,6 +23,9 @@ static int make_purchase(database_t *ib,database_t *cfg,int supplier,int item){
   if(!send_db_message(ib,dbInsert,TABLE_DOC_LINES,&line)||!ledger_post(ib,cfg,id))return 0;
   return id;
 }
+static bool reject_provider_write(void *context,const void *bytes,size_t size){
+  (void)bytes;(void)size;(*(int*)context)++;return false;
+}
 static void test_received_supplier(void){
   TEST("Local native supplier receipt: exact source binding, immutable retained bytes, v11 reopen and recovery");
   DB_CLASS(db_schema_xml);DB_CLASS(ledger_ib);g_ledger=&book;
@@ -91,6 +94,24 @@ static void test_received_supplier(void){
   db_schema_def_t old=*ledger_local_book_schema();old.version=10;old.table_count-=2;
   ASSERT_NULL(create_database_with_schema_readonly("old","db_schema_xml",&old,path));
   ASSERT_NULL(create_database_with_schema_readonly("cloud","db_schema_xml",ledger_appwrite_book_schema(),path));
+  ASSERT_TRUE(ledger_supplier_profile_ok(ib,"de-2026"));ASSERT_FALSE(ledger_supplier_profile_ok(ib,"nz-2026"));
+  database_t *cloud=create_database_with_schema("ib","ledger_ib",ledger_appwrite_book_schema(),"");
+  ASSERT_NOT_NULL(cloud);int writes=0;
+  ASSERT_FALSE(db_schema_xml_open_provider(cloud,current,current_size,reject_provider_write,&writes));
+  database_discard_on_destroy(cloud);destroy_database(cloud);ASSERT_EQUAL(writes,0);
+  // A forged v10 version tag with unknown v11 evidence cannot be silently loaded.
+  char *version=strstr(current,"orion-version=\"11\"");ASSERT_NOT_NULL(version);
+  version[strlen("orion-version=\"1")]='0';
+  cloud=create_database_with_schema("ib","ledger_ib",ledger_appwrite_book_schema(),"");ASSERT_NOT_NULL(cloud);
+  ASSERT_FALSE(db_schema_xml_open_provider(cloud,current,current_size,reject_provider_write,&writes));
+  database_discard_on_destroy(cloud);destroy_database(cloud);ASSERT_EQUAL(writes,0);
+  version[strlen("orion-version=\"1")]='1';
+  static const char forged_root[]="<ib orion-version=\"10\"><supplier_originals><supplier_original id=\"1\"/></supplier_originals></ib>";
+  cloud=create_database_with_schema("ib","ledger_ib",ledger_appwrite_book_schema(),"");ASSERT_NOT_NULL(cloud);
+  ASSERT_FALSE(db_schema_xml_open_provider(cloud,forged_root,sizeof(forged_root)-1,reject_provider_write,&writes));
+  database_discard_on_destroy(cloud);destroy_database(cloud);ASSERT_EQUAL(writes,0);
+
+
   char output[2048],output2[2048];
   snprintf(output,sizeof(output),"%s/supplier-source.xml",dir);
   snprintf(output2,sizeof(output2),"%s/supplier-source-reopened.xml",dir);
