@@ -54,7 +54,7 @@ jobs:
   issued-original-macos:
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: macos-15
-    timeout-minutes: 18
+    timeout-minutes: 26
     steps:
       - uses: actions/checkout@v4
         with:
@@ -72,6 +72,7 @@ jobs:
           ./build/bin/test_filepicker_test
           ./build/bin/test_filepicker_native_test
       - name: Exercise signed application's actual issue and recovery UI
+        timeout-minutes: 12
         run: python3 -B apps/ledger/tests/review_issued_original_desktop.py --app build/bin/ledger --checker build/bin/ledger-fixture-check --header build/generated/apps/ledger/ledger.h --proof build/issued-original-witness-macos --visible
       - name: Retain signed native synthetic screenshots
         if: always()
