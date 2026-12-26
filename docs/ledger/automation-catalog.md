@@ -357,6 +357,17 @@ Tags: settlements, receivables, payables
 |---|---|---|---|
 | `as_of` | `string` | yes | Inclusive ISO booking cutoff date; not a historical database snapshot. |
 
+## Recipe `report.exact_tax_reconciliation` — Exact VAT/GST reconciliation (DE, GB, IE, NZ, MT)
+
+Compare exact existing posted taxable domestic invoice lines with original native line and GL snapshots. Separate recorded tax and booking periods, show stored rate identities, identify omitted/unmatched evidence. Working paper only, not a return or tax liability calculation.
+
+Tags: tax, reconciliation
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `date_from` | `string` | yes | Inclusive ISO start of tax/booking comparison period. |
+| `date_to` | `string` | yes | Inclusive ISO end of tax/booking comparison period. |
+
 ## Recipe `check.month` — Check before closing
 
 Check period for unposted documents and missing exchange rates. Does not perform closing or repair accounting automatically.

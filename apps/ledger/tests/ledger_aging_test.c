@@ -85,6 +85,12 @@ static void test_country(const char *config,const char *country) {
   const db_document_t *m=(void *)send_db_message(g_ledger->ib,dbInsert,TABLE_DOCUMENTS,&missing);ASSERT_NOT_NULL(m);int mid=m->id;
   db_entry_t unmapped={.document_id=mid,.debit_id=de?9:2,.credit_id=de?7:1,.amount=1.00};snprintf(unmapped.date,sizeof(unmapped.date),"2026-12-01");
   ASSERT_TRUE(send_db_message(g_ledger->ib,dbInsert,TABLE_ENTRIES,&unmapped));ASSERT_TRUE(ledger_post(g_ledger->ib,g_ledger->cfg,mid));
+  // An unrelated legacy manual VAT-account adjustment is a real posted
+  // GL movement, not an ordinary taxable invoice or a carry-forward guess.
+  db_document_t tax_adjustment={.doc_type_id=optype->id};snprintf(tax_adjustment.date,sizeof(tax_adjustment.date),"2026-12-01");
+  const db_document_t *adj=(void *)send_db_message(g_ledger->ib,dbInsert,TABLE_DOCUMENTS,&tax_adjustment);ASSERT_NOT_NULL(adj);int adjid=adj->id;
+  db_entry_t adjline={.document_id=adjid,.debit_id=de?11:3,.credit_id=de?7:1,.amount=1.23};snprintf(adjline.date,sizeof(adjline.date),"2026-12-01");
+  ASSERT_TRUE(send_db_message(g_ledger->ib,dbInsert,TABLE_ENTRIES,&adjline));ASSERT_TRUE(ledger_post(g_ledger->ib,g_ledger->cfg,adjid));
   ASSERT_TRUE(ledger_reverse_posting(g_ledger->ib,g_ledger->cfg,original,"2027-01-02","QA synthetic accounting reversal"));
   if(de) { // the bundled German teaching seed has one prior unposted draft; delete it only in this test book
     const db_document_t *old=(void *)send_db_message(g_ledger->ib,dbFind,TABLE_DOCUMENTS,(void *)(intptr_t)6);
@@ -94,6 +100,7 @@ static void test_country(const char *config,const char *country) {
   ASSERT_TRUE(send_db_message(g_ledger->ib,dbSave,0,NULL));
   size_t before_size=0,after_size=0;unsigned char *before=book_bytes(g_ledger->ib->source_path,&before_size);ASSERT_NOT_NULL(before);
   ASSERT_TRUE(run_aging_script());
+  char taxerr[512];bool taxok=ledger_script_run("apps/ledger/tests/tax_native.lua",false,taxerr,sizeof(taxerr));if(!taxok)fprintf(stderr,"Tax check: %s\n",taxerr);ASSERT_TRUE(taxok);
   ASSERT_FALSE(send_db_message(g_ledger->ib,dbGetDirty,0,NULL));
   // Actual browser bridge uses the same generated metadata and HTML recipe.
   lua_State *l=luaL_newstate();ASSERT_NOT_NULL(l);
@@ -103,6 +110,7 @@ static void test_country(const char *config,const char *country) {
   char path[512];snprintf(path,sizeof(path),"%s",g_ledger->ib->source_path);ledger_script_close();destroy_database(g_ledger->ib);
   g_ledger->ib=create_database_with_schema_readonly("ib","ledger_ib",&ledger_ib_schema,path);ASSERT_NOT_NULL(g_ledger->ib);register_database("ib",g_ledger->ib);
   ASSERT_TRUE(ledger_script_open(g_ledger->config_dir,g_ledger->data_dir));ASSERT_TRUE(run_aging_script());
+  ASSERT_TRUE(ledger_script_run("apps/ledger/tests/tax_native.lua",false,taxerr,sizeof(taxerr)));
   ASSERT_FALSE(send_db_message(g_ledger->ib,dbGetDirty,0,NULL));
   unsigned char *after=book_bytes(path,&after_size);ASSERT_NOT_NULL(after);ASSERT(before_size==after_size&&!memcmp(before,after,before_size),"native recipe and explicit read-only reopen did not modify the source file");free(before);free(after);
   ledger_script_close();destroy_database(g_ledger->ib);destroy_database(g_ledger->cfg);PASS();
