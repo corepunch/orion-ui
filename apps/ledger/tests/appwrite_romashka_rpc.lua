@@ -1,4 +1,4 @@
--- luacheck: globals transport json rom_client_path
+-- luacheck: globals transport json rom_client_path rom_book_name
 -- Test RPC over standard input/output only. Python owns the independent
 -- in-memory reference server; this process supplies shipping native XML+SHA.
 local J,T=json,transport
@@ -19,7 +19,7 @@ T.call=rpc
 local function open(mode)
   local argument=rom_client_path:gsub("client%.lua$","schema.json")
   local s=assert(loadfile(rom_client_path))()(argument,T,J)
-  local xml=s.open('ru-2026:Romashka native fixture',mode or 'open')
+  local xml=s.open(rom_book_name or 'ru-2026:Romashka native fixture',mode or 'open')
   return s,xml
 end
 function rom_mock_start()live=open('create');rpc('__reset',{})end
