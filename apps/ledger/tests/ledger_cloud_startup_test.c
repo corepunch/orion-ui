@@ -47,6 +47,11 @@ static void startup_paths(void){
   const char *local[]={"ledger","--config","ru-2026","--data",path,"--no-assistant"};
   ASSERT(gem_init(6,(char **)local,0),"normal explicit local startup");
   ASSERT(g_ledger->ib && g_ledger->ib->source_path[0] && !ledger_cloud_active(),"local file provider");
+  // The actual generated Lua exports must match Controller:status. A missing
+  // binding makes the real app title remain Ledger instead of Home.
+  char status_error[2048]="";
+  ASSERT(script_runtime_invoke(g_ledger->runtime,g_ledger->controller,"status",NULL,status_error,sizeof(status_error)),status_error);
+
   char file[180];snprintf(file,sizeof(file),"%s/infobase.xml",path);ASSERT(axPathExists(file),"native local seed saved");
   ASSERT(menu_has_import(),"Russian menu exposes 1C import");
   ASSERT_STR_EQUAL(LEDGER_DEFAULT_CONFIGURATION,"de-2026");
