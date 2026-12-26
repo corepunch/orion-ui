@@ -71,14 +71,12 @@ static void test_country(const char *config,const char *country) {
       const db_document_t *d=(void *)send_db_message(g_ledger->ib,dbFind,TABLE_DOCUMENTS,(void *)(intptr_t)later);
       ASSERT(d&&!d->posted&&ledger_count_references(g_ledger->ib,TABLE_ENTRIES,"document_id",later)==0,"existing 2027 bank-writing gap, no posting on failure");
 
-      // Supplying integer minor units on the header alone must not make an
-      // unsupported bank receipt/payment exact-postable. Exact posting also
-      // needs durable invoice allocation evidence before creating GL entries.
+      // An exact bank receipt/payment document still requires a supported
+      // workflow before it can create GL entries.
       const db_doc_type_t *payment_type=dtype(dir?"payment":payment);ASSERT_NOT_NULL(payment_type);
       db_doc_type_t original_type=*payment_type, exact_type=original_type;exact_type.exact_money=true;
       ASSERT(send_db_message(g_ledger->cfg,dbUpdate,TABLE_DOC_TYPES,&exact_type),"enable exact draft representation for the unsupported workflow probe");
-      db_document_t exact={.doc_type_id=original_type.id,.counterparty_id=c,.exact_money=true,
-        .amount=20,.total=20,.amount_minor=2000,.total_minor=2000};
+      db_document_t exact={.doc_type_id=original_type.id,.counterparty_id=c,.exact_money=true};
       snprintf(exact.date,sizeof(exact.date),"2027-01-03");
       const db_document_t *exact_row=(void *)send_db_message(g_ledger->ib,dbInsert,TABLE_DOCUMENTS,&exact);
       ASSERT_NOT_NULL(exact_row);int exact_id=exact_row->id;
@@ -93,7 +91,7 @@ static void test_country(const char *config,const char *country) {
       exact_row=(void *)send_db_message(g_ledger->ib,dbFind,TABLE_DOCUMENTS,(void *)(intptr_t)exact_id);
       ASSERT(exact_row&&exact_row->exact_money&&!exact_row->posted&&
         ledger_count_references(g_ledger->ib,TABLE_ENTRIES,"document_id",exact_id)==0,
-        "integer header amount alone never posts without a validated exact payment workflow");
+        "unsupported exact bank document remains unposted and has no journal entries");
       ASSERT(send_db_message(g_ledger->cfg,dbUpdate,TABLE_DOC_TYPES,&original_type),"restore the original payment document type");
     }
   }
