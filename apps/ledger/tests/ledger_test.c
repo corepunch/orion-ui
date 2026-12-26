@@ -857,6 +857,16 @@ static bool file_contains(const char *path, const char *a, const char *b) {
   return strstr(text, a) && (!b || strstr(text, b)) && !strstr(text, "{{");
 }
 
+static bool file_lacks(const char *path, const char *token) {
+  static char text[1 << 16];
+  FILE *f = fopen(path, "rb");
+  if (!f) return false;
+  size_t n = fread(text, 1, sizeof(text) - 1, f);
+  fclose(f);
+  text[n] = '\0';
+  return !strstr(text, token) && !strstr(text, "{{");
+}
+
 static void test_ru_2026(void) {
   TEST("ru-2026: VAT 22 % and 10 % books, progressive income tax, contribution cap, 2026 forms");
   database_t *cfg = g_ledger->cfg, *ib = g_ledger->ib;
@@ -888,9 +898,28 @@ static void test_ru_2026(void) {
   ASSERT_EQUAL(ledger_print_document(sale->id, report, sizeof(report)), 3);
   ASSERT(file_contains(TMP_DIR "/print/РТ-0001-vat-invoice.html", "СЧЕТ-ФАКТУРА № РТ-0001 от 10.03.2026", "Российский рубль, 643"), "invoice per Decree 1137");
   ASSERT(file_contains(TMP_DIR "/print/РТ-0001-universal-transfer-document.html", "Статус:", "ИП Иванов Иван Иванович"), "UPD");
+  set_period("2026-03-01", "2026-03-31", "51");
   ASSERT_EQUAL(ledger_print_reports(report, sizeof(report)), 6);
   ASSERT(file_contains(TMP_DIR "/print/sales-book.html", "КНИГА ПРОДАЖ", "ИП Иванов Иван Иванович"), "sales book");
   ASSERT(file_contains(TMP_DIR "/print/purchase-book.html", "КНИГА ПОКУПОК", "Торговый дом Альфа"), "purchase book");
+  ASSERT(file_contains(TMP_DIR "/print/vat-summary.html", "за период с 01.03.2026 по 31.03.2026", "Продажи (книга продаж)"),
+         "internal VAT summary shows the selected date range");
+  ASSERT(file_contains(TMP_DIR "/print/vat-summary.html",
+         "<td class=\"c\">10%</td><td class=\"c\">1</td><td class=\"r\">3000.00</td><td class=\"r b\">300.00</td>", NULL) &&
+         file_contains(TMP_DIR "/print/vat-summary.html",
+         "<td class=\"c\">22%</td><td class=\"c\">2</td><td class=\"r\">229000.00</td><td class=\"r b\">50380.00</td>", NULL),
+         "internal VAT summary preserves totals from sales and purchase books");
+  ASSERT(file_lacks(TMP_DIR "/print/vat-summary.html", "Код строки раздела 3") &&
+         file_lacks(TMP_DIR "/print/vat-summary.html", "010 (22%)") &&
+         file_lacks(TMP_DIR "/print/vat-summary.html", "020 (10%)") &&
+         file_lacks(TMP_DIR "/print/vat-summary.html", "030–040") &&
+         file_lacks(TMP_DIR "/print/vat-summary.html", ">120</td>") &&
+         file_lacks(TMP_DIR "/print/vat-summary.html", "строка 200") &&
+         file_lacks(TMP_DIR "/print/vat-summary.html", "строка 210") &&
+         file_lacks(TMP_DIR "/print/vat-summary.html", "к возмещению") &&
+         file_lacks(TMP_DIR "/print/vat-summary.html", "Срок уплаты") &&
+         file_lacks(TMP_DIR "/print/vat-summary.html", "558@"),
+         "internal VAT summary contains no unverified return codes or payment claim");
   ASSERT(file_contains(TMP_DIR "/print/trial-balance.html", "ОБОРОТНО-САЛЬДОВАЯ ВЕДОМОСТЬ", "Расчетные счета"), "trial balance form");
   ASSERT(file_contains(TMP_DIR "/print/general-journal.html", "ЖУРНАЛ ОПЕРАЦИЙ", "Реализация товаров РТ-0001"), "journal form");
   ASSERT(ledger_count_references(g_ledger->cfg, TABLE_REGULATIONS, "area", 0) == 0, "regulations filter by text, not by number");

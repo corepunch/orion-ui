@@ -2,7 +2,7 @@
   "profiles": {
     "de-2026": {
       "rows": 128,
-      "typed_sha256": "a8dce064f6af8ed27e499738175ceb77986f29475edc456d4029d2e7c6d711ff",
+      "typed_sha256": "81ee89d9b36eca8f411f15145fc0cb76338b791f0a7361197921136f2b09fd53",
       "revision": "Source-reviewed structured domestic B2B issue route for 2027 (2026-12-25)"
     },
     "gb-2026": {
@@ -27,7 +27,7 @@
     },
     "ru-2026": {
       "rows": 217,
-      "typed_sha256": "b0618979019ef964be7e3449c51b25d24d2384dab23524f1e8659e1a0b1d1ede"
+      "typed_sha256": "b622459ef3ae6748938fc8cf5113565539f9713969268a5e6a40f22f54ab386b"
     }
   },
   "retired_charts": {
