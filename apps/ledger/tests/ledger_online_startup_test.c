@@ -59,8 +59,9 @@ static void production_storage_gate(void){
   ASSERT(!gem_init(5,(char **)recover,0) && !g_ledger->ib && !axPathExists(root),"production legacy recovery flags refused");
   ledger_storage_choice_t choice={.primary=LEDGER_STORAGE_LOCAL};
   ASSERT(!ledger_open_storage(&choice,false),"local provider is not compiled into production");
+  ASSERT(!ledger_command_allowed(ID_FILE_ACCOUNT_DATA),"unauthenticated QA or no-book session has no account actions");
   g_ledger->demo_mode=true;
-  ASSERT(!ledger_command_allowed(ID_FILE_EXPORT_BOOK) && !ledger_command_allowed(ID_FILE_CONFIGURATION) &&
+  ASSERT(!ledger_command_allowed(ID_FILE_EXPORT_BOOK) && !ledger_command_allowed(ID_FILE_ACCOUNT_DATA) && !ledger_command_allowed(ID_FILE_CONFIGURATION) &&
          !ledger_command_allowed(ID_FILE_IMPORT_1C) && !ledger_command_allowed(ID_FILE_MARKETPLACE) &&
          !ledger_command_allowed(ID_FILE_RECIPES) && !ledger_command_allowed(ID_FILE_ADDON),
          "demo session does not allow ordinary book export/switch or external actions");
