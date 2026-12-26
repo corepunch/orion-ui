@@ -17,6 +17,27 @@ ledger_t *g_ledger;
 #include "apps/ledger/supplier_original.c"
 #include "apps/ledger/home.c"
 
+#ifdef LEDGER_TRUSTED_INTENT_PROTOTYPE
+// The worker exists only in explicitly gated builds. The sandbox owns the
+// input/output channels; no user-controlled destination, path or script.
+static bool trusted_emit_result(const char *path) {
+  FILE *f=fopen(path,"rb");
+  if(!f)return false;
+  bool ok=fseek(f,0,SEEK_END)==0;
+  long size=ok?ftell(f):-1;
+  ok=size>0&&size<=128*1024&&fseek(f,0,SEEK_SET)==0;
+  unsigned char buffer[4096];
+  long left=size;
+  while(ok&&left>0){
+    size_t n=left<(long)sizeof(buffer)?(size_t)left:sizeof(buffer);
+    if(fread(buffer,1,n,f)!=n||fwrite(buffer,1,n,stdout)!=n)ok=false;
+    left-=(long)n;
+  }
+  if(fclose(f)!=0)ok=false;
+  return ok&&fflush(stdout)==0;
+}
+#endif
+
 int main(int argc, char **argv) {
   // Offline public release metadata, no company, accounting data or network access.
   if(argc==3 && !strcmp(argv[1],"--print-business-profile")) {
@@ -30,9 +51,10 @@ int main(int argc, char **argv) {
   const char *profile_file=NULL;
   const char *intent=NULL,*actor=NULL,*event_date=NULL,*reason=NULL;
   int intent_document=0,intent_form=0;
-  bool write = false;
+  bool write = false, trusted_result = false;
   for (int i = 1; i < argc; i++) {
     if (!strcmp(argv[i], "--write")) write = true;
+    else if (!strcmp(argv[i],"--trusted-result")&&!trusted_result)trusted_result=true;
     else if (i + 1 < argc && !strcmp(argv[i], "--config")) configuration = argv[++i];
     else if (i + 1 < argc && !strcmp(argv[i], "--data")) data = argv[++i];
     else if (i + 1 < argc && !strcmp(argv[i], "--script")) script = argv[++i];
@@ -52,7 +74,7 @@ int main(int argc, char **argv) {
     else { fprintf(stderr, "Usage: ledger-run --data DIR (--script FILE | --request FILE [--business-profile LOCK]) [--config CODE] [--share DIR] [--write]\n"); return 2; }
   }
 #ifndef LEDGER_TRUSTED_INTENT_PROTOTYPE
-  if(intent)return 2;  // never available in standard public/headless builds
+  if(intent||trusted_result)return 2;  // never available in standard public/headless builds
 #endif
   bool trusted_nz=intent&&!strcmp(configuration,"nz-2026")&&
     (!strcmp(intent,"post")||!strcmp(intent,"issue-original")||!strcmp(intent,"cancel-unpaid"));
@@ -65,7 +87,7 @@ int main(int argc, char **argv) {
     snprintf(state.archive_actor,sizeof(state.archive_actor),"%s",actor);
     state.trusted_transient_intent=true;
     snprintf(state.configuration,sizeof(state.configuration),"%s",configuration);
-  }else if(actor||event_date||reason||intent_form||intent_document)return 2;
+  }else if(actor||event_date||reason||intent_form||intent_document||trusted_result)return 2;
   if (!data || ((!!script + !!request + !!intent)!=1) || strchr(configuration, '/') || strchr(configuration, '\\') ||
       (request && !ledger_request_config(configuration))) {
     fprintf(stderr, "[ledger-run] --data and exactly one of --script or --request are required; request mode requires a published Ledger jurisdiction\n");
@@ -143,6 +165,9 @@ int main(int argc, char **argv) {
     fprintf(stderr, "[ledger-run] cannot save infobase\n"); ok = false;
     if (response) response[0] = '\0';
   }
+#ifdef LEDGER_TRUSTED_INTENT_PROTOTYPE
+  if(ok&&trusted_result&&!trusted_emit_result(ib_path))ok=false;
+#endif
   bool delivered = request && response && response[0];
   if (request) puts(delivered ? response : "{\"ok\":false,\"error\":\"request failed\"}");
   free(response);
