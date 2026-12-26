@@ -13,8 +13,41 @@ PERMS = ['create("users")']
 
 def native_types():
     db = ET.parse(ROOT / "ledger.orion").find(".//database[@name='ib']")
-    return {t.attrib["name"]: {f.attrib["name"]: f.attrib for f in t.findall("field") if not f.get("computed")}
-            for t in db.findall("table") if t.get("transient") != "true"}
+    return {t.attrib["name"]: {f.attrib["name"]: f.attrib for f in t.findall("field") if not f.get("computed") and f.get("local-only") != "true"}
+            for t in db.findall("table") if t.get("transient") != "true" and t.get("local-only") != "true"}
+
+def synthetic_fixture_v8(data):
+    """Project a generated QA reference containing no local bank evidence."""
+    root = ET.fromstring(data)
+    if root.get("orion-version") == "8":
+        return data
+    if root.tag != "ib" or root.get("orion-version") != "9":
+        raise ValueError("Unexpected synthetic Ledger fixture version")
+    db = ET.parse(ROOT / "ledger.orion").find(".//database[@name='ib']")
+    for table in db.findall("table"):
+        rows = root.find(table.get("name"))
+        if rows is None:
+            continue
+        if table.get("local-only") == "true":
+            if len(rows) or rows.attrib:
+                raise ValueError("Synthetic reference contains local-only rows")
+            root.remove(rows)
+            continue
+        local_fields = [f for f in table.findall("field") if f.get("local-only") == "true"]
+        for row in rows:
+            for field in local_fields:
+                name = field.get("name")
+                empty = ("", "0") if field.get("type") == "integer" else ("",)
+                if row.find(name) is not None or row.attrib.pop(name, "") not in empty:
+                    raise ValueError("Synthetic reference contains local-only fields")
+    history = root.attrib.pop("orion-history", None)
+    if history:
+        history = history.split(",")
+        if len(history) < 2 or history[-1] != "9":
+            raise ValueError("Unexpected synthetic Ledger migration history")
+        root.set("orion-history", ",".join(history[:-1]))
+    root.set("orion-version", "8")
+    return ET.tostring(root, encoding="utf-8", xml_declaration=True)
 
 def col(key, kind, size=None, required=False):
     return dict(key=key,type=kind,required=required,**({"size":size} if size else {}))

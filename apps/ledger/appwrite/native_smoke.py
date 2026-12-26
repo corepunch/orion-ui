@@ -7,6 +7,7 @@ from datetime import datetime, timezone, timedelta
 from provision import ROOT,api_key
 from seed_examples import NoRedirect
 sys.path.insert(0,str(ROOT/"share"))
+from provision import synthetic_fixture_v8
 from reference_client import Appwrite, Books, ENDPOINT,PROJECT,META,model,parse_xml,q
 def run(args):
     api=Appwrite();email="ledger-native-qa-"+uuid.uuid4().hex+"@example.com";pw=secrets.token_urlsafe(34); key=api_key(args.env_file)
@@ -37,7 +38,7 @@ def run(args):
                     print(config,command[0],"verified",flush=True)
                 if len(set(outputs))!=1: raise RuntimeError("The native accounting reports differ.")
                 book=Books(api,uid,config,"Fictional teaching book"); loaded=book.load()
-                native=parse_xml(dest.read_bytes(),model());remote=parse_xml(loaded,model())
+                native=parse_xml(synthetic_fixture_v8(dest.read_bytes()),model());remote=parse_xml(loaded,model())
                 assert parse_xml(recovery.read_bytes(),model())==remote
                 assert remote==at_create  # Including verbatim native UTC audit timestamps after a fresh login.
                 # Independent real postings have different wall-clock times. Validate (never change)
@@ -88,7 +89,7 @@ def run(args):
             assert prior==b.head() and Books(api,uid,"ru-2026","Wrong book").head()==(0,None)
             assert Books(api,uid,"de-2026","1C import verification").head()==(0,None)
             native(["--1c-qa-reopen",str(paths[2])])
-            snapshots=[parse_xml(p.read_bytes(),model()) for p in paths]
+            snapshots=[parse_xml(synthetic_fixture_v8(paths[0].read_bytes()),model())]+[parse_xml(p.read_bytes(),model()) for p in paths[1:]]
             assert snapshots[1]==snapshots[2]  # exact historical timestamps and every typed field
             for snap in snapshots[:2]:
                 for row in snap[1]["posting_revisions"]+snap[1]["period_closures"]:
