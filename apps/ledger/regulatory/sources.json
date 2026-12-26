@@ -1839,6 +1839,189 @@
       "title": "SGB VI § 168 — Beitragstragung bei Beschäftigten",
       "url": "https://www.gesetze-im-internet.de/sgb_6/__168.html",
       "watch": "Проверять распределение взносов, условия и дату действия; сверять расчётную базу отдельно."
+    },
+    {
+      "id": "de-gobd-amendment",
+      "countries": [
+        "de"
+      ],
+      "authority": "Bundesministerium der Finanzen",
+      "topics": [
+        "law",
+        "accounting"
+      ],
+      "title": "GoBD: письмо об изменении от 14.07.2025",
+      "url": "https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Weitere_Steuerthemen/Abgabenordnung/2025-07-14-GoBD-2-aenderung.html",
+      "watch": "Проверять содержание поправки GoBD, публикацию и дату её действия; отдельно оценивать применимость к продукту."
+    },
+    {
+      "id": "de-bmf-pap-interface",
+      "countries": [
+        "de"
+      ],
+      "authority": "Bundesministerium der Finanzen",
+      "topics": [
+        "forms",
+        "payroll"
+      ],
+      "title": "Интерфейс BMF для программ Ablaufplan (PAP)",
+      "url": "https://www.bmf-steuerrechner.de/interface/programmablauf.xhtml",
+      "watch": "Проверять опубликованные версии PAP и даты применения. Интерфейс не подтверждает полноту реализации расчёта зарплаты."
+    },
+    {
+      "id": "gb-hmrc-vat-mtd-guide",
+      "countries": [
+        "gb"
+      ],
+      "authority": "HM Revenue & Customs",
+      "topics": [
+        "vat",
+        "forms"
+      ],
+      "title": "Making Tax Digital for VAT: руководство HMRC",
+      "url": "https://developer.service.hmrc.gov.uk/guides/vat-mtd-end-to-end-service-guide/",
+      "watch": "Проверять требования к цифровым связям, интерфейсу и проверкам; публикация руководства не подтверждает допуск Ledger к подаче."
+    },
+    {
+      "id": "gb-vat-compatible-software",
+      "countries": [
+        "gb"
+      ],
+      "authority": "HM Revenue & Customs / GOV.UK",
+      "topics": [
+        "vat",
+        "updates"
+      ],
+      "title": "Программное обеспечение, совместимое с MTD for VAT",
+      "url": "https://www.gov.uk/guidance/find-software-thats-compatible-with-making-tax-digital-for-vat",
+      "watch": "Проверять официальный перечень и условия допуска; не заявлять совместимость или авторизацию без отдельного подтверждения."
+    },
+    {
+      "id": "gb-income-tax-mtd-software",
+      "countries": [
+        "gb"
+      ],
+      "authority": "HM Revenue & Customs / GOV.UK",
+      "topics": [
+        "law",
+        "forms",
+        "updates"
+      ],
+      "title": "Программное обеспечение для Making Tax Digital for Income Tax",
+      "url": "https://www.gov.uk/guidance/choose-the-right-software-for-making-tax-digital-for-income-tax",
+      "watch": "Проверять этапы, условия и актуальную совместимость; не трактовать страницу как доказательство готовности Ledger к подаче."
+    },
+    {
+      "id": "ie-vat-accounting",
+      "countries": [
+        "ie"
+      ],
+      "authority": "Revenue Commissioners",
+      "topics": [
+        "vat",
+        "accounting"
+      ],
+      "title": "Как учитывать НДС в Ирландии",
+      "url": "https://www.revenue.ie/en/vat/accounting-for-vat/how-to-account-for-value-added-tax/index.aspx",
+      "watch": "Проверять официальные указания по учёту НДС и их даты; применимость конкретного режима требует отдельной проверки."
+    },
+    {
+      "id": "nz-gst-filing",
+      "countries": [
+        "nz"
+      ],
+      "authority": "Inland Revenue New Zealand",
+      "topics": [
+        "vat",
+        "forms",
+        "reporting"
+      ],
+      "title": "GST: подача декларации и возврат",
+      "url": "https://www.ird.govt.nz/gst/filing-and-paying-gst-and-refunds/filing-gst",
+      "watch": "Проверять формы, сроки и требования к подаче; наличие инструкции не подтверждает интеграцию или право отправки."
+    },
+    {
+      "id": "nz-digital-service-providers",
+      "countries": [
+        "nz"
+      ],
+      "authority": "Inland Revenue New Zealand",
+      "topics": [
+        "forms",
+        "updates"
+      ],
+      "title": "Digital service providers",
+      "url": "https://www.ird.govt.nz/digital-service-providers",
+      "watch": "Проверять актуальные требования и процесс признания поставщика; не заявлять одобрение Ledger без подтверждения IRD."
+    },
+    {
+      "id": "mt-fiscal-receipts-invoices",
+      "countries": [
+        "mt"
+      ],
+      "authority": "Malta Tax and Customs Administration",
+      "topics": [
+        "vat",
+        "forms",
+        "invoicing"
+      ],
+      "title": "Фискальные чеки, счета и кредитные ноты",
+      "url": "https://mtca.gov.mt/business-tax/vat1/vat-compliance/fiscal-receipts--invoices-and--credit-notes/fiscal-receipts--invoices-and-credit-notes",
+      "watch": "Проверять действующие требования к фискальным чекам, счетам и кредитным нотам, включая даты действия и исключения."
+    },
+    {
+      "id": "ru-eu-regulation-833-2014",
+      "countries": [
+        "ru"
+      ],
+      "authority": "European Union / EUR-Lex",
+      "topics": [
+        "law",
+        "updates"
+      ],
+      "title": "Регламент (ЕС) № 833/2014, консолидированный текст",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX%3A02014R0833-20260724",
+      "watch": "Проверять статью 5n, приложение XXXIX, актуальные изменения, территориальный охват и дату действия с независимым юридическим анализом; ссылка не является выводом о применимости."
+    },
+    {
+      "id": "ru-eu-regulation-833-2014-current",
+      "countries": [
+        "ru"
+      ],
+      "authority": "European Union / EUR-Lex",
+      "topics": [
+        "law",
+        "updates"
+      ],
+      "title": "Регламент (ЕС) № 833/2014 — карточка и действующая консолидация",
+      "url": "https://eur-lex.europa.eu/eli/reg/2014/833/oj",
+      "watch": "Проверять доступную текущую консолидацию и историю изменений; вручную сверять дату редакции и статью 5n с приложением XXXIX. Карточка не является выводом о территориальной или предметной применимости."
+    },
+    {
+      "id": "mt-social-security-class-1-2027",
+      "countries": [
+        "mt"
+      ],
+      "authority": "Social Security Malta",
+      "topics": [
+        "payroll"
+      ],
+      "title": "Social security contributions — Class 1, 2027",
+      "url": "https://socialsecurity.gov.mt/en/information-and-applications-for-benefits-and-services/social-security-contributions/social-security-contributions-class-1-2027/",
+      "watch": "Проверять официальную таблицу Class 1 за 2027 год, её даты действия и разъяснения. Это источник для будущей реализации; профиль Ledger для Мальты не поддерживает расчёт зарплаты."
+    },
+    {
+      "id": "mt-social-security-class-2-2027",
+      "countries": [
+        "mt"
+      ],
+      "authority": "Social Security Malta",
+      "topics": [
+        "payroll"
+      ],
+      "title": "Social security contributions — Class 2, 2027",
+      "url": "https://socialsecurity.gov.mt/en/information-and-applications-for-benefits-and-services/social-security-contributions/social-security-contributions-class-2-2027/",
+      "watch": "Проверять официальную таблицу Class 2 за 2027 год, её даты действия и разъяснения. Это источник для будущей реализации; профиль Ledger для Мальты не поддерживает расчёт зарплаты."
     }
   ]
 }
