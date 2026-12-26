@@ -1,18 +1,25 @@
 #!/usr/bin/env python3
-"""Publish only the two immutable, bundled, fictional teaching fixtures. Never read a user book."""
+"""Publish only immutable cloud-enabled release fixtures. Never read a user book."""
 import argparse, hashlib, json, re, sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 import urllib.request, urllib.error
 from provision import ROOT, ENDPOINT, PROJECT, DB, api_key
+sys.path.insert(0, str(ROOT / "tools"))
+from release_profiles import RELEASE_COUNTRIES
 
 RETIRED = {"ru-2003":"afe13d1217106055067352115c6db6e614e40b524538e42b2c6a8c5d25222ef5",
            "de-2003":"89f7ff68aa015a54cd54a2ac46df2fb5d73345586ec14f9e407a6e1fe6293bb5"}
 
 def current_examples():
     catalog=ET.parse(ROOT/"share/configurations/index.xml")
-    values=[c.get("code") for c in catalog.findall("./configurations/configuration") if c.get("cloud_example")=="1"]
-    if not values or len(set(values))!=len(values) or any(not re.fullmatch(r"[a-z]{2}-[0-9]{4}",c) or c in RETIRED for c in values):
+    rows=catalog.findall("./configurations/configuration")
+    allowed={f"{country}-2026" for country in RELEASE_COUNTRIES}
+    flagged=[c.get("code") for c in rows if c.get("cloud_example")=="1"]
+    unexpected=[code for code in flagged if code not in allowed and code!="ru-2026"]
+    values=[code for code in flagged if code in allowed]
+    if (unexpected or not values or len(set(values))!=len(values) or
+        any(not isinstance(c,str) or not re.fullmatch(r"[a-z]{2}-[0-9]{4}",c) or c in RETIRED for c in values)):
         raise ValueError("Invalid current cloud example catalog")
     return values
 
