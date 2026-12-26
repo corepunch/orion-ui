@@ -1,0 +1,148 @@
+"""Qualification-only server identity and owner-book lookup contract.
+
+Inputs are metadata from JWT-only Account.get, *never* a caller-provided
+account body or role. The injected backend has server-only access to the
+registry tables. No deployment, network client, deletion or shared-book role
+management is implemented here.
+"""
+from datetime import datetime
+from hashlib import sha256
+import json
+import re
+from secrets import token_hex
+import unicodedata
+
+ACCOUNTS = "account_generations"
+BOOKS = "books"
+_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,35}\Z")
+_DATE = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|\+00:00)\Z")
+_KEY = re.compile(r"[0-9a-f]{32}\Z")
+_DIGEST = re.compile(r"[0-9a-f]{64}\Z")
+_ACTIONS = frozenset({"read", "export", "publish"})
+
+
+class Conflict(Exception):
+    """Backend confirmed unique-row/index conflict (not ambiguous transport)."""
+
+
+def _hash(parts):
+    return sha256(json.dumps(parts, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
+
+
+def verified_identity(account):
+    if not isinstance(account, dict) or account.get("status") is not True:
+        raise PermissionError("Account unavailable")
+    uid, created = account.get("$id"), account.get("$createdAt")
+    if not isinstance(uid, str) or not _ID.fullmatch(uid):
+        raise PermissionError("Invalid verified account identity")
+    if not isinstance(created, str) or not _DATE.fullmatch(created):
+        raise PermissionError("Missing verified account generation metadata")
+    try:
+        stamp = datetime.fromisoformat(created.replace("Z", "+00:00"))
+    except ValueError:
+        raise PermissionError("Invalid verified account generation metadata") from None
+    return uid, stamp.isoformat(timespec="microseconds")
+
+
+def _key(value):
+    if not isinstance(value, str) or not _KEY.fullmatch(value):
+        raise PermissionError("Invalid private registry key")
+    return value
+
+
+def _name_hash(name):
+    if not isinstance(name, str) or not name.strip() or len(name.encode()) > 512:
+        raise ValueError("Invalid book name")
+    return _hash(["book-name", unicodedata.normalize("NFC", name)])
+
+
+def _private_row(row):
+    if not isinstance(row, dict) or row.get("$permissions") != []:
+        raise PermissionError("Unsafe private registry row")
+
+
+class Registry:
+    """Backend `get(table,id)->dict|None`, `create(table,id,data)->dict`,
+    `list(table,filters,limit=2)->list`; `create` raises Conflict ONLY for a
+    confirmed unique violation. All reads must be uncached. Row metadata
+    includes `$id` and exactly empty `$permissions`; state is server-managed.
+
+    This is owner-only. A production publication must also atomically fence
+    against concurrent owner/book-state changes; authorizing here is not a
+    replacement for that transaction. Never enable deletion with this helper
+    alone. Account.get must be verified by the calling server independently.
+    """
+    def __init__(self, backend):
+        self.backend = backend
+
+    def _generation(self, account, create=False):
+        uid, created = verified_identity(account)
+        rid = _hash(["account-generation", uid, created])[:32]
+        row = self.backend.get(ACCOUNTS, rid)
+        if row is None and not create:
+            return None
+        if row is None:
+            data = {"account_id":uid, "account_created_at":created,
+                    "generation":token_hex(16), "state":"active"}
+            try:
+                row = self.backend.create(ACCOUNTS, rid, data)
+            except Conflict:
+                row = self.backend.get(ACCOUNTS, rid)
+        _private_row(row)
+        if (row.get("$id") != rid or row.get("account_id") != uid or
+                row.get("account_created_at") != created or row.get("state") != "active"):
+            raise PermissionError("Account generation unavailable")
+        return _key(row.get("generation"))
+
+    def register(self, account):
+        return self._generation(account, create=True)
+
+    @staticmethod
+    def _book(row, book, owner, name_hash=None):
+        _private_row(row)
+        _key(book)
+        if (row.get("$id") != book or row.get("owner_generation") != owner or
+                row.get("state") != "active" or not isinstance(row.get("name_hash"), str) or
+                not _DIGEST.fullmatch(row["name_hash"]) or
+                (name_hash is not None and row["name_hash"] != name_hash)):
+            raise PermissionError("Book unavailable")
+        return row
+
+    def _find(self, owner, name_hash):
+        rows = self.backend.list(BOOKS, {"owner_generation":owner, "name_hash":name_hash}, limit=2)
+        if not isinstance(rows, list) or len(rows) > 1:
+            raise PermissionError("Ambiguous private book identity")
+        if not rows:
+            return None
+        row = rows[0]
+        _private_row(row)
+        return self._book(row, row.get("$id"), owner, name_hash)
+
+    def find_book(self, account, name):
+        owner, name_hash = self._generation(account), _name_hash(name)
+        if owner is None:
+            return None
+        row = self._find(owner, name_hash)
+        return row["$id"] if row is not None else None
+
+    def create_book(self, account, name):
+        owner, name_hash = self._generation(account), _name_hash(name)
+        if owner is None:
+            raise PermissionError("Account registration required")
+        # Creation is explicit. An existing name is a conflict, not a silently
+        # opened book. A caller can use find_book after an ambiguous response.
+        if self._find(owner, name_hash) is not None:
+            raise Conflict("Book already exists")
+        book = token_hex(16)
+        row = self.backend.create(BOOKS, book, {"owner_generation":owner,
+                                               "name_hash":name_hash, "state":"active"})
+        return self._book(row, book, owner, name_hash)["$id"]
+
+    def resolve_book(self, account, book_key, action):
+        if not isinstance(action, str) or action not in _ACTIONS:
+            raise PermissionError("Unsupported owner operation")
+        book = _key(book_key)
+        owner = self._generation(account)
+        if owner is None:
+            raise PermissionError("Account registration required")
+        return self._book(self.backend.get(BOOKS, book), book, owner)
