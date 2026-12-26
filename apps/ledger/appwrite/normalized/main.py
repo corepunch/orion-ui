@@ -82,30 +82,71 @@ def dispatch(store,account,body):
     raise ValueError("Unknown or malformed RPC")
 
 
+# Public owner project identity, never an API key. The owner-internal QA
+# gate cannot accidentally select a different project, region or database.
+OWNER_QA_ENDPOINT="https://fra.cloud.appwrite.io/v1"
+OWNER_QA_PROJECT="6b2eb951002b271cdaaa"
+OWNER_QA_DATABASE="ledger-normalized-v5"
+
+
+def qualification(env):
+    isolated="LEDGER_V5_PREVIEW_ENABLED" in env
+    owner="LEDGER_V5_OWNER_QA_ENABLED" in env
+    if not isolated and not owner:return None
+    if isolated and owner:raise ValueError("Ambiguous qualification gate")
+    endpoint=env.get("APPWRITE_FUNCTION_API_ENDPOINT","")
+    project=env.get("APPWRITE_FUNCTION_PROJECT_ID","")
+    if owner:
+        if (env["LEDGER_V5_OWNER_QA_ENABLED"]!="owner-internal-qa-only" or
+            "LEDGER_V5_ISOLATED_DATABASE" in env or
+            endpoint!=OWNER_QA_ENDPOINT or project!=OWNER_QA_PROJECT or
+            env.get("LEDGER_V5_OWNER_QA_DATABASE")!=OWNER_QA_DATABASE):
+            raise ValueError("Incorrect owner QA environment")
+        ids=env.get("LEDGER_V5_OWNER_QA_USERS","").split(",")
+        if not 1<=len(ids)<=8 or len(set(ids))!=len(ids) or any(
+            not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}",uid) for uid in ids
+        ):raise ValueError("Explicit owner QA user allowlist required")
+        return endpoint,project,OWNER_QA_DATABASE,frozenset(ids)
+    database=env.get("LEDGER_V5_ISOLATED_DATABASE","")
+    if (env["LEDGER_V5_PREVIEW_ENABLED"]!="isolated-qualification-only" or
+        "LEDGER_V5_OWNER_QA_DATABASE" in env or "LEDGER_V5_OWNER_QA_USERS" in env or
+        project==OWNER_QA_PROJECT or database==OWNER_QA_DATABASE or
+        not re.fullmatch(r"https://[a-z0-9-]+\.cloud\.appwrite\.io/v1",endpoint) or
+        not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}",project) or
+        not re.fullmatch(r"ledger-normalized-[a-zA-Z0-9]{1,14}",database)):
+        raise ValueError("Incorrect isolated qualification environment")
+    return endpoint,project,database,None
+
+
 def main(context):
     def reply(body,status):return context.res.json(body,status,{"Cache-Control":"no-store"})
-    if os.getenv("LEDGER_V5_PREVIEW_ENABLED")!="isolated-qualification-only":
-        return reply({"error":"not_enabled"},503)
+    try:config=qualification(os.environ)
+    except ValueError:return reply({"error":"invalid_qualification_configuration"},503)
+    if config is None:return reply({"error":"not_enabled"},503)
+    endpoint,project,database,qa_users=config
     try:
         deadline=time.monotonic()+20
         headers=context.req.headers
         jwt=headers.get("x-appwrite-user-jwt");ephemeral=headers.get("x-appwrite-key")
         if not jwt or not ephemeral:return reply({"error":"authentication_required"},401)
-        endpoint=os.environ["APPWRITE_FUNCTION_API_ENDPOINT"];project=os.environ["APPWRITE_FUNCTION_PROJECT_ID"]
-        isolated=os.environ["LEDGER_V5_ISOLATED_DATABASE"]
         try:account=transport(endpoint,project,{"X-Appwrite-JWT":jwt},deadline)("GET","/account",None)
         except HTTPFailure as e:
             return reply({"error":"authentication_required" if e.status in (401,403) else "provider_unavailable"},401 if e.status in (401,403) else 503)
         except (ConnectionError,TimeoutError):return reply({"error":"provider_unavailable"},503)
-        verified_identity(account)
+        uid,_=verified_identity(account)
         if not isinstance(account.get("email"),str) or not account["email"]:
             return reply({"error":"authentication_required"},401)
+        # Appwrite execute ACL must additionally be restricted to these
+        # disposable QA users. The verified token, not request headers/body,
+        # selects ownership and permission; no broad owner-project release.
+        if qa_users is not None and uid not in qa_users:
+            return reply({"error":"permission_denied"},403)
         raw=context.req.body_text
         if not isinstance(raw,str) or len(raw.encode())>1024*1024:return reply({"error":"request_too_large"},413)
         body=strict_loads(raw)
         allowed=os.getenv("LEDGER_V5_REVIEWED_SEED_SHA","")
         if allowed and not re.fullmatch("[a-f0-9]{64}",allowed):return reply({"error":"invalid_seed_configuration"},503)
-        db=Tables(transport(endpoint,project,{"X-Appwrite-Key":ephemeral},deadline),isolated)
+        db=Tables(transport(endpoint,project,{"X-Appwrite-Key":ephemeral},deadline),database)
         store=Store(db,Registry(db),approved_seeds={allowed}if allowed else ())
         return reply({"result":dispatch(store,account,body)},200)
     except Conflict:return reply({"error":"stale_or_conflicting_revision"},409)
