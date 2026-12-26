@@ -962,4 +962,7 @@
   <string source="Sign in to open your private cloud demo.">Войдите в аккаунт, чтобы открыть личную облачную демонстрационную базу.</string>
   <string source="This cloud demo is not available for your account.">Эта облачная демонстрационная база недоступна для вашего аккаунта.</string>
   <string source="Cloud demo">Облачная демонстрационная база</string>
+  <string source="Private cloud book">Личная облачная база</string>
+  <string source="Your private books">Ваши личные базы</string>
+  <string source="Open an existing book or create a new one.">Откройте существующую базу или создайте новую.</string>
 </strings>

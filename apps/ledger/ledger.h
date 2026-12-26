@@ -42,7 +42,7 @@ typedef struct {
   char archive_actor[128];              // authenticated provider owner; empty if no verified actor
   char configuration[32];               // active configuration code
   char config_dir[LEDGER_PATH_MAX];     // share/configurations/<code>
-  char data_dir[LEDGER_PATH_MAX];       // settings/ledger/<code>
+  char data_dir[LEDGER_PATH_MAX];       // explicit developer fixture directory; empty for cloud
   char share_dir[LEDGER_PATH_MAX];      // share/ledger: configurations, add-ons
 } ledger_t;
 

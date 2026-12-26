@@ -2434,7 +2434,7 @@
         <Button name="login" text="Sign in" flags="flexspace"/><Button name="signup" text="Create account" flags="flexspace"/>
       </StackView>
       <Button name="demo" text="Open demo database" flags="BUTTON_DEFAULT"/>
-      <Label text="Explore sample books online." font="small" color="secondary"/>
+      <Label text="Explore sample books online." font="small" color="secondary" h-align="center"/>
       <Button name="cancel" text="Cancel"/>
     </form>
     <form name="storage_auth" title="Ledger account" width="340" spacing="9" padding="18" focus="email">
@@ -2481,30 +2481,18 @@
       <Label text="1C password"/><TextBox name="password" flags="TEXTEDIT_PASSWORD"/>
       <StackView orientation="horizontal" spacing="5"><Button name="read" text="Read catalogs" flags="BUTTON_DEFAULT"/><Button name="cancel" text="Cancel"/></StackView>
     </form>
-    <form name="cloud_book" title="Private Appwrite book" focus="book" width="475" spacing="6" padding="10">
-      <Label text="This private book stays in Appwrite. Nothing is written to a local book."/>
-      <Label text="Book name"/><TextBox name="book"/>
-      <CheckBox name="import_1c" text="Import from 1C after opening this book"/>
-      <Button name="open" text="Open existing book" flags="BUTTON_DEFAULT"/>
-      <Button name="create" text="Create empty book"/>
-      <Button name="example" text="Create example book"/>
-      <Label text="Large cloud operations can take up to 5 minutes. Keep Ledger open until they finish."/>
-      <Button name="cancel" text="Cancel"/>
-    </form>
-    <form name="cloud_login" title="Appwrite cloud book" focus="email" width="510" spacing="6" padding="8">
-      <Label text="Your book is stored in Appwrite. No local book is opened or uploaded." />
-      <Label name="mail_label" text="Email" /><TextBox name="email"/>
-      <Label name="pass_label" text="Password" /><TextBox name="password" flags="TEXTEDIT_PASSWORD"/>
-      <Label text="Private book name" /><TextBox name="book"/>
-      <Label text="A cloud operation may take up to 5 minutes. An example copies a teaching book, never your local data." />
-      <StackView orientation="horizontal" spacing="4">
-        <Button name="login" text="Open existing book" flags="BUTTON_DEFAULT"/>
-        <Button name="new_book" text="Create empty book"/>
-        <Button name="signup" text="New account + empty book"/>
-        </StackView><StackView orientation="horizontal" spacing="4">
-        <Button name="example" text="Create example book"/>
-        <Button name="cancel" text="Cancel"/>
+    <form name="cloud_book" title="Private cloud book" width="420" spacing="9" padding="18" focus="book">
+      <Label text="Your private books" font="title"/>
+      <Label text="Open an existing book or create a new one."/>
+      <GridView name="fields" spacing="8">
+        <Column name="labels" width="auto"><Label text="Book name" v-align="center"/></Column>
+        <Column name="inputs"><TextBox name="book"/></Column>
+      </GridView>
+      <StackView name="actions" orientation="horizontal" spacing="8">
+        <Button name="create" text="Create empty book" flags="flexspace"/>
+        <Button name="open" text="Open existing book" flags="flexspace,BUTTON_DEFAULT"/>
       </StackView>
+      <Button name="cancel" text="Cancel"/>
     </form>
 
     <form name="warehouse_stock" title="Warehouse Stock" focus="reference" width="570" spacing="7" padding="12">

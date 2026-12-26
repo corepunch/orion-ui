@@ -229,6 +229,11 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   if (restore_backup && !data_dir) {
     fprintf(stderr, "[ledger] --restore-backup requires an explicit --data directory\n"); fflush(stderr); return false;
   }
+  if(cloud_mode && !ledger_cloud_active()){
+    register_commctl_classes();
+    choose_ui_language(language,share);
+    if(!ledger_choose_account(false)){ledger_storage_closed(ledger_opened_store);return false;}
+  }
   if (choose && !explicit_configuration && !storage.demo) {
     const db_configuration_t *selected=ledger_pick_configuration(NULL);
     if (!selected) { ledger_storage_closed(ledger_opened_store); return false; }
