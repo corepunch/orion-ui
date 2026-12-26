@@ -3,7 +3,7 @@
 // window declared in ledger.orion.
 //
 // Options:
-//   --config CODE   open configuration CODE (default: last selected, ru-2026)
+//   --config CODE   open configuration CODE (default: last selected, de-2026)
 //   --data DIR      infobase directory (default: <settings>/ledger/CODE)
 //   --lang CODE     UI language (default: last selected, the configuration's,
 //                   then the system's)
@@ -35,6 +35,24 @@ static bool find_share_dir(char *out, size_t sz) {
   }
   snprintf(out, sz, "apps/ledger/share");
   return axPathExists(out);
+}
+
+static bool ledger_catalog_has_configuration(database_t *catalog, const char *code) {
+  if (!catalog || !code || !*code) return false;
+  result_node_t *rows = (result_node_t *)send_db_message(catalog, dbFetch, MAKEDWORD(TABLE_CONFIGURATIONS, 0), NULL);
+  bool found = false;
+  for (result_node_t *n = rows; n && !found; n = n->next) {
+    const db_configuration_t *item = *(db_configuration_t **)n->data;
+    found = !strcmp(item->code, code);
+  }
+  free_result_list(rows);
+  return found;
+}
+
+static void ledger_prepare_interactive_configuration(database_t *catalog) {
+  if (ledger_catalog_has_configuration(catalog, g_ledger->configuration) ||
+      !ledger_catalog_has_configuration(catalog, LEDGER_DEFAULT_CONFIGURATION)) return;
+  snprintf(g_ledger->configuration, sizeof(g_ledger->configuration), "%s", LEDGER_DEFAULT_CONFIGURATION);
 }
 
 // String catalogs stack: framework, Ledger's own, then the configuration's,
@@ -104,8 +122,12 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   size_t loaded = 0;
   if (!axSettingsLoad("ledger_assistant", &g_ledger->assistant_index, sizeof(g_ledger->assistant_index), &loaded) ||
       loaded != sizeof(g_ledger->assistant_index)) g_ledger->assistant_index = 1;
-  if (!axSettingsLoad("ledger_configuration", g_ledger->configuration, sizeof(g_ledger->configuration) - 1, &loaded) || !loaded)
+  bool saved_configuration = axSettingsLoad("ledger_configuration", g_ledger->configuration,
+                                             sizeof(g_ledger->configuration) - 1, &loaded) && loaded;
+  if (!saved_configuration)
     snprintf(g_ledger->configuration, sizeof(g_ledger->configuration), "%s", LEDGER_DEFAULT_CONFIGURATION);
+  else g_ledger->configuration[sizeof(g_ledger->configuration) - 1] = '\0';
+  bool explicit_configuration = false;
   for (int i = 1; i < argc; i++) {
     if(!strcmp(argv[i],"--appwrite")){
       if(explicit_store)return false;
@@ -122,7 +144,10 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
     else if (!strcmp(argv[i], "--assistant")) open_assistant = true;
     else if (!strcmp(argv[i], "--restore-backup")) restore_backup = true;
     else if (!strcmp(argv[i], "--no-assistant")) show_assistant = false;
-    else if (i + 1 < argc && !strcmp(argv[i], "--config")) snprintf(g_ledger->configuration, sizeof(g_ledger->configuration), "%s", argv[++i]);
+    else if (i + 1 < argc && !strcmp(argv[i], "--config")) {
+      snprintf(g_ledger->configuration, sizeof(g_ledger->configuration), "%s", argv[++i]);
+      explicit_configuration = true;
+    }
     else if (i + 1 < argc && !strcmp(argv[i], "--data")) data_dir = argv[++i];
     else if (i + 1 < argc && !strcmp(argv[i], "--lang")) language = argv[++i];
   }
@@ -144,6 +169,19 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
     fprintf(stderr,"[ledger] Recovered original book and chart without posting, modifying or replacing any data.\n");
     ui_request_quit();return true;
   }
+  if (data_dir && !explicit_configuration) {
+    char existing[LEDGER_PATH_MAX * 2];
+    snprintf(existing, sizeof(existing), "%s/infobase.xml", data_dir);
+    bool has_existing_book = axPathExists(existing);
+    if (restore_backup) {
+      snprintf(existing, sizeof(existing), "%s/infobase.xml.bak", data_dir);
+      has_existing_book = has_existing_book || axPathExists(existing);
+    }
+    if (has_existing_book) {
+      fprintf(stderr, "[ledger] specify the original --config when opening existing data; no book was opened or changed\n");
+      return false;
+    }
+  }
   if(choose || select_target){
     register_commctl_classes();
     choose_ui_language(language,share);
@@ -161,7 +199,16 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   g_ledger->catalog = create_database_with_schema_readonly("catalog", "db_schema_xml", &ledger_catalog_schema, path);
   if(!g_ledger->catalog){ledger_storage_closed(ledger_opened_store);return false;}
   register_database("catalog",g_ledger->catalog);
-  if(choose && !ledger_choose_configuration()){ledger_storage_closed(ledger_opened_store);return false;}
+  if (choose && !explicit_configuration) {
+    if (!data_dir) ledger_prepare_interactive_configuration(g_ledger->catalog);
+    if (!ledger_choose_configuration()) { ledger_storage_closed(ledger_opened_store); return false; }
+  }
+  if (!ledger_retired_profile(g_ledger->configuration) &&
+      !ledger_catalog_has_configuration(g_ledger->catalog, g_ledger->configuration)) {
+    fprintf(stderr, "[ledger] configuration '%s' is unavailable in this build; no book was opened or created\n",
+            g_ledger->configuration);
+    return false;
+  }
   snprintf(g_ledger->config_dir, sizeof(g_ledger->config_dir), "%.900s/configurations/%s", share, g_ledger->configuration);
   snprintf(path, sizeof(path), "%s/icons", share);
   svg_add_icons_dir(hinstance, path);
