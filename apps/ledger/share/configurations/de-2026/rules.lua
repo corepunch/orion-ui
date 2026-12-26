@@ -10,6 +10,37 @@ function validate_payroll_review_window(ctx)
   local date = ctx.document.date
   assert(date >= "2025-01-01" and date <= "2026-12-31",
     "German payroll parameters are reviewed only for 2025–2026; verify the dated rules before calculating this payroll")
+  local groups
+  local suffix = ""
+  if date < "2026-01-01" then
+    suffix = "_2025"
+  end
+  groups = {}
+  for _, base in ipairs({ "kv_an", "pv_an", "rv_an", "av_an", "lst",
+      "kv_ag", "pv_ag", "rv_ag", "av_ag", "u3" }) do
+    local expected = base .. suffix
+    groups[#groups + 1] = { expected, { base .. "_2025", base } }
+  end
+  if suffix == "_2025" then
+    groups[#groups + 1] = { false, { "soli_2025", "soli" } }
+  else
+    groups[#groups + 1] = { "soli", { "soli_2025", "soli" } }
+  end
+  local active = {}
+  for _, tax in ipairs(ledger.fetch("cfg", "payroll_taxes")) do
+    if (not tax.valid_from or tax.valid_from == "" or date >= tax.valid_from) and
+        (not tax.valid_to or tax.valid_to == "" or date <= tax.valid_to) then
+      active[tax.code] = (active[tax.code] or 0) + 1
+    end
+  end
+  for _, group in ipairs(groups) do
+    local count = 0
+    for _, code in ipairs(group[2]) do count = count + (active[code] or 0) end
+    local expected = group[1]
+    assert(count == (expected and 1 or 0) and (not expected or active[expected] == 1), string.format(
+      "German payroll configuration requires %s active row(s) in tax group %s on %s (found %d)",
+      expected and "exactly one" or "no", expected or "Soli", date, count))
+  end
 end
 
 -- Solidaritätszuschlag 5,5 % der Lohnsteuer (§§ 3, 4 SolZG). Freigrenze 2026:

@@ -12,6 +12,34 @@ function validate_payroll_review_window(ctx)
   local date = ctx.document.date
   assert(date >= "2025-01-01" and date <= "2026-12-31",
     "Russian payroll parameters are reviewed only for 2025–2026; verify the dated rules before calculating this payroll")
+  local groups
+  if date < "2026-01-01" then
+    groups = {
+      { "ndfl", { "ndfl" } },
+      { "contributions_2", { "contributions_2", "contributions" } },
+      { "injury", { "injury" } },
+    }
+  else
+    groups = {
+      { "ndfl", { "ndfl" } },
+      { "contributions", { "contributions_2", "contributions" } },
+      { "injury", { "injury" } },
+    }
+  end
+  local active = {}
+  for _, tax in ipairs(ledger.fetch("cfg", "payroll_taxes")) do
+    if (not tax.valid_from or tax.valid_from == "" or date >= tax.valid_from) and
+        (not tax.valid_to or tax.valid_to == "" or date <= tax.valid_to) then
+      active[tax.code] = (active[tax.code] or 0) + 1
+    end
+  end
+  for _, group in ipairs(groups) do
+    local count = 0
+    for _, code in ipairs(group[2]) do count = count + (active[code] or 0) end
+    assert(active[group[1]] == 1 and count == 1, string.format(
+      "Russian payroll configuration requires exactly one active %s tax group on %s (expected %s, found %d group rows)",
+      group[1], date, group[1], count))
+  end
   local seen = {}
   for _, line in ipairs(ledger.fetch("ib", "payroll_lines", "document_id", ctx.document.id)) do
     assert(not seen[line.employee_id], string.format(
