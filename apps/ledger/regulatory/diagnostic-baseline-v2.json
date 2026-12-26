@@ -11,6 +11,18 @@
       "http_status": 403,
       "status": "unavailable"
     },
+    "https://cro.ie/": {
+      "html_semantic_sha256": "ae1b46188d58bae37677678090e834e922a3378d80739a1090d4baa215d87d4c",
+      "http_status": 200,
+      "sha256": "900defed3021471efd1d2529f40a95e6984364343c0265ba0e2be1bcb3ff38eb",
+      "status": "available"
+    },
+    "https://cro.ie/post-registration/company-search/": {
+      "html_semantic_sha256": "046b70689659ad9ab5e25988489d8551a6dc9526f9c97869765c90b27aa6b582",
+      "http_status": 200,
+      "sha256": "3767bfa909d1cd47060eb3906ba9be4cb2b056b07cf2c43df35148938ba98248",
+      "status": "available"
+    },
     "https://data.oireachtas.ie/ie/oireachtas/bill/2026/98/eng/ver_c/b98c26d.pdf": {
       "http_status": 200,
       "sha256": "5b5f9ff41e6ffb7b9f1cc57d7cae7f41662ea98f69f91b127ee48ebfdfc98f06",
@@ -77,6 +89,18 @@
       "http_status": 202,
       "status": "manual_review"
     },
+    "https://finance.ec.europa.eu/eu-and-world/sanctions-restrictive-measures/sanctions-adopted-following-russias-military-aggression-against-ukraine_en": {
+      "html_semantic_sha256": "db69b30ea91051c953625a4fd32134d3f888ede8fb398e9cf31805c36830a58a",
+      "http_status": 200,
+      "sha256": "4d7ef325db4ed68585221d7a64decf5f6557a2e09f859d3b7a4dd6e4713b58cc",
+      "status": "available"
+    },
+    "https://finance.ec.europa.eu/financial-markets/company-reporting-and-auditing/company-reporting/financial-reporting_en": {
+      "html_semantic_sha256": "7d8e34adb10e5b59dd7129266242e2fbd02a1f4a449fb1a99ef2cdf120e7bd40",
+      "http_status": 200,
+      "sha256": "cc04435488a56571266f9c2e5fd6f34bf38240b21a238baf48256818959f355a",
+      "status": "available"
+    },
     "https://finance.gov.mt/wp-content/uploads/2026/11/Budget-Speech-2027.pdf": {
       "http_status": 200,
       "sha256": "4c5601139997a4015226d7b6ba3c2bc7ee8b7cea70ced4ebeff4cba36d04310b",
@@ -90,7 +114,8 @@
     },
     "https://legislation.mt/eli/cap/386/eng/pdf": {
       "http_status": 200,
-      "status": "manual_review"
+      "sha256": "6bb38fa1139cf51ee2670adbbdea2fa32dac0bc145351a5ec6dabdbe810eca56",
+      "status": "available"
     },
     "https://legislation.mt/eli/cap/406/20260327/eng/pdf": {
       "http_status": 200,
@@ -178,6 +203,12 @@
       "sha256": "3716b98f6324c70862e674f073f15f38b2497051b7dab84a2cf2b3644a26ca42",
       "status": "available"
     },
+    "https://single-market-economy.ec.europa.eu/single-market/public-procurement/digital-procurement/einvoicing_en": {
+      "html_semantic_sha256": "91181348544520dee32fec71ba1e1fce4baa865eb9244632aba98c4eb0a01e65",
+      "http_status": 200,
+      "sha256": "0678f1e9bb095a61dde8d1abb7597fed0af89d74e0a44adb92dae67c934b2243",
+      "status": "available"
+    },
     "https://socialsecurity.gov.mt/en/information-and-applications-for-benefits-and-services/social-security-contributions/": {
       "html_semantic_sha256": "b89662682cdbed4cf0222fb731a928e6abc4d69958be6120d2fb5d7cf8e93e96",
       "http_status": 200,
@@ -196,10 +227,40 @@
       "sha256": "52f80dfce2bf188f43afb210a4fa0abd84c242e8566859a2ccd825f0a6188e8d",
       "status": "available"
     },
+    "https://taxation-customs.ec.europa.eu/taxation/vat/vat-digital-age-vida_en": {
+      "html_semantic_sha256": "a7e9fb33b63498dda7bd18a9fdb9b61567b3b1cc4464a28f5039e74526d4d0ec",
+      "http_status": 200,
+      "sha256": "f9020ecbb82507a15b1e1cee38619f4b59048012f9f705325f7df1216114cb4a",
+      "status": "available"
+    },
     "https://taxation-customs.ec.europa.eu/taxation/vat/vat-directive/vat-rates_en": {
       "html_semantic_sha256": "b0477f94048270c64a0ff5aa699e2800da5c5396c5c1c3e1872bcf05de8e98f8",
       "http_status": 200,
       "sha256": "f1f4b825e64275a4054d8ed4a504459a849ff1f4fcf607773357c623162cd640",
+      "status": "available"
+    },
+    "https://taxation-customs.ec.europa.eu/taxation/vat/vat-directive_en": {
+      "html_semantic_sha256": "b41a2c214ed927a9f49949849f834878c99525d473bba9b36d917aa602f664a0",
+      "http_status": 200,
+      "sha256": "a8d163af433069e0dcd00929d28123c2e26de931ab6c796e76870dc146bc0201",
+      "status": "available"
+    },
+    "https://www.bmas.de/DE/Arbeit/Arbeitsrecht/Mindestlohn/Einfuehrung-und-Anpassungen-Mindestlohn/einfuehrung-und-anpassung-mindestlohn.html": {
+      "html_semantic_sha256": "4bfabb84ca1d0b73e6f01b618555080a8611edcd15602af4f1146110f1005ec7",
+      "http_status": 200,
+      "sha256": "96b2ed3c55d0dd3a5c0647a0e5bab115cb58dd6e6e923c15efe41abe4a9800d1",
+      "status": "available"
+    },
+    "https://www.bmas.de/DE/Arbeit/Arbeitsrecht/Mindestlohn/mindestlohn.html": {
+      "html_semantic_sha256": "401020c26ae12c716303bdf4b0d289fed34270b4c35c89e84e25f2faa5b13286",
+      "http_status": 200,
+      "sha256": "c78bb36f457d277aad3f50f2235a16609bb45ee97e6664fd53b6b9bea2831fec",
+      "status": "available"
+    },
+    "https://www.bmas.de/DE/Service/Gesetze-und-Gesetzesvorhaben/fuenfte-mindestlohnanpassungsverordnung-milov5.html": {
+      "html_semantic_sha256": "4e187259753417c8b98d9ac5591b2a7e01d0982914bdd022c3fb91031a17119a",
+      "http_status": 200,
+      "sha256": "e953b2849525cbc14ffc9286d8cbe445dd825c66d64090d50fe518018a56caf1",
       "status": "available"
     },
     "https://www.bmf-steuerrechner.de/interface/programmablauf.xhtml": {
@@ -265,6 +326,12 @@
       "html_semantic_sha256": "e58c3c7a87af9451cbced9f53d98177d6357c4e06d276bd5616278e347d7951d",
       "http_status": 200,
       "sha256": "04083997041c95ef56681cd71874a23f7e34cfbb74a2af0c2358e743dc8ecc33",
+      "status": "available"
+    },
+    "https://www.datev.de/web/de/berufsgruppenuebergreifend/service-und-support/wichtige-informationen-zum-jahreswechsel": {
+      "html_semantic_sha256": "429769a4aec2fe77f9a7aa429d72c910bbb3c6c16f9b6660313ba8e017c64dfc",
+      "http_status": 200,
+      "sha256": "86e562ed915e0a64506a389d5c915fdf9469b76ac82fe34f0a64964f4fb05677",
       "status": "available"
     },
     "https://www.datev.de/web/de/service-und-support/wichtige-informationen-zum-jahreswechsel/": {
@@ -353,6 +420,12 @@
       "sha256": "715b448f33581a44254e39a3dab41b8c83c597ce6d548f18cda65449e904f30b",
       "status": "available"
     },
+    "https://www.gesetze-im-internet.de/sgb_4/__8.html": {
+      "html_semantic_sha256": "bcb6c524bd6169ac05e705ff6e52fee37dc7b90b4c280f764ce3e987d9aafa35",
+      "http_status": 200,
+      "sha256": "51043975307e6eef847ebfa5bbd2679f22c21122a58fa81fd2fe95a9823e6043",
+      "status": "available"
+    },
     "https://www.gesetze-im-internet.de/sgb_5/__241.html": {
       "html_semantic_sha256": "5e98cdf6a4abd90b0a122043115f7defaf9647c7359f21d5ce3e2315dd5f27f1",
       "http_status": 200,
@@ -417,6 +490,11 @@
       "http_status": 302,
       "status": "manual_review"
     },
+    "https://www.gkv-spitzenverband.de/krankenversicherung/finanzierung-36846.html": {
+      "http_status": 200,
+      "sha256": "0f36db6a2d2defb3f1424264c567871746bd283778ab6904dbbaff5597208b70",
+      "status": "available"
+    },
     "https://www.gov.uk/government/collections/vat-forms": {
       "html_semantic_sha256": "b372d37a5638bba7886f28b9e2e1f55d7ce744b578fb1edc57490ca30c09d27f",
       "http_status": 200,
@@ -457,6 +535,12 @@
       "html_semantic_sha256": "2381966a4accedb3cbe2eeb9ba58131e7a9a7a67bffc6306fa8a334af12017ea",
       "http_status": 200,
       "sha256": "0f9946c8e5435ba51c93a49ca6e0e6b967f4d8247319b1679c1d0277a202dc66",
+      "status": "available"
+    },
+    "https://www.gov.uk/guidance/searching-the-companies-house-register": {
+      "html_semantic_sha256": "6ef776575c65c33ccd4e176f1b954934af18d09357676dd3c6d1f076e0050c93",
+      "http_status": 200,
+      "sha256": "17315f18608fc1446498a337c6f155897e1353ae3fb91bde48522625aa9b525c",
       "status": "available"
     },
     "https://www.gov.uk/guidance/vat-guide-notice-700": {
@@ -651,6 +735,12 @@
       "html_semantic_sha256": "a50083e79c55f0e63086d70ee5b408a92a3845f617f7a21ddc378eeec6fc7923",
       "http_status": 200,
       "sha256": "cbfcc43fa76e5dfe94740613f8fabc61e8f4321042f8fd68c5ab502ac46ecc8b",
+      "status": "available"
+    },
+    "https://www.recht.bund.de/bgbl/1/2025/268/VO": {
+      "html_semantic_sha256": "1267a5dd61c089b5ea5e5dacd2780824a51f7ae0b44dc1a062cdab74af7ad513",
+      "http_status": 200,
+      "sha256": "b45bf311e73a8081cd32d2e939575cf2eba7d84ba0c0fdf313331035999a1710",
       "status": "available"
     },
     "https://www.revenue.ie/en/corporate/press-office/press-releases/index.aspx": {
