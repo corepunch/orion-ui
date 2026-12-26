@@ -137,6 +137,83 @@ static bool refused_payroll(const char *date, bool with_line) {
     ledger_count_references(payroll_window.ib, TABLE_POSTING_REVISIONS, "document_id", id) == 0;
 }
 
+static bool refused_mutated_payroll_tax(const char *code, bool duplicate) {
+  const db_payroll_tax_t *saved = (void *)send_db_message(payroll_window.cfg, dbFind,
+    MAKEDWORD(TABLE_PAYROLL_TAXES, ledger_field(payroll_window.cfg, TABLE_PAYROLL_TAXES, "code")), (void *)code);
+  if (!saved) return false;
+  db_payroll_tax_t original = *saved;
+  int duplicate_id = 0;
+  if (duplicate) {
+    db_payroll_tax_t copy = original;
+    copy.id = 0;
+    const db_payroll_tax_t *inserted = (void *)send_db_message(payroll_window.cfg, dbInsert,
+      TABLE_PAYROLL_TAXES, &copy);
+    if (!inserted) return false;
+    duplicate_id = inserted->id;
+  } else {
+    db_payroll_tax_t removed = original;
+    snprintf(removed.valid_to, sizeof(removed.valid_to), "2026-12-30");
+    if (!send_db_message(payroll_window.cfg, dbUpdate, TABLE_PAYROLL_TAXES, &removed)) return false;
+  }
+
+  bool refused = refused_payroll("2026-12-31", true);
+  bool restored;
+  if (duplicate)
+    restored = send_db_message(payroll_window.cfg, dbDelete, TABLE_PAYROLL_TAXES,
+                               (void *)(intptr_t)duplicate_id) != 0;
+  else
+    restored = send_db_message(payroll_window.cfg, dbUpdate, TABLE_PAYROLL_TAXES, &original) != 0;
+  return refused && restored;
+}
+
+static bool refused_overlapping_prior_payroll_tax(const char *prior_code) {
+  const db_payroll_tax_t *saved = (void *)send_db_message(payroll_window.cfg, dbFind,
+    MAKEDWORD(TABLE_PAYROLL_TAXES, ledger_field(payroll_window.cfg, TABLE_PAYROLL_TAXES, "code")), (void *)prior_code);
+  if (!saved) return false;
+  db_payroll_tax_t original = *saved;
+  db_payroll_tax_t overlapping = original;
+  snprintf(overlapping.valid_to, sizeof(overlapping.valid_to), "2026-12-31");
+  if (!send_db_message(payroll_window.cfg, dbUpdate, TABLE_PAYROLL_TAXES, &overlapping)) return false;
+  bool refused = refused_payroll("2026-12-31", true);
+  bool restored = send_db_message(payroll_window.cfg, dbUpdate, TABLE_PAYROLL_TAXES, &original) != 0;
+  return refused && restored;
+}
+
+static bool refused_replaced_current_payroll_tax(const char *current_code, const char *prior_code) {
+  const db_payroll_tax_t *current_saved = (void *)send_db_message(payroll_window.cfg, dbFind,
+    MAKEDWORD(TABLE_PAYROLL_TAXES, ledger_field(payroll_window.cfg, TABLE_PAYROLL_TAXES, "code")), (void *)current_code);
+  const db_payroll_tax_t *prior_saved = (void *)send_db_message(payroll_window.cfg, dbFind,
+    MAKEDWORD(TABLE_PAYROLL_TAXES, ledger_field(payroll_window.cfg, TABLE_PAYROLL_TAXES, "code")), (void *)prior_code);
+  if (!current_saved || !prior_saved) return false;
+  db_payroll_tax_t current = *current_saved, prior = *prior_saved;
+  db_payroll_tax_t hidden_prior = prior;
+  snprintf(hidden_prior.code, sizeof(hidden_prior.code), "hidden_old");
+  if (!send_db_message(payroll_window.cfg, dbUpdate, TABLE_PAYROLL_TAXES, &hidden_prior)) return false;
+  db_payroll_tax_t replacement = current;
+  snprintf(replacement.code, sizeof(replacement.code), "%s", prior_code);
+  if (!send_db_message(payroll_window.cfg, dbUpdate, TABLE_PAYROLL_TAXES, &replacement)) {
+    send_db_message(payroll_window.cfg, dbUpdate, TABLE_PAYROLL_TAXES, &prior);
+    return false;
+  }
+  bool refused = refused_payroll("2026-12-31", true);
+  bool restored_current = send_db_message(payroll_window.cfg, dbUpdate, TABLE_PAYROLL_TAXES, &current) != 0;
+  bool restored_prior = send_db_message(payroll_window.cfg, dbUpdate, TABLE_PAYROLL_TAXES, &prior) != 0;
+  return refused && restored_current && restored_prior;
+}
+
+static bool refused_early_soli(void) {
+  const db_payroll_tax_t *saved = (void *)send_db_message(payroll_window.cfg, dbFind,
+    MAKEDWORD(TABLE_PAYROLL_TAXES, ledger_field(payroll_window.cfg, TABLE_PAYROLL_TAXES, "code")), "soli");
+  if (!saved) return false;
+  db_payroll_tax_t original = *saved;
+  db_payroll_tax_t premature = original;
+  snprintf(premature.valid_from, sizeof(premature.valid_from), "2025-01-01");
+  if (!send_db_message(payroll_window.cfg, dbUpdate, TABLE_PAYROLL_TAXES, &premature)) return false;
+  bool refused = refused_payroll("2025-11-30", true);
+  bool restored = send_db_message(payroll_window.cfg, dbUpdate, TABLE_PAYROLL_TAXES, &original) != 0;
+  return refused && restored;
+}
+
 static void country_case(const char *config, int known_posted_id) {
   char title[160];
   snprintf(title, sizeof(title), "%s payroll allows 2025/2026 and refuses unreviewed dates", config);
@@ -165,6 +242,14 @@ static void country_case(const char *config, int known_posted_id) {
   ASSERT(existing && existing->posted, "an already-posted demo payroll remains open and posted");
   ASSERT_TRUE(supported_payroll("2025-11-30"));
   ASSERT_TRUE(supported_payroll("2026-11-30"));
+  const char *mutated_tax = !strcmp(config, "ru-2026") ? "contributions" : "lst";
+  const char *prior_tax = !strcmp(config, "ru-2026") ? "contributions_2" : "lst_2025";
+  ASSERT_TRUE(refused_mutated_payroll_tax(mutated_tax, false));
+  ASSERT_TRUE(refused_mutated_payroll_tax(mutated_tax, true));
+  ASSERT_TRUE(refused_overlapping_prior_payroll_tax(prior_tax));
+  ASSERT_TRUE(refused_replaced_current_payroll_tax(mutated_tax, prior_tax));
+  if (!strcmp(config, "de-2026")) ASSERT_TRUE(refused_early_soli());
+  ASSERT_TRUE(supported_payroll("2026-12-31"));
   ASSERT_TRUE(posted_payroll_is_unchanged_when_date_becomes_unsupported());
   ASSERT_TRUE(refused_payroll("2024-12-31", true));
   ASSERT_TRUE(refused_payroll("2027-01-01", true));
