@@ -1,4 +1,3 @@
-local settings=ledger.find("cfg","settings",1)
 local incoming_key="QA-BANK-IN"
 local outgoing_key="QA-BANK-OUT"
 local types={};for _,t in ipairs(ledger.fetch("cfg","doc_types")) do types[t.id]=t end
@@ -54,7 +53,7 @@ local function band(row,name,expected,date)
 end
 local gross=assert(ledger.find("ib","documents",invoice_id)).total_minor
 assert(gross>0,"fixture invoice has a positive exact local amount")
-local before,before_payable,before_lines=report("2027-01-31")
+local before,before_payable=report("2027-01-31")
 assert(before.status=="exact_bands" and not before.invoice_lines,
   "future payment allocations are invisible before payment: status="..tostring(before.status).." reasons="..reasons(before))
 local invoice_count=4
