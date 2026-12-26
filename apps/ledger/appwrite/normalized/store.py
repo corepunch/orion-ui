@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"identity"))
 from registry import Conflict
-from schema import schema_for,validate_row,validate_root,load_schema
+from schema import schema_for,validate_row,validate_root,load_schema,native_double
 
 MAX_DATA_OPS=99
 MAX_SEED_BATCH=50
@@ -120,6 +120,10 @@ class Store:
             raise ValueError("Invalid native seed")
         version=validate_root(snapshot["root"],self.schema);fields=schema_for(version,self.schema)
         if set(snapshot["tables"])-set(fields):raise ValueError("Unsupported native table")
+        # Canonical binary64 JSON spelling is identical for approved native XML
+        # and Lua/JSON snapshots; only schema DOUBLE fields are normalized.
+        # This never rounds native int64 or permits an inexact integer double.
+        snapshot=deepcopy(snapshot)
         # Validate all rows before registry or staged data writes.
         counts={}
         for table,rows in snapshot["tables"].items():
@@ -127,6 +131,8 @@ class Store:
             ids=set()
             for row in rows:
                 validate_row(table,row,version,self.schema)
+                for k,v in row.items():
+                    if fields[table][k]["type"]=="double":row[k]=native_double(v)
                 if row["id"] in ids:raise ValueError("Duplicate native row identity")
                 ids.add(row["id"])
             counts[table]=len(rows)
