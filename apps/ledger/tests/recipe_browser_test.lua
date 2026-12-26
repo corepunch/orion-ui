@@ -12,7 +12,7 @@ local function reject(fn, detail)
   local ok,err=pcall(fn)
   assert(not ok and tostring(err):find(detail,1,true),tostring(err))
 end
-assert(#A.recipes==18 and #A.nodes==16)
+assert(#A.recipes==19 and #A.nodes==16)
 local found=A.search("ПЕЧАТЬ",{" СКЛАД "," Этикетки "},"recipe")
 assert(#found==2 and found[1].id=="print.item_labels" and found[2].id=="print.order_labels")
 assert(#A.search("",{"склад","несуществующий"},"recipe")==0)
@@ -36,7 +36,7 @@ assert(writes==0 and sample.name=="Nut & bolt")
 package.loaded.search=dofile(directory.."search.lua")
 package.loaded.catalog=dofile(directory.."catalog.lua")
 package.loaded["orion.json"]=json
-package.loaded.orion={tr=function(x)return x end,fail=function(x)error(x,0)end,assert=assert}
+package.loaded.orion={tr=function(x)return x end,fail=function(x)error(x,0)end,assert=assert,today=function()return "2027-01-03" end}
 local invoked,output_file
 package.loaded.ledger={command=function(id) assert(id=="catalog.labels"); invoked=id; return true end}
 package.loaded["ledger.ui"]={
@@ -51,7 +51,11 @@ local browser=dofile(directory.."browser.lua")
 local closed
 browser.app={close=function()closed=true end}
 browser:init()
-assert(#browser:data().lists.recipes==18)
+assert(#browser:data().lists.recipes==19)
+browser:search({query="report.debt_aging",tags=""})
+assert(#browser:data().lists.recipes==1)
+browser:choose({recipes={recipe_id="report.debt_aging"}})
+assert(json.decode(browser.values.params).as_of=="2027-01-03")
 browser:search({query="ПЕЧАТЬ",tags=" СКЛАД, ЭТИКЕТКИ"})
 assert(#browser:data().lists.recipes==2)
 browser:choose({recipes={recipe_id="print.item_labels"}})

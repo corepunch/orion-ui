@@ -217,6 +217,14 @@
     <param name="date_to" type="string" optional="true">Inclusive ISO cutoff date.</param>
     <param name="counterparty_id" type="integer" optional="true">Optional counterparty filter.</param>
   </recipe>
+  <recipe id="report.debt_aging" title="Debt aging review (DE, GB, IE, NZ, MT)" impl="report_debt_aging">
+    <description>Read exact currently posted domestic trade-account movements through a booking cutoff. Separate receivables and payables, age by a recorded valid invoice due date, show unattributed-offset ranges and explicitly block unsupported legacy evidence. No guessed allocation or posting.</description>
+    <alias>Receivables payables overdue due-date review</alias>
+    <tag>settlements</tag>
+    <tag>receivables</tag>
+    <tag>payables</tag>
+    <param name="as_of" type="string" optional="false">Inclusive ISO booking cutoff date; not a historical database snapshot.</param>
+  </recipe>
   <recipe id="check.month" title="Check before closing" impl="check_month">
     <description>Check period for unposted documents and missing exchange rates. Does not perform closing or repair accounting automatically.</description>
     <alias>Почему не закрывается месяц проверка</alias>
