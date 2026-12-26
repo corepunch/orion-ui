@@ -32,6 +32,12 @@
       "sha256": "491fa27f9a8ccbdc89bf65f502e2737e456a0c83e63e0d02e0754006904764aa",
       "status": "available"
     },
+    "https://developer.service.hmrc.gov.uk/guides/vat-mtd-end-to-end-service-guide/": {
+      "html_semantic_sha256": "1234f774d7a908e6a4585b30767f21a5a82f253683eba6243f8bb14a5dbe75a8",
+      "http_status": 200,
+      "sha256": "a3f6b0d69c0c9849592701249a6d0e67a4c9e0fa98b2f0254876165ca9b8dc95",
+      "status": "available"
+    },
     "https://ec.europa.eu/digital-building-blocks/sites/spaces/DIGITAL/pages/467108940/Validations": {
       "html_semantic_sha256": "9a06266ccf6918f89c2e91dd5bb542434aa63fb0a63626a90c89293bda63bf31",
       "http_status": 200,
@@ -60,6 +66,14 @@
       "status": "manual_review"
     },
     "https://eur-lex.europa.eu/eli/reg/2002/1606/oj": {
+      "http_status": 202,
+      "status": "manual_review"
+    },
+    "https://eur-lex.europa.eu/eli/reg/2014/833/oj": {
+      "http_status": 202,
+      "status": "manual_review"
+    },
+    "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX%3A02014R0833-20260724": {
       "http_status": 202,
       "status": "manual_review"
     },
@@ -95,6 +109,12 @@
       "html_semantic_sha256": "ef748c125343e45a7cc603e37c8849570e6c4d31df82c4b4fb812d8fbb0c9531",
       "http_status": 200,
       "sha256": "d7c25d7b859c1e28bbfbb3929df4cb20ce429cf6744884c8df5dbe4d69dc3f03",
+      "status": "available"
+    },
+    "https://mtca.gov.mt/business-tax/vat1/vat-compliance/fiscal-receipts--invoices-and--credit-notes/fiscal-receipts--invoices-and-credit-notes": {
+      "html_semantic_sha256": "f4fa17c360bb7595f014fd31e11b5cc6b460f57a846bd40311922bdba4e2ab63",
+      "http_status": 200,
+      "sha256": "57ed26cb56eb75d076142138b442982db979a98a446d5fe5c3e9055475bc76b6",
       "status": "available"
     },
     "https://mtca.gov.mt/business-tax/vat1/vat-compliance/vat-rates": {
@@ -164,10 +184,28 @@
       "sha256": "5d4285c9c53dbdc3b1c9fd7f016199da0f188d9e31b6f58e546369d93ce20ee8",
       "status": "available"
     },
+    "https://socialsecurity.gov.mt/en/information-and-applications-for-benefits-and-services/social-security-contributions/social-security-contributions-class-1-2027/": {
+      "html_semantic_sha256": "59f88a80bd908c9081930c8f9832449f87ec74519a2118a9c8d4554f3137ac6a",
+      "http_status": 200,
+      "sha256": "caf9b09d03440c66281662391afb0131fecd33960b74e621bed80c973455f8ff",
+      "status": "available"
+    },
+    "https://socialsecurity.gov.mt/en/information-and-applications-for-benefits-and-services/social-security-contributions/social-security-contributions-class-2-2027/": {
+      "html_semantic_sha256": "9e7cec44572775a2d4ddec498ab25a70a297c0e26aa304b489f9d2770136b436",
+      "http_status": 200,
+      "sha256": "52f80dfce2bf188f43afb210a4fa0abd84c242e8566859a2ccd825f0a6188e8d",
+      "status": "available"
+    },
     "https://taxation-customs.ec.europa.eu/taxation/vat/vat-directive/vat-rates_en": {
       "html_semantic_sha256": "b0477f94048270c64a0ff5aa699e2800da5c5396c5c1c3e1872bcf05de8e98f8",
       "http_status": 200,
       "sha256": "f1f4b825e64275a4054d8ed4a504459a849ff1f4fcf607773357c623162cd640",
+      "status": "available"
+    },
+    "https://www.bmf-steuerrechner.de/interface/programmablauf.xhtml": {
+      "html_semantic_sha256": "4f17773e1c3742a5ea10304c3b8310ebc40a84789379898056cec6106b90618c",
+      "http_status": 200,
+      "sha256": "0137f046dc9fcaf742a68add344db31f8057eab6245d37d0b94833b56d652a97",
       "status": "available"
     },
     "https://www.bundesanzeiger.de/pub/de/amtlicher-teil": {
@@ -177,6 +215,12 @@
     "https://www.bundesfinanzministerium.de/": {
       "http_status": 302,
       "status": "manual_review"
+    },
+    "https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Weitere_Steuerthemen/Abgabenordnung/2025-07-14-GoBD-2-aenderung.html": {
+      "html_semantic_sha256": "735ee158b6637356bf2892602deb21d753eb07f385429b3ccc1b75354298f33a",
+      "http_status": 200,
+      "sha256": "f23be191ddeb610929ad0871ee42717919eae1a0bae9eb78fec096c5e1e46e2e",
+      "status": "available"
     },
     "https://www.bundesfinanzministerium.de/Content/DE/Downloads/Steuern/Steuerarten/Lohnsteuer/Programmablaufplan/2026-12-04-berechnung-ermittlung-LSt-ab-Januar-2027.html": {
       "html_semantic_sha256": "dcdeebad48b9218f5a561520402c5c5f7317636202c7c2e887838b7a5750ee7d",
@@ -391,6 +435,18 @@
       "sha256": "c299c38e748ef348ab2cc1bfb3eda5f1f21e35f7c7987e48fe60534f8538988e",
       "status": "available"
     },
+    "https://www.gov.uk/guidance/choose-the-right-software-for-making-tax-digital-for-income-tax": {
+      "html_semantic_sha256": "3d51f92784c4a722fda8b5a17269dbefba2e83831ddbc9dd7a3f62fa0cde2c71",
+      "http_status": 200,
+      "sha256": "f5a56ee16cab2048a4d899e58e4966b8df12a53d0205800ec2753a032e76faa2",
+      "status": "available"
+    },
+    "https://www.gov.uk/guidance/find-software-thats-compatible-with-making-tax-digital-for-vat": {
+      "html_semantic_sha256": "89400dbeb1cc793106d45f4272e64ba56218de54b5914e27683545e97d4f2779",
+      "http_status": 200,
+      "sha256": "704d52735d01c8d011260ce83dc3d0b2c773fd9e988e21ef44cf53af4a663ffb",
+      "status": "available"
+    },
     "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027": {
       "html_semantic_sha256": "4de1f1069407a4bf3c7020f2932a2adf901f4a70d4df4ff62d75a72ae9b3197d",
       "http_status": 200,
@@ -439,6 +495,12 @@
       "sha256": "ba6746b067369fbdaa4ef95edad8512d3d54acf402be2f5e4875f4129fe68103",
       "status": "available"
     },
+    "https://www.ird.govt.nz/digital-service-providers": {
+      "html_semantic_sha256": "7412263f0064178f48153ea32e6088445dc67d98866f64a3ea2a311a327b5cdf",
+      "http_status": 200,
+      "sha256": "75e357568140cd7b8580c4c55a6f6cbdd65f7fb60cc25f55e53782d40dc52dc0",
+      "status": "available"
+    },
     "https://www.ird.govt.nz/employing-staff": {
       "html_semantic_sha256": "7f4db9ad14d6316db58ff2a834c6825abd07dbd4e06e1fe9c0494616a8d0e5b2",
       "http_status": 200,
@@ -449,6 +511,12 @@
       "html_semantic_sha256": "45d63bcd04cb7b8e68325cf441db56bdf77b93fa3fd891ca16041b17cf4c3f9f",
       "http_status": 200,
       "sha256": "059c525ae3c8f8fc93be9f3e03b22c9e43fe3e906a191858b563dfe79e2b8fb8",
+      "status": "available"
+    },
+    "https://www.ird.govt.nz/gst/filing-and-paying-gst-and-refunds/filing-gst": {
+      "html_semantic_sha256": "85772cba304eb321d0faa0ca7599f9fb6f2f1000b9314c1eff90fd0d759b283f",
+      "http_status": 200,
+      "sha256": "c69174590d2a26acb5d642915c6af2e1f9926b238b1d5b4dea48d1c9e83b51d5",
       "status": "available"
     },
     "https://www.ird.govt.nz/gst/registering-for-gst": {
@@ -606,6 +674,12 @@
     "https://www.revenue.ie/en/tax-professionals/documents/notes-for-guidance/vat/vat-guidance-notes-fa2025.pdf": {
       "http_status": 200,
       "sha256": "aa2e3cd3e91e71cd0e8c4680d7d933933f180c975d70213dfabdb68a22c0b2e0",
+      "status": "available"
+    },
+    "https://www.revenue.ie/en/vat/accounting-for-vat/how-to-account-for-value-added-tax/index.aspx": {
+      "html_semantic_sha256": "540f173d697cbd34c1337b5a995f9237c58def14643a9710d84d70bc0a640367",
+      "http_status": 200,
+      "sha256": "5e7def013011a14f7649bf37621b91e230d68c362248ee097f2bb091f983233a",
       "status": "available"
     },
     "https://www.revenue.ie/en/vat/filing-vat-returns/index.aspx": {

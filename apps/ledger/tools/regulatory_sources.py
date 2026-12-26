@@ -30,8 +30,8 @@ TOPICS = {"law", "vat", "payroll", "forms", "invoicing", "updates", "reporting",
 FIELDS = {"id", "countries", "authority", "topics", "title", "url", "watch"}
 MAX_BODY = 2 * 1024 * 1024
 DOMAINS = {
-    "ru": {"nalog.gov.ru", "nalog.ru", "publication.pravo.gov.ru", "pravo.gov.ru", "minfin.gov.ru", "sfr.gov.ru", "cbr.ru"},
-    "de": {"ec.europa.eu", "eur-lex.europa.eu", "taxation-customs.ec.europa.eu", "gesetze-im-internet.de", "bundesfinanzministerium.de", "bundesregierung.de", "elster.de", "datev.de", "gkv-spitzenverband.de", "minijob-zentrale.de", "bundesanzeiger.de", "unternehmensregister.de", "recht.bund.de", "formulare-bfinv.de"},
+    "ru": {"nalog.gov.ru", "nalog.ru", "publication.pravo.gov.ru", "pravo.gov.ru", "minfin.gov.ru", "sfr.gov.ru", "cbr.ru", "eur-lex.europa.eu"},
+    "de": {"ec.europa.eu", "eur-lex.europa.eu", "taxation-customs.ec.europa.eu", "gesetze-im-internet.de", "bundesfinanzministerium.de", "bundesregierung.de", "elster.de", "datev.de", "gkv-spitzenverband.de", "minijob-zentrale.de", "bundesanzeiger.de", "unternehmensregister.de", "recht.bund.de", "formulare-bfinv.de", "www.bmf-steuerrechner.de"},
     "gb": {"frc.org.uk", "gov.uk", "legislation.gov.uk", "hmrc.gov.uk"},
     "ie": {"ec.europa.eu", "eur-lex.europa.eu", "taxation-customs.ec.europa.eu", "revenue.ie", "cro.ie", "irishstatutebook.ie", "data.oireachtas.ie", "president.ie", "revisedacts.lawreform.ie", "gov.ie"},
     "nz": {"xrb.govt.nz", "ird.govt.nz", "companiesoffice.govt.nz", "legislation.govt.nz", "treasury.govt.nz", "taxtechnical.ird.govt.nz"},
@@ -92,7 +92,7 @@ def validate_catalog(doc, model=None):
                 errors.append(f"{where}: {field} must be non-empty text")
         try:
             p = urllib.parse.urlsplit(row.get("url", ""))
-            host = (p.hostname or "").lower().removeprefix("www.")
+            host = (p.hostname or "").lower()
             if p.scheme != "https" or not host or p.username or p.password or p.fragment:
                 errors.append(f"{where}: URL must be HTTPS, public, and have no fragment")
             if p.port not in (None, 443):
