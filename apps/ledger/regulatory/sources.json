@@ -651,6 +651,36 @@
       "watch": "Проверять ставки, дату их применения, исключения и официальные разъяснения."
     },
     {
+      "id": "gb-reg-8",
+      "countries": [
+        "gb"
+      ],
+      "authority": "HM Revenue & Customs",
+      "topics": [
+        "vat",
+        "forms",
+        "invoicing"
+      ],
+      "title": "HMRC: valid VAT credit note contents",
+      "url": "https://www.gov.uk/guidance/vat-guide-notice-700",
+      "watch": "Проверять поля кредит-ноты и ставки исходной поставки по разделу 18."
+    },
+    {
+      "id": "gb-reg-9",
+      "countries": [
+        "gb"
+      ],
+      "authority": "HM Revenue & Customs",
+      "topics": [
+        "law",
+        "vat",
+        "reporting"
+      ],
+      "title": "HMRC: actual refund or offset for a genuine reduction",
+      "url": "https://www.gov.uk/guidance/vat-guide-notice-700",
+      "watch": "Проверять даты фактического возмещения, зачёта и выпуска кредит-ноты по разделу 18; профиль отслеживает только полный зачёт."
+    },
+    {
       "id": "ie-reg-1",
       "countries": [
         "ie"

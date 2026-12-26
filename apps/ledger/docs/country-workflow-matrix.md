@@ -6,7 +6,7 @@ Generated from the six active country configurations and named regressions. **No
 |---|---:|---:|---:|---:|---:|---:|
 | ru-2026 | 83 | 25 | 15 | 6 | 10 | 4 |
 | de-2026 | 34 | 15 | 9 | 2 | 5 | 21 |
-| gb-2026 | 9 | 7 | 2 | 0 | 0 | 0 |
+| gb-2026 | 9 | 7 | 3 | 0 | 0 | 0 |
 | ie-2026 | 9 | 7 | 2 | 0 | 0 | 0 |
 | nz-2026 | 9 | 7 | 4 | 0 | 0 | 0 |
 | mt-2026 | 9 | 7 | 2 | 0 | 0 | 0 |
@@ -42,7 +42,7 @@ Each cell links to its country section. The detailed table separates document de
 | Bank receipts / supplier payments | [authored](#ru-2026) | [tested](#de-2026) | [tested](#gb-2026) | [tested](#ie-2026) | [tested](#nz-2026) | [tested](#mt-2026) |
 | Opening balances / manual journal | [tested](#ru-2026) | [authored](#de-2026) | [authored](#gb-2026) | [authored](#ie-2026) | [authored](#nz-2026) | [authored](#mt-2026) |
 | Advance VAT / deposit and settlement | [shared](#ru-2026) | [gap](#de-2026) | [gap](#gb-2026) | [gap](#ie-2026) | [gap](#nz-2026) | [gap](#mt-2026) |
-| Returns / credit and original invoice | [tested](#ru-2026) | [tested](#de-2026) | [gap](#gb-2026) | [tested](#ie-2026) | [tested](#nz-2026) | [gap](#mt-2026) |
+| Returns / credit and original invoice | [tested](#ru-2026) | [tested](#de-2026) | [tested](#gb-2026) | [tested](#ie-2026) | [tested](#nz-2026) | [gap](#mt-2026) |
 | Warehouse / reserved stock movement | [tested](#ru-2026) | [shared](#de-2026) | [gap](#gb-2026) | [gap](#ie-2026) | [gap](#nz-2026) | [gap](#mt-2026) |
 | Asset acquisition / depreciation | [tested](#ru-2026) | [authored](#de-2026) | [gap](#gb-2026) | [gap](#ie-2026) | [gap](#nz-2026) | [gap](#mt-2026) |
 | Foreign currency / exchange | [tested](#ru-2026) | [gap](#de-2026) | [gap](#gb-2026) | [gap](#ie-2026) | [gap](#nz-2026) | [gap](#mt-2026) |
@@ -171,7 +171,7 @@ Each cell links to its country section. The detailed table separates document de
 | Bank receipts / supplier payments | **tested**: 2027 local exact GBP bank receipts and supplier payments use only the reviewed domestic service workflow. The native fixture checks durable partial allocations, duplicate source rejection, closed-period handling, and save/reopen; aging applies a reversal and replacement from their respective posting dates. The 2026 legacy receipt/payment types retain their original dated workflow; cloud providers do not accept these local bank-evidence rows. | `bank_in`, `bank_out`, `receipt`, `payment` | [`test_exact_bank`](../tests/ledger_aging_test.c), [`exact_bank_native.lua`](../tests/exact_bank_native.lua) |
 | Opening balances / manual journal | **authored**: Manual journal only; no dedicated opening-balance workflow. | `operation` | — |
 | Advance VAT / deposit and settlement | **gap**: No verified local advance-VAT or deposit correction workflow. | — | — |
-| Returns / credit and original invoice | **gap**: No verified country-specific credit-note issuance. | — | — |
+| Returns / credit and original invoice | **tested**: Local VAT credit note for a genuine agreed full reduction offset against an unpaid domestic service invoice. Original exact GBP/rate retained; no partial credit, refund, bad debt or filing. | `sale`, `operation`; forms 1, 3 | [`test_gb_issued_offset_credit`](../tests/ledger_test.c) |
 | Warehouse / reserved stock movement | **gap**: No qualified local stock transaction/valuation workflow. | — | — |
 | Asset acquisition / depreciation | **gap**: No verified local asset/depreciation workflow. | — | — |
 | Foreign currency / exchange | **gap**: Foreign-currency invoicing and tax translation not covered. | — | — |
@@ -188,6 +188,7 @@ Each cell links to its country section. The detailed table separates document de
 - `gb_legacy_2026`: 2026-01-01 to 2026-12-31; reviewed 2026-10-28. Original 2026 development workflows only; no new tax treatments (source IDs 1).
 - `gb_domestic_b2b_service`: 2027-01-01 to 2027-12-31; reviewed 2026-12-25. VAT-registered GB parties; ordinary invoice-basis domestic services, GBP, standard rate, same-day supply/issue/tax point, no advance or discounted terms (source IDs 2, 3, 4).
 - `gb_oneoff_sent`: 2027-01-01 to 2027-12-31; reviewed 2026-12-25. Outgoing already delivered full invoice, one completed ordinary GB service, no prior invoice/payment, standard accounting without elections or extension; normal tax point up to 14 days after completion, reviewed delay at most 30 days (source IDs 2, 7, 6).
+- `gb_full_unpaid_supply_offset`: 2027-01-01 to 2027-12-31; reviewed 2026-12-26. Ordinary domestic GBP VAT-registered services; a genuine agreed full price reduction offset against an unpaid identified invoice, with note issued on the actual offset date; no bad debt (source IDs 2, 8, 9).
 
 **Authored source register.** Dates are shown verbatim as claims in the canonical data; a checked date is not a legal effective date.
 - 1 · [VAT rates and guidance](https://www.gov.uk/vat-rates) · authored from 2026-01-01.
@@ -197,6 +198,8 @@ Each cell links to its country section. The detailed table separates document de
 - 5 · [Invoice particulars](https://www.legislation.gov.uk/uksi/1995/2518/regulation/14) · checked 2026-12-25.
 - 6 · [Tax point: ordinary services and exceptions](https://www.legislation.gov.uk/ukpga/1994/23/section/6) · checked 2026-12-25.
 - 7 · [Completed services and actual issue of a VAT invoice](https://www.gov.uk/guidance/vat-guide-notice-700) · checked 2026-12-25.
+- 8 · [HMRC: valid VAT credit note contents](https://www.gov.uk/guidance/vat-guide-notice-700) · checked 2026-12-26.
+- 9 · [HMRC: actual refund or offset for a genuine reduction](https://www.gov.uk/guidance/vat-guide-notice-700) · checked 2026-12-26.
 
 ## ie-2026
 

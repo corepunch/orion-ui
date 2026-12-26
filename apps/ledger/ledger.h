@@ -75,9 +75,12 @@ bool ledger_original_issue(int document_id, int form_id, db_issued_original_t *o
 bool ledger_original_export(database_t *ib, int original_id, const char *path);
 // Restricted local NZ full cancellation with a separately retained original.
 bool ledger_nz_correction_available(void);
+bool ledger_gb_credit_available(void);
+bool ledger_gb_issue_full_offset_credit(int document_id,const char *operating_date,const char *reason,
+                                        db_issued_original_t *out,char *error,size_t cap);
 bool ledger_nz_cancel_issued_supply(int document_id, const char *provided_date, const char *reason,
                                    db_issued_original_t *out, char *error, size_t cap);
-bool ledger_render_nz_supply_correction(const db_document_t *reversal, const db_document_t *source,
+bool ledger_render_supply_correction(const db_document_t *reversal, const db_document_t *source,
                                         const db_print_form_t *form, char **bytes, size_t *length,
                                         char filename[256], char template_hash[65], char *error, size_t cap);
 
