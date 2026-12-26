@@ -28,6 +28,12 @@ class Tables:
         except HTTPFailure as e:
             if e.status==404:return None
             raise
+    def delete(self,table,row):
+        """Operator cleanup only; public dispatch never calls this."""
+        if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}",row):raise ValueError("Invalid row ID")
+        try:self.request("DELETE",self._path(table,row),None)
+        except HTTPFailure as e:
+            if e.status!=404:raise
     def _page(self,table,filters,order,limit,cursor=None):
         self.budget-=1
         if self.budget<0:raise ValueError("Provider page budget exceeded")

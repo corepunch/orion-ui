@@ -8,11 +8,18 @@ local function read(path)
   local bytes=f:read("*a");f:close();return bytes
 end
 local config=J.decode(read(share.."/appwrite-v5.json"))
-assert(config.enabled==true,"Cloud books are not enabled in this build. Please try again when cloud service is available.")
+assert(config.enabled==true or config.public_demo==true,"Cloud books are not enabled in this build. Please try again when cloud service is available.")
 assert(type(config.function_id)=="string" and #config.function_id<=36 and
        config.function_id:match("^[%w][%w%._%-]*$"),"Invalid cloud service configuration.")
 local endpoint="/functions/"..config.function_id.."/executions"
-local account,authenticated,active_name,save_token,pending_create,active_demo
+local demo_endpoint
+if config.public_demo==true then
+  assert(type(config.demo_function_id)=="string" and #config.demo_function_id<=36 and
+         config.demo_function_id:match("^[%w][%w%._%-]*$") and config.demo_function_id~=config.function_id,
+         "Invalid public demo service configuration.")
+  demo_endpoint="/functions/"..config.demo_function_id.."/executions"
+end
+local account,authenticated,active_name,save_token,pending_create,active_demo,guest
 local function request(method,path,body)
   local code,raw=T.http(method,path,body and J.encode(body) or nil)
   if type(code)~="number" or code<200 or code>=300 then return nil,code end
@@ -42,7 +49,7 @@ end
 local function execute(op,body)
   assert(authenticated,"Sign in to open a cloud book.")
   local payload={o=op};for k,v in pairs(body)do payload[k]=v end
-  local result,status=request("POST",endpoint,{async=false,method="POST",body=J.encode(payload)})
+  local result,status=request("POST",guest and demo_endpoint or endpoint,{async=false,method="POST",body=J.encode(payload)})
   if not result then return nil,status end
   if type(result)~="table" or result.status~="completed" or math.type(result.responseStatusCode)~="integer" then return nil,503 end
   status=result.responseStatusCode
@@ -63,6 +70,7 @@ local client=factory(share.."/appwrite-v5-schema.json",{
 },J)
 local M={}
 function M.auth(email,password,signup)
+  assert(config.enabled==true,"Private cloud books are not enabled in this build.")
   if signup then check("POST","/account",{userId="unique()",email=email,password=password})end
   check("POST","/account/sessions/email",{email=email,password=password})
   authenticated=true
@@ -70,8 +78,17 @@ function M.auth(email,password,signup)
   account=obj["$id"]
   assert(type(account)=="string" and #account>0,"Invalid account response.")
 end
+function M.guestAuth(profile)
+  assert(config.public_demo==true and config.reviewed_example==profile,"A public cloud demo is not enabled for this configuration.")
+  check("POST","/account/sessions/anonymous",{})
+  authenticated=true
+  local obj=check("GET","/account")
+  local session=check("GET","/account/sessions/current")
+  assert(type(obj["$id"])=="string" and #obj["$id"]>0 and obj.email=="" and obj.phone=="" and session.provider=="anonymous" and session.userId==obj["$id"],"Invalid anonymous session.")
+  account=obj["$id"];guest=true
+end
 function M.exampleAvailable(profile)
-  return config.reviewed_example==profile
+  return config.reviewed_example==profile and (config.public_demo~=true or guest==true)
 end
 function M.book(profile,name,mode)
   assert(authenticated,"Sign in to open a cloud book.")
@@ -83,6 +100,7 @@ function M.book(profile,name,mode)
     active_name="private-demo";active_demo=true
     return bytes
   end
+  assert(not guest,"Guest sessions can only open the reviewed demo.")
   active_demo=false
   assert(type(name)=="string" and #name>=1 and #name<=256 and not name:find("%c") and name:match("%S"),"Enter a nonempty book name.")
   local key=profile..":"..name
@@ -114,7 +132,7 @@ end
 function M.owner()return authenticated and account or nil end
 function M.demoActive()return authenticated and active_demo==true end
 function M.logout()
-  local was=authenticated;authenticated=false;account=nil;active_name=nil;save_token=nil;pending_create=false;active_demo=false
+  local was=authenticated;authenticated=false;account=nil;active_name=nil;save_token=nil;pending_create=false;active_demo=false;guest=false
   if was then request("DELETE","/account/sessions/current")end
 end
 return M

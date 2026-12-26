@@ -27,7 +27,7 @@ def verify_public_stage():
     built=ROOT/'build/share/ledger'
     assert built.is_dir(),'Run make share before testing staged public resources'
     config=json.loads((built/'appwrite-v5.json').read_text())
-    assert config['enabled'] is False and config['reviewed_example'] is None
+    assert config['enabled'] is False and config['public_demo'] is False and config['reviewed_example'] is None
     assert not (ROOT/'apps/ledger/tests/fixtures/appwrite-legacy').exists() and not (ROOT/'apps/ledger/tests/fixtures/appwrite-v2.lua').exists()
     assert {p.name for p in built.glob('*appwrite*')}=={'appwrite_v5.lua','appwrite-v5.json','appwrite-v5-client.lua','appwrite-v5-schema.json'}
     sys.path.insert(0,str(ROOT/'apps/ledger/tools'))
@@ -70,7 +70,8 @@ def verify_empty_current(binary,share,fixture):
 
 
 def verify_demo_current(binary,share,disabled,fixture):
-    replies=Counter();page_rows=0;max_page=0;successful_saves=[];pending=None;expired_rows=None
+    from datetime import datetime,timezone
+    replies=Counter();page_rows=0;max_page=0;successful_saves=[];pending=None;expired_rows=None;stale=False
     with subprocess.Popen([str(binary.resolve()),'--wrapper-demo-client',str(share)],cwd=ROOT,
                           env={**os.environ,'LEDGER_ROMASHKA_TEST_DISABLED_SHARE':str(disabled)},
                           stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,bufsize=1) as proc:
@@ -81,18 +82,37 @@ def verify_demo_current(binary,share,disabled,fixture):
             prefix,raw=line.split('ROMASHKA_RPC ',1)
             if prefix:print(prefix,end='',flush=True)
             req=json.loads(raw);operation=req['operation'];http=req['request']
-            if operation=='__demo_freeze':fixture.demo_frozen=True;value=True
+            if operation=='__demo_bad_session':fixture.bad_anonymous_session=True;value=True
+            elif operation=='__demo_good_session':fixture.bad_anonymous_session=False;value=True
+            elif operation=='__demo_freeze':fixture.demo_frozen=True;value=True
             elif operation=='__demo_advance':fixture.demo_clock+=2;fixture.demo_frozen=False;value=True
+            elif operation=='__demo_stale':stale=True;value=True
             elif operation=='__demo_expire':
                 expired_rows=deepcopy(fixture.endpoint.rows);fixture.demo_clock+=3601;fixture.demo_frozen=True;value=True
             else:
                 assert operation=='__http'
-                if http['path']=='/functions/ledger-v5/executions':
+                if http['path']=='/functions/ledger-demo/executions':
                     inner=fixture.execution_http(http);body=json.loads(inner);op=body.pop('o')
+                    if op=='demo_open' and replies['demo_open',200]==0:
+                        # Forged ordinary route must be denied before privileged DB reads.
+                        before=deepcopy(fixture.endpoint.rows);stats=fixture.endpoint.stats()
+                        for private in (False,True):
+                            try:fixture._invoke({'o':'open','name':'ru-2026:private'},private_endpoint=private)
+                            except RuntimeError as err:assert ('403' in str(err) if not private else '401' in str(err))
+                            else:raise AssertionError('Anonymous guest reached regular private book route')
+                        assert fixture.endpoint.rows==before and fixture.endpoint.stats()==stats
+                    if op=='demo_save' and stale:
+                        # A distinct valid concurrent writer publishes the next revision.
+                        winner={**body,'t':'independent-demo-concurrent','p':[['counterparties',1,'u',{'name':'QA demo concurrent winner'}]]}
+                        result=fixture._invoke({'o':'demo_save',**winner})
+                        assert result['r']==body['r']+1
+                        prior=deepcopy(fixture.endpoint.rows);stale=False
+                    else:prior=None
                     try:
                         response=fixture.handle(op,body,raw=inner);code=200;payload={'result':response}
                     except RuntimeError as err:
                         assert str(err).startswith('Function HTTP ');code=int(str(err).split(':',1)[0].split()[-1]);payload={'error':str(err).split(': ',1)[-1]}
+                    if prior is not None:assert code==409 and fixture.endpoint.rows==prior
                     replies[op,code]+=1
                     if op=='demo_page' and code==200:
                         count=len(response['rows']);assert 0<count<=24;page_rows+=count;max_page=max(max_page,count)
@@ -101,20 +121,43 @@ def verify_demo_current(binary,share,disabled,fixture):
                         elif code==200:
                             if pending is not None:assert inner==pending,'demo throttled retry changed exact request/token';pending=None
                             successful_saves.append((len(inner.encode()),len(http['body'].encode())))
+                            # An independent anonymous guest gets its own reviewed
+                            # seed (same canonical sample, not invented bulk data).
+                            # Even an admitted guest with a valid slot cannot use a
+                            # stolen private book key or mutate another guest's row.
+                            if len(successful_saves)==1:
+                                fixture.anonymous_created['native-anon-other']=datetime.fromtimestamp(fixture.demo_clock,timezone.utc).isoformat()
+                                frozen=fixture.demo_frozen;fixture.demo_frozen=True
+                                try:
+                                    other=fixture._invoke({'o':'demo_open','config':'ru-2026'},principal='anon-other')
+                                    assert other['b']!=body['b'] and other['r']==1
+                                    before=deepcopy(fixture.endpoint.rows)
+                                    stolen={**body,'t':'independent-cross-guest','r':response['r']}
+                                    denied=[({'o':'demo_save',**stolen},'anon-other'),
+                                            ({'o':'demo_page','b':body['b'],'r':response['r'],'t':'counterparties'},'anon-other'),
+                                            ({'o':'demo_save',**stolen,'b':other['b'],'r':1},fixture.active_guest.removeprefix('native-'))]
+                                    for attack,principal in denied:
+                                        try:fixture._invoke(attack,principal=principal)
+                                        except RuntimeError as err:assert '403' in str(err),str(err)
+                                        else:raise AssertionError('Admitted guest accessed another private demo')
+                                    assert fixture.endpoint.rows==before
+                                finally:fixture.demo_frozen=frozen
                     value={'code':201,'raw':json.dumps({'status':'completed','responseStatusCode':code,'responseBody':json.dumps(payload,separators=(',',':'))},separators=(',',':')),'retry':0}
                 else:value=fixture.account_http(http)
             proc.stdin.write(json.dumps({'ok':True,'value':value},separators=(',',':'))+'\n');proc.stdin.flush()
         timer.cancel();assert proc.wait(timeout=10)==0
-    assert fixture.counts()==(192,3) and not fixture.sessions
+    assert fixture.counts()==(384,5) and not fixture.sessions
     assert expired_rows is not None and expired_rows==fixture.endpoint.rows
-    assert replies['open',403]==1 and replies['demo_open',200]==2 and replies['demo_open',403]==1
-    assert replies['demo_save',200]==2 and replies['demo_save',429]==1 and replies['demo_save',403]==1
+    assert replies['demo_open',200]==3 and replies['demo_open',403]==1
+    assert replies['demo_save',200]==2 and replies['demo_save',429]==1 and replies['demo_save',409]==1 and replies['demo_save',403]==1
     assert replies['demo_page',200]>0 and max_page<=24 and pending is None
     assert not any(code==200 and op not in ('demo_open','demo_page','demo_save') for op,code in replies)
-    books=[r for (t,_),r in fixture.endpoint.rows.items() if t=='books'];assert len(books)==1
+    books=[r for (t,_),r in fixture.endpoint.rows.items() if t=='books'];assert len(books)==2
+    slots=[r for (t,_),r in fixture.endpoint.rows.items() if t=='demo_slots'];assert len(slots)==2 and {r['account_id'] for r in slots}=={'native-anon-2','native-anon-other'}
     assert all(r['$permissions']==[] for r in fixture.endpoint.rows.values())
-    print('Actual native dedicated signed-in demo: '+str(dict(replies))+'; pages max '+str(max_page)+' rows, '+str(page_rows)+' cumulative rows; successful inner/outer save bytes '+str(successful_saves),flush=True)
-    print('Native demo private role, one fixed book, exact rate-limited token retry, expiry refusal, zero partial writes and all sessions closed; no local substitute.',flush=True)
+    assert fixture.session_calls=={'POST /account/sessions/anonymous':2,'GET /account':2,'GET /account/sessions/current':2,'DELETE /account/sessions/current':2}
+    print('Actual native dedicated anonymous demo: '+str(dict(replies))+'; pages max '+str(max_page)+' rows, '+str(page_rows)+' cumulative rows; successful inner/outer save bytes '+str(successful_saves),flush=True)
+    print('Anonymous auth with zero credentials, verified account/session provider, rejected malformed session cleanup, separate private demo slots, no ordinary endpoint reads/writes, admitted cross-guest read/write denial, exact rate-limited token retry, stale and expiry refusal, zero partial writes and all sessions closed; no local substitute.',flush=True)
 
 
 def main():
@@ -131,22 +174,22 @@ def main():
         shutil.copytree(a.protocol.parent/'identity',work/'identity',ignore=shutil.ignore_patterns('__pycache__'))
         codec=work/'orion/lua/orion';codec.mkdir(parents=True)
         (codec/'json.lua').symlink_to(ROOT/'share/lua/orion/json.lua')
-        share=work/'ledger';disabled=work/'ledger-disabled'
-        for path,enabled in ((share,True),(disabled,False)):
+        share=work/'ledger';disabled=work/'ledger-disabled';guest=work/'ledger-guest'
+        for path,enabled,public in ((share,True,False),(disabled,False,False),(guest,False,True)):
             path.mkdir()
             shutil.copyfile(a.wrapper,path/'appwrite_v5.lua')
             shutil.copyfile(protocol/'client.lua',path/'appwrite-v5-client.lua')
             shutil.copyfile(protocol/'schema.json',path/'appwrite-v5-schema.json')
-            (path/'appwrite-v5.json').write_text(json.dumps({'enabled':enabled,'function_id':'ledger-v5','reviewed_example':'ru-2026' if enabled else None}))
+            (path/'appwrite-v5.json').write_text(json.dumps({'enabled':enabled,'public_demo':public,'function_id':'ledger-v5','demo_function_id':'ledger-demo','reviewed_example':'ru-2026' if enabled or public else None}))
         fixture=fixture_module.Fixture(protocol,verify_draft=True,wrapper_mode=True)
         runner.run(a.binary,protocol/'client.lua',fixture,draft=True,wrapper_share=share,disabled_share=disabled)
         fixture.verify_transaction_limit();fixture.verify_private_old_protocol_refusal();fixture.verify_current_only_source_gate()
         empty=fixture_module.Fixture(protocol,wrapper_mode=True)
         verify_empty_current(a.binary,share,empty)
-        demo=fixture_module.Fixture(protocol,force_paged=True,wrapper_mode=True,demo_mode=True)
+        demo=fixture_module.Fixture(protocol,force_paged=True,wrapper_mode=True,public_demo=True)
         reviewed=(protocol/'reviewed-example.json').read_bytes()
         demo.approve_reviewed_seed(json.loads(reviewed),reviewed)
-        verify_demo_current(a.binary,share,disabled,demo)
+        verify_demo_current(a.binary,guest,disabled,demo)
         print('Actual native C public session/login/example/save/logout + shipping wrapper verified with no live HTTP.',flush=True)
     verify_public_stage()
 

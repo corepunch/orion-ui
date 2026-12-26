@@ -44,6 +44,8 @@ class FakeTablesDB:
         if (table, rowid) in rows:
             self.error(409)
         assert data.get('$permissions') == [], 'Storage row unexpectedly grants direct access'
+        if table=='demo_slots' and any(t==table and r.get('identity')==data.get('identity') for (t,_),r in rows.items()):
+            self.error(409)
         if 'ord' in data:
             assert 'book_key' in data and 'seed_key' in data
             if any(t==table and all(r.get(k)==data[k] for k in ('book_key','seed_key','ord')) for (t,_),r in rows.items()):
@@ -164,11 +166,16 @@ class FakeTablesDB:
 
 
 class Fixture:
-    def __init__(self, protocol, force_paged=False, verify_draft=False, wrapper_mode=False, demo_mode=False):
+    def __init__(self, protocol, force_paged=False, verify_draft=False, wrapper_mode=False, demo_mode=False, public_demo=False):
         protocol=Path(protocol).resolve()
         self.protocol=protocol
         self.wrapper_mode=wrapper_mode
-        self.demo_mode=demo_mode
+        self.demo_mode=demo_mode or public_demo
+        self.public_demo=public_demo
+        self.anonymous_created={}
+        self.anonymous_sequence=0
+        self.bad_anonymous_session=False
+        self.active_guest=None
         self.demo_clock=1766100000
         self.demo_created=datetime.fromtimestamp(self.demo_clock,timezone.utc).isoformat()
         self.demo_frozen=False
@@ -183,7 +190,7 @@ class Fixture:
         self.store_module=importlib.import_module('store')
         self.rest_module=importlib.import_module('rest')
         self.function=importlib.import_module('main')
-        self.endpoint=FakeTablesDB(self.rest_module.HTTPFailure,self.function.OWNER_QA_DATABASE if demo_mode else 'ledger-normalized-native',lambda:self.demo_clock if demo_mode else None) if demo_mode else FakeTablesDB(self.rest_module.HTTPFailure)
+        self.endpoint=FakeTablesDB(self.rest_module.HTTPFailure,self.function.OWNER_QA_DATABASE,lambda:self.demo_clock) if self.demo_mode else FakeTablesDB(self.rest_module.HTTPFailure)
         self.account={'$id':'native-test-owner','$createdAt':'2026-12-01T10:00:00.000+00:00',
                       'status':True,'email':'native@example.invalid'}
         self.approved_seed=None
@@ -208,12 +215,18 @@ class Fixture:
         if self.demo_mode:assert endpoint==self.function.OWNER_QA_ENDPOINT and project==self.function.OWNER_QA_PROJECT
         else:assert endpoint=='https://test.cloud.appwrite.io/v1' and project=='native-test'
         if set(auth)=={'X-Appwrite-JWT'}:
-            assert auth['X-Appwrite-JWT'] in ('native-owner-jwt','native-other-jwt','native-demo-jwt')
+            principal=auth['X-Appwrite-JWT']
+            assert principal in ('native-owner-jwt','native-other-jwt','native-demo-jwt') or principal.removesuffix('-jwt') in self.anonymous_created
             def verified_account(method,path,body):
-                assert (method,path,body)==('GET','/account',None)
+                assert method=='GET' and body is None and path in ('/account','/account/sessions/current')
                 result=deepcopy(self.account)
-                if auth['X-Appwrite-JWT']=='native-other-jwt':result['$id']='native-other-owner'
-                if auth['X-Appwrite-JWT']=='native-demo-jwt':result.update({'$id':'native-demo-owner','$createdAt':self.demo_created,'email':'demo-native@example.invalid'})
+                if principal=='native-other-jwt':result['$id']='native-other-owner'
+                if principal=='native-demo-jwt':result.update({'$id':'native-demo-owner','$createdAt':self.demo_created,'email':'demo-native@example.invalid'})
+                uid=principal.removesuffix('-jwt')
+                if uid in self.anonymous_created:
+                    result.update({'$id':uid,'$createdAt':self.anonymous_created[uid],'email':'','phone':''})
+                if path=='/account/sessions/current':
+                    result={'userId':result['$id'],'provider':'anonymous' if uid in self.anonymous_created else 'email'}
                 self.auth_calls+=1
                 self.auth_response_bytes+=len(encoded(result))
                 return result
@@ -228,26 +241,44 @@ class Fixture:
         self.session_calls[method+' '+path]+=1
         def reply(code,value):return {'code':code,'raw':json.dumps(value,separators=(',',':')),'retry':0}
         if (method,path)==('POST','/account'):
+            assert not self.public_demo, 'Anonymous demo attempted account signup'
             assert body['userId']=='unique()' and body['email']=='signup-native@example.invalid'
             assert body['password']=='qa-only-password' and not self.signup_emails
             self.signup_emails.add(body['email']);return reply(201,{'$id':'native-signup-owner'})
         if (method,path)==('POST','/account/sessions/email'):
+            assert not self.public_demo, 'Anonymous demo attempted human login'
             assert session not in self.sessions
             if body['password']!='qa-only-password':return reply(401,{'error':'fake_auth_failure'})
             assert body['email'] in ({'native@example.invalid','demo-native@example.invalid'}|self.signup_emails)
             self.sessions[session]=body['email'];return reply(201,{'$id':'fake-session'})
+        if (method,path)==('POST','/account/sessions/anonymous'):
+            assert self.public_demo and session not in self.sessions and body=={}, 'Anonymous auth must send no credentials'
+            self.anonymous_sequence+=1
+            uid='native-anon-'+str(self.anonymous_sequence)
+            self.anonymous_created[uid]=datetime.fromtimestamp(self.demo_clock,timezone.utc).isoformat()
+            self.sessions[session]=uid;self.active_guest=uid
+            return reply(201,{'$id':'fake-anonymous-session','userId':uid,'provider':'anonymous'})
         if (method,path)==('GET','/account'):
             if session not in self.sessions:return reply(401,{'error':'fake_auth_required'})
+            if self.sessions[session] in self.anonymous_created:
+                aid=self.sessions[session]
+                return reply(200,{**self.account,'$id':aid,'$createdAt':self.anonymous_created[aid],'email':'','phone':''})
             aid='native-signup-owner' if self.sessions[session] in self.signup_emails else 'native-demo-owner' if self.sessions[session]=='demo-native@example.invalid' else 'native-test-owner'
             return reply(200,{**self.account,'$id':aid,'email':self.sessions[session]})
+        if (method,path)==('GET','/account/sessions/current'):
+            uid=self.sessions.get(session)
+            assert self.public_demo and uid in self.anonymous_created
+            return reply(200,{'userId':uid,'provider':'email' if self.bad_anonymous_session else 'anonymous'})
         if (method,path)==('DELETE','/account/sessions/current'):
             assert session in self.sessions
-            del self.sessions[session];return reply(204,{})
+            del self.sessions[session];self.active_guest=None;return reply(204,{})
         raise AssertionError('App attempted legacy direct storage or unexpected HTTP path: '+path)
 
     def execution_http(self,request):
-        assert self.wrapper_mode and request['method']=='POST' and request['path']=='/functions/ledger-v5/executions'
-        assert self.sessions.get(request['session'])==('demo-native@example.invalid' if self.demo_mode else 'native@example.invalid'),'unauthenticated or unexpected account attempted execution'
+        assert self.wrapper_mode and request['method']=='POST' and request['path']==('/functions/ledger-demo/executions' if self.public_demo else '/functions/ledger-v5/executions')
+        if self.public_demo:
+            assert self.active_guest and self.sessions.get(request['session'])==self.active_guest
+        else:assert self.sessions.get(request['session'])==('demo-native@example.invalid' if self.demo_mode else 'native@example.invalid'),'unauthenticated or unexpected account attempted execution'
         raw=request['body'];outer=json.loads(raw)
         assert set(outer)=={'async','method','body'} and outer['async'] is False and outer['method']=='POST'
         assert isinstance(outer['body'],str)
@@ -260,7 +291,7 @@ class Fixture:
         assert self.session_calls['POST /account/sessions/email']==self.session_calls['DELETE /account/sessions/current']+1
         print('Actual native C disabled/auth failure cleared active state; canceled verified sessions and signup logged out with no book writes; all sessions closed.',flush=True)
 
-    def _invoke(self,body,principal='owner',raw=None):
+    def _invoke(self,body,principal='owner',raw=None,private_endpoint=False):
         env={'LEDGER_V5_PREVIEW_ENABLED':'isolated-qualification-only',
              'LEDGER_V5_ISOLATED_DATABASE':'ledger-normalized-native',
              'LEDGER_V5_REVIEWED_SEED_SHA':self.approved_seed or '',
@@ -269,11 +300,15 @@ class Fixture:
              'APPWRITE_FUNCTION_PROJECT_ID':'native-test'}
         if self.demo_mode:
             env.pop('LEDGER_V5_PREVIEW_ENABLED');env.pop('LEDGER_V5_ISOLATED_DATABASE')
-            env.update({'LEDGER_V5_OWNER_QA_ENABLED':'owner-internal-qa-only','LEDGER_V5_OWNER_QA_DATABASE':self.function.OWNER_QA_DATABASE,
-                        'LEDGER_V5_OWNER_QA_USERS':'native-demo-owner,native-test-owner','LEDGER_V5_OWNER_QA_DEMO_USERS':'native-demo-owner',
-                        'APPWRITE_FUNCTION_API_ENDPOINT':self.function.OWNER_QA_ENDPOINT,'APPWRITE_FUNCTION_PROJECT_ID':self.function.OWNER_QA_PROJECT})
+            if self.public_demo and not private_endpoint:
+                env.update({'LEDGER_V5_PUBLIC_DEMO_ENABLED':'anonymous-demo-only','LEDGER_V5_PUBLIC_DEMO_DATABASE':self.function.OWNER_QA_DATABASE,
+                            'APPWRITE_FUNCTION_API_ENDPOINT':self.function.OWNER_QA_ENDPOINT,'APPWRITE_FUNCTION_PROJECT_ID':self.function.OWNER_QA_PROJECT})
+            else:
+                env.update({'LEDGER_V5_OWNER_QA_ENABLED':'owner-internal-qa-only','LEDGER_V5_OWNER_QA_DATABASE':self.function.OWNER_QA_DATABASE,
+                            'LEDGER_V5_OWNER_QA_USERS':'native-demo-owner,native-test-owner','LEDGER_V5_OWNER_QA_DEMO_USERS':'native-demo-owner',
+                            'APPWRITE_FUNCTION_API_ENDPOINT':self.function.OWNER_QA_ENDPOINT,'APPWRITE_FUNCTION_PROJECT_ID':self.function.OWNER_QA_PROJECT})
             if not self.demo_frozen:self.demo_clock+=2
-            principal='demo' if principal=='owner' else principal
+            principal=self.active_guest.removeprefix('native-') if self.public_demo and principal=='owner' else ('demo' if principal=='owner' else principal)
         if raw is not None:
             assert json.loads(raw)==body
         req=SimpleNamespace(headers={'x-appwrite-user-jwt':'native-'+principal+'-jwt',
