@@ -103,8 +103,8 @@ put('de gb ie nz mt','aging','tested','',(),('tests/ledger_aging_test.c:test_cou
 put('ru','invoice','tested','sale',(1,2,3),(CORE+'test_invoice_requirements',Y),'2026 native invoice and UPD checks; no future statutory output inferred from posting.')
 put('de','invoice','tested','outgoing_invoice',(1,9),('tests/de_structured_invoice_test.py',),'2026 printable and explicitly eligible 2027 structured domestic UBL; no approved transport/CIUS coverage claim.')
 put('ru','tax_report','tested','',(11,12,13),(CORE+'test_ru_2026',),'Purchase/sales books and VAT summary are working papers, not complete statutory returns.')
-put('de','tax_report','authored','',(6,),(),'VAT summary form, not a submitted UStVA.')
-put('gb ie nz mt','tax_report','authored','',(2,),(),'Internal reconciliation working paper, not the statutory VAT/GST return.')
+put('de','tax_report','tested','',(6,),('tests/exact_tax_reconciliation_test.py','tests/tax_native.lua'),'Existing summary form retained; tested evidence is the restricted exact-line/GL review recipe, including domestic mixed rates and explicit omissions. No submitted UStVA or filing total.')
+put('gb ie nz mt','tax_report','tested','',(2,),('tests/exact_tax_reconciliation_test.py','tests/tax_native.lua'),'Existing generic form retained; tested evidence is the exact domestic invoice review recipe with original posting evidence, stored rate IDs and tax/booking periods. Explicit unresolved legacy, corrections, FX and other tax-account movements; not statutory return.')
 GAPS={
  'goods':'Four-country service scope excludes stock goods and their VAT treatment.',
  'expenses':'No verified local employee-expense or advance-report workflow.',
@@ -198,6 +198,8 @@ def snapshot(config_dir=None):
             paths.update({t.split(':')[0]:APP/t.split(':')[0] for t in w['tests']})
             if w['id']=='aging' and w['status']=='tested':
                 ref='share/stdplugs/automation/aging.lua';paths[ref]=APP/ref
+            if w['id']=='tax_report' and w['status']=='tested' and c!='ru':
+                ref='share/stdplugs/automation/tax_reconciliation.lua';paths[ref]=APP/ref
         entry['implementation_fingerprints']={key:hashlib.sha256(path.read_bytes()).hexdigest() for key,path in sorted(paths.items())}
         for k in ('vat_rates','regulations','workflow_reviews','vat_class_windows','supply_evidence_reviews'):
             entry[k]=sorted(data.get(k,[]),key=lambda r:r['id'])
