@@ -3852,6 +3852,418 @@ static void test_nz_issued_supply_correction(void) {
   PASS();
 }
 
+static void test_gb_issued_offset_credit(void) {
+  TEST("GB local full unpaid offset issues a separate VAT credit note with original line and VAT amounts");
+  database_t *old_cfg=g_ledger->cfg,*old_ib=g_ledger->ib;
+  switch_configuration("gb-2026","gb-issued-offset-credit.xml");
+  snprintf(g_ledger->configuration,sizeof(g_ledger->configuration),"gb-2026");
+  database_t *ib=g_ledger->ib,*cfg=g_ledger->cfg;
+  ASSERT_TRUE(ledger_gb_credit_available());
+  ASSERT_FALSE(ledger_nz_correction_available());
+  db_counterparty_t buyer={0};
+  snprintf(buyer.name,sizeof(buyer.name),"QA Offset <Buyer>");
+  snprintf(buyer.country_code,sizeof(buyer.country_code),"GB");
+  snprintf(buyer.vat_id,sizeof(buyer.vat_id),"GB999999982");
+  snprintf(buyer.registration_kind,sizeof(buyer.registration_kind),"vat");
+  snprintf(buyer.address,sizeof(buyer.address),"QA synthetic GB address");
+  const db_counterparty_t *party=(const void*)send_db_message(ib,dbInsert,TABLE_COUNTERPARTIES,&buyer);
+  ASSERT_NOT_NULL(party);
+  db_document_t draft={.doc_type_id=2,.counterparty_id=party->id};
+  snprintf(draft.date,sizeof(draft.date),"2027-01-08");
+  snprintf(draft.supply_date,sizeof(draft.supply_date),"%s",draft.date);
+  snprintf(draft.tax_date,sizeof(draft.tax_date),"%s",draft.date);
+  snprintf(draft.supply_kind,sizeof(draft.supply_kind),"services");
+  snprintf(draft.tax_scheme,sizeof(draft.tax_scheme),"ordinary");
+  const db_document_t *source=(const void*)send_db_message(ib,dbInsert,TABLE_DOCUMENTS,&draft);
+  ASSERT_NOT_NULL(source);int id=source->id;
+  db_doc_line_t line={.document_id=id,.item_id=1,.vat_rate_id=1,.quantity=10,.price=13.37};
+  ASSERT_TRUE(send_db_message(ib,dbInsert,TABLE_DOC_LINES,&line));
+  ASSERT_TRUE(ledger_post(ib,cfg,id));
+  db_issued_original_t note,prior;
+  char error[1024]="";
+  const char *reason="Agreed offset <QA written reference>";
+  ASSERT_FALSE(ledger_gb_issue_full_offset_credit(id,"2027-01-18",reason,&note,error,sizeof(error)));
+  ASSERT_EQUAL(ledger_count_references(ib,TABLE_REVERSAL_LINKS,"original_id",id),0);
+  ASSERT(ledger_original_issue(id,1,&prior,error,sizeof(error)),error);
+  ASSERT_FALSE(ledger_nz_cancel_issued_supply(id,"2027-01-18",reason,&note,error,sizeof(error)));
+  ASSERT_FALSE(ledger_gb_issue_full_offset_credit(id,"2026-12-31",reason,&note,error,sizeof(error)));
+  ASSERT_FALSE(ledger_gb_issue_full_offset_credit(id,"2028-01-01",reason,&note,error,sizeof(error)));
+  ASSERT(ledger_gb_issue_full_offset_credit(id,"2027-01-18",reason,&note,error,sizeof(error)),error);
+  ASSERT(note.document_id!=id&&note.id!=prior.id&&note.posting_revision_id!=prior.posting_revision_id,"independent credit-note identity");
+  source=(const void*)send_db_message(ib,dbFind,TABLE_DOCUMENTS,(void*)(intptr_t)id);
+  ASSERT(source&&source->posted&&source->amount_minor==13370&&source->vat_minor==2674&&source->total_minor==16044,"original accounting unchanged");
+  char source_number[64],dir[128],file[256],reopened[256],book[512];
+  snprintf(source_number,sizeof(source_number),"%s",source->number);
+  ASSERT_TRUE(ledger_test_directory(dir,sizeof(dir)));
+  snprintf(file,sizeof(file),"%s/vat-credit-note.html",dir);
+  snprintf(reopened,sizeof(reopened),"%s/vat-credit-note-reopened.html",dir);
+  ASSERT_TRUE(ledger_original_export(ib,note.id,file));
+  ASSERT_TRUE(file_contains(file,"VAT CREDIT NOTE",source_number));
+  ASSERT_TRUE(file_contains(file,"2027-01-08","2027-01-18"));
+  ASSERT_TRUE(file_contains(file,"133.70","26.74"));
+  ASSERT_TRUE(file_contains(file,"VAT 20%","10.000 hour"));
+  ASSERT_TRUE(file_contains(file,"QA Offset &lt;Buyer&gt;","Agreed offset &lt;QA written reference&gt;"));
+  snprintf(book,sizeof(book),"%s",ib->source_path);
+  destroy_database(ib);ib=g_ledger->ib=create_database_with_schema("ib","ledger_ib",ledger_local_book_schema(),book);
+  ASSERT_NOT_NULL(ib);register_database("ib",ib);ASSERT_TRUE(ledger_originals_validate(ib));
+  db_issued_original_t again;
+  ASSERT(ledger_gb_issue_full_offset_credit(id,"2027-01-18",reason,&again,error,sizeof(error)),error);
+  ASSERT_EQUAL(again.id,note.id);
+  ASSERT_FALSE(ledger_gb_issue_full_offset_credit(id,"2027-01-19",reason,&again,error,sizeof(error)));
+  ASSERT_TRUE(ledger_original_export(ib,note.id,reopened));
+  size_t a_size=0,b_size=0;char *a=archive_read(file,&a_size),*b=archive_read(reopened,&b_size);
+  ASSERT(a&&b&&a_size==b_size&&!memcmp(a,b,a_size),"byte-identical fresh reopen and reexport");
+  free(a);free(b);
+  ASSERT_EQUAL(ledger_original_find(ib,id,&again),prior.id);
+  ASSERT_STR_EQUAL(again.sha256,prior.sha256);
+  restore_configuration(old_cfg,old_ib);
+  snprintf(g_ledger->configuration,sizeof(g_ledger->configuration),"ru-2026");
+  PASS();
+}
+
+static void test_ie_issued_consultancy_credit(void) {
+  TEST("IE local full management consultancy credit qualifies through the Revenue deadline and retains exact EUR/VAT");
+  database_t *old_cfg=g_ledger->cfg,*old_ib=g_ledger->ib;
+  switch_configuration("ie-2026","ie-issued-consultancy-credit.xml");
+  snprintf(g_ledger->configuration,sizeof(g_ledger->configuration),"ie-2026");
+  database_t *ib=g_ledger->ib,*cfg=g_ledger->cfg;
+  ASSERT_TRUE(ledger_ie_credit_available());
+  ASSERT_FALSE(ledger_nz_correction_available());
+  db_counterparty_t buyer={0};
+  snprintf(buyer.name,sizeof(buyer.name),"QA Consultancy <Buyer>");
+  snprintf(buyer.country_code,sizeof(buyer.country_code),"IE");
+  snprintf(buyer.vat_id,sizeof(buyer.vat_id),"IE9999998Y");
+  snprintf(buyer.registration_kind,sizeof(buyer.registration_kind),"vat");
+  snprintf(buyer.address,sizeof(buyer.address),"QA synthetic IE address");
+  const db_counterparty_t *party=(const void*)send_db_message(ib,dbInsert,TABLE_COUNTERPARTIES,&buyer);
+  ASSERT_NOT_NULL(party);
+  db_document_t draft={.doc_type_id=2,.counterparty_id=party->id};
+  snprintf(draft.date,sizeof(draft.date),"2027-01-08");
+  snprintf(draft.supply_date,sizeof(draft.supply_date),"%s",draft.date);
+  snprintf(draft.tax_date,sizeof(draft.tax_date),"%s",draft.date);
+  snprintf(draft.supply_kind,sizeof(draft.supply_kind),"ie_mgmt");
+  snprintf(draft.tax_scheme,sizeof(draft.tax_scheme),"ordinary");
+  const db_document_t *source=(const void*)send_db_message(ib,dbInsert,TABLE_DOCUMENTS,&draft);
+  ASSERT_NOT_NULL(source);int id=source->id;
+  db_doc_line_t line={.document_id=id,.item_id=1,.vat_rate_id=1,.quantity=10,.price=13.37};
+  ASSERT_TRUE(send_db_message(ib,dbInsert,TABLE_DOC_LINES,&line));
+  ASSERT_TRUE(ledger_post(ib,cfg,id));
+  db_issued_original_t note,prior;
+  char error[1024]="";
+  const char *reason="Agreed reduction <QA written reference>";
+  ASSERT_FALSE(ledger_ie_issue_full_service_credit(id,"2027-02-15",reason,&note,error,sizeof(error)));
+  ASSERT_EQUAL(ledger_count_references(ib,TABLE_REVERSAL_LINKS,"original_id",id),0);
+  ASSERT(ledger_original_issue(id,1,&prior,error,sizeof(error)),error);
+  ASSERT_FALSE(ledger_nz_cancel_issued_supply(id,"2027-02-15",reason,&note,error,sizeof(error)));
+  ASSERT_FALSE(ledger_ie_issue_full_service_credit(id,"2026-12-31",reason,&note,error,sizeof(error)));
+  ASSERT_FALSE(ledger_ie_issue_full_service_credit(id,"2028-01-01",reason,&note,error,sizeof(error)));
+  ASSERT_FALSE(ledger_ie_issue_full_service_credit(id,"2027-02-16",reason,&note,error,sizeof(error)));
+  ASSERT(strstr(error,"issue deadline")!=NULL,error);
+  ASSERT_EQUAL(ledger_count_references(ib,TABLE_REVERSAL_LINKS,"original_id",id),0);
+  ASSERT_TRUE(ledger_close_through(ib,"2027-01-31"));
+  ASSERT_FALSE(ledger_ie_issue_full_service_credit(id,"2027-01-31",reason,&note,error,sizeof(error)));
+  ASSERT(ledger_ie_issue_full_service_credit(id,"2027-02-15",reason,&note,error,sizeof(error)),error);
+  ASSERT(note.document_id!=id&&note.id!=prior.id&&note.posting_revision_id!=prior.posting_revision_id,"independent credit-note identity");
+  source=(const void*)send_db_message(ib,dbFind,TABLE_DOCUMENTS,(void*)(intptr_t)id);
+  ASSERT(source&&source->posted&&source->amount_minor==13370&&source->vat_minor==3075&&source->total_minor==16445,"original accounting unchanged");
+  char source_number[64],dir[128],file[256],reopened[256],book[512];
+  snprintf(source_number,sizeof(source_number),"%s",source->number);
+  ASSERT_TRUE(ledger_test_directory(dir,sizeof(dir)));
+  snprintf(file,sizeof(file),"%s/vat-credit-note.html",dir);
+  snprintf(reopened,sizeof(reopened),"%s/vat-credit-note-reopened.html",dir);
+  ASSERT_TRUE(ledger_original_export(ib,note.id,file));
+  ASSERT_TRUE(file_contains(file,"VAT CREDIT NOTE",source_number));
+  ASSERT_TRUE(file_contains(file,"2027-01-08","2027-02-15"));
+  ASSERT_TRUE(file_contains(file,"133.70","30.75"));
+  ASSERT_TRUE(file_contains(file,"VAT 23%","10.000 hour"));
+  ASSERT_TRUE(file_contains(file,"IE9999998Y","Amended consideration excluding VAT: 0.00 EUR"));
+  ASSERT_TRUE(file_contains(file,"QA Consultancy &lt;Buyer&gt;","Agreed reduction &lt;QA written reference&gt;"));
+  snprintf(book,sizeof(book),"%s",ib->source_path);
+  destroy_database(ib);ib=g_ledger->ib=create_database_with_schema("ib","ledger_ib",ledger_local_book_schema(),book);
+  ASSERT_NOT_NULL(ib);register_database("ib",ib);ASSERT_TRUE(ledger_originals_validate(ib));
+  db_issued_original_t again;
+  ASSERT(ledger_ie_issue_full_service_credit(id,"2027-02-15",reason,&again,error,sizeof(error)),error);
+  ASSERT_EQUAL(again.id,note.id);
+  ASSERT_FALSE(ledger_ie_issue_full_service_credit(id,"2027-02-16",reason,&again,error,sizeof(error)));
+  ASSERT_TRUE(ledger_original_export(ib,note.id,reopened));
+  size_t a_size=0,b_size=0;char *a=archive_read(file,&a_size),*b=archive_read(reopened,&b_size);
+  ASSERT(a&&b&&a_size==b_size&&!memcmp(a,b,a_size),"byte-identical fresh reopen and reexport");
+  free(a);free(b);
+  ASSERT_EQUAL(ledger_original_find(ib,id,&again),prior.id);
+  ASSERT_STR_EQUAL(again.sha256,prior.sha256);
+  restore_configuration(old_cfg,old_ib);
+  snprintf(g_ledger->configuration,sizeof(g_ledger->configuration),"ru-2026");
+  PASS();
+}
+
+
+static void test_mt_issued_sequential_credit(void) {
+  TEST("MT local credits preserve originals and journal numbers while reserving a separate durable sequence");
+  database_t *old_cfg=g_ledger->cfg,*old_ib=g_ledger->ib;
+  switch_configuration("mt-2026","mt-issued-sequential-credit.xml");
+  snprintf(g_ledger->configuration,sizeof(g_ledger->configuration),"mt-2026");
+  database_t *ib=g_ledger->ib,*cfg=g_ledger->cfg;
+  ASSERT_TRUE(ledger_mt_credit_available());
+  db_organization_t org=*(const db_organization_t*)send_db_message(ib,dbFind,TABLE_ORGANIZATIONS,(void*)(intptr_t)1);
+  snprintf(org.vat_verified_on,sizeof(org.vat_verified_on),"2026-10-01");
+  snprintf(org.vat_verification_reference,sizeof(org.vat_verification_reference),"Synthetic local evidence");
+  ASSERT_TRUE(send_db_message(ib,dbUpdate,TABLE_ORGANIZATIONS,&org));
+  db_counterparty_t buyer=*(const db_counterparty_t*)send_db_message(ib,dbFind,TABLE_COUNTERPARTIES,(void*)(intptr_t)1);
+  snprintf(buyer.vat_id,sizeof(buyer.vat_id),"MT88888888");
+  ASSERT_TRUE(send_db_message(ib,dbUpdate,TABLE_COUNTERPARTIES,&buyer));
+  db_item_t service=*(const db_item_t*)send_db_message(ib,dbFind,TABLE_ITEMS,(void*)(intptr_t)1);
+  snprintf(service.name,sizeof(service.name),"Hourly on-site software support");
+  ASSERT_TRUE(send_db_message(ib,dbUpdate,TABLE_ITEMS,&service));
+
+  char error[1024]="",book[512],dir[128],file[256],reopened[256];
+  snprintf(book,sizeof(book),"%s",ib->source_path);
+  const char *reason="Agreed reduction <QA contract evidence>";
+  int ids[3];
+  db_issued_original_t originals[3],notes[3],again;
+  for(int i=0;i<3;i++){
+    db_document_t draft={.doc_type_id=2,.counterparty_id=buyer.id};
+    snprintf(draft.date,sizeof(draft.date),"2027-01-08");
+    snprintf(draft.supply_date,sizeof(draft.supply_date),"%s",draft.date);
+    snprintf(draft.tax_date,sizeof(draft.tax_date),"%s",draft.date);
+    snprintf(draft.supply_kind,sizeof(draft.supply_kind),"mt_it_support");
+    snprintf(draft.tax_scheme,sizeof(draft.tax_scheme),"ordinary");
+    const db_document_t *source=(const void*)send_db_message(ib,dbInsert,TABLE_DOCUMENTS,&draft);
+    ASSERT_NOT_NULL(source); ids[i]=source->id;
+    db_doc_line_t line={.document_id=ids[i],.item_id=1,.vat_rate_id=1,.quantity=10,.price=13.37};
+    ASSERT_TRUE(send_db_message(ib,dbInsert,TABLE_DOC_LINES,&line));
+    ASSERT_TRUE(ledger_post(ib,cfg,ids[i]));
+    ASSERT_FALSE(ledger_mt_issue_full_service_credit(ids[i],"2027-01-19",reason,&again,error,sizeof(error)));
+    ASSERT(ledger_original_issue(ids[i],1,&originals[i],error,sizeof(error)),error);
+  }
+  database_t *other=create_database_with_schema("mt-second-writer","ledger_ib",ledger_local_book_schema(),book);
+  ASSERT(!other||other->open_failed,"second application writer cannot allocate this series");
+  if(other)destroy_database(other);
+  register_database("ib",ib);
+
+  db_document_t operation={.doc_type_id=5};
+  snprintf(operation.date,sizeof(operation.date),"2027-01-09");
+  const db_document_t *normal=(const void*)send_db_message(ib,dbInsert,TABLE_DOCUMENTS,&operation);
+  ASSERT_NOT_NULL(normal);int normal_id=normal->id;
+  ASSERT_TRUE(ledger_number_document(ib,cfg,normal_id));
+  normal=(const void*)send_db_message(ib,dbFind,TABLE_DOCUMENTS,(void*)(intptr_t)normal_id);
+  ASSERT_STR_EQUAL(normal->number,"JRN-0001");
+
+  ASSERT(ledger_mt_issue_full_service_credit(ids[0],"2027-01-19",reason,&notes[0],error,sizeof(error)),error);
+  ASSERT_STR_EQUAL(notes[0].document_number,"MT-CN-000001");
+  ASSERT(ledger_mt_issue_full_service_credit(ids[0],"2027-01-19",reason,&again,error,sizeof(error)),error);
+  ASSERT_EQUAL(again.id,notes[0].id);
+  ASSERT_FALSE(ledger_mt_issue_full_service_credit(ids[0],"2027-01-20",reason,&again,error,sizeof(error)));
+  ASSERT_FALSE(ledger_mt_issue_full_service_credit(ids[1],"2027-01-18",reason,&again,error,sizeof(error)));
+  ASSERT_EQUAL(ledger_count_references(ib,TABLE_REVERSAL_LINKS,"original_id",ids[1]),0);
+  snprintf(operation.number,sizeof(operation.number),"MT-CN-000002");
+  const db_document_t *collision=(const void*)send_db_message(ib,dbInsert,TABLE_DOCUMENTS,&operation);
+  ASSERT_NOT_NULL(collision); int collision_id=collision->id;
+  ASSERT_FALSE(ledger_mt_issue_full_service_credit(ids[1],"2027-01-20",reason,&again,error,sizeof(error)));
+  ASSERT_TRUE(send_db_message(ib,dbDelete,TABLE_DOCUMENTS,(void*)(intptr_t)collision_id));
+  operation.number[0]=0;
+  normal=(const void*)send_db_message(ib,dbInsert,TABLE_DOCUMENTS,&operation);
+  ASSERT_NOT_NULL(normal);normal_id=normal->id;
+  ASSERT_TRUE(ledger_number_document(ib,cfg,normal_id));
+  normal=(const void*)send_db_message(ib,dbFind,TABLE_DOCUMENTS,(void*)(intptr_t)normal_id);
+  ASSERT_STR_EQUAL(normal->number,"JRN-0002");
+  ASSERT(ledger_mt_issue_full_service_credit(ids[1],"2027-01-20",reason,&notes[1],error,sizeof(error)),error);
+  ASSERT_STR_EQUAL(notes[1].document_number,"MT-CN-000002");
+
+  // Unconfirmed persistence is not an issued document and must force a fresh
+  // open before any other save could overwrite the unknown disk generation.
+  snprintf(ib->source_path,sizeof(ib->source_path),"./synthetic-unlocked-destination.xml");
+  ASSERT_FALSE(ledger_mt_issue_full_service_credit(ids[2],"2027-01-21",reason,&again,error,sizeof(error)));
+  ASSERT(ib->read_only&&!ledger_mt_credit_available(),"no further writes until a fresh owner open");
+  ASSERT_EQUAL(ledger_count_references(ib,TABLE_REVERSAL_LINKS,"original_id",ids[2]),0);
+  destroy_database(ib);ib=g_ledger->ib=create_database_with_schema("ib","ledger_ib",ledger_local_book_schema(),book);
+  ASSERT_NOT_NULL(ib);register_database("ib",ib);ASSERT_TRUE(ledger_originals_validate(ib));
+  ASSERT(ledger_mt_issue_full_service_credit(ids[2],"2027-01-21",reason,&notes[2],error,sizeof(error)),error);
+  ASSERT_STR_EQUAL(notes[2].document_number,"MT-CN-000003");
+  ASSERT_TRUE(ledger_test_directory(dir,sizeof(dir)));
+  snprintf(file,sizeof(file),"%s/credit-note.html",dir);
+  snprintf(reopened,sizeof(reopened),"%s/credit-note-reopened.html",dir);
+  ASSERT_TRUE(ledger_original_export(ib,notes[2].id,file));
+  ASSERT_FALSE(ledger_original_export(ib,notes[2].id,file));
+  ASSERT_TRUE(file_contains(file,"MT-CN-000003",originals[2].document_number));
+  ASSERT_TRUE(file_contains(file,"VAT 18%","10.000 hour"));
+  ASSERT_TRUE(file_contains(file,"133.70","24.07"));
+  ASSERT_TRUE(file_contains(file,"157.77","2027-01-21"));
+  ASSERT_TRUE(file_contains(file,"MT88888888","Agreed reduction &lt;QA contract evidence&gt;"));
+  destroy_database(ib);ib=g_ledger->ib=create_database_with_schema("ib","ledger_ib",ledger_local_book_schema(),book);
+  ASSERT_NOT_NULL(ib);register_database("ib",ib);ASSERT_TRUE(ledger_originals_validate(ib));
+  ASSERT_TRUE(ledger_original_export(ib,notes[2].id,reopened));
+  size_t a_size=0,b_size=0;char *a=archive_read(file,&a_size),*b=archive_read(reopened,&b_size);
+  ASSERT(a&&b&&a_size==b_size&&!memcmp(a,b,a_size),"byte-identical fresh reopen and reexport");
+  free(a);free(b);
+  for(int i=0;i<3;i++){
+    ASSERT_EQUAL(ledger_original_find(ib,ids[i],&again),originals[i].id);
+    ASSERT_STR_EQUAL(again.sha256,originals[i].sha256);
+    ASSERT_EQUAL(ledger_count_references(ib,TABLE_REVERSAL_LINKS,"original_id",ids[i]),1);
+    result_node_t *entries=(void*)send_db_message(ib,dbFetch,MAKEDWORD(TABLE_ENTRIES,ledger_field(ib,TABLE_ENTRIES,"document_id")),(void*)(intptr_t)notes[i].document_id);
+    int exact=0;
+    for(result_node_t *n=entries;n;n=n->next){
+      const db_entry_t *e=*(db_entry_t**)n->data;
+      if(e->exact_money&&e->credit_id==2&&((e->debit_id==7&&e->amount_minor==13370)||(e->debit_id==5&&e->amount_minor==2407)))exact++;
+    }
+    free_result_list(entries);
+    ASSERT_EQUAL(exact,2);
+  }
+  restore_configuration(old_cfg,old_ib);
+  snprintf(g_ledger->configuration,sizeof(g_ledger->configuration),"ru-2026");
+  PASS();
+}
+
+static void test_de_preview_structured_credit(void) {
+  TEST("DE CreditNote: read-only candidate first; actual 381 issue, exact saved inverse, distinct number and fresh reopen");
+  database_t *old_cfg=g_ledger->cfg,*old_ib=g_ledger->ib;
+  switch_configuration("de-2026","de-structured-credit-preview.xml");
+  snprintf(g_ledger->configuration,sizeof(g_ledger->configuration),"de-2026");
+  database_t *ib=g_ledger->ib,*cfg=g_ledger->cfg;
+  db_document_t draft={.doc_type_id=2,.counterparty_id=1};
+  snprintf(draft.date,sizeof(draft.date),"2027-01-08");
+  snprintf(draft.supply_date,sizeof(draft.supply_date),"%s",draft.date);
+  snprintf(draft.tax_date,sizeof(draft.tax_date),"%s",draft.date);
+  snprintf(draft.due_date,sizeof(draft.due_date),"2027-01-22");
+  snprintf(draft.supply_kind,sizeof(draft.supply_kind),"services");
+  snprintf(draft.tax_scheme,sizeof(draft.tax_scheme),"ordinary");
+  const db_document_t *source=(const void*)send_db_message(ib,dbInsert,TABLE_DOCUMENTS,&draft);
+  ASSERT_NOT_NULL(source);int id=source->id;
+  db_item_t service={.unit_id=4,.vat_rate_id=1};
+  snprintf(service.name,sizeof(service.name),"SYNTHETIC hourly consultancy");
+  snprintf(service.kind,sizeof(service.kind),"service");
+  const db_item_t *item=(const void*)send_db_message(ib,dbInsert,TABLE_ITEMS,&service);
+  ASSERT_NOT_NULL(item);
+  db_doc_line_t line={.document_id=id,.item_id=item->id,.vat_rate_id=1,.quantity=20,.price=13.37};
+  ASSERT_TRUE(send_db_message(ib,dbInsert,TABLE_DOC_LINES,&line));
+  ASSERT_TRUE(ledger_post(ib,cfg,id));
+  char error[1024]="",*bytes=NULL,number[64],book[512];
+  size_t len=0,before_size=0,after_size=0;
+  const char *reason="Aufhebung <Vertrag> & Vereinbarung";
+  ASSERT_FALSE(ledger_de_credit_candidate(id,"SYNTHETIC-DE-381-01","2027-01-18",reason,&bytes,&len,error,sizeof(error)));
+  ASSERT(bytes==NULL&&len==0,"missing original cannot output");
+  db_issued_original_t saved,again;
+  ASSERT(ledger_original_issue(id,9,&saved,error,sizeof(error)),error);
+  snprintf(number,sizeof(number),"%s",saved.document_number);
+  snprintf(book,sizeof(book),"%s",ib->source_path);
+  char *before=archive_read(book,&before_size);
+  ASSERT_NOT_NULL(before);
+  ASSERT_FALSE(ledger_de_credit_candidate(id,number,"2027-01-18",reason,&bytes,&len,error,sizeof(error)));
+  ASSERT_FALSE(ledger_de_credit_candidate(id,"SYNTHETIC-DE-381-01","2028-01-01",reason,&bytes,&len,error,sizeof(error)));
+  ASSERT_FALSE(ledger_de_credit_candidate(id,"SYNTHETIC-DE-381-01","2027-01-07",reason,&bytes,&len,error,sizeof(error)));
+  ASSERT(ledger_de_credit_candidate(id,"SYNTHETIC-DE-381-01","2027-01-18",reason,&bytes,&len,error,sizeof(error)),error);
+  ASSERT(bytes&&len==strlen(bytes),"UTF-8 candidate bytes");
+  ASSERT(strstr(bytes,"CreditNote-2")&&strstr(bytes,"<cbc:CreditNoteTypeCode>381")&&strstr(bytes,"<cac:BillingReference>"),"structured credit profile");
+  ASSERT(strstr(bytes,number)&&strstr(bytes,"2027-01-08")&&strstr(bytes,"2027-01-18"),"original invoice and independent issue date");
+  ASSERT(strstr(bytes,"267.40")&&strstr(bytes,"50.81")&&strstr(bytes,"318.21"),"exact amount from immutable source");
+  ASSERT(strstr(bytes,"Aufhebung &lt;Vertrag&gt; &amp; Vereinbarung")&&!strstr(bytes,"DueDate"),"XML-escaped reason; invoice-only DueDate omitted");
+  ASSERT_EQUAL(ledger_original_find(ib,id,&again),saved.id);
+  ASSERT_STR_EQUAL(again.sha256,saved.sha256);
+  ASSERT_EQUAL(ledger_count_references(ib,TABLE_REVERSAL_LINKS,"original_id",id),0);
+  char *after=archive_read(book,&after_size);
+  ASSERT(after&&before_size==after_size&&!memcmp(before,after,after_size),"read-only candidate leaves persisted book unchanged");
+  free(before);free(after);
+  free(bytes);
+  const char *reduction_date="2027-01-18";
+  db_issued_original_t note;
+  ASSERT_TRUE(ledger_de_credit_available());
+
+  db_document_t conflict={.doc_type_id=7};
+  snprintf(conflict.date,sizeof(conflict.date),"2027-01-18");
+  snprintf(conflict.number,sizeof(conflict.number),"DE-CN-000001");
+  const db_document_t *taken=(const void*)send_db_message(ib,dbInsert,TABLE_DOCUMENTS,&conflict);
+  ASSERT_NOT_NULL(taken);
+  int taken_id=taken->id;
+  ASSERT_FALSE(ledger_de_issue_full_service_credit(id,reduction_date,reason,&note,error,sizeof(error)));
+  ASSERT_TRUE(send_db_message(ib,dbDelete,TABLE_DOCUMENTS,(void*)(intptr_t)taken_id));
+  ASSERT_EQUAL(ledger_count_references(ib,TABLE_REVERSAL_LINKS,"original_id",id),0);
+
+  // The number and accounting inverse are staged but not consumed if save
+  // is unconfirmed. Reopen is mandatory to reconcile an unknown disk outcome.
+  snprintf(ib->source_path,sizeof(ib->source_path),"./synthetic-de-unlocked.xml");
+  ASSERT_FALSE(ledger_de_issue_full_service_credit(id,reduction_date,reason,&note,error,sizeof(error)));
+  ASSERT_TRUE(ib->read_only);
+  ASSERT_EQUAL(ledger_count_references(ib,TABLE_REVERSAL_LINKS,"original_id",id),0);
+  destroy_database(ib);ib=g_ledger->ib=create_database_with_schema("ib","ledger_ib",ledger_local_book_schema(),book);
+  ASSERT_NOT_NULL(ib);register_database("ib",ib);ASSERT_TRUE(ledger_originals_validate(ib));
+  ASSERT(ledger_de_issue_full_service_credit(id,reduction_date,reason,&note,error,sizeof(error)),error);
+  ASSERT_STR_EQUAL(note.document_number,"DE-CN-000001");
+  ASSERT_STR_EQUAL(note.filename,"DE-CN-000001-credit-note-ubl.xml");
+  ASSERT(ledger_de_issue_full_service_credit(id,reduction_date,reason,&again,error,sizeof(error)),error);
+  ASSERT_EQUAL(note.id,again.id);
+  ASSERT_FALSE(ledger_de_issue_full_service_credit(id,"2027-01-19",reason,&again,error,sizeof(error)));
+  ASSERT_EQUAL(ledger_count_references(ib,TABLE_REVERSAL_LINKS,"original_id",id),1);
+  result_node_t *entries=(void*)send_db_message(ib,dbFetch,MAKEDWORD(TABLE_ENTRIES,ledger_field(ib,TABLE_ENTRIES,"document_id")),(void*)(intptr_t)note.document_id);
+  int exact=0;
+  for(result_node_t *n=entries;n;n=n->next){
+    const db_entry_t *e=*(db_entry_t**)n->data;
+    if(e->exact_money&&e->credit_id==9&&((e->debit_id==32&&e->amount_minor==26740)||(e->debit_id==17&&e->amount_minor==5081)))exact++;
+  }
+  free_result_list(entries);ASSERT_EQUAL(exact,2);
+  destroy_database(ib);ib=g_ledger->ib=create_database_with_schema("ib","ledger_ib",ledger_local_book_schema(),book);
+  ASSERT_NOT_NULL(ib);register_database("ib",ib);ASSERT_TRUE(ledger_originals_validate(ib));
+  ASSERT_EQUAL(ledger_original_find(ib,id,&again),saved.id);
+  ASSERT_STR_EQUAL(again.sha256,saved.sha256);
+  ASSERT_EQUAL(ledger_original_find(ib,note.document_id,&again),note.id);
+  ASSERT_STR_EQUAL(again.sha256,note.sha256);
+
+  // A second independent invoice must use the next legal number after reopen.
+  source=(const void*)send_db_message(ib,dbInsert,TABLE_DOCUMENTS,&draft);
+  ASSERT_NOT_NULL(source);int second=source->id;
+  line.document_id=second;
+  ASSERT_TRUE(send_db_message(ib,dbInsert,TABLE_DOC_LINES,&line));
+  ASSERT_TRUE(ledger_post(ib,cfg,second));
+  ASSERT(ledger_original_issue(second,9,&again,error,sizeof(error)),error);
+  ASSERT_FALSE(ledger_de_issue_full_service_credit(second,"2027-01-17",reason,&again,error,sizeof(error)));
+  ASSERT_EQUAL(ledger_count_references(ib,TABLE_REVERSAL_LINKS,"original_id",second),0);
+  ASSERT(ledger_de_issue_full_service_credit(second,"2027-01-22",reason,&again,error,sizeof(error)),error);
+  ASSERT_STR_EQUAL(again.document_number,"DE-CN-000002");
+  ASSERT(again.id!=note.id,"distinct credit-note archive identities");
+
+  // A true historical allocation remains a stop even after its accounting
+  // reversal returns outstanding cash to zero.
+  source=(const void*)send_db_message(ib,dbInsert,TABLE_DOCUMENTS,&draft);
+  ASSERT_NOT_NULL(source);int paid_invoice=source->id;
+  line.document_id=paid_invoice;
+  ASSERT_TRUE(send_db_message(ib,dbInsert,TABLE_DOC_LINES,&line));
+  ASSERT_TRUE(ledger_post(ib,cfg,paid_invoice));
+  ASSERT(ledger_original_issue(paid_invoice,9,&again,error,sizeof(error)),error);
+  db_bank_account_t bank={.organization_id=1};
+  snprintf(bank.number,sizeof(bank.number),"SYNTHETIC-CREDIT-ACCOUNT");
+  const db_bank_account_t *account=(const void*)send_db_message(ib,dbInsert,TABLE_BANK_ACCOUNTS,&bank);
+  ASSERT_NOT_NULL(account);
+  db_document_t receipt={.doc_type_id=15,.counterparty_id=1,.bank_account_id=account->id};
+  snprintf(receipt.date,sizeof(receipt.date),"2027-01-23");
+  snprintf(receipt.bank_transaction,sizeof(receipt.bank_transaction),"QA-CREDIT-ALLOCATED");
+  snprintf(receipt.bank_amount,sizeof(receipt.bank_amount),"10.00");
+  const db_document_t *bank_doc=(const void*)send_db_message(ib,dbInsert,TABLE_DOCUMENTS,&receipt);
+  ASSERT_NOT_NULL(bank_doc);int bank_id=bank_doc->id;
+  db_bank_allocation_t allocated={.document_id=bank_id,.invoice_id=paid_invoice};
+  snprintf(allocated.amount,sizeof(allocated.amount),"10.00");
+  ASSERT_TRUE(send_db_message(ib,dbInsert,TABLE_BANK_ALLOCATIONS,&allocated));
+  ASSERT_TRUE(ledger_post(ib,cfg,bank_id));
+  ASSERT_FALSE(ledger_de_issue_full_service_credit(paid_invoice,"2027-01-24",reason,&again,error,sizeof(error)));
+  ASSERT(strstr(error,"payment history")!=NULL,error);
+  ASSERT_TRUE(ledger_reverse_posting(ib,cfg,bank_id,"2027-01-25","Synthetic bank correction"));
+  double due=0,paid=0;
+  ASSERT_TRUE(ledger_document_settlement(ib,cfg,paid_invoice,&due,&paid));
+  ASSERT(due==318.21&&paid==0,"actual linked bank reversal restores the full outstanding invoice");
+  ASSERT_FALSE(ledger_de_issue_full_service_credit(paid_invoice,"2027-01-26",reason,&again,error,sizeof(error)));
+  ASSERT(strstr(error,"payment history")!=NULL,error);
+  ASSERT_EQUAL(ledger_count_references(ib,TABLE_REVERSAL_LINKS,"original_id",paid_invoice),0);
+
+  // Independent validators receive actual archive bytes after a fresh open.
+  const char *export_source=getenv("LEDGER_QA_DE_CREDIT_SOURCE_XML");
+  if(export_source)ASSERT_TRUE(ledger_original_export(ib,saved.id,export_source));
+  const char *export=getenv("LEDGER_QA_DE_CREDIT_XML");
+  if(export){
+    ASSERT_TRUE(ledger_original_export(ib,note.id,export));
+    ASSERT_FALSE(ledger_original_export(ib,note.id,export));
+  }
+  restore_configuration(old_cfg,old_ib);
+  snprintf(g_ledger->configuration,sizeof(g_ledger->configuration),"ru-2026");
+  PASS();
+}
+
 int main(int argc, char **argv) {
   (void)argc; (void)argv;
   TEST_START("Ledger");
@@ -3927,7 +4339,11 @@ int main(int argc, char **argv) {
   test_import_stage_vat_books();
   test_incomplete_legacy_goods();
   test_issued_originals();
+  test_de_preview_structured_credit();
   test_nz_issued_supply_correction();
+  test_gb_issued_offset_credit();
+  test_ie_issued_consultancy_credit();
+  test_mt_issued_sequential_credit();
   destroy_database(g_ledger->ib);
   destroy_database(g_ledger->cfg);
   ledger_script_close();

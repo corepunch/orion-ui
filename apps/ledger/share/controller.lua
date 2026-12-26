@@ -85,7 +85,6 @@ function Controller:command(name)
   elseif action == "post" then ui.changed(id)
   elseif action == "unpost" then ui.unpost(id); ui.changed(0)
   elseif action == "reverse" then ui.reverse(id)
-  elseif action == "nz_full_cancellation" then ui.nz_full_cancellation(id)
   elseif action == "print" then ui.print_document(id)
   elseif action == "original" then ui.original_document(id)
   elseif action == "delete" and ui.confirm(orion.tr("Delete the selected document and its entries?"), orion.tr("Delete Document")) then
