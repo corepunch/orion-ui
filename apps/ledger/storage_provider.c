@@ -16,7 +16,7 @@ static database_t *open_infobase(const ledger_storage_choice_t *choice,bool rest
   snprintf(demo, sizeof(demo), "%s/demo.xml", g_ledger->config_dir);
   if((choice->local==LEDGER_LOCAL_OPEN && fresh) ||
      ((choice->local==LEDGER_LOCAL_EMPTY || choice->local==LEDGER_LOCAL_EXAMPLE) && !fresh))return NULL;
-  const db_schema_def_t *schema = &ledger_ib_schema;
+  const db_schema_def_t *schema = ledger_local_book_schema();
   database_t *ib = restore_backup ? db_schema_xml_open_backup("ib", "ledger_ib", schema, path) :
                    choice->local==LEDGER_LOCAL_EMPTY ? create_database_with_schema("ib","ledger_ib",schema,"") :
                    fresh ? create_database_with_schema_readonly("ib", "ledger_ib", schema, demo) :
