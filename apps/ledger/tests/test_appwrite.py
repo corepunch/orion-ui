@@ -1,11 +1,13 @@
 """Network-free persistence invariants, schema coverage and conflict cases."""
-import sys,hashlib
+import sys,hashlib,tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/"share"),str(ROOT/"appwrite")]
 import reference_client as cloud
 import provision
+import seed_examples
 class Fake:
     def __init__(self): self.namespace="a"*64; self.rows={}; self.fail=None; self.drop=False
     def create(self,t,k,data,permissions):
@@ -26,6 +28,24 @@ class Fake:
 class Tests(unittest.TestCase):
     def setUp(self):
         self.api=Fake(); self.schema=cloud.model(); self.book=self.open()
+    def test_public_example_seed_uses_release_allowlist_and_cloud_flag(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            config_root=Path(temporary)/"share/configurations"
+            config_root.mkdir(parents=True)
+            path=config_root/"index.xml"
+            path.write_text('''<catalog><configurations>
+              <configuration id="3" code="ru-2026" cloud_example="1"/>
+              <configuration id="4" code="de-2026" cloud_example="1"/>
+              <configuration id="5" code="gb-2026"/>
+            </configurations><languages/></catalog>''',encoding="utf-8")
+            with patch.object(seed_examples,"ROOT",Path(temporary)):
+                self.assertEqual(seed_examples.current_examples(),["de-2026"])
+                path.write_text('''<catalog><configurations>
+                  <configuration id="3" code="ru-2026" cloud_example="1"/>
+                  <configuration id="9" code="future-2028" cloud_example="1"/>
+                </configurations><languages/></catalog>''',encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    seed_examples.current_examples()
     def open(self):
         b=cloud.Books(self.api,"qa","ru-2003","my book");b.load();return b
     def xml(self,org="Q",with_lock=False):
