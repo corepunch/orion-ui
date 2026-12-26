@@ -3703,6 +3703,69 @@ static void test_issued_originals(void){
 }
 
 
+
+static void test_de_preview_structured_credit(void) {
+  TEST("DE CreditNote candidate: authentic saved UBL returns exact 381 XML without issuing a reversal");
+  database_t *old_cfg=g_ledger->cfg,*old_ib=g_ledger->ib;
+  switch_configuration("de-2026","de-structured-credit-preview.xml");
+  snprintf(g_ledger->configuration,sizeof(g_ledger->configuration),"de-2026");
+  database_t *ib=g_ledger->ib,*cfg=g_ledger->cfg;
+  db_document_t draft={.doc_type_id=2,.counterparty_id=1};
+  snprintf(draft.date,sizeof(draft.date),"2027-01-08");
+  snprintf(draft.supply_date,sizeof(draft.supply_date),"%s",draft.date);
+  snprintf(draft.tax_date,sizeof(draft.tax_date),"%s",draft.date);
+  snprintf(draft.due_date,sizeof(draft.due_date),"2027-01-22");
+  snprintf(draft.supply_kind,sizeof(draft.supply_kind),"services");
+  snprintf(draft.tax_scheme,sizeof(draft.tax_scheme),"ordinary");
+  const db_document_t *source=(const void*)send_db_message(ib,dbInsert,TABLE_DOCUMENTS,&draft);
+  ASSERT_NOT_NULL(source);int id=source->id;
+  db_item_t service={.unit_id=4,.vat_rate_id=1};
+  snprintf(service.name,sizeof(service.name),"SYNTHETIC hourly consultancy");
+  const db_item_t *item=(const void*)send_db_message(ib,dbInsert,TABLE_ITEMS,&service);
+  ASSERT_NOT_NULL(item);
+  db_doc_line_t line={.document_id=id,.item_id=item->id,.vat_rate_id=1,.quantity=20,.price=13.37};
+  ASSERT_TRUE(send_db_message(ib,dbInsert,TABLE_DOC_LINES,&line));
+  ASSERT_TRUE(ledger_post(ib,cfg,id));
+  char error[1024]="",*bytes=NULL,number[64],book[512];
+  size_t len=0,before_size=0,after_size=0;
+  const char *reason="Aufhebung <Vertrag> & Vereinbarung";
+  ASSERT_FALSE(ledger_de_credit_candidate(id,"SYNTHETIC-DE-381-01","2027-01-18",reason,&bytes,&len,error,sizeof(error)));
+  ASSERT(bytes==NULL&&len==0,"missing original cannot output");
+  db_issued_original_t saved,again;
+  ASSERT(ledger_original_issue(id,9,&saved,error,sizeof(error)),error);
+  snprintf(number,sizeof(number),"%s",saved.document_number);
+  snprintf(book,sizeof(book),"%s",ib->source_path);
+  char *before=archive_read(book,&before_size);
+  ASSERT_NOT_NULL(before);
+  ASSERT_FALSE(ledger_de_credit_candidate(id,number,"2027-01-18",reason,&bytes,&len,error,sizeof(error)));
+  ASSERT_FALSE(ledger_de_credit_candidate(id,"SYNTHETIC-DE-381-01","2028-01-01",reason,&bytes,&len,error,sizeof(error)));
+  ASSERT_FALSE(ledger_de_credit_candidate(id,"SYNTHETIC-DE-381-01","2027-01-07",reason,&bytes,&len,error,sizeof(error)));
+  ASSERT(ledger_de_credit_candidate(id,"SYNTHETIC-DE-381-01","2027-01-18",reason,&bytes,&len,error,sizeof(error)),error);
+  ASSERT(bytes&&len==strlen(bytes),"UTF-8 candidate bytes");
+  ASSERT(strstr(bytes,"CreditNote-2")&&strstr(bytes,"<cbc:CreditNoteTypeCode>381")&&strstr(bytes,"<cac:BillingReference>"),"structured credit profile");
+  ASSERT(strstr(bytes,number)&&strstr(bytes,"2027-01-08")&&strstr(bytes,"2027-01-18"),"original invoice and independent issue date");
+  ASSERT(strstr(bytes,"267.40")&&strstr(bytes,"50.81")&&strstr(bytes,"318.21"),"exact amount from immutable source");
+  ASSERT(strstr(bytes,"Aufhebung &lt;Vertrag&gt; &amp; Vereinbarung")&&!strstr(bytes,"DueDate"),"XML-escaped reason; invoice-only DueDate omitted");
+  ASSERT_EQUAL(ledger_original_find(ib,id,&again),saved.id);
+  ASSERT_STR_EQUAL(again.sha256,saved.sha256);
+  ASSERT_EQUAL(ledger_count_references(ib,TABLE_REVERSAL_LINKS,"original_id",id),0);
+  char *after=archive_read(book,&after_size);
+  ASSERT(after&&before_size==after_size&&!memcmp(before,after,after_size),"read-only candidate leaves persisted book unchanged");
+  free(before);free(after);
+  // Release QA can retain exact generated synthetic bytes outside the repo.
+  const char *export_source=getenv("LEDGER_QA_DE_CREDIT_SOURCE_XML");
+  if(export_source)ASSERT_TRUE(ledger_original_export(ib,saved.id,export_source));
+  const char *export=getenv("LEDGER_QA_DE_CREDIT_XML");
+  if(export){
+    FILE *f=fopen(export,"wbx");
+    ASSERT_NOT_NULL(f);ASSERT_EQUAL(fwrite(bytes,1,len,f),len);ASSERT_EQUAL(fclose(f),0);
+  }
+  free(bytes);
+  restore_configuration(old_cfg,old_ib);
+  snprintf(g_ledger->configuration,sizeof(g_ledger->configuration),"ru-2026");
+  PASS();
+}
+
 int main(int argc, char **argv) {
   (void)argc; (void)argv;
   TEST_START("Ledger");
@@ -3778,6 +3841,7 @@ int main(int argc, char **argv) {
   test_import_stage_vat_books();
   test_incomplete_legacy_goods();
   test_issued_originals();
+  test_de_preview_structured_credit();
   destroy_database(g_ledger->ib);
   destroy_database(g_ledger->cfg);
   ledger_script_close();

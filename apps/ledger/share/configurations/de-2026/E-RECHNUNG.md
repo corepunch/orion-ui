@@ -65,3 +65,42 @@ python3 -B apps/ledger/tools/validate_einvoice.py /path/to/new/issued.xml \
 This change does not add an immutable archival store. Keep the actual issued
 XML under your retention procedure. Regenerating a document from mutable
 master data is not a byte-preserving historical original or proof of dispatch.
+
+## Structured reduction candidate: QA only, not an available issue workflow
+
+The read-only native regression prepares a UBL 2.1 `CreditNote` (type 381) for
+one fully unpaid, wholly reduced 2027 EUR domestic service line in hours, at
+19% ordinary VAT. It starts from the actual retained native XML, not regenerated
+party addresses or recalculated floating-point totals. Its BillingReference
+includes the exact original invoice number and date; prospective issue date,
+candidate identity and reduction reason are distinct. “Stornorechnung” is not
+the German customer self-billing “Gutschrift” case.
+
+The current [BMF guidance](https://www.bundesfinanzministerium.de/Content/DE/FAQ/e-rechnung.html)
+distinguishes invoice corrections from changes of taxable consideration
+([§ 17 UStG](https://www.gesetze-im-internet.de/ustg_1980/__17.html));
+the XML is an intentional full-reduction candidate, not a way to rewrite an
+incorrect original or repair its input tax date. It does not expose a menu or
+output action, reserve a legal invoice number, create any journal or archive
+row, change the existing invoice, or file or transmit anything. Before enabling
+the workflow Ledger still needs a separately reviewed dated policy, transactional
+numbering and archived CreditNote paired with the exact accounting reversal,
+and native interface verification. Other rates, units, partial credits,
+refunds, customer self-billing and partner CIUS profiles are outside this slice.
+
+Reproduce with new output paths using the pinned OASIS/CEN artefacts above:
+
+```sh
+LEDGER_QA_DE_CREDIT_SOURCE_XML=/new/path/qa-invoice.xml \
+LEDGER_QA_DE_CREDIT_XML=/new/path/qa-credit.xml \
+  ./build/bin/test_ledger_test
+python3 -B apps/ledger/tests/de_credit_ubl_validation_test.py \
+  --invoice /new/path/qa-invoice.xml --credit /new/path/qa-credit.xml \
+  --ubl-schema-dir /path/to/UBL-2.1/xsd/maindoc \
+  --rules /path/to/official/EN16931-UBL-validation.xslt
+```
+
+The native fixture's credit carries EUR 267.40 net + EUR 50.81 VAT =
+EUR 318.21. Both documents pass their own OASIS XSD and CEN core 1.3.17.
+The test refuses a modified payable amount (BR-CO-16), wrong or absent original
+reference (Ledger's linked-document rule), and a non-UNECE unit (BR-CL-23).

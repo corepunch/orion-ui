@@ -73,6 +73,10 @@ void ledger_blob_encode(const unsigned char *data, size_t length, char out[LEDGE
 int ledger_original_find(database_t *ib, int document_id, db_issued_original_t *out);
 bool ledger_original_issue(int document_id, int form_id, db_issued_original_t *out, char *error, size_t cap);
 bool ledger_original_export(database_t *ib, int original_id, const char *path);
+// Internal German structured-credit candidate. Read-only; does not issue, persist,
+// allocate a tax document number or change any posting. The caller owns bytes.
+bool ledger_de_credit_candidate(int source_id,const char *candidate_number,const char *date,const char *reason,
+                               char **bytes,size_t *length,char *error,size_t cap);
 bool ledger_originals_validate(database_t *ib);
 bool ledger_render_original(const db_document_t *doc, int form_id, char **bytes, size_t *length,
                             char filename[256], char template_hash[65], char *error, size_t cap);
