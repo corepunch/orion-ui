@@ -17,6 +17,7 @@
 #include "cloud_store.h"
 #include "book_recovery.h"
 #include "storage_provider.h"
+#include "country_picker.h"
 static ledger_storage_kind_t ledger_opened_store;
 #include <orion/gem.h>
 #include <orion/script/application.h>
@@ -201,7 +202,9 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   register_database("catalog",g_ledger->catalog);
   if (choose && !explicit_configuration) {
     if (!data_dir) ledger_prepare_interactive_configuration(g_ledger->catalog);
-    if (!ledger_choose_configuration()) { ledger_storage_closed(ledger_opened_store); return false; }
+    const db_configuration_t *selected = ledger_pick_configuration(NULL);
+    if (!selected) { ledger_storage_closed(ledger_opened_store); return false; }
+    snprintf(g_ledger->configuration, sizeof(g_ledger->configuration), "%s", selected->code);
   }
   if (!ledger_retired_profile(g_ledger->configuration) &&
       !ledger_catalog_has_configuration(g_ledger->catalog, g_ledger->configuration)) {

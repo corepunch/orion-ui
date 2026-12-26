@@ -118,12 +118,3 @@ bool ledger_choose_local(ledger_storage_choice_t *c){
     .Flags=c->local==LEDGER_LOCAL_OPEN ? OFN_FILEMUSTEXIST:OFN_PATHMUSTEXIST};
   return c->local==LEDGER_LOCAL_OPEN ? get_open_filename(&file) : get_save_filename(&file);
 }
-bool ledger_choose_configuration(void){
-  db_choice_t choice={0};result_node_t *all=(void*)send_db_message(g_ledger->catalog,dbFetch,MAKEDWORD(TABLE_CONFIGURATIONS,0),NULL);
-  for(result_node_t *n=all;n;n=n->next){db_configuration_t *c=*(db_configuration_t**)n->data;if(!strcmp(c->code,g_ledger->configuration))choice.configuration_id=c->id;}
-  free_result_list(all);
-  if(!show_ddx_dialog(&ledger_choose_country_form,NULL,NULL,&choice))return false;
-  db_configuration_t *c=(void*)send_db_message(g_ledger->catalog,dbFind,MAKEDWORD(TABLE_CONFIGURATIONS,0),(void*)(intptr_t)choice.configuration_id);
-  if(!c)return false;
-  snprintf(g_ledger->configuration,sizeof(g_ledger->configuration),"%s",c->code);return true;
-}

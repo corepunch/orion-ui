@@ -817,6 +817,12 @@
   <string source="Work offline">Работать локально</string>
   <string source="Choose country and configuration">Страна и конфигурация</string>
   <string source="Select the accounting rules for this book. Existing books must use the same configuration.">Для существующей книги выберите её исходную конфигурацию.</string>
+  <string source="Reviewed workflow scope">Проверенные сценарии</string>
+  <string source="Coverage is limited. Ledger does not submit statutory returns. A review date is not a legal expiry date.">Поддержка ограничена. Ledger не отправляет отчётность. Период проверки не означает, что закон прекращает действовать.</string>
+  <string source="Effective %s · Reviewed through %s · Checked %s">Начало %s · Проверено по %s · Дата проверки %s</string>
+  <string source="Review %d: %s to %s">Проверка %d: с %s по %s</string>
+  <string source="No dated workflow review is published for this profile.">Для этого профиля нет опубликованной проверки с датами.</string>
+  <string source="The selected profile could not be read.">Не удалось прочитать выбранный профиль.</string>
   <string source="Continue">Продолжить</string>
   <string source="Offline Ledger book">Локальная книга Ledger</string>
   <string source="No sign-in or cloud connection is needed.">Учётная запись и интернет не нужны.</string>
