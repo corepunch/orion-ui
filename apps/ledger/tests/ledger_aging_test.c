@@ -141,15 +141,21 @@ static void test_country(const char *config,const char *country) {
   unsigned char *after=book_bytes(path,&after_size);ASSERT_NOT_NULL(after);ASSERT(before_size==after_size&&!memcmp(before,after,before_size),"native recipe and explicit read-only reopen did not modify the source file");free(before);free(after);
   ledger_script_close();destroy_database(g_ledger->ib);destroy_database(g_ledger->cfg);PASS();
 }
-static int bank_draft(const char *code, int party, int account, const char *date, const char *source, const char *amount) {
+static int bank_draft_currency(const char *code, int party, int account, const char *date, const char *source,
+                               const char *amount, int currency) {
   const db_doc_type_t *type = dtype(code);
   if (!type) return 0;
-  db_document_t draft = { .doc_type_id = type->id, .counterparty_id = party, .bank_account_id = account };
+  db_document_t draft = { .doc_type_id = type->id, .counterparty_id = party, .bank_account_id = account,
+    .currency_id = currency };
   snprintf(draft.date, sizeof(draft.date), "%s", date);
   snprintf(draft.bank_transaction, sizeof(draft.bank_transaction), "%s", source);
   snprintf(draft.bank_amount, sizeof(draft.bank_amount), "%s", amount);
   const db_document_t *row = (void *)send_db_message(g_ledger->ib, dbInsert, TABLE_DOCUMENTS, &draft);
   return row ? row->id : 0;
+}
+
+static int bank_draft(const char *code, int party, int account, const char *date, const char *source, const char *amount) {
+  return bank_draft_currency(code, party, account, date, source, amount, 0);
 }
 
 static int allocate_bank(int payment, int invoice, const char *amount) {
@@ -420,6 +426,251 @@ static void test_exact_bank(void) {
   PASS();
 }
 
+static bool exact_bank_native_record(int document, int64_t total, int debit, int credit,
+                                     const char *transaction) {
+  result_node_t *revisions = (void *)send_db_message(g_ledger->ib, dbFetch,
+    MAKEDWORD(TABLE_POSTING_REVISIONS, ledger_field(g_ledger->ib, TABLE_POSTING_REVISIONS, "document_id")),
+    (void *)(intptr_t)document);
+  if (!revisions || revisions->next) { free_result_list(revisions); return false; }
+  const db_posting_revision_t *revision = *(db_posting_revision_t **)revisions->data;
+  bool ok = !strcmp(revision->action, "post") && revision->exact_money &&
+    revision->total_minor == total && !strcmp(revision->bank_transaction, transaction);
+  free_result_list(revisions);
+  result_node_t *entries = (void *)send_db_message(g_ledger->ib, dbFetch,
+    MAKEDWORD(TABLE_ENTRIES, ledger_field(g_ledger->ib, TABLE_ENTRIES, "document_id")),
+    (void *)(intptr_t)document);
+  if (!entries || entries->next) { free_result_list(entries); return false; }
+  const db_entry_t *entry = *(db_entry_t **)entries->data;
+  ok = ok && entry->exact_money && entry->amount_minor == total &&
+    entry->debit_id == debit && entry->credit_id == credit;
+  free_result_list(entries);
+  return ok;
+}
+
+static void test_exact_bank_country(const char *config, const char *country,
+                                    const char *supply_kind, const char *currency,
+                                    const char *gross, int64_t gross_minor) {
+  char title[160];
+  snprintf(title, sizeof(title), "%s: exact 2027 bank allocation in %s", config, currency);
+  TEST(title);
+  DB_CLASS(db_schema_xml);
+  DB_CLASS(ledger_ib);
+  g_ledger = &aging_book;
+  memset(g_ledger, 0, sizeof(*g_ledger));
+  snprintf(g_ledger->configuration, sizeof(g_ledger->configuration), "%s", config);
+  snprintf(g_ledger->config_dir, sizeof(g_ledger->config_dir), "%s%s", CONFIGS, config);
+  char filename[sizeof(g_ledger->config_dir) + sizeof("/configuration.lua")];
+  snprintf(filename, sizeof(filename), "%s/configuration.lua", g_ledger->config_dir);
+  g_ledger->cfg = ledger_test_writable_seed("cfg", "db_schema_xml", &ledger_cfg_schema, filename);
+  snprintf(filename, sizeof(filename), "%s/demo.xml", g_ledger->config_dir);
+  g_ledger->ib = ledger_test_infobase(filename);
+  ASSERT_NOT_NULL(g_ledger->cfg);
+  ASSERT_NOT_NULL(g_ledger->ib);
+  register_database("cfg", g_ledger->cfg);
+  register_database("ib", g_ledger->ib);
+  snprintf(g_ledger->data_dir, sizeof(g_ledger->data_dir), "%s", g_ledger->ib->source_path);
+  char *last = strrchr(g_ledger->data_dir, '/');
+  ASSERT_NOT_NULL(last);
+  *last = 0;
+  ASSERT_TRUE(ledger_script_open(g_ledger->config_dir, g_ledger->data_dir));
+  ASSERT_TRUE(ledger_repost_all(g_ledger->ib, g_ledger->cfg));
+  const db_setting_t *profile = (void *)send_db_message(g_ledger->cfg, dbFind, TABLE_SETTINGS,
+    (void *)(intptr_t)1);
+  ASSERT(profile && !strcmp(profile->currency_code, currency), "profile currency matches the synthetic bank amount");
+  const db_doc_type_t *legacy_receipt = dtype("receipt"), *legacy_payment = dtype("payment");
+  ASSERT(legacy_receipt && legacy_payment && !legacy_receipt->exact_money && !legacy_payment->exact_money &&
+    !strcmp(legacy_receipt->form, "document") && !strcmp(legacy_payment->form, "document"),
+    "2026 receipt/payment records retain their legacy authoring mode");
+
+  // Exact workflows require distinct legal registrations for the organization,
+  // customer, and supplier. The bundled demo seeds intentionally reuse IDs.
+  const char *org_reg = !strcmp(country, "IE") ? "IE0000001A" : !strcmp(country, "NZ") ? "NZ000000001" : "MT12345678";
+  const char *customer_reg = !strcmp(country, "IE") ? "IE0000001B" : !strcmp(country, "NZ") ? "NZ000000002" : "MT87654321";
+  const char *supplier_reg = !strcmp(country, "IE") ? "IE0000001C" : !strcmp(country, "NZ") ? "NZ000000003" : "MT12348765";
+  db_organization_t *org = (void *)send_db_message(g_ledger->ib, dbFind, TABLE_ORGANIZATIONS,
+    (void *)(intptr_t)1);
+  ASSERT_NOT_NULL(org);
+  db_organization_t verified_org = *org;
+  snprintf(verified_org.vat_id, sizeof(verified_org.vat_id), "%s", org_reg);
+  if (!strcmp(country, "MT")) {
+    snprintf(verified_org.registration_kind, sizeof(verified_org.registration_kind), "article10");
+    snprintf(verified_org.vat_verified_on, sizeof(verified_org.vat_verified_on), "2026-10-01");
+    snprintf(verified_org.vat_verification_reference, sizeof(verified_org.vat_verification_reference), "SYNTHETIC recorded registration evidence");
+  }
+  ASSERT_TRUE(send_db_message(g_ledger->ib, dbUpdate, TABLE_ORGANIZATIONS, &verified_org));
+  for (int id = 1; id <= 2; id++) {
+    db_counterparty_t *party = (void *)send_db_message(g_ledger->ib, dbFind, TABLE_COUNTERPARTIES,
+      (void *)(intptr_t)id);
+    ASSERT_NOT_NULL(party);
+    db_counterparty_t verified_party = *party;
+    snprintf(verified_party.vat_id, sizeof(verified_party.vat_id), "%s", id == 1 ? customer_reg : supplier_reg);
+    if (!strcmp(country, "MT")) {
+      snprintf(verified_party.registration_kind, sizeof(verified_party.registration_kind), "article10");
+      snprintf(verified_party.vat_verified_on, sizeof(verified_party.vat_verified_on), "2026-10-01");
+      snprintf(verified_party.vat_verification_reference, sizeof(verified_party.vat_verification_reference), "SYNTHETIC recorded registration evidence");
+    }
+    ASSERT_TRUE(send_db_message(g_ledger->ib, dbUpdate, TABLE_COUNTERPARTIES, &verified_party));
+  }
+
+  db_item_t service = { .unit_id = 1, .vat_rate_id = 1, .price = 100 };
+  snprintf(service.sku, sizeof(service.sku), "QA-BANK-%s", country);
+  snprintf(service.name, sizeof(service.name), "Synthetic domestic service");
+  snprintf(service.kind, sizeof(service.kind), "service");
+  const db_item_t *saved_service = (void *)send_db_message(g_ledger->ib, dbInsert, TABLE_ITEMS, &service);
+  ASSERT_NOT_NULL(saved_service);
+  int item = saved_service->id;
+  const int customer = 1, supplier = 2;
+  int sale = create_document("sale", customer, item, "2027-01-11", "", false, 0);
+  int purchase = create_document("purchase", supplier, item, "2027-01-12", "", false, 0);
+  ASSERT(sale && purchase, "country-qualified invoice drafts");
+  for (size_t i = 0; i < 2; i++) {
+    int doc_id = i ? purchase : sale;
+    db_document_t *doc = (void *)send_db_message(g_ledger->ib, dbFind, TABLE_DOCUMENTS,
+      (void *)(intptr_t)doc_id);
+    ASSERT_NOT_NULL(doc);
+    db_document_t reviewed = *doc;
+    snprintf(reviewed.supply_kind, sizeof(reviewed.supply_kind), "%s", supply_kind);
+    ASSERT_TRUE(send_db_message(g_ledger->ib, dbUpdate, TABLE_DOCUMENTS, &reviewed));
+    ASSERT_TRUE(ledger_post(g_ledger->ib, g_ledger->cfg, doc_id));
+  }
+
+  db_bank_account_t account = { .organization_id = 1 };
+  snprintf(account.number, sizeof(account.number), "QA-BOOK-BANK-%s", country);
+  const db_bank_account_t *saved_account = (void *)send_db_message(g_ledger->ib, dbInsert,
+    TABLE_BANK_ACCOUNTS, &account);
+  ASSERT_NOT_NULL(saved_account);
+  int own = saved_account->id;
+  int receipt = bank_draft("bank_in", customer, own, "2027-02-01", "QA-BANK-IN", gross);
+  int payment = bank_draft("bank_out", supplier, own, "2027-02-01", "QA-BANK-OUT", gross);
+  ASSERT(receipt && payment, "exact local bank drafts");
+  ASSERT(allocate_bank(receipt, sale, gross) && allocate_bank(payment, purchase, gross),
+    "bank movements allocate to matching original invoice sides");
+  ASSERT_TRUE(ledger_post(g_ledger->ib, g_ledger->cfg, receipt));
+  ASSERT_TRUE(ledger_post(g_ledger->ib, g_ledger->cfg, payment));
+  ASSERT_TRUE(exact_bank_native_record(receipt, gross_minor, 1, 2, "QA-BANK-IN"));
+  ASSERT_TRUE(exact_bank_native_record(payment, gross_minor, 4, 1, "QA-BANK-OUT"));
+  double due, paid;
+  ASSERT(ledger_document_settlement(g_ledger->ib, g_ledger->cfg, sale, &due, &paid) &&
+    due == gross_minor / 100.0 && paid == due, "customer invoice settled in local minor units");
+  ASSERT(ledger_document_settlement(g_ledger->ib, g_ledger->cfg, purchase, &due, &paid) &&
+    due == gross_minor / 100.0 && paid == due, "supplier invoice settled in local minor units");
+
+  int partial_invoice = create_document("sale", customer, item, "2027-01-13", "", false, 0);
+  ASSERT_TRUE(partial_invoice);
+  db_document_t *partial_doc = (void *)send_db_message(g_ledger->ib, dbFind, TABLE_DOCUMENTS,
+    (void *)(intptr_t)partial_invoice);
+  ASSERT_NOT_NULL(partial_doc);
+  db_document_t partial_reviewed = *partial_doc;
+  snprintf(partial_reviewed.supply_kind, sizeof(partial_reviewed.supply_kind), "%s", supply_kind);
+  ASSERT_TRUE(send_db_message(g_ledger->ib, dbUpdate, TABLE_DOCUMENTS, &partial_reviewed));
+  ASSERT_TRUE(ledger_post(g_ledger->ib, g_ledger->cfg, partial_invoice));
+  int partial = bank_draft("bank_in", customer, own, "2027-02-01", "QA-BANK-PART", "10.00");
+  ASSERT_TRUE(partial && allocate_bank(partial, partial_invoice, "10.00"));
+  ASSERT_TRUE(ledger_post(g_ledger->ib, g_ledger->cfg, partial));
+  ASSERT(ledger_document_settlement(g_ledger->ib, g_ledger->cfg, partial_invoice, &due, &paid) &&
+    due == gross_minor / 100.0 && paid == 10.00, "partial receipt leaves the invoice balance open");
+  char residual[32];
+  snprintf(residual, sizeof(residual), "%lld.%02lld", (long long)(gross_minor - 1000) / 100,
+    (long long)(gross_minor - 1000) % 100);
+  int remainder = bank_draft("bank_in", customer, own, "2027-02-01", "QA-BANK-REMAIN", residual);
+  ASSERT_TRUE(remainder && allocate_bank(remainder, partial_invoice, residual));
+  ASSERT_TRUE(ledger_post(g_ledger->ib, g_ledger->cfg, remainder));
+  ASSERT(ledger_document_settlement(g_ledger->ib, g_ledger->cfg, partial_invoice, &due, &paid) &&
+    due == gross_minor / 100.0 && paid == due, "second receipt settles the exact residual");
+
+  int other_sale = create_document("sale", customer, item, "2027-01-14", "", false, 0);
+  ASSERT_TRUE(other_sale);
+  db_document_t *other_doc = (void *)send_db_message(g_ledger->ib, dbFind, TABLE_DOCUMENTS,
+    (void *)(intptr_t)other_sale);
+  ASSERT_NOT_NULL(other_doc);
+  db_document_t other_reviewed = *other_doc;
+  snprintf(other_reviewed.supply_kind, sizeof(other_reviewed.supply_kind), "%s", supply_kind);
+  ASSERT_TRUE(send_db_message(g_ledger->ib, dbUpdate, TABLE_DOCUMENTS, &other_reviewed));
+  ASSERT_TRUE(ledger_post(g_ledger->ib, g_ledger->cfg, other_sale));
+  int cross_party = bank_draft("bank_in", supplier, own, "2027-02-01", "QA-BANK-CROSS", "1.00");
+  ASSERT_TRUE(cross_party && allocate_bank(cross_party, other_sale, "1.00"));
+  ASSERT_FALSE(ledger_post(g_ledger->ib, g_ledger->cfg, cross_party));
+  ASSERT_EQUAL(ledger_count_references(g_ledger->ib, TABLE_ENTRIES, "document_id", cross_party), 0);
+  ASSERT_EQUAL(ledger_count_references(g_ledger->ib, TABLE_POSTING_REVISIONS, "document_id", cross_party), 0);
+  ASSERT_TRUE(send_db_message(g_ledger->ib, dbDelete, TABLE_DOCUMENTS, (void *)(intptr_t)cross_party));
+  char over_amount[32];
+  snprintf(over_amount, sizeof(over_amount), "%lld.%02lld", (long long)(gross_minor + 1) / 100,
+    (long long)(gross_minor + 1) % 100);
+  int over = bank_draft("bank_in", customer, own, "2027-02-01", "QA-BANK-OVER", over_amount);
+  ASSERT_TRUE(over && allocate_bank(over, other_sale, over_amount));
+  ASSERT_FALSE(ledger_post(g_ledger->ib, g_ledger->cfg, over));
+  ASSERT_EQUAL(ledger_count_references(g_ledger->ib, TABLE_ENTRIES, "document_id", over), 0);
+  ASSERT_EQUAL(ledger_count_references(g_ledger->ib, TABLE_POSTING_REVISIONS, "document_id", over), 0);
+  ASSERT_TRUE(send_db_message(g_ledger->ib, dbDelete, TABLE_DOCUMENTS, (void *)(intptr_t)over));
+  int duplicate = bank_draft("bank_in", customer, own, "2027-02-01", "QA-BANK-IN", "1.00");
+  ASSERT_TRUE(duplicate && allocate_bank(duplicate, other_sale, "1.00"));
+  ASSERT_FALSE(ledger_post(g_ledger->ib, g_ledger->cfg, duplicate));
+  ASSERT_EQUAL(ledger_count_references(g_ledger->ib, TABLE_ENTRIES, "document_id", duplicate), 0);
+  ASSERT_EQUAL(ledger_count_references(g_ledger->ib, TABLE_POSTING_REVISIONS, "document_id", duplicate), 0);
+  ASSERT_TRUE(send_db_message(g_ledger->ib, dbDelete, TABLE_DOCUMENTS, (void *)(intptr_t)duplicate));
+  db_currency_t foreign = {0};
+  snprintf(foreign.code, sizeof(foreign.code), "QA-FX-%s", country);
+  snprintf(foreign.name, sizeof(foreign.name), "Synthetic foreign currency");
+  const db_currency_t *saved_foreign = (void *)send_db_message(g_ledger->ib, dbInsert,
+    TABLE_CURRENCIES, &foreign);
+  ASSERT_NOT_NULL(saved_foreign);
+  int fx = bank_draft_currency("bank_in", customer, own, "2027-02-01", "QA-BANK-FX",
+    gross, saved_foreign->id);
+  ASSERT_TRUE(fx && allocate_bank(fx, other_sale, gross));
+  ASSERT_FALSE(ledger_post(g_ledger->ib, g_ledger->cfg, fx));
+  ASSERT_EQUAL(ledger_count_references(g_ledger->ib, TABLE_ENTRIES, "document_id", fx), 0);
+  ASSERT_EQUAL(ledger_count_references(g_ledger->ib, TABLE_POSTING_REVISIONS, "document_id", fx), 0);
+  ASSERT_TRUE(send_db_message(g_ledger->ib, dbDelete, TABLE_DOCUMENTS, (void *)(intptr_t)fx));
+
+  int legacy = create_document("sale", customer, item, "2026-12-01", "", true, 0);
+  ASSERT_TRUE(legacy);
+  int old_payment = bank_draft("bank_in", customer, own, "2026-12-02", "QA-BANK-LEGACY", gross);
+  ASSERT(old_payment && allocate_bank(old_payment, legacy, gross), "legacy date boundary draft");
+  ASSERT_FALSE(ledger_post(g_ledger->ib, g_ledger->cfg, old_payment));
+  ASSERT_EQUAL(ledger_count_references(g_ledger->ib, TABLE_ENTRIES, "document_id", old_payment), 0);
+  int future = bank_draft("bank_out", supplier, own, "2028-01-01", "QA-BANK-FUTURE", gross);
+  ASSERT(future && allocate_bank(future, purchase, gross), "future date boundary draft");
+  ASSERT_FALSE(ledger_post(g_ledger->ib, g_ledger->cfg, future));
+  ASSERT_EQUAL(ledger_count_references(g_ledger->ib, TABLE_ENTRIES, "document_id", future), 0);
+  ASSERT_TRUE(send_db_message(g_ledger->ib, dbDelete, TABLE_DOCUMENTS, (void *)(intptr_t)old_payment));
+  ASSERT_TRUE(send_db_message(g_ledger->ib, dbDelete, TABLE_DOCUMENTS, (void *)(intptr_t)future));
+
+  ASSERT_TRUE(ledger_close_through(g_ledger->ib, "2027-02-01"));
+  ASSERT_FALSE(ledger_reverse_posting(g_ledger->ib, g_ledger->cfg, receipt,
+    "2027-02-01", "Closed period"));
+  int reversal = ledger_reverse_posting(g_ledger->ib, g_ledger->cfg, receipt,
+    "2027-03-01", "Synthetic bank correction");
+  ASSERT_TRUE(reversal);
+  ASSERT_FALSE(ledger_reverse_posting(g_ledger->ib, g_ledger->cfg, receipt,
+    "2027-03-02", "Repeated bank correction"));
+  ASSERT(ledger_document_settlement(g_ledger->ib, g_ledger->cfg, sale, &due, &paid) &&
+    due == gross_minor / 100.0 && paid == 0, "reversal releases the settled invoice");
+  int replacement = bank_draft("bank_in", customer, own, "2027-03-02", "QA-BANK-REPLACEMENT", gross);
+  ASSERT_TRUE(replacement && allocate_bank(replacement, sale, gross));
+  ASSERT_TRUE(ledger_post(g_ledger->ib, g_ledger->cfg, replacement));
+
+  ASSERT_TRUE(send_db_message(g_ledger->ib, dbSave, 0, NULL));
+  char path[sizeof(g_ledger->ib->source_path)];
+  snprintf(path, sizeof(path), "%s", g_ledger->ib->source_path);
+  ledger_script_close();
+  destroy_database(g_ledger->ib);
+  g_ledger->ib = create_database_with_schema_readonly("ib", "ledger_ib", ledger_local_book_schema(), path);
+  ASSERT_NOT_NULL(g_ledger->ib);
+  register_database("ib", g_ledger->ib);
+  ASSERT_TRUE(ledger_script_open(g_ledger->config_dir, g_ledger->data_dir));
+  ASSERT(ledger_document_settlement(g_ledger->ib, g_ledger->cfg, sale, &due, &paid) &&
+    due == gross_minor / 100.0 && paid == due, "fresh reopen retains replacement receipt settlement");
+  ASSERT(ledger_document_settlement(g_ledger->ib, g_ledger->cfg, purchase, &due, &paid) &&
+    due == gross_minor / 100.0 && paid == due, "fresh reopen retains supplier payment settlement");
+  ASSERT(ledger_document_settlement(g_ledger->ib, g_ledger->cfg, partial_invoice, &due, &paid) &&
+    due == gross_minor / 100.0 && paid == due, "fresh reopen retains partial and residual allocations");
+  ASSERT_FALSE(send_db_message(g_ledger->ib, dbGetDirty, 0, NULL));
+  ledger_script_close();
+  destroy_database(g_ledger->ib);
+  destroy_database(g_ledger->cfg);
+  PASS();
+}
+
 static bool check_appwrite_snapshot(void *context, const void *bytes, size_t length) {
   bool *saved = context;
   char *xml = malloc(length + 1);
@@ -464,6 +715,9 @@ int main(void) {
   TEST_START("Ledger conservative exact debt aging");
   test_country("de-2026","DE");test_country("gb-2026","GB");test_country("ie-2026","IE");test_country("nz-2026","NZ");test_country("mt-2026","MT");
   test_exact_bank();
+  test_exact_bank_country("ie-2026", "IE", "ie_mgmt", "EUR", "123.00", 12300);
+  test_exact_bank_country("nz-2026", "NZ", "nz_b2b_tsi", "NZD", "115.00", 11500);
+  test_exact_bank_country("mt-2026", "MT", "mt_it_support", "EUR", "118.00", 11800);
   test_cloud_bank_boundary();
   TEST_END();
 }

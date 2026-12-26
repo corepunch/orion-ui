@@ -2129,9 +2129,9 @@
           <Label name="lbl_direction" text="Direction" />
           <Label name="lbl_date" text="Bank booking date" />
           <Label name="lbl_party" text="Counterparty" />
-          <Label name="lbl_account" text="Own GBP bank account" />
+          <Label name="lbl_account" text="Own bank account" />
           <Label name="lbl_transaction" text="Bank transaction ID" />
-          <Label name="lbl_amount" text="GBP amount" />
+          <Label name="lbl_amount" text="Local-currency amount" />
         </Column>
         <Column name="inputs">
           <ComboBox name="direction" field="ib.documents.doc_type_id" source="cfg.doc_types" display="name" value="id" filter-field="form" filter-value="bank_payment" />
@@ -2149,7 +2149,7 @@
       </StackView>
       <TableView name="allocations" source="ib.bank_allocations" form="bank_allocation" flags="notitle,nofill,vscroll,flexspace">
         <Column field="invoice.number" title="Invoice" width="0" />
-        <Column field="amount" title="GBP amount" width="120" />
+        <Column field="amount" title="Amount" width="120" />
       </TableView>
       <StackView name="buttons" orientation="horizontal" spacing="6">
         <Button name="ok" text="Save and Post" action="ib.documents.insert" flags="BUTTON_DEFAULT" />
@@ -2161,7 +2161,7 @@
       <GridView name="allocation_fields" spacing="6">
         <Column name="labels" width="auto">
           <Label name="lbl_invoice" text="Posted invoice" />
-          <Label name="lbl_amount" text="GBP amount" />
+          <Label name="lbl_amount" text="Local-currency amount" />
         </Column>
         <Column name="inputs">
           <ComboBox name="invoice" field="ib.bank_allocations.invoice_id" source="ib.documents" display="number" value="id" filter-field="posted" filter-value="1" />

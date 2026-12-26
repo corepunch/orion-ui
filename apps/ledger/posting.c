@@ -902,21 +902,53 @@ static bool exact_bank_payment_type(const db_doc_type_t *type) {
   return !strcmp(type->code, "receipt") && !strcmp(type->base, "total") && type->vat_book == 0;
 }
 
-static bool gb_invoice_basis(database_t *cfg, const char *date) {
+typedef struct {
+  const char *profile;
+  const char *currency;
+  const char *family;
+  const char *workflow;
+  const char *supply_kind;
+  bool same_day_dates;
+} domestic_service_policy_t;
+
+// Exact bank settlement is deliberately narrower than the general country
+// configuration. Keep the approved profile, currency and dated ordinary
+// service workflow together; never infer permission from a matching VAT rate.
+static const domestic_service_policy_t *domestic_service_policy(database_t *cfg) {
+  static const domestic_service_policy_t policies[] = {
+    { "gb-2026", "GBP", "gb_domestic_vat", "gb_domestic_b2b_service", NULL, false },
+    { "ie-2026", "EUR", "ie_domestic_vat", "ie_mgmt_2027", "ie_mgmt", true },
+    { "nz-2026", "NZD", "nz_tsi", "nz_service_tsi", "nz_b2b_tsi", true },
+    { "mt-2026", "EUR", "mt_domestic_vat", "mt_art10_2027", "mt_it_support", true },
+  };
   const db_setting_t *profile = settings(cfg);
-  if (!profile || strcmp(profile->code, "gb-2026") || strcmp(profile->currency_code, "GBP") ||
-      !ledger_valid_date(date)) return false;
+  if (!profile) return NULL;
+  for (size_t i = 0; i < ARRAY_LEN(policies); i++)
+    if (!strcmp(profile->code, policies[i].profile) &&
+        !strcmp(profile->currency_code, policies[i].currency)) return &policies[i];
+  return NULL;
+}
+
+static bool domestic_service_basis(database_t *cfg, const char *date) {
+  const domestic_service_policy_t *policy = domestic_service_policy(cfg);
+  if (!policy || !ledger_valid_date(date)) return false;
   result_node_t *reviews = fetch(cfg, TABLE_WORKFLOW_REVIEWS, NULL, 0);
   unsigned matches = 0;
   EACH_RECORD(db_workflow_review_t, review, reviews)
-    if (!strcmp(review->family, "gb_domestic_vat") && !strcmp(review->code, "gb_domestic_b2b_service") &&
+    if (!strcmp(review->family, policy->family) && !strcmp(review->code, policy->workflow) &&
         strcmp(date, review->valid_from) >= 0 && strcmp(date, review->reviewed_through) <= 0) matches++;
   free_result_list(reviews);
   return matches == 1;
 }
 
-static int gb_invoice_side(database_t *cfg, const db_document_t *doc, const db_doc_type_t *type) {
-  if (!type || !doc->exact_money || !gb_invoice_basis(cfg, doc->date)) return 0;
+static int domestic_service_invoice_side(database_t *cfg, const db_document_t *doc, const db_doc_type_t *type) {
+  const domestic_service_policy_t *policy = domestic_service_policy(cfg);
+  if (!policy || !type || !form_is(type, "document") || !type->exact_money || !doc->exact_money ||
+      !domestic_service_basis(cfg, doc->date) ||
+      (policy->supply_kind && strcmp(doc->supply_kind, policy->supply_kind)) ||
+      (doc->tax_scheme[0] && strcmp(doc->tax_scheme, "ordinary")) ||
+      (policy->same_day_dates && (strcmp(doc->date, doc->tax_date) ||
+                                  strcmp(doc->date, doc->supply_date)))) return 0;
   if (!strcmp(type->code, "sale") && type->vat_book == 1) return 1;
   if (!strcmp(type->code, "purchase") && type->vat_book == 2) return 2;
   return 0;
@@ -997,7 +1029,7 @@ static bool bank_settlement_unambiguous(database_t *ib, database_t *cfg, int sid
       free_result_list(links);
       origin = original_revision ? find(ib, TABLE_DOCUMENTS, origin->correction_of) : NULL;
       const db_doc_type_t *original_type = origin ? find(cfg, TABLE_DOC_TYPES, origin->doc_type_id) : NULL;
-      if (origin && entry->exact_money && gb_invoice_side(cfg, origin, original_type) == side &&
+      if (origin && entry->exact_money && domestic_service_invoice_side(cfg, origin, original_type) == side &&
           bank_invoice_revision(ib, origin, side, account) == original_revision) continue;
     }
     const db_doc_type_t *type = origin ? find(cfg, TABLE_DOC_TYPES, origin->doc_type_id) : NULL;
@@ -1025,7 +1057,8 @@ static bool post_bank_payment(const post_t *p, bool preview) {
   int settlement = incoming ? type->credit_id : type->debit_id;
   const db_account_t *bank_chart = find(p->cfg, TABLE_ACCOUNTS, bank);
   const db_account_t *settlement_chart = find(p->cfg, TABLE_ACCOUNTS, settlement);
-  if (!ib->source_path[0] || !gb_invoice_basis(p->cfg, doc->date) || !type->exact_money || !doc->exact_money ||
+  if (!ib->source_path[0] || !form_is(type, "bank_payment") || strcmp(type->base, "total") ||
+      !domestic_service_basis(p->cfg, doc->date) || !type->exact_money || !doc->exact_money ||
       (!incoming && strcmp(type->code, "bank_out")) || type->vat_book || type->vat_debit_id ||
       type->vat_credit_id || !bank_chart || strcmp(bank_chart->code, "1000") ||
       !settlement_chart || strcmp(settlement_chart->code, incoming ? "1100" : "2000") ||
@@ -1072,7 +1105,7 @@ static bool post_bank_payment(const post_t *p, bool preview) {
     const db_document_t *invoice = find(ib, TABLE_DOCUMENTS, allocation->invoice_id);
     const db_doc_type_t *invoice_type = invoice ? find(p->cfg, TABLE_DOC_TYPES, invoice->doc_type_id) : NULL;
     int side = incoming ? 1 : 2;
-    if (count == MAX_ALLOCATIONS || !invoice || gb_invoice_side(p->cfg, invoice, invoice_type) != side ||
+    if (count == MAX_ALLOCATIONS || !invoice || domestic_service_invoice_side(p->cfg, invoice, invoice_type) != side ||
         invoice->counterparty_id != doc->counterparty_id || strcmp(invoice->date, doc->date) >= 0 ||
         (incoming ? invoice_type->debit_id : invoice_type->credit_id) != settlement ||
         ledger_reversal_linked(ib, invoice->id)) goto done;
@@ -1773,7 +1806,7 @@ bool ledger_document_settlement(database_t *ib, database_t *cfg, int doc_id, dou
   *due = *paid = 0;
   if (!type || !doc->posted || !doc->counterparty_id || !type->vat_book) return false;
   bool debit = type->vat_book == 1;
-  int side = gb_invoice_side(cfg, doc, type);
+  int side = domestic_service_invoice_side(cfg, doc, type);
   if (side && db_schema_table(ib->schema, TABLE_BANK_ALLOCATIONS)) {
     int account = debit ? type->debit_id : type->credit_id;
     if (!bank_settlement_unambiguous(ib, cfg, side, account, doc->counterparty_id)) return false;

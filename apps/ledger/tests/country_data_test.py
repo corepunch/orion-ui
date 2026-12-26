@@ -21,7 +21,36 @@ class CountryDataTest(unittest.TestCase):
                             if country_data.schema()[table][k]['kind'] in ('float','double'):row[k]=float(v)
                 canonical=json.dumps(data,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()
                 self.assertEqual(hashlib.sha256(canonical).hexdigest(),expected['typed_sha256'])
-        self.assertEqual(sum(x['rows'] for x in manifest.values()),489)
+        self.assertEqual(sum(x['rows'] for x in manifest.values()),495)
+
+    def test_exact_bank_payment_declarations_are_limited_to_reviewed_profiles(self):
+        source=ROOT/'share/configurations'
+        currencies={'gb-2026':'GBP','ie-2026':'EUR','nz-2026':'NZD','mt-2026':'EUR'}
+        for profile,currency in currencies.items():
+            with self.subTest(profile=profile):
+                data=country_data.read_country(source/profile/'configuration.lua')
+                self.assertEqual(data['settings'][0]['currency_code'],currency)
+                types={r['code']:r for r in data['doc_types']}
+                for code,debit,credit in (('bank_in',1,2),('bank_out',4,1)):
+                    with self.subTest(profile=profile,code=code):
+                        row=types[code]
+                        self.assertEqual((row['form'],row['base'],row.get('exact_money'),row['debit_id'],row['credit_id']),
+                                         ('bank_payment','total',1,debit,credit))
+                for code in ('receipt','payment'):
+                    with self.subTest(profile=profile,legacy_code=code):
+                        self.assertEqual(types[code]['form'],'document')
+                        self.assertNotEqual(types[code].get('exact_money'),1)
+
+        # Russia and Germany retain their existing account-document forms;
+        # neither is promoted by the four-country local bank work.
+        for profile in ('ru-2026','de-2026'):
+            with self.subTest(profile=profile):
+                data=country_data.read_country(source/profile/'configuration.lua')
+                types={r['code']:r for r in data['doc_types']}
+                for code in ('bank_in','bank_out'):
+                    row=types[code]
+                    self.assertEqual(row['form'],'document')
+                    self.assertNotEqual(row.get('exact_money'),1)
 
     def test_incremental_bundle_has_only_current_profiles(self):
         from prune_staged_profiles import prune

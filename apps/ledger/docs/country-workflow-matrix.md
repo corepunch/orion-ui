@@ -7,9 +7,9 @@ Generated from the six active country configurations and named regressions. **No
 | ru-2026 | 83 | 25 | 15 | 6 | 10 | 4 |
 | de-2026 | 34 | 14 | 9 | 2 | 5 | 21 |
 | gb-2026 | 9 | 7 | 2 | 0 | 0 | 0 |
-| ie-2026 | 9 | 5 | 2 | 0 | 0 | 0 |
-| nz-2026 | 9 | 5 | 3 | 0 | 0 | 0 |
-| mt-2026 | 9 | 5 | 2 | 0 | 0 | 0 |
+| ie-2026 | 9 | 7 | 2 | 0 | 0 | 0 |
+| nz-2026 | 9 | 7 | 3 | 0 | 0 | 0 |
+| mt-2026 | 9 | 7 | 2 | 0 | 0 | 0 |
 
 ## How to read the matrix
 
@@ -39,7 +39,7 @@ Each cell links to its country section. The detailed table separates document de
 | Goods purchase / sale and cost | [tested](#ru-2026) | [tested](#de-2026) | [gap](#gb-2026) | [gap](#ie-2026) | [gap](#nz-2026) | [gap](#mt-2026) |
 | Expense / employee advance | [authored](#ru-2026) | [tested](#de-2026) | [gap](#gb-2026) | [gap](#ie-2026) | [gap](#nz-2026) | [gap](#mt-2026) |
 | Cash receipt / disbursement | [tested](#ru-2026) | [authored](#de-2026) | [gap](#gb-2026) | [gap](#ie-2026) | [gap](#nz-2026) | [gap](#mt-2026) |
-| Bank receipts / supplier payments | [authored](#ru-2026) | [authored](#de-2026) | [tested](#gb-2026) | [authored](#ie-2026) | [authored](#nz-2026) | [authored](#mt-2026) |
+| Bank receipts / supplier payments | [authored](#ru-2026) | [authored](#de-2026) | [tested](#gb-2026) | [tested](#ie-2026) | [tested](#nz-2026) | [tested](#mt-2026) |
 | Opening balances / manual journal | [tested](#ru-2026) | [authored](#de-2026) | [authored](#gb-2026) | [authored](#ie-2026) | [authored](#nz-2026) | [authored](#mt-2026) |
 | Advance VAT / deposit and settlement | [shared](#ru-2026) | [gap](#de-2026) | [gap](#gb-2026) | [gap](#ie-2026) | [gap](#nz-2026) | [gap](#mt-2026) |
 | Returns / credit and original invoice | [tested](#ru-2026) | [tested](#de-2026) | [gap](#gb-2026) | [tested](#ie-2026) | [gap](#nz-2026) | [gap](#mt-2026) |
@@ -168,7 +168,7 @@ Each cell links to its country section. The detailed table separates document de
 | Goods purchase / sale and cost | **gap**: Four-country service scope excludes stock goods and their VAT treatment. | — | — |
 | Expense / employee advance | **gap**: No verified local employee-expense or advance-report workflow. | — | — |
 | Cash receipt / disbursement | **gap**: No localized cash-register or fiscal receipt workflow. | — | — |
-| Bank receipts / supplier payments | **tested**: 2027 local GBP bank movements with exact allocations against ordinary domestic service invoices, source deduplication and linked accounting reversals. The 2026 legacy types retain their original dated workflow. | `bank_in`, `bank_out`, `receipt`, `payment` | [`test_exact_bank`](../tests/ledger_aging_test.c), [`exact_bank_native.lua`](../tests/exact_bank_native.lua) |
+| Bank receipts / supplier payments | **tested**: 2027 local exact GBP bank receipts and supplier payments use only the reviewed domestic service workflow. The native fixture checks durable partial allocations, duplicate source rejection, closed-period/reversal handling and save/reopen. The 2026 legacy receipt/payment types retain their original dated workflow; cloud providers do not accept these local bank-evidence rows. | `bank_in`, `bank_out`, `receipt`, `payment` | [`test_exact_bank`](../tests/ledger_aging_test.c), [`exact_bank_native.lua`](../tests/exact_bank_native.lua) |
 | Opening balances / manual journal | **authored**: Manual journal only; no dedicated opening-balance workflow. | `operation` | — |
 | Advance VAT / deposit and settlement | **gap**: No verified local advance-VAT or deposit correction workflow. | — | — |
 | Returns / credit and original invoice | **gap**: No verified country-specific credit-note issuance. | — | — |
@@ -208,7 +208,7 @@ Each cell links to its country section. The detailed table separates document de
 | Goods purchase / sale and cost | **gap**: Four-country service scope excludes stock goods and their VAT treatment. | — | — |
 | Expense / employee advance | **gap**: No verified local employee-expense or advance-report workflow. | — | — |
 | Cash receipt / disbursement | **gap**: No localized cash-register or fiscal receipt workflow. | — | — |
-| Bank receipts / supplier payments | **authored**: 2026 legacy bank postings defined; actual 2027 receipt and payment posting is refused. Exact header amounts and durable invoice allocation remain unsupported. | `receipt`, `payment` | [`test_country`](../tests/ledger_aging_test.c) |
+| Bank receipts / supplier payments | **tested**: 2027 local exact bank receipts and supplier payments use the reviewed country service workflow and profile currency (IE management consultancy/EUR, NZ registered domestic taxable-supply information/NZD, Malta Article 10 hourly IT support/EUR). Irish served-meal workflows are excluded. Native cases cover partial allocation and remainder, wrong counterparty, duplicate source, overpayment by 0.01, FX, closed period, reversal/cancellation, and save/reopen. Source IDs remain reserved after reversal. Existing 2026 receipt/payment documents remain unchanged; cloud providers do not accept these local bank-evidence rows. | `bank_in`, `bank_out`, `receipt`, `payment` | [`test_exact_bank_country`](../tests/ledger_aging_test.c) |
 | Opening balances / manual journal | **authored**: Manual journal only; no dedicated opening-balance workflow. | `operation` | — |
 | Advance VAT / deposit and settlement | **gap**: No verified local advance-VAT or deposit correction workflow. | — | — |
 | Returns / credit and original invoice | **tested**: Read-only historical rate/reference check; no credit-note posting or issuance. | — | [`ie_classification_audit.lua`](../tests/ie_classification_audit.lua) |
@@ -252,7 +252,7 @@ Each cell links to its country section. The detailed table separates document de
 | Goods purchase / sale and cost | **gap**: Four-country service scope excludes stock goods and their VAT treatment. | — | — |
 | Expense / employee advance | **gap**: No verified local employee-expense or advance-report workflow. | — | — |
 | Cash receipt / disbursement | **gap**: No localized cash-register or fiscal receipt workflow. | — | — |
-| Bank receipts / supplier payments | **authored**: 2026 legacy bank postings defined; actual 2027 receipt and payment posting is refused. Exact header amounts and durable invoice allocation remain unsupported. | `receipt`, `payment` | [`test_country`](../tests/ledger_aging_test.c) |
+| Bank receipts / supplier payments | **tested**: 2027 local exact bank receipts and supplier payments use the reviewed country service workflow and profile currency (IE management consultancy/EUR, NZ registered domestic taxable-supply information/NZD, Malta Article 10 hourly IT support/EUR). Irish served-meal workflows are excluded. Native cases cover partial allocation and remainder, wrong counterparty, duplicate source, overpayment by 0.01, FX, closed period, reversal/cancellation, and save/reopen. Source IDs remain reserved after reversal. Existing 2026 receipt/payment documents remain unchanged; cloud providers do not accept these local bank-evidence rows. | `bank_in`, `bank_out`, `receipt`, `payment` | [`test_exact_bank_country`](../tests/ledger_aging_test.c) |
 | Opening balances / manual journal | **authored**: Manual journal only; no dedicated opening-balance workflow. | `operation` | — |
 | Advance VAT / deposit and settlement | **gap**: No verified local advance-VAT or deposit correction workflow. | — | — |
 | Returns / credit and original invoice | **gap**: No verified country-specific credit-note issuance. | — | — |
@@ -290,7 +290,7 @@ Each cell links to its country section. The detailed table separates document de
 | Goods purchase / sale and cost | **gap**: Four-country service scope excludes stock goods and their VAT treatment. | — | — |
 | Expense / employee advance | **gap**: No verified local employee-expense or advance-report workflow. | — | — |
 | Cash receipt / disbursement | **gap**: No localized cash-register or fiscal receipt workflow. | — | — |
-| Bank receipts / supplier payments | **authored**: 2026 legacy bank postings defined; actual 2027 receipt and payment posting is refused. Exact header amounts and durable invoice allocation remain unsupported. | `receipt`, `payment` | [`test_country`](../tests/ledger_aging_test.c) |
+| Bank receipts / supplier payments | **tested**: 2027 local exact bank receipts and supplier payments use the reviewed country service workflow and profile currency (IE management consultancy/EUR, NZ registered domestic taxable-supply information/NZD, Malta Article 10 hourly IT support/EUR). Irish served-meal workflows are excluded. Native cases cover partial allocation and remainder, wrong counterparty, duplicate source, overpayment by 0.01, FX, closed period, reversal/cancellation, and save/reopen. Source IDs remain reserved after reversal. Existing 2026 receipt/payment documents remain unchanged; cloud providers do not accept these local bank-evidence rows. | `bank_in`, `bank_out`, `receipt`, `payment` | [`test_exact_bank_country`](../tests/ledger_aging_test.c) |
 | Opening balances / manual journal | **authored**: Manual journal only; no dedicated opening-balance workflow. | `operation` | — |
 | Advance VAT / deposit and settlement | **gap**: No verified local advance-VAT or deposit correction workflow. | — | — |
 | Returns / credit and original invoice | **gap**: No verified country-specific credit-note issuance. | — | — |
