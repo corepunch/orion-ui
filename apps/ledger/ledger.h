@@ -111,6 +111,16 @@ int  ledger_posted_entries(database_t *ib, db_entry_t ***out);
 // Exact UK service invoices use captured allocations. Other documents use the
 // settlement account group FIFO. False when no supported debt is available.
 bool ledger_document_settlement(database_t *ib, database_t *cfg, int doc_id, double *due, double *paid);
+typedef struct {
+  int invoice_id;
+  int64_t open_minor, limit_minor;
+  char number[24], date[16];
+} ledger_bank_choice_t;
+// Same dated invoice and balance checks as posting, without writing a record.
+// Returns a complete list or a negative result; never presents a truncation.
+int ledger_bank_choices(database_t *ib, database_t *cfg, const db_document_t *payment,
+                        int editing_allocation, ledger_bank_choice_t *choices, size_t capacity,
+                        const char **error);
 // The infobase table an account is analysed by ("counterparties"), or "".
 const char *ledger_subconto_table(database_t *cfg, int account_id);
 // The same for analytics slot 1..3 (1C allows three kinds per account); empty or NULL when the slot is unused.
