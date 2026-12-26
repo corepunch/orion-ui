@@ -1,5 +1,5 @@
 """Network-free persistence invariants, schema coverage and conflict cases."""
-import sys
+import sys,hashlib
 import unittest
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
@@ -61,6 +61,57 @@ class Tests(unittest.TestCase):
                          {"orion-version":"8", "orion-history":"8"})
         nonempty = cloud.as_xml({"orion-version":"9"},{"documents":[{"id":1,"bank_transaction":"0"}]})
         self.assertRaises(ValueError,provision.synthetic_fixture_v8,nonempty)
+    def test_generation_three_preserves_legacy_and_archive_bytes(self):
+        self.book.save(self.xml())
+        legacy=self.open()
+        model2=provision.native_types(2);model3=provision.native_types(3)
+        self.assertEqual(set(model3)-set(model2),{"issued_originals","issued_original_chunks"})
+        self.assertTrue(all(model3[t]==v for t,v in model2.items()))
+        self.assertEqual(cloud.model(3),{t:{k:f["type"] for k,f in fs.items()} for t,fs in model3.items()})
+        archive=cloud.Books(self.api,"qa","ru-2003","my book",allow_issued=True);archive.load()
+        ordinary=archive.head();archive.save(self.xml());self.assertEqual(archive.head(),ordinary)
+        meta,tables=cloud.parse_xml(self.xml(),cloud.model());meta["orion-version"]="10"
+        meta["orion-history"]="8,9,10"
+        def original(i,number,day,payload):
+            return {"id":i,"document_id":i,"posting_revision_id":i,"form_id":1,"size":4,
+                "sha256":hashlib.sha256(payload).hexdigest(),"template_sha256":hashlib.sha256(b"template").hexdigest(),
+                "document_number":number,"document_date":day,"filename":number+".html","configuration":"ru-2026","issued_utc":day+"T12:00:00Z"}
+        tables["documents"]=[{"id":1,"number":"QA-1","date":"2026-03-10","posted":True,"exact_money":True,"doc_type_id":1,"amount_minor":400,"vat_minor":76,"total_minor":476}]
+        tables["posting_revisions"]=[{"id":1,"document_id":1,"number":"QA-1","date":"2026-03-10","action":"post","exact_money":True,"lines_captured":True,"doc_type_id":1,"amount_minor":400,"vat_minor":76,"total_minor":476}]
+        tables["issued_originals"]=[original(1,"QA-1","2026-03-10",b"ABCD")]
+        tables["issued_original_chunks"]=[{"id":1,"original_id":1,"ordinal":0,"data":"QUJDRA=="}]
+        data=cloud.as_xml(meta,tables);archive.save(data)
+        after=len(self.api.rows)
+        self.assertRaises(cloud.Failure,legacy.save,self.xml("must not publish"))
+        self.assertRaises(cloud.Failure,self.open)
+        self.assertRaises(cloud.Failure,archive.save,self.xml())
+        tables["issued_original_chunks"][0]["data"]="bad";self.assertRaises(cloud.Failure,archive.save,cloud.as_xml(meta,tables))
+        self.assertEqual(len(self.api.rows),after)
+        tables["issued_original_chunks"][0]["data"]="QUJDRA=="
+        tables["documents"][0]["bank_transaction"]="LOCAL-BANK"
+        self.assertRaises(cloud.Failure,archive.save,cloud.as_xml(meta,tables))
+        del tables["documents"][0]["bank_transaction"]
+        tables["revision_bank_allocations"]=[{"id":1}]
+        self.assertRaises(cloud.Failure,archive.save,cloud.as_xml(meta,tables))
+        del tables["revision_bank_allocations"]
+        self.assertEqual(len(self.api.rows),after)
+        tables["documents"][0]["amount_minor"]=401
+        self.assertRaises(cloud.Failure,archive.save,cloud.as_xml(meta,tables));self.assertEqual(len(self.api.rows),after)
+        tables["documents"][0]["amount_minor"]=400;tables["posting_revisions"][0]["doc_type_id"]=2
+        self.assertRaises(cloud.Failure,archive.save,cloud.as_xml(meta,tables));self.assertEqual(len(self.api.rows),after)
+        tables["posting_revisions"][0]["doc_type_id"]=1;tables["organizations"][0]["name"]="New masters"
+        archive.save(cloud.as_xml(meta,tables))
+        recovery=cloud.Books(self.api,"qa","ru-2003","my book",allow_issued=True)
+        self.assertEqual(cloud.parse_xml(recovery.load(),cloud.model(3)),(meta,tables))
+        old_archives=sum(t.startswith("issued_original") for t,k in self.api.rows)
+        tables["documents"].append({"id":2,"number":"QA-2","date":"2026-03-11","posted":True,"exact_money":True,"doc_type_id":1,"amount_minor":400,"vat_minor":76,"total_minor":476})
+        tables["posting_revisions"].append({"id":2,"document_id":2,"number":"QA-2","date":"2026-03-11","action":"post","exact_money":True,"lines_captured":True,"doc_type_id":1,"amount_minor":400,"vat_minor":76,"total_minor":476})
+        tables["issued_originals"].append(original(2,"QA-2","2026-03-11",b"EFGH"))
+        tables["issued_original_chunks"].append({"id":2,"original_id":2,"ordinal":0,"data":"RUZHSA=="})
+        recovery.save(cloud.as_xml(meta,tables))
+        self.assertEqual(sum(t.startswith("issued_original") for t,k in self.api.rows),old_archives+2)
+        final=cloud.Books(self.api,"qa","ru-2003","my book",allow_issued=True)
+        self.assertEqual(cloud.parse_xml(final.load(),cloud.model(3)),(meta,tables))
     def test_atomic_all_and_conflicts(self):
         old=self.open();self.book.save(self.xml(with_lock=True));reopened=self.open()
         self.assertEqual(cloud.parse_xml(reopened.load(),self.schema),cloud.parse_xml(self.xml(with_lock=True),self.schema))

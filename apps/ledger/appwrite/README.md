@@ -26,7 +26,7 @@ column and index administration for provisioning, and rows read/write for publis
 Test cleanup also needs users write scope. Users and the shipped app need none of those scopes.
 
 Provisioning is additive: existing schema/ACL drift stops with an error; nothing is dropped or widened.
-The 35 business tables and types are generated from the persistent v8 fields in ledger.orion. After
+The default 35 business tables and types are generated from the persistent v8 baseline in ledger.orion. The optional [issued original archive](../docs/issued-originals.md) introduces an explicitly provisioned v3 generation only on the first issued original. Use --generation 3 only after isolated migration verification and explicit operator approval. After
 a schema change, design the migration explicitly and regenerate the runtime type map:
 
     python3 -I apps/ledger/appwrite/provision.py --write-runtime-schema
