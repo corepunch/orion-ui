@@ -139,9 +139,28 @@ return function(schema_path,T,J)
     local result=T.call("open",{name=name})
     book,revision,root=result.b,result.r,result.root
     assert(type(book)=="string" and math.type(revision)=="integer" and revision>0,"Invalid committed book.")
-    for t,list in pairs(result.tables)do
-      prior[t]=A();ord[t]={}
-      for _,entry in ipairs(list)do prior[t][#prior[t]+1]=entry.v;ord[t][entry.v.id]=entry.o end
+    if result.tables then
+      for t,list in pairs(result.tables)do
+        prior[t]=A();ord[t]={}
+        for _,entry in ipairs(list)do prior[t][#prior[t]+1]=entry.v;ord[t][entry.v.id]=entry.o end
+      end
+    else
+      assert(type(result.counts)=="table","Missing native table counts.")
+      for t,count in pairs(result.counts)do
+        assert(math.type(count)=="integer" and count>=0,"Invalid native row count.")
+        prior[t]=A();ord[t]={}
+        local after,last=nil,0
+        while #prior[t]<count do
+          local req={b=book,r=revision,t=t};if after then req.after=after end
+          local page=T.call("page",req)
+          assert(#page.rows>0 and #prior[t]+#page.rows<=count,"Incomplete native page.")
+          for _,entry in ipairs(page.rows)do
+            local id=entry.v.id
+            assert(math.type(id)=="integer" and id>0 and not ord[t][id] and math.type(entry.o)=="integer" and entry.o>last,"Invalid native page order.")
+            prior[t][#prior[t]+1]=entry.v;ord[t][id]=entry.o;after=id;last=entry.o
+          end
+        end
+      end
     end
     return xml(root,prior)
   end
