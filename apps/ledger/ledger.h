@@ -40,6 +40,7 @@ typedef struct {
   bool demo_mode;                       // authenticated isolated cloud demo, never a normal book
   uint8_t assistant_index;              // user preference, independent of the books
   char archive_actor[128];              // authenticated provider owner; empty if no verified actor
+  bool trusted_transient_intent;        // explicit server-owned computation; never set by UI/provider
   char configuration[32];               // active configuration code
   char config_dir[LEDGER_PATH_MAX];     // share/configurations/<code>
   char data_dir[LEDGER_PATH_MAX];       // explicit developer fixture directory; empty for cloud
@@ -74,11 +75,27 @@ void ledger_blob_encode(const unsigned char *data, size_t length, char out[LEDGE
 int ledger_original_find(database_t *ib, int document_id, db_issued_original_t *out);
 bool ledger_original_issue(int document_id, int form_id, db_issued_original_t *out, char *error, size_t cap);
 bool ledger_original_export(database_t *ib, int original_id, const char *path);
+bool ledger_de_credit_available(void);
+bool ledger_de_issue_full_service_credit(int source_id,const char *date,const char *reason,
+                                         db_issued_original_t *out,char *error,size_t cap);
+// Internal German structured-credit candidate. Read-only; caller owns bytes.
+bool ledger_de_credit_candidate(int source_id,const char *candidate_number,const char *date,const char *reason,
+                               char **bytes,size_t *length,char *error,size_t cap);
+
 // Restricted local NZ full cancellation with a separately retained original.
 bool ledger_nz_correction_available(void);
+bool ledger_gb_credit_available(void);
+bool ledger_ie_credit_available(void);
+bool ledger_mt_credit_available(void);
+bool ledger_mt_issue_full_service_credit(int document_id,const char *operating_date,const char *reason,
+                                         db_issued_original_t *out,char *error,size_t cap);
+bool ledger_ie_issue_full_service_credit(int document_id,const char *operating_date,const char *reason,
+                                         db_issued_original_t *out,char *error,size_t cap);
+bool ledger_gb_issue_full_offset_credit(int document_id,const char *operating_date,const char *reason,
+                                        db_issued_original_t *out,char *error,size_t cap);
 bool ledger_nz_cancel_issued_supply(int document_id, const char *provided_date, const char *reason,
                                    db_issued_original_t *out, char *error, size_t cap);
-bool ledger_render_nz_supply_correction(const db_document_t *reversal, const db_document_t *source,
+bool ledger_render_supply_correction(const db_document_t *reversal, const db_document_t *source,
                                         const db_print_form_t *form, char **bytes, size_t *length,
                                         char filename[256], char template_hash[65], char *error, size_t cap);
 
@@ -153,6 +170,8 @@ bool ledger_period_boundary(database_t *db, char *boundary, size_t size);
 bool ledger_close_document_blocks(const db_document_t *doc, const char *date);
 int ledger_record_revision(database_t *ib, const db_document_t *doc, const char *action);
 int ledger_reverse_posting(database_t *ib, database_t *cfg, int original_id, const char *date, const char *reason);
+int ledger_reverse_posting_numbered(database_t *ib, database_t *cfg, int original_id, const char *date,
+                                   const char *reason, const char *number);
 // Writes the entries posting would, leaving the posted flag and plugins alone:
 // the document form previews them in its editing context.
 bool ledger_preview_entries(database_t *ib, database_t *cfg, int doc_id);

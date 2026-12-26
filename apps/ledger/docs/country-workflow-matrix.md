@@ -5,11 +5,11 @@ Generated from the six active country configurations and named regressions. **No
 | Profile | Accounts | Documents | Forms | Closing rules | Balance rules | Payroll rules |
 |---|---:|---:|---:|---:|---:|---:|
 | ru-2026 | 83 | 25 | 15 | 6 | 10 | 4 |
-| de-2026 | 34 | 16 | 9 | 2 | 5 | 21 |
-| gb-2026 | 9 | 7 | 2 | 0 | 0 | 0 |
-| ie-2026 | 9 | 7 | 2 | 0 | 0 | 0 |
+| de-2026 | 34 | 16 | 10 | 2 | 5 | 21 |
+| gb-2026 | 9 | 7 | 3 | 0 | 0 | 0 |
+| ie-2026 | 9 | 7 | 3 | 0 | 0 | 0 |
 | nz-2026 | 9 | 7 | 4 | 0 | 0 | 0 |
-| mt-2026 | 9 | 7 | 2 | 0 | 0 | 0 |
+| mt-2026 | 9 | 7 | 3 | 0 | 0 | 0 |
 
 ## How to read the matrix
 
@@ -42,7 +42,7 @@ Each cell links to its country section. The detailed table separates document de
 | Bank receipts / supplier payments | [authored](#ru-2026) | [tested](#de-2026) | [tested](#gb-2026) | [tested](#ie-2026) | [tested](#nz-2026) | [tested](#mt-2026) |
 | Opening balances / manual journal | [tested](#ru-2026) | [authored](#de-2026) | [authored](#gb-2026) | [authored](#ie-2026) | [authored](#nz-2026) | [authored](#mt-2026) |
 | Advance VAT / deposit and settlement | [shared](#ru-2026) | [gap](#de-2026) | [gap](#gb-2026) | [gap](#ie-2026) | [gap](#nz-2026) | [gap](#mt-2026) |
-| Returns / credit and original invoice | [tested](#ru-2026) | [tested](#de-2026) | [gap](#gb-2026) | [tested](#ie-2026) | [tested](#nz-2026) | [gap](#mt-2026) |
+| Returns / credit and original invoice | [tested](#ru-2026) | [tested](#de-2026) | [tested](#gb-2026) | [tested](#ie-2026) | [tested](#nz-2026) | [tested](#mt-2026) |
 | Warehouse / reserved stock movement | [tested](#ru-2026) | [shared](#de-2026) | [gap](#gb-2026) | [gap](#ie-2026) | [gap](#nz-2026) | [gap](#mt-2026) |
 | Asset acquisition / depreciation | [tested](#ru-2026) | [authored](#de-2026) | [gap](#gb-2026) | [gap](#ie-2026) | [gap](#nz-2026) | [gap](#mt-2026) |
 | Foreign currency / exchange | [tested](#ru-2026) | [gap](#de-2026) | [gap](#gb-2026) | [gap](#ie-2026) | [gap](#nz-2026) | [gap](#mt-2026) |
@@ -122,7 +122,7 @@ Each cell links to its country section. The detailed table separates document de
 | Bank receipts / supplier payments | **tested**: Local 2027 EUR customer receipts for already-issued exact 19% domestic B2B service invoices only. Verified partial/full allocation, reversal, four age cutoffs and reopen. Legacy bank forms stay unchanged. No exact supplier/cash allocation, bank submission, statement matching or cloud write. | `bank_in_allocated`, `bank_in`, `bank_out` | [`test_de_allocated_bank_receipt`](../tests/ledger_aging_test.c), [`de_bank_aging_native.lua`](../tests/de_bank_aging_native.lua) |
 | Opening balances / manual journal | **authored**: Separate opening and journal types; no accounting migration opinion. | `opening`, `journal` | — |
 | Advance VAT / deposit and settlement | **gap**: No verified local advance-VAT or deposit correction workflow. | — | — |
-| Returns / credit and original invoice | **tested**: Linked accounting reversal only; not a German credit/correction invoice. | — | [`test_exact_correction_countries`](../tests/ledger_test.c) |
+| Returns / credit and original invoice | **tested**: Internal native proof of full unpaid 2027 EUR 19% single hourly B2B service reduction, with separate EN 16931 UBL 381 and verified original/inverse. Cloud issuance remains unsupported. | `outgoing_invoice`, `journal`; forms 9, 10 | [`test_de_preview_structured_credit`](../tests/ledger_test.c), [`de_credit_ubl_validation_test.py`](../tests/de_credit_ubl_validation_test.py) |
 | Warehouse / reserved stock movement | **shared**: Shared exact-trade fixture; no independent country warehouse policy signoff. | `incoming_invoice`, `outgoing_invoice` | [`test_local_exact_trade`](../tests/ledger_test.c) |
 | Asset acquisition / depreciation | **authored**: Asset acquisition and close rule exist; useful life and special allowances require independent validation. | `asset_in`, `closing` | — |
 | Foreign currency / exchange | **gap**: Foreign-currency invoicing and tax translation not covered. | — | — |
@@ -138,6 +138,7 @@ Each cell links to its country section. The detailed table separates document de
 **Tested product date windows (not statutory effective dates):**
 - `de_b2b_structured_2027`: 2027-01-01 to 2027-12-31; reviewed 2026-12-25. Ordinary domestic B2B sales in EUR; 19% or qualified 7%, posted, same-day supply and issue. Structured UBL only; no inferred transition exception or B2G CIUS. (source IDs 2, 3, 17).
 - `de_consultancy_purchase`: 2026-01-01 to 2027-12-31; reviewed 2026-12-26. Recording only: verified standard-rated domestic B2B consultancy in EUR, with same-day supply, original invoice, booking and tax dates. No invoice issuance, automatic eligibility, or filing. (source IDs 2, 3).
+- `de_full_unpaid_service_credit`: 2027-01-01 to 2027-12-31; reviewed 2026-12-26. EUR full agreed reduction for one exact 19 percent hourly domestic B2B service, retained native UBL, no payment or refund (source IDs 2, 18, 18).
 
 **Authored source register.** Dates are shown verbatim as claims in the canonical data; a checked date is not a legal effective date.
 - 1 · [Kontenrahmen SKR 03 (Standardkontenrahmen 2026)](https://www.datev.de/web/de/service-und-support/wichtige-informationen-zum-jahreswechsel/) · authored from 2026-01-01.
@@ -172,7 +173,7 @@ Each cell links to its country section. The detailed table separates document de
 | Bank receipts / supplier payments | **tested**: 2027 local exact GBP bank receipts and supplier payments use only the reviewed domestic service workflow. The native fixture checks durable partial allocations, duplicate source rejection, closed-period handling, and save/reopen; aging applies a reversal and replacement from their respective posting dates. The 2026 legacy receipt/payment types retain their original dated workflow; cloud providers do not accept these local bank-evidence rows. | `bank_in`, `bank_out`, `receipt`, `payment` | [`test_exact_bank`](../tests/ledger_aging_test.c), [`exact_bank_native.lua`](../tests/exact_bank_native.lua) |
 | Opening balances / manual journal | **authored**: Manual journal only; no dedicated opening-balance workflow. | `operation` | — |
 | Advance VAT / deposit and settlement | **gap**: No verified local advance-VAT or deposit correction workflow. | — | — |
-| Returns / credit and original invoice | **gap**: No verified country-specific credit-note issuance. | — | — |
+| Returns / credit and original invoice | **tested**: Internal native VAT credit-note proof (cloud issuance unsupported) for a genuine agreed full reduction offset against an unpaid domestic service invoice. Original exact GBP/rate retained; no partial credit, refund, bad debt or filing. | `sale`, `operation`; forms 1, 3 | [`test_gb_issued_offset_credit`](../tests/ledger_test.c) |
 | Warehouse / reserved stock movement | **gap**: No qualified local stock transaction/valuation workflow. | — | — |
 | Asset acquisition / depreciation | **gap**: No verified local asset/depreciation workflow. | — | — |
 | Foreign currency / exchange | **gap**: Foreign-currency invoicing and tax translation not covered. | — | — |
@@ -189,6 +190,7 @@ Each cell links to its country section. The detailed table separates document de
 - `gb_legacy_2026`: 2026-01-01 to 2026-12-31; reviewed 2026-10-28. Original 2026 development workflows only; no new tax treatments (source IDs 1).
 - `gb_domestic_b2b_service`: 2027-01-01 to 2027-12-31; reviewed 2026-12-25. VAT-registered GB parties; ordinary invoice-basis domestic services, GBP, standard rate, same-day supply/issue/tax point, no advance or discounted terms (source IDs 2, 3, 4).
 - `gb_oneoff_sent`: 2027-01-01 to 2027-12-31; reviewed 2026-12-25. Outgoing already delivered full invoice, one completed ordinary GB service, no prior invoice/payment, standard accounting without elections or extension; normal tax point up to 14 days after completion, reviewed delay at most 30 days (source IDs 2, 7, 6).
+- `gb_full_unpaid_supply_offset`: 2027-01-01 to 2027-12-31; reviewed 2026-12-26. Ordinary domestic GBP VAT-registered services; a genuine agreed full price reduction offset against an unpaid identified invoice, with note issued on the actual offset date; no bad debt (source IDs 2, 8, 9).
 
 **Authored source register.** Dates are shown verbatim as claims in the canonical data; a checked date is not a legal effective date.
 - 1 · [VAT rates and guidance](https://www.gov.uk/vat-rates) · authored from 2026-01-01.
@@ -198,6 +200,8 @@ Each cell links to its country section. The detailed table separates document de
 - 5 · [Invoice particulars](https://www.legislation.gov.uk/uksi/1995/2518/regulation/14) · checked 2026-12-25.
 - 6 · [Tax point: ordinary services and exceptions](https://www.legislation.gov.uk/ukpga/1994/23/section/6) · checked 2026-12-25.
 - 7 · [Completed services and actual issue of a VAT invoice](https://www.gov.uk/guidance/vat-guide-notice-700) · checked 2026-12-25.
+- 8 · [HMRC: valid VAT credit note contents](https://www.gov.uk/guidance/vat-guide-notice-700) · checked 2026-12-26.
+- 9 · [HMRC: actual refund or offset for a genuine reduction](https://www.gov.uk/guidance/vat-guide-notice-700) · checked 2026-12-26.
 
 ## ie-2026
 
@@ -212,7 +216,7 @@ Each cell links to its country section. The detailed table separates document de
 | Bank receipts / supplier payments | **tested**: 2027 local exact bank receipts and supplier payments use the reviewed country service workflow and profile currency (IE management consultancy/EUR, NZ registered domestic taxable-supply information/NZD, Malta Article 10 hourly IT support/EUR). Irish served-meal workflows are excluded. Native cases cover partial allocation and remainder, wrong counterparty, duplicate source, overpayment by 0.01, FX, closed period, reversal/cancellation, and save/reopen. A reversal releases an allocation from the reversal posting date; any replacement applies only from its own posting date. Source IDs remain reserved after reversal. Existing 2026 receipt/payment documents remain unchanged; cloud providers do not accept these local bank-evidence rows. | `bank_in`, `bank_out`, `receipt`, `payment` | [`test_exact_bank_country`](../tests/ledger_aging_test.c) |
 | Opening balances / manual journal | **authored**: Manual journal only; no dedicated opening-balance workflow. | `operation` | — |
 | Advance VAT / deposit and settlement | **gap**: No verified local advance-VAT or deposit correction workflow. | — | — |
-| Returns / credit and original invoice | **tested**: Read-only historical rate/reference check; no credit-note posting or issuance. | — | [`ie_classification_audit.lua`](../tests/ie_classification_audit.lua) |
+| Returns / credit and original invoice | **tested**: Internal native proof (cloud issuance unsupported): exact full unpaid management-consultancy credit after a real reduction, with linked original and Revenue deadline. Food-only historical rate/reference review does not permit credit issuance for meals. No refunds or filing. | `sale`, `operation`; forms 1, 3 | [`test_ie_issued_consultancy_credit`](../tests/ledger_test.c), [`ie_classification_audit.lua`](../tests/ie_classification_audit.lua) |
 | Warehouse / reserved stock movement | **gap**: No qualified local stock transaction/valuation workflow. | — | — |
 | Asset acquisition / depreciation | **gap**: No verified local asset/depreciation workflow. | — | — |
 | Foreign currency / exchange | **gap**: Foreign-currency invoicing and tax translation not covered. | — | — |
@@ -229,6 +233,7 @@ Each cell links to its country section. The detailed table separates document de
 - `ie_legacy_2026`: 2026-01-01 to 2026-12-31; reviewed 2026-10-28. Original 2026 development workflows; no new tax treatments (source IDs 1).
 - `ie_mgmt_2027`: 2027-01-01 to 2027-12-31; reviewed 2026-12-25. Explicit management consultancy only, private Irish VAT-registered B2B, EUR invoice basis, full recovery, same-day supply and issue; no discounts or advances (source IDs 2, 4, 6).
 - `ie_food_table_sale`: 2026-01-01 to 2027-12-31; reviewed 2026-12-25. Sale only: one separately priced class of hot prepared food served at table on the Irish supplier premises for immediate consumption. Whole meals only; no beverages, takeaway, tips, bundles, lodging or input VAT claim. (source IDs 8, 4, 10).
+- `ie_full_unpaid_consultancy_credit`: 2027-01-01 to 2027-12-31; reviewed 2026-12-26. Ordinary domestic EUR management consultancy; a documented full reduction on a previously issued unpaid invoice with same-day credit note, within 15 days after the month of supply (source IDs 2, 9, 9).
 
 **Authored source register.** Dates are shown verbatim as claims in the canonical data; a checked date is not a legal effective date.
 - 1 · [VAT rates and guidance](https://www.revenue.ie/en/vat/vat-rates/search-vat-rates/current-vat-rates.aspx) · authored from 2026-01-01.
@@ -256,7 +261,7 @@ Each cell links to its country section. The detailed table separates document de
 | Bank receipts / supplier payments | **tested**: 2027 local exact bank receipts and supplier payments use the reviewed country service workflow and profile currency (IE management consultancy/EUR, NZ registered domestic taxable-supply information/NZD, Malta Article 10 hourly IT support/EUR). Irish served-meal workflows are excluded. Native cases cover partial allocation and remainder, wrong counterparty, duplicate source, overpayment by 0.01, FX, closed period, reversal/cancellation, and save/reopen. A reversal releases an allocation from the reversal posting date; any replacement applies only from its own posting date. Source IDs remain reserved after reversal. Existing 2026 receipt/payment documents remain unchanged; cloud providers do not accept these local bank-evidence rows. | `bank_in`, `bank_out`, `receipt`, `payment` | [`test_exact_bank_country`](../tests/ledger_aging_test.c) |
 | Opening balances / manual journal | **authored**: Manual journal only; no dedicated opening-balance workflow. | `operation` | — |
 | Advance VAT / deposit and settlement | **gap**: No verified local advance-VAT or deposit correction workflow. | — | — |
-| Returns / credit and original invoice | **tested**: Local fully unpaid domestic service cancellation with original taxable supply information retained and one exact failure-closed correction archive. No partial correction, refund or filing. | `sale`, `operation`; forms 3, 4 | [`test_nz_issued_supply_correction`](../tests/ledger_test.c) |
+| Returns / credit and original invoice | **tested**: Internal native proof (cloud issuance unsupported): wholly unpaid domestic service cancellation with original taxable supply information retained and one exact failure-closed correction archive. No partial correction, refund or filing. | `sale`, `operation`; forms 3, 4 | [`test_nz_issued_supply_correction`](../tests/ledger_test.c) |
 | Warehouse / reserved stock movement | **gap**: No qualified local stock transaction/valuation workflow. | — | — |
 | Asset acquisition / depreciation | **gap**: No verified local asset/depreciation workflow. | — | — |
 | Foreign currency / exchange | **gap**: Foreign-currency invoicing and tax translation not covered. | — | — |
@@ -297,7 +302,7 @@ Each cell links to its country section. The detailed table separates document de
 | Bank receipts / supplier payments | **tested**: 2027 local exact bank receipts and supplier payments use the reviewed country service workflow and profile currency (IE management consultancy/EUR, NZ registered domestic taxable-supply information/NZD, Malta Article 10 hourly IT support/EUR). Irish served-meal workflows are excluded. Native cases cover partial allocation and remainder, wrong counterparty, duplicate source, overpayment by 0.01, FX, closed period, reversal/cancellation, and save/reopen. A reversal releases an allocation from the reversal posting date; any replacement applies only from its own posting date. Source IDs remain reserved after reversal. Existing 2026 receipt/payment documents remain unchanged; cloud providers do not accept these local bank-evidence rows. | `bank_in`, `bank_out`, `receipt`, `payment` | [`test_exact_bank_country`](../tests/ledger_aging_test.c) |
 | Opening balances / manual journal | **authored**: Manual journal only; no dedicated opening-balance workflow. | `operation` | — |
 | Advance VAT / deposit and settlement | **gap**: No verified local advance-VAT or deposit correction workflow. | — | — |
-| Returns / credit and original invoice | **gap**: No verified country-specific credit-note issuance. | — | — |
+| Returns / credit and original invoice | **tested**: Internal native proof (cloud issuance unsupported): wholly unpaid Article 10 on-site software-support credit. Original bytes and exact EUR VAT remain retained; one separate contiguous transactional credit-note series. No refund, partial credit or external filing. | `sale`, `operation`; forms 1, 3 | [`test_mt_issued_sequential_credit`](../tests/ledger_test.c) |
 | Warehouse / reserved stock movement | **gap**: No qualified local stock transaction/valuation workflow. | — | — |
 | Asset acquisition / depreciation | **gap**: No verified local asset/depreciation workflow. | — | — |
 | Foreign currency / exchange | **gap**: Foreign-currency invoicing and tax translation not covered. | — | — |
@@ -313,6 +318,7 @@ Each cell links to its country section. The detailed table separates document de
 **Tested product date windows (not statutory effective dates):**
 - `mt_legacy_2026`: 2026-01-01 to 2026-12-31; reviewed 2026-10-28. Original 2026 development workflows only (source IDs 1).
 - `mt_art10_2027`: 2027-01-01 to 2027-12-31; reviewed 2026-12-25. Domestic privately supplied hourly on-site software support: Article 10 supplier and identified Article 10 customer, EUR, ordinary full invoice, fully recoverable input where applicable, no advance or discount (source IDs 2, 3, 5).
+- `mt_full_unpaid_service_credit`: 2027-01-01 to 2027-12-31; reviewed 2026-12-26. Full agreed same-day credit on retained and wholly unpaid 2027 EUR Article 10 on-site software support; no partial credit or refund (source IDs 2, 3, 3).
 
 **Authored source register.** Dates are shown verbatim as claims in the canonical data; a checked date is not a legal effective date.
 - 1 · [VAT rates and guidance](https://mtca.gov.mt/business-tax/vat1/vat-compliance/vat-rates/vat-rates) · authored from 2026-01-01.

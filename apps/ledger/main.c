@@ -95,8 +95,7 @@ static void ledger_prepare_menus(void){
   memcpy(ledger_active_menus,kLedgerMenus,sizeof(ledger_active_menus));ledger_active_ribbon=ledger_ribbon;
   ledger_active_ribbon.menu_count=ledger_filter_menu(MENU_FILE_ITEMS,ARRAY_LEN(MENU_FILE_ITEMS),ledger_active_file,0);
   ledger_active_ribbon.menu_items=ledger_active_file;
-  if(ledger_cloud_active() || !ledger_nz_correction_available())
-    ledger_filter_menu(MENU_DOC_ITEMS,ARRAY_LEN(MENU_DOC_ITEMS),ledger_active_docs,ID_DOC_NZ_FULL_CANCELLATION);
+  ledger_filter_menu(MENU_DOC_ITEMS,ARRAY_LEN(MENU_DOC_ITEMS),ledger_active_docs,0);
 }
 
 bool gem_init(int argc, char *argv[], hinstance_t hinstance) {

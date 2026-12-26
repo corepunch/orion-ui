@@ -58,3 +58,25 @@ bot should propose a reviewed change with official sources and a new boundary
 test, never silently extend a year or overwrite historic treatments. The
 country's executable validation is in `rules.lua`; native synthetic proof is
 in `apps/ledger/tests/year_boundary_test.py`.
+
+## Internal native VAT credit-note evidence for full unpaid offsets since 2027
+
+The synthetic native regression covers a genuine agreed reduction to zero
+offset in full against an identified, still-unpaid ordinary domestic GBP
+service invoice between VAT-registered GB businesses. The covered facts
+include the offset and same-day issue date, reason and underlying agreement. The original form and
+posting remain immutable. The new note records the original dates, services,
+quantities, original VAT rate and exact GBP amounts. The reversal and archive
+save together, and an identical retry retrieves the same output.
+
+The internal archive is not evidence that the note was provided. It does not send
+it, give a future-use credit, post a bank refund, write off bad debt, change a
+VAT rate, or report/submit statutory VAT. Previously allocated or uncertain
+settlement, partial credits, cash schemes, changed original facts, late issue,
+imported books and cross-border or cloud use remain outside this path. The
+workflow does not infer a period for the statutory adjustment.
+
+Reviewed on 2026-12-26 against [HMRC VATSC06635](https://www.gov.uk/hmrc-internal-manuals/vat-supply-and-consideration/vatsc06635)
+and [VAT Notice 700 §18](https://www.gov.uk/guidance/vat-guide-notice-700#credits-and-debts).
+
+**Online release boundary:** this country correction evidence is an internal native-engine regression only. The public cloud cannot yet issue the original/correction archive or publish its inverse. No local desktop correction route or fallback is part of the commercial app.

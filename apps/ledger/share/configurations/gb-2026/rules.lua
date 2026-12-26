@@ -110,3 +110,7 @@ function validate_company_service_facts(ctx)
   ledger.invoice.required(d.comment,"Source review reference")
   validate_domestic_service(ctx)
 end
+
+function refuse_direct_supply_correction()
+  error("Use the explicit local credit-note workflow on the issued VAT invoice")
+end
