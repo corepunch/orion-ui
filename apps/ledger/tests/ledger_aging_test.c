@@ -363,7 +363,15 @@ static void test_exact_bank(void) {
   ASSERT_FALSE(db_schema_xml_restore_backup(ib));
   ASSERT_TRUE(backup_without_posting_row(ib->source_path, backup, "revision_entries", "revision_id", original.posting_revision_id));
   ASSERT_FALSE(db_schema_xml_restore_backup(ib));
+  ASSERT_TRUE(backup_without_posting_row(ib->source_path, backup, "entries", "document_id", original.document_id));
+  ASSERT_FALSE(db_schema_xml_restore_backup(ib));
+  ASSERT_TRUE(backup_without_posting_row(ib->source_path, backup, "doc_lines", "document_id", original.document_id));
+  ASSERT_FALSE(db_schema_xml_restore_backup(ib));
   ASSERT_TRUE(backup_without_posting_row(ib->source_path, backup, "entries", "document_id", receipt));
+  ASSERT_FALSE(db_schema_xml_restore_backup(ib));
+  ASSERT_TRUE(backup_without_posting_row(ib->source_path, backup, "reversal_links", "original_id", receipt));
+  ASSERT_FALSE(db_schema_xml_restore_backup(ib));
+  ASSERT_TRUE(backup_without_posting_row(ib->source_path, backup, "entries", "document_id", reverse));
   ASSERT_FALSE(db_schema_xml_restore_backup(ib));
 
   char mismatch[768], mismatch_backup[792];
