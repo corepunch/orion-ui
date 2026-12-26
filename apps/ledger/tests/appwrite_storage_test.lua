@@ -182,3 +182,33 @@ local acl=target["$permissions"];target["$permissions"]=json.array({acl[1],'upda
 assert(not pcall(open,"open","Lost first issue"));target["$permissions"]=acl
 assert(table_count(rows)==saved_count)
 print("Lost acknowledgement on first v3 commit recovers exactly once; unexpected archive row ACL is rejected.")
+
+-- Forward compatibility witness only; no v4 deployment or native client change.
+-- Both real current and frozen v2 Lua providers see an unknown-version head.
+local legacy_current=open("create","Future segmented protocol")
+legacy_current.save(fixture("V2 predecessor"))
+local legacy_frozen=assert(loadfile("apps/ledger/tests/fixtures/appwrite-v2.lua"))(share)
+legacy_frozen.login("de-2026","Future segmented protocol","old@example.com","test","open")
+local bookkey
+for k,row in pairs(rows) do
+  if k:match("^book_revisions:") and row.revision==1 then
+    local m=json.decode(row.manifest)
+    if m.tables.organizations then
+      for rk,r in pairs(rows)do
+        if rk:match("^organizations:") and r.snapshot_id==m.tables.organizations.id and r.name=="V2 predecessor" then bookkey=row.book_key;break end
+      end
+    end
+  end
+end
+assert(bookkey)
+local rid=hex(json.encode(json.array({bookkey,2}))):sub(1,36)
+rows["book_revisions:"..rid]={['$id']=rid,['$permissions']=json.array({'read("user:synthetic")'}),
+  book_key=bookkey,revision=2,manifest=json.encode({v=4,root={["orion-version"]="8"},tables={}})}
+local v4_count=table_count(rows)
+assert(not pcall(open,"open","Future segmented protocol"))
+local reopen_frozen=assert(loadfile("apps/ledger/tests/fixtures/appwrite-v2.lua"))(share)
+assert(not pcall(reopen_frozen.login,"de-2026","Future segmented protocol","old@example.com","test","open"))
+assert(not pcall(legacy_current.save,fixture("Stale V3 writer")))
+assert(not pcall(legacy_frozen.save,fixture("Stale V2 writer")))
+assert(table_count(rows)==v4_count,"unknown-version head must not be overwritten")
+print("Current and frozen native Lua readers and stale writers reject simulated v4 head without writing.")
