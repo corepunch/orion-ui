@@ -36,7 +36,7 @@ static database_t *open_authenticated_book(window_t *win,int action,const char *
   if(!ok){if(win)message_box(win,error,ui_tr("Cannot open cloud book"),MB_OK);else fprintf(stderr,"[ledger] %s\n",error);}
   database_t *ib=NULL;
   if(ok){
-    ib=create_database_with_schema("ib","ledger_ib",&ledger_ib_schema,"");
+    ib=create_database_with_schema("ib","ledger_ib",ledger_appwrite_book_schema(),"");
     ok=ib && db_schema_xml_open_provider(ib,xml,len,persist,NULL);
   }
   free(xml);

@@ -951,6 +951,7 @@ static int bank_invoice_revision(database_t *ib, const db_document_t *doc, int s
 // A posting cannot insert a new allocation before any existing linked movement.
 static bool bank_invoice_paid(database_t *ib, int invoice, int invoice_revision, const char *booking, int64_t *paid) {
   *paid = 0;
+  if (!db_schema_table(ib->schema, TABLE_REVISION_BANK_ALLOCATIONS)) return true;
   result_node_t *allocations = fetch(ib, TABLE_REVISION_BANK_ALLOCATIONS, "invoice_id", invoice);
   bool ok = allocations || !ib->error[0];
   EACH_RECORD(db_revision_bank_allocation_t, allocation, allocations) {
@@ -1773,7 +1774,7 @@ bool ledger_document_settlement(database_t *ib, database_t *cfg, int doc_id, dou
   if (!type || !doc->posted || !doc->counterparty_id || !type->vat_book) return false;
   bool debit = type->vat_book == 1;
   int side = gb_invoice_side(cfg, doc, type);
-  if (side) {
+  if (side && db_schema_table(ib->schema, TABLE_BANK_ALLOCATIONS)) {
     int account = debit ? type->debit_id : type->credit_id;
     if (!bank_settlement_unambiguous(ib, cfg, side, account, doc->counterparty_id)) return false;
     int revision = bank_invoice_revision(ib, doc, side, account);

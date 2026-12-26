@@ -90,7 +90,7 @@ static int cloud_sample(const char *config, const char *path, bool readback, boo
     FILE *f=fopen(memory_fixture?sample:path,"rb"); CHECK(f && !fseek(f,0,SEEK_END));
     long count=ftell(f); CHECK(count>0 && count<8*1024*1024); rewind(f);
     unsigned char *data=malloc((size_t)count); CHECK(data && fread(data,1,(size_t)count,f)==(size_t)count); fclose(f);
-    state.ib=create_database_with_schema("ib","ledger_ib",&ledger_ib_schema,"");
+    state.ib=create_database_with_schema("ib","ledger_ib",ledger_appwrite_book_schema(),"");
     CHECK(state.ib && db_schema_xml_open_provider(state.ib,data,(size_t)count,memory_fixture?fixture_write:refused_write,(void *)path));
     free(data);
   } else state.ib=create_database_with_schema_readonly("ib","ledger_ib",&ledger_ib_schema,sample);
@@ -124,7 +124,7 @@ static int cloud_precision(bool owner,const char *name){
   if(!owner){CHECK(!ok && strstr(error,"No private book"));ledger_cloud_native_close();return 0;}
   CHECK(ok);
   DB_CLASS(db_schema_xml);DB_CLASS(ledger_ib);
-  database_t *ib=create_database_with_schema("ib","ledger_ib",&ledger_ib_schema,"");
+  database_t *ib=create_database_with_schema("ib","ledger_ib",ledger_appwrite_book_schema(),"");
   CHECK(ib && db_schema_xml_open_provider(ib,xml,len,refused_write,NULL));free(xml);
   result_node_t *entries=(void *)send_db_message(ib,dbFetch,MAKEDWORD(TABLE_ENTRIES,0),NULL);
   CHECK(count_result_list(entries)==(owner ? 1:0));
@@ -356,7 +356,7 @@ static int country_cloud_proof(const char *config,const char *path,bool create){
     FILE *f=fopen(path,"rb");CHECK(f && !fseek(f,0,SEEK_END));long len=ftell(f);CHECK(len>0 && len<2*1024*1024);rewind(f);
     unsigned char *buf=malloc((size_t)len);CHECK(buf && fread(buf,1,(size_t)len,f)==(size_t)len);fclose(f);
     unregister_database("ib");database_discard_on_destroy(state.ib);destroy_database(state.ib);
-    state.ib=create_database_with_schema("ib","ledger_ib",&ledger_ib_schema,"");
+    state.ib=create_database_with_schema("ib","ledger_ib",ledger_appwrite_book_schema(),"");
     CHECK(state.ib && db_schema_xml_open_provider(state.ib,buf,(size_t)len,persist,NULL));free(buf);
     register_database("ib",state.ib);CHECK(ledger_apply_extensions(state.ib,state.cfg));
     db_organization_t *org=find(state.ib,TABLE_ORGANIZATIONS,1);

@@ -869,8 +869,8 @@
         <field name="total_minor" type="int64" />
         <field name="posted" type="boolean" />
         <field name="source_posted_state" type="string" length="12" />
-        <field name="bank_transaction" type="string" length="128" />
-        <field name="bank_amount" type="string" length="32" />
+        <field name="bank_transaction" local-only="true" type="string" length="128" />
+        <field name="bank_amount" local-only="true" type="string" length="32" />
       </table>
       <table name="doc_lines">
         <field name="id" type="integer" key="YES" />
@@ -981,10 +981,10 @@
         <field name="vat_minor" type="int64" />
         <field name="total_minor" type="int64" />
         <field name="lines_captured" type="boolean" />
-        <field name="bank_transaction" type="string" length="128" />
-        <field name="bank_account_number" type="string" length="34" />
-        <field name="bank_account_id" type="integer" />
-        <field name="counterparty_id" type="integer" />
+        <field name="bank_transaction" local-only="true" type="string" length="128" />
+        <field name="bank_account_number" local-only="true" type="string" length="34" />
+        <field name="bank_account_id" local-only="true" type="integer" />
+        <field name="counterparty_id" local-only="true" type="integer" />
       </table>
       <table name="revision_entries">
         <field name="id" type="integer" key="YES" />
@@ -1292,13 +1292,13 @@
         <field name="original_id" type="integer" relation="stock_operations.id" on-delete="deny" />
         <field name="document_id" type="integer" relation="documents.id" on-delete="deny" />
       </table>
-      <table name="bank_allocations">
+      <table name="bank_allocations" local-only="true">
         <field name="id" type="integer" key="YES" />
         <field name="document_id" type="integer" relation="documents.id" on-delete="cascade" />
         <field name="invoice_id" type="integer" relation="documents.id" on-delete="deny" />
         <field name="amount" type="string" length="32" />
       </table>
-      <table name="revision_bank_allocations">
+      <table name="revision_bank_allocations" local-only="true">
         <field name="id" type="integer" key="YES" />
         <field name="revision_id" type="integer" relation="posting_revisions.id" on-delete="deny" />
         <field name="invoice_id" type="integer" />
