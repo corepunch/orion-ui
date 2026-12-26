@@ -149,6 +149,100 @@ with only persisted synthetic provider rows resolves the same receipt. This
 is a mock durability witness, not a hosted process restart or live Appwrite
 transaction.
 
+## Actual Appwrite Cloud benign runtime check, 2026-12-26
+
+This check ran only in a verified, unclaimed disposable Frankfurt Appwrite
+Zero project shared with account-fence QA. There was no billing change,
+claim, normal Ledger Function, owner project, or financial operation.
+The minimal benign probe is separate from the native engine:
+13 hashed Linux x86-64 files (5,858,343 bytes), no accounting data or SDK
+calls, 2.5 MB compressed, manifest SHA-256
+`d7a24acb07bffc6e63cc3005df488218af544b490dba03f63aa7990b76bf3504`.
+It reuses the actual #468 benign sandbox witness, compiled seccomp filter,
+and pinned bwrap/prlimit runtime libraries. It ignores request input and
+returns only a sanitized capability stage and pin. The exact archive
+SHA-256 was
+`40a47ac2eac20aeeee38bf9381e84b897daef0f655cf1fc50a9eb2b651fe6990`.
+The same packaged probe passed locally.
+
+The real provider API returned Python `python-3.12` and an enabled runtime
+specification `s-0.5vcpu-512mb` only. Two initial creation requests used that
+slug for both build and runtime; they returned HTTP400
+`general_argument_invalid` without creating a resource, with the corrected
+minimal request reporting:
+
+> Invalid `buildSpecification` param: Specification must be one of: s-2vcpu-2gb
+
+This was **not a paid-tier or provider defect**: the official
+[compute documentation](https://appwrite.io/docs/advanced/billing/compute)
+and [Functions resource limits](https://appwrite.io/docs/products/functions/functions)
+distinguish the Free default build (2 CPU/2 GB) from Free execution
+(0.5 CPU/512 MB). The final request used exactly those included defaults,
+and succeeded without upgrade, claim or additional paid capacity.
+
+The preflight verified zero existing Functions. Exactly one Function was
+created and read back with `enabled=false`, `execute=[]`, `scopes=[]`,
+`events=[]`, empty schedule, build `s-2vcpu-2gb`, runtime
+`s-0.5vcpu-512mb`. Exact archive deployment
+`6b304521bcf910a3f3d4` reached ready and was confirmed active. The sole
+administrator-triggered benign execution `6b3045342d0a64d30b41` was
+completed HTTP200 after **3.358 s**. Its response was:
+
+```json
+{
+  "qualified": false,
+  "stage": "sandbox_probe_failed",
+  "exit": 1,
+  "pin": "d7a24acb07bffc6e63cc3005df488218af544b490dba03f63aa7990b76bf3504"
+}
+```
+
+The Python runtime and exact package pin ran, but the nested confinement
+witness did **not** pass. This response does not establish which individual
+namespace, mount, syscall or probe assertion caused exit 1. No more detailed
+root cause was exposed by the sanitized response, and no retry, alternative
+sandbox, weaker execution or native financial operation was attempted.
+The exact disposable Function was deleted (HTTP204); subsequent GET404 and
+function-list total0 were verified before project cleanup. No commercial
+Appwrite runtime qualification is inferred from local Linux passes or
+successful hosted build/execution.
+
+Appwrite's [runtime incident response](https://appwrite.io/blog/post/incident-report-sites-functions-runtime-vulnerability)
+documents a mandatory security profile and restricted execution identity;
+this is not evidence that an extra nested user/mount namespace is allowed.
+Its [runtime lifecycle](https://appwrite.io/docs/products/functions/runtimes/lifecycle)
+describes maintained images and C++ availability; the
+[Functions overview](https://appwrite.io/docs/products/functions) describes
+isolated containers. These reinforce the need for the exact actual probe.
+[Appwrite Zero](https://appwrite.io/docs/zero) has separate temporary free
+limits; no financial operation or production route is enabled.
+
+### Bounded next architecture (design only)
+
+Keep the authenticated Appwrite Function as the owner/ACL, typed-graph and
+atomic publication authority. A dedicated **no-Appwrite-scope** computation
+service on an independently qualified execution host could receive only
+a bounded, authenticated server-generated intent and immutable graph,
+execute the same pinned native worker with the actual #468 confinement
+(including per-job tmpfs, no writable host mount, default-deny network/
+process syscall restrictions and bounded anonymous input/output), and return
+a bounded result. The trusted Function would independently verify the
+exact graph, worker pin, owner/generation, clock and revision receipt before
+publication. The worker must not hold or receive the Function's database/API
+key, normal product route, arbitrary script, customer-supplied path, retained
+financial replica or broad network access. Separate authenticated transport
+does not authorize public exposure of the native executable.
+
+Qualify machine/service identity, replay controls, end-to-end privacy and
+retention, resource/cost bounds, concurrency/admission limits and revocation/
+commit fencing before a live financial test. Use existing authorized capacity
+only if it can enforce the same or stronger policy; no paid host, project,
+provider upgrade or deployment is approved by this note. A separately
+isolated no-scope Function is a possible design only if its actual per-job
+security controls are independently shown equivalent; the observed failed
+nested witness is not grounds to drop confinement. If neither route can be
+qualified, continue refusing regulated cloud operations.
+
 ## Remaining production gates (not established)
 
 - Qualify the exact packaged native worker in the real execution host (or
