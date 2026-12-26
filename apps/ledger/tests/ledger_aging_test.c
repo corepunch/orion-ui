@@ -767,6 +767,131 @@ static void test_exact_bank_country(const char *config, const char *country,
   PASS();
 }
 
+static void test_de_allocated_bank_receipt(void) {
+  TEST("DE: assigned EUR receipt for issued 2027 standard-rate domestic service");
+  DB_CLASS(db_schema_xml);
+  DB_CLASS(ledger_ib);
+  g_ledger = &aging_book;
+  memset(g_ledger, 0, sizeof(*g_ledger));
+  snprintf(g_ledger->configuration, sizeof(g_ledger->configuration), "de-2026");
+  snprintf(g_ledger->config_dir, sizeof(g_ledger->config_dir), "%s", CONFIGS "de-2026");
+  database_t *cfg = ledger_test_writable_seed("cfg", "db_schema_xml", &ledger_cfg_schema,
+    CONFIGS "de-2026/configuration.lua");
+  database_t *ib = ledger_test_infobase(CONFIGS "de-2026/demo.xml");
+  ASSERT(cfg && ib, "open a synthetic German fixture only");
+  g_ledger->cfg = cfg;
+  g_ledger->ib = ib;
+  register_database("cfg", cfg);
+  register_database("ib", ib);
+  snprintf(g_ledger->data_dir, sizeof(g_ledger->data_dir), "%s", ib->source_path);
+  char *last = strrchr(g_ledger->data_dir, '/');
+  ASSERT_NOT_NULL(last);
+  *last = 0;
+  ASSERT_TRUE(ledger_script_open(g_ledger->config_dir, g_ledger->data_dir));
+  ASSERT_TRUE(ledger_repost_all(ib, cfg));
+  // Known unposted draft in the disposable teaching fixture would block close.
+  const db_document_t *old_draft = (void *)send_db_message(ib, dbFind, TABLE_DOCUMENTS, (void *)(intptr_t)6);
+  ASSERT(old_draft && !old_draft->posted, "original teaching draft remains unposted");
+  ASSERT_TRUE(send_db_message(ib, dbDelete, TABLE_DOCUMENTS, (void *)(intptr_t)6));
+  const db_doc_type_t *legacy_in = dtype("bank_in"), *legacy_out = dtype("bank_out");
+  const db_doc_type_t *new_in = dtype("bank_in_allocated");
+  ASSERT(legacy_in && legacy_in->id == 6 && !legacy_in->exact_money &&
+    legacy_out && legacy_out->id == 5 && !legacy_out->exact_money &&
+    new_in && new_in->id == 15 && new_in->exact_money && !strcmp(new_in->form, "bank_payment"),
+    "existing German bank documents and the new native form route retain separate identities");
+  int customer = create_party("Synthetic allocated customer", "DE");
+  int unissued_customer = create_party("Synthetic unissued customer", "DE");
+  db_item_t service = { .unit_id = 4, .vat_rate_id = 1, .price = 100 };
+  snprintf(service.sku, sizeof(service.sku), "QA-DE-SERVICE");
+  snprintf(service.name, sizeof(service.name), "Synthetic service");
+  snprintf(service.kind, sizeof(service.kind), "service");
+  const db_item_t *item = (void *)send_db_message(ib, dbInsert, TABLE_ITEMS, &service);
+  ASSERT(customer && unissued_customer && item, "isolated domestic counterparties and service");
+  int item_id = item->id;
+  int older = create_document("outgoing_invoice", customer, item_id, "2027-01-02", "2027-01-21", true, 0);
+  int newer = create_document("outgoing_invoice", customer, item_id, "2027-01-10", "2027-03-01", true, 0);
+  int unissued = create_document("outgoing_invoice", unissued_customer, item_id, "2027-01-10", "2027-03-01", true, 0);
+  ASSERT(older && newer && unissued, "genuine separately posted German exact invoices");
+  db_issued_original_t original;
+  char error[1024] = {0};
+  ASSERT(ledger_original_issue(newer, 9, &original, error, sizeof(error)), error);
+  ASSERT(ledger_original_issue(older, 9, &original, error, sizeof(error)), error);
+
+  db_bank_account_t account = { .organization_id = 1 };
+  snprintf(account.number, sizeof(account.number), "QA-DE-BOOK-ACCOUNT");
+  const db_bank_account_t *saved = (void *)send_db_message(ib, dbInsert, TABLE_BANK_ACCOUNTS, &account);
+  ASSERT_NOT_NULL(saved);
+  int own = saved->id;
+
+  struct rejected_receipt {
+    int party, invoice;
+    const char *date, *key, *amount;
+  } rejected[] = {
+    { unissued_customer, unissued, "2027-02-01", "QA-DE-UNISSUED", "1.00" },
+    { customer, newer, "2027-01-10", "QA-DE-SAME-DAY", "1.00" },
+    { customer, newer, "2028-01-01", "QA-DE-FUTURE", "1.00" },
+    { unissued_customer, newer, "2027-02-01", "QA-DE-WRONG-PARTY", "1.00" },
+    { customer, newer, "2027-02-01", "QA-DE-OVER", "119.01" },
+  };
+  for (size_t i = 0; i < sizeof(rejected) / sizeof(*rejected); ++i) {
+    const struct rejected_receipt *row = &rejected[i];
+    int receipt = bank_draft("bank_in_allocated", row->party, own, row->date, row->key, row->amount);
+    ASSERT(receipt && allocate_bank(receipt, row->invoice, row->amount), "create rejected receipt draft");
+    ASSERT_FALSE(ledger_post(ib, cfg, receipt));
+    const db_document_t *doc = (void *)send_db_message(ib, dbFind, TABLE_DOCUMENTS, (void *)(intptr_t)receipt);
+    ASSERT(doc && !doc->posted && !ledger_count_references(ib, TABLE_ENTRIES, "document_id", receipt),
+      "unsupported receipt leaves no posting");
+    ASSERT_TRUE(send_db_message(ib, dbDelete, TABLE_DOCUMENTS, (void *)(intptr_t)receipt));
+  }
+  int partial = bank_draft("bank_in_allocated", customer, own, "2027-02-01", "QA-DE-PARTIAL", "40.01");
+  ASSERT_TRUE(partial && allocate_bank(partial, newer, "40.01"));
+  ASSERT_TRUE(ledger_post(ib, cfg, partial));
+  ASSERT_TRUE(exact_bank_native_record(partial, 4001, 7, 9, "QA-DE-PARTIAL"));
+  double due, paid;
+  ASSERT(ledger_document_settlement(ib, cfg, newer, &due, &paid) && due == 119.00 && paid == 40.01,
+    "partial receipt leaves EUR 78.99 on its selected invoice");
+  ASSERT(ledger_document_settlement(ib, cfg, older, &due, &paid) && due == 119.00 && paid == 0,
+    "older invoice is not settled by FIFO");
+
+  int remainder = bank_draft("bank_in_allocated", customer, own, "2027-02-12", "QA-DE-REMAINDER", "78.99");
+  ASSERT_TRUE(remainder && allocate_bank(remainder, newer, "78.99"));
+  ASSERT_TRUE(ledger_post(ib, cfg, remainder));
+  ASSERT_TRUE(exact_bank_native_record(remainder, 7899, 7, 9, "QA-DE-REMAINDER"));
+  ASSERT(ledger_document_settlement(ib, cfg, newer, &due, &paid) && due == 119.00 && paid == 119.00,
+    "both allocated EUR movements close exactly");
+  ASSERT_TRUE(ledger_close_through(ib, "2027-02-28"));
+  ASSERT_FALSE(ledger_reverse_posting(ib, cfg, partial, "2027-02-28", "QA closed period"));
+  int reversal = ledger_reverse_posting(ib, cfg, partial, "2027-03-01", "QA reverse partial");
+  ASSERT_TRUE(reversal);
+  int duplicate = bank_draft("bank_in_allocated", customer, own, "2027-03-02", "QA-DE-PARTIAL", "1.00");
+  ASSERT_TRUE(duplicate && allocate_bank(duplicate, newer, "1.00"));
+  ASSERT_FALSE(ledger_post(ib, cfg, duplicate));
+  ASSERT_STR_EQUAL(ib->error, LEDGER_EXACT_PAYMENT_DUPLICATE);
+  ASSERT(ledger_document_settlement(ib, cfg, newer, &due, &paid) && due == 119.00 && paid == 78.99,
+    "linked reversal releases only EUR 40.01");
+  ASSERT_TRUE(send_db_message(ib, dbSave, 0, NULL));
+
+  ledger_script_close();
+  char path[512];
+  snprintf(path, sizeof(path), "%s", ib->source_path);
+  destroy_database(ib);
+  ib = create_database_with_schema_readonly("ib", "ledger_ib", &ledger_ib_schema, path);
+  ASSERT_NOT_NULL(ib);
+  g_ledger->ib = ib;
+  register_database("ib", ib);
+  ASSERT_TRUE(ledger_script_open(g_ledger->config_dir, g_ledger->data_dir));
+  ASSERT_TRUE(ledger_originals_validate(ib));
+  ASSERT(ledger_document_settlement(ib, cfg, newer, &due, &paid) && due == 119.00 && paid == 78.99,
+    "exact bank and archive evidence survive fresh read-only reopen");
+  bool ok = ledger_script_run("apps/ledger/tests/de_bank_aging_native.lua", false, error, sizeof(error));
+  ASSERT(ok, error);
+  ASSERT_FALSE(send_db_message(ib, dbGetDirty, 0, NULL));
+  ledger_script_close();
+  destroy_database(ib);
+  destroy_database(cfg);
+  PASS();
+}
+
 static bool check_appwrite_snapshot(void *context, const void *bytes, size_t length) {
   bool *saved = context;
   char *xml = malloc(length + 1);
@@ -811,6 +936,7 @@ int main(void) {
   TEST_START("Ledger conservative exact debt aging");
   test_country("de-2026","DE");test_country("gb-2026","GB");test_country("ie-2026","IE");test_country("nz-2026","NZ");test_country("mt-2026","MT");
   test_exact_bank();
+  test_de_allocated_bank_receipt();
   test_exact_bank_country("gb-2026", "GB", "services", "GBP", "120.00", 12000);
   test_exact_bank_country("ie-2026", "IE", "ie_mgmt", "EUR", "123.00", 12300);
   test_exact_bank_country("nz-2026", "NZ", "nz_b2b_tsi", "NZD", "115.00", 11500);
