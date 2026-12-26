@@ -1147,27 +1147,123 @@ static bool source_key_valid(const char *key) {
   return true;
 }
 
+static bool bank_payment_accounts(database_t *cfg, const db_doc_type_t *type,
+                                  const char *date, int *side, int *settlement) {
+  const domestic_service_policy_t *policy = domestic_service_policy(cfg);
+  if (!type || !policy || !form_is(type, "bank_payment") || strcmp(type->base, "total") ||
+      !domestic_service_basis(cfg, date) || !type->exact_money ||
+      type->vat_book || type->vat_debit_id || type->vat_credit_id) return false;
+  bool german_receipt = policy->de_issued_receipt;
+  bool incoming = !strcmp(type->code, german_receipt ? "bank_in_allocated" : "bank_in");
+  if (!incoming && (german_receipt || strcmp(type->code, "bank_out"))) return false;
+  int bank = incoming ? type->debit_id : type->credit_id;
+  int control = incoming ? type->credit_id : type->debit_id;
+  const db_account_t *bank_chart = find(cfg, TABLE_ACCOUNTS, bank);
+  const db_account_t *settlement_chart = find(cfg, TABLE_ACCOUNTS, control);
+  if (!bank_chart || strcmp(bank_chart->code, german_receipt ? "1200" : "1000") ||
+      !settlement_chart || strcmp(settlement_chart->code, german_receipt ? "1400" : incoming ? "1100" : "2000") ||
+      ledger_subconto_table(cfg, bank)[0] || strcmp(ledger_subconto_table(cfg, control), "counterparties")) return false;
+  *side = incoming ? 1 : 2;
+  *settlement = control;
+  return true;
+}
+
+static int bank_invoice_available(database_t *ib, database_t *cfg, const db_document_t *payment,
+                                  const db_document_t *invoice, int side, int settlement,
+                                  int64_t *remaining) {
+  const db_doc_type_t *type = invoice ? find(cfg, TABLE_DOC_TYPES, invoice->doc_type_id) : NULL;
+  if (!invoice || domestic_service_invoice_side(cfg, invoice, type) != side ||
+      invoice->counterparty_id != payment->counterparty_id || strcmp(invoice->date, payment->date) >= 0 ||
+      (side == 1 ? type->debit_id : type->credit_id) != settlement ||
+      ledger_reversal_linked(ib, invoice->id)) return 0;
+  int revision = bank_invoice_revision(ib, cfg, invoice, side, settlement);
+  int64_t paid;
+  if (!revision || !bank_invoice_paid(ib, invoice->id, revision, payment->date, &paid) ||
+      paid >= invoice->total_minor) return 0;
+  *remaining = invoice->total_minor - paid;
+  return revision;
+}
+
+enum { BANK_MAX_ALLOCATIONS = 100 };
+
+int ledger_bank_choices(database_t *ib, database_t *cfg, const db_document_t *payment,
+                        int editing_allocation, ledger_bank_choice_t *choices, size_t capacity,
+                        const char **error) {
+  *error = NULL;
+  const db_doc_type_t *type = find(cfg, TABLE_DOC_TYPES, payment->doc_type_id);
+  int side, settlement;
+  int64_t payment_amount;
+  if (!bank_payment_accounts(cfg, type, payment->date, &side, &settlement) ||
+      !find(ib, TABLE_COUNTERPARTIES, payment->counterparty_id) ||
+      !money_parse_decimal(payment->bank_amount, 2, &payment_amount) ||
+      payment_amount <= 0 || payment_amount > 999999999999LL) {
+    *error = "Choose a counterparty and a supported bank booking date, and enter a positive amount first.";
+    return -1;
+  }
+  if (ledger_period_closed(ib, payment->date)) {
+    *error = "Choose a bank booking date in an open period.";
+    return -1;
+  }
+  if (!bank_settlement_unambiguous(ib, cfg, side, settlement, payment->counterparty_id)) {
+    *error = LEDGER_EXACT_PAYMENT_AMBIGUOUS;
+    return -1;
+  }
+  result_node_t *allocations = fetch(ib, TABLE_BANK_ALLOCATIONS, "document_id", payment->id);
+  if (!allocations && ib->error[0]) { *error = LEDGER_EXACT_PAYMENT_INVALID; return -1; }
+  int64_t entered = 0;
+  size_t used_count = 0;
+  int used_invoices[BANK_MAX_ALLOCATIONS];
+  EACH_RECORD(db_bank_allocation_t, allocation, allocations) {
+    if (allocation->id == editing_allocation) continue;
+    int64_t amount;
+    if (used_count >= ARRAY_LEN(used_invoices) ||
+        !money_parse_decimal(allocation->amount, 2, &amount) || amount <= 0 ||
+        !money_add(entered, amount, &entered)) {
+      *error = LEDGER_EXACT_PAYMENT_INVALID;
+      break;
+    }
+    used_invoices[used_count++] = allocation->invoice_id;
+  }
+  free_result_list(allocations);
+  if (*error) return -1;
+  if (used_count == BANK_MAX_ALLOCATIONS || entered >= payment_amount) {
+    *error = "No amount or allocation slot is available. Edit or remove an existing allocation.";
+    return -1;
+  }
+  result_node_t *invoices = fetch(ib, TABLE_DOCUMENTS, "counterparty_id", payment->counterparty_id);
+  if (!invoices && ib->error[0]) { *error = LEDGER_EXACT_PAYMENT_INVALID; return -1; }
+  int count = 0;
+  EACH_RECORD(db_document_t, invoice, invoices) {
+    bool already_chosen = false;
+    for (size_t i = 0; i < used_count; ++i) if (used_invoices[i] == invoice->id) already_chosen = true;
+    int64_t remaining;
+    if (already_chosen || !bank_invoice_available(ib, cfg, payment, invoice, side, settlement, &remaining)) continue;
+    if ((size_t)count == capacity) {
+      *error = "Too many eligible invoices to display without omitting entries.";
+      break;
+    }
+    ledger_bank_choice_t *choice = &choices[count++];
+    choice->invoice_id = invoice->id;
+    choice->open_minor = remaining;
+    choice->limit_minor = remaining < payment_amount - entered ? remaining : payment_amount - entered;
+    snprintf(choice->number, sizeof(choice->number), "%s", invoice->number);
+    snprintf(choice->date, sizeof(choice->date), "%s", invoice->date);
+  }
+  free_result_list(invoices);
+  return *error ? -1 : count;
+}
+
 static bool post_bank_payment(const post_t *p, bool preview) {
   database_t *ib = p->ib;
   db_document_t *doc = p->doc;
   const db_doc_type_t *type = p->type;
-  const domestic_service_policy_t *policy = domestic_service_policy(p->cfg);
-  bool german_receipt = policy && policy->de_issued_receipt;
-  bool incoming = !strcmp(type->code, german_receipt ? "bank_in_allocated" : "bank_in");
-  bool outgoing = !german_receipt && !strcmp(type->code, "bank_out");
-  int bank = incoming ? type->debit_id : type->credit_id;
-  int settlement = incoming ? type->credit_id : type->debit_id;
-  const db_account_t *bank_chart = find(p->cfg, TABLE_ACCOUNTS, bank);
-  const db_account_t *settlement_chart = find(p->cfg, TABLE_ACCOUNTS, settlement);
-  if (!ib->source_path[0] || !form_is(type, "bank_payment") || strcmp(type->base, "total") ||
-      !domestic_service_basis(p->cfg, doc->date) || !type->exact_money || !doc->exact_money ||
-      (!incoming && !outgoing) || type->vat_book || type->vat_debit_id ||
-      type->vat_credit_id || !bank_chart || strcmp(bank_chart->code, german_receipt ? "1200" : "1000") ||
-      !settlement_chart || strcmp(settlement_chart->code, german_receipt ? "1400" : incoming ? "1100" : "2000") ||
-      ledger_subconto_table(p->cfg, bank)[0] || strcmp(ledger_subconto_table(p->cfg, settlement), "counterparties")) {
+  int side, settlement;
+  if (!ib->source_path[0] || !doc->exact_money ||
+      !bank_payment_accounts(p->cfg, type, doc->date, &side, &settlement)) {
     snprintf(ib->error, sizeof(ib->error), "%s", LEDGER_EXACT_PAYMENT_UNSUPPORTED);
     return false;
   }
+  bool incoming = side == 1;
   if (!send_db_message(ib, dbBeginChanges, 0, NULL)) return false;
   const char *error = LEDGER_EXACT_PAYMENT_INVALID;
   bool ok = false;
@@ -1195,29 +1291,21 @@ static bool post_bank_payment(const post_t *p, bool preview) {
   bool has_lines = lines || ib->error[0];
   free_result_list(lines);
   if (has_lines) goto done;
-  if (!bank_settlement_unambiguous(ib, p->cfg, incoming ? 1 : 2, settlement, doc->counterparty_id)) {
+  if (!bank_settlement_unambiguous(ib, p->cfg, side, settlement, doc->counterparty_id)) {
     error = LEDGER_EXACT_PAYMENT_AMBIGUOUS;
     goto done;
   }
   allocations = fetch(ib, TABLE_BANK_ALLOCATIONS, "document_id", doc->id);
-  enum { MAX_ALLOCATIONS = 100 };
-  db_revision_bank_allocation_t parts[MAX_ALLOCATIONS];
+  db_revision_bank_allocation_t parts[BANK_MAX_ALLOCATIONS];
   size_t count = 0;
   EACH_RECORD(db_bank_allocation_t, allocation, allocations) {
+    if (count == ARRAY_LEN(parts)) goto done;
+    for (size_t i = 0; i < count; i++) if (parts[i].invoice_id == allocation->invoice_id) goto done;
     const db_document_t *invoice = find(ib, TABLE_DOCUMENTS, allocation->invoice_id);
-    const db_doc_type_t *invoice_type = invoice ? find(p->cfg, TABLE_DOC_TYPES, invoice->doc_type_id) : NULL;
-    int side = incoming ? 1 : 2;
-    if (count == MAX_ALLOCATIONS || !invoice || domestic_service_invoice_side(p->cfg, invoice, invoice_type) != side ||
-        invoice->counterparty_id != doc->counterparty_id || strcmp(invoice->date, doc->date) >= 0 ||
-        (incoming ? invoice_type->debit_id : invoice_type->credit_id) != settlement ||
-        ledger_reversal_linked(ib, invoice->id)) goto done;
-    for (size_t i = 0; i < count; i++) if (parts[i].invoice_id == invoice->id) goto done;
-
-    int revision = bank_invoice_revision(ib, p->cfg, invoice, side, settlement);
-    int64_t minor, paid;
+    int64_t minor, remaining;
+    int revision = bank_invoice_available(ib, p->cfg, doc, invoice, side, settlement, &remaining);
     if (!revision || !money_parse_decimal(allocation->amount, 2, &minor) || minor <= 0 ||
-        !bank_invoice_paid(ib, invoice->id, revision, doc->date, &paid) || paid > invoice->total_minor ||
-        minor > invoice->total_minor - paid || !money_add(allocated, minor, &allocated)) goto done;
+        minor > remaining || !money_add(allocated, minor, &allocated)) goto done;
     parts[count++] = (db_revision_bank_allocation_t){ .invoice_id = invoice->id,
       .invoice_revision_id = revision, .amount_minor = minor };
   }
