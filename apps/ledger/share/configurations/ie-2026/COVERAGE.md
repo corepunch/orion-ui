@@ -99,3 +99,27 @@ Create a dedicated `service` article in the **`MEAL` (served meal)** unit. Leave
 **Date and evidence.** For a qualifying Irish food-only table service, 30 June 2026 uses **13.5%**, whereas 1 July 2026 uses **9%**. The product review covers 1 January 2026–31 December 2027, not a purported expiry of either statute. Two meals at €24.99 net produce €49.98 net and €6.75 VAT on 30 June, or €4.50 on 1 July. Ledger validates the operator-selected line rate for the actual date, posts the two exact supplier journal entries and prints the rate on the original invoice. A catalogue price/VAT default changed later cannot reprice that booked line or its reprint. Do not repair a June charge by copying July's rate.
 
 [Finance Act 2025 §71](https://www.irishstatutebook.ie/eli/2025/act/18/section/71/enacted/en/html) amends the relevant Schedule 3 supplies from 1 July 2026. [Revenue’s notes on §71](https://www.revenue.ie/en/tax-professionals/documents/notes-for-guidance/vat/vat-guidance-notes-fa2025.pdf) and [the restaurant-services manual, §1](https://www.revenue.ie/en/tax-professionals/tdm/value-added-tax/part03-taxable-transactions-goods-ica-services/Services/services-vat-treatment-of-restaurant-and-catering-services.pdf) explain the consumption/service conditions and exclusions. See also [Revenue's current rate table](https://www.revenue.ie/en/vat/vat-rates/search-vat-rates/current-vat-rates.aspx) and [invoice particulars](https://www.revenue.ie/en/vat/vat-records-invoices-credit-notes/invoices/information-required-vat-invoice.aspx). Sources checked 25 December 2026, including the limited 2026 Act evidence noted above. No filing or professional signoff is claimed.
+
+## Internal native credit-note evidence for full unpaid consultancy reductions since 2027
+
+The synthetic native regression covers a genuine agreed full reduction
+to zero against an identified, still-unpaid ordinary domestic EUR management
+consultancy invoice between registered Irish businesses, with the supplied
+actual reduction/same-day issue date, reason and reference. The note includes both VAT registrations, the
+original invoice and issue date, original line/rate amounts and the amended
+consideration. It must be issued no later than day 15 of the following supply
+month. Both invoice and note must be in the reviewed 2027 window.
+
+The exact inverse journal and note archive save together; both originals can
+be retrieved unchanged. The archive is not evidence of delivery.
+Historical food-only tax-rate references remain a read-only check, not a
+food credit-note workflow. Partial credits, rate errors, cash schemes,
+prior or uncertain payments, refunds, imports, foreign currency, statutory
+returns, ROS filing and cloud issuance remain outside this slice.
+
+[Revenue: when to issue a VAT credit note](https://www.revenue.ie/en/vat/vat-records-invoices-credit-notes/credit-notes/when-credit-issued.aspx),
+[particulars](https://www.revenue.ie/en/vat/vat-records-invoices-credit-notes/credit-notes/information-required.aspx)
+and [VAT Consolidation Act 2010 s.67](https://www.irishstatutebook.ie/eli/2010/act/31/section/67/enacted/en/html)
+were reviewed on 2026-12-26.
+
+**Online release boundary:** this country correction evidence is an internal native-engine regression only. The public cloud cannot yet issue the original/correction archive or publish its inverse. No local desktop correction route or fallback is part of the commercial app.

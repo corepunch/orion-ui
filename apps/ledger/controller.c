@@ -38,7 +38,7 @@ static void update_journal_actions(void) {
   const db_document_t *doc = selected(ID_JOURNAL_PAGE_DOCUMENTS);
   window_t *unpost = view(ID_DOC_UNPOST), *reverse = view(ID_DOC_REVERSE);
   if (unpost) enable_window(unpost, doc && doc->posted && !ledger_document_imported(doc) && !ledger_exact_posted(g_ledger->ib, doc->id) && !ledger_reversal_linked(g_ledger->ib, doc->id) && !ledger_period_closed(g_ledger->ib, doc->date));
-  if (reverse) enable_window(reverse, doc && doc->posted && !doc->correction_of);
+  if (reverse) enable_window(reverse, !ledger_cloud_active() && doc && doc->posted && !doc->correction_of);
 }
 
 static void refresh_tree(window_t *win) {
@@ -348,51 +348,15 @@ static void export_original(window_t *parent,const db_issued_original_t *a) {
   message_box(parent,ui_tr(ok?"Original exported. The book has not changed.":"The original could not be exported. Check its integrity and choose an unused filename."),
     ui_tr("Export Issued Original"),MB_OK);
 }
-typedef struct { int source_id; db_issued_original_t correction; } nz_cancellation_t;
-static result_t nz_cancellation_proc(window_t *win,uint32_t msg,uint32_t wparam,void *lparam) {
-  switch(msg) {
-    case evCreate: win->userdata=lparam; return true;
-    case evCommand: {
-      if(HIWORD(wparam)!=btnClicked)return false;
-      if(LOWORD(wparam)==ID_NZ_FULL_CANCELLATION_CANCEL){end_dialog(win,0);return true;}
-      if(LOWORD(wparam)!=ID_NZ_FULL_CANCELLATION_CONFIRM)return false;
-      char entered[64]="",date[16]="",reason[256]="",error[1024]="";
-      window_t *reason_input=get_window_item(win,ID_NZ_FULL_CANCELLATION_REASON);
-      send_message(get_window_item(win,ID_NZ_FULL_CANCELLATION_DATE),edGetText,sizeof(entered),entered);
-      size_t reason_len=(size_t)send_message(reason_input,edGetText,0,NULL);
-      send_message(reason_input,edGetText,sizeof(reason),reason);
-      if(reason_len>=sizeof(reason)||!ui_parse_date(entered,date,sizeof(date))||!ledger_valid_date(date)||!reason[0]){
-        message_box(win,ui_tr("Enter the actual provision date and a short cancellation reason."),ui_tr("Issue NZ Supply Correction"),MB_OK);
-        return true;
-      }
-      // Operator enters the NZ local date. The maximum current NZ civil
-      // offset includes the Chatham Islands; never print a future date.
-      time_t nz_latest=time(NULL)+14*60*60;
-      const struct tm *today=gmtime(&nz_latest);
-      char latest[16]="";
-      if(!today||!strftime(latest,sizeof(latest),"%Y-%m-%d",today)||strcmp(date,latest)>0){
-        message_box(win,ui_tr("The date provided cannot be in the future."),ui_tr("Issue NZ Supply Correction"),MB_OK);
-        return true;
-      }
-      if(message_box(win,ui_tr("Confirm that the whole supply was cancelled, no payment was received and you are providing the correction on the entered date. The original remains unchanged."),
-          ui_tr("Issue NZ Supply Correction"),MB_YESNO)!=IDYES)return true;
-      nz_cancellation_t *state=win->userdata;
-      if(!ledger_nz_cancel_issued_supply(state->source_id,date,reason,&state->correction,error,sizeof(error))){
-        message_box(win,error[0]?error:ui_tr("The supply correction could not be issued."),ui_tr("Issue NZ Supply Correction"),MB_OK);
-        return true;
-      }
-      end_dialog(win,1);return true;
-    }
-    case evClose: end_dialog(win,0);return true;
-    default: return false;
-  }
-}
-
 static void original_document(window_t *parent,int doc_id) {
   db_issued_original_t a;
   int original=ledger_original_find(g_ledger->ib,doc_id,&a);
   if(original>0){export_original(parent,&a);return;}
   if(original<0){message_box(parent,ui_tr("The issued original could not be read."),ui_tr("Issued Original"),MB_OK);return;}
+  if(ledger_cloud_active()){
+    message_box(parent,ui_tr("New original issuance is not yet available for cloud books."),ui_tr("Issued Original"),MB_OK);
+    return;
+  }
   const db_document_t *stored=find_document(doc_id);
   if(!stored||!stored->posted){message_box(parent,ui_tr("Post and save the document before issuing an original."),ui_tr("Issue Original"),MB_OK);return;}
   int selected;
@@ -1149,6 +1113,10 @@ static void ledger_ui_unpost(lua_State *L, int id) {
   ledger_unpost(g_ledger->ib, g_ledger->cfg, id);
 }
 static void ledger_ui_reverse(lua_State *L, int id) {
+  if(ledger_cloud_active()){
+    message_box(g_ledger->main_win,ui_tr("Posting reversals are not yet available for cloud books."),ui_tr("Reverse Posting"),MB_OK);
+    return;
+  }
   const db_document_t *doc = find_document(id);
   if (!doc || !doc->posted || doc->correction_of) {
     message_box(g_ledger->main_win, ui_tr("Select a posted document to reverse."), ui_tr("Reverse Posting"), MB_OK); return;
@@ -1172,18 +1140,6 @@ static void ledger_ui_reverse(lua_State *L, int id) {
   char message[160];
   snprintf(message, sizeof(message), ui_tr("Reversal %s was posted and saved."), result ? result->number : "");
   message_box(g_ledger->main_win, message, ui_tr("Reverse Posting"), MB_OK);
-}
-static void ledger_ui_nz_full_cancellation(lua_State *L, int id) {
-  (void)L;
-  if(ledger_cloud_active() || !ledger_nz_correction_available()){
-    message_box(g_ledger->main_win,ui_tr("This supply correction is only available in a local New Zealand owner book."),
-                ui_tr("Issue NZ Supply Correction"),MB_OK);
-    return;
-  }
-  nz_cancellation_t state={.source_id=id};
-  if(!show_dialog_from_form(&ledger_nz_full_cancellation_form,NULL,g_ledger->main_win,nz_cancellation_proc,&state))return;
-  after_save(0);
-  export_original(g_ledger->main_win,&state.correction);
 }
 static void ledger_ui_stock(lua_State *L) {
   (void)L;
@@ -1535,6 +1491,7 @@ void ledger_ui_close(void) {
 bool ledger_command_allowed(uint16_t id) {
   if(!g_ledger)return false;
   if(id==ID_FILE_IMPORT_1C && (ledger_cloud_active() || !ledger_import_formats(g_ledger->cfg)))return false;
+  if(id==ID_DOC_REVERSE && ledger_cloud_active())return false;
   if(g_ledger->demo_mode){
     switch(id){
       case ID_FILE_EXPORT_BOOK:case ID_FILE_CONFIGURATION:case ID_FILE_IMPORT_1C:

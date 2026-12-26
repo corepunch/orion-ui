@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>VAT CREDIT NOTE {{number}}</title>
+<style>body{font:11pt Arial,sans-serif;margin:12mm;color:#111;max-width:180mm}table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid #888;padding:8px;text-align:right}th:first-child,td:first-child{text-align:left}h1{font-size:18pt}.reason{white-space:pre-wrap}@page{size:A4;margin:12mm}@media print{body{margin:0}}</style></head>
+<body><h1>VAT CREDIT NOTE</h1>
+<p><strong>{{org.name}}</strong><br>{{org.address}}<br>VAT registration number: {{org.vat_id}}</p>
+<p><strong>{{source.counterparty.name}}</strong><br>{{source.counterparty.address}}</p>
+<p>Credit note number: <strong>{{number}}</strong><br>Date of issue and actual offset: {{date}}<br>Original VAT invoice: <strong>{{source.number}}</strong>, issued {{source.date}}<br>Original tax point: {{source.tax_date}}</p>
+<p class="reason"><strong>Agreed full price reduction offset against the unpaid amount owed on this invoice.</strong> {{comment}}</p>
+<table><thead><tr><th>Services credited</th><th>Quantity</th><th>VAT rate</th><th>Net credit (GBP)</th><th>VAT credit (GBP)</th></tr></thead><tbody>
+{{#source_lines}}<tr><td>{{item.name}}</td><td>{{exact_quantity}} {{item.unit.name}}</td><td>{{vat_rate.name}}</td><td>{{exact_net}}</td><td>{{exact_tax}}</td></tr>{{/source_lines}}
+</tbody></table>
+<p>Total credited excluding VAT: {{source.exact_net}} GBP<br>VAT credited: {{source.exact_tax}} GBP<br><strong>Total credited: {{source.exact_total}} GBP</strong></p>
+</body></html>
