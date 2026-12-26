@@ -931,6 +931,7 @@ static void test_ru_2026(void) {
   PASS();
 }
 
+static char *archive_read(const char *path, size_t *size);
 static void test_de_2026(void) {
   TEST("de-2026: automatic accounts per rate, 2026 social insurance caps, § 32a tariff, effective dating, DATEV export");
   database_t *cfg = g_ledger->cfg, *ib = g_ledger->ib;
@@ -961,6 +962,21 @@ static void test_de_2026(void) {
   char report[4096];
   ASSERT_EQUAL(ledger_print_document(sale->id, report, sizeof(report)), 2);
   ASSERT(file_contains(TMP_DIR "/print/AR-0001-invoice.html", "Rechnung AR-0001", "DE123456789"), "Rechnung per § 14 UStG");
+  ASSERT(file_contains(TMP_DIR "/print/AR-0001-invoice-ubl.xml", "unitCode=\"C62\"", NULL), "reviewed native unit rendered");
+  // A future nonempty but unreviewed configuration code must stop UBL output,
+  // not merely pass the existence check or overwrite prior preview bytes.
+  db_unit_t *unit=find_by(g_ledger->cfg,TABLE_UNITS,"code","C62");
+  ASSERT_NOT_NULL(unit);
+  char saved_unit[sizeof(unit->code)];memcpy(saved_unit,unit->code,sizeof(saved_unit));
+  snprintf(unit->code,sizeof(unit->code),"UNKNOWN");
+  size_t before_size=0;char *before=archive_read(TMP_DIR "/print/AR-0001-invoice-ubl.xml",&before_size);
+  ASSERT_NOT_NULL(before);
+  ASSERT_EQUAL(ledger_print_form(sale->id,9,report,sizeof(report)),0);
+  ASSERT(strstr(report,"EN16931")!=NULL,"unmapped UBL unit reports why it failed");
+  size_t after_size=0;char *after=archive_read(TMP_DIR "/print/AR-0001-invoice-ubl.xml",&after_size);
+  ASSERT(after&&before_size==after_size&&!memcmp(before,after,before_size),"unsupported unit cannot overwrite prior output");
+  free(before);free(after);memcpy(unit->code,saved_unit,sizeof(saved_unit));
+
   ASSERT_EQUAL(ledger_print_reports(report, sizeof(report)), 5);
   ASSERT(file_contains(TMP_DIR "/print/vat-return.html", "<td class=\"c\">81</td><td class=\"c\">1</td><td class=\"r\">522,90</td><td class=\"r b\">99,35</td>",
                        "<td class=\"c\">86</td><td class=\"c\">1</td><td class=\"r\">119,70</td><td class=\"r b\">8,38</td>"), "UStVA figures per rate under their Kennzahl");
