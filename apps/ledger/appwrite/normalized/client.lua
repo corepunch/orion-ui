@@ -11,7 +11,15 @@ return function(schema_path,T,J)
       local n=tonumber(raw);assert(math.type(n)=="integer","Integer out of range.")
       if kind=="integer" then assert(n>=-2147483648 and n<=2147483647,"Integer out of range.")end
       return n
-    elseif kind=="double" then local n=tonumber(raw);assert(n and n==n and math.abs(n)~=math.huge,"Invalid double.");return n
+    elseif kind=="double" then
+      local n=tonumber(raw);assert(n and n==n and math.abs(n)~=math.huge,"Invalid double.")
+      -- Native binary64, not an arbitrary JSON integer. Preserve exact
+      -- representability, render via the existing 17-digit JSON formatter.
+      if math.type(n)=="integer" then
+        local real=n+0.0;assert(real==n,"Inexact double integer.");n=real
+      end
+      if n==0 then return 0 end
+      return n
     elseif kind=="boolean" then
       if raw==false or raw=="0" or raw=="false" then return false end
       if raw==true or raw=="1" or raw=="true" then return true end

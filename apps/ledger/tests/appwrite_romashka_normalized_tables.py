@@ -187,11 +187,12 @@ class Fixture:
         self.auth_calls=0
         self.auth_response_bytes=0
 
-    def approve_reviewed_seed(self,snapshot):
+    def approve_reviewed_seed(self,snapshot,reviewed_package):
         self.approved_seed=self.store_module.digest(snapshot)
         self.reviewed_generation=snapshot['root']['orion-version']
         assert int(self.reviewed_generation)>=9, 'No legacy provider schema projection allowed'
-        if self.wrapper_mode:(self.protocol/'reviewed-example.json').write_bytes(encoded(snapshot))
+        assert self.store_module.digest(json.loads(reviewed_package))==self.approved_seed
+        if self.wrapper_mode:(self.protocol/'reviewed-example.json').write_bytes(reviewed_package)
         print('Independently materialized native generation '+self.reviewed_generation+' exact approved seed SHA '+self.approved_seed,flush=True)
 
     def transport(self,endpoint,project,auth,deadline):
