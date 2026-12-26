@@ -59,7 +59,7 @@ def plan(project, database, native, registry):
     if not ID.fullmatch(project) or not FRESH_DB.fullmatch(database):
         raise ValueError("Explicit fresh target required (ledger-normalized-<suffix>)")
     tables=native["storage"]+registry["tables"]
-    if {t["id"] for t in registry["tables"]}!={"account_generations","books"}:
+    if {t["id"] for t in registry["tables"]}!={"account_generations","books","demo_slots"}:
         raise ValueError("Unexpected registry schema")
     rows=capacity(tables)
     commands=[["appwrite","tablesdb","create","--database-id",database,"--name","Ledger normalized","--enabled=false"]]

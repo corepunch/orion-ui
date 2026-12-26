@@ -168,9 +168,9 @@ bool ledger_cloud_native_demo_configured(const char *share,const char *configura
     lua_getglobal(L,"json");lua_getfield(L,-1,"decode");lua_remove(L,-2);
     lua_pushlstring(L,raw,n);
     if(aw_do(L,1,1,error,sizeof(error))&&lua_istable(L,-1)){
-      lua_getfield(L,-1,"enabled");bool enabled=lua_isboolean(L,-1)&&lua_toboolean(L,-1);lua_pop(L,1);
       lua_getfield(L,-1,"reviewed_example");const char *profile=lua_type(L,-1)==LUA_TSTRING?lua_tostring(L,-1):NULL;
-      available=enabled&&profile&&!strcmp(profile,configuration);
+      bool matches=profile&&!strcmp(profile,configuration);lua_pop(L,1);
+      lua_getfield(L,-1,"public_demo");available=matches&&lua_isboolean(L,-1)&&lua_toboolean(L,-1);
     }
   }
   lua_close(L);return available;
@@ -197,11 +197,18 @@ bool ledger_cloud_native_auth(const char *share,const char *email,const char *pa
   if(!ok){ledger_cloud_native_close();return false;}
   ledger_aw.authenticated=true;lua_gc(L,LUA_GCCOLLECT);return true;
 }
+bool ledger_cloud_native_guest_auth(const char *share,const char *profile,char *err,size_t cap){
+  if(ledger_aw.lua){snprintf(err,cap,"A different cloud session is already open.");return false;}
+  aw_budget(70);if(!aw_begin(share,err,cap)){ledger_cloud_native_close();return false;}
+  lua_State *L=ledger_aw.lua;aw_fn("guestAuth");lua_pushstring(L,profile);
+  if(!aw_do(L,1,0,err,cap)){ledger_cloud_native_close();return false;}
+  ledger_aw.authenticated=true;lua_gc(L,LUA_GCCOLLECT);return true;
+}
 bool ledger_cloud_native_login(const char *share,const char *config,const char *name,const char *email,
     const char *password,ledger_cloud_action_t action,void **xml,size_t *len,char *err,size_t cap){
   *xml=NULL;*len=0;
   if(action<LEDGER_BOOK_OPEN || action>LEDGER_BOOK_DEMO){snprintf(err,cap,"Unknown cloud book action.");return false;}
-  if(action==LEDGER_BOOK_DEMO&&!ledger_aw.authenticated){snprintf(err,cap,"Sign in to the reviewed cloud demo.");return false;}
+  if(action==LEDGER_BOOK_DEMO&&!ledger_aw.authenticated){snprintf(err,cap,"Open the reviewed cloud demo first.");return false;}
   if(!ledger_aw.authenticated && !ledger_cloud_native_auth(share,email,password,action==LEDGER_BOOK_SIGNUP_CREATE,err,cap))return false;
   aw_budget(300);lua_State *L=ledger_aw.lua;aw_fn("book");lua_pushstring(L,config);lua_pushstring(L,name);
   const char *modes[]={"open","create","signup","example","demo"};lua_pushstring(L,modes[action]);

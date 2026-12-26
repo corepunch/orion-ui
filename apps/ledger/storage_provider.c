@@ -67,6 +67,11 @@ static bool welcome_auth(void *ctx){
   welcome_auth_job *a=ctx;return ledger_cloud_native_auth(a->share,a->email,a->pass,a->signup,a->err,a->cap);
 }
 #endif
+typedef struct {const char *share,*profile;char *err;size_t cap;} demo_guest_job;
+static bool demo_guest_auth(void *ctx){
+  demo_guest_job *job=ctx;
+  return ledger_cloud_demo_guest_auth(job->share,job->profile,job->err,job->cap);
+}
 static result_t provider_dialog(window_t *w,uint32_t msg,uint32_t wp,void *arg){
   (void)arg;
   if(msg==evClose){end_dialog(w,0);return true;}
@@ -121,16 +126,17 @@ bool ledger_choose_storage(ledger_storage_choice_t *choice,bool importing){
       const db_configuration_t *selected=ledger_pick_demo(NULL);
       if(!selected)continue;
       if(!ledger_cloud_demo_configured(g_ledger->share_dir,selected->code)){
-        message_box(NULL,ui_tr("Cloud demos are not available in this build yet."),ui_tr("Open demo database"),MB_OK);
+        message_box(NULL,ui_tr("Cloud demos are not available in this build yet."),ui_tr("Open demo company"),MB_OK);
         continue;
       }
-      // Guest access has not been qualified. Explicit authentication is required
-      // before opening a private per-principal cloud demo. No local fallback.
-      if(message_box(NULL,ui_tr("Sign in to open your private cloud demo."),ui_tr("Open demo database"),MB_OKCANCEL)!=IDOK)continue;
-      if(!ledger_choose_account(false))continue;
-      if(!ledger_cloud_demo_available(selected->code)){
+      // The service creates a dedicated anonymous session in the background;
+      // this path never displays or accepts ordinary account credentials.
+      char error[256]="Could not open this cloud demo.";
+      demo_guest_job job={g_ledger->share_dir,selected->code,error,sizeof(error)};
+      bool ok=ledger_storage_wait(NULL,"Preparing your private cloud demo…",demo_guest_auth,&job);
+      if(!ok || !ledger_cloud_demo_available(selected->code)){
         ledger_cloud_close();
-        message_box(NULL,ui_tr("This cloud demo is not available for your account."),ui_tr("Open demo database"),MB_OK);
+        message_box(NULL,ok?ui_tr("Could not open this cloud demo."):error,ui_tr("Open demo company"),MB_OK);
         continue;
       }
       snprintf(g_ledger->configuration,sizeof(g_ledger->configuration),"%s",selected->code);
