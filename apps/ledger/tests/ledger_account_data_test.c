@@ -55,11 +55,32 @@ static void test_account_data_escape(void) {
   PASS();
 }
 
+typedef struct {int action;bool seen,accurate;} account_export_probe_t;
+static void inspect_export_preview(window_t *w,uint32_t msg,uint32_t wp,void *arg,void *userdata){
+  (void)msg;(void)wp;(void)arg;account_export_probe_t *probe=userdata;
+  if(probe->seen||!(w->flags&WINDOW_DIALOG))return;
+  window_t *scope=get_window_item(w,ID_ACCOUNT_EXPORT_PREVIEW_SCOPE),*current=get_window_item(w,ID_ACCOUNT_EXPORT_PREVIEW_CURRENT),*archive=get_window_item(w,ID_ACCOUNT_EXPORT_PREVIEW_COMMITTED);
+  if(!scope||!current||!archive||!scope->title[0])return;
+  probe->seen=true;probe->accurate=strstr(scope->title,"unsynchronized changes")&&strstr(scope->title,"all saved cloud books, not account details")&&current&&archive;
+  if(probe->action==LEDGER_ACCOUNT_CANCEL)axPostMessageW(NULL,kEventKeyDown,AX_KEY_ESCAPE,NULL);
+  else {window_t *button=probe->action==LEDGER_ACCOUNT_CURRENT_EXPORT?current:archive;post_message(w,evCommand,MAKEDWORD(button->id,btnClicked),button);}
+}
+static void test_account_export_preview(void){
+  TEST("native preview modal distinguishes committed books from current unsynced copy and refuses Escape");
+  for(int action=LEDGER_ACCOUNT_CANCEL;action<=LEDGER_ACCOUNT_COMMITTED_EXPORT;action++){
+    account_export_probe_t probe={.action=action};register_window_hook(evMeasure,inspect_export_preview,&probe);
+    g_ui_runtime.running=true;ledger_account_action_t result=ledger_account_data_action(NULL,true);g_ui_runtime.running=false;
+    deregister_window_hook(evMeasure,inspect_export_preview,&probe);
+    ASSERT(probe.seen&&probe.accurate,"clear native committed/current copy disclosure");ASSERT_EQUAL(result,action);
+  }
+  PASS();
+}
 int main(void) {
   TEST_START("Native Ledger account and data privacy");
   test_env_init();
   test_account_data();
   test_account_data_escape();
+  test_account_export_preview();
   test_env_shutdown();
   TEST_END();
 }

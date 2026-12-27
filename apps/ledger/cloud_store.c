@@ -13,6 +13,19 @@ bool ledger_cloud_demo_name(const char *share,const char *configuration,char *ou
 bool ledger_cloud_demo_available(const char *configuration){return ledger_cloud_native_example_available(configuration);}
 bool ledger_cloud_demo_active(void){return ledger_cloud_native_demo_active();}
 void ledger_cloud_close(void){ledger_cloud_native_close();}
+bool ledger_cloud_account_export_available(void){return ledger_cloud_native_account_export_available();}
+typedef struct {const char *selected;char *error;size_t cap;port_result_t result;} account_export_job_t;
+static bool cloud_account_export_job(void *arg){
+  account_export_job_t *j=arg;j->result=ledger_cloud_native_export_account(j->selected,j->error,j->cap);
+  return j->result!=PORT_REFUSED;
+}
+port_result_t ledger_cloud_export_account(window_t *parent,const char *selected,char *error,size_t cap){
+  account_export_job_t j={selected,error,cap,PORT_REFUSED};
+  if(!ledger_cloud_account_export_available()){snprintf(error,cap,"Committed account archive is unavailable in this build or session.");return PORT_REFUSED;}
+  snprintf(error,cap,"Could not start the account archive request.");
+  ledger_storage_wait(parent,"Exporting committed account books…",cloud_account_export_job,&j);return j.result;
+}
+
 typedef struct {const void *bytes;size_t n;char *error;size_t cap;} save_job;
 static bool cloud_save_job(void *arg){save_job *j=arg;return ledger_cloud_native_save(j->bytes,j->n,j->error,j->cap);}
 static window_t *opening_window;
@@ -90,6 +103,11 @@ database_t *ledger_open_appwrite_demo(void){
 }
 #else
 bool ledger_cloud_active(void){return false;}
+bool ledger_cloud_account_export_available(void){return false;}
+port_result_t ledger_cloud_export_account(window_t *parent,const char *selected,char *error,size_t cap){
+  (void)parent;(void)selected;snprintf(error,cap,"Committed account archive is unavailable on this platform.");return PORT_REFUSED;
+}
+
 bool ledger_cloud_demo_guest_auth(const char *share,const char *profile,char *error,size_t cap){(void)share;(void)profile;(void)error;(void)cap;return false;}
 bool ledger_cloud_demo_configured(const char *share,const char *configuration){(void)share;(void)configuration;return false;}
 bool ledger_cloud_demo_name(const char *share,const char *configuration,char *out,size_t cap){(void)share;(void)configuration;if(out&&cap)out[0]=0;return false;}
