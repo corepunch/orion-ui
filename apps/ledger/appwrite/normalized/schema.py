@@ -67,6 +67,24 @@ def generate(source=SOURCE):
         if name=="bank_allocations":
             for parent in ("document_id","invoice_id"):
                 indexes.append(index(parent+"_group","key",["book_key","seed_key",parent,"id"],["ASC"]*4))
+        # Fresh v11 server-owned reverse-reference indexes for safe draft
+        # deletion. Every key begins with the private book/seed namespace;
+        # existence checks use exact target ID(s), never scan unrelated rows.
+        reverse={
+            "documents":(("correction_of",),),
+            "entries":(("source_line",),),
+            "revision_lines":(("source_line_id",),),
+            "stock_operations":(("document_id",),),
+            "reversal_links":(("original_id",),("reversal_id",)),
+            "issued_originals":(("document_id",),),
+            "supplier_originals":(("document_id",),),
+            "import_document_details":(("document_id",),),
+            "revision_bank_allocations":(("invoice_id",),),
+            "import_sources":(("table_name","record_id"),),
+        }
+        for keys in reverse.get(name,()):
+            if all(k in fields for k in keys):
+                indexes.append(index("_".join(keys)+"_ref","key",["book_key","seed_key",*keys]))
         storage.append(table_meta("n_"+name,columns,indexes))
     storage.append(table_meta("n_revisions",[
         col("book_key","varchar",64,True),col("seed_key","varchar",64,True),

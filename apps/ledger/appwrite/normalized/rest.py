@@ -34,11 +34,14 @@ class Tables:
         try:self.request("DELETE",self._path(table,row),None)
         except HTTPFailure as e:
             if e.status!=404:raise
-    def _page(self,table,filters,order,limit,cursor=None):
+    def _page(self,table,filters,order,limit,cursor=None,match=None):
         self.budget-=1
         if self.budget<0:raise ValueError("Provider page budget exceeded")
         if not filters:raise ValueError("Unscoped query forbidden")
         queries=[{"method":"equal","attribute":k,"values":[v]} for k,v in sorted(filters.items())]
+        if match:
+            field,values=match
+            queries.append({"method":"equal","attribute":field,"values":values})
         if order:
             field,direction=order
             queries.append({"method":"orderAsc" if direction=="ASC" else "orderDesc","attribute":field})
@@ -48,9 +51,15 @@ class Tables:
         out=self.request("GET",self._path(table)+"?"+query,None)["rows"]
         if not isinstance(out,list) or len(out)>limit:raise ValueError("Invalid row page")
         if any(any(row.get(k)!=v for k,v in filters.items()) for row in out):raise PermissionError("Unscoped provider response")
+        if match and any(row.get(match[0]) not in match[1] for row in out):raise PermissionError("Unmatched provider response")
         return out
     def list(self,table,filters,order=None,limit=1):
         return self._page(table,filters,order,limit)
+    def matches(self,table,filters,field,ids):
+        """One indexed existence read for exact native reference ID(s)."""
+        if field in filters or not isinstance(ids,(list,tuple)) or not 1<=len(ids)<=MAX_DATA_OPS or any(type(i) is not int or not 1<=i<=2147483647 for i in ids) or len(set(ids))!=len(ids):
+            raise ValueError("Invalid bounded reference query")
+        return self._page(table,filters,None,1,match=(field,sorted(ids)))
     def page(self,table,filters,order,limit,cursor=None):
         return self._page(table,filters,order,limit,cursor)
     def all(self,table,filters,order=None):
