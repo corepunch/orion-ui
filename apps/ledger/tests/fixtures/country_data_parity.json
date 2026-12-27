@@ -12,13 +12,13 @@
     },
     "ie-2026": {
       "rows": 51,
-      "typed_sha256": "f68849d5249dd138aa3acd9f47bb2c0a187552a007fa78bc2d9ba4ea367b5661",
-      "revision": "Source-reviewed 2027 ordinary exact service support and separately qualified whole table-service meals from 2026 including July applicability change (reviewed 2026-12-25); local EUR bank allocations tested against 2027 invoices; local full unpaid management-consultancy credit with Revenue issue deadline (reviewed 2026-12-26); explicit domestic bank account role and exact internal bank ledger form (2026-12-27)"
+      "typed_sha256": "54b0edefaef2a5b0919c9818a5b2545f90a86b39f64771e3bb4a6ca17d07e6d0",
+      "revision": "Source-reviewed 2027 ordinary exact service support and separately qualified whole table-service meals from 2026 including July applicability change (reviewed 2026-12-25); local EUR bank allocations tested against 2027 invoices; local full unpaid management-consultancy credit with Revenue issue deadline (reviewed 2026-12-26); explicit domestic bank account role and exact internal bank ledger form (2026-12-27); read-only standard camt.053.001.08 preview with synthetic EUR fixtures (2026-12-27)"
     },
     "mt-2026": {
       "rows": 40,
-      "typed_sha256": "a29b05199ec6c3bfb3f4628182741f7c63220f508430da8e29cec9e660da5983",
-      "revision": "Reviewed Malta Article 10 private domestic software-support service (2026-12-25); local EUR bank allocations tested against 2027 invoices; new native service documents now persist exact cents/milli; local sequential unpaid Article 10 credit note (reviewed 2026-12-26); explicit domestic bank account role and exact internal bank ledger form (2026-12-27)"
+      "typed_sha256": "346802ccd8b9f4fec643bdfbbfb3a2f6874e72b611066ad103ccb81943bc8934",
+      "revision": "Reviewed Malta Article 10 private domestic software-support service (2026-12-25); local EUR bank allocations tested against 2027 invoices; new native service documents now persist exact cents/milli; local sequential unpaid Article 10 credit note (reviewed 2026-12-26); explicit domestic bank account role and exact internal bank ledger form (2026-12-27); read-only standard camt.053.001.08 preview with synthetic EUR fixtures (2026-12-27)"
     },
     "nz-2026": {
       "rows": 41,

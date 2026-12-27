@@ -70,16 +70,18 @@ static inline const char *ledger_camt053_country(database_t *cfg){
   if(!r||!r->camt053_v08_preview||!profile)return NULL;
   if(!strcmp(profile->code,"de-2026")&&!strcmp(profile->currency_code,"EUR"))return "DE";
   if(!strcmp(profile->code,"gb-2026")&&!strcmp(profile->currency_code,"GBP"))return "GB";
+  if(!strcmp(profile->code,"ie-2026")&&!strcmp(profile->currency_code,"EUR"))return "IE";
+  if(!strcmp(profile->code,"mt-2026")&&!strcmp(profile->currency_code,"EUR"))return "MT";
   return NULL;
 }
 static inline bool ledger_camt053_allowed(database_t *cfg){return ledger_camt053_country(cfg)!=NULL;}
-enum { LEDGER_CAMT053_MAX_BYTES=1024*1024,LEDGER_CAMT053_MAX_ENTRIES=1000 };
+enum { LEDGER_CAMT053_MAX_BYTES=1024*1024,LEDGER_CAMT053_MAX_ENTRIES=1000,LEDGER_IBAN_MAX=34 };
 typedef struct {
   char reference[129],entry_reference[129],booking_date[11],memo[141];
   int64_t minor;
 } ledger_camt053_entry_t;
 typedef struct {
-  char message_id[36],statement_id[36],iban[23],currency[4],from[32],to[32],opening_date[11],closing_date[11];
+  char message_id[36],statement_id[36],iban[LEDGER_IBAN_MAX+1],currency[4],from[32],to[32],opening_date[11],closing_date[11];
   int own_account_id;
   size_t count;
   int64_t opening_minor,closing_minor,credit_minor,debit_minor;
