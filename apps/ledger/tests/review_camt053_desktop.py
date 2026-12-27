@@ -1,4 +1,4 @@
-"""Actual offscreen native DE file-picker cancel/select/preview, disposable QA book.
+"""Actual offscreen native DE/GB file-picker cancel/select/preview, disposable QA book.
 The committed online-provider test separately proves no storage request or dirty book.
 """
 import argparse
@@ -17,21 +17,24 @@ def main():
     parser.add_argument('--header',type=Path,required=True)
     parser.add_argument('--test-binary',type=Path,required=True)
     parser.add_argument('--proof',type=Path,required=True)
+    parser.add_argument('--profile',choices=('de-2026','gb-2026'),default='de-2026')
     arg=parser.parse_args()
     if os.uname().sysname!='Darwin':
         raise RuntimeError('This offscreen witness is for the native macOS QA app only')
+    gb=arg.profile=='gb-2026'
+    country,currency,iban,capture=('GB','GBP','GB56ZZZZ00000000000000','LEDGER_CAMT053_GB_UI_FIXTURE') if gb else ('DE','EUR','DE36000000000000000000','LEDGER_CAMT053_UI_FIXTURE')
     controls=ids(arg.header)
     proof=arg.proof.resolve();proof.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='ledger-camt053-offscreen-') as name:
         d=Path(name);home=d/'home';home.mkdir();book=d/'book';book.mkdir()
         target=book/'infobase.xml';fixture=d/'statement.xml'
-        target.write_text('<ib orion-version="11"><organizations><organization id="1" name="Synthetic UI preview" country_code="DE"/></organizations><bank_accounts><bank_account id="1" organization_id="1" number="DE36000000000000000000"/></bank_accounts></ib>')
+        target.write_text(f'<ib orion-version="11"><organizations><organization id="1" name="Synthetic UI preview" country_code="{country}"/></organizations><bank_accounts><bank_account id="1" organization_id="1" number="{iban}"/></bank_accounts></ib>')
         subprocess.run([str(arg.test_binary.resolve())],cwd=ROOT,
-                       env={**os.environ,'LEDGER_CAMT053_UI_FIXTURE':str(fixture)},check=True,timeout=60)
+                       env={**os.environ,capture:str(fixture)},check=True,timeout=60)
         env=dict(os.environ,HOME=str(home),CFFIXED_USER_HOME=str(home),XDG_CONFIG_HOME=str(home))
         p=port();logpath=proof/'synthetic-native.log'
         with logpath.open('wb') as log:
-            proc=subprocess.Popen([str(arg.app.resolve()),'--offscreen','-rc',str(p),'--config','de-2026','--lang','en','--data',str(book),'--no-assistant'],cwd=ROOT,env=env,stdout=log,stderr=log)
+            proc=subprocess.Popen([str(arg.app.resolve()),'--offscreen','-rc',str(p),'--config',arg.profile,'--lang','en','--data',str(book),'--no-assistant'],cwd=ROOT,env=env,stdout=log,stderr=log)
             try:
                 def command(s):return rc(p,s,timeout=15)
                 def window(title):
@@ -61,7 +64,7 @@ def main():
                 click(7,'Open File')
                 window('Bank Statement Preview')
                 summary=command('get_text %d Bank Statement Preview'%controls['ID_CAMT053_PREVIEW_SUMMARY'])
-                assert 'QA-STATEMENT' in summary and 'EUR' in summary and '3 booked entries' in summary,summary
+                assert 'QA-STATEMENT' in summary and currency in summary and '3 booked entries' in summary,summary
                 take_shot(p,proof/'bank-statement-preview.png')
                 click('ID_CAMT053_PREVIEW_CLOSE','Bank Statement Preview')
                 time.sleep(.3)

@@ -8,4 +8,4 @@ Unsupported payroll drafts do not retain calculated withholding or net pay after
 
 ### Read-only bank statement preview
 
-The separately gated, DE-only camt.053.001.08 preview reviews one recorded own German EUR IBAN and booked entries, unique references, signed cents, opening/closing and optional transaction summary. It never writes a payment, matches a posting, retains XML or connects to a bank. Unsupported, ambiguous or inconsistent evidence is refused. This is not a full ISO/DK schema implementation or all-bank eligibility. See [DE camt.053 preview](../../../docs/de-camt053-preview.md).
+The separately gated, camt.053.001.08 preview reviews one recorded own German EUR IBAN and booked entries, unique references, signed cents, opening/closing and optional transaction summary. It never writes a payment, matches a posting, retains XML or connects to a bank. Unsupported, ambiguous or inconsistent evidence is refused. This is not a full ISO/DK schema implementation or all-bank eligibility. See [DE camt.053 preview](../../../docs/de-camt053-preview.md).
