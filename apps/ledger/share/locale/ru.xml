@@ -999,6 +999,17 @@
   <string source="Committed account archive saved. Store it privately. Your open book and provider have not changed.">Архив сохранён. Храните его в безопасном месте. Открытая база и поставщик хранения не изменились.</string>
   <string source="Archive publication unconfirmed">Сохранение архива не подтверждено</string>
   <string source="Account archive not saved">Архив аккаунта не сохранён</string>
+  <string source="Bank account for statements" where="statement_account">Счёт для выписок</string>
+  <string source="Use a synthetic IBAN only. One account per book." where="statement_account">Только тестовый IBAN. Один счёт на книгу.</string>
+  <string source="You cannot edit or remove this account once saved." where="statement_account">После сохранения счёт нельзя изменить или удалить.</string>
+  <string source="IBAN" where="statement_account">IBAN</string>
+  <string source="Name (optional)" where="statement_account">Название (необязательно)</string>
+  <string source="Add account" where="statement_account">Добавить счёт</string>
+  <string source="Enter a valid domestic IBAN in uppercase." where="code">Введите местный IBAN заглавными буквами.</string>
+  <string source="Shorten the account name." where="code">Сократите название счёта.</string>
+  <string source="Save unconfirmed. Reopen the book to check." where="code">Сохранение не подтверждено. Откройте книгу снова.</string>
+  <string source="Check the company country before adding an account." where="code">Перед добавлением счёта проверьте страну компании.</string>
+  <string source="This book already has a statement account." where="code">В этой книге уже есть счёт для выписок.</string>
   <string source="Preview Bank Statement (camt.053)...">Просмотр банковской выписки (camt.053)…</string>
   <string source="Bank Statement Preview">Просмотр банковской выписки</string>
   <string source="Read-only review. Ledger does not contact the bank, create postings or retain this file." where="camt053_preview">Только просмотр. Ledger не связывается с банком, не создаёт проводок и не сохраняет файл.</string>

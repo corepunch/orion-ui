@@ -172,6 +172,10 @@ and a second account were refused. A fresh login reopened all four books
 at revision 4 with the expected rows and account numbers. The [packaged
 role test](../tests/appwrite_r1_test.py) and [bank setup tests](../tests/appwrite_own_bank_test.py)
 cover the protocol and rollback on interrupted staging.
+The [native account dialog tests](../tests/ledger_camt053_test.c) use a
+local provider for all four profiles. They check cancellation, foreign
+IBANs, long names, rollback after a failed save and a successful retry.
+The live account setup above used the API directly.
 
 The [native file picker](../tests/review_camt053_desktop.py) opened and
 cancelled, then reviewed a statement against a disposable XML copy of each

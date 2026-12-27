@@ -15,6 +15,7 @@
     <p>Save a draft, post a domestic service sale or purchase, then sign in again to check the journal and VAT working paper. The test cases cover standard services in Germany (consultancy purchases), B2B services in the UK, management consulting in Ireland and Article 10 IT support in Malta.</p>
     <p>Check the sales invoice export separately. Keep the original supplier invoice. A report or a new printout cannot replace an archived original.</p>
     <heading>Preview a bank statement</heading>
+    <p>In a private R1 book, choose Catalogs → New Bank Account. Check the company and currency, then add a synthetic domestic IBAN. The name is optional. Only one account is allowed. You cannot edit or remove it separately.</p>
     <p>In a private book, choose File → Preview Bank Statement (camt.053) and select a synthetic camt.053.001.08 XML file. The book must already contain the company’s domestic IBAN in EUR for Germany, Ireland or Malta, or GBP for the UK.</p>
     <p>In an ordinary R1 test book, add one bank account for your organization. Enter a synthetic domestic IBAN and an optional name. Leave currency and other fields empty. The account cannot be edited or deleted individually.</p>
     <p>Ledger checks totals locally. A book with exact bank postings also requires a complete match when references overlap. R1 supports statement totals only. The XML stays on this device.</p>

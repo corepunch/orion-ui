@@ -76,6 +76,7 @@ static inline const char *ledger_camt053_country(database_t *cfg){
 }
 static inline bool ledger_camt053_allowed(database_t *cfg){return ledger_camt053_country(cfg)!=NULL;}
 enum { LEDGER_CAMT053_MAX_BYTES=1024*1024,LEDGER_CAMT053_MAX_ENTRIES=1000,LEDGER_IBAN_MAX=34 };
+bool ledger_camt053_iban(const char *text, const char *country, char out[LEDGER_IBAN_MAX+1]);
 typedef struct {
   char reference[129],entry_reference[129],booking_date[11],memo[141];
   int64_t minor;
