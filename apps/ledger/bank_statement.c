@@ -1,4 +1,4 @@
-/* DE-only read-only camt.053.001.08 preview. Not a complete ISO schema
+/* DE/EUR and GB/GBP read-only camt.053.001.08 preview. Not a complete ISO schema
  * validator, bank connection, authenticity check or posting/import writer. */
 #include "ledger.h"
 #include <libxml/parser.h>
@@ -71,13 +71,13 @@ static bool camt_text(xmlNodePtr p,const char *name,char *out,size_t cap){
 static bool camt_eq(xmlNodePtr p,const char *name,const char *expected){
   char buf[64];return camt_text(p,name,buf,sizeof(buf))&&!strcmp(buf,expected);
 }
-static bool camt_eur(xmlNodePtr amount){
+static bool camt_currency(xmlNodePtr amount,const char *currency){
   if(!amount||!amount->properties||amount->properties->next)return false;
   xmlChar *value=xmlGetProp(amount,BAD_CAST "Ccy");
-  bool ok=value&&!xmlStrcmp(value,BAD_CAST "EUR");xmlFree(value);return ok;
+  bool ok=value&&!xmlStrcmp(value,BAD_CAST currency);xmlFree(value);return ok;
 }
-static bool camt_minor_decimal(xmlNodePtr n,bool currency,int64_t *minor){
-  char text[48];if(!n||(currency?!camt_eur(n):n->properties!=NULL)||!camt_leaf(n,text,sizeof(text)))return false;
+static bool camt_minor_decimal(xmlNodePtr n,const char *currency,int64_t *minor){
+  char text[48];if(!n||(currency?!camt_currency(n,currency):n->properties!=NULL)||!camt_leaf(n,text,sizeof(text)))return false;
   size_t digits=0,fraction=0;bool point=false;
   for(const char *p=text;*p;p++){
     if(*p=='.'&&!point&&digits){point=true;continue;}
@@ -86,9 +86,9 @@ static bool camt_minor_decimal(xmlNodePtr n,bool currency,int64_t *minor){
   }
   return digits&&(!point||fraction)&&fraction<=2&&money_parse_decimal(text,2,minor)&&*minor>=0;
 }
-static bool camt_amount(xmlNodePtr p,int64_t *minor){
+static bool camt_amount(xmlNodePtr p,const char *currency,int64_t *minor){
   int64_t n;
-  if(!camt_minor_decimal(camt_one(p,"Amt"),true,&n))return false;
+  if(!camt_minor_decimal(camt_one(p,"Amt"),currency,&n))return false;
   if(camt_eq(p,"CdtDbtInd","CRDT"))*minor=n;
   else if(camt_eq(p,"CdtDbtInd","DBIT"))*minor=-n;
   else return false;
@@ -128,40 +128,47 @@ static bool camt_previous_day(const char *from,const char *prior){
   if(--m==0){m=12;y--;}
   return py==y&&pm==m&&pd==days[m-1]+(m==2&&y%4==0&&(y%100!=0||y%400==0));
 }
-static bool camt_iban(const char *text,char out[23]){
+static bool camt_iban(const char *text,const char *country,char out[23]){
   size_t n=0;for(const char *p=text;*p;p++){
     if(*p==' ')continue;
     if(n>=22||((*p<'0'||*p>'9')&&(*p<'A'||*p>'Z')))return false;
     out[n++]=*p;
   }
-  out[n]=0;if(n!=22||out[0]!='D'||out[1]!='E')return false;
-  for(size_t i=2;i<n;i++)if(out[i]<'0'||out[i]>'9')return false;
-  int mod=0;for(size_t i=4;i<n;i++)mod=(mod*10+out[i]-'0')%97;
-  mod=(mod*100+13)%97;mod=(mod*100+14)%97;
-  mod=(mod*10+out[2]-'0')%97;mod=(mod*10+out[3]-'0')%97;
+  out[n]=0;if(n!=22||strncmp(out,country,2))return false;
+  bool gb=!strcmp(country,"GB");
+  for(size_t i=2;i<n;i++){
+    bool letter=gb&&i>=4&&i<8;
+    if(letter?(out[i]<'A'||out[i]>'Z'):(out[i]<'0'||out[i]>'9'))return false;
+  }
+  int mod=0;
+  // ISO 13616: move the first four chars to the end and expand A..Z to 10..35.
+  for(size_t i=0;i<n;i++){
+    char c=out[(i+4)%n];
+    mod=(c>='A'?(mod*100+c-'A'+10):(mod*10+c-'0'))%97;
+  }
   return mod==1;
 }
-static bool camt_account(database_t *ib,const char *iban,int *own){
+static bool camt_account(database_t *ib,const char *iban,const char *country,const char *currency_code,int *own){
   result_node_t *rows=(void*)send_db_message(ib,dbFetch,MAKEDWORD(TABLE_BANK_ACCOUNTS,0),NULL);
   bool ok=!ib->error[0];int count=0;
   for(result_node_t *n=rows;n;n=n->next){
     const db_bank_account_t *a=*(db_bank_account_t**)n->data;char normalized[23];
-    if(!a||!camt_iban(a->number,normalized)||strcmp(iban,normalized))continue;
+    if(!a||!camt_iban(a->number,country,normalized)||strcmp(iban,normalized))continue;
     count++;
     const db_currency_t *currency=a->currency_id?(const void*)send_db_message(ib,dbFind,TABLE_CURRENCIES,(void*)(intptr_t)a->currency_id):NULL;
     if(a->organization_id!=1||a->counterparty_id||
-       (a->currency_id&&(!currency||strcmp(currency->code,"EUR")))||a->id<=0)ok=false;
+       (a->currency_id&&(!currency||strcmp(currency->code,currency_code)))||a->id<=0)ok=false;
     else *own=a->id;
   }
   free_result_list(rows);
   return ok&&count==1&&*own>0;
 }
-static bool camt_detail(xmlNodePtr n,const char *provider_ref,int64_t entry_minor,char detail[141]){
+static bool camt_detail(xmlNodePtr n,const char *provider_ref,const char *currency,int64_t entry_minor,char detail[141]){
   if(camt_count(n,"NtryDtls")!=1)return false;
   xmlNodePtr d=camt_one(n,"NtryDtls");if(!d)return false;
   if(!camt_only(d,"|TxDtls|")||camt_count(d,"TxDtls")!=1)return false;
   xmlNodePtr tx=camt_one(d,"TxDtls");
-  // Narrow one-to-one transaction: an optional exact matching EUR amount,
+  // Narrow one-to-one transaction: an required exact matching account-currency amount,
   // identifiers and unstructured memo. Never interpret batches, FX or charges.
   if(!camt_only(tx,"|Refs|RmtInf|AmtDtls|")||camt_count(tx,"Refs")>1||camt_count(tx,"RmtInf")>1||camt_count(tx,"AmtDtls")>1)return false;
   xmlNodePtr amounts=camt_one(tx,"AmtDtls");
@@ -169,7 +176,7 @@ static bool camt_detail(xmlNodePtr n,const char *provider_ref,int64_t entry_mino
   {
     xmlNodePtr original=camt_one(amounts,"TxAmt");int64_t amount=0;
     if(!camt_only(amounts,"|TxAmt|")||!camt_only(original,"|Amt|")||
-       !camt_minor_decimal(camt_one(original,"Amt"),true,&amount)||amount!=(entry_minor<0?-entry_minor:entry_minor))return false;
+       !camt_minor_decimal(camt_one(original,"Amt"),currency,&amount)||amount!=(entry_minor<0?-entry_minor:entry_minor))return false;
   }
   xmlNodePtr refs=camt_one(tx,"Refs");
   if(!refs)return false;
@@ -188,12 +195,12 @@ static bool camt_summary_group(xmlNodePtr group,size_t count,int64_t sum,bool to
   if(!camt_only(group,total?"|NbOfNtries|Sum|TtlNetNtry|":"|NbOfNtries|Sum|"))return false;
   char number[16];int64_t amount;size_t parsed=0;
   if(!camt_text(group,"NbOfNtries",number,sizeof(number))||
-     !camt_minor_decimal(camt_one(group,"Sum"),false,&amount)||amount!=sum)return false;
+     !camt_minor_decimal(camt_one(group,"Sum"),NULL,&amount)||amount!=sum)return false;
   for(const char *p=number;*p;p++){if(*p<'0'||*p>'9'||parsed>LEDGER_CAMT053_MAX_ENTRIES)return false;parsed=parsed*10+(*p-'0');}
   if(parsed!=count)return false;
   if(total&&camt_count(group,"TtlNetNtry")){
     xmlNodePtr n=camt_one(group,"TtlNetNtry");
-    if(!camt_only(n,"|Amt|CdtDbtInd|")||!camt_minor_decimal(camt_one(n,"Amt"),false,&amount))return false;
+    if(!camt_only(n,"|Amt|CdtDbtInd|")||!camt_minor_decimal(camt_one(n,"Amt"),NULL,&amount))return false;
     if(camt_eq(n,"CdtDbtInd","DBIT"))amount=-amount;else if(!camt_eq(n,"CdtDbtInd","CRDT"))return false;
     if(amount!=net)return false;
   }
@@ -224,7 +231,9 @@ static bool camt_unsafe_markup(const void *bytes,size_t size){
 }
 bool ledger_camt053_review(database_t *ib,database_t *cfg,const void *bytes,size_t size,ledger_camt053_preview_t *out,char *error,size_t cap){
   if(!out)return false;memset(out,0,sizeof(*out));
-  if(!ib||!cfg||!ledger_camt053_allowed(cfg))return camt_error(error,cap,"camt.053 preview is not supported by this configuration.");
+  const char *country=ledger_camt053_country(cfg);
+  if(!ib||!country)return camt_error(error,cap,"camt.053 preview is not supported by this configuration.");
+  const char *currency=!strcmp(country,"GB")?"GBP":"EUR";
   if(!bytes||!size||size>LEDGER_CAMT053_MAX_BYTES)return camt_error(error,cap,"Statement is empty or exceeds the preview size limit.");
   if(camt_unsafe_markup(bytes,size))return camt_error(error,cap,"Malformed XML, DTD/entity or unsupported camt.053 namespace.");
   xmlDocPtr doc=xmlReadMemory(bytes,(int)size,NULL,"UTF-8",XML_PARSE_NONET|XML_PARSE_NOERROR|XML_PARSE_NOWARNING|XML_PARSE_COMPACT);
@@ -233,7 +242,7 @@ bool ledger_camt053_review(database_t *ib,database_t *cfg,const void *bytes,size
   bool ok=false;size_t rejected_entry=0;
   if(!doc||doc->intSubset||doc->extSubset||!camt_named(root,"Document")||!camt_tree(root,0,&nodes))goto done;
   const db_organization_t *org=(const void*)send_db_message(ib,dbFind,TABLE_ORGANIZATIONS,(void*)(intptr_t)1);
-  if(!org||strcmp(org->country_code,"DE")){why="Statement preview requires a German company book.";goto done;}
+  if(!org||strcmp(org->country_code,country)){why="Statement preview requires a company in the selected country.";goto done;}
   xmlNodePtr msg=camt_one(root,"BkToCstmrStmt"),stmt=camt_one(msg,"Stmt"),header=camt_one(msg,"GrpHdr");
   why="Exactly one complete statement and message header are supported.";
   if(!camt_only(root,"|BkToCstmrStmt|")||!camt_only(msg,"|GrpHdr|Stmt|")||!stmt||!header||
@@ -251,18 +260,19 @@ bool ledger_camt053_review(database_t *ib,database_t *cfg,const void *bytes,size
      strcmp(out->from+19,out->to+19))goto done; // source civil comparison requires identical offset
   char from[11],to[11];memcpy(from,out->from,10);from[10]=0;memcpy(to,out->to,10);to[10]=0;
   xmlNodePtr acct=camt_one(stmt,"Acct"),aid=camt_one(acct,"Id");char iban[35];
-  why="Statement must identify exactly one recorded own German EUR account by IBAN.";
+  why="Statement must identify exactly one recorded own account by country IBAN and base currency.";
   if(!camt_only(acct,"|Id|Ccy|Nm|Svcr|")||camt_count(acct,"Nm")>1||camt_count(acct,"Svcr")>1||!camt_only(aid,"|IBAN|")||
-     !camt_eq(acct,"Ccy","EUR")||!camt_text(aid,"IBAN",iban,sizeof(iban))||
-     !camt_iban(iban,out->iban)||!camt_account(ib,out->iban,&out->own_account_id))goto done;
-  why="Missing, duplicate, non-booked or inconsistent opening/closing EUR balances.";
+     !camt_eq(acct,"Ccy",currency)||!camt_text(aid,"IBAN",iban,sizeof(iban))||
+     !camt_iban(iban,country,out->iban)||!camt_account(ib,out->iban,country,currency,&out->own_account_id))goto done;
+  memcpy(out->currency,currency,4);
+  why="Missing, duplicate, non-booked or inconsistent opening/closing balances.";
   if(camt_count(stmt,"Bal")!=2)goto done;
   bool opening=false,closing=false;
   for(xmlNodePtr n=stmt->children;n;n=n->next)if(camt_named(n,"Bal")){
     xmlNodePtr tp=camt_one(n,"Tp"),code=camt_one(tp,"CdOrPrtry");
     int64_t value;char date[11];
     if(!camt_only(n,"|Tp|Amt|CdtDbtInd|Dt|")||!camt_only(tp,"|CdOrPrtry|")||
-       !camt_only(code,"|Cd|")||!camt_amount(n,&value)||!camt_date(n,"Dt",date))goto done;
+       !camt_only(code,"|Cd|")||!camt_amount(n,currency,&value)||!camt_date(n,"Dt",date))goto done;
     if(camt_eq(code,"Cd","OPBD")&&!opening&&(!strcmp(date,from)||camt_previous_day(from,date))){
       opening=true;out->opening_minor=value;memcpy(out->opening_date,date,11);
     }else if(camt_eq(code,"Cd","CLBD")&&!closing&&!strcmp(date,to)){
@@ -278,9 +288,9 @@ bool ledger_camt053_review(database_t *ib,database_t *cfg,const void *bytes,size
     if(!camt_only(n,"|NtryRef|Amt|CdtDbtInd|Sts|BookgDt|ValDt|AcctSvcrRef|BkTxCd|NtryDtls|AddtlNtryInf|")||
        camt_count(n,"NtryRef")>1||camt_count(n,"AddtlNtryInf")>1||camt_count(n,"ValDt")>1||
        camt_count(n,"BkTxCd")!=1)goto done;
-    why="An entry has missing or unbooked status, invalid EUR amount or date outside the statement.";
+    why="An entry has missing or unbooked status, invalid account-currency amount or date outside the statement.";
     xmlNodePtr status=camt_one(n,"Sts");
-    if(!camt_only(status,"|Cd|")||!camt_eq(status,"Cd","BOOK")||!camt_amount(n,&e->minor)||
+    if(!camt_only(status,"|Cd|")||!camt_eq(status,"Cd","BOOK")||!camt_amount(n,currency,&e->minor)||
        !e->minor||!camt_date(n,"BookgDt",e->booking_date)||strcmp(e->booking_date,from)<0||strcmp(e->booking_date,to)>0)goto done;
     char value_date[11];if(camt_count(n,"ValDt")&&!camt_date(n,"ValDt",value_date))goto done;
     why="Missing or ambiguous unique bank entry reference.";
@@ -292,7 +302,7 @@ bool ledger_camt053_review(database_t *ib,database_t *cfg,const void *bytes,size
        (e->entry_reference[0]&&(!strcmp(e->entry_reference,out->entries[i].entry_reference)||
                                 !strcmp(e->entry_reference,out->entries[i].reference))))goto done;
     why="Unsupported entry details: batch/aggregated movement, FX, charges or ambiguous transaction reference.";
-    if(!camt_detail(n,e->reference,e->minor,e->memo))goto done;
+    if(!camt_detail(n,e->reference,currency,e->minor,e->memo))goto done;
     if(camt_count(n,"AddtlNtryInf")){
       char additional[141];if(!camt_text(n,"AddtlNtryInf",additional,sizeof(additional)))goto done;
       if(!e->memo[0])memcpy(e->memo,additional,strlen(additional)+1);
@@ -379,21 +389,21 @@ static bool camt_append(char *text,size_t cap,size_t *used,const char *format,..
   if(n<0||(size_t)n>=cap-*used)return false;*used+=(size_t)n;return true;
 }
 char *ledger_camt053_text(const ledger_camt053_preview_t *p){
-  if(!p||!p->iban[0]||p->count>LEDGER_CAMT053_MAX_ENTRIES)return NULL;
+  if(!p||!p->iban[0]||(strcmp(p->currency,"EUR")&&strcmp(p->currency,"GBP"))||p->count>LEDGER_CAMT053_MAX_ENTRIES)return NULL;
   size_t cap=2048+p->count*512,used=0;char *text=malloc(cap);
   if(!text)return NULL;
   char open[48],close[48],credit[48],debit[48];
   camt_format_minor(open,p->opening_minor);camt_format_minor(close,p->closing_minor);
   camt_format_minor(credit,p->credit_minor);camt_format_minor(debit,-p->debit_minor);
-  if(!camt_append(text,cap,&used,"%s\n%s: %s\n%s: %s\n%s: %s (EUR, #%d)\n%s: %s – %s\n%s: %s EUR (%s)\n%s: +%s EUR\n%s: %s EUR\n%s: %s EUR (%s)\n%s: %zu\n%s\n\n",
+  if(!camt_append(text,cap,&used,"%s\n%s: %s\n%s: %s\n%s: %s (%s, #%d)\n%s: %s – %s\n%s: %s %s (%s)\n%s: +%s %s\n%s: %s %s\n%s: %s %s (%s)\n%s: %zu\n%s\n\n",
        ui_tr("camt.053.001.08 — booked movements only"),ui_tr("Message"),p->message_id,ui_tr("Statement"),p->statement_id,
-       ui_tr("Own account"),p->iban,p->own_account_id,ui_tr("Source civil period"),p->from,p->to,
-       ui_tr("Opening booked balance"),open,p->opening_date,ui_tr("Credits"),credit,ui_tr("Debits"),debit,
-       ui_tr("Closing booked balance"),close,p->closing_date,ui_tr("Booked entries"),p->count,
+       ui_tr("Own account"),p->iban,p->currency,p->own_account_id,ui_tr("Source civil period"),p->from,p->to,
+       ui_tr("Opening booked balance"),open,p->currency,p->opening_date,ui_tr("Credits"),credit,p->currency,ui_tr("Debits"),debit,p->currency,
+       ui_tr("Closing booked balance"),close,p->currency,p->closing_date,ui_tr("Booked entries"),p->count,
        ui_tr("Reconciled: opening plus signed entries equals closing. This does not establish bank authenticity or match Ledger postings.")))goto fail;
   for(size_t i=0;i<p->count;i++){
     const ledger_camt053_entry_t *e=&p->entries[i];char amount[48];camt_format_minor(amount,e->minor);
-    if(!camt_append(text,cap,&used,"%zu. %s  %s%s EUR  %s\n%s%s%s\n",i+1,e->booking_date,e->minor>0?"+":"",amount,e->reference,
+    if(!camt_append(text,cap,&used,"%zu. %s  %s%s %s  %s\n%s%s%s\n",i+1,e->booking_date,e->minor>0?"+":"",amount,p->currency,e->reference,
          e->entry_reference,e->entry_reference[0]&&e->memo[0]?" · ":"",e->memo))goto fail;
   }
   return text;

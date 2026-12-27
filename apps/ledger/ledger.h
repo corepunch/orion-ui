@@ -64,18 +64,22 @@ static inline unsigned ledger_import_formats(database_t *cfg) {
 }
 static inline bool ledger_import_allowed(database_t *cfg,unsigned format){return (ledger_import_formats(cfg)&format)!=0;}
 // A separate read-only statement preview; never a 1C import capability.
-static inline bool ledger_camt053_allowed(database_t *cfg){
+static inline const char *ledger_camt053_country(database_t *cfg){
   const db_import_option_t *r=cfg?(const void*)send_db_message(cfg,dbFind,TABLE_IMPORT_OPTIONS,(void*)(intptr_t)1):NULL;
   const db_setting_t *profile=cfg?(const void*)send_db_message(cfg,dbFind,TABLE_SETTINGS,(void*)(intptr_t)1):NULL;
-  return r&&r->camt053_v08_preview&&profile&&!strcmp(profile->code,"de-2026")&&!strcmp(profile->currency_code,"EUR");
+  if(!r||!r->camt053_v08_preview||!profile)return NULL;
+  if(!strcmp(profile->code,"de-2026")&&!strcmp(profile->currency_code,"EUR"))return "DE";
+  if(!strcmp(profile->code,"gb-2026")&&!strcmp(profile->currency_code,"GBP"))return "GB";
+  return NULL;
 }
+static inline bool ledger_camt053_allowed(database_t *cfg){return ledger_camt053_country(cfg)!=NULL;}
 enum { LEDGER_CAMT053_MAX_BYTES=1024*1024,LEDGER_CAMT053_MAX_ENTRIES=1000 };
 typedef struct {
   char reference[129],entry_reference[129],booking_date[11],memo[141];
   int64_t minor;
 } ledger_camt053_entry_t;
 typedef struct {
-  char message_id[36],statement_id[36],iban[23],from[32],to[32],opening_date[11],closing_date[11];
+  char message_id[36],statement_id[36],iban[23],currency[4],from[32],to[32],opening_date[11],closing_date[11];
   int own_account_id;
   size_t count;
   int64_t opening_minor,closing_minor,credit_minor,debit_minor;
