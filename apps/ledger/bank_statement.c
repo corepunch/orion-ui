@@ -234,6 +234,46 @@ static bool camt_unsafe_markup(const void *bytes,size_t size){
   }
   return false;
 }
+// Only the primary service reference can identify an existing movement.
+// A secondary reference collision or any partial match is ambiguous.
+static bool camt_evidence(database_t *ib,database_t *cfg,ledger_camt053_preview_t *p){
+  bool overlap=false;
+  for(int pass=0;pass<2;pass++){
+    int table=pass?TABLE_POSTING_REVISIONS:TABLE_DOCUMENTS;
+    result_node_t *rows=(void*)send_db_message(ib,dbFetch,MAKEDWORD(table,0),NULL);
+    bool ok=!ib->error[0];
+    for(result_node_t *node=rows;node&&ok;node=node->next){
+      const db_document_t *d=pass?NULL:*(db_document_t**)node->data;
+      const db_posting_revision_t *rev=pass?*(db_posting_revision_t**)node->data:NULL;
+      if(!d&&!rev){ok=false;break;}
+      const char *key=d?d->bank_transaction:rev->bank_transaction;
+      if(!key[0])continue;
+      for(size_t i=0;i<p->count;i++){
+        ledger_camt053_entry_t *line=&p->entries[i];
+        if(strcmp(key,line->reference)){
+          if(!strcmp(key,line->entry_reference)){ok=false;break;}
+          continue;
+        }
+        overlap=true;
+        if(d){
+          if(line->document_id||!d->posted||d->id<=0||d->bank_account_id!=p->own_account_id)ok=false;
+          else line->document_id=d->id;
+        }else{
+          if(line->revision_id||rev->id<=0||!line->document_id||rev->document_id!=line->document_id)ok=false;
+          else line->revision_id=rev->id;
+        }
+        break;
+      }
+    }
+    free_result_list(rows);
+    if(!ok)return false;
+  }
+  if(!overlap)return true;
+  for(size_t i=0;i<p->count;i++)if(!p->entries[i].revision_id)return false;
+  p->ledger_matched=ledger_bank_statement_matches(ib,cfg,p);
+  return p->ledger_matched;
+}
+
 bool ledger_camt053_review(database_t *ib,database_t *cfg,const void *bytes,size_t size,ledger_camt053_preview_t *out,char *error,size_t cap){
   if(!out)return false;memset(out,0,sizeof(*out));
   const char *country=ledger_camt053_country(cfg);
@@ -324,31 +364,8 @@ bool ledger_camt053_review(database_t *ib,database_t *cfg,const void *bytes,size
   if(summary&&!camt_summary(summary,out))goto done;
   why="Opening balance plus booked entries does not equal the closing balance.";
   if(running!=out->closing_minor)goto done;
-  why="An entry reference already exists in this book; preview refused to avoid ambiguous duplicate bank evidence.";
-  result_node_t *documents=(void*)send_db_message(ib,dbFetch,MAKEDWORD(TABLE_DOCUMENTS,0),NULL);
-  bool duplicate=ib->error[0]!=0;
-  for(result_node_t *node=documents;node&&!duplicate;node=node->next){
-    const db_document_t *d=*(db_document_t**)node->data;
-    if(!d||d->bank_account_id!=out->own_account_id||!d->bank_transaction[0])continue;
-    for(size_t i=0;i<out->count;i++)if(!strcmp(d->bank_transaction,out->entries[i].reference)||
-       (out->entries[i].entry_reference[0]&&!strcmp(d->bank_transaction,out->entries[i].entry_reference))){
-      duplicate=true;rejected_entry=i+1;break;
-    }
-  }
-  free_result_list(documents);if(duplicate)goto done;
-  // Match the native bank posting source-key guard: retained bank references
-  // are reserved globally, even after the original document is removed.
-  result_node_t *history=(void*)send_db_message(ib,dbFetch,MAKEDWORD(TABLE_POSTING_REVISIONS,0),NULL);
-  duplicate=ib->error[0]!=0;
-  for(result_node_t *node=history;node&&!duplicate;node=node->next){
-    const db_posting_revision_t *rev=*(db_posting_revision_t**)node->data;
-    if(!rev||!rev->bank_transaction[0])continue;
-    for(size_t i=0;i<out->count;i++)if(!strcmp(rev->bank_transaction,out->entries[i].reference)||
-       (out->entries[i].entry_reference[0]&&!strcmp(rev->bank_transaction,out->entries[i].entry_reference))){
-      duplicate=true;rejected_entry=i+1;break;
-    }
-  }
-  free_result_list(history);if(duplicate)goto done;
+  why="A reference already exists in this book. Check the full period, account, amounts, dates and reversals.";
+  if(!camt_evidence(ib,cfg,out))goto done;
   ok=true;
 done:
   if(doc)xmlFreeDoc(doc);
@@ -395,7 +412,7 @@ static bool camt_append(char *text,size_t cap,size_t *used,const char *format,..
 }
 char *ledger_camt053_text(const ledger_camt053_preview_t *p){
   if(!p||!p->iban[0]||(strcmp(p->currency,"EUR")&&strcmp(p->currency,"GBP"))||p->count>LEDGER_CAMT053_MAX_ENTRIES)return NULL;
-  size_t cap=2048+p->count*512,used=0;char *text=malloc(cap);
+  size_t cap=2048+p->count*640,used=0;char *text=malloc(cap);
   if(!text)return NULL;
   char open[48],close[48],credit[48],debit[48];
   camt_format_minor(open,p->opening_minor);camt_format_minor(close,p->closing_minor);
@@ -405,11 +422,14 @@ char *ledger_camt053_text(const ledger_camt053_preview_t *p){
        ui_tr("Own account"),p->iban,p->currency,p->own_account_id,ui_tr("Source civil period"),p->from,p->to,
        ui_tr("Opening booked balance"),open,p->currency,p->opening_date,ui_tr("Credits"),credit,p->currency,ui_tr("Debits"),debit,p->currency,
        ui_tr("Closing booked balance"),close,p->currency,p->closing_date,ui_tr("Booked entries"),p->count,
-       ui_tr("Reconciled: opening plus signed entries equals closing. This does not establish bank authenticity or match Ledger postings.")))goto fail;
+       p->ledger_matched?ui_tr("All booked entries and balances match the Bank Ledger for this period. Bank authenticity is unverified."):
+       ui_tr("Statement totals agree. No Ledger postings were matched. Bank authenticity is unverified.")))goto fail;
   for(size_t i=0;i<p->count;i++){
     const ledger_camt053_entry_t *e=&p->entries[i];char amount[48];camt_format_minor(amount,e->minor);
     if(!camt_append(text,cap,&used,"%zu. %s  %s%s %s  %s\n%s%s%s\n",i+1,e->booking_date,e->minor>0?"+":"",amount,p->currency,e->reference,
          e->entry_reference,e->entry_reference[0]&&e->memo[0]?" · ":"",e->memo))goto fail;
+    if(p->ledger_matched&&!camt_append(text,cap,&used,"%s #%d · %s #%d\n",
+       ui_tr("Document"),e->document_id,ui_tr("Posting revision"),e->revision_id))goto fail;
   }
   return text;
 fail:free(text);return NULL;

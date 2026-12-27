@@ -88,7 +88,7 @@ Sources: [MTCA Fiscal Receipts, Invoices and Credit Notes](https://mtca.gov.mt/b
 
 A synthetic camt.053.001.08 file with a recorded MT IBAN in EUR can be
 reviewed locally. The preview checks booked balances and signed movements.
-Bank-specific exports and matching against payments remain unverified.
+A full-period comparison requires exact local bank postings and retained revisions. R1 supports one domestic IBAN and statement arithmetic only. Individual bank exports remain unverified.
 The preview creates no postings and uploads no file.
 
 ### Internal management exports

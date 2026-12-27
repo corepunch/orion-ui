@@ -1605,7 +1605,10 @@ static void ledger_ui_camt053_preview(lua_State *L){
     free(preview);return;
   }
   char summary[160],*details=ledger_camt053_text(preview);
-  snprintf(summary,sizeof(summary),"%s • %s • %zu %s",preview->statement_id,preview->currency,preview->count,ui_tr("booked entries"));
+  if(preview->ledger_matched)
+    snprintf(summary,sizeof(summary),"%s • %s • %s",preview->statement_id,preview->currency,ui_tr("Bank Ledger match"));
+  else
+    snprintf(summary,sizeof(summary),"%s • %s • %zu %s",preview->statement_id,preview->currency,preview->count,ui_tr("booked entries"));
   free(preview);
   if(details){camt053_dialog_t state={summary,details};
     show_dialog_from_form(&ledger_camt053_preview_form,NULL,g_ledger->main_win,camt053_preview_proc,&state);free(details);}
