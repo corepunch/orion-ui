@@ -1,0 +1,25 @@
+{
+  "purpose": "Additive schema for an isolated lifecycle-enabled Ledger database",
+  "addColumns": {
+    "account_generations": [
+      {"key": "mutation_nonce", "type": "varchar", "size": 32, "required": false}
+    ]
+  },
+  "tables": [
+    {
+      "id": "account_deletion_requests",
+      "rowSecurity": true,
+      "permissions": [],
+      "columns": [
+        {"key": "generation", "type": "varchar", "size": 64, "required": true},
+        {"key": "policy_version", "type": "varchar", "size": 64, "required": true},
+        {"key": "request_hash", "type": "varchar", "size": 64, "required": true},
+        {"key": "requested_at", "type": "integer", "required": true},
+        {"key": "state", "type": "varchar", "size": 32, "required": true}
+      ],
+      "indexes": [
+        {"key": "generation_key", "type": "unique", "attributes": ["generation"]}
+      ]
+    }
+  ]
+}

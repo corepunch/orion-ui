@@ -103,7 +103,7 @@ static void test_lifecycle_preview_choice(preview_choice_t choice){
   PASS();
 }
 
-int main(int argc,char **argv){
+static int preview_main(int argc,char **argv){
   if(argc==4&&!strcmp(argv[1],"--emit-intent")){
     const char *names[]={"escape","unchecked","confirm","export","close"};
     int choice=0;while(choice<5&&strcmp(argv[2],names[choice]))choice++;
@@ -118,4 +118,12 @@ int main(int argc,char **argv){
   TEST_START("Ledger native test-only account deletion intent");
   for(int choice=0;choice<5;choice++)test_lifecycle_preview_choice((preview_choice_t)choice);
   TEST_END();
+}
+
+int main(int argc,char **argv){
+  // The actual modal event loop paints even when driven by synthetic input.
+  if(!ui_init_graphics(UI_INIT_HIDDEN,"Ledger deletion intent",640,480))return 1;
+  int result=preview_main(argc,argv);
+  ui_shutdown_graphics();
+  return result;
 }

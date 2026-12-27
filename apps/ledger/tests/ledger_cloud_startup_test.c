@@ -174,50 +174,11 @@ static void startup_paths(void){
   PASS();
 }
 #ifdef LEDGER_NATIVE_APPWRITE
-// Opt-in only. A new anonymous session is created by the real welcome flow.
-static bool guest_matches(const char *name) {
-  void *xml=NULL;
-  size_t len=0;
-  char error[256]={0};
-  if(!ledger_cloud_native_login(g_ledger->share_dir,g_ledger->configuration,"","","",
-                                LEDGER_BOOK_DEMO,&xml,&len,error,sizeof(error)))return false;
-  xmlDocPtr doc=xmlReadMemory(xml,(int)len,NULL,NULL,XML_PARSE_NONET);
-  free(xml);
-  if(!doc)return false;
-  xmlNodePtr root=xmlDocGetRootElement(doc);
-  int documents=0,entries=0,rows=0;
-  bool matched=false;
-  for(xmlNodePtr table=xmlFirstElementChild(root);table;table=xmlNextElementSibling(table)){
-    for(xmlNodePtr row=xmlFirstElementChild(table);row;row=xmlNextElementSibling(row)){
-      rows++;
-      if(xmlStrEqual(table->name,BAD_CAST "documents"))documents++;
-      if(xmlStrEqual(table->name,BAD_CAST "entries"))entries++;
-      if(!xmlStrEqual(table->name,BAD_CAST "counterparties"))continue;
-      xmlChar *id=xmlGetProp(row,BAD_CAST "id"),*value=xmlGetProp(row,BAD_CAST "name");
-      if(xmlStrEqual(id,BAD_CAST "1"))matched=xmlStrEqual(value,BAD_CAST name);
-      xmlFree(id);xmlFree(value);
-    }
-  }
-  xmlFreeDoc(doc);
-  fprintf(stderr,"Guest reopen: %d rows, %d documents, %d entries, field match=%d\n",rows,documents,entries,matched);
-  return matched && rows==192 && documents==16 && entries==58;
-}
+#include "ledger_guest_save_check.h"
 
-static bool guest_save_check(void) {
-  database_t *ib=g_ledger->ib;
-  if(!g_ledger->demo_mode || !ledger_cloud_native_demo_active() || strcmp(g_ledger->configuration,"ru-2026") ||
-     ib->source_path[0] || g_ledger->data_dir[0] || ib->dirty)return false;
-  const db_counterparty_t *row=(const void *)send_db_message(ib,dbFind,TABLE_COUNTERPARTIES,(void *)(intptr_t)1);
-  if(!row)return false;
-  db_counterparty_t original=*row,edit=original;
-  snprintf(edit.name,sizeof(edit.name),"Guest QA round trip");
-  if(!strcmp(original.name,edit.name) || !send_db_message(ib,dbUpdate,TABLE_COUNTERPARTIES,&edit))return false;
-  sleep(2); // The guest service permits at most one committed edit per second.
-  if(!send_db_message(ib,dbSave,0,NULL))return false;
-  bool matched=guest_matches(edit.name);
-  sleep(2);
-  if(!send_db_message(ib,dbUpdate,TABLE_COUNTERPARTIES,&original) || !send_db_message(ib,dbSave,0,NULL))return false;
-  return guest_matches(original.name) && matched;
+static bool await_guest_save_slot(void) {
+  // The guest service permits at most one committed edit per second.
+  return sleep(2)==0;
 }
 #endif
 int main(int argc,char **argv){
@@ -241,7 +202,8 @@ int main(int argc,char **argv){
   }
   // Optional offscreen walkthrough. Only loopback Orion QA control; never capture a desktop.
   bool check_guest=argc>=3 && !strcmp(argv[1],"--visual-guest-save");
-  if(argc>=3 && (!strcmp(argv[1],"--visual-qa") || check_guest)){
+  bool account_data=argc>=3 && !strcmp(argv[1],"--visual-account");
+  if(argc>=3 && (!strcmp(argv[1],"--visual-qa") || check_guest || account_data)){
     int port=atoi(argv[2]);if(port<1024 || port>65535)return 2;
     bool dark=false;
     char *lang="en",*configuration=NULL;
@@ -255,8 +217,9 @@ int main(int argc,char **argv){
     set_appearance(dark?APPEARANCE_DARK:APPEARANCE_LIGHT);if(!axRCStart((uint16_t)port))return 2;
     char *args[]={"ledger","--lang",lang,"--no-assistant","--storage","choose","--config",configuration,NULL};
     bool opened=gem_init(configuration?8:4,args,0);
+    if(account_data && opened)post_message(g_ledger->main_win,evCommand,ID_FILE_ACCOUNT_DATA,0);
     if(check_guest && opened){
-      bool verified=guest_save_check();
+      bool verified=guest_save_check(g_ledger,configuration,await_guest_save_slot);
       fprintf(stderr,"Guest save and restore: %s\n",verified?"PASS":"FAIL");
       fflush(stderr);
       if(!verified)opened=false;

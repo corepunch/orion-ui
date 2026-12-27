@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 import sys
 import tempfile
@@ -42,6 +43,22 @@ class ReleaseProfilesTest(unittest.TestCase):
                 self.assertEqual({p.name for p in staged.iterdir() if p.is_dir()}, PUBLIC)
                 self.assertTrue((SOURCE / "ru-2026").is_dir())
                 self.assertEqual(len(catalog.find("languages").findall("language")), 4)
+
+    def test_r1_client_has_only_public_routes_and_five_countries(self) -> None:
+        for layout in ("bundle", "package"):
+            with self.subTest(layout=layout), tempfile.TemporaryDirectory() as temporary:
+                root, staged = self.stage(Path(temporary), layout)
+                config = staged.parent / "appwrite-v5.json"
+                config.write_text("{}", encoding="utf-8")
+                release_profiles.filter_stage(root, layout, SOURCE, r1=True)
+                self.assertEqual({p.name for p in staged.iterdir() if p.is_dir()}, PUBLIC)
+                self.assertEqual(json.loads(config.read_text(encoding="utf-8")), {
+                    "project_id": "6b2eb951002b271cdaaa", "function_id": "ledger-v5",
+                    "enabled": True, "signup": True, "public_demo": True,
+                    "demo_function_id": "ledger-demo", "reviewed_example": "de-2026",
+                    "reviewed_example_name": "Musterfirma GmbH (DEMO)",
+                    "account_export_preview": False, "deletion_policy": "synthetic-r1",
+                })
 
     def test_incomplete_profile_blocks_filter_without_discarding_unknown(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
