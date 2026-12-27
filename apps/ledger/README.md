@@ -40,6 +40,14 @@ actions disabled. The public package built with `--r1` connects to the live R1
 synthetic test service and offers **Sign in**, **Create account** and
 **Open demo company**. Use disposable accounts and synthetic data only.
 
+For Windows x64, build in MSYS2 UCRT64 with the dependencies in the
+[platform workflow](../../.github/workflows/platform-builds.yml), including
+curl and OpenSSL. Run `make -j4 all` followed by
+`sh scripts/bundle-apps.sh windows-x86_64 dist ledger`. Extract the entire
+ZIP and run `ledger\bin\ledger.exe`. The client uses Windows trusted roots
+and carries its own runtime DLLs. No operator API key is needed. The
+published Windows 1.0.14 build predates this support.
+
 On 2026-12-27, direct sign-in, book creation, draft saves and sign-in again
 were verified for Germany, the United Kingdom, Ireland and Malta. New Zealand
 cloud books remain blocked. Separate desktop checks verified saving, reopening

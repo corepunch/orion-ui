@@ -4,7 +4,7 @@
 #ifdef __APPLE__
 #include <TargetConditionals.h>
 #endif
-#if defined(HAVE_LUA) && ((defined(__APPLE__) && TARGET_OS_OSX) || (defined(__linux__) && !defined(__ANDROID__)))
+#if defined(HAVE_LUA) && (defined(_WIN32) || (defined(__APPLE__) && TARGET_OS_OSX) || (defined(__linux__) && !defined(__ANDROID__)))
 #define LEDGER_NATIVE_APPWRITE 1
 #endif
 typedef enum { PORT_REFUSED=0,PORT_COMPLETE=1,PORT_PUBLISH_UNCONFIRMED=2 } port_result_t;
