@@ -62,16 +62,19 @@ static void startup_paths(void){
   ASSERT_STR_EQUAL(LEDGER_DEFAULT_CONFIGURATION,"de-2026");
   database_t *release_catalog=create_database_with_schema("release_catalog_test","db_schema_xml",&ledger_catalog_schema,"");
   ASSERT_NOT_NULL(release_catalog);
-  const char *release_profiles[]={"de-2026","gb-2026","ie-2026","nz-2026","mt-2026"};
+  const db_configuration_t release_profiles[]={
+    {.id=4,.code="de-2026",.name="Germany"}, {.id=5,.code="gb-2026",.name="United Kingdom"},
+    {.id=6,.code="ie-2026",.name="Ireland"}, {.id=8,.code="mt-2026",.name="Malta"}
+  };
   for(size_t i=0;i<ARRAY_LEN(release_profiles);i++){
-    db_configuration_t profile={.id=(int)i+4};
-    snprintf(profile.code,sizeof(profile.code),"%s",release_profiles[i]);
-    snprintf(profile.name,sizeof(profile.name),"%s",release_profiles[i]);
+    db_configuration_t profile=release_profiles[i];
     ASSERT(send_db_message(release_catalog,dbInsert,TABLE_CONFIGURATIONS,&profile),"insert release profile into filtered catalog");
   }
   result_node_t *release_rows=(result_node_t *)send_db_message(release_catalog,dbFetch,MAKEDWORD(TABLE_CONFIGURATIONS,0),NULL);
-  ASSERT(count_result_list(release_rows)==5 &&
-         !ledger_catalog_has_configuration(release_catalog,"ru-2026"),"filtered release catalog offers five profiles and no Russian profile");
+  ASSERT(count_result_list(release_rows)==4 &&
+         ledger_catalog_has_configuration(release_catalog,"mt-2026") &&
+         !ledger_catalog_has_configuration(release_catalog,"nz-2026") &&
+         !ledger_catalog_has_configuration(release_catalog,"ru-2026"),"filtered release catalog offers only DE, GB, IE and MT");
   free_result_list(release_rows);
   const char *ru_name="ООО \"Ромашка\"",*de_name="Musterfirma GmbH (DEMO)";
   ledger_demo_choice_t demo=ledger_demo_choice(release_catalog,"ru-2026",ru_name);

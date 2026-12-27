@@ -32,7 +32,7 @@ def verify_public_stage():
     assert {p.name for p in built.glob('*appwrite*')}=={'appwrite_v5.lua','appwrite-v5.json','appwrite-v5-client.lua','appwrite-v5-schema.json','appwrite-v5-account-export.lua'}
     sys.path.insert(0,str(ROOT/'apps/ledger/tools'))
     import release_profiles
-    countries={'de-2026','gb-2026','ie-2026','nz-2026','mt-2026'}
+    countries={'de-2026','gb-2026','ie-2026','mt-2026'}
     for layout,relative in (('bundle','root/orion/share/ledger/configurations'),('package','opt/orion/share/ledger/configurations')):
         with tempfile.TemporaryDirectory(prefix='orion-'+layout+'.') as tmp:
             stage=Path(tmp);destination=stage/relative;destination.parent.mkdir(parents=True)
@@ -47,7 +47,7 @@ def verify_public_stage():
             rows=ET.parse(destination/'index.xml').getroot().find('configurations').findall('configuration')
             assert {r.get('code') for r in rows}==countries
             assert {p.name for p in destination.iterdir() if p.is_dir()}==countries
-    print('R1 release bundle and package: only DE, GB, IE, NZ, MT. Sign-in, registration and German demo enabled. Development settings untouched.',flush=True)
+    print('R1 release bundle and package: only DE, GB, IE, MT. Sign-in, registration and German demo enabled. Development settings untouched.',flush=True)
 
 
 def verify_empty_current(binary,share,fixture,deleted_draft=False,german=False,baseline=None):

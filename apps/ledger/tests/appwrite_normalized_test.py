@@ -345,6 +345,22 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
             post.append(["revision_lines",k,"c",{"ord":k*1024,"revision_id":999,"source_line_id":row["id"],
                 **{x:v for x,v in row.items() if x not in ("id","document_id")}}])
         self.assertFalse(any(c[0]=="doc_lines" for c in post))
+        # Matching GL and revision rows alone cannot establish that the
+        # journal agrees with the invoice's gross amount and booking date.
+        for change in ({"amount_minor":23999},{"date":"2030-01-01"},{"debit_id":2}):
+            bad=deepcopy(post)
+            for table,_,_,values in bad:
+                if table in ("entries","revision_entries"):values.update(change)
+            with self.assertRaisesRegex(ValueError,"Journal does not reconcile"):
+                store.save(ACCOUNT,b,2,"bad-journal",bad)
+        # Offsetting errors preserve every header sum and both captures.
+        bad=deepcopy(post)
+        for i,row in enumerate(exact):
+            changed=row["total_minor"]+(-1 if i else 1)
+            bad.append(["doc_lines",row["id"],"u",{"total_minor":changed}])
+            bad[4+i][3]["total_minor"]=changed
+        with self.assertRaisesRegex(ValueError,"Inconsistent exact invoice line"):
+            store.save(ACCOUNT,b,2,"bad-lines",bad)
         # Omitting untouched source line fails, regardless of balanced header.
         for bad in (post[:-1],deepcopy(post)):
             if len(bad)==len(post):bad[-1][3]["amount_minor"]+=1

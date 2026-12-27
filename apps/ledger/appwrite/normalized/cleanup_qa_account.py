@@ -48,7 +48,7 @@ def _verified_auth_inventory(request, uid):
     return len(sessions)
 
 
-def _owned_rows(db, book, generation, schema):
+def _owned_rows(db, book, generation, schema, *, observe=None, limit=MAX_QA_ROWS):
     seed_id = rid(["seed-intent", book])
     intent = db.get("n_seed_intents", seed_id)
     if intent is not None:
@@ -66,21 +66,28 @@ def _owned_rows(db, book, generation, schema):
         for row in db.all(logical, {"book_key": book}):
             _private_row(row)
             native = integer(row.get("id"))
-            if seed is None or row.get("seed_key") != seed or row.get("$id") != rid(["row", book, seed, table, native]):
+            if (seed is None or row.get("book_key") != book or row.get("seed_key") != seed
+                    or row.get("$id") != rid(["row", book, seed, table, native])):
                 raise PermissionError("Unexpected QA native row")
             rows.append((logical, row["$id"]))
-            if len(rows) > MAX_QA_ROWS:
+            if observe is not None:
+                observe(logical, row)
+            if len(rows) > limit:
                 raise PermissionError("QA cleanup row cap exceeded")
     for row in db.all("n_revisions", {"book_key": book}):
         _private_row(row)
-        if (seed is None or row.get("seed_key") != seed or row.get("actor_generation") != generation
+        if (seed is None or row.get("book_key") != book or row.get("seed_key") != seed or row.get("actor_generation") != generation
                 or row.get("$id") != rid(["revision", book, integer(row.get("revision"))])):
             raise PermissionError("Unexpected QA revision")
         rows.append(("n_revisions", row["$id"]))
-        if len(rows) > MAX_QA_ROWS:
+        if observe is not None:
+            observe("n_revisions", row)
+        if len(rows) > limit:
             raise PermissionError("QA cleanup row cap exceeded")
     if intent is not None:
         rows.append(("n_seed_intents", seed_id))
+        if observe is not None:
+            observe("n_seed_intents", intent)
     return rows
 
 

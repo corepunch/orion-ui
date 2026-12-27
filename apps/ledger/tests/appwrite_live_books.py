@@ -201,6 +201,8 @@ def verify_book(api, name, key, revision, expected):
                     f"Wrong native order for {table}")
             value = entry.get("v")
             require(value == row, f"Reopened {table} values differ from the saved book")
+    return {"root": opened["root"],
+            "tables": {name: [entry["v"] for entry in rows] for name, rows in tables.items()}}
 
 
 def exercise(api, email, password, uid, run, schema, report=print):

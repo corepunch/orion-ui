@@ -26,7 +26,7 @@ jobs:
       - run: brew install cglm lua@5.4 libxml2
       - name: Build and verify the isolated Ledger App Sandbox bundle
         run: make -j3 mac-ledger-sandbox-smoke
-      - name: Launch five public profiles from the signed bundle outside the checkout
+      - name: Launch all public profiles from the signed bundle outside the checkout
         timeout-minutes: 11
         run: |
           python3 -B packaging/macos/ledger_sandbox_witness.py \
