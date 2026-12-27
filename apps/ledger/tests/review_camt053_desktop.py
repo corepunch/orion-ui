@@ -17,6 +17,10 @@ def main():
     parser.add_argument('--app',type=Path,required=True)
     parser.add_argument('--header',type=Path,required=True)
     parser.add_argument('--test-binary',type=Path,required=True)
+    source=parser.add_mutually_exclusive_group()
+    source.add_argument('--synthetic-book',type=Path,help='Read a disposable v11 QA snapshot with the fixture IBAN')
+    source.add_argument('--posted',action='store_true',
+                        help='Use test_ledger_management_report_test to compare retained native postings')
     parser.add_argument('--proof',type=Path,required=True)
     parser.add_argument('--profile',choices=('de-2026','gb-2026','ie-2026','mt-2026'),default='de-2026')
     arg=parser.parse_args()
@@ -30,11 +34,22 @@ def main():
     with tempfile.TemporaryDirectory(prefix='ledger-camt053-offscreen-') as name:
         d=Path(name);home=d/'home';home.mkdir();book=d/'book';book.mkdir()
         target=book/'infobase.xml';fixture=d/'statement.xml'
-        subprocess.run([str(arg.test_binary.resolve())],cwd=ROOT,
-                       env={**os.environ,capture:str(fixture)},check=True,timeout=60)
-        iban=ElementTree.parse(fixture).findtext('.//{*}Acct/{*}Id/{*}IBAN')
-        assert iban and iban.startswith(country)
-        target.write_text(f'<ib orion-version="11"><organizations><organization id="1" name="Synthetic UI preview" country_code="{country}"/></organizations><bank_accounts><bank_account id="1" organization_id="1" number="{iban}"/></bank_accounts></ib>')
+        if arg.posted:
+            subprocess.run([str(arg.test_binary.resolve())],cwd=ROOT,
+                           env={**os.environ,'LEDGER_BANK_MATCH_CAPTURE_DIR':str(d)},check=True,timeout=60)
+            target.write_bytes((d/(arg.profile+'-match-book.xml')).read_bytes())
+            fixture=d/(arg.profile+'-match-statement.xml')
+        else:
+            subprocess.run([str(arg.test_binary.resolve())],cwd=ROOT,
+                           env={**os.environ,capture:str(fixture)},check=True,timeout=60)
+            iban=ElementTree.parse(fixture).findtext('.//{*}Acct/{*}Id/{*}IBAN')
+            assert iban and iban.startswith(country)
+            if arg.synthetic_book:
+                target.write_bytes(arg.synthetic_book.read_bytes())
+                accounts=ElementTree.parse(target).findall('./bank_accounts/*')
+                assert len(accounts)==1 and accounts[0].get('number')==iban
+            else:
+                target.write_text(f'<ib orion-version="11"><organizations><organization id="1" name="Synthetic UI preview" country_code="{country}"/></organizations><bank_accounts><bank_account id="1" organization_id="1" number="{iban}"/></bank_accounts></ib>')
         env=dict(os.environ,HOME=str(home),CFFIXED_USER_HOME=str(home),XDG_CONFIG_HOME=str(home))
         p=port();logpath=proof/'synthetic-native.log'
         with logpath.open('wb') as log:
@@ -68,7 +83,12 @@ def main():
                 click(7,'Open File')
                 window('Bank Statement Preview')
                 summary=command('get_text %d Bank Statement Preview'%controls['ID_CAMT053_PREVIEW_SUMMARY'])
-                assert 'QA-STATEMENT' in summary and currency in summary and '3 booked entries' in summary,summary
+                if arg.posted:
+                    assert 'QA-POSTED' in summary and currency in summary and 'Bank Ledger match' in summary,summary
+                    # RC get_text returns the control title. The C fixture reads
+                    # the MultiEdit buffer via edGetText to verify posting IDs.
+                else:
+                    assert 'QA-STATEMENT' in summary and currency in summary and '3 booked entries' in summary,summary
                 take_shot(p,proof/'bank-statement-preview.png')
                 click('ID_CAMT053_PREVIEW_CLOSE','Bank Statement Preview')
                 time.sleep(.3)

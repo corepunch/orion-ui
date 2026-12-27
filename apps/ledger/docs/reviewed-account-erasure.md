@@ -76,6 +76,28 @@ obtain fresh evidence and repeat the review. The date never releases data
 automatically. Use the exception path below for unresolved holds. Keep
 the review and case digests inside the restricted register.
 
+### Review deadlines across pending cases
+
+Run the [offline deadline queue](../appwrite/normalized/retention_queue.py)
+on the current restricted register. Its JSON object has
+`format` set to `ledger.r1-retention-register.v1` and an array named `cases`.
+Each element contains the original `case`, `case_digest`, `external_sources`
+and `source_review_digest` from the steps above. Include each pending
+request once. The limit is 1,000 cases and 8 MiB of ASCII JSON per file.
+
+```sh
+python3 -B "$operator/retention_queue.py" \
+  < "$case_dir/retention-register.json" > "$case_dir/review-queue.json"
+```
+
+The queue sorts cases by the earliest deadline. Use the one-based
+`register_position` to find the original case in that exact input. A case
+with both overdue and upcoming reviews counts once as due. Deadline counts
+include every retained source separately. Cases without retained sources
+still await operator review. Keep both files restricted. Missing evidence,
+a changed digest or conflicting cases stop the entire run. The tool cannot
+authenticate the register, establish completeness or grant permission to erase.
+
 ### Apply an approved decision
 
 For an authorized decision only, supply `approved.json` in the same private
