@@ -18,7 +18,8 @@ synthetic account deletion request that blocked further access.
 The public package enables this service with `--r1`. Use disposable
 accounts and synthetic data only. This service has no production, legal
 or accounting approval. The default development configuration leaves
-cloud actions disabled. Public packages carry DE, GB, IE, NZ and MT.
+cloud actions disabled. Public packages carry DE, GB, IE and MT.
+See [live service postings and account erasure](../docs/four-country-r1.md).
 Romashka remains an internal synthetic fixture.
 
 Offline checks:

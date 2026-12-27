@@ -39,12 +39,14 @@ class ReleaseProfilesTest(unittest.TestCase):
                 catalog = release_profiles.ET.parse(staged / "index.xml").getroot()
                 rows = catalog.find("configurations").findall("configuration")
                 self.assertEqual({row.get("code") for row in rows}, PUBLIC)
-                self.assertEqual({row.get("id") for row in rows}, {"4", "5", "6", "7", "8"})
+                self.assertEqual({row.get("id") for row in rows}, {"4", "5", "6", "8"})
                 self.assertEqual({p.name for p in staged.iterdir() if p.is_dir()}, PUBLIC)
                 self.assertTrue((SOURCE / "ru-2026").is_dir())
+                self.assertTrue((SOURCE / "nz-2026").is_dir())
+                self.assertTrue((root / ".filtered-profiles/nz-2026").is_dir())
                 self.assertEqual(len(catalog.find("languages").findall("language")), 4)
 
-    def test_r1_client_has_only_public_routes_and_five_countries(self) -> None:
+    def test_r1_client_has_only_public_routes_and_four_countries(self) -> None:
         for layout in ("bundle", "package"):
             with self.subTest(layout=layout), tempfile.TemporaryDirectory() as temporary:
                 root, staged = self.stage(Path(temporary), layout)

@@ -11,9 +11,13 @@ On 2026-12-27, a native Ledger session against Appwrite R1 verified fresh
 sign-in, confirmed submission, the same pending receipt after signing in
 again, and refusal to read the fenced account's books. A separate QA operator
 then removed that synthetic owner, four books and 42 rows and verified their
-absence. The operator path is restricted to explicitly identified synthetic R1
-accounts and records. Customer accounts still require a reviewed retention and
-erasure procedure, including completion evidence.
+absence. That QA-only utility remains restricted to disposable identities.
+
+The subsequent [reviewed erasure procedure](reviewed-account-erasure.md)
+was exercised against ordinary password accounts with synthetic service
+invoices. It verifies removal from the active R1 database and Appwrite
+identity service. Commercial operation still requires an approved policy,
+external retention handling and delivery of a completion notice.
 
 The [local protocol proof](account-lifecycle-isolated-proof.md) covers
 transaction races and retries. The [provider transaction witness](account-lifecycle-provider-proof.md)
@@ -27,7 +31,7 @@ build until actual lawful retention/deletion workflow and disclosures pass.
 
 ## Required before release
 
-- Publish reviewed privacy/retention policy for all five countries, including
+- Publish reviewed privacy/retention policy for DE, GB, IE and MT, including
   actual retained data categories, legal basis, durations, controller/support
   contact, completion time, shared-business responsibilities and access/export.
   A business-record editing restriction is not blanket permission to retain

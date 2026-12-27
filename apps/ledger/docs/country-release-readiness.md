@@ -4,6 +4,12 @@
 **Code reviewed:** `main` at [`9b669af0c43db9e4fed1909e1de02a83b731edf1`](https://github.com/corepunch/orion-ui/commit/9b669af0c43db9e4fed1909e1de02a83b731edf1)  
 **Purpose:** keep a clear boundary between a workflow the product actually tests and a country's broader accounting/tax obligations. A green synthetic case is not legal advice, provider certification or commercial release approval. Rates and statutory facts must be rechecked for each release.
 
+## Current release scope
+
+The [27 December four-country R1 evidence](four-country-r1.md) supersedes
+the package list and cloud verification status below. The five-country
+matrix remains a historical record of local coverage.
+
 ## Product scope that has evidence
 
 | Jurisdiction | Bounded tested workflow | Evidence and authorities | Explicitly not supported by this evidence |

@@ -12,8 +12,9 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-RELEASE_COUNTRIES = ("de", "gb", "ie", "nz", "mt")
-PROFILE_IDS = {f"{country}-2026": number for country, number in zip(RELEASE_COUNTRIES, range(4, 9))}
+# Catalog IDs are persistent. Filtering a release must never renumber Malta.
+PROFILE_IDS = {"de-2026": 4, "gb-2026": 5, "ie-2026": 6, "nz-2026": 7, "mt-2026": 8}
+RELEASE_COUNTRIES = ("de", "gb", "ie", "mt")
 RELEASE_LAYOUTS = {
     "bundle": ("orion-bundle.", "root/orion/share/ledger/configurations"),
     "package": ("orion-package.", "opt/orion/share/ledger/configurations"),

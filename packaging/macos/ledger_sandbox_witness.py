@@ -16,7 +16,7 @@ from bundle import LEDGER_SMOKE_ENTITLEMENTS, LEDGER_SMOKE_ID, LEDGER_SMOKE_NAME
 
 
 # Independent expectations: package order/names must not be able to weaken the test.
-PUBLIC = {"de-2026": "4", "gb-2026": "5", "ie-2026": "6", "nz-2026": "7", "mt-2026": "8"}
+PUBLIC = {"de-2026": "4", "gb-2026": "5", "ie-2026": "6", "mt-2026": "8"}
 
 
 def verify_signature(app: Path) -> None:
