@@ -2,6 +2,9 @@
 #include "test_env.h"
 #include "apps/ledger/ledger.h"
 #include <orion/user/file.h>
+#ifndef _WIN32
+#include <unistd.h>
+#endif
 #include "apps/ledger/tests/test_databases.h"
 
 #define CAMT_ROOT "<Document xmlns=\"urn:iso:std:iso:20022:tech:xsd:camt.053.001.08\">"
@@ -10,8 +13,8 @@
 #define CAMT_SUM "<TxsSummry><TtlNtries><NbOfNtries>3</NbOfNtries><Sum>163.56</Sum><TtlNetNtry><Amt>83.36</Amt><CdtDbtInd>CRDT</CdtDbtInd></TtlNetNtry></TtlNtries><TtlCdtNtries><NbOfNtries>2</NbOfNtries><Sum>123.46</Sum></TtlCdtNtries><TtlDbtNtries><NbOfNtries>1</NbOfNtries><Sum>40.10</Sum></TtlDbtNtries></TxsSummry>"
 #define NTRY_HEAD(ref,amount,dir,date) "<Ntry><NtryRef>" ref "</NtryRef><Amt Ccy=\"EUR\">" amount "</Amt><CdtDbtInd>" dir "</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts><BookgDt><Dt>" date "</Dt></BookgDt><AcctSvcrRef>" ref "-BANK</AcctSvcrRef><BkTxCd><Prtry><Cd>QA</Cd></Prtry></BkTxCd>"
 #define CAMT_ENTRY1 NTRY_HEAD("QA1","123.45","CRDT","2027-01-03") "<NtryDtls><TxDtls><Refs><AcctSvcrRef>QA1-BANK</AcctSvcrRef></Refs><AmtDtls><TxAmt><Amt Ccy=\"EUR\">123.45</Amt></TxAmt></AmtDtls><RmtInf><Ustrd>Synthetic &amp; test</Ustrd></RmtInf></TxDtls></NtryDtls></Ntry>"
-#define CAMT_ENTRY2 NTRY_HEAD("QA2","40.10","DBIT","2027-01-15") "<NtryDtls><TxDtls><Refs><AcctSvcrRef>QA2-BANK</AcctSvcrRef></Refs></TxDtls></NtryDtls></Ntry>"
-#define CAMT_ENTRY3 NTRY_HEAD("QA3","0.01","CRDT","2027-01-31") "<NtryDtls><TxDtls><Refs><AcctSvcrRef>QA3-BANK</AcctSvcrRef></Refs></TxDtls></NtryDtls></Ntry>"
+#define CAMT_ENTRY2 NTRY_HEAD("QA2","40.10","DBIT","2027-01-15") "<NtryDtls><TxDtls><Refs><AcctSvcrRef>QA2-BANK</AcctSvcrRef></Refs><AmtDtls><TxAmt><Amt Ccy=\"EUR\">40.10</Amt></TxAmt></AmtDtls></TxDtls></NtryDtls></Ntry>"
+#define CAMT_ENTRY3 NTRY_HEAD("QA3","0.01","CRDT","2027-01-31") "<NtryDtls><TxDtls><Refs><AcctSvcrRef>QA3-BANK</AcctSvcrRef></Refs><AmtDtls><TxAmt><Amt Ccy=\"EUR\">0.01</Amt></TxAmt></AmtDtls></TxDtls></NtryDtls></Ntry>"
 #define CAMT_END "</Stmt></BkToCstmrStmt></Document>"
 static const char camt_fixture[] = CAMT_ROOT CAMT_HEAD CAMT_BAL CAMT_SUM CAMT_ENTRY1 CAMT_ENTRY2 CAMT_ENTRY3 CAMT_END;
 static ledger_t bank_preview_book;
@@ -68,6 +71,12 @@ static void test_bank_preview(void){
   send_message(dialog,evCommand,MAKEDWORD(ID_CAMT053_PREVIEW_CLOSE,btnClicked),close);
   ASSERT(result==0&&!is_window(dialog),"Close ends preview only");free(text);
   ASSERT(!g_ledger->ib->dirty&&!g_ledger->ib->source_path[0]&&bank_preview_writes==0,"online provider unchanged");
+#ifndef _WIN32
+  char link[256];snprintf(link,sizeof(link),"%s/link.xml",dir);
+  ASSERT_EQUAL(symlink("camt053.xml",link),0);
+  ASSERT_FALSE(ledger_camt053_review_file(g_ledger->ib,g_ledger->cfg,link,p,error,sizeof(error)));
+  remove(link);
+#endif
   ASSERT_FALSE(ledger_camt053_review_file(g_ledger->ib,g_ledger->cfg,"",p,error,sizeof(error)));
   ASSERT(p->count==0&&bank_preview_writes==0&&!g_ledger->ib->dirty,"missing/canceled selection cannot open or change a book");
   const char *capture=getenv("LEDGER_CAMT053_UI_FIXTURE");
@@ -99,13 +108,17 @@ static void test_bank_refused(void){
     {"QA2-BANK","QA1-BANK","reference"},
     {"<NtryRef>QA2</NtryRef>","<NtryRef>QA1</NtryRef>","reference"},
     {"<AcctSvcrRef>QA1-BANK</AcctSvcrRef>","","reference"},
-    {"<NtryDtls><TxDtls><Refs><AcctSvcrRef>QA2-BANK</AcctSvcrRef></Refs></TxDtls></NtryDtls>","","details"},
+    {"<NtryDtls><TxDtls><Refs><AcctSvcrRef>QA2-BANK</AcctSvcrRef></Refs><AmtDtls><TxAmt><Amt Ccy=\"EUR\">40.10</Amt></TxAmt></AmtDtls></TxDtls></NtryDtls>","","details"},
     {"<TxDtls>","<Btch/><TxDtls>","batch"},
     {"</TxDtls>","</TxDtls><TxDtls/>","aggregated"},
     {"<TxAmt><Amt Ccy=\"EUR\">123.45</Amt>","<TxAmt><Amt Ccy=\"EUR\">123.46</Amt>","details"},
     {"<TxAmt><Amt Ccy=\"EUR\">123.45</Amt>","<TxAmt><Amt Ccy=\"USD\">123.45</Amt>","FX"},
     {"<NtryRef>QA1</NtryRef>","<NtryRef>QA1</NtryRef><RvslInd>true</RvslInd>","reversal"},
-    {"<FrToDt>","<FrToDt><FrDtTm>2027-01-01T00:00:00+01:00</FrDtTm>","period"}
+    {"<FrToDt>","<FrToDt><FrDtTm>2027-01-01T00:00:00+01:00</FrDtTm>","period"},
+    {"2027-01-31T23:59:59+01:00","2027-01-31T23:59:59-05:00","period"},
+    {"<Stmt>","<Stmt>unexpected text","Malformed"},
+    {"<NtryDtls><TxDtls><Refs><AcctSvcrRef>QA2-BANK</AcctSvcrRef></Refs><AmtDtls><TxAmt><Amt Ccy=\"EUR\">40.10</Amt></TxAmt></AmtDtls></TxDtls></NtryDtls>","<NtryDtls><TxDtls/></NtryDtls>","details"},
+    {"<NtryDtls><TxDtls><Refs><AcctSvcrRef>QA2-BANK</AcctSvcrRef></Refs><AmtDtls><TxAmt><Amt Ccy=\"EUR\">40.10</Amt></TxAmt></AmtDtls></TxDtls></NtryDtls>","<NtryDtls><TxDtls><RmtInf><Ustrd>Memo only</Ustrd></RmtInf></TxDtls></NtryDtls>","details"}
   };
   for(size_t i=0;i<ARRAY_LEN(cases);i++){
     char *bad=bank_replace(camt_fixture,cases[i].old,cases[i].new);ASSERT_NOT_NULL(bad);
@@ -122,9 +135,21 @@ static void test_bank_refused(void){
   ASSERT_TRUE(send_db_message(g_ledger->ib,dbDelete,TABLE_BANK_ACCOUNTS,(void*)(intptr_t)d->id));
   db_document_t draft={.doc_type_id=15,.bank_account_id=1,.exact_money=true};
   snprintf(draft.date,sizeof(draft.date),"2027-01-03");snprintf(draft.bank_transaction,sizeof(draft.bank_transaction),"QA1-BANK");
-  ASSERT_TRUE(send_db_message(g_ledger->ib,dbInsert,TABLE_DOCUMENTS,&draft));
+  const db_document_t *stored=(void*)send_db_message(g_ledger->ib,dbInsert,TABLE_DOCUMENTS,&draft);ASSERT_NOT_NULL(stored);
+  int draft_id=stored->id;
   ASSERT_FALSE(ledger_camt053_review(g_ledger->ib,g_ledger->cfg,camt_fixture,sizeof(camt_fixture)-1,p,error,sizeof(error)));
   ASSERT(strstr(error,"already exists")&&!p->count,"existing bank evidence is ambiguous, not posted or silently matched");
+  // Retained source reference alone must block the review. The underlying
+  // current draft no longer contains it; immutable original key is global.
+  db_document_t changed=*stored;changed.bank_transaction[0]=0;
+  ASSERT_TRUE(db_schema_xml(g_ledger->ib,dbUpdate,TABLE_DOCUMENTS,&changed));
+  db_posting_revision_t revision={.document_id=draft_id,.doc_type_id=15,.bank_account_id=987};
+  snprintf(revision.action,sizeof(revision.action),"post");snprintf(revision.date,sizeof(revision.date),"2027-01-03");
+  snprintf(revision.bank_transaction,sizeof(revision.bank_transaction),"QA1-BANK");
+  ASSERT_TRUE(db_schema_xml(g_ledger->ib,dbInsert,TABLE_POSTING_REVISIONS,&revision));
+  ASSERT_FALSE(ledger_camt053_review(g_ledger->ib,g_ledger->cfg,camt_fixture,sizeof(camt_fixture)-1,p,error,sizeof(error)));
+  ASSERT(strstr(error,"already exists")&&!p->count,"retained source key remains reserved even across other account IDs");
+  ASSERT_EQUAL(bank_preview_writes,0);
   free(p);bank_close_book();PASS();
 }
 static void test_country_gate(void){
