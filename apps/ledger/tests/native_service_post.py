@@ -30,6 +30,8 @@ POSTING_PAIRS = {
     'ie-2026': {'sale': {(2, 7), (2, 5)}, 'purchase': {(8, 4), (3, 4)}},
     'mt-2026': {'sale': {(2, 7), (2, 5)}, 'purchase': {(8, 4), (3, 4)}},
 }
+FIRST_SALE_NUMBER = {'de-2026': 'AR-0001', 'gb-2026': 'SAL-0001',
+                     'ie-2026': 'SAL-0001', 'mt-2026': 'SAL-0001'}
 
 
 def _edit_service(profile, side):
@@ -56,7 +58,7 @@ def _edit_service(profile, side):
                                kind='service', unit_id='4', vat_rate_id='1')
             root.find('items').append(item)
             doc.set('counterparty_id', '1002')
-            doc.set('supply_kind', 'de_consultancy')
+            doc.set('supply_kind', 'services' if side == 'sale' else 'de_consultancy')
             doc.set('tax_scheme', 'ordinary')
             if side == 'purchase':
                 doc.set('doc_type_id', '16')
@@ -80,6 +82,8 @@ def _edit_service(profile, side):
             item.set('kind', 'service'); root.find('items').append(item)
             doc.set('counterparty_id', '1002'); doc.set('supply_kind', 'mt_it_support')
             lines[0].set('item_id', '1002')
+        if side == 'sale':
+            doc.set('number', FIRST_SALE_NUMBER[profile])
         # A non-integral quantity verifies native line rounding as well as a
         # non-round gross total. Every case remains a single service line.
         for line in lines[1:]:
@@ -114,25 +118,47 @@ def service_snapshot(checker: Path, folder: Path, profile: str, side: str = 'sal
         raise ValueError(f'unsupported service side: {side}')
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
-    options = {}
+    date = '2026-01-01' if profile == 'de-2026' and side == 'purchase' else '2027-01-01'
+    tree = ET.parse(APP / 'share/configurations' / profile / 'demo.xml')
     if profile in ('de-2026', 'mt-2026'):
-        tree = ET.parse(APP / 'share/configurations' / profile / 'demo.xml')
         org = tree.find('organizations/organization')
         org.set('vat_verified_on', '2026-10-01')
         org.set('registration_kind', 'article10' if profile == 'mt-2026' else 'vat')
         if profile == 'mt-2026':
             org.set('vat_verification_reference', 'SYNTHETIC recorded registration evidence - no live service')
-        source = folder / (profile + '-reviewed-org.xml')
-        tree.write(source, encoding='utf-8', xml_declaration=True)
-        options['base_book'] = source
-    date = '2026-01-01' if profile == 'de-2026' and side == 'purchase' else '2027-01-01'
+    if side == 'sale':
+        # The new book contains a single issued invoice. Preserve an unposted
+        # template for probe() without reserving any earlier invoice numbers.
+        source_doc = next(d for d in tree.findall('documents/document') if d.get('doc_type_id') == str(DOC_TYPES[profile]['sale']))
+        source_id = source_doc.get('id')
+        source_doc.set('posted', '0')
+        source_doc.set('number', 'TEMPLATE-' + source_id)
+        documents = tree.find('documents')
+        for row in list(documents):
+            if row is not source_doc:
+                documents.remove(row)
+        for row in list(tree.find('doc_lines')):
+            if row.get('document_id') != source_id:
+                tree.find('doc_lines').remove(row)
+        for table in ('entries', 'posting_revisions', 'revision_entries', 'revision_lines',
+                      'vat_book', 'journal_rows', 'period_locks', 'issued_originals',
+                      'issued_original_chunks', 'supplier_originals', 'supplier_original_chunks'):
+            node = tree.find(table)
+            if node is not None:
+                node.clear()
+    source = folder / (profile + '-template.xml')
+    tree.write(source, encoding='utf-8', xml_declaration=True)
     source_side = 'purchase' if side == 'purchase' and profile != 'de-2026' else 'sale'
     stats, witness = probe(Path(checker).resolve(), folder, profile, date,
                            'native-service-' + side, edit=_edit_service(profile, side),
-                           source=source_side,
-                           export_name='posted.xml', **options)
+                           source=source_side, base_book=source, export_name='posted.xml')
     if stats['posted'] != 1 or stats['exact_entries'] < 2:
         raise AssertionError((profile, stats))
+    if side == 'sale' and profile in ('gb-2026', 'ie-2026', 'mt-2026') and stats['printed'] != 1:
+        raise AssertionError((profile, side, stats))
+    if profile == 'de-2026' and side == 'sale' and \
+       (stats['required_form'] != 9 or stats['default_outputs'] != 1):
+        raise AssertionError((profile, side, stats))
     parsed = schema.parse_native((witness / 'posted.xml').read_bytes())
     docs = [r for r in parsed['tables']['documents'] if r['id'] == 1001]
     if len(docs) != 1 or not docs[0]['posted'] or not docs[0]['exact_money']:
@@ -160,7 +186,7 @@ def service_snapshot(checker: Path, folder: Path, profile: str, side: str = 'sal
         tables[table] = rows if master_id is None else [r for r in rows if r['id'] == master_id]
     item_ids = {r['item_id'] for r in tables['doc_lines']}
     tables['items'] = [r for r in parsed['tables']['items'] if r['id'] in item_ids]
-    expected_supply = {'de-2026': 'de_consultancy', 'gb-2026': 'services',
+    expected_supply = {'de-2026': 'services' if side == 'sale' else 'de_consultancy', 'gb-2026': 'services',
                        'ie-2026': 'ie_mgmt', 'mt-2026': 'mt_it_support'}[profile]
     if len(tables['doc_lines']) != 1 or doc['supply_kind'] != expected_supply:
         raise AssertionError((profile, tables['doc_lines'], tables['items']))

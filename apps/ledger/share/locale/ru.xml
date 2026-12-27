@@ -1038,4 +1038,5 @@
   <string source="Posted documents cannot be deleted.">Проведённые документы нельзя удалять.</string>
   <string source="Delete the selected draft document and its lines?">Удалить выбранный черновик документа и его строки?</string>
   <string source="Bank Ledger">Банковская книга</string>
+  <string source="This action is unavailable in cloud books. See Cloud accounting in Help for supported workflows." where="code">В облачных базах эта операция недоступна. См. раздел «Облачный учёт» в справке.</string>
 </strings>

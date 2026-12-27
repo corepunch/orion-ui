@@ -9,6 +9,18 @@
     <p>Wählen Sie unter „Hilfe“ das Lernprogramm „Belegjournal prüfen“ oder „Summen- und Saldenliste lesen“. Mit „Weiter“ wechseln Sie zum nächsten Schritt. Ledger hebt den passenden Bereich im Fenster hervor.</p>
   </topic>
 
+  <topic id="cloud-accounting" title="Buchhaltung in der Cloud" keywords="Cloud R1 Export Löschung">
+    <p>Verwenden Sie nur erfundene Daten. Geben Sie in R1 keine echten Kundendaten ein.</p>
+    <heading>Was Sie testen können</heading>
+    <p>Speichern Sie einen Entwurf und buchen Sie den Kauf oder Verkauf einer inländischen Dienstleistung. Melden Sie sich erneut an und prüfen Sie Journal und Umsatzsteuerberechnung.</p>
+    <p>Geprüft wurden gewöhnliche Dienstleistungen in Deutschland (Einkauf von Beratung), B2B-Dienstleistungen im Vereinigten Königreich, Unternehmensberatung in Irland und IT-Support nach Artikel 10 in Malta.</p>
+    <p>Prüfen Sie den Export der Ausgangsrechnung separat. Bewahren Sie die ursprüngliche Eingangsrechnung auf. Berichte und Nachdrucke ersetzen das Original nicht.</p>
+    <heading>Grenzen der Cloud-Testversion</heading>
+    <p>Verwenden Sie diese Bücher nicht für Korrekturen, Gutschriften, Stornierungen, Bank- oder Kassenabgleich, Zahlungszuordnungen, manuelle Buchungen, Lohnabrechnung, Anlagen, Periodensperren oder Abschlüsse. Gesetzliche Meldungen und deren Übermittlung sind nicht verfügbar.</p>
+    <heading>Vor dem Löschantrag</heading>
+    <p>Exportieren Sie jedes geöffnete Buch einzeln und schützen Sie die unverschlüsselten Dateien. Nach Annahme des Antrags bleibt der Zugriff auf die Cloud-Bücher während der Prüfung gesperrt. Der Beleg bestätigt nur den Eingang des Antrags.</p>
+  </topic>
+
   <topic id="journal" title="Das Belegjournal prüfen" keywords="gebucht Entwurf Datum Buchung Soll Haben Buchungsverlauf">
     <p>Wählen Sie in der Seitenleiste „Journal“. Jede Zeile steht für einen Beleg. Sie finden ihn anhand von Datum, Art, Nummer und Geschäftspartner. Das Siegel neben dem Datum kennzeichnet einen gebuchten Beleg, das gestrichelte Blatt einen Entwurf.</p>
     <image src="journal-de.jpg" caption="Wählen Sie einen Beleg in der oberen Tabelle aus. Darunter erscheinen seine Details." />

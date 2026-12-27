@@ -9,6 +9,17 @@
     <p>Open Help → Review the Journal or Help → Read the Trial Balance. Use Next to follow the highlights in the live application.</p>
   </topic>
 
+  <topic id="cloud-accounting" title="Cloud accounting" keywords="cloud R1 scope export deletion">
+    <p>Use invented data only. Do not enter real customer records in R1.</p>
+    <heading>What you can try</heading>
+    <p>Save a draft, post a domestic service sale or purchase, then sign in again to check the journal and VAT working paper. The test cases cover standard services in Germany (consultancy purchases), B2B services in the UK, management consulting in Ireland and Article 10 IT support in Malta.</p>
+    <p>Check the sales invoice export separately. Keep the original supplier invoice. A report or a new printout cannot replace an archived original.</p>
+    <heading>Outside the cloud trial</heading>
+    <p>Do not use these books for corrections, credit notes, reversals, bank or cash reconciliation, payment allocation, manual entries, payroll, assets, period locks or closing. Statutory returns and filing are unavailable.</p>
+    <heading>Before requesting deletion</heading>
+    <p>Export each open book separately and protect the unencrypted files. An accepted request blocks cloud book access while the request is reviewed. A receipt confirms submission only.</p>
+  </topic>
+
   <topic id="journal" title="Review the document journal" keywords="posted draft dates ledger entries dr cr posting history">
     <p>Choose Journal in the sidebar. Each row represents one document. Use the date, type, number and counterparty to identify it. The seal beside the date marks a posted document. The dashed sheet marks a draft.</p>
     <image src="journal.jpg" caption="Select a document in the upper table to see its details below." />

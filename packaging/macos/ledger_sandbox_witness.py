@@ -74,16 +74,23 @@ def witness(app: Path, proof: Path) -> None:
                     stdout=log, stderr=subprocess.STDOUT, cwd=work, timeout=100)
             return result.returncode, destination
 
-        for profile in PUBLIC:
-            code, rendered = launch(profile, profile)
+        def verify_frame(profile, suffix):
+            code, rendered = launch(profile, suffix)
             data = rendered.read_bytes() if rendered.is_file() else b''
             if code or not data.startswith(b'\x89PNG\r\n\x1a\n') or not data.endswith(b'IEND\xaeB\x60\x82'):
-                raise RuntimeError(f'{profile}: no complete native frame (exit {code}); see {profile}.log')
+                raise RuntimeError(f'{profile}: no complete native frame (exit {code}); see {suffix}.log')
+            shutil.copyfile(rendered, proof / rendered.name)
+
+        for profile in PUBLIC:
+            verify_frame(profile, profile)
             book = books / profile / 'infobase.xml'
             if not ET.parse(book).findall('./documents/document'):
                 raise RuntimeError(f'{profile}: did not persist the signed synthetic example')
-            shutil.copyfile(rendered, proof / rendered.name)
-            print(f'{profile}: signed sandbox local example opened, persisted and painted', flush=True)
+            saved = book.read_bytes()
+            verify_frame(profile, profile + '-reopened')
+            if book.read_bytes() != saved:
+                raise RuntimeError(f'{profile}: opening the saved book changed its contents')
+            print(f'{profile}: signed sandbox reopened the saved book unchanged in a fresh process', flush=True)
 
         requested = work / 'unselected-destination'
         requested.mkdir()

@@ -39,8 +39,8 @@ static void update_home(void);
 static void update_journal_actions(void) {
   const db_document_t *doc = selected(ID_JOURNAL_PAGE_DOCUMENTS);
   window_t *unpost = view(ID_DOC_UNPOST), *reverse = view(ID_DOC_REVERSE);
-  if (unpost) enable_window(unpost, doc && doc->posted && !ledger_document_imported(doc) && !ledger_exact_posted(g_ledger->ib, doc->id) && !ledger_reversal_linked(g_ledger->ib, doc->id) && !ledger_period_closed(g_ledger->ib, doc->date));
-  if (reverse) enable_window(reverse, !ledger_cloud_active() && doc && doc->posted && !doc->correction_of);
+  if (unpost) enable_window(unpost, ledger_command_allowed(ID_DOC_UNPOST) && doc && doc->posted && !ledger_document_imported(doc) && !ledger_exact_posted(g_ledger->ib, doc->id) && !ledger_reversal_linked(g_ledger->ib, doc->id) && !ledger_period_closed(g_ledger->ib, doc->date));
+  if (reverse) enable_window(reverse, ledger_command_allowed(ID_DOC_REVERSE) && doc && doc->posted && !doc->correction_of);
 }
 
 static void refresh_tree(window_t *win) {
@@ -220,6 +220,23 @@ static bool document_caption(const db_document_t *doc, char *out, size_t out_sz)
   ui_format_date(doc->date, date, sizeof(date));
   snprintf(out, out_sz, ui_tr("%s %s dated %s"), type->name, doc->number, date);
   return true;
+}
+
+static void ledger_cloud_scope_notice(void) {
+  message_box(g_ledger->main_win,
+      ui_tr("This action is unavailable in cloud books. See Cloud accounting in Help for supported workflows."),
+      ui_tr("Cloud book"), MB_OK);
+}
+
+bool ledger_document_type_allowed(const db_doc_type_t *type) {
+  return !ledger_cloud_active() ||
+    (type && !strcmp(type->form, "document") && type->exact_money && type->vat_book);
+}
+
+static bool document_action_allowed(const db_doc_type_t *type) {
+  if (ledger_document_type_allowed(type)) return true;
+  ledger_cloud_scope_notice();
+  return false;
 }
 
 // The goods form previews the entries posting will write. They are written in
@@ -449,6 +466,14 @@ static result_t document_hook(window_t *win, uint32_t msg, uint32_t wparam, void
     case evCommand: {
       uint16_t code = HIWORD(wparam);
       window_t *src = (window_t *)lparam;
+      if (code == cbSelectionChange && LOWORD(wparam) == ID_DOCUMENT_DOC_TYPE && src && ledger_cloud_active()) {
+        db_document_t candidate = { .doc_type_id = (int)send_message(src, cbGetCurrentValue, 0, NULL) };
+        if (!document_action_allowed(document_type(&candidate))) {
+          const db_document_t *prior = db_dialog_record(win);
+          if (prior) send_message(src, cbSetCurrentValue, (uint32_t)prior->doc_type_id, NULL);
+          return true;
+        }
+      }
       if ((code == tvnChanged && LOWORD(wparam) == ID_DOCUMENT_LINES) || code == cbSelectionChange) {
         preview_entries(win);
         return true;
@@ -596,6 +621,19 @@ static size_t document_form(const db_doc_type_t *type) {
   return 0;
 }
 
+// These actions require tables or edits to history unavailable in cloud books.
+// Menus, keyboard shortcuts and direct form launches must agree before the
+// user enters any data, including when a home-page link opens the form.
+static bool ledger_local_accounting_command(uint16_t id) {
+  switch (id) {
+    case ID_DOC_NEW_BANK_PAYMENT: case ID_DOC_NEW_OPERATION:
+    case ID_DOC_NEW_ASSETS: case ID_DOC_NEW_PAYROLL: case ID_DOC_CLOSE_MONTH:
+    case ID_DOC_LOCK_PERIOD: case ID_DOC_REVERSE: case ID_DOC_UNPOST: case ID_REPORT_RECALC:
+      return true;
+    default: return false;
+  }
+}
+
 static result_t imported_document_hook(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
   if (msg != evCreate) return false;
   const db_document_t *doc = db_dialog_record(win);
@@ -622,6 +660,7 @@ static result_t imported_document_hook(window_t *win, uint32_t msg, uint32_t wpa
 
 // OK in a document dialog saves and posts it.
 static void after_save(int doc_id) {
+  if (doc_id && ledger_cloud_active() && !document_action_allowed(document_type(find_document(doc_id)))) return;
   if (doc_id && !ledger_post(g_ledger->ib, g_ledger->cfg, doc_id))
     message_box(g_ledger->main_win, ui_tr(!strcmp(g_ledger->ib->error, LEDGER_MISSING_GOODS_BASIS) ?
         LEDGER_MISSING_GOODS_BASIS : !strcmp(g_ledger->ib->error, LEDGER_EXACT_PAYMENT_UNSUPPORTED) ?
@@ -650,7 +689,9 @@ static void document_saved(int doc_id, void *userdata) {
 
 static void edit_document(int doc_id) {
   const db_document_t *doc = find_document(doc_id);
-  size_t f = document_form(document_type(doc));
+  const db_doc_type_t *type = document_type(doc);
+  if (!ledger_document_imported(doc) && !document_action_allowed(type)) return;
+  size_t f = document_form(type);
   char title[256];
   if (!doc || !document_caption(doc, title, sizeof(title))) snprintf(title, sizeof(title), "%s", ui_tr(kDocumentForms[f].title));
   bool imported = ledger_document_imported(doc);
@@ -694,6 +735,7 @@ static int first_doc_type(const char *form) {
 // Cancel leaves no trace. date (ISO) may be empty.
 static void new_document_of(int type_id, const char *date) {
   const db_doc_type_t *type = document_type(&(db_document_t){ .doc_type_id = type_id });
+  if (!document_action_allowed(type)) return;
   if (type && !strcmp(type->form, "bank_payment") &&
       !db_schema_table(g_ledger->ib->schema, TABLE_BANK_ALLOCATIONS)) {
     message_box(g_ledger->main_win, ui_tr("Exact bank payments require a local book."), ui_tr("Bank Payment"), MB_OK);
@@ -736,6 +778,10 @@ static void post_drafts(void) {
   for (result_node_t *n = docs; n; n = n->next) {
     const db_document_t *d = *(db_document_t **)n->data;
     if (d->posted || ledger_document_imported(d)) continue;
+    if (ledger_cloud_active() && !document_action_allowed(document_type(d))) {
+      free_result_list(docs);
+      return;
+    }
     ui_format_date(d->date, date, sizeof(date));
     snprintf(line, sizeof(line), "%s %s, %s\n", d->number, date, ui_format_number(d->total, 2, total, sizeof(total)));
     if (++count <= 12) { size_t used = strlen(list); snprintf(list + used, sizeof(list) - used, "%s", line); }
@@ -1115,6 +1161,7 @@ static void ledger_ui_print_document(lua_State *L, int id) { if (id) print_docum
 static void ledger_ui_original_document(lua_State *L, int id) { if (id) original_document(g_ledger->main_win,id); }
 static void ledger_ui_changed(lua_State *L, int id) { after_save(id); }
 static void ledger_ui_unpost(lua_State *L, int id) {
+  if (ledger_cloud_active()) { ledger_cloud_scope_notice(); return; }
   const db_document_t *doc = find_document(id);
   if (doc && (ledger_exact_posted(g_ledger->ib, id) || ledger_reversal_linked(g_ledger->ib, id) || ledger_period_closed(g_ledger->ib, doc->date))) {
     message_box(g_ledger->main_win, ui_tr("This posting cannot be cancelled. Create a reversal in an open period."), ui_tr("Cancel Posting"), MB_OK); return;
@@ -1163,9 +1210,10 @@ static void ledger_ui_stock(lua_State *L) {
 }
 
 static void ledger_ui_lock_period(lua_State *L) {
+  if (ledger_cloud_active()) { ledger_cloud_scope_notice(); return; }
   if (show_dialog_from_form(&ledger_lock_period_form, NULL, g_ledger->main_win, lock_period_proc, NULL)) after_save(0);
 }
-static bool ledger_ui_repost(lua_State *L) { return ledger_repost_all(g_ledger->ib, g_ledger->cfg); }
+static bool ledger_ui_repost(lua_State *L) { return ledger_command_allowed(ID_REPORT_RECALC) && ledger_repost_all(g_ledger->ib, g_ledger->cfg); }
 static bool ledger_ui_confirm(lua_State *L, const char *text, const char *title) { return message_box(g_ledger->main_win, text, title, MB_YESNO) == IDYES; }
 static void ledger_ui_message(lua_State *L, const char *text, const char *title) { message_box(g_ledger->main_win, text, title, MB_OK); }
 // Portable read-only export of the currently open in-memory view, even after
@@ -1600,7 +1648,7 @@ bool ledger_command_allowed(uint16_t id) {
   if(id==ID_FILE_ACCOUNT_DATA && (!ledger_cloud_active() || g_ledger->demo_mode || !g_ledger->ib))return false;
   if(id==ID_FILE_IMPORT_1C && (ledger_cloud_active() || !ledger_import_formats(g_ledger->cfg)))return false;
   if(id==ID_FILE_CAMT053_PREVIEW && (!g_ledger->ib||g_ledger->demo_mode||!ledger_camt053_allowed(g_ledger->cfg)))return false;
-  if(id==ID_DOC_REVERSE && ledger_cloud_active())return false;
+  if(ledger_cloud_active() && ledger_local_accounting_command(id))return false;
   if(g_ledger->demo_mode){
     switch(id){
       case ID_FILE_EXPORT_BOOK:case ID_FILE_CONFIGURATION:case ID_FILE_IMPORT_1C:
@@ -1611,7 +1659,10 @@ bool ledger_command_allowed(uint16_t id) {
   return true;
 }
 void ledger_command(uint16_t id) {
-  if(!ledger_command_allowed(id))return;
+  if(!ledger_command_allowed(id)){
+    if(g_ledger && ledger_cloud_active() && ledger_local_accounting_command(id))ledger_cloud_scope_notice();
+    return;
+  }
   if (!g_ledger->runtime && !ledger_ui_open(g_ledger->share_dir)) return;
   const char *name = id == ID_HOME_PAGE_ALL_DOCUMENTS ? "view.journal" : NULL;
   for (int i = 0; !name && i < ledger_action_meta_count; i++) if (ledger_action_meta[i].id == id) name = ledger_action_meta[i].name;

@@ -103,6 +103,11 @@ def cloud_route(project_id: str, function_id: str, *, login: bool, signup: bool,
     return config
 
 
+def r1_route() -> dict:
+    return cloud_route("6b2eb951002b271cdaaa", "ledger-v5", login=True, signup=True,
+                       demo_function_id="ledger-demo", deletion_policy="synthetic-r1")
+
+
 def filter_stage(stage_root: Path, layout: str, source_configurations: Path, *, r1: bool = False) -> None:
     expected_stage, relative = RELEASE_LAYOUTS[layout]
     if not stage_root.is_dir() or stage_root.is_symlink() or not stage_root.name.startswith(expected_stage):
@@ -167,8 +172,7 @@ def filter_stage(stage_root: Path, layout: str, source_configurations: Path, *, 
         config = staged.parent / "appwrite-v5.json"
         if config.is_symlink() or not config.is_file() or config.stat().st_nlink != 1:
             raise ReleaseProfileError("expected an independent staged client configuration")
-        route = cloud_route("6b2eb951002b271cdaaa", "ledger-v5", login=True, signup=True,
-                            demo_function_id="ledger-demo", deletion_policy="synthetic-r1")
+        route = r1_route()
         config.write_text(json.dumps(route, separators=(",", ":")) + "\n", encoding="utf-8")
 
 
