@@ -376,6 +376,7 @@ bool ledger_open_record(const char *table, int id);
 bool ledger_ui_open(const char *directory);
 void ledger_ui_close(void);
 bool     ledger_command_allowed(uint16_t id);
+bool     ledger_document_type_allowed(const db_doc_type_t *type);
 void     ledger_command(uint16_t id);
 void     ledger_refresh_views(void);
 // Does what a row of ib.home_rows offers: the Home page's click, the assistant's choice.
