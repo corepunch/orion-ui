@@ -27,9 +27,9 @@ def verify_public_stage():
     built=ROOT/'build/share/ledger'
     assert built.is_dir(),'Run make share before testing staged public resources'
     config=json.loads((built/'appwrite-v5.json').read_text())
-    assert config['enabled'] is False and config['public_demo'] is False and config['reviewed_example'] is None and config['reviewed_example_name'] is None
+    assert config['enabled'] is False and config['public_demo'] is False and config['reviewed_example'] is None and config['reviewed_example_name'] is None and config['account_export_preview'] is False
     assert not (ROOT/'apps/ledger/tests/fixtures/appwrite-legacy').exists() and not (ROOT/'apps/ledger/tests/fixtures/appwrite-v2.lua').exists()
-    assert {p.name for p in built.glob('*appwrite*')}=={'appwrite_v5.lua','appwrite-v5.json','appwrite-v5-client.lua','appwrite-v5-schema.json'}
+    assert {p.name for p in built.glob('*appwrite*')}=={'appwrite_v5.lua','appwrite-v5.json','appwrite-v5-client.lua','appwrite-v5-schema.json','appwrite-v5-account-export.lua'}
     sys.path.insert(0,str(ROOT/'apps/ledger/tools'))
     import release_profiles
     countries={'de-2026','gb-2026','ie-2026','nz-2026','mt-2026'}

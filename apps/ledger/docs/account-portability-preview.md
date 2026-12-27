@@ -117,7 +117,7 @@ revision and generation check, while preserving explicit empty-page and
 count checks, wire cap, archive validation and final full membership fence.
 Do not replace exact verification with a whole-book unbounded response.
 
-The executable is **test-only**, not a shipping account export handler. Run on a
+The executable is **test-only**, not a shipping account export handler. See [the disabled native preview integration](account-portability-native-preview.md) for the separate product-path witness and its remaining gates. Run on a
 fresh isolated checkout after profile-aware Store integration:
 
 ```sh

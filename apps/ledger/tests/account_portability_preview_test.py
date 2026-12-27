@@ -8,10 +8,13 @@ import json
 import os
 from pathlib import Path
 import shutil
+import runpy
 import sqlite3
 import subprocess
 import tempfile
 import time
+import threading
+from unittest.mock import patch
 import unittest
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parent))
@@ -23,6 +26,7 @@ from store import Store
 from appwrite_normalized_test import FakeREST
 from registry import Registry
 from schema import parse_native,schema_for
+import main as function
 
 ROOT=Path(__file__).resolve().parents[3]
 BIN=ROOT/'build/bin'
@@ -76,6 +80,16 @@ class PortabilityTest(unittest.TestCase):
         cls.base=tempfile.TemporaryDirectory(prefix='ledger-portability-baseline-')
         cls.addClassCleanup(cls.base.cleanup)
         cls.base_path=Path(cls.base.name)/'synthetic.sqlite'
+        # Execute the actual dry-built Function entrypoint from its package.
+        # The independent packaged-import test also verifies no parent cwd or
+        # sibling path is needed in a fresh interpreter.
+        cls.package=Path(cls.base.name)/'function-package'
+        provider=ROOT/'apps/ledger/appwrite/normalized'
+        subprocess.run([sys.executable,'-B',str(provider/'package_function.py'),str(cls.package)],check=True,capture_output=True,timeout=60)
+        for name in ('main.py','account_auth.py','account_portability.py','store.py','rest.py','schema.py'):
+            assert (cls.package/name).read_bytes()==(provider/name).read_bytes()
+        cls.package_main=staticmethod(runpy.run_path(str(cls.package/'main.py'))['main'])
+        if str(cls.package) in sys.path:sys.path.remove(str(cls.package))
         cls.ru=native_posted_sample(BIN/'test_ledger_appwrite_romashka_test')
         cls.received,cls.received_bytes,cls.issued,cls.issued_bytes=native_archives(BIN/'test_ledger_test',BIN/'test_ledger_supplier_test')
         cls.approved={digest(s)for s in (cls.ru,cls.received,cls.issued)}
@@ -111,6 +125,69 @@ class PortabilityTest(unittest.TestCase):
         return call
     def export(self,proof='a',hook=None,select=None):
         return export_selected_account(self.rpc(proof,hook),select or (lambda:self.output),BIN/'test_ledger_account_portability_writer_test',ROOT)
+    def native_export(self,proof='a',hook=None,enabled=True,client_gate=True,server_gate=True,guest=False):
+        """Real C/Lua session + writer and actual Function entrypoint over an
+        isolated synthetic HTTP seam. Never invokes libcurl or real Appwrite.
+        """
+        share=self.work/'native-share'/'ledger';share.mkdir(parents=True,exist_ok=True)
+        built=ROOT/'build/share/ledger'
+        for name in ('appwrite_v5.lua','appwrite-v5-client.lua','appwrite-v5-schema.json','appwrite-v5-account-export.lua'):
+            shutil.copyfile(built/name,share/name)
+        json_path=share.parent/'orion/lua/orion/json.lua';json_path.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copyfile(ROOT/'share/lua/orion/json.lua',json_path)
+        config={'enabled':enabled,'public_demo':guest,'function_id':'ledger-v5','demo_function_id':'ledger-demo',
+                'reviewed_example':'ru-2026' if guest else None,'reviewed_example_name':'Romashka' if guest else None,'account_export_preview':client_gate}
+        (share/'appwrite-v5.json').write_text(json.dumps(config))
+        account,session,_=deepcopy(self.actors[proof]);account['phone']=''
+        if guest:account['email']='';session['provider']='anonymous'
+        environment={'LEDGER_V5_PREVIEW_ENABLED':'isolated-qualification-only','APPWRITE_FUNCTION_API_ENDPOINT':'https://test.cloud.appwrite.io/v1',
+            'APPWRITE_FUNCTION_PROJECT_ID':'synthetic','LEDGER_V5_ISOLATED_DATABASE':'ledger-normalized-test'}
+        if server_gate:environment['LEDGER_V5_ACCOUNT_EXPORT_PREVIEW']='isolated-read-only'
+        auth_calls=[]
+        def transport(endpoint,project,headers,deadline):
+            if 'X-Appwrite-JWT' in headers:
+                self.assertEqual(headers,{'X-Appwrite-JWT':'synthetic-jwt'})
+                def request(method,path,body):
+                    self.assertEqual(method,'GET');self.assertIsNone(body);auth_calls.append(path)
+                    if path=='/account':return deepcopy(account)
+                    if path=='/account/sessions/current':return deepcopy(session)
+                    raise AssertionError(path)
+                return request
+            self.assertEqual(headers,{'X-Appwrite-Key':'synthetic-dynamic'});return ReadOnlyREST(self.path)
+        class Res:
+            @staticmethod
+            def json(body,status,headers):return body,status,headers
+        class Context:res=Res()
+        class Req:headers={'x-appwrite-user-jwt':'synthetic-jwt','x-appwrite-key':'synthetic-dynamic','x-appwrite-user-id':'forged'}
+        native_env=dict(os.environ)
+        with patch.dict(os.environ,environment,clear=True),patch.dict(self.package_main.__globals__,{'transport':transport}),patch.object(function.time,'time',lambda:NOW):
+            with subprocess.Popen([str(BIN/'test_ledger_appwrite_romashka_test'),'--wrapper-account-export',str(share),str(self.output),'guest' if guest else 'ordinary'],
+                cwd=ROOT,env=native_env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,bufsize=1) as proc:
+                timer=threading.Timer(180,proc.kill);timer.daemon=True;timer.start()
+                try:
+                    for raw in proc.stdout:
+                        if 'ROMASHKA_RPC ' not in raw:continue
+                        msg=json.loads(raw.split('ROMASHKA_RPC ',1)[1]);self.assertEqual(msg['operation'],'__http');http=msg['request'];path=http['path'];method=http['method']
+                        if path in ('/account/sessions/email','/account/sessions/anonymous') and method=='POST':code,body=201,{'$id':'synthetic-session'}
+                        elif path=='/account' and method=='GET':code,body=200,account
+                        elif path=='/account/sessions/current' and method=='GET':code,body=200,session
+                        elif path=='/account/sessions/current' and method=='DELETE':code,body=204,None
+                        elif path=='/functions/ledger-v5/executions' and method=='POST':
+                            envelope=json.loads(http['body']);inner=json.loads(envelope['body']);self.calls.append(deepcopy(inner))
+                            self.assertIn(inner['o'],(LIST,OPEN,PAGE));req=Req();req.body_text=envelope['body'];ctx=Context();ctx.req=req
+                            response,status,_=self.package_main(ctx)
+                            if status==200 and hook:
+                                try:hook(inner,response['result'])
+                                except ConnectionError:
+                                    proc.stdin.write(json.dumps({'ok':False,'error':'Synthetic export connection lost'})+'\n');proc.stdin.flush();continue
+                            code,body=201,{'status':'completed','responseStatusCode':status,'responseBody':json.dumps(response,ensure_ascii=False,separators=(',',':'))}
+                        else:raise AssertionError((method,path))
+                        value={'code':code,'raw':json.dumps(body,ensure_ascii=False,separators=(',',':'))if body is not None else '', 'retry':0}
+                        proc.stdin.write(json.dumps({'ok':True,'value':value},ensure_ascii=False,separators=(',',':'))+'\n');proc.stdin.flush()
+                    status=proc.wait(timeout=10);error=proc.stderr.read()
+                finally:timer.cancel()
+        if self.calls and server_gate:self.assertEqual(auth_calls.count('/account/sessions/current'),len(self.calls))
+        return status,error
     def inspect(self):return DurableREST(self.path).inspect()
     def assert_no_artifact(self):self.assertEqual(list(self.dest.iterdir()),[])
     def read_archive(self,expected):
@@ -270,6 +347,58 @@ class PortabilityTest(unittest.TestCase):
             if body['o']==PAGE and body['t']=='supplier_originals' and result['rows']:result['rows'][0]['v']['source_number']='forged source number'
         with self.assertRaises(ValueError):self.export(hook=forged_source)
         self.assert_no_artifact()
+    def test_native_lua_c_two_books_and_issued(self):
+        before=self.inspect();status,error=self.native_export();self.assertEqual(status,0,error)
+        self.assertEqual(before,self.inspect());self.read_archive({k:self.expected[k] for k in (self.ru_key,self.received_key)})
+        self.output.unlink();self.calls=[];status,error=self.native_export('b');self.assertEqual(status,0,error)
+        self.assertEqual(before,self.inspect());self.read_archive({self.foreign_key:self.issued})
+    def test_native_lua_c_disabled_guest_and_forced_refusal(self):
+        before=self.inspect();status,error=self.native_export(client_gate=False);self.assertEqual(status,3,error);self.assertEqual(self.calls,[]);self.assert_no_artifact()
+        status,error=self.native_export(enabled=False,guest=True);self.assertEqual(status,3,error);self.assertEqual(self.calls,[]);self.assert_no_artifact()
+        status,error=self.native_export(server_gate=False);self.assertEqual(status,3,error);self.assertEqual(len(self.calls),1);self.assert_no_artifact();self.calls=[]
+        status,error=self.native_export('bad');self.assertEqual(status,3,error);self.assert_no_artifact();self.calls=[]
+        def corrupt(body,result):
+            if body['o']==PAGE and body['t']=='issued_originals' and result['rows']:result['rows'][0]['v']['document_number']='tampered'
+        status,error=self.native_export('b',hook=corrupt);self.assertEqual(status,3,error);self.assert_no_artifact()
+        self.assertEqual(before,self.inspect())
+    def test_native_lua_c_forged_cursor_source_and_network(self):
+        before=self.inspect();other=self.status('b',{'o':LIST})[1]['result']['next'];forged=False
+        def cross_cursor(body,result):
+            nonlocal forged
+            if not forged and body['o']==LIST:result['next']=other;forged=True
+        status,error=self.native_export(hook=cross_cursor);self.assertEqual(status,3,error);self.assertTrue(forged);self.assert_no_artifact();self.calls=[]
+        def source(body,result):
+            if body['o']==PAGE and body['t']=='supplier_originals' and result['rows']:result['rows'][0]['v']['source_number']='forged retained source ID'
+        status,error=self.native_export(hook=source);self.assertEqual(status,3,error);self.assertIn('Retained supplier source',error);self.assert_no_artifact();self.calls=[]
+        def lost(body,result):
+            if body['o']==PAGE:raise ConnectionError('synthetic native transport loss')
+        status,error=self.native_export(hook=lost);self.assertEqual(status,3,error);self.assertIn('Synthetic export connection lost',error);self.assert_no_artifact()
+        self.assertEqual(before,self.inspect())
+    def test_native_lua_c_revision_race_and_existing_target(self):
+        changed=False
+        def revise(body,result):
+            nonlocal changed
+            if not changed and body['o']==PAGE:
+                changed=True;b=body['b'];account=ACCOUNT
+                self.assertEqual(self.factory(account).save(account,b,1,'native-route-race',[['counterparties',1,'u',{'name':'Synthetic native preview race'}]])['r'],2)
+        status,error=self.native_export(hook=revise);self.assertEqual(status,3,error);self.assertTrue(changed);self.assert_no_artifact()
+        self.calls=[];sentinel=b'independent existing output';self.output.write_bytes(sentinel)
+        status,error=self.native_export();self.assertEqual(status,3,error);self.assertEqual(self.calls,[]);self.assertEqual(self.output.read_bytes(),sentinel)
+        self.assertEqual(list(self.dest.iterdir()),[self.output]);self.output.unlink();self.calls=[]
+        appeared=False
+        def concurrent_target(body,result):
+            nonlocal appeared
+            if not appeared and body['o']==PAGE:
+                self.assertEqual(len(list(self.dest.glob('.ledger-account-export-*.tmp'))),1)
+                self.assertFalse(self.output.exists());self.output.write_bytes(sentinel);appeared=True
+        status,error=self.native_export(hook=concurrent_target);self.assertEqual(status,3,error);self.assertTrue(appeared)
+        self.assertEqual(self.output.read_bytes(),sentinel);self.assertEqual(list(self.dest.iterdir()),[self.output])
+    def test_native_server_gate_owner_public_and_disabled(self):
+        with self.assertRaises(ValueError):function.account_export_enabled({'LEDGER_V5_ACCOUNT_EXPORT_PREVIEW':'isolated-read-only'},None)
+        for key in ('LEDGER_V5_OWNER_QA_ENABLED','LEDGER_V5_PUBLIC_DEMO_ENABLED'):
+            env={'LEDGER_V5_ACCOUNT_EXPORT_PREVIEW':'isolated-read-only','LEDGER_V5_PREVIEW_ENABLED':'isolated-qualification-only',key:'test'}
+            with self.assertRaises(ValueError):function.account_export_enabled(env,('endpoint','project','db',None,frozenset()))
+        self.assertFalse(function.account_export_enabled({},None))
     def test_import_chunk_witness_and_unavailable(self):
         w=ArchiveWitness();data=b'bounded source attachment'+bytes(range(256))*8;hash_=sha256(data).hexdigest()
         w.row('import_attachments',{'id':1,'size':len(data),'sha256':hash_})
