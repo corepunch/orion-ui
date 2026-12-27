@@ -510,7 +510,9 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
             lambda t:t["asset_lines"].append({"id":1,"document_id":1}),
             lambda t:t["payroll_lines"].append({"id":1,"document_id":1}),
             lambda t:t["import_sources"].append({"id":1,"record_id":1,"table_name":"documents"}),
-            lambda t:t["period_locks"].append({"id":1,"closed_through":"2027-01-02"}),
+            lambda t:(t["period_locks"].append({"id":1,"closed_through":"2027-01-02"}),
+                      t["period_closures"].append({"id":1,"closed_through":"2027-01-02",
+                                                   "recorded_utc":"2027-01-03T01:02:03Z"})),
             lambda t:t["doc_lines"][0].update(is_traceable=True),
         ):
             store,b,name,amounts=self._draft_case(mutate=mutate)

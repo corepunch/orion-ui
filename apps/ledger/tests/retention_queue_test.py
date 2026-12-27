@@ -30,9 +30,10 @@ def entry(case, states=None):
     for source in SOURCES:
         state = states.get(source, "absent")
         record = {"reviewed": True, "expiry_checked": True, "restore_checked": True,
-                  "evidence_reference": source + "-private-ref", "state": state}
+                  "evidence_reference": states.get(source + "_evidence", source + "-private-ref"), "state": state}
         if state == "retained":
-            record.update(retention_reference=source + "-private-hold", review_at=states[source + "_at"])
+            record.update(retention_reference=states.get(source + "_hold", source + "-private-hold"),
+                          review_at=states[source + "_at"])
         sources[source] = record
     case_digest = digest(case)
     review = review_sources(case_digest, sources, now=NOW)
