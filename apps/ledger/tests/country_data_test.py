@@ -287,6 +287,18 @@ class CountryDataTest(unittest.TestCase):
             target.write_text(src.replace('enterprise_data_xml = false','enterprise_data_xml = true',1))
             self.assertTrue(country_data.read_country(target)['import_options'][0]['enterprise_data_xml'])
 
+    def test_bank_preview_is_separate_country_capability(self):
+        for profile in ('de-2026','gb-2026','ie-2026','nz-2026','mt-2026','ru-2026'):
+            row,=country_data.read_country(ROOT/'share/configurations'/profile/'configuration.lua')['import_options']
+            self.assertEqual(row['camt053_v08_preview'],profile=='de-2026')
+            self.assertEqual(any(row[k] for k in ('enterprise_data_xml','onecd_file','onecd_stage_xml','unf_odata_catalogs')),profile=='ru-2026')
+
+        with tempfile.TemporaryDirectory() as d:
+            src=(ROOT/'share/configurations/gb-2026/configuration.lua').read_text()
+            path=Path(d)/'configuration.lua'
+            path.write_text(src.replace('camt053_v08_preview = false','camt053_v08_preview = true'))
+            with self.assertRaises(ValueError):country_data.read_country(path)
+
     def test_external_legacy_conversion_is_explicit_and_never_overwrites(self):
         import subprocess
         tool=ROOT/'tools/migrate_country_config.py'
@@ -300,7 +312,7 @@ class CountryDataTest(unittest.TestCase):
             data=country_data.read_country(target)
             self.assertEqual(data['settings'][0]['currency_code'],'EUR')
             self.assertEqual(data['import_options'],[{'id':1,'enterprise_data_xml':False,
-                'onecd_file':False,'onecd_stage_xml':False,'unf_odata_catalogs':False}])
+                'onecd_file':False,'onecd_stage_xml':False,'unf_odata_catalogs':False,'camt053_v08_preview':False}])
             before=target.read_bytes()
             self.assertNotEqual(run().returncode,0);self.assertEqual(target.read_bytes(),before)
             target.unlink()

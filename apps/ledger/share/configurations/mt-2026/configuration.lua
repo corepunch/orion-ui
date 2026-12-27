@@ -4,7 +4,7 @@ return {
     { id = 1, code = "mt-2026", name = "Malta 2026 (development)", country = "Malta", currency = "EUR", currency_code = "EUR", language = "en", tax_name = "VAT", tax_id_name = "VAT registration number", version = "0.2.2026", cash_account_id = 1, opening_account_id = 9, basis = "Development profile for domestic service invoices on invoice basis. Not a complete statutory accounting or filing solution. 2027 limited Article 10 service review; see COVERAGE.md." },
   },
   import_options = {
-    { id = 1, enterprise_data_xml = false, onecd_file = false, onecd_stage_xml = false, unf_odata_catalogs = false },
+    { id = 1, enterprise_data_xml = false, onecd_file = false, onecd_stage_xml = false, unf_odata_catalogs = false, camt053_v08_preview = false },
   },
   subconto_kinds = {
     { id = 1, code = "counterparty", name = "Counterparty", table = "counterparties" },
