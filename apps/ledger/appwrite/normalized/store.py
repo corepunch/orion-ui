@@ -16,7 +16,7 @@ import re
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"identity"))
-from registry import Conflict,DEMO_BOOK_HASH,is_demo_name,profile_for_name
+from registry import Conflict,DEMO_BOOK_HASH,is_demo_name,profile_for_name,REVIEWED_DEMO_PROFILES
 from storage_policy import require_storage,require_organization,FRANKFURT
 from schema import schema_for,validate_row,current_cloud_root,load_schema,native_double
 
@@ -84,13 +84,16 @@ def native_data(row,fields):
 
 
 class Store:
-    def __init__(self,db,identity,schema=None,approved_seeds=(),max_open_rows=256,demo_expires_at=None,provider_endpoint=FRANKFURT):
+    def __init__(self,db,identity,schema=None,approved_seeds=(),max_open_rows=256,demo_expires_at=None,provider_endpoint=FRANKFURT,demo_profile=None):
         self.db,self.identity=db,identity
         self.schema=load_schema() if schema is None else schema
         self.schema_hash=digest(self.schema)
         self.max_open_rows=integer(max_open_rows,1,1000)
         self.approved_seeds=frozenset(approved_seeds)
         self.demo_expires_at=demo_expires_at
+        if (demo_expires_at is None and demo_profile is not None) or (demo_expires_at is not None and demo_profile not in REVIEWED_DEMO_PROFILES):
+            raise PermissionError("Exact reviewed demo profile required")
+        self.demo_profile=demo_profile
         self.provider_endpoint=provider_endpoint
     def _demo_check(self):
         check_demo_expiry(self.demo_expires_at)
@@ -98,7 +101,7 @@ class Store:
         self._demo_check()
         if is_demo_name(name)!=(self.demo_expires_at is not None):
             raise PermissionError("Book namespace unavailable in this session")
-        profile=profile_for_name(name)
+        profile=profile_for_name(name,self.demo_profile)
         require_storage(profile,self.provider_endpoint,self.demo_expires_at is not None)
         return profile
     def _book(self,account,key,action="publish"):
@@ -107,6 +110,7 @@ class Store:
         if (record.get("name_hash")==DEMO_BOOK_HASH)!=(self.demo_expires_at is not None):
             raise PermissionError("Book namespace unavailable in this session")
         profile=record.get("profile")
+        if self.demo_profile is not None and profile!=self.demo_profile:raise PermissionError("Demo profile mismatch")
         require_storage(profile,self.provider_endpoint,self.demo_expires_at is not None)
         return key,record["owner_generation"],profile
     def _check(self,row,book,seed=None):
@@ -187,9 +191,9 @@ class Store:
         if (self.demo_expires_at is not None or any(rows for t,rows in snapshot["tables"].items() if t not in MASTER)) and digest(snapshot) not in self.approved_seeds:
             raise ValueError("Historical seed requires independently reviewed source")
         self._demo_check();self.identity.register(account)
-        try:book=self.identity.create_book(account,name)
+        try:book=self.identity.create_book(account,name,self.demo_profile)
         except Conflict:
-            book=self.identity.find_book(account,name)
+            book=self.identity.find_book(account,name,self.demo_profile)
             if book is None:raise
         book,actor,stored_profile=self._book(account,book)
         if stored_profile!=profile:raise PermissionError("Book profile mismatch")
@@ -252,7 +256,7 @@ class Store:
         return {"b":book,"r":1}
     def open(self,account,name):
         profile=self._name(name)
-        book=self.identity.find_book(account,name)
+        book=self.identity.find_book(account,name,self.demo_profile)
         if not book:raise KeyError("Private book not found")
         book,actor,stored_profile=self._book(account,book,"read")
         if stored_profile!=profile:raise PermissionError("Book profile mismatch")

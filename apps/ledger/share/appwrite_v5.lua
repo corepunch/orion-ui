@@ -85,7 +85,7 @@ function M.auth(email,password,signup)
   assert(type(account)=="string" and #account>0,"Invalid account response.")
 end
 function M.guestAuth(profile)
-  assert(config.public_demo==true and config.reviewed_example==profile,"A public cloud demo is not enabled for this configuration.")
+  assert(config.public_demo==true and (profile=="ru-2026" or profile=="de-2026") and config.reviewed_example==profile and type(config.reviewed_example_name)=="string" and #config.reviewed_example_name>0,"A public cloud demo is not enabled for this configuration.")
   check("POST","/account/sessions/anonymous",{})
   authenticated=true
   local obj=check("GET","/account")

@@ -155,8 +155,10 @@ static bool aw_json(lua_State *L,const char *share,char *err,size_t cap){
   if(!found || !aw_do(L,0,1,err,cap)){if(!found)snprintf(err,cap,"The Orion JSON codec is missing.");return false;}
   lua_setglobal(L,"json");return true;
 }
-bool ledger_cloud_native_demo_configured(const char *share,const char *configuration){
-  if(!share || !configuration)return false;
+bool ledger_cloud_native_demo_name(const char *share,const char *configuration,char *out,size_t cap){
+  if(!share || !configuration || !out || !cap)return false;
+  out[0]=0;
+  if(strcmp(configuration,"ru-2026")&&strcmp(configuration,"de-2026"))return false;
   char path[2048],raw[1025],error[128];
   if(snprintf(path,sizeof(path),"%s/appwrite-v5.json",share)>=(int)sizeof(path))return false;
   FILE *f=fopen(path,"rb");if(!f)return false;
@@ -170,10 +172,18 @@ bool ledger_cloud_native_demo_configured(const char *share,const char *configura
     if(aw_do(L,1,1,error,sizeof(error))&&lua_istable(L,-1)){
       lua_getfield(L,-1,"reviewed_example");const char *profile=lua_type(L,-1)==LUA_TSTRING?lua_tostring(L,-1):NULL;
       bool matches=profile&&!strcmp(profile,configuration);lua_pop(L,1);
-      lua_getfield(L,-1,"public_demo");available=matches&&lua_isboolean(L,-1)&&lua_toboolean(L,-1);
+      lua_getfield(L,-1,"public_demo");available=matches&&lua_isboolean(L,-1)&&lua_toboolean(L,-1);lua_pop(L,1);
+      lua_getfield(L,-1,"reviewed_example_name");size_t length=0;
+      const char *name=lua_type(L,-1)==LUA_TSTRING?lua_tolstring(L,-1,&length):NULL;
+      available=available&&name&&length>0&&length<cap&&strlen(name)==length;
+      if(available){for(size_t i=0;i<length;i++)if((unsigned char)name[i]<32){available=false;break;}}
+      if(available)memcpy(out,name,length+1);
     }
   }
   lua_close(L);return available;
+}
+bool ledger_cloud_native_demo_configured(const char *share,const char *configuration){
+  char name[160];return ledger_cloud_native_demo_name(share,configuration,name,sizeof(name));
 }
 static bool aw_begin(const char *share,char *err,size_t cap){
   const char *keylog=getenv("SSLKEYLOGFILE");if(keylog&&*keylog){snprintf(err,cap,"TLS key logging must be disabled.");return false;}

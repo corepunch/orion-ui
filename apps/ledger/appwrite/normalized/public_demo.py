@@ -1,5 +1,6 @@
 """Bounded public anonymous sandbox admission. No public admin privileges."""
-from registry import verified_identity
+import re
+from registry import verified_identity,REVIEWED_DEMO_PROFILES
 from store import Conflict,DemoThrottled,digest,demo_expiry,check_demo_expiry
 
 MAX_PUBLIC_DEMOS=8
@@ -12,9 +13,12 @@ def anonymous_account(account,session):
         raise PermissionError("Verified anonymous session required")
     return uid,created
 
-def slot_identity(account):
+def slot_identity(account,profile,reviewed_digest):
     uid,created=verified_identity(account)
-    return dict(identity=digest(["public-demo-v11",uid,created]),account_id=uid,account_created_at=created)
+    if profile not in REVIEWED_DEMO_PROFILES or not isinstance(reviewed_digest,str) or not re.fullmatch(r"[a-f0-9]{64}",reviewed_digest):
+        raise PermissionError("Invalid reviewed demo binding")
+    # Identity stays unique per anonymous account even if configuration changes.
+    return dict(identity=digest(["public-demo-v11",uid,created]),account_id=uid,account_created_at=created,profile=profile,reviewed_digest=reviewed_digest)
 
 def verify_slot(row,data):
     if (not isinstance(row,dict) or row.get("$permissions")!=[] or
@@ -23,9 +27,9 @@ def verify_slot(row,data):
         raise PermissionError("Invalid public demo slot")
     return row
 
-def admit(db,account,create=False):
+def admit(db,account,profile,reviewed_digest,create=False):
     """Fixed create-only slots, unique identity; no reuse until cleanup completes."""
-    data=slot_identity(account)
+    data=slot_identity(account,profile,reviewed_digest)
     check_demo_expiry(demo_expiry(data["account_created_at"]))
     def prior():
         rows=db.list(SLOTS,{"identity":data["identity"]},limit=2)

@@ -18,6 +18,7 @@ def main():
     parser.add_argument("--app", type=Path, help="Optional native offscreen QA driver")
     parser.add_argument("--guest", action="store_true",
                         help="OPT-IN: exercise an already qualified isolated guest-cloud backend; never run against an unapproved service")
+    parser.add_argument("--guest-profile",choices=("de-2026","ru-2026"),default="de-2026")
     args = parser.parse_args()
     if args.guest and not args.app:
         parser.error("--guest requires an explicit qualified QA driver and its isolated cloud resource configuration")
@@ -101,17 +102,14 @@ def main():
                 assert not list(home.rglob("infobase.xml")), "Cancel must not create a book"
                 click("ID_STORAGE_PICK_DEMO", "Welcome to Ledger")
                 window("Open demo company")
-                aligned("ID_DEMO_PICK_CANCEL", "ID_DEMO_PICK_OPEN",
-                        "ID_DEMO_PICK_DATABASE", "Open demo company")
-                screenshot("demo-picker")
-                selected = rc(p, f'get_text {controls["ID_DEMO_PICK_DATABASE"]} Open demo company')
-                assert 'ООО "Ромашка" — RU' in selected, selected
-                click("ID_DEMO_PICK_DATABASE", "Open demo company")
-                time.sleep(.2)
-                screenshot("demo-options")
-                rc(p, "key 27")
-                click("ID_DEMO_PICK_OPEN", "Open demo company")
                 if args.guest:
+                    aligned("ID_DEMO_PICK_CANCEL", "ID_DEMO_PICK_OPEN",
+                            "ID_DEMO_PICK_DATABASE", "Open demo company")
+                    screenshot("demo-picker")
+                    selected = rc(p, f'get_text {controls["ID_DEMO_PICK_DATABASE"]} Open demo company')
+                    expected = 'Musterfirma GmbH (DEMO)' if args.guest_profile=='de-2026' else 'ООО "Ромашка"'
+                    assert expected in selected, selected
+                    click("ID_DEMO_PICK_OPEN", "Open demo company")
                     # An explicitly enabled, qualified guest must proceed directly
                     # to the editable sample, never prompt for email/password.
                     deadline = time.monotonic() + 180
@@ -124,16 +122,16 @@ def main():
                     else:
                         raise AssertionError("Guest did not open the cloud sample")
                     screenshot("cloud-demo-open")
-                    print("Native online welcome → named demo → anonymous cloud company; no credential prompt.")
+                    print("Native online welcome → configured reviewed demo → anonymous cloud company; no credential prompt.")
                 else:
                     windows = window("Open demo company")
                     assert "Ledger account" not in windows
                     time.sleep(.2)
-                    assert "Cloud demos are not available" in rc(p, "get_text 1 Open demo company")
+                    assert "No reviewed cloud demo is configured" in rc(p, "get_text 1 Open demo company")
                     screenshot("cloud-demo-unavailable")
                     rc(p, "click_ctrl 2 Open demo company")
                     window("Welcome to Ledger")
-                    print("Native online welcome → named demo → unavailable → welcome; no credential prompt.")
+                    print("Native online welcome → unavailable (no false local sample choices) → welcome; no credential prompt.")
                 assert not list(home.rglob("infobase.xml")), "Online demo must never seed a local book"
                 assert not (home / "Library/Application Support/CorePunch/ledger-demos").exists()
             finally:
