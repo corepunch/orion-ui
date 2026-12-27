@@ -109,7 +109,8 @@ class Tables:
             entry={"action":action,"databaseId":self.database,"tableId":t,"rowId":row}
             if action=="create":entry["data"]={**data,"$permissions":[]}
             elif action=="update":entry["data"]=data
-            else:entry["data"]={}
+            # TablesDB validates data when present; a single-row delete has
+            # no data payload. Even an empty object is rejected at stage.
             operations.append(entry)
         try:
             tx=self.request("POST","/tablesdb/transactions",{})
