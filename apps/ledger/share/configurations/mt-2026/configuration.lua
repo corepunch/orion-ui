@@ -1,7 +1,7 @@
 -- Accounting data only. Posting behaviour is separate in rules.lua.
 return {
   settings = {
-    { id = 1, code = "mt-2026", name = "Malta 2026 (development)", country = "Malta", currency = "EUR", currency_code = "EUR", language = "en", tax_name = "VAT", tax_id_name = "VAT registration number", version = "0.2.2026", cash_account_id = 1, opening_account_id = 9, basis = "Development profile for domestic service invoices on invoice basis. Not a complete statutory accounting or filing solution. 2027 limited Article 10 service review; see COVERAGE.md." },
+    { id = 1, code = "mt-2026", name = "Malta 2026 (development)", country = "Malta", currency = "EUR", currency_code = "EUR", language = "en", tax_name = "VAT", tax_id_name = "VAT registration number", version = "0.2.2026", cash_account_id = 1, bank_account_id = 1, opening_account_id = 9, basis = "Development profile for domestic service invoices on invoice basis. Not a complete statutory accounting or filing solution. 2027 limited Article 10 service review; see COVERAGE.md." },
   },
   import_options = {
     { id = 1, enterprise_data_xml = false, onecd_file = false, onecd_stage_xml = false, unf_odata_catalogs = false, camt053_v08_preview = false },
@@ -46,6 +46,7 @@ return {
     { id = 1, doc_type_id = 2, name = "Service tax invoice", template = "invoice.html", validate_script = "validate_invoice", valid_from = "2026-01-01", valid_to = "2027-12-31", basis = "Preserves 2026 form; 2027 restricted Article 10 EUR service tax invoice. See COVERAGE.md." },
     { id = 2, doc_type_id = 0, report = "vat_summary", name = "VAT working paper (not a return)", template = "tax-working-paper.html", basis = "Internal reconciliation only; no statutory return mapping" },
     { id = 3, doc_type_id = 5, name = "VAT credit note", template = "vat-credit-note.html", optional = true, validate_script = "refuse_direct_supply_correction", valid_from = "2027-01-01", valid_to = "2027-12-31", basis = "Local Article 10 full unpaid credit only; separate sequential MT-CN series." },
+    { id = 7, doc_type_id = 0, report = "exact_bank", name = "Bank Ledger (internal, exact)", template = "bank-ledger.html", basis = "Internal posted-evidence report only; not a bank statement or statutory filing" },
   },
   workflow_reviews = {
     { id = 1, code = "mt_legacy_2026", family = "mt_domestic_vat", scope = "Original 2026 development workflows only", valid_from = "2026-01-01", reviewed_through = "2026-12-31", reviewed_on = "2026-10-28", rate_source_id = 1 },

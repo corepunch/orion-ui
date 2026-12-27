@@ -355,7 +355,7 @@
         <Button command="report.recalc" icon="refresh" text="Recalculate Totals" size="large" tooltip="Rebuild reports from entries" />
       </Group>
       <Group label="Output">
-        <Button command="report.print" icon="ledger-print" text="Print Forms" size="large" tooltip="Print report forms: cash book" />
+        <Button command="report.print" icon="ledger-print" text="Print Forms" size="large" tooltip="Export report forms" />
       </Group>
     </Tab>
     <Tab label="Setup" context="config">
@@ -374,6 +374,8 @@
       <table name="settings">
         <field name="id" type="integer" key="YES" />
         <field name="cash_account_id" type="integer" relation="accounts.id" />
+        <!-- Supported domestic general-ledger bank account for the exact internal bank report; zero disables it. -->
+        <field name="bank_account_id" type="integer" relation="accounts.id" />
         <field name="payroll_account_id" type="integer" relation="accounts.id" />
         <!-- Opening balances are entered against this account (000 in Russia, 9000 in SKR 03). -->
         <field name="opening_account_id" type="integer" relation="accounts.id" />
@@ -1782,7 +1784,7 @@
       <Toolbar>
         <Button command="report.settings" icon="ledger-settings" text="Settings" tooltip="Period and account (Ctrl+R)" />
         <Button command="report.recalc" icon="ledger-post" text="Recalculate" tooltip="Rebuild reports from entries (F5)" />
-        <Button command="report.print" icon="ledger-print" text="Print" tooltip="Print report forms: cash book (Ctrl+Shift+P)" />
+        <Button command="report.print" icon="ledger-print" text="Print" tooltip="Export report forms (Ctrl+Shift+P)" />
       </Toolbar>
       <StackView name="reports" spacing="0" flags="flexspace">
         <TabView name="report_tabs" tab-style="sidebar" flags="flexspace">

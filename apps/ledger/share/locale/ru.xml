@@ -238,7 +238,7 @@
   <string source="Delete exchange rate" where="currencies_page">Удалить курс</string>
   <string source="Cur." where="journal_page,counterparties_page,entries_page">Вал.</string>
   <string source="Cur. Amount" where="entries_page">Сумма в валюте</string>
-  <string source="Print report forms: cash book (Ctrl+Shift+P)" where="reports_page">Печать отчетных форм: кассовая книга (Ctrl+Shift+P)</string>
+  <string source="Export report forms (Ctrl+Shift+P)" where="reports_page">Экспорт отчетных форм (Ctrl+Shift+P)</string>
   <string source="Cash Book" where="reports_page">Кассовая книга</string>
   <string source="Received from / Paid to" where="reports_page">От кого получено / кому выдано</string>
   <string source="Receipt" where="reports_page">Приход</string>
@@ -679,7 +679,7 @@
   <string source="Open Document">Открыть документ</string>
   <string source="Account card of the entry's debit account">Карточка счета дебета проводки</string>
   <string source="Rebuild reports from entries">Пересчитать отчеты по проводкам</string>
-  <string source="Print report forms: cash book">Печатные формы отчетов: кассовая книга</string>
+  <string source="Export report forms">Экспорт отчетных форм</string>
   <string source="Infobase">Информационная база</string>
   <string source="Help Topics" where="menu">Содержание справки</string>
   <string source="Tutorial: Review the Journal" where="menu">Урок: просмотр журнала</string>
@@ -1017,4 +1017,5 @@
   <string source="ISO 20022 camt.053 XML (*.xml)">ISO 20022 camt.053 XML (*.xml)</string>
   <string source="Posted documents cannot be deleted.">Проведённые документы нельзя удалять.</string>
   <string source="Delete the selected draft document and its lines?">Удалить выбранный черновик документа и его строки?</string>
+  <string source="Bank ledger (legacy view)">Банковская книга (прежний вид)</string>
 </strings>
