@@ -16,7 +16,7 @@ from uuid import uuid4
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from appwrite_live_books import Appwrite, OWNER_PROJECT, require, verify_book
-from appwrite_service_posts_test import ENDPOINT, PROFILES, exercise_posts, snapshots
+from appwrite_service_posts_test import ENDPOINT, PROFILES, exercise_posts, exercise_closes, verify_closes, snapshots
 from store import canonical, digest
 
 
@@ -36,7 +36,7 @@ def check_other_owner(api, keys):
                 denial=(403, "permission_denied"))
 
 
-def drill(api, owner, recovery, run, checker, runner, side, *, report=print, evidence=None):
+def drill(api, owner, recovery, run, checker, runner, side, *, report=print, evidence=None, lock_restored=False):
     require(owner[2] != recovery[2] and owner[0] != recovery[0], "Separate accounts required")
     if api.project == OWNER_PROJECT:
         for email, _, uid in (owner, recovery):
@@ -62,9 +62,14 @@ def drill(api, owner, recovery, run, checker, runner, side, *, report=print, evi
         # revision history and the source never changes.
         result = {}
         restored = exercise_posts(api, *recovery, run, recovered, report,
-                                  runner=runner, side=side, on_reopen=result.update)
+                                  runner=runner, side=side, on_reopen=result.update, check_draft_lock=lock_restored)
         require(not set(original.values()).intersection(restored.values()), "Book identity reused")
         require(digest(result) == digest(fixtures), "Restored book differs")
+        if lock_restored:
+            # Exercise the restored copy after proving the original three
+            # revisions. Keep the source unlocked and independently readable.
+            exercise_closes(api, recovery, restored, result)
+            result = verify_closes(api, recovery, run, restored, result, runner, side, report)
         with api.session(*owner):
             check_other_owner(api, restored)
             for profile, key in original.items():
@@ -170,12 +175,12 @@ def offline(checker, runner, side, evidence):
            "LEDGER_V5_PREVIEW_ENABLED": "isolated-qualification-only",
            "LEDGER_V5_ISOLATED_DATABASE": "ledger-normalized-test"}
     with patch.dict(os.environ, env, clear=True), patch.object(function, "transport", client.http.transport):
-        drill(client, first, second, side, checker, runner, side, evidence=evidence)
-    require(len(client.http.revoked) == 8, "Unexpected session count")
+        drill(client, first, second, side, checker, runner, side, evidence=evidence, lock_restored=True)
+    require(len(client.http.revoked) == 10, "Unexpected session count")
     require(client.partial_faults == set(PROFILES), "Did not rehearse partial stage for every recovery profile")
     require(client.lost_ack_faults == set(PROFILES), "Did not rehearse lost acknowledgement for every recovery profile")
     require(not client.recovery_retry_tokens, "A lost-ack retry was not observed")
-    require(sum(table == "n_revisions" for table, _ in client.http.tables.rows) == 24,
+    require(sum(table == "n_revisions" for table, _ in client.http.tables.rows) == 32,
             "Unexpected revision count across the two owners")
     with tempfile.TemporaryDirectory() as work:
         path = Path(work) / "damaged.json"
