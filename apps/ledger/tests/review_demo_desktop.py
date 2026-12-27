@@ -24,12 +24,12 @@ def main():
                         help="OPT-IN: exercise an already qualified isolated guest-cloud backend; never run against an unapproved service")
     parser.add_argument("--guest-profile",choices=("de-2026","ru-2026"),default="de-2026")
     parser.add_argument("--verify-guest-save", action="store_true",
-                        help="Also edit, reopen and restore one field in the new anonymous Romashka demo")
+                        help="Also edit, reopen and restore one field in the new anonymous demo company")
     args = parser.parse_args()
     german = args.guest_profile == "de-2026"
     expected = 'Musterfirma GmbH (DEMO)' if german else 'ООО "Ромашка"'
-    if args.verify_guest_save and (not args.guest or german):
-        parser.error("--verify-guest-save requires --guest --guest-profile ru-2026")
+    if args.verify_guest_save and not args.guest:
+        parser.error("--verify-guest-save requires --guest")
     if args.guest and not args.app:
         parser.error("--guest requires an explicit qualified QA driver and its isolated cloud resource configuration")
     proof = args.proof.resolve() if args.proof else None
@@ -65,13 +65,14 @@ def main():
                 if item.name != "appwrite-v5.json":
                     (share / item.name).symlink_to(item, target_is_directory=item.is_dir())
             config = json.loads((built / "ledger/appwrite-v5.json").read_text())
-            config.update(enabled=True, public_demo=True, reviewed_example=args.guest_profile,
+            config.update(project_id="fixture-project", enabled=True, signup=True, public_demo=True,
+                          reviewed_example=args.guest_profile,
                           reviewed_example_name=expected)
             (share / "appwrite-v5.json").write_text(json.dumps(config))
         p = port()
         with (home / "app.log").open("w") as log:
             mode = "--visual-guest-save" if args.verify_guest_save else "--visual-qa"
-            proc = subprocess.Popen([str(app), mode, str(p), "--lang", args.lang] + (["--dark"] if args.dark else []), cwd=ROOT,
+            proc = subprocess.Popen([str(app), mode, str(p), args.guest_profile, "--lang", args.lang] + (["--dark"] if args.dark else []), cwd=ROOT,
                                     env=env, stdout=log, stderr=log)
             try:
                 def window(title):
@@ -177,7 +178,7 @@ def main():
                                 break
                             text = (home / "app.log").read_text(errors="replace")
                             if "Guest save and restore: PASS" in text:
-                                print("Guest field saved, reopened and restored in 192-row Romashka.")
+                                print(f"Guest field saved, reopened and restored in {expected}.")
                                 break
                         time.sleep(.25)
                     else:

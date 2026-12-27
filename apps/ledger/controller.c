@@ -3,6 +3,7 @@
 // only behavior the declarations cannot express.
 
 #include "cloud_store.h"
+#include "cloud_native.h"
 #include "account_data_ui.h"
 #include "one_c_odata.h"
 #include "storage_progress.h"
@@ -1182,8 +1183,22 @@ static void ledger_ui_export_book(lua_State *L) {
 }
 static void ledger_ui_account_data(lua_State *L) {
   if(!ledger_command_allowed(ID_FILE_ACCOUNT_DATA)||!g_ledger->ib)return;
-  ledger_account_action_t action=ledger_account_data_action(g_ledger->main_win,ledger_cloud_account_export_available());
+  bool deletion_available=false;
+#ifdef LEDGER_NATIVE_APPWRITE
+  deletion_available=ledger_cloud_native_account_deletion_available();
+#endif
+  ledger_account_action_t action=ledger_account_data_action(g_ledger->main_win,ledger_cloud_account_export_available(),deletion_available);
   if(action==LEDGER_ACCOUNT_CURRENT_EXPORT){ledger_ui_export_book(L);return;}
+  if(action==LEDGER_ACCOUNT_REQUEST_DELETION && deletion_available){
+    if(mdi_active_document(view(ID_MAIN_WINDOW_DOCUMENTS_CLIENT)) ||
+        (g_ledger->ib->dirty && !send_db_message(g_ledger->ib,dbSave,0,NULL))){
+      message_box(g_ledger->main_win,ui_tr("Save your changes and close all open document editors before requesting account deletion."),
+                  ui_tr("Request account deletion"),MB_OK);
+      return;
+    }
+    if(ledger_account_request_deletion(g_ledger->main_win))ui_request_quit();
+    return;
+  }
   if(action!=LEDGER_ACCOUNT_COMMITTED_EXPORT||!ledger_cloud_account_export_available())return;
   char path[LEDGER_PATH_MAX]="ledger-account.ndjson",error[512]="";
   const char filters[]="Ledger account archive (*.ndjson)\0*.ndjson\0";

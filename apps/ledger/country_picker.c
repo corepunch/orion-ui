@@ -1,6 +1,7 @@
 // Startup and settings use the same read-only disclosure before choosing a profile.
 #include "country_picker.h"
 #include "storage_provider.h"
+#include "cloud_store.h"
 #include <orion/commdlg/commdlg.h>
 
 typedef struct {
@@ -92,7 +93,13 @@ static void picker_change_profile(window_t *w, ledger_picker_t *picker) {
   enable_window(selector, count > 1);
   // cbAddString selects the last added row. Start at the first authored review.
   if (count) send_message(selector, cbSetCurrentSelection, 0, NULL);
-  enable_window(get_window_item(w, ID_CHOOSE_COUNTRY_OK), picker->profile != NULL);
+  bool restricted = selected && ledger_cloud_active() && !strcmp(selected->code, "nz-2026");
+  window_t *notice = get_window_item(w, ID_CHOOSE_COUNTRY_STORAGE_STATUS);
+  if (restricted)
+    set_window_item_text(w, ID_CHOOSE_COUNTRY_STORAGE_STATUS, "%s",
+      ui_tr("Cloud storage is unavailable for New Zealand until storage approval is verified."));
+  show_window(notice, restricted);
+  enable_window(get_window_item(w, ID_CHOOSE_COUNTRY_OK), picker->profile != NULL && !restricted);
   picker_show_review(w, picker);
 }
 
@@ -118,7 +125,8 @@ static result_t country_picker_proc(window_t *w, uint32_t msg, uint32_t wp, void
   }
   if (notification == btnClicked && cmd == ID_CHOOSE_COUNTRY_OK) {
     const int id = picker_selected_id(w);
-    if (picker->profile && id == picker->configuration_id) end_dialog(w, (uint32_t)id);
+    if (picker->profile && id == picker->configuration_id && !window_is_disabled(get_window_item(w, cmd)))
+      end_dialog(w, (uint32_t)id);
     return true;
   }
   if (notification == btnClicked && cmd == ID_CHOOSE_COUNTRY_CANCEL) {

@@ -5,6 +5,7 @@
 #include <string.h>
 #include "cloud_native.h"
 #include "storage_progress.h"
+#include "account_data_ui.h"
 #ifdef LEDGER_NATIVE_APPWRITE
 bool ledger_cloud_active(void){return ledger_cloud_native_active();}
 bool ledger_cloud_demo_guest_auth(const char *share,const char *profile,char *error,size_t cap){return ledger_cloud_native_guest_auth(share,profile,error,cap);}
@@ -75,11 +76,17 @@ static result_t account_proc(window_t *win,uint32_t msg,uint32_t wparam,void *ar
   if(msg==evClose){end_dialog(win,0);return true;}
   if(msg==evCreate){
     set_window_item_text(win,ID_CLOUD_BOOK_BOOK,"%s","My ledger");
+    show_window(get_window_item(win,ID_CLOUD_BOOK_DELETE),ledger_cloud_native_account_deletion_available());
     return true;
   }
+  if(msg==evShowWindow && wparam){set_focus(get_window_item(win,ID_CLOUD_BOOK_BOOK));return true;}
   if(msg!=evCommand || HIWORD(wparam)!=btnClicked)return false;
   int action=LOWORD(wparam);
   if(action==ID_CLOUD_BOOK_CANCEL){end_dialog(win,0);return true;}
+  if(action==ID_CLOUD_BOOK_DELETE){
+    if(ledger_cloud_native_account_deletion_available() && ledger_account_request_deletion(win))end_dialog(win,0);
+    return true;
+  }
   if(action!=ID_CLOUD_BOOK_OPEN && action!=ID_CLOUD_BOOK_CREATE)return false;
   char name[256]={0},pass[1]={0};
   send_message(get_window_item(win,ID_CLOUD_BOOK_BOOK),edGetText,sizeof(name),name);

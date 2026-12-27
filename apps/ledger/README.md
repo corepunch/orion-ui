@@ -34,11 +34,17 @@ operator entry points, verification and outstanding pilot requirements.
 
 ## Online storage and first launch
 
-Ledger is an online-only desktop client. The welcome screen reads the packaged
-Appwrite settings without opening a session. The default build disables both
-account access and the demo. Welcome shows only the actions available in the
-build. When account access is enabled, **Sign in** and **Create account** open
-a separate form for credentials. Missing fields are flagged in the form.
+Ledger is an online-only desktop client. Welcome reads the packaged Appwrite
+settings before opening a session. The default development build leaves online
+actions disabled. The public package built with `--r1` connects to the live R1
+synthetic test service and offers **Sign in**, **Create account** and
+**Open demo company**. Use disposable accounts and synthetic data only.
+
+On 2026-12-27, direct sign-in, book creation, draft saves and sign-in again
+were verified for Germany, the United Kingdom, Ireland and Malta. New Zealand
+cloud books remain blocked. Separate desktop checks verified saving, reopening
+and restoring a field in the German guest demo and submitting a synthetic
+account deletion request that blocked further access.
 
 **Open demo company** is available when the deployment enables an anonymous
 demo and the reviewed profile and sample name are installed. Ledger shows
@@ -47,11 +53,10 @@ anonymous Appwrite session. Cancelling returns to the welcome screen.
 The packaged service settings supply the reviewed company name. The server
 supplies an isolated, editable book. A guest never needs account credentials.
 
-Appwrite is the single authoritative commercial provider. Its native v5
-Function and typed-row store are guarded by a release configuration until
-qualified. There is no offline fallback, implicit local book or compatibility
-migration. See [first-run UX references](REFERENCES.md)
-and [Appwrite design and checks](appwrite/README.md).
+The native v5 Function stores books as typed rows in Appwrite. R1 has no
+production, legal or accounting approval. See
+[first-run UX references](REFERENCES.md) and
+[Appwrite design and qualification](appwrite/README.md).
 
 The existing 1C import readers are developer-tested against synthetic data.
 Cloud import remains disabled until its provider route is qualified. The
