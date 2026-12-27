@@ -164,8 +164,12 @@ static void rom_demo_current_test(const char *share,bool german){
   const long long turn=german?7320849LL:703666400LL;
   TEST("Actual anonymous online-only reviewed guest demo, private role, rate and expiry, no local data");
   const char *disabled=getenv("LEDGER_ROMASHKA_TEST_DISABLED_SHARE");ASSERT_NOT_NULL(disabled);
-  ASSERT_FALSE(ledger_cloud_native_demo_configured(disabled,profile));
-  ASSERT_TRUE(ledger_cloud_native_demo_configured(share,profile));ASSERT_FALSE(ledger_cloud_native_demo_configured(share,other));
+  ledger_cloud_options_t options=ledger_cloud_native_options(disabled);
+  ASSERT(!options.accounts && !options.demo_profile[0],"disabled build offers no cloud actions");
+  options=ledger_cloud_native_options(share);
+  ASSERT_FALSE(options.accounts);
+  ASSERT_STR_EQUAL(options.demo_profile,profile);
+  ASSERT_STR_EQUAL(options.demo_name,german?"Musterfirma GmbH (DEMO)":"ООО \"Ромашка\"");
   void *xml=NULL;size_t n=0;char error[256]="",owner[128]="";
   ASSERT_FALSE(ledger_cloud_native_guest_auth(disabled,profile,error,sizeof(error)));ASSERT_FALSE(ledger_cloud_native_active());
   ASSERT_FALSE(ledger_cloud_native_guest_auth(share,other,error,sizeof(error)));ASSERT_FALSE(ledger_cloud_native_active());
@@ -220,12 +224,15 @@ static void rom_demo_current_test(const char *share,bool german){
   ASSERT_TRUE(send_db_message(rom_book.ib,dbGetDirty,0,NULL));ASSERT(!rom_book.ib->source_path[0],"no fallback when demo expires");
   database_discard_on_destroy(rom_book.ib);destroy_database(rom_book.ib);
   ASSERT_FALSE(ledger_cloud_native_login(share,profile,"","","",LEDGER_BOOK_DEMO,&xml,&n,error,sizeof(error)));
+  ASSERT(strstr(error,"new demo company") && !strstr(error,"Sign in"),"expired guests need a fresh demo, not an account");
   ASSERT(!xml&&!n&&!ledger_cloud_native_demo_active(),"expired demo cannot be reopened");ledger_cloud_native_close();ASSERT_FALSE(ledger_cloud_native_active());
   free(rom_last_xml);rom_last_xml=NULL;ledger_script_close();destroy_database(rom_book.cfg);g_ledger=NULL;
   PASS();
 }
 static void rom_empty_current_test(const char *share) {
   TEST("Actual native cloud empty current-v11 book, sign out and fresh reopen, no local file");
+  ledger_cloud_options_t options=ledger_cloud_native_options(share);
+  ASSERT(options.accounts && !options.demo_profile[0],"private example does not advertise an anonymous demo");
   DB_CLASS(db_schema_xml);DB_CLASS(ledger_ib);g_ledger=&rom_book;
   snprintf(rom_book.configuration,sizeof(rom_book.configuration),"de-2026");
   snprintf(rom_book.config_dir,sizeof(rom_book.config_dir),"apps/ledger/share/configurations/de-2026");

@@ -29,7 +29,8 @@ static result_t job_dialog(window_t *w,uint32_t msg,uint32_t wp,void *arg){
   return false;
 }
 bool ledger_storage_wait(window_t *parent,const char *label,bool (*run)(void *),void *ctx){
-  if(!parent)return run(ctx); // native headless API and integration harness
+  // Startup can have a graphics context before the main book window exists.
+  if(!parent && !g_ui_runtime.running)return run(ctx);
   storage_job job={.run=run,.ctx=ctx,.label=label};atomic_init(&job.done,false);
   show_dialog_from_form(&ledger_storage_wait_form,NULL,parent,job_dialog,&job);
   if(job.timer)axCancelTimer(job.timer);

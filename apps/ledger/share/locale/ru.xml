@@ -813,7 +813,7 @@
   <string source="Email">Электронная почта</string>
   <string source="Password">Пароль</string>
   <string source="Sign in">Войти</string>
-  <string source="Create account">Создать учётную запись</string>
+  <string source="Create account">Создать аккаунт</string>
   <string source="Choose country and configuration">Страна и конфигурация</string>
   <string source="Select the accounting rules for this book. Existing books must use the same configuration.">Для существующей книги выберите её исходную конфигурацию.</string>
   <string source="Reviewed workflow scope">Проверенные сценарии</string>
@@ -949,12 +949,15 @@
   <string source="Print template is unavailable.">Печатная форма недоступна.</string>
   <string source="Your bookkeeping, securely online.">Ваш бухгалтерский учёт в защищённом облаке.</string>
   <string source="Open demo company">Открыть демо-компанию</string>
-  <string source="Try a temporary online demo. No sign-in required.">Временная онлайн-демоверсия. Вход не требуется.</string>
+  <string source="Changes stay in your demo. No sign-in required." where="storage_pick">Вход не нужен. Изменения видны только вам.</string>
   <string source="Ledger account">Аккаунт Ledger</string>
-  <string source="Choose a sample company">Выберите демонстрационную компанию</string>
-  <string source="This editable demo expires after one hour. It is not a real company book. Do not enter real accounting data.">Редактируемая демоверсия доступна один час. Это не настоящая учётная база. Не вводите реальные бухгалтерские данные.</string>
-  <string source="No demo databases are installed.">Демонстрационные базы не установлены.</string>
-  <string source="Cloud demos are not available in this build yet.">Облачные демонстрационные базы пока недоступны в этой версии.</string>
+  <string source="This editable demo expires after one hour." where="demo_pick">Демо можно редактировать в течение часа.</string>
+  <string source="Use sample data only. Do not enter real accounting data." where="demo_pick">Не вводите реальные бухгалтерские данные.</string>
+  <string source="Cloud access is disabled in this build." where="code">В этой сборке доступ к облаку отключён.</string>
+  <string source="Use your email and a new password." where="code">Укажите почту и придумайте пароль.</string>
+  <string source="Open your company books in Ledger." where="code">Войдите, чтобы открыть свою базу.</string>
+  <string source="Enter your password." where="code">Введите пароль.</string>
+  <string source="Enter your email address." where="code">Введите электронную почту.</string>
   <string source="Cloud import is not available yet.">Облачный импорт пока недоступен.</string>
   <string source="Preparing your private cloud demo…">Подготовка личной облачной демо-компании…</string>
   <string source="Could not open this cloud demo.">Не удалось открыть облачную демо-компанию.</string>
