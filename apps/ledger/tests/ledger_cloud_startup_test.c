@@ -10,6 +10,7 @@
 #include <platform/platform.h>
 #include "apps/ledger/ledger.h"
 #include "apps/ledger/cloud_native.h"
+#include <libxml/parser.h>
 #ifndef BUILD_AS_GEM
 #define BUILD_AS_GEM
 #endif
@@ -20,11 +21,15 @@
 #undef ui_is_running
 #undef ui_request_quit
 static bool aw_welcome_seen,aw_auth_masked;
-static void aw_on_create(window_t *w,uint32_t msg,uint32_t wp,void *arg,void *unused){
+// Creation hooks run before the dialog initializes its controls. Inspect the final state.
+static void aw_on_destroy(window_t *w,uint32_t msg,uint32_t wp,void *arg,void *unused){
   (void)msg;(void)wp;(void)arg;(void)unused;
   if(!(w->flags&WINDOW_DIALOG))return;
   if(get_window_item(w,ID_STORAGE_PICK_LOGIN)){
-    aw_welcome_seen=get_window_item(w,ID_STORAGE_PICK_SIGNUP) && get_window_item(w,ID_STORAGE_PICK_DEMO) && !get_window_item(w,ID_STORAGE_AUTH_PASSWORD);
+    aw_welcome_seen=window_is_disabled(get_window_item(w,ID_STORAGE_PICK_LOGIN)) &&
+      window_is_disabled(get_window_item(w,ID_STORAGE_PICK_SIGNUP)) &&
+      window_is_disabled(get_window_item(w,ID_STORAGE_PICK_DEMO)) &&
+      (get_window_item(w,ID_STORAGE_PICK_CANCEL)->flags&BUTTON_DEFAULT) && !get_window_item(w,ID_STORAGE_AUTH_PASSWORD);
     return;
   }
   if(get_window_item(w,ID_STORAGE_AUTH_SUBMIT)){
@@ -68,30 +73,23 @@ static void startup_paths(void){
   ASSERT(count_result_list(release_rows)==5 &&
          !ledger_catalog_has_configuration(release_catalog,"ru-2026"),"filtered release catalog offers five profiles and no Russian profile");
   free_result_list(release_rows);
-  ledger_demo_choice_t demos[16];
-  size_t count=ledger_demo_choices(release_catalog,g_ledger->share_dir,demos,ARRAY_LEN(demos));
-  ASSERT_EQUAL(count,0); // Closed shipping gate must never list bundled local XML as an online demo.
-  count=ledger_demo_choices(g_ledger->catalog,g_ledger->share_dir,demos,ARRAY_LEN(demos));
-  ASSERT_EQUAL(count,0);
-#ifdef LEDGER_NATIVE_APPWRITE
-  // Isolated sibling share; the normal built config remains untouched.
-  char demo_share[2048],demo_cfg[2200];
-  snprintf(demo_share,sizeof(demo_share),"%s/../ledger-demo-picker-%lld-%d",g_ledger->share_dir,(long long)time(NULL),sequence);
-  ASSERT(axMkDir(demo_share),"create isolated demo config directory");
-  snprintf(demo_cfg,sizeof(demo_cfg),"%s/appwrite-v5.json",demo_share);
-  FILE *demo_file=fopen(demo_cfg,"wb");ASSERT_NOT_NULL(demo_file);
-  fputs("{\"enabled\":false,\"public_demo\":true,\"reviewed_example\":\"de-2026\",\"reviewed_example_name\":\"Musterfirma GmbH (DEMO)\"}",demo_file);fclose(demo_file);
-  ASSERT_EQUAL(ledger_demo_choices(release_catalog,demo_share,demos,ARRAY_LEN(demos)),1);
-  ASSERT_STR_EQUAL(demos[0].code,"de-2026");ASSERT_STR_EQUAL(demos[0].organization,"Musterfirma GmbH (DEMO)");
-  ASSERT_EQUAL(ledger_demo_choices(g_ledger->catalog,demo_share,demos,ARRAY_LEN(demos)),1);
-  demo_file=fopen(demo_cfg,"wb");ASSERT_NOT_NULL(demo_file);
-  fputs("{\"enabled\":false,\"public_demo\":true,\"reviewed_example\":\"nz-2026\",\"reviewed_example_name\":\"Unreviewed\"}",demo_file);fclose(demo_file);
-  ASSERT_EQUAL(ledger_demo_choices(release_catalog,demo_share,demos,ARRAY_LEN(demos)),0);
-  remove(demo_cfg);
-#ifndef _WIN32
-  rmdir(demo_share);
-#endif
-#endif
+  const char *ru_name="ООО \"Ромашка\"",*de_name="Musterfirma GmbH (DEMO)";
+  ledger_demo_choice_t demo=ledger_demo_choice(release_catalog,"ru-2026",ru_name);
+  ASSERT(!demo.profile,"a reviewed demo cannot bypass release catalog filtering");
+  demo=ledger_demo_choice(g_ledger->catalog,"","");
+  ASSERT(!demo.profile,"installed sample data alone does not enable cloud demos");
+  demo=ledger_demo_choice(release_catalog,"de-2026","");
+  ASSERT(!demo.profile,"the deployment must supply the reviewed company name");
+  demo=ledger_demo_choice(release_catalog,"de-2026",de_name);
+  ASSERT_NOT_NULL(demo.profile);
+  ASSERT_STR_EQUAL(demo.profile->code,"de-2026");
+  ASSERT_STR_EQUAL(demo.organization,de_name);
+  demo=ledger_demo_choice(g_ledger->catalog,"de-2026",de_name);
+  ASSERT_NOT_NULL(demo.profile);
+  ASSERT_STR_EQUAL(demo.organization,de_name);
+  demo=ledger_demo_choice(g_ledger->catalog,"ru-2026",ru_name);
+  ASSERT(demo.profile && demo.profile->id==3,"only the reviewed profile is offered");
+  ASSERT_STR_EQUAL(demo.organization,ru_name);
   snprintf(g_ledger->configuration,sizeof(g_ledger->configuration),"ru-2026");
   ledger_prepare_interactive_configuration(release_catalog);
   ASSERT_STR_EQUAL(g_ledger->configuration,"de-2026");
@@ -139,23 +137,24 @@ static void startup_paths(void){
   ASSERT(!gem_init(8,(char **)unsupported,0) && !g_ledger->ib,"explicit CLI import rejects a disabled accounting profile without opening/writing a book");
   gem_shutdown();
   bool prior_running=g_ui_runtime.running;g_ui_runtime.running=false;
-  register_window_hook(evCreate,aw_on_create,NULL);
+  register_window_hook(evDestroy,aw_on_destroy,NULL);
   const char *welcome[]={"ledger"};ASSERT(!gem_init(1,(char **)welcome,0) && aw_welcome_seen && g_ledger && !g_ledger->ib && !g_ledger->data_dir[0],"normal welcome: distinct sign in, create account and cloud demo actions; cancel creates no book");
   ASSERT(!ledger_choose_account(false) && aw_auth_masked,"separate welcome account form masks password and cancel is safe");
   gem_shutdown();
+  aw_welcome_seen=false;
   const char *language_only[]={"ledger","--lang","en"};
   ASSERT(!gem_init(3,(char **)language_only,0) && aw_welcome_seen && g_ledger && !g_ledger->ib && !g_ledger->data_dir[0],"language option cannot bypass online onboarding");
   gem_shutdown();
   const char *no_local_dir[]={"ledger","--storage","local"};
   ASSERT(!gem_init(3,(char **)no_local_dir,0) && !g_ledger->ib && !g_ledger->data_dir[0],"implicit offline book is forbidden even in developer mode");
-  deregister_window_hook(evCreate,aw_on_create,NULL);g_ui_runtime.running=prior_running;gem_shutdown();
+  deregister_window_hook(evDestroy,aw_on_destroy,NULL);g_ui_runtime.running=prior_running;gem_shutdown();
 #ifdef LEDGER_NATIVE_APPWRITE
   aw_auth_masked=false;
-  register_window_hook(evCreate,aw_on_create,NULL);
+  register_window_hook(evDestroy,aw_on_destroy,NULL);
   const char *cloud[]={"ledger","--appwrite","--config","de-2026","--no-assistant"};
   bool was_running=g_ui_runtime.running;g_ui_runtime.running=false; // no graphics context in the headless harness
   bool opened=gem_init(5,(char **)cloud,0);g_ui_runtime.running=was_running;
-  deregister_window_hook(evCreate,aw_on_create,NULL);
+  deregister_window_hook(evDestroy,aw_on_destroy,NULL);
   ASSERT(aw_auth_masked,"explicit cloud startup uses same secure aligned account form");
   ASSERT(!opened && g_ledger && !g_ledger->ib && !g_ledger->data_dir[0] && !ledger_cloud_active(),"cancel must not open a local book");
   char failed[256]={0};
@@ -174,6 +173,53 @@ static void startup_paths(void){
 #endif
   PASS();
 }
+#ifdef LEDGER_NATIVE_APPWRITE
+// Opt-in only. A new anonymous session is created by the real welcome flow.
+static bool guest_matches(const char *name) {
+  void *xml=NULL;
+  size_t len=0;
+  char error[256]={0};
+  if(!ledger_cloud_native_login(g_ledger->share_dir,g_ledger->configuration,"","","",
+                                LEDGER_BOOK_DEMO,&xml,&len,error,sizeof(error)))return false;
+  xmlDocPtr doc=xmlReadMemory(xml,(int)len,NULL,NULL,XML_PARSE_NONET);
+  free(xml);
+  if(!doc)return false;
+  xmlNodePtr root=xmlDocGetRootElement(doc);
+  int documents=0,entries=0,rows=0;
+  bool matched=false;
+  for(xmlNodePtr table=xmlFirstElementChild(root);table;table=xmlNextElementSibling(table)){
+    for(xmlNodePtr row=xmlFirstElementChild(table);row;row=xmlNextElementSibling(row)){
+      rows++;
+      if(xmlStrEqual(table->name,BAD_CAST "documents"))documents++;
+      if(xmlStrEqual(table->name,BAD_CAST "entries"))entries++;
+      if(!xmlStrEqual(table->name,BAD_CAST "counterparties"))continue;
+      xmlChar *id=xmlGetProp(row,BAD_CAST "id"),*value=xmlGetProp(row,BAD_CAST "name");
+      if(xmlStrEqual(id,BAD_CAST "1"))matched=xmlStrEqual(value,BAD_CAST name);
+      xmlFree(id);xmlFree(value);
+    }
+  }
+  xmlFreeDoc(doc);
+  fprintf(stderr,"Guest reopen: %d rows, %d documents, %d entries, field match=%d\n",rows,documents,entries,matched);
+  return matched && rows==192 && documents==16 && entries==58;
+}
+
+static bool guest_save_check(void) {
+  database_t *ib=g_ledger->ib;
+  if(!g_ledger->demo_mode || !ledger_cloud_native_demo_active() || strcmp(g_ledger->configuration,"ru-2026") ||
+     ib->source_path[0] || g_ledger->data_dir[0] || ib->dirty)return false;
+  const db_counterparty_t *row=(const void *)send_db_message(ib,dbFind,TABLE_COUNTERPARTIES,(void *)(intptr_t)1);
+  if(!row)return false;
+  db_counterparty_t original=*row,edit=original;
+  snprintf(edit.name,sizeof(edit.name),"Guest QA round trip");
+  if(!strcmp(original.name,edit.name) || !send_db_message(ib,dbUpdate,TABLE_COUNTERPARTIES,&edit))return false;
+  sleep(2); // The guest service permits at most one committed edit per second.
+  if(!send_db_message(ib,dbSave,0,NULL))return false;
+  bool matched=guest_matches(edit.name);
+  sleep(2);
+  if(!send_db_message(ib,dbUpdate,TABLE_COUNTERPARTIES,&original) || !send_db_message(ib,dbSave,0,NULL))return false;
+  return guest_matches(original.name) && matched;
+}
+#endif
 int main(int argc,char **argv){
 #ifdef LEDGER_NATIVE_APPWRITE
   // Render the actual current synthetic book in an isolated scratch folder. No user book or desktop capture.
@@ -194,17 +240,30 @@ int main(int argc,char **argv){
     gem_shutdown();axRCStop();ui_shutdown_graphics();return opened?0:1;
   }
   // Optional offscreen walkthrough. Only loopback Orion QA control; never capture a desktop.
-  if((argc>=3 && argc<=5) && !strcmp(argv[1],"--visual-qa")){
+  bool check_guest=argc>=3 && !strcmp(argv[1],"--visual-guest-save");
+  if(argc>=3 && (!strcmp(argv[1],"--visual-qa") || check_guest)){
     int port=atoi(argv[2]);if(port<1024 || port>65535)return 2;
+    bool dark=false;
+    char *lang="en",*configuration=NULL;
+    for(int i=3;i<argc;i++){
+      if(!strcmp(argv[i],"--dark"))dark=true;
+      else if(!strcmp(argv[i],"--lang") && i+1<argc)lang=argv[++i];
+      else if(!configuration && argv[i][0]!='-')configuration=argv[i];
+      else return 2;
+    }
     if(!ui_init_graphics(UI_INIT_HIDDEN,"Ledger synthetic visual QA",LEDGER_SCREEN_W,LEDGER_SCREEN_H))return 2;
-    bool dark=argc>=4 && !strcmp(argv[3],"--dark");
-    const char *configuration=argc==4 && !dark ? argv[3] : (argc==5 && dark ? argv[4] : NULL);
     set_appearance(dark?APPEARANCE_DARK:APPEARANCE_LIGHT);if(!axRCStart((uint16_t)port))return 2;
-    char *args[]={"ledger","--storage","choose","--config",(char *)configuration,"--no-assistant",NULL};
-    bool opened=gem_init(configuration?6:1,args,0);
+    char *args[]={"ledger","--lang",lang,"--no-assistant","--storage","choose","--config",configuration,NULL};
+    bool opened=gem_init(configuration?8:4,args,0);
+    if(check_guest && opened){
+      bool verified=guest_save_check();
+      fprintf(stderr,"Guest save and restore: %s\n",verified?"PASS":"FAIL");
+      fflush(stderr);
+      if(!verified)opened=false;
+    }
     fprintf(stderr,"Ledger visual QA: opened=%d mainWindow=%d running=%d\n",opened,g_ledger && g_ledger->main_win!=NULL,ui_is_running());
     if(opened){ui_event_t e;while(ui_is_running()){while(get_message(&e))dispatch_message(&e);repost_messages();}}
-    gem_shutdown();axRCStop();ui_shutdown_graphics();return 0;
+    gem_shutdown();axRCStop();ui_shutdown_graphics();return check_guest && !opened?1:0;
   }
 #endif
   TEST_START("Native Ledger startup");startup_paths();TEST_END();

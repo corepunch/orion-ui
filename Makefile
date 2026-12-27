@@ -601,11 +601,11 @@ plugins: $(COMPONENT_PLUGIN_BINS)
 # libraries without touching the other executables already in $(BIN_DIR), which
 # then load libraries whose structures no longer match theirs and crash. Every
 # build goal therefore also brings the already-built apps and runtime tools up
-# to date. Goals that apps themselves depend on (libraries, generated headers,
-# orionc, cgen) are left out so the refresh cannot form a cycle.
+# to date. Goals that apps themselves depend on (shared assets, libraries,
+# generated headers, orionc, cgen) are left out so the refresh cannot form a cycle.
 LINKED_BINS      = $(EXAMPLE_BINS) $(PHONY_APP_BINS) $(BIN_DIR)/doom-ed$(EXE_EXT) $(patsubst tools/%.c,$(BIN_DIR)/%$(EXE_EXT),$(TOOLS_SRCS))
 BUILT_APP_BINS   = $(filter-out $(MAKECMDGOALS),$(wildcard $(LINKED_BINS)))
-NO_REFRESH_GOALS = clean help install% ipad% tvos% android% mac-deploy mac-ledger-sandbox-smoke mac-notarize list-devices app-source check-lua launch-check .launch-check-database refresh-built-apps
+NO_REFRESH_GOALS = clean help share install% ipad% tvos% android% mac-deploy mac-ledger-sandbox-smoke mac-notarize list-devices app-source check-lua launch-check .launch-check-database refresh-built-apps
 NO_REFRESH_FILES = $(filter-out $(LINKED_BINS) $(TEST_BINS),$(filter $(BUILD_DIR)/%,$(MAKECMDGOALS)))
 REFRESH_GOALS    = $(filter-out $(NO_REFRESH_GOALS) $(NO_REFRESH_FILES),$(MAKECMDGOALS))
 .PHONY: refresh-built-apps

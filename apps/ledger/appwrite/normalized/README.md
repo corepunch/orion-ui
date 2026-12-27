@@ -156,7 +156,8 @@ pending save token and checks the revision before exposing native XML.
 The cloud uses the full current native typed book schema without older-root migration or projection.
 An explicit create opens an empty native book, then confirms its first
 publication; Open never creates. Configuration-prefixed book names isolate
-same-named companies across jurisdictions. Local mode is independent.
+same-named companies across jurisdictions. Only explicit QA builds include
+the local fixture provider.
 
 A reviewed example is optional **server-owned** isolated QA data. Supply the
 already independently approved materialized synthetic native fixture,
@@ -241,8 +242,8 @@ and restrict/remove execute access, separately authorize exact deletion and
 verify zero scoped records. No automatic deletion or broad public guest gate
 is qualified yet. Public anonymous registration/execute, abuse-rate limits,
 retention/session lifecycle and actual cleanup worker remain explicit release
-gates. The current temporary internal UI requires sign-in to an approved
-synthetic demo identity; no embedded credential and no local fallback.
+gates. The owner allowlist is for internal tests. The desktop demo uses
+the separate anonymous function described below.
 
 ## One-click anonymous demo (reviewed synthetic sample, not a normal book)
 
@@ -377,3 +378,25 @@ and the old cleanup operator. It must remain undeployed until a coordinated
 fresh empty project/schema, new operator qualification and separate reviewed
 activation. No migration, public ordinary-account activation, payment data,
 third-party approvals or live schema changes are part of this candidate.
+
+### Native demo checks
+
+After building `build/bin/test_ledger_cloud_startup_test`, run
+`python3 -B apps/ledger/tests/review_demo_desktop.py --lang ru --guest-profile ru-2026 --dark` to
+check login, registration and demo confirmation in a temporary stage.
+This route cancels before any network call. Use `--proof DIR` to save captures.
+
+For an approved live check, stage a separate copy of the QA driver with
+its libraries and share directory. Set `public_demo` to true,
+`reviewed_example` to `ru-2026`, `reviewed_example_name` to the approved
+sample name `ООО "Ромашка"` and `enabled` to false in that copy of
+`appwrite-v5.json`. The client needs no API key. Run
+
+    python3 -B apps/ledger/tests/review_demo_desktop.py --guest --guest-profile ru-2026 --app /path/to/qa/bin/test_ledger_cloud_startup_test --verify-guest-save
+
+The test starts a new anonymous session through the welcome screen, edits
+one counterparty, reopens the same demo, restores the name and reopens it
+again. Both reads must match the expected name and the 192-row sample with
+16 documents and 58 entries. Omitting `--verify-guest-save` checks opening
+only. Either live route consumes one slot until the expired guest is cleaned
+up by the operator.
