@@ -233,7 +233,7 @@ static int year_boundary_probe(const char *config,const char *xml,const char *di
 }
 // A fresh process opens the explicit synthetic offline copy and reprints the
 // existing posted document. It never reposts, inserts a row or changes a book.
-static int verify_country_fixture(const char *config,const char *xml,const char *output,const char *expected_date,const char *expected_number){
+static int verify_country_fixture(const char *config,const char *xml,const char *output,const char *expected_date,const char *expected_number,const char *service_side){
   CHECK(!strcmp(config,"gb-2026") || !strcmp(config,"ie-2026") || !strcmp(config,"nz-2026") || !strcmp(config,"mt-2026") || !strcmp(config,"de-2026"));
   ledger_t state={0};g_ledger=&state;snprintf(state.configuration,sizeof(state.configuration),"%s",config);
   snprintf(state.config_dir,sizeof(state.config_dir),"apps/ledger/share/configurations/%s",config);
@@ -244,12 +244,44 @@ static int verify_country_fixture(const char *config,const char *xml,const char 
   CHECK(state.cfg && state.ib);register_database("cfg",state.cfg);register_database("ib",state.ib);
   CHECK(ledger_script_open(state.config_dir,state.data_dir) && ledger_apply_extensions(state.ib,state.cfg));
   const db_document_t *doc=find(state.ib,TABLE_DOCUMENTS,1001);CHECK(doc && doc->posted && !strcmp(doc->date,expected_date) && !strcmp(doc->number,expected_number));
-  if(!strcmp(config,"de-2026"))CHECK(doc->doc_type_id==2 && ledger_required_output(doc)==9);
+  bool purchase=service_side && !strcmp(service_side,"purchase");
+  if(service_side) {
+    CHECK(purchase || !strcmp(service_side,"sale"));
+    CHECK(doc->doc_type_id==(purchase?(!strcmp(config,"de-2026")?16:1):2));
+  }
+  if(!purchase && !strcmp(config,"de-2026"))CHECK(doc->doc_type_id==2 && ledger_required_output(doc)==9);
   int64_t minor=0;result_node_t *list=fetch(state.ib,TABLE_ENTRIES,"document_id",1001);
   int n=count_result_list(list);CHECK(n==2);
   for(result_node_t *it=list;it;it=it->next){const db_entry_t *e=*(db_entry_t**)it->data;
     CHECK(e->exact_money && e->amount_minor>0);minor+=e->amount_minor;}
-  free_result_list(list);char why[512];CHECK(ledger_print_document(1001,why,sizeof(why))==1);
+  free_result_list(list);
+  char why[512];
+  if(service_side) {
+    CHECK(ledger_report_session_start(state.ib,state.cfg));
+    db_report_setting_t range=state.report_session;
+    snprintf(range.date_from,sizeof(range.date_from),"%s",doc->date);
+    snprintf(range.date_to,sizeof(range.date_to),"%s",doc->date);
+    CHECK(ledger_report_session_set(&range));
+    const char *reports[]={"exact_balances","exact_journal"};
+    for(size_t i=0;i<ARRAY_LEN(reports);i++){
+      result_node_t *forms=fetch(state.cfg,TABLE_PRINT_FORMS,NULL,0);
+      const db_print_form_t *form=NULL;
+      EACH_RECORD(db_print_form_t,candidate,forms) if(!strcmp(candidate->report,reports[i])){
+        CHECK(!form);
+        form=candidate;
+      }
+      CHECK(ledger_management_report_form(state.cfg,form));
+      char path[LEDGER_PATH_MAX];
+      CHECK(snprintf(path,sizeof(path),"%s/%s.html",output,reports[i])<(int)sizeof(path));
+      if(!ledger_preview_report_to(form->id,path,why,sizeof(why))){
+        fprintf(stderr,"%s: %s\n",reports[i],why);
+        return 1;
+      }
+      free_result_list(forms);
+    }
+    CHECK(!state.ib->dirty);
+  }
+  if(!purchase)CHECK(ledger_print_document(1001,why,sizeof(why))==1);
   printf("%s reopened posted=1 entries=%d total_minor=%lld\n",config,n,(long long)minor);
   database_discard_on_destroy(state.ib);ledger_script_close();destroy_database(state.ib);destroy_database(state.cfg);return 0;
 }
@@ -283,7 +315,8 @@ static int prepare_original_ui(const char *directory) {
 int main(int argc, char **argv) {
   if(argc==3&&!strcmp(argv[1],"--prepare-original-ui"))return prepare_original_ui(argv[2]);
   if((argc==8 || argc==9) && !strcmp(argv[1],"--year-boundary")) return year_boundary_probe(argv[2],argv[3],argv[4],atoi(argv[5]),atoi(argv[6]),atoi(argv[7]),argc==9?argv[8]:NULL);
-  if((argc>=5 && argc<=7) && !strcmp(argv[1],"--verify-country-fixture"))return verify_country_fixture(argv[2],argv[3],argv[4],argc>=6?argv[5]:"2027-01-01",argc==7?argv[6]:"SAL-0002");
+  if((argc>=5 && argc<=7) && !strcmp(argv[1],"--verify-country-fixture"))return verify_country_fixture(argv[2],argv[3],argv[4],argc>=6?argv[5]:"2027-01-01",argc==7?argv[6]:"SAL-0002",NULL);
+  if(argc==8&&!strcmp(argv[1],"--verify-service-fixture"))return verify_country_fixture(argv[2],argv[3],argv[4],argv[5],argv[6],argv[7]);
 #ifdef LEDGER_NATIVE_APPWRITE
   if(argc==5 && !strcmp(argv[1],"--1c-qa-loopback")){
     CHECK(!strncmp(argv[2],"https://localhost:",18));

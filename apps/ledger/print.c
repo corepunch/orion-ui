@@ -213,7 +213,7 @@ static bool render_form(const db_print_form_t *form, const db_document_t *doc,
   char *text = read_file(src);
   if (!text) { snprintf(error, cap, "%s", ui_tr("Print template is unavailable.")); return false; }
   if (template_hash) ledger_sha256((const unsigned char *)text, strlen(text), template_hash);
-  if(!doc&&ledger_management_report_form(form)){
+  if(!doc&&!strncmp(form->report,"exact_",6)){
     bool ok=ledger_management_report_render(form,text,bytes,error,cap);
     free(text);
     if(ok)*length=strlen(*bytes);
