@@ -21,7 +21,7 @@ if [ -z "$platform" ]; then
   case "$(uname -s)" in
     Linux)        platform="linux-$(uname -m)" ;;
     Darwin)       platform="macos-${ARCH:-arm64}" ;;
-    MINGW*|MSYS*) platform="windows-x86_64" ;;
+    MINGW*|MSYS*|UCRT*) platform="windows-x86_64" ;;
     *) echo "bundle-apps: unsupported system $(uname -s)" >&2; exit 2 ;;
   esac
 fi
@@ -99,6 +99,7 @@ bundle_linux() {
 }
 
 bundle_windows() {
+  : "${MINGW_PREFIX:?Run in an MSYS2 MinGW environment}"
   dir="$stage/out/$app"
   stage_tree "$dir"
   # Copy every MinGW runtime DLL the executable and its plugins resolve.
@@ -109,7 +110,7 @@ bundle_windows() {
       [ -f "$plugin" ] || continue
       ldd "$plugin"
     done
-  ) | awk '$3 ~ /^\/mingw64\// { print $3 }' | sort -u | while read -r l; do
+  ) | awk -v prefix="$MINGW_PREFIX/" 'index($3, prefix) == 1 { print $3 }' | sort -u | while read -r l; do
     cp "$l" "$dir/bin/"
   done
   printf '%s %s for Windows x64\r\n\r\nRun bin\\%s.exe\r\n' "$app" "$version" "$app" > "$dir/README.txt"
