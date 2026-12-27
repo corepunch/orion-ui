@@ -37,6 +37,8 @@
       "permissions": [],
       "columns": [
         {"key": "identity", "type": "varchar", "size": 64, "required": true},
+        {"key": "profile", "type": "varchar", "size": 16, "required": true},
+        {"key": "reviewed_digest", "type": "varchar", "size": 64, "required": true},
         {"key": "account_id", "type": "varchar", "size": 36, "required": true},
         {"key": "account_created_at", "type": "varchar", "size": 40, "required": true}
       ],

@@ -580,10 +580,10 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
                 from demo_cleanup import expired_demo_plan,CLEANUP_GRACE_SECONDS
                 cleanup=Tables(self.rest,"ledger-normalized-test")
                 with self.assertRaises(PermissionError):
-                    expired_demo_plan(cleanup,guest,{"guest-a"},now+3601)
+                    expired_demo_plan(cleanup,guest,{"guest-a"},now+3601,"ru-2026")
                 with self.assertRaises(PermissionError):
-                    expired_demo_plan(cleanup,guest,{"guest-b"},now+3600+CLEANUP_GRACE_SECONDS)
-                plan=expired_demo_plan(cleanup,guest,{"guest-a"},now+3600+CLEANUP_GRACE_SECONDS)
+                    expired_demo_plan(cleanup,guest,{"guest-b"},now+3600+CLEANUP_GRACE_SECONDS,"ru-2026")
+                plan=expired_demo_plan(cleanup,guest,{"guest-a"},now+3600+CLEANUP_GRACE_SECONDS,"ru-2026")
                 self.assertEqual(plan["revoke_sessions_for"],guest["$id"])
                 self.assertTrue(plan["delete_disposable_account"])
                 self.assertIn(["books",b],plan["delete_rows"])
@@ -643,7 +643,7 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
                 # Concurrent same principal must consume exactly one slot.
                 others=[{**guest,"$id":"other-"+str(i)} for i in range(MAX_PUBLIC_DEMOS-1)]
                 with ThreadPoolExecutor(max_workers=8) as pool:
-                    rows=list(pool.map(lambda a:admit(Tables(self.rest,"ledger-normalized-test"),a,True),others+[others[0]]*4))
+                    rows=list(pool.map(lambda a:admit(Tables(self.rest,"ledger-normalized-test"),a,"ru-2026",digest(self.snapshot),True),others+[others[0]]*4))
                 self.assertEqual(len({r["$id"] for r in rows}),MAX_PUBLIC_DEMOS-1)
                 self.assertEqual(len([1 for t,r in self.rest.rows if t=="demo_slots"]),MAX_PUBLIC_DEMOS)
                 verified[0]={**guest,"$id":"extra"};session[0]["userId"]="extra"
@@ -653,7 +653,7 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
                 rpc({"o":"demo_page","b":b,"r":1,"t":"counterparties"},403)
                 # Data cleanup is exact and resumes after a partial failure.
                 clock[0]=now+3600+CLEANUP_GRACE_SECONDS+1
-                slot=db.list("demo_slots",{"identity":slot_identity(guest)["identity"]})[0]["$id"]
+                slot=db.list("demo_slots",{"identity":slot_identity(guest,"ru-2026",digest(self.snapshot))["identity"]})[0]["$id"]
                 users={"guest-a":guest};revoked=[]
                 from cleanup_public_demo import sweep
                 admin_calls=[]

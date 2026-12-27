@@ -5,7 +5,7 @@ Checked 2026-12-26; no applicable approval verified for Ledger/Appwrite.
 This gate does not assert that other profiles are commercially released.
 """
 from datetime import date
-from registry import PROFILES
+from registry import PROFILES,REVIEWED_DEMO_PROFILES
 
 FRANKFURT="https://fra.cloud.appwrite.io/v1"
 # Policy revision records the reviewed deployment, effective date and status.
@@ -23,7 +23,7 @@ class StorageAuthorizationRequired(PermissionError):
 def require_storage(profile, endpoint, demo=False, today=None):
     if profile not in PROFILES:raise PermissionError("Unknown storage profile")
     if demo:
-        if profile!="ru-2026":raise PermissionError("Unreviewed demo profile")
+        if profile not in REVIEWED_DEMO_PROFILES:raise PermissionError("Unreviewed demo profile")
         return
     if profile=="nz-2026":
         effective=today if today is not None else date.today()

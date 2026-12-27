@@ -15,6 +15,7 @@ bool ledger_cloud_native_login(const char *share,const char *config,const char *
 bool ledger_cloud_native_save(const void *snapshot,size_t bytes,char *error,size_t cap);
 bool ledger_cloud_native_active(void);
 bool ledger_cloud_native_demo_configured(const char *share,const char *configuration);
+bool ledger_cloud_native_demo_name(const char *share,const char *configuration,char *out,size_t cap);
 bool ledger_cloud_native_demo_active(void);
 bool ledger_cloud_native_example_available(const char *configuration);
 bool ledger_cloud_native_owner(char *actor, size_t capacity);

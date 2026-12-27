@@ -117,6 +117,9 @@ class FakeTablesDB:
         assert parts[:3] == ['tablesdb', self.database, 'tables'] and parts[4] == 'rows', path
         table = parts[3]
         if len(parts) == 6:
+            if method == 'DELETE':
+                if (table,parts[5]) not in self.rows:self.error(404)
+                del self.rows[table,parts[5]];return {}
             assert method == 'GET'
             row = self.rows.get((table, parts[5]))
             if row is None:
@@ -166,12 +169,13 @@ class FakeTablesDB:
 
 
 class Fixture:
-    def __init__(self, protocol, force_paged=False, verify_draft=False, wrapper_mode=False, demo_mode=False, public_demo=False):
+    def __init__(self, protocol, force_paged=False, verify_draft=False, wrapper_mode=False, demo_mode=False, public_demo=False,demo_profile="ru-2026"):
         protocol=Path(protocol).resolve()
         self.protocol=protocol
         self.wrapper_mode=wrapper_mode
         self.demo_mode=demo_mode or public_demo
         self.public_demo=public_demo
+        self.demo_profile=demo_profile
         self.anonymous_created={}
         self.anonymous_sequence=0
         self.bad_anonymous_session=False
@@ -295,7 +299,7 @@ class Fixture:
         env={'LEDGER_V5_PREVIEW_ENABLED':'isolated-qualification-only',
              'LEDGER_V5_ISOLATED_DATABASE':'ledger-normalized-native',
              'LEDGER_V5_REVIEWED_SEED_SHA':self.approved_seed or '',
-             'LEDGER_V5_REVIEWED_EXAMPLE_CONFIG':'ru-2026' if self.wrapper_mode else '',
+             'LEDGER_V5_REVIEWED_EXAMPLE_CONFIG':self.demo_profile if self.wrapper_mode else '',
              'APPWRITE_FUNCTION_API_ENDPOINT':'https://test.cloud.appwrite.io/v1',
              'APPWRITE_FUNCTION_PROJECT_ID':'native-test'}
         if self.demo_mode:
