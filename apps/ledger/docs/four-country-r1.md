@@ -3,7 +3,9 @@
 ## Decision on 27 December 2026
 
 **Synthetic testing only in all four markets.** The desktop candidate is
-Ledger 1.0 arm64 from main `a8e106f8` plus the changes in this review for
+Ledger 1.0 arm64. The original live recovery drill landed in
+[main at 45c578b6](https://github.com/corepunch/orion-ui/commit/45c578b6eac69b017b257f6b6f1f57de11849e95).
+The follow-up below uses its verified synthetic snapshots for
 [#487](https://github.com/corepunch/orion-ui/issues/487). The packaged
 catalog contains DE, GB, IE and MT with IDs 4, 5, 6 and 8. Sign-in, signup
 and the German guest demo use Frankfurt R1 and policy `synthetic-r1`.
@@ -89,14 +91,49 @@ books. Independent inventory and the read-only post-restore check found
 no residual rows or identities. Offline tests reintroduced old rows and
 the provider identity and confirmed the check stopped without writes.
 
+## Follow-up from the merged recovery build
+
+All eight saved v11 snapshots were checked against their original manifests
+and the two digests of the reopened data sets. The native engine exported a
+Trial Balance and General Journal twice per book for the booking day. It
+verified that each file repeated byte for byte and that the on-disk book
+was unchanged. The [independent checks](../tests/service_export_evidence.py)
+reconstruct each account balance from the journal, reconcile both sides
+and check the document, entry, revision and retained-entry IDs. Outputs
+also matched independently generated offline fixtures.
+
+| Profile | Internal forms | Sale balance / journal SHA-256 prefixes | Purchase balance / journal prefixes |
+| --- | --- | --- | --- |
+| DE | 12 and 13 | `3a423c8a746c` / `30dc3aea00c5` | `abfb0b4192ab` / `9bd0f9a86085` |
+| GB | 5 and 6 | `c33963904832` / `0cb1b48e8edc` | `d62a16b5e00d` / `a8fa78d74f50` |
+| IE | 5 and 6 | `0c2bad33949e` / `6d4a3108da60` | `729d1bf55eee` / `6f57042132f3` |
+| MT | 5 and 6 | `6f21e4ac2555` / `747d25842ee7` | `2337832c8336` / `fdc36306c610` |
+
+Germany keeps the existing forms 5, 7 and 8. Its new internal reports
+refuse inconsistent or missing posted evidence. A separate [multi-period
+test](../tests/ledger_management_report_test.c) checks draft exclusion,
+a later reversal, the earlier cutoff and refusal after changing an amount.
+
+The offline recovery drill also drops a staged operation during each
+recovery draft and loses the reply after committing each posting. A failed
+stage must return HTTP 503 with an explicit rollback and no published
+changes. An exact same-token retry after losing a commit reply must keep
+the same receipt and all rows unchanged. These faults are injected in the
+isolated TablesDB test provider only.
+
+The [operator source review](reviewed-account-erasure.md#review-each-external-source)
+blocks removal while a source is retained, including when a review becomes
+overdue. The stricter approval and notification path was tested offline.
+The live R1 deletion evidence above predates this change.
+
 ## Reproduce the checks
 
 Run `make -j2 ledger-check LEDGER_RECOVERY_EVIDENCE=build/ledger-recovery-proof`
 with a new output directory. Without the variable the drill uses temporary
 files. The [fixture workflow](../../../.github/workflows/ledger-large-fixtures.yml)
 attaches the eight **offline** evidence sets as `ledger-four-country-offline-proof`.
-Each directory contains the reopened XML, report, checksums and any invoice
-prints. A new run generates its own native revision timestamps.
+Each directory contains the reopened XML, VAT report, checksums, both
+internal reports and any invoice prints. A new run generates its own native revision timestamps.
 
 For read-only R1 inventory, supply `APPWRITE_API_KEY` through the operator
 environment and run `python3 -B apps/ledger/appwrite/normalized/verify_r1.py`.

@@ -45,13 +45,48 @@ Record how the owner can receive the outcome before removing the identity.
 If anything is disputed, retained or unaccounted for, leave the case pending.
 There is no partial retention mode. R1 is bound to the `synthetic-r1` policy.
 
+### Review each external source
+
+Before approving any removal, create a private `source-input.json`. Set
+`basis` to the complete prepared record and `external_sources` to an object
+with exactly `backups`, `originals`, `logs` and `other_systems`. For each
+source provide the following fields.
+
+| Field | Required evidence |
+| --- | --- |
+| `state` | `absent` after verifying an empty inventory, `removed` after verifying removal, or `retained` for any remaining records |
+| `evidence_reference` | Opaque reference to the restricted review, including the actual inventory and reviewer |
+| `reviewed`, `expiry_checked`, `restore_checked` | True only after checking coverage, expiry and the effect of restoring a copy |
+| `retention_reference`, `review_at` | Required only when retained. Give the decision reference and next review time in whole Unix seconds, UTC |
+
+Include other processors, historical stores and any empty inventory in the
+evidence. If a category contains multiple holds, preserve the individual
+decisions privately and use the earliest outstanding review time. An
+unknown state or missing check must stop the process.
+
+```sh
+python3 -B "$operator/erasure_followup.py" review \
+  < "$case_dir/source-input.json" > "$case_dir/source-review.json"
+```
+
+Check `retained` and `review_due` in the output. A successful review command
+means that the evidence has the required structure. **Any retained category
+blocks erasure**, even at or after the review deadline. Reassess the hold,
+obtain fresh evidence and repeat the review. The date never releases data
+automatically. Use the exception path below for unresolved holds. Keep
+the review and case digests inside the restricted register.
+
+### Apply an approved decision
+
 For an authorized decision only, supply `approved.json` in the same private
 directory with the original `case` object and an `approval` object. The latter
 must contain the independently recorded `case_digest`, an opaque
 `review_reference`, `decision` equal to `erase`, and explicit true values for
-`no_retention_holds` and `external_sources_reviewed`. The operator must compare
-the approved digest against the reviewed record. Never fill these fields
-automatically from a pending request.
+`no_retention_holds` and `external_sources_reviewed`. Include the reviewed
+`external_sources` and its case-bound `source_review_digest` in `approval`.
+Compare both digests against the approved records. The operator checks them
+before revoking any sessions. Never populate approval from a pending request.
+An older approval without source evidence requires renewed review.
 
 ```sh
 python3 -B "$operator/erase_reviewed_account.py" apply \
@@ -116,15 +151,15 @@ comparison. They cannot establish approval or delivery on their own.
 
 1. For a retention hold, keep the account fenced and skip `apply`. Set
    `basis` to the full prepared record, `outcome` to `exception` and
-   `pending_holds` to true. For completed removal, use the verified result
-   as `basis`, `completion` as the outcome and false for holds.
+   `pending_holds` to true. For completed removal, `basis` must contain the
+   original `case` and the verified `result`, using the same structure as
+   `check-restore`. A result alone cannot confirm completion. Set the outcome
+   to `completion` and holds to false.
 2. Beside `basis`, provide an `attestation` object containing that outcome
    and hold flag, `case_digest`, `operator_reference`, `audit_receipt` and
-   `operator_attested`. Include `external_sources` with exactly `backups`,
-   `originals`, `logs` and `other_systems`. For each source record
-   `evidence_reference`, `reviewed`, `expiry_checked` and `restore_checked`.
-   The last category covers the inventory of other processors and stores.
-   Document an empty inventory if applicable. Supply `notice_handoff` with
+   `operator_attested`. Include the same reviewed `external_sources` as
+   above. Completion checks that this evidence matches the erasure result.
+   A changed record requires reconciliation. Supply `notice_handoff` with
    `attested` and `reference`. All attestations and review checks must be
    true and backed by actual evidence. Missing evidence leaves the case open.
 3. For delivery, provide the full `handoff_receipt` and a new `attestation`
