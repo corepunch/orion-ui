@@ -84,3 +84,8 @@ and [VAT Notice 700 §18](https://www.gov.uk/guidance/vat-guide-notice-700#credi
 ### Internal management exports
 
 Forms 5 and 6 export an exact current-evidence Trial Balance and General Journal, respectively. They use the profile currency, booking period and exact minor units, retain posted entry and revision identifiers, identify accounting reversals and exclude drafts. The closing boundary is shown; a closed period remains readable. Native Report Settings are session-only: no typed report-settings row, dirty flag or cloud request is needed to choose a period. Export uses a user-selected new destination and does not change the cloud book. Legacy/non-exact, unsupported currency or incomplete posting evidence is refused. This is verified against native current v11 fixtures and the isolated typed TablesDB mock, not live service, statutory financial statements, tax returns or filing.
+
+
+### Read-only bank statement preview
+
+The separately gated camt.053.001.08 preview reviews one recorded own GB IBAN in GBP, booked entries, unique bank references, exact signed pence, opening and closing balances and optional transaction summary. It never writes a payment, matches a posting, retains XML or connects to a bank. Unsupported, ambiguous or inconsistent evidence is refused. This is a conservative synthetic V08 profile, not a claim that any particular UK bank exports compatible files, nor full ISO/CGI certification. See [DE/GB camt.053 preview](../../../docs/de-camt053-preview.md).
