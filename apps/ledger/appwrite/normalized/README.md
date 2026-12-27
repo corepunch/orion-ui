@@ -1,13 +1,20 @@
-# Fresh normalized Ledger cloud model (V5, disabled preview)
+# Normalized Ledger cloud model (v5 R1 synthetic test)
 
-This is the new proposed cloud storage contract for an unreleased product,
-**not a migration of the former Appwrite database**. Old cloud providers,
-deployment scripts and compatibility tests are removed; the old cloud
-model is not recreated. Every fresh cloud book and reviewed sample uses the
-exact current native v11 envelope with all 41 persistent tables and no
-migration history. Older cloud roots, omitted tables and table-presence
-patches fail closed. The native accounting/posting engine remains shared
-for cloud work and authorized read-only portability.
+As of 2026-12-27, R1 is live for synthetic testing in the existing Frankfurt
+Appwrite project and database. R1 uses 47 isolated `r1_` tables with
+580 columns and 110 indexes. The 46 legacy tables were left untouched.
+`ledger-v5` serves password accounts, and `ledger-demo` serves the reviewed
+DE Musterfirma guest demo.
+
+Direct sign-in, book creation, draft saves and sign-in again were verified
+for DE, GB, IE and MT. NZ cloud books remain blocked. Separate desktop checks
+verified editing, reopening and restoring a field in the DE guest book and
+submitting a synthetic deletion request that blocked further account access.
+The latter verifies request intake and blocking through the account UI.
+
+The public `--r1` build is for disposable accounts and synthetic data only.
+R1 has no production, legal or accounting approval. Every new R1 book uses
+the current native schema with complete typed tables and no migration history.
 
 ## Storage and one compact save
 
@@ -105,15 +112,20 @@ and one shared database plan are not inferred from mocks.
     python3 -B apps/ledger/tests/appwrite_identity_test.py
     python3 -B apps/ledger/tests/appwrite_normalized_test.py
     python3 -B apps/ledger/appwrite/normalized/package_function.py /tmp/new-ledger-normalized-dry-package
-    python3 -B apps/ledger/appwrite/normalized/provision_plan.py --project qualification-offline --database ledger-normalized-test
+    python3 -B apps/ledger/appwrite/normalized/provision_plan.py --project qualification-offline --database ledger-normalized-test --r1
 
-Dry creation plan only: no CLI execution, network, schema or billing changes.
-Fresh database spec with identity and seed intent is 46 tables, 574 columns,
+Both commands run offline. The plan above includes all 47 prefixed tables
+and assumes a fresh database. Omit `--r1` to inspect the legacy schema.
+The package command defaults to legacy. For R1 select
+`package_function.py --r1-role accounts` or `--r1-role demo`. The demo role
+requires the reviewed German snapshot and digest.
+
+The legacy schema spec with identity and seed intent is 46 tables, 574 columns,
 109 indexes (seven scoped affected-document group indexes and eleven fresh draft reverse-reference indexes); max estimated native inline row 14,996 bytes. Fresh revision metadata pins the canonical generated schema contract; no earlier book is opened with this new contract. Verify all columns,
 available unique indexes, server-only ACL, DB direct-user access disabled if
 supported, regional endpoint/identity, actual staged transaction operation
 counts, HTTP limits/quotas and isolated capacity before any provisioning.
-The Function hard gate is `LEDGER_V5_PREVIEW_ENABLED=isolated-qualification-only`
+The legacy isolated Function hard gate is `LEDGER_V5_PREVIEW_ENABLED=isolated-qualification-only`
 and a separately verified `LEDGER_V5_ISOLATED_DATABASE=ledger-normalized-...`;
 `LEDGER_V5_REVIEWED_SEED_SHA` is a pinned independently reviewed normalized
 sample digest. Authenticated execute only, no anonymous or public direct
@@ -147,8 +159,10 @@ Official sources: [TablesDB transactions](https://appwrite.io/docs/products/data
 The staged Ledger app includes only the v5 client and generated canonical
 schema, copied from this directory. The old manifest provider, schemas and
 live CLI entrypoints have been removed. `cloud_native.c` uses fixed regional HTTPS
-and the public existing project identifier; the app's `appwrite-v5.json`
-contains a public Function ID and `enabled:false`. No app API key, direct
+and an explicit public project identifier from the packaged
+`appwrite-v5.json`. The development configuration leaves actions disabled.
+Public staging applies the R1 routes and action gates with `--r1`.
+No app API key, direct
 TablesDB access, disk cookie jar or local fallback. When a separately approved
 build enables it, the account session invokes authenticated synchronous
 Function execution, verifies its acknowledged response, retains an exact
@@ -166,7 +180,7 @@ approved. This command only creates a new local package directory:
 
     python3 -B apps/ledger/appwrite/normalized/package_function.py /tmp/ledger-v5-example-package       --reviewed-profile de-2026 --reviewed-example /path/to/approved-synthetic-native.xml       --reviewed-digest <independently-reviewed-normalized-digest>
 
-For isolated qualification, exactly one server environment profile
+For legacy isolated qualification, exactly one server environment profile
 `LEDGER_V5_REVIEWED_EXAMPLE_CONFIG` (ru-2026 internal or de-2026 synthetic) and
 its independently approved exact digest must be set; package receipt includes the
 reviewed profile, actual organization name and exact digest for configured picker.
@@ -184,9 +198,9 @@ changed pending refusal and zero-RPC no-op. No network:
 
     python3 -B apps/ledger/tests/appwrite_v5_app_test.py
 
-Actual provider qualification and release switch remain separate.
+Live synthetic verification and production approval are separate.
 
-## Owner-internal synthetic QA gate (not production activation)
+## Legacy owner-internal QA gate
 
 The separately provisioned owner database is restricted to the exact public
 Frankfurt endpoint, owner project identifier and `ledger-normalized-v5` DB.
@@ -203,13 +217,12 @@ same synthetic users (no `users`, guest or public execute while in owner
 QA); authenticate each request with the independently verified Appwrite JWT.
 Keep database direct-user access disabled and dynamic server key scopes
 restricted to required rows read/write. Missing, mismatched or simultaneous
-isolated/owner gates fail before provider calls. No production mode exists
-here; the public app configuration remains disabled and has no reviewed
-RU example. Clear owner QA variables and revoke disposable execute access
+isolated/owner gates fail before provider calls. These settings apply to
+legacy deployments only. The R1 public configuration uses the DE example. Clear owner QA variables and revoke disposable execute access
 when qualification ends. Account lifecycle/deletion, export/retention,
 commercial country workflows and final public activation remain separate gates.
 
-## Private editable internal cloud demo (no public anonymous activation)
+## Legacy owner-internal editable demo
 
 Owner-internal QA may explicitly designate a subset of the existing exact
 synthetic execute allowlist in `LEDGER_V5_OWNER_QA_DEMO_USERS` (comma-delimited
@@ -239,29 +252,25 @@ only their exact reserved book, immutable seed intent, revision receipts and
 native row IDs including partially staged generation, and preserves any
 ordinary book/account ownership. Operator must revoke disposable sessions
 and restrict/remove execute access, separately authorize exact deletion and
-verify zero scoped records. No automatic deletion or broad public guest gate
-is qualified yet. Public anonymous registration/execute, abuse-rate limits,
-retention/session lifecycle and actual cleanup worker remain explicit release
-gates. The owner allowlist is for internal tests. The desktop demo uses
-the separate anonymous function described below.
+verify zero scoped records. The owner allowlist applies to legacy internal
+tests. R1 uses the dedicated anonymous Function and cleanup path below.
 
 ## One-click anonymous demo (reviewed synthetic sample, not a normal book)
 
 Native Appwrite anonymous auth runs in the background without any human sign-in,
-email/password, or embedded credentials. The separate public_demo and
- demo_function_id ledger-demo select only that endpoint; enabled:false keeps
-private-book Function disabled. Both gates stay false in shipping config.
-The reviewed ru-2026 fixture is for internal Romashka QA only; de-2026
-Musterfirma GmbH (DEMO) is the separately qualified synthetic commercial
-preview candidate. Commercial country selection remains the five reviewed
-profiles. The demo picker shows only the deployment-configured profile and
+email/password, or embedded credentials. R1 routes guest sessions to the
+dedicated `ledger-demo` Function and password accounts to `ledger-v5`.
+The `ru-2026` Romashka fixture remains internal. R1 admits the reviewed
+`de-2026` Musterfirma GmbH (DEMO) sample. The public package lists five country
+profiles, including NZ with cloud storage blocked. The demo picker shows only the deployment-configured profile and
 its exact reviewed organization display name (`reviewed_example` and
 `reviewed_example_name` in the packaged app service config) if the dedicated
 demo gate is enabled; never enumerate local sample XML as available online.
 
-The distinct Function uses LEDGER_V5_PUBLIC_DEMO_ENABLED=anonymous-demo-only,
-LEDGER_V5_PUBLIC_DEMO_DATABASE=ledger-normalized-v5, fixed owner project/region,
-plus independently approved current-v11 fixture SHA and configuration.
+The R1 demo Function is bound to the exact project, regional endpoint,
+R1 table set, approved DE profile and current-v11 fixture digest.
+`LEDGER_V5_PUBLIC_DEMO_ENABLED=anonymous-demo-only` and
+`LEDGER_V5_PUBLIC_DEMO_DATABASE=ledger-normalized-v5` select the legacy demo gate.
 Execute ACL authenticated users (including anonymous sessions), never any or
 unauthenticated guests. Verify JWT Account.get AND current session provider
 anonymous, exact user ID, blank email/phone; only demo_open/page/save; registered
@@ -287,9 +296,9 @@ workers on different hosts. Set a restricted admin key in environment
 LEDGER_DEMO_CLEANUP_API_KEY and exact project confirmation in
 LEDGER_DEMO_CLEANUP_PROJECT; use a private persistent lock file. Dry run:
 
-    python3 -B apps/ledger/appwrite/normalized/cleanup_public_demo.py --lock-file /private/ledger-demo-cleanup.lock
+    python3 -B apps/ledger/appwrite/normalized/cleanup_public_demo.py --r1 --lock-file /private/ledger-demo-cleanup.lock
 
-Add --apply-expired only with authorized scheduled expiry cleanup. It checks
+Omitting `--r1` selects the legacy tables. Add `--apply-expired` only with authorized scheduled expiry cleanup. It checks
 slot/generation, one-hour expiry + six-minute pending-transaction grace,
 exact reserved demo book/seed/row/revision identity, ordinary-book absence,
 current blank email/phone/password, no OAuth identities/passkeys/memberships,
@@ -338,16 +347,10 @@ NZ configuration visibility and the reviewed synthetic RU demo are
 unchanged. This is a conservative provider gate, not evidence that a
 user-entered country proves a taxpayer's actual legal domicile.
 
-**Fresh model only, deployment blocked.** The preceding NZ profile change
-added a required registry profile (46 tables/572 columns/98 indexes) and a required
-profile to revision metadata. It must never be applied to the existing live
-demo schema or Function while active demos exist. The current qualified
-46/571/98 service remains unchanged; a future coordinated clean schema,
-package, demo lifecycle verification and separate normal release review are
-required. No migration or compatibility fallback is introduced.
+R1 applies the NZ guard through its isolated table set and keeps the
+legacy deployment separate.
 
-
-### Reviewed German demo candidate (2026-12-27; not deployed)
+### Reviewed German demo (R1 synthetic test)
 
 The authored test fixture `apps/ledger/tests/fixtures/de-reviewed-demo.xml`
 is a sanitized synthetic Musterfirma goods/payroll scenario, not an actual
@@ -370,33 +373,27 @@ admission, eight-slot cap and expired cleanup. The emitted time-dependent
 native snapshot is pinned for each explicit reviewed package; a different
 digest is never automatically admitted.
 
-That DE demo candidate added two required slot fields (profile and reviewed_digest),
-yielding 46 tables / 574 columns / 98 indexes before the separate fresh-only
-draft-reference index change. This is
-incompatible with the existing live RU internal service schema (46/571/98)
-and the old cleanup operator. It must remain undeployed until a coordinated
-fresh empty project/schema, new operator qualification and separate reviewed
-activation. No migration, public ordinary-account activation, payment data,
-third-party approvals or live schema changes are part of this candidate.
+The R1 demo Function pins the reviewed profile and digest to its
+isolated tables. Use the R1 cleanup operator switch for those slots.
 
 ### Native demo checks
 
 After building `build/bin/test_ledger_cloud_startup_test`, run
-`python3 -B apps/ledger/tests/review_demo_desktop.py --lang ru --guest-profile ru-2026 --dark` to
+`python3 -B apps/ledger/tests/review_demo_desktop.py --lang de --guest-profile de-2026 --dark` to
 check login, registration and demo confirmation in a temporary stage.
 This route cancels before any network call. Use `--proof DIR` to save captures.
 
 For an approved live check, stage a separate copy of the QA driver with
-its libraries and share directory. Set `public_demo` to true,
-`reviewed_example` to `ru-2026`, `reviewed_example_name` to the approved
-sample name `ООО "Ромашка"` and `enabled` to false in that copy of
-`appwrite-v5.json`. The client needs no API key. Run
+its libraries and the R1 share directory so the driver uses the staged
+project, Function IDs and reviewed DE sample configuration. The client
+needs no API key. Use `--guest-profile ru-2026` only with the legacy
+internal stage. For R1, run
 
-    python3 -B apps/ledger/tests/review_demo_desktop.py --guest --guest-profile ru-2026 --app /path/to/qa/bin/test_ledger_cloud_startup_test --verify-guest-save
+    python3 -B apps/ledger/tests/review_demo_desktop.py --guest --guest-profile de-2026 --app /path/to/qa/bin/test_ledger_cloud_startup_test --verify-guest-save
 
 The test starts a new anonymous session through the welcome screen, edits
 one counterparty, reopens the same demo, restores the name and reopens it
-again. Both reads must match the expected name and the 192-row sample with
-16 documents and 58 entries. Omitting `--verify-guest-save` checks opening
+again. Both reads must match the expected name and the 146-row sample with
+10 documents and 48 entries. Omitting `--verify-guest-save` checks opening
 only. Either live route consumes one slot until the expired guest is cleaned
 up by the operator.

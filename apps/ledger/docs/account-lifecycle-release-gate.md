@@ -1,32 +1,29 @@
 # Online account lifecycle and deletion release gate
 
-**Open gate, not a deletion service.** In **File → Account and Data**, a
-regular authenticated Ledger account may export the currently open book only.
-This unencrypted export is a user-controlled snapshot, not an editable
-local provider; it may include changes applied in memory but not synchronized,
-and excludes unsaved forms, other books and account-level data. Demo and
-developer fixture sessions cannot open account management. A production
-account-deletion request is not sent by this build. The separate
-[isolated request and transaction-fence proof](account-lifecycle-isolated-proof.md)
-qualifies synthetic local protocol behavior only; it is not deployed. The
-[disposable actual provider transaction witness](account-lifecycle-provider-proof.md)
-qualifies the minimal nonce/receipt mechanism and ordinary JWT metadata, not
-production V5 integration, legal retention, or actual account deletion.
+Commercial signup and customer account deletion remain gated. In
+**File → Account and Data**, an authenticated regular account can export the
+open book as an unencrypted snapshot. It can include changes already applied
+in memory and excludes unsaved forms, other books and account-level data.
+
+## R1 synthetic verification
+
+On 2026-12-27, a native Ledger session against Appwrite R1 verified fresh
+sign-in, confirmed submission, the same pending receipt after signing in
+again, and refusal to read the fenced account's books. A separate QA operator
+then removed that synthetic owner, four books and 42 rows and verified their
+absence. The operator path is restricted to explicitly identified synthetic R1
+accounts and records. Customer accounts still require a reviewed retention and
+erasure procedure, including completion evidence.
+
+The [local protocol proof](account-lifecycle-isolated-proof.md) covers
+transaction races and retries. The [provider transaction witness](account-lifecycle-provider-proof.md)
+covers the underlying nonce, receipt and JWT metadata behavior.
 
 [Apple 5.1.1(v)](https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion/)
 requires apps supporting account creation to permit people to initiate deletion
 inside the app. Export, logout, closing a book or disabling access are not
 account deletion. Do not enable commercial signup or submit a signup-enabled
 build until actual lawful retention/deletion workflow and disclosures pass.
-
-## Undispatched request contract, tests only
-
-`tests/account_deletion_contract.mjs` models recent independently verified
-reauthentication, explicit current policy consent and an idempotent pending
-receipt, scoped to an immutable authenticated **account generation**. It has
-no Appwrite transport, privileged key, provisioning action, shipping UI
-handler or deletion operation, and does not claim that a request deletes data.
-It must not be added to a public Function without a reviewed durable adapter.
 
 ## Required before release
 
@@ -36,16 +33,16 @@ It must not be added to a public Function without a reviewed durable adapter.
   A business-record editing restriction is not blanket permission to retain
   all personal data forever. Online-only operation does not remove a user's
   right to obtain their records.
-- Establish identity and recent reauthentication server-side, bind to the
-  verified account creation identity and immutable generation, and reject
+- Qualify server-side identity and recent reauthentication for release. Bind
+  requests to the verified account creation identity and immutable generation, and reject
   expired, anonymous/demo, retained or otherwise ineligible actors. Never use
   a caller-supplied user ID, book name, role or mutable email as ownership.
-- Implement durable least-privilege pending receipt/progress. Acceptance is not
-  deletion; retries return the same pending result for the same generation.
-  Confirm actual completion or explain lawful exceptions and timing.
-- Make deletion/revocation and publication race-safe at the same durable
-  boundary. A Function preflight read alone is insufficient. Verify competing
-  stale-stage/commit cannot publish after the account's deletion fence.
+- Qualify the durable pending receipt and least-privilege access in the release
+  environment. Retries must return the same pending result for the same
+  generation. Confirm erasure separately and explain lawful exceptions and timing.
+- Verify that publication shares a durable fence with deletion and revocation
+  in the release environment. Competing stale transactions must fail even
+  when their Function preflight succeeded.
 - Inventory all data owned by the account: independent book keys and typed
   rows, imported attachments, issued and received originals, seed intents,
   immutable receipts, staging artifacts, logs and backups. Preserve only
@@ -58,8 +55,6 @@ It must not be added to a public Function without a reviewed durable adapter.
   grants, receipts or retained evidence. Guest demo expiry/cleanup is a
   separate narrow service and must not grant regular-account deletion rights.
 - Exercise exact-generation ownership, recent auth, pending-receipt retry,
-  publication/deletion conflict, actual isolated erasure under a synthetic
-  reviewed retention policy, old-session denial, retained-original expiry and
-  backup expiry. Then review a real distribution build and its privacy
-  disclosures. Do not use customer accounts or assert legal approval from
-  these test-only contract checks.
+  publication/deletion conflict, old-session denial, erasure under the reviewed
+  policy, retained-original expiry and backup expiry using isolated fixtures.
+  Review the distribution build and its privacy disclosures before release.

@@ -1,16 +1,13 @@
 # Account deletion request and generation fence — isolated qualification
 
-**Not deployed. No account is deleted.** The product's Account and Data dialog
-and both commercial cloud gates remain unchanged. The separate files under
-`tests/` are a reproducible proof, not another storage provider or public
-Function. They have no real credentials, production URL or admin access. The
-SQLite file used by the local REST fixture is temporary test-server state,
-not a Ledger local-book mode. The pending request does not complete privacy
-law obligations or Apple's in-app deletion requirement.
+This earlier local proof uses a temporary SQLite-backed REST fixture. Its
+tests exercise the request and fence without real credentials or admin access.
+For the subsequent native R1 Appwrite verification and synthetic operator
+cleanup, see the [account lifecycle release gate](account-lifecycle-release-gate.md).
 
-## Proposed small server boundary
+## Server boundary modeled by the fixture
 
-- The normal Function would verify the caller's JWT via `Account.get` and the
+- The modeled Function verifies the caller's JWT via `Account.get` and the
   current session, not a caller-provided identity or role. The test adapter
   deliberately admits only a verified regular email/password session with a
   current password factor, checks session/identity creation and expiration,
@@ -119,10 +116,10 @@ qualifies the minimal transaction mechanism, not the full production V5 Function
 document atomic staged writes and conflict detection; the
 [TablesDB REST reference](https://appwrite.io/docs/references/cloud/server-rest/tablesDB)
 and [session model](https://appwrite.io/docs/references/cloud/models/session)
-are the implementation references. Before any release change the full V5 Function on an actual isolated provider
-must still qualify native seed/publication, fresh auth and MFA, consistent
-request/fence handling, and lawful retention/erasure. The minimal provider
-transaction-view, before/after-stage conflict and lost-ACK witness is linked above.
+are the implementation references. R1 later qualified the native synthetic
+request and read fence on Appwrite. Customer release still requires
+qualification of the full schema, authentication and erasure under the
+reviewed retention policy.
 
 The remaining blockers are explicitly tracked in
 [Account lifecycle release gate](account-lifecycle-release-gate.md): country

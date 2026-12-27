@@ -2,6 +2,7 @@
 // edits and posting code only see database_t. 1C exchange is a source feeding
 // that database; the existing read-only 1C OData connector is not a write store.
 #include "storage_provider.h"
+#include "account_data_ui.h"
 #include "country_picker.h"
 #include "cloud_store.h"
 #include "cloud_native.h"
@@ -72,7 +73,7 @@ static bool demo_guest_auth(void *ctx){
   demo_guest_job *job=ctx;
   return ledger_cloud_demo_guest_auth(job->share,job->profile,job->err,job->cap);
 }
-typedef struct { bool accounts; ledger_demo_choice_t demo; } welcome_options_t;
+typedef struct { bool accounts, signup, synthetic; ledger_demo_choice_t demo; } welcome_options_t;
 
 void ledger_onboarding_logo(window_t *dialog,uint32_t msg,int id) {
   if(msg!=evCreate && msg!=evDestroy)return;
@@ -109,11 +110,17 @@ static result_t provider_dialog(window_t *w,uint32_t msg,uint32_t wp,void *arg){
     window_t *login=get_window_item(w,ID_STORAGE_PICK_LOGIN);
     window_t *demo=get_window_item(w,ID_STORAGE_PICK_DEMO);
     bool sample=options->demo.profile!=NULL;
-    bool unavailable=!options->accounts && !sample;
+    window_t *signup=get_window_item(w,ID_STORAGE_PICK_SIGNUP);
+    bool accounts=options->accounts || options->signup;
+    bool unavailable=!accounts && !sample;
     show_window(get_window_item(w,ID_STORAGE_PICK_CANCEL),unavailable);
-    if(!options->accounts){
-      enable_window(login,false);
-      enable_window(get_window_item(w,ID_STORAGE_PICK_SIGNUP),false);
+    enable_window(login,options->accounts);
+    show_window(login,options->accounts);
+    enable_window(signup,options->signup);
+    show_window(signup,options->signup);
+    if(options->synthetic)
+      set_window_item_text(w,ID_STORAGE_PICK_ACCOUNT_STATUS,"%s",ui_tr("Preview version. Use test data only."));
+    if(!accounts){
       show_window(get_window_item(w,ID_STORAGE_PICK_ACCOUNTS),false);
       set_window_item_text(w,ID_STORAGE_PICK_ACCOUNT_STATUS,"%s",sample?
         options->demo.organization:ui_tr("Cloud access is disabled in this build."));
@@ -122,7 +129,7 @@ static result_t provider_dialog(window_t *w,uint32_t msg,uint32_t wp,void *arg){
       enable_window(demo,false);
       show_window(get_window_item(w,ID_STORAGE_PICK_SAMPLE),false);
       demo->flags&=~BUTTON_DEFAULT;
-      window_t *primary=options->accounts?login:get_window_item(w,ID_STORAGE_PICK_CANCEL);
+      window_t *primary=options->accounts?login:options->signup?signup:get_window_item(w,ID_STORAGE_PICK_CANCEL);
       primary->flags|=BUTTON_DEFAULT;
     }
     return true;
@@ -169,6 +176,7 @@ static result_t welcome_account_dialog(window_t *w,uint32_t msg,uint32_t wp,void
   bool ok=ledger_storage_wait(w,"Connecting to your account…",welcome_auth,&job);
   for(volatile char *p=pass;p<pass+sizeof(pass);++p)*p=0;
   if(!ok){ledger_cloud_close();message_box(w,error,ui_tr("Cannot sign in"),MB_OK);return true;}
+  if(!*signup && ledger_account_deletion_blocks_login(w)){set_focus(get_window_item(w,ID_STORAGE_AUTH_EMAIL));return true;}
   end_dialog(w,1);
 #else
   message_box(w,ui_tr("Cloud accounts currently require macOS or Linux."),ui_tr("Welcome to Ledger"),MB_OK);
@@ -189,6 +197,8 @@ bool ledger_choose_storage(ledger_storage_choice_t *choice,bool importing){
 #ifdef LEDGER_NATIVE_APPWRITE
   ledger_cloud_options_t cloud=ledger_cloud_native_options(g_ledger->share_dir);
   options.accounts=cloud.accounts;
+  options.signup=cloud.signup;
+  options.synthetic=cloud.synthetic;
   options.demo=ledger_demo_choice(g_ledger->catalog,cloud.demo_profile,cloud.demo_name);
 #endif
   for(;;){

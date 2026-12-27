@@ -10,14 +10,16 @@ local function read(path)
   return bytes
 end
 local config=J.decode(read(share.."/appwrite-v5.json"))
-assert(config.enabled==true or config.public_demo==true,"Cloud books are not enabled in this build. Please try again when cloud service is available.")
-assert(type(config.function_id)=="string" and #config.function_id<=36 and
-       config.function_id:match("^[%w][%w%._%-]*$"),"Invalid cloud service configuration.")
+local login,signup=config.enabled==true,config.signup==true
+assert(login or signup or config.public_demo==true,"Cloud books are not enabled in this build. Please try again when cloud service is available.")
+local function valid_id(id)
+  return type(id)=="string" and #id<=36 and id:match("^[A-Za-z0-9][A-Za-z0-9._%-]*$")
+end
+assert(valid_id(config.project_id) and valid_id(config.function_id),"Invalid cloud service configuration.")
 local endpoint="/functions/"..config.function_id.."/executions"
 local demo_endpoint
 if config.public_demo==true then
-  assert(type(config.demo_function_id)=="string" and #config.demo_function_id<=36 and
-         config.demo_function_id:match("^[%w][%w%._%-]*$") and config.demo_function_id~=config.function_id,
+  assert(valid_id(config.demo_function_id) and config.demo_function_id~=config.function_id,
          "Invalid public demo service configuration.")
   demo_endpoint="/functions/"..config.demo_function_id.."/executions"
 end
@@ -25,7 +27,7 @@ end
 local demo_profile,demo_name=config.reviewed_example,config.reviewed_example_name
 local demo_ready=demo_endpoint and (demo_profile=="ru-2026" or demo_profile=="de-2026")
   and type(demo_name)=="string" and #demo_name<160 and demo_name:find("%S") and not demo_name:find("%c")
-if inspect then return config.enabled==true,demo_ready and demo_profile,demo_ready and demo_name end
+if inspect then return login,signup,demo_ready and demo_profile,demo_ready and demo_name,config.deletion_policy=="synthetic-r1" end
 local account,authenticated,active_name,save_token,pending_create,active_demo,guest
 local function request(method,path,body)
   local code,raw=T.http(method,path,body and J.encode(body) or nil)
@@ -84,9 +86,10 @@ local client=factory(share.."/appwrite-v5-schema.json",{
   xmlParse=T.xmlParse,xmlMake=T.xmlMake,sha=T.sha,call=rpc
 },J)
 local M={}
-function M.auth(email,password,signup)
-  assert(config.enabled==true,"Private cloud books are not enabled in this build.")
-  if signup then check("POST","/account",{userId="unique()",email=email,password=password})end
+function M.auth(email,password,register)
+  assert((register and signup) or (not register and login),
+         register and "Account registration is not enabled in this build." or "Private cloud sign-in is not enabled in this build.")
+  if register then check("POST","/account",{userId="unique()",email=email,password=password})end
   check("POST","/account/sessions/email",{email=email,password=password})
   authenticated=true
   local obj=check("GET","/account")
@@ -159,4 +162,88 @@ function M.logout()
   local was=authenticated;authenticated=false;account=nil;active_name=nil;save_token=nil;pending_create=false;active_demo=false;guest=false
   if was then request("DELETE","/account/sessions/current")end
 end
-return M
+local function valid_policy(policy)
+  return type(policy)=="string" and #policy<=64 and policy:match("^[A-Za-z0-9][A-Za-z0-9._%-]*$")~=nil
+end
+
+function M.accountDeletionAvailable()
+  return login and authenticated==true and guest~=true and active_demo~=true
+    and valid_policy(config.deletion_policy)
+end
+
+local function deletion_rpc(payload)
+  local ok,execution,status=pcall(request,"POST",endpoint,{async=false,method="POST",body=J.encode(payload)})
+  if not ok then return nil,503 end
+  if not execution then return nil,status or 503 end
+  if type(execution)~="table" or execution.status~="completed" then return nil,503 end
+  local code=execution.responseStatusCode
+  local decoded,envelope=pcall(J.decode,execution.responseBody or "")
+  if not decoded or type(envelope)~="table" or type(code)~="number" then return nil,503 end
+  return type(envelope.result)=="table" and envelope.result or nil,code
+end
+
+local function deletion_receipt(value)
+  if type(value)=="table" and value.state=="pending_review" and valid_policy(value.policy_version)
+    and type(value.request_id)=="string" and #value.request_id==36 and value.request_id:match("^[0-9a-f]+$") then
+    return value.request_id
+  end
+end
+
+local function deletion_preview()
+  local result,status=deletion_rpc({o="account_deletion_preview"})
+  if status~=200 then return nil,nil,status end
+  local receipt=deletion_receipt(result)
+  if receipt then return nil,receipt end
+  if not result or result.state~="confirmation_required" or result.policy_version~=config.deletion_policy
+    or type(result.account_binding)~="string" or #result.account_binding~=64
+    or not result.account_binding:match("^[0-9a-f]+$") then return nil,nil,409 end
+  return result.account_binding
+end
+
+local deletion_binding,deletion_email
+function M.accountDeletionPreview(status_only)
+  deletion_binding,deletion_email=nil,nil
+  if not M.accountDeletionAvailable() then return "refused" end
+  local binding,receipt,status=deletion_preview()
+  if receipt then return "pending",receipt end
+  if not binding then return status==503 and "unconfirmed" or "refused" end
+  if status_only then return "ready",config.deletion_policy end
+  local ok,actor=pcall(check,"GET","/account")
+  if not ok or type(actor)~="table" or actor["$id"]~=account or type(actor.email)~="string" or actor.email=="" then
+    return "refused"
+  end
+  deletion_binding,deletion_email=binding,actor.email
+  return "ready",config.deletion_policy
+end
+
+-- Native code switches to an isolated in-memory cookie jar before calling this.
+function M.requestAccountDeletion(password)
+  if not M.accountDeletionAvailable() or not deletion_binding or not deletion_email then return "refused" end
+  local login_ok=pcall(check,"POST","/account/sessions/email",{email=deletion_email,password=password})
+  if not login_ok then
+    pcall(request,"DELETE","/account/sessions/current")
+    return "reauth_failed"
+  end
+  local function submit()
+    local actor=check("GET","/account")
+    if type(actor)~="table" or actor["$id"]~=account then return "refused" end
+    local binding,receipt,status=deletion_preview()
+    if receipt then return "pending",receipt end
+    if binding~=deletion_binding then return status==503 and "unconfirmed" or "refused" end
+    local result,code=deletion_rpc({o="request_account_deletion",policy_version=config.deletion_policy,
+      account_binding=deletion_binding,confirmed=true})
+    receipt=code==202 and deletion_receipt(result)
+    if receipt then return "pending",receipt end
+    if code>=400 and code<500 then return "refused" end
+    -- A committed fence can outlive a lost execution acknowledgement.
+    local _,observed=deletion_preview()
+    if observed then return "pending",observed end
+    return "unconfirmed"
+  end
+  local ok,state,receipt=pcall(submit)
+  pcall(request,"DELETE","/account/sessions/current")
+  if not ok then return "unconfirmed" end
+  return state,receipt
+end
+
+return M,config.project_id

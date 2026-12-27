@@ -128,15 +128,12 @@ key was not recovered. Temporary private configuration/access/claim material
 was removed after the check. No real account/project cleanup or claim, billing
 or owner schema action occurred.
 
-## Remaining release gate
+## Subsequent R1 verification
 
-The provider primitive is demonstrated on the exact four-table synthetic
-experiment, not the full native V11 V5 account/product deployment. Before any
-commercial activation: qualify the final schema and full native provider
-transaction/seed/save/read/lost-ACK paths under actual authenticated Function
-scope, including real recent-auth/MFA and impersonation semantics; qualify
-all-book/account export, independently reviewed retention/privacy policy,
-revocation and cleanup worker, lawful erasure/retention exceptions and backup
-expiry, and completion evidence. The pending request does not complete privacy
-law obligations or Apple 5.1.1(v). Do not enable commercial signup or claim
-actual account deletion from the witness.
+The four-table witness established the provider transaction behavior. The
+later [R1 synthetic verification](account-lifecycle-release-gate.md#r1-synthetic-verification)
+covered native request intake, pending receipt retry, read fencing and
+operator cleanup of the disposable owner and its records. Commercial
+activation still requires the retention and erasure procedure, backup expiry,
+completion evidence, and the remaining account and distribution checks in
+the [release gate](account-lifecycle-release-gate.md#required-before-release).

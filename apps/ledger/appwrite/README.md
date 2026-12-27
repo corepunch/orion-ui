@@ -1,25 +1,25 @@
 # Ledger cloud storage
 
-The unreleased old manifest provider, provisioning scripts, resource
-schemas and compatibility tests are removed. The old Ledger database was
-not migrated. Historical measured evidence remains in Git history and PR
-reports, not executable compatibility code.
+Normalized v5 stores books as typed native rows, with immutable revision
+receipts and bounded atomic field patches. The native app uses authenticated
+Function executions. See the [schema, deployment and qualification details](normalized/README.md).
 
-The active cloud architecture is normalized v5: one shared private database,
-typed native rows, immutable revision/receipt and bounded atomic field
-patches. See [normalized architecture and qualification](normalized/README.md).
-The native app always uses this provider through authenticated Function
-executions. No privileged client key, direct TablesDB calls, previous cloud
-fallback or second writable local book. The default shipped resource
-`appwrite-v5.json` keeps `enabled` and `public_demo` false until their respective
-deployments are qualified. The local fixture provider is compiled only for
-explicit QA builds.
+As of 2026-12-27, the live R1 synthetic test service uses 47 isolated
+`r1_` tables with 580 columns and 110 indexes in the existing Frankfurt
+project and database. The 46 legacy tables were left untouched. `ledger-v5`
+serves password accounts. `ledger-demo` serves the reviewed German
+Musterfirma guest demo.
 
-Public country packages do not ship the internal Russian configuration.
-A server-reviewed canonical Romashka example is an isolated QA fixture only;
-optional packaging requires its independently reviewed digest. Empty new
-books are profile-separated for the five active countries, without claiming
-that every regulated workflow is qualified for cloud writes.
+Direct sign-in, book creation, draft saves and sign-in again were verified
+for DE, GB, IE and MT. NZ cloud books remain blocked. Separate desktop
+checks verified the German guest edit, reopen and restore cycle and a
+synthetic account deletion request that blocked further access.
+
+The public package enables this service with `--r1`. Use disposable
+accounts and synthetic data only. This service has no production, legal
+or accounting approval. The default development configuration leaves
+cloud actions disabled. Public packages carry DE, GB, IE, NZ and MT.
+Romashka remains an internal synthetic fixture.
 
 Offline checks:
 

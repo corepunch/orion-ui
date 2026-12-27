@@ -135,7 +135,7 @@ class PortabilityTest(unittest.TestCase):
             shutil.copyfile(built/name,share/name)
         json_path=share.parent/'orion/lua/orion/json.lua';json_path.parent.mkdir(parents=True,exist_ok=True)
         shutil.copyfile(ROOT/'share/lua/orion/json.lua',json_path)
-        config={'enabled':enabled,'public_demo':guest,'function_id':'ledger-v5','demo_function_id':'ledger-demo',
+        config={'project_id':'fixture-project','enabled':enabled,'public_demo':guest,'function_id':'ledger-v5','demo_function_id':'ledger-demo',
                 'reviewed_example':'ru-2026' if guest else None,'reviewed_example_name':'Romashka' if guest else None,'account_export_preview':client_gate}
         (share/'appwrite-v5.json').write_text(json.dumps(config))
         account,session,_=deepcopy(self.actors[proof]);account['phone']=''

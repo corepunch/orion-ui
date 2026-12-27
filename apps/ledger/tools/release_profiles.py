@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import os
 import stat
 import sys
@@ -13,6 +14,11 @@ from pathlib import Path
 
 RELEASE_COUNTRIES = ("de", "gb", "ie", "nz", "mt")
 PROFILE_IDS = {f"{country}-2026": number for country, number in zip(RELEASE_COUNTRIES, range(4, 9))}
+RELEASE_LAYOUTS = {
+    "bundle": ("orion-bundle.", "root/orion/share/ledger/configurations"),
+    "package": ("orion-package.", "opt/orion/share/ledger/configurations"),
+    "cloud-client": ("orion-cloud-client.", "share/ledger/configurations"),
+}
 
 
 class ReleaseProfileError(Exception):
@@ -76,11 +82,30 @@ def _read_catalog(path: Path) -> tuple[ET.ElementTree, ET.Element, ET.Element, d
     return tree, configs, languages, found
 
 
-def filter_stage(stage_root: Path, layout: str, source_configurations: Path) -> None:
-    expected_stage = "orion-bundle." if layout == "bundle" else "orion-package."
+def cloud_route(project_id: str, function_id: str, *, login: bool, signup: bool,
+                demo_function_id: str | None, deletion_policy: str | None) -> dict:
+    """Only public routing information belongs in the client."""
+    demo = demo_function_id is not None
+    config = {
+        "project_id": project_id,
+        "function_id": function_id,
+        "enabled": login,
+        "signup": signup,
+        "public_demo": demo,
+        "demo_function_id": demo_function_id,
+        "reviewed_example": "de-2026" if demo else None,
+        "reviewed_example_name": "Musterfirma GmbH (DEMO)" if demo else None,
+        "account_export_preview": False,
+    }
+    if deletion_policy:
+        config["deletion_policy"] = deletion_policy
+    return config
+
+
+def filter_stage(stage_root: Path, layout: str, source_configurations: Path, *, r1: bool = False) -> None:
+    expected_stage, relative = RELEASE_LAYOUTS[layout]
     if not stage_root.is_dir() or stage_root.is_symlink() or not stage_root.name.startswith(expected_stage):
         raise ReleaseProfileError(f"unexpected temporary stage root: {stage_root}")
-    relative = Path("root/orion/share/ledger/configurations") if layout == "bundle" else Path("opt/orion/share/ledger/configurations")
     staged = stage_root / relative
     source = source_configurations
     if source.is_symlink() or staged.is_symlink() or os.path.samefile(source, staged):
@@ -136,6 +161,14 @@ def filter_stage(stage_root: Path, layout: str, source_configurations: Path) -> 
         raise ReleaseProfileError("filtered catalog contains unexpected profiles")
     if {p.name for p in staged.iterdir() if p.is_dir()} != set(public_codes):
         raise ReleaseProfileError("filtered stage contains unexpected profile directories")
+    if r1:
+        # This file is public routing metadata. Never copy an operator env file.
+        config = staged.parent / "appwrite-v5.json"
+        if config.is_symlink() or not config.is_file() or config.stat().st_nlink != 1:
+            raise ReleaseProfileError("expected an independent staged client configuration")
+        route = cloud_route("6b2eb951002b271cdaaa", "ledger-v5", login=True, signup=True,
+                            demo_function_id="ledger-demo", deletion_policy="synthetic-r1")
+        config.write_text(json.dumps(route, separators=(",", ":")) + "\n", encoding="utf-8")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -143,11 +176,12 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     stage = sub.add_parser("stage", help="validate and filter a temporary install stage")
     stage.add_argument("--stage-root", required=True, type=Path)
-    stage.add_argument("--layout", required=True, choices=("bundle", "package"))
+    stage.add_argument("--layout", required=True, choices=RELEASE_LAYOUTS)
     stage.add_argument("--source-configurations", required=True, type=Path)
+    stage.add_argument("--r1", action="store_true", help="Enable the live R1 test service in this stage")
     args = parser.parse_args(argv)
     try:
-        filter_stage(args.stage_root, args.layout, args.source_configurations)
+        filter_stage(args.stage_root, args.layout, args.source_configurations, r1=args.r1)
     except (ReleaseProfileError, OSError, ValueError) as exc:
         print(f"release profile filtering failed: {exc}", file=sys.stderr)
         return 1

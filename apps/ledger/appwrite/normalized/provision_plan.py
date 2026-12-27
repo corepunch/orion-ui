@@ -55,12 +55,19 @@ def capacity(tables):
         widths.append({"table":name,"inline_estimate":width,"columns":len(cs),"indexes":len(t["indexes"])})
     return widths
 
-def plan(project, database, native, registry):
+def plan(project, database, native, registry, *, r1=False):
     if not ID.fullmatch(project) or not FRESH_DB.fullmatch(database):
         raise ValueError("Explicit fresh target required (ledger-normalized-<suffix>)")
     tables=native["storage"]+registry["tables"]
     if {t["id"] for t in registry["tables"]}!={"account_generations","books","demo_slots"}:
         raise ValueError("Unexpected registry schema")
+    if r1:
+        overlay=json.loads((HERE/"account_lifecycle_schema.json").read_text(encoding="utf-8"))
+        additions=overlay["addColumns"]
+        if not additions.keys() <= {t["id"] for t in tables}:
+            raise ValueError("Unknown table in lifecycle schema")
+        tables=[{**t, "id":"r1_"+t["id"], "columns":t["columns"]+additions.get(t["id"],[])}
+                for t in tables+overlay["tables"]]
     rows=capacity(tables)
     commands=[["appwrite","tablesdb","create","--database-id",database,"--name","Ledger normalized","--enabled=false"]]
     for t in tables:
@@ -84,12 +91,13 @@ def main():
     p.add_argument("--source",type=Path,default=schema.SOURCE)
     p.add_argument("--schema",type=Path,default=HERE/"schema.json")
     p.add_argument("--registry",type=Path,default=HERE.parent/"identity"/"schema.json")
+    p.add_argument("--r1",action="store_true",help="Include the R1 table prefix and lifecycle schema")
     a=p.parse_args()
     native=schema.load_schema(a.schema)
     if native!=schema.generate(a.source):
         raise SystemExit("Native schema changed: regenerate and verify")
     registry=json.loads(a.registry.read_text(encoding="utf-8"))
-    print(json.dumps(plan(a.project,a.database,native,registry),indent=2,ensure_ascii=False))
+    print(json.dumps(plan(a.project,a.database,native,registry,r1=a.r1),indent=2,ensure_ascii=False))
 
 if __name__=="__main__":
     main()

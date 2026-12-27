@@ -158,6 +158,12 @@ static bool rom_demo_clock(const char *operation){
   char *line=NULL;size_t cap=0;ssize_t n=getline(&line,&cap,stdin);
   bool ok=n>0&&strstr(line,"\"ok\":true");free(line);return ok;
 }
+#include "ledger_guest_save_check.h"
+
+static bool rom_await_guest_save_slot(void){
+  return rom_demo_clock("__demo_advance");
+}
+
 static void rom_demo_current_test(const char *share,bool german){
   const char *profile=german?"de-2026":"ru-2026",*other=german?"ru-2026":"de-2026";
   const int documents=german?10:16,entries=german?48:58;
@@ -210,6 +216,12 @@ static void rom_demo_current_test(const char *share,bool german){
   ASSERT(!rom_book.ib->source_path[0],"reopened demo has no writable file");register_database("ib",rom_book.ib);
   const db_counterparty_t *party=(const void*)send_db_message(rom_book.ib,dbFind,TABLE_COUNTERPARTIES,(void*)(intptr_t)1);ASSERT_NOT_NULL(party);
   ASSERT_STR_EQUAL(party->name,"QA Romashka demo retry");ASSERT_EQUAL(rom_report(rom_book.ib),turn);
+  if(german){
+    rom_book.demo_mode=true;
+    snprintf(rom_book.share_dir,sizeof(rom_book.share_dir),"%s",share);
+    ASSERT_TRUE(guest_save_check(&rom_book,profile,rom_await_guest_save_slot));
+    rom_book.demo_mode=false;
+  }
   ASSERT_TRUE(rom_demo_clock("__demo_stale"));
   ASSERT_TRUE(rom_name(rom_book.ib,"QA demo stale refused"));ASSERT_FALSE(send_db_message(rom_book.ib,dbSave,0,NULL));
   ASSERT_TRUE(send_db_message(rom_book.ib,dbGetDirty,0,NULL));

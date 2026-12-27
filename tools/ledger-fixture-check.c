@@ -23,6 +23,7 @@ ledger_t *g_ledger;
 #include "apps/ledger/account_archive_writer.c"
 #include "apps/ledger/cloud_native.c"
 #include "apps/ledger/storage_progress.c"
+#include "apps/ledger/account_data_ui.c"
 #include "apps/ledger/cloud_store.c"
 #include "apps/ledger/import_1c.c"
 #include "apps/ledger/import_stage.c"

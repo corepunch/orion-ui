@@ -24,6 +24,7 @@ from schema import current_cloud_root,schema_for
 from public_demo import admit,anonymous_account
 from account_auth import regular_actor
 from account_portability import EXPORT_OPS,export_dispatch
+from account_lifecycle import LIFECYCLE_OPS,LifecycleTables,lifecycle_dispatch
 
 
 def strict_loads(raw):
@@ -67,7 +68,8 @@ def transport(endpoint,project,authorization,deadline):
 
 
 def reviewed_example(store,config):
-    if config not in REVIEWED_DEMO_PROFILES or os.getenv("LEDGER_V5_REVIEWED_EXAMPLE_CONFIG","")!=config:
+    selected=store.demo_profile or os.getenv("LEDGER_V5_REVIEWED_EXAMPLE_CONFIG","")
+    if config not in REVIEWED_DEMO_PROFILES or selected!=config:
         raise KeyError("Reviewed cloud example unavailable")
     path=Path(__file__).with_name("reviewed-example.json")
     if not path.is_file() or path.stat().st_size>1024*1024:raise KeyError("Reviewed cloud example unavailable")
@@ -123,6 +125,30 @@ def dispatch(store,account,body):
 OWNER_QA_ENDPOINT="https://fra.cloud.appwrite.io/v1"
 OWNER_QA_PROJECT="6b2eb951002b271cdaaa"
 OWNER_QA_DATABASE="ledger-normalized-v5"
+R1_PREFIX="r1_"
+R1_POLICY="synthetic-r1"
+
+
+def release_target(env):
+    """A packaged R1 deployment is bound to one role and never reads legacy rows.
+
+    The manifest travels with the code so activating or reverting an Appwrite
+    deployment cannot mix private and guest roles through shared variables.
+    """
+    path=Path(__file__).with_name("r1.json")
+    if not path.exists():return None
+    target=strict_loads(path.read_bytes())
+    if type(target) is not dict or set(target)!={"role","sample"}:
+        raise ValueError("Invalid deployment manifest")
+    role,sample=target["role"],target["sample"]
+    if (env.get("APPWRITE_FUNCTION_API_ENDPOINT")!=OWNER_QA_ENDPOINT or
+        env.get("APPWRITE_FUNCTION_PROJECT_ID")!=OWNER_QA_PROJECT or
+        role not in ("accounts","demo") or
+        env.get("APPWRITE_FUNCTION_ID")!=("ledger-v5" if role=="accounts" else "ledger-demo") or
+        (role=="accounts" and sample is not None) or
+        (role=="demo" and (not isinstance(sample,str) or not re.fullmatch("[a-f0-9]{64}",sample)))):
+        raise ValueError("Incorrect R1 deployment")
+    return target
 
 
 def qualification(env):
@@ -182,12 +208,18 @@ def account_export_enabled(env,config):
 def main(context):
     def reply(body,status):return context.res.json(body,status,{"Cache-Control":"no-store"})
     try:
-        config=qualification(os.environ)
-        export_enabled=account_export_enabled(os.environ,config)
+        target=release_target(os.environ)
+        if target:
+            config=(OWNER_QA_ENDPOINT,OWNER_QA_PROJECT,OWNER_QA_DATABASE,None,frozenset())
+            export_enabled=False
+        else:
+            config=qualification(os.environ)
+            export_enabled=account_export_enabled(os.environ,config)
     except ValueError:return reply({"error":"invalid_qualification_configuration"},503)
     if config is None:return reply({"error":"not_enabled"},503)
     endpoint,project,database,qa_users,demo_users=config
-    public_demo="LEDGER_V5_PUBLIC_DEMO_ENABLED" in os.environ
+    public_demo=target["role"]=="demo" if target else "LEDGER_V5_PUBLIC_DEMO_ENABLED" in os.environ
+    accounts=target is not None and not public_demo
     try:
         deadline=time.monotonic()+20
         headers=context.req.headers
@@ -198,6 +230,9 @@ def main(context):
             account=auth("GET","/account",None)
             if public_demo:
                 anonymous_account(account,auth("GET","/account/sessions/current",None))
+            elif accounts:
+                session=auth("GET","/account/sessions/current",None)
+                regular_actor(account,session,time.time())
         except HTTPFailure as e:
             return reply({"error":"authentication_required" if e.status in (401,403) else "provider_unavailable"},401 if e.status in (401,403) else 503)
         except (ConnectionError,TimeoutError):return reply({"error":"provider_unavailable"},503)
@@ -215,6 +250,8 @@ def main(context):
         if not isinstance(raw,str) or len(raw.encode())>1024*1024:return reply({"error":"request_too_large"},413)
         body=strict_loads(raw)
         op=body.get("o") if type(body) is dict else None
+        if type(op) is not str:raise ValueError("Operation required")
+        if op in LIFECYCLE_OPS and not accounts:raise PermissionError("Account management unavailable")
         if is_demo:
             if op not in ("demo_open","demo_page","demo_save"):return reply({"error":"permission_denied"},403)
         elif op in ("demo_open","demo_page","demo_save"):return reply({"error":"permission_denied"},403)
@@ -226,10 +263,20 @@ def main(context):
             except HTTPFailure as e:
                 return reply({"error":"authentication_required" if e.status in (401,403) else "provider_unavailable"},401 if e.status in (401,403) else 503)
             regular_actor(account,session,time.time())
-        allowed=os.getenv("LEDGER_V5_REVIEWED_SEED_SHA","")
+        allowed=(target["sample"] or "") if target else os.getenv("LEDGER_V5_REVIEWED_SEED_SHA","")
         if allowed and not re.fullmatch("[a-f0-9]{64}",allowed):return reply({"error":"invalid_seed_configuration"},503)
-        db=Tables(transport(endpoint,project,{"X-Appwrite-Key":ephemeral},deadline),database)
-        profile=os.getenv("LEDGER_V5_REVIEWED_EXAMPLE_CONFIG","") if is_demo else None
+        request=transport(endpoint,project,{"X-Appwrite-Key":ephemeral},deadline)
+        if accounts:
+            db=LifecycleTables(request,database,account,prefix=R1_PREFIX)
+            if op in LIFECYCLE_OPS:
+                status,payload=lifecycle_dispatch(db,account,session,body,R1_POLICY,time.time())
+                return reply({"result":payload} if status<300 else payload,status)
+            if op in ("seed","open","example") and isinstance(body.get("name"),str) and body["name"].startswith("ru-2026:"):
+                raise PermissionError("Internal fixture unavailable")
+            db.generation_row(allow_missing=True)
+        else:
+            db=Tables(request,database,prefix=R1_PREFIX if target else "")
+        profile=("de-2026" if target else os.getenv("LEDGER_V5_REVIEWED_EXAMPLE_CONFIG","")) if is_demo else None
         if is_demo and (profile not in REVIEWED_DEMO_PROFILES or not allowed):return reply({"error":"invalid_seed_configuration"},503)
         store=Store(db,Registry(db),approved_seeds={allowed}if allowed else (),demo_expires_at=expiry,provider_endpoint=endpoint,demo_profile=profile)
         snapshot=reviewed_example(store,profile) if is_demo else None
@@ -239,6 +286,7 @@ def main(context):
         if public_demo:admit(db,account,profile,allowed,create=op=="demo_open")
         if op in EXPORT_OPS:result=export_dispatch(store,account,body)
         else:result=demo_dispatch(store,account,body,snapshot) if is_demo else dispatch(store,account,body)
+        if accounts:db.generation_row(allow_missing=True)
         return reply({"result":result},200)
     except DemoThrottled:return reply({"error":"demo_save_rate_limited"},429)
     except Conflict:return reply({"error":"stale_or_conflicting_revision"},409)
