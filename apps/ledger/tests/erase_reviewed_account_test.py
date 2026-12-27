@@ -1,0 +1,154 @@
+"""Supervised R1 erasure, fail-closed ownership and interrupted commits."""
+from copy import deepcopy
+from pathlib import Path
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from cleanup_qa_account_test import (BOOK, GENERATION, GENER_ID, NOW, OperatorREST,
+                                     RECEIPT_ID, UID, USER_PATH, iso)
+from erase_reviewed_account import erase, prepare
+from registry import ACCOUNTS, DEMO_BOOK_HASH
+from store import Unresolved, rid
+
+
+class ReviewedErasure(unittest.TestCase):
+    def setUp(self):
+        self.rest = OperatorREST()
+        self.rest.user["email"] = "regular@example.invalid"
+        self.seed = "a" * 64
+        self.book = {"$id": BOOK, "$permissions": [], "owner_generation": GENERATION,
+                     "profile": "gb-2026", "name_hash": "e" * 64, "state": "active"}
+        self.rest.rows["r1_books", BOOK] = self.book
+        self.add("seed_intents", ["seed-intent", BOOK], actor_generation=GENERATION)
+        self.add("revisions", ["revision", BOOK, 1], actor_generation=GENERATION, revision=1)
+        self.row = self.add("counterparties", ["row", BOOK, self.seed, "counterparties", 1], id=1)
+
+    def add(self, table, key, **values):
+        key = rid(key)
+        row = {"$id": key, "$permissions": [], "book_key": BOOK, "seed_key": self.seed, **values}
+        self.rest.rows["r1_n_" + table, key] = row
+        return row
+
+    def review(self):
+        result = prepare(self.rest, RECEIPT_ID, now=int(NOW))
+        self.case = result["case"]
+        self.approval = {"case_digest": result["case_digest"], "decision": "erase",
+                         "no_retention_holds": True, "external_sources_reviewed": True,
+                         "review_reference": "R1-test-01"}
+        self.assertEqual(self.rest.mutations, [])
+        self.assertNotIn(self.rest.user["email"], repr(result))
+
+    def apply(self, request=None):
+        return erase(request or self.rest, self.case, self.approval, now=int(NOW))
+
+    def test_scoped_removal_and_acknowledged_retry(self):
+        other = ("r1_n_counterparties", "other")
+        self.rest.rows[other] = {"$id": "other", "book_key": "f" * 32}
+        self.review()
+        self.assertEqual(self.case["counts"]["n_counterparties"], 1)
+        result = self.apply()
+        self.assertTrue(result["customer_notification_pending"])
+        self.assertEqual(result["reviewed_rows"], 6)
+        self.assertNotIn(UID, repr(result))
+        self.assertEqual(set(self.rest.rows), {other})
+        self.assertIsNone(self.rest.user)
+        self.assertEqual(self.rest.sessions, [])
+        self.assertEqual(self.rest.mutations[:2], [
+            ("DELETE", USER_PATH + "/sessions", None), ("DELETE", USER_PATH, None)])
+        before = len(self.rest.mutations)
+        self.assertEqual(self.apply()["state"], "r1_identity_and_rows_absent")
+        self.assertEqual(len(self.rest.mutations), before)
+
+    def test_approval_is_specific_and_requires_external_review(self):
+        self.review()
+        for field, value in (("case_digest", "x"), ("decision", "hold"), ("no_retention_holds", False),
+                             ("external_sources_reviewed", False), ("review_reference", "")):
+            with self.subTest(field=field):
+                old = self.approval[field]
+                self.approval[field] = value
+                with self.assertRaises(PermissionError):
+                    self.apply()
+                self.approval[field] = old
+        self.case["books"].clear()
+        with self.assertRaises(PermissionError):
+            self.apply()
+        self.assertEqual(self.rest.mutations, [])
+
+    def test_changed_rows_or_identity_legacy_membership_and_demo_block_before_writes(self):
+        for fault in ("same_count", "reused", "email", "legacy", "team", "profile", "demo", "nonce"):
+            with self.subTest(fault=fault):
+                self.setUp()
+                self.review()
+                if fault == "same_count":
+                    self.row["name"] = "changed"
+                elif fault == "reused":
+                    self.rest.user["$createdAt"] = iso(NOW - 12)
+                elif fault == "email":
+                    self.rest.user["email"] = "other@example.invalid"
+                elif fault == "legacy":
+                    self.rest.rows[ACCOUNTS, GENER_ID] = deepcopy(self.rest.rows["r1_" + ACCOUNTS, GENER_ID])
+                elif fault == "team":
+                    self.rest.memberships = [{"teamId": "foreign"}]
+                elif fault == "profile":
+                    self.book["profile"] = "nz-2026"
+                elif fault == "demo":
+                    self.book["name_hash"] = DEMO_BOOK_HASH
+                else:
+                    self.rest.rows["r1_" + ACCOUNTS, GENER_ID]["mutation_nonce"] = "e" * 32
+                with self.assertRaises(PermissionError):
+                    self.apply()
+                self.assertEqual(self.rest.mutations, [])
+
+    def test_changed_identity_during_session_revoke_is_never_deleted(self):
+        self.review()
+        def intercept(method, path, body):
+            result = self.rest(method, path, body)
+            if method == "DELETE" and path.endswith("/sessions"):
+                self.rest.user["$createdAt"] = iso(NOW - 10)
+            return result
+        with self.assertRaises(PermissionError):
+            self.apply(intercept)
+        self.assertEqual(self.rest.mutations, [("DELETE", USER_PATH + "/sessions", None)])
+        self.assertEqual(len(self.rest.rows), 6)
+
+    def test_lost_commit_rechecks_complete_absence_and_refuses_reuse(self):
+        self.review()
+        user = deepcopy(self.rest.user)
+        self.rest.lost_commit = True
+        with self.assertRaises(Unresolved):
+            self.apply()
+        self.assertEqual(self.rest.rows, {})
+        self.assertEqual(self.apply()["state"], "r1_identity_and_rows_absent")
+        self.rest.user = {**user, "$createdAt": iso(NOW)}
+        with self.assertRaises(PermissionError):
+            self.apply()
+        self.assertIsNotNone(self.rest.user)
+
+    def test_interrupted_batch_keeps_anchors_and_only_resumes_reviewed_rows(self):
+        for n in range(2, 108):
+            self.add("revisions", ["revision", BOOK, n], actor_generation=GENERATION, revision=n)
+        self.review()
+        self.rest.lost_commit = True
+        with self.assertRaises(Unresolved):
+            self.apply()
+        self.assertIsNone(self.rest.user)
+        self.assertIn(("r1_" + ACCOUNTS, GENER_ID), self.rest.rows)
+        extra = self.add("counterparties", ["row", BOOK, self.seed, "counterparties", 2], id=2)
+        with self.assertRaises(PermissionError):
+            self.apply()
+        del self.rest.rows["r1_n_counterparties", extra["$id"]]
+        self.assertEqual(self.apply()["reviewed_rows"], 112)
+        self.assertEqual(self.rest.rows, {})
+
+    def test_missing_receipt_with_lingering_data_is_not_success(self):
+        self.review()
+        self.rest.rows = {k:v for k,v in self.rest.rows.items() if k[0] == "r1_n_counterparties"}
+        self.rest.user = None
+        with self.assertRaises(RuntimeError):
+            self.apply()
+        self.assertEqual(self.rest.mutations, [])
+
+
+if __name__ == "__main__":
+    unittest.main()
