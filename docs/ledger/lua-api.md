@@ -338,6 +338,7 @@ Generated from `apps/ledger/ledger.orion`. Read methods return these fields as L
 |---|---|---|
 | `id` | `integer` |  |
 | `cash_account_id` | `integer` | accounts.id |
+| `bank_account_id` | `integer` | accounts.id |
 | `payroll_account_id` | `integer` | accounts.id |
 | `opening_account_id` | `integer` | accounts.id |
 | `code` | `string` |  |

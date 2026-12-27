@@ -1624,7 +1624,7 @@ static void ledger_show_page_tab(window_t *host) {
     const db_setting_t *settings = (void *)send_db_message(g_ledger->cfg,dbFind,TABLE_SETTINGS,(void *)(intptr_t)1);
     window_t *book = view(ID_REPORTS_PAGE_CASH_BOOK);
     if(book && settings && settings->bank_account_id && settings->bank_account_id == settings->cash_account_id) {
-      set_window_title(book,ui_tr("Bank ledger (legacy view)"));
+      set_window_title(book,ui_tr("Bank Ledger"));
       invalidate_window(book->parent);
     }
   }
