@@ -69,7 +69,7 @@ asset or bank allocation group is rejected; the bounded group read never
 loads the entire book. Portable structural tests cover omission and mutation
 of previously saved source lines. Native draft-to-post and live provider
 qualification remain independent gates. Arbitrary raw GL append, changed/missing
-captured rows, account transfers, deletion, stock/import writes, bank
+captured rows, account transfers, deletion outside the narrow ordinary draft workflow, stock/import writes, bank
 allocations, original archive creation, correction/reversal, period close and
 unsupported native transitions fail closed. Existing immutable data in the
 approved fresh sample remains protected. The server verifies structural
@@ -77,6 +77,13 @@ header/source line/GL capture correspondence and period locks but does not
 duplicate country-specific posting/tax business logic. Native accounting
 engine remains authoritative; approved demo/empty seed is not a general
 migration/import or hostile-client statutory assurance claim.
+
+Ordinary exact never-posted service draft line removal and complete draft
+deletion are additionally qualified against the isolated current-v11 native
+provider mock, including reviewed Musterfirma with unrelated historical
+postings. Other deletion remains unsupported. See [draft deletion scope,
+exact native UI witness and bounded reference reads](../../docs/cloud-draft-deletion.md).
+Neither release gate nor live provider was changed.
 
 The local preview enforces <=99 data ops plus one revision in an atomic
 transaction; over-limit saves stop with no partial write. Initial seed bulk

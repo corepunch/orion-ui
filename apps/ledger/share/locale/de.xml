@@ -1052,4 +1052,6 @@ In die Datenbank importieren?</string>
   <string source="Select a regular XML statement within the preview size limit.">Wählen Sie eine reguläre XML-Datei innerhalb der zulässigen Größe.</string>
   <string source="Statement could not be read within the preview size limit.">Der Auszug konnte nicht innerhalb der Größenbegrenzung gelesen werden.</string>
   <string source="ISO 20022 camt.053 XML (*.xml)">ISO 20022 camt.053 XML (*.xml)</string>
+  <string source="Posted documents cannot be deleted.">Gebuchte Belege können nicht gelöscht werden.</string>
+  <string source="Delete the selected draft document and its lines?">Den ausgewählten Belegentwurf und seine Positionen löschen?</string>
 </strings>

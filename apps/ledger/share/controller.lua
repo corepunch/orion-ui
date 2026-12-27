@@ -88,8 +88,15 @@ function Controller:command(name)
   elseif action == "reverse" then ui.reverse(id)
   elseif action == "print" then ui.print_document(id)
   elseif action == "original" then ui.original_document(id)
-  elseif action == "delete" and ui.confirm(orion.tr("Delete the selected document and its entries?"), orion.tr("Delete Document")) then
-    orion.assert(documents:delete(id)); ui.changed(0)
+  elseif action == "delete" then
+    local doc = documents:find(id)
+    if not doc then return end
+    if doc.posted then return ui.message(orion.tr("Posted documents cannot be deleted."), orion.tr("Delete Document")) end
+    if ui.confirm(orion.tr("Delete the selected draft document and its lines?"), orion.tr("Delete Document")) then
+      local ok, refusal = doc:delete()
+      if not ok then return ui.message(refusal or orion.tr("The record could not be deleted."), orion.tr("Delete Document")) end
+      ui.changed(0)
+    end
   end
 end
 return Controller
