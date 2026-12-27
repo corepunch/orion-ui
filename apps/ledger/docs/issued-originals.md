@@ -86,6 +86,10 @@ python3 -B apps/ledger/tests/review_issued_original_desktop.py \
   --header build/generated/apps/ledger/ledger.h --proof /tmp/ledger-originals-witness --visible
 ```
 
-Real-provider normalized qualification, capacity and archive-mutation gates
-are separate from the native local results; see
+The [actual isolated current-v11 provider qualification](issued-original-live-isolated.md)
+subsequently preserved reviewed existing synthetic outgoing bytes and exact
+metadata in three private books, including a real two-book native export.
+Current-only/foreign/protected archive mutations were refused without writes.
+New authenticated cloud issuance, trusted worker runtime, legal retention
+and owner/public deployment remain separate gates; see also the
 [normalized provider](../appwrite/normalized/README.md).
