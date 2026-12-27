@@ -21,10 +21,9 @@
 #endif
 
 #define AW_ORIGIN "https://fra.cloud.appwrite.io/v1"
-#define AW_PROJECT "6b2eb951002b271cdaaa"
 #define AW_MAX (192u * 1024u * 1024u)
 typedef struct { char *bytes; size_t len, cap; } aw_buffer;
-static struct { lua_State *lua; CURL *curl; int module; time_t deadline; bool authenticated; } ledger_aw;
+static struct { lua_State *lua; CURL *curl; int module; time_t deadline; bool authenticated; char project_id[37]; } ledger_aw;
 static time_t aw_now(void){struct timespec t;return clock_gettime(CLOCK_MONOTONIC,&t)==0?t.tv_sec:0;}
 static void aw_budget(unsigned seconds){ledger_aw.deadline=aw_now()+(time_t)seconds;}
 static void aw_wipe(void *out,size_t n){volatile unsigned char *p=out;while(n--)*p++=0;}
@@ -52,7 +51,9 @@ static int aw_http(lua_State *L){
   time_t remaining=ledger_aw.deadline-aw_now();
   if(remaining<1){free(url);return luaL_error(L,"Operation timed out. Reopen to check its last committed revision.");}
   CURL *c=ledger_aw.curl;curl_easy_reset(c);struct curl_slist *hs=NULL;
-  const char *required[]={("X-Appwrite-Project: " AW_PROJECT),"Content-Type: application/json","Accept: application/json","Expect:"};
+  char project_header[sizeof("X-Appwrite-Project: ")+sizeof(ledger_aw.project_id)];
+  snprintf(project_header,sizeof(project_header),"X-Appwrite-Project: %s",ledger_aw.project_id);
+  const char *required[]={project_header,"Content-Type: application/json","Accept: application/json","Expect:"};
   bool ok=true;
   for(size_t i=0;i<sizeof(required)/sizeof(*required);i++){
     struct curl_slist *next=curl_slist_append(hs,required[i]);if(!next){ok=false;break;}hs=next;
@@ -218,7 +219,7 @@ static bool aw_load_module(lua_State *L,const char *share,bool inspect,char *err
   }
   lua_pushstring(L,share);
   lua_pushboolean(L,inspect);
-  return aw_do(L,2,inspect?3:1,err,cap);
+  return aw_do(L,2,inspect?5:2,err,cap);
 }
 
 ledger_cloud_options_t ledger_cloud_native_options(const char *share) {
@@ -228,7 +229,10 @@ ledger_cloud_options_t ledger_cloud_native_options(const char *share) {
   luaL_openlibs(L);
   char error[128];
   if(aw_load_module(L,share,true,error,sizeof(error))){
-    options.accounts=lua_isboolean(L,-3) && lua_toboolean(L,-3);
+    options.synthetic=lua_toboolean(L,-1);
+    lua_pop(L,1);
+    options.accounts=lua_toboolean(L,-4);
+    options.signup=lua_toboolean(L,-3);
     if(lua_type(L,-2)==LUA_TSTRING && lua_type(L,-1)==LUA_TSTRING){
       size_t n,m;
       const char *profile=lua_tolstring(L,-2,&n),*name=lua_tolstring(L,-1,&m);
@@ -251,6 +255,13 @@ static bool aw_begin(const char *share,char *err,size_t cap){
     {"hashBegin",aw_hash_begin},{"hashUpdate",aw_hash_update},{"hashFinish",aw_hash_finish},{"blobDecode",aw_blob_decode},{"supplierSource",aw_supplier_source},{"validDate",aw_valid_date},{NULL,NULL}};
   luaL_setfuncs(L,regs,0);lua_setglobal(L,"transport");
   if(!aw_load_module(L,share,false,err,cap))return false;
+  size_t project_len;
+  const char *project_id=lua_tolstring(L,-1,&project_len);
+  if(!project_id || !project_len || project_len>=sizeof(ledger_aw.project_id)){
+    snprintf(err,cap,"Invalid cloud service configuration.");return false;
+  }
+  memcpy(ledger_aw.project_id,project_id,project_len+1);
+  lua_pop(L,1);
   ledger_aw.module=luaL_ref(L,LUA_REGISTRYINDEX);return true;
 }
 bool ledger_cloud_native_auth(const char *share,const char *email,const char *password,bool signup,char *err,size_t cap){
@@ -329,5 +340,46 @@ void ledger_cloud_native_close(void){
   if(ledger_aw.lua){if(ledger_aw.module>0){char error[80];aw_budget(6);aw_fn("logout");aw_do(ledger_aw.lua,0,0,error,sizeof(error));}lua_close(ledger_aw.lua);}
   if(ledger_aw.curl)curl_easy_cleanup(ledger_aw.curl);
   memset(&ledger_aw,0,sizeof(ledger_aw));
+}
+bool ledger_cloud_native_account_deletion_available(void){
+  if(!ledger_aw.authenticated || ledger_aw.module<=0)return false;
+  char error[128];lua_State *L=ledger_aw.lua;aw_fn("accountDeletionAvailable");
+  if(!aw_do(L,0,1,error,sizeof(error)))return false;
+  bool available=lua_isboolean(L,-1)&&lua_toboolean(L,-1);lua_pop(L,1);return available;
+}
+
+static ledger_deletion_state_t aw_deletion_result(int args,char *detail,size_t capacity){
+  char error[128];lua_State *L=ledger_aw.lua;
+  if(!aw_do(L,args,2,error,sizeof(error)))return LEDGER_DELETION_UNCONFIRMED;
+  const char *state=lua_tostring(L,-2);
+  const char *value=lua_tostring(L,-1);
+  ledger_deletion_state_t result=LEDGER_DELETION_UNCONFIRMED;
+  if(state && !strcmp(state,"refused"))result=LEDGER_DELETION_REFUSED;
+  else if(state && !strcmp(state,"reauth_failed"))result=LEDGER_DELETION_REAUTH_FAILED;
+  else if(state && value && strlen(value)<capacity){
+    if(!strcmp(state,"ready"))result=LEDGER_DELETION_READY;
+    if(!strcmp(state,"pending"))result=LEDGER_DELETION_PENDING;
+    if(result!=LEDGER_DELETION_UNCONFIRMED)snprintf(detail,capacity,"%s",value);
+  }
+  lua_pop(L,2);lua_gc(L,LUA_GCCOLLECT);return result;
+}
+
+ledger_deletion_state_t ledger_cloud_native_deletion_preview(bool status_only,char *detail,size_t capacity){
+  if(!ledger_cloud_native_account_deletion_available())return LEDGER_DELETION_REFUSED;
+  aw_budget(70);aw_fn("accountDeletionPreview");
+  lua_pushboolean(ledger_aw.lua,status_only);
+  return aw_deletion_result(1,detail,capacity);
+}
+
+ledger_deletion_state_t ledger_cloud_native_request_deletion(const char *password,char *detail,size_t capacity){
+  if(!password || !*password || !ledger_cloud_native_account_deletion_available())return LEDGER_DELETION_REFUSED;
+  CURL *fresh=curl_easy_init();
+  if(!fresh)return LEDGER_DELETION_UNCONFIRMED;
+  CURL *original=ledger_aw.curl;
+  ledger_aw.curl=fresh;
+  aw_budget(180);aw_fn("requestAccountDeletion");lua_pushstring(ledger_aw.lua,password);
+  ledger_deletion_state_t result=aw_deletion_result(1,detail,capacity);
+  ledger_aw.curl=original;
+  curl_easy_cleanup(fresh);return result;
 }
 #endif

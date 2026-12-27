@@ -991,6 +991,8 @@ In die Datenbank importieren?</string>
   <string source="This editable demo expires after one hour." where="demo_pick">Sie können die Demo eine Stunde lang bearbeiten.</string>
   <string source="Use sample data only. Do not enter real accounting data." where="demo_pick">Geben Sie keine echten Buchhaltungsdaten ein.</string>
   <string source="Cloud access is disabled in this build." where="code">Cloud-Zugriff ist in dieser Version deaktiviert.</string>
+  <string source="Preview version. Use test data only." where="code">Vorschauversion. Nur Testdaten verwenden.</string>
+  <string source="Cloud storage is unavailable for New Zealand until storage approval is verified." where="code">Für Neuseeland ist die Cloud-Speicherung bis zur Bestätigung der Genehmigung gesperrt.</string>
   <string source="Use your email and a new password." where="code">E-Mail und neues Passwort eingeben.</string>
   <string source="Open your company books in Ledger." where="code">Öffnen Sie Ihre Buchhaltung in Ledger.</string>
   <string source="Enter your password." where="code">Passwort eingeben.</string>
@@ -1005,6 +1007,21 @@ In die Datenbank importieren?</string>
   <string source="Open demo">Demo öffnen</string>
   <string source="Account and Data...">Konto und Daten…</string>
   <string source="Account and Data">Konto und Daten</string>
+  <string source="Request account deletion...">Kontolöschung beantragen…</string>
+  <string source="Request account deletion">Kontolöschung beantragen</string>
+  <string source="Review your account deletion request">Antrag auf Kontolöschung prüfen</string>
+  <string source="Save a copy of your books before submitting your request.">Speichern Sie vor dem Absenden eine Kopie Ihrer Bücher.</string>
+  <string source="Access to your cloud books will be blocked during review.">Während der Prüfung ist der Zugriff auf Ihre Cloud-Bücher gesperrt.</string>
+  <string source="Policy version %s">Richtlinienversion %s</string>
+  <string source="Submit deletion request">Löschantrag einreichen</string>
+  <string source="Submitting account deletion request…">Antrag auf Kontolöschung wird eingereicht…</string>
+  <string source="Checking account deletion status…">Status des Löschantrags wird geprüft…</string>
+  <string source="Sign-in failed. Check your password.">Anmeldung fehlgeschlagen. Prüfen Sie Ihr Passwort.</string>
+  <string source="Request %s is pending review. Access to your cloud books is blocked.">Antrag %s wartet auf Prüfung. Der Zugriff auf Ihre Cloud-Bücher ist gesperrt.</string>
+  <string source="Request pending review">Antrag wartet auf Prüfung</string>
+  <string source="The service refused the request. Reopen Account and Data to check the current status.">Der Dienst hat den Antrag abgelehnt. Öffnen Sie „Konto und Daten“ erneut, um den aktuellen Status zu prüfen.</string>
+  <string source="The request status could not be confirmed. Reopen Account and Data to check the status before trying again.">Der Status des Antrags konnte nicht bestätigt werden. Prüfen Sie unter „Konto und Daten“ den Status, bevor Sie es erneut versuchen.</string>
+  <string source="Save your changes and close all open document editors before requesting account deletion.">Speichern Sie Ihre Änderungen und schließen Sie alle geöffneten Dokumenteditoren, bevor Sie die Kontolöschung beantragen.</string>
   <string source="Your private cloud book">Ihr privates Cloud-Buch</string>
   <string source="Export copies this open book only, not other books or account details.">Der Export enthält nur dieses geöffnete Buch, keine anderen Bücher oder Kontodaten.</string>
   <string source="It may include changes not yet synchronized, but not unsaved form edits.">Er kann noch nicht synchronisierte Änderungen enthalten, aber keine ungespeicherten Formulareingaben.</string>

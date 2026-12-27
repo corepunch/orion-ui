@@ -2,6 +2,7 @@
 import argparse
 import base64
 import hashlib
+import json
 from pathlib import Path
 import unittest
 import sys
@@ -11,6 +12,18 @@ import schema
 class Contract(unittest.TestCase):
     def setUp(self):
         self.s = schema.load_schema()
+    def test_isolated_r1_storage_plan(self):
+        from provision_plan import HERE, plan
+        registry=json.loads((HERE.parent/"identity/schema.json").read_text(encoding="utf-8"))
+        args=("offline", "ledger-normalized-test", self.s, registry)
+        r1=plan(*args,r1=True)
+        self.assertEqual([r1["counts"][key] for key in ("tables","columns","indexes")],[47,580,110])
+        tables={cmd[cmd.index("--table-id")+1]:cmd for cmd in r1["commands"][1:]}
+        self.assertTrue(all(name.startswith("r1_") for name in tables))
+        self.assertIn("r1_account_deletion_requests",tables)
+        self.assertIn("mutation_nonce"," ".join(tables["r1_account_generations"]))
+        self.assertEqual(plan(*args)["counts"]["columns"],574)
+
     def test_exact_native_counts(self):
         # A shipping source without v11 has no provisional archive tables:
         # generator always derives available native versions, not a fake superset.

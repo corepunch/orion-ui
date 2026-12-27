@@ -13,15 +13,19 @@ class HTTPFailure(Exception):
 
 
 class Tables:
-    def __init__(self,request,database):
+    def __init__(self,request,database,*,prefix=""):
         if not re.fullmatch(r"ledger-normalized-[a-zA-Z0-9]{1,14}",database):
             raise ValueError("Isolated v5 qualification database required")
-        self.request,self.database=request,database
+        if prefix and not re.fullmatch(r"[a-z][a-z0-9]{0,6}_",prefix):
+            raise ValueError("Invalid table namespace")
+        self.request,self.database,self.prefix=request,database,prefix
         self.budget=400
-    def _path(self,table,row=None):
-        if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}",table):
+    def table_id(self,table):
+        if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}",table) or len(self.prefix+table)>36:
             raise ValueError("Invalid table")
-        return f"/tablesdb/{self.database}/tables/{table}/rows"+("/"+row if row is not None else "")
+        return self.prefix+table
+    def _path(self,table,row=None):
+        return f"/tablesdb/{self.database}/tables/{self.table_id(table)}/rows"+("/"+row if row is not None else "")
     def get(self,table,row):
         if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}",row):raise ValueError("Invalid row ID")
         try:return self.request("GET",self._path(table,row),None)
@@ -106,7 +110,7 @@ class Tables:
         operations=[]
         for action,t,row,data in ops:
             if action not in ("create","update","delete"):raise ValueError("Unsupported atomic operation")
-            entry={"action":action,"databaseId":self.database,"tableId":t,"rowId":row}
+            entry={"action":action,"databaseId":self.database,"tableId":self.table_id(t),"rowId":row}
             if action=="create":entry["data"]={**data,"$permissions":[]}
             elif action=="update":entry["data"]=data
             # TablesDB validates data when present; a single-row delete has

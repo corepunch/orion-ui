@@ -340,7 +340,7 @@ class Store:
         """
         integer(r,1,2147483646);token(t)
         self._demo_check()
-        limit=DEMO_MAX_DATA_OPS if self.demo_expires_at is not None else MAX_DATA_OPS
+        limit=DEMO_MAX_DATA_OPS if self.demo_expires_at is not None else getattr(self.db,"max_data_ops",MAX_DATA_OPS)
         if type(p) is not list or not 1<=len(p)<=limit:
             raise ValueError("Bounded atomic save required")
         if len(canonical(p))>128*1024:raise ValueError("Atomic patch too large")

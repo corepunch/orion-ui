@@ -954,6 +954,8 @@
   <string source="This editable demo expires after one hour." where="demo_pick">Демо можно редактировать в течение часа.</string>
   <string source="Use sample data only. Do not enter real accounting data." where="demo_pick">Не вводите реальные бухгалтерские данные.</string>
   <string source="Cloud access is disabled in this build." where="code">В этой сборке доступ к облаку отключён.</string>
+  <string source="Preview version. Use test data only." where="code">Тестовая версия. Не вводите реальные данные.</string>
+  <string source="Cloud storage is unavailable for New Zealand until storage approval is verified." where="code">Облачное хранение для Новой Зеландии недоступно до подтверждения разрешения.</string>
   <string source="Use your email and a new password." where="code">Укажите почту и придумайте пароль.</string>
   <string source="Open your company books in Ledger." where="code">Войдите, чтобы открыть свою базу.</string>
   <string source="Enter your password." where="code">Введите пароль.</string>
@@ -968,6 +970,21 @@
   <string source="Open demo">Открыть демо</string>
   <string source="Account and Data...">Учётная запись и данные…</string>
   <string source="Account and Data">Учётная запись и данные</string>
+  <string source="Request account deletion...">Запросить удаление аккаунта…</string>
+  <string source="Request account deletion">Запрос на удаление аккаунта</string>
+  <string source="Review your account deletion request">Проверьте запрос на удаление аккаунта</string>
+  <string source="Save a copy of your books before submitting your request.">Сохраните копию книг перед отправкой запроса.</string>
+  <string source="Access to your cloud books will be blocked during review.">На время рассмотрения доступ к облачным книгам будет закрыт.</string>
+  <string source="Policy version %s">Версия политики %s</string>
+  <string source="Submit deletion request">Отправить запрос на удаление</string>
+  <string source="Submitting account deletion request…">Отправка запроса на удаление аккаунта…</string>
+  <string source="Checking account deletion status…">Проверка статуса запроса на удаление аккаунта…</string>
+  <string source="Sign-in failed. Check your password.">Не удалось войти. Проверьте пароль.</string>
+  <string source="Request %s is pending review. Access to your cloud books is blocked.">Запрос %s ожидает рассмотрения. Доступ к облачным книгам заблокирован.</string>
+  <string source="Request pending review">Запрос ожидает рассмотрения</string>
+  <string source="The service refused the request. Reopen Account and Data to check the current status.">Сервис отклонил запрос. Снова откройте «Учётная запись и данные», чтобы проверить текущий статус.</string>
+  <string source="The request status could not be confirmed. Reopen Account and Data to check the status before trying again.">Не удалось подтвердить статус запроса. Снова откройте «Учётная запись и данные» и проверьте статус перед повторной попыткой.</string>
+  <string source="Save your changes and close all open document editors before requesting account deletion.">Сохраните изменения и закройте все открытые редакторы документов перед запросом на удаление аккаунта.</string>
   <string source="Your private cloud book">Ваша личная облачная база</string>
   <string source="Export copies this open book only, not other books or account details.">Экспорт включает только открытую базу, но не другие базы и данные аккаунта.</string>
   <string source="It may include changes not yet synchronized, but not unsaved form edits.">Несинхронизированные изменения книги могут попасть в копию, несохранённые правки форм — нет.</string>
