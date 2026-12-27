@@ -95,9 +95,10 @@ rejected before Function execution and is not included in the 149 count.
 
 ## Remaining release gates
 
-Actual multi-book archive (the previous independently reviewed native mock
-covered two distinct books in one account), actual issued-original payload
-bytes in this path (previous native isolated mock covered them), active
+At the time of this witness, actual multi-book archive and actual issued-
+original payload bytes were still unqualified. The later [actual isolated
+outgoing-original witness](issued-original-live-isolated.md) qualified both
+with a separate current-only fixture and no new cloud issuance. Active
 impersonation/MFA provider qualification (this actual witness is only ordinary
 password sessions), production-scale timeout/cancellation/crash behavior,
 actual human positive Powerbox selection on the shipping signed Mac, full

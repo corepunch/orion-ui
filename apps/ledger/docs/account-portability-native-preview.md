@@ -95,7 +95,9 @@ The original evidence above remains the native test-seam result.
 
 ## Still not qualified
 
-Actual multi-book/issued-payload/impersonation/MFA provider qualification,
+A further [actual outgoing-original provider witness](issued-original-live-isolated.md)
+qualified actual multi-book/retained issued-payload export on the isolated
+current-v11 model. Active impersonation/MFA provider qualification,
 production-scale timeout/cancellation, crash cleanup,
 actual positive human Powerbox-selected destination on shipping signed Mac,
 non-book personal-data scope, policy-approved deletion/retention worker and
