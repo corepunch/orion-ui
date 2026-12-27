@@ -84,6 +84,8 @@ jobs:
             mingw-w64-ucrt-x86_64-glew
             mingw-w64-ucrt-x86_64-lua54
             mingw-w64-ucrt-x86_64-libxml2
+            mingw-w64-ucrt-x86_64-curl
+            mingw-w64-ucrt-x86_64-openssl
             diffutils
             make
             zip
@@ -118,7 +120,8 @@ jobs:
                  build/bin/test_db_{access,edit_context,persistence,polymorphic,save_fault}_test
                  build/bin/test_script{,_runtime}_test)
           make -j4 test TEST_BINS="${tests[*]}"
-      # Manual runs only: Windows releases are still built untested until this has run green.
+      # Manual runs also exercise the full suite. Release packaging checks
+      # Ledger separately with both development and bundled cloud settings.
       - name: Build and run tests (Windows)
         if: inputs.version == '' && runner.os == 'Windows'
         run: make test
@@ -219,6 +222,16 @@ jobs:
           grep -q '^obj[[:space:]]' exporters.txt
           grep -q '^glb[[:space:]]' exporters.txt
           python -I -B ledger/share/ledger/tools/inspect_1cd.py --help
+      - name: Check Windows Ledger onboarding and native account writer
+        if: runner.os == 'Windows'
+        run: |
+          set -e
+          make -j4 build/bin/test_ledger_cloud_startup_test.exe build/bin/test_ledger_account_portability_writer_test.exe
+          PATH="$PWD/build/lib:$PATH" build/bin/test_ledger_cloud_startup_test.exe
+          PATH="$PWD/build/lib:$PATH" build/bin/test_ledger_account_portability_writer_test.exe
+          cp build/bin/test_ledger_cloud_startup_test.exe try-windows/ledger/bin/
+          cd try-windows
+          PATH=/usr/bin ./ledger/bin/test_ledger_cloud_startup_test.exe --check-r1
       - name: Verify the macOS downloads
         if: runner.os == 'macOS'
         run: |

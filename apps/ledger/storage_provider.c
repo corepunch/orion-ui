@@ -179,7 +179,7 @@ static result_t welcome_account_dialog(window_t *w,uint32_t msg,uint32_t wp,void
   if(!*signup && ledger_account_deletion_blocks_login(w)){set_focus(get_window_item(w,ID_STORAGE_AUTH_EMAIL));return true;}
   end_dialog(w,1);
 #else
-  message_box(w,ui_tr("Cloud accounts currently require macOS or Linux."),ui_tr("Welcome to Ledger"),MB_OK);
+  message_box(w,ui_tr("Cloud access is disabled in this build."),ui_tr("Welcome to Ledger"),MB_OK);
 #endif
   return true;
 }
