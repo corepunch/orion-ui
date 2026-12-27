@@ -10,6 +10,7 @@ from cleanup_qa_account_test import (BOOK, GENERATION, GENER_ID, NOW, OperatorRE
 from erase_reviewed_account import check_restore, erase, prepare
 from registry import ACCOUNTS, DEMO_BOOK_HASH
 from store import Unresolved, rid
+from retention_review import SOURCES, review_sources
 
 
 class ReviewedErasure(unittest.TestCase):
@@ -33,7 +34,12 @@ class ReviewedErasure(unittest.TestCase):
     def review(self):
         result = prepare(self.rest, RECEIPT_ID, now=int(NOW))
         self.case = result["case"]
-        self.approval = {"case_digest": result["case_digest"], "decision": "erase",
+        sources = {name: {"reviewed": True, "expiry_checked": True, "restore_checked": True,
+                          "state": "absent", "evidence_reference": name + "-review-3"}
+                   for name in SOURCES}
+        review = review_sources(result["case_digest"], sources, now=int(NOW))
+        self.approval = {"external_sources": sources, "source_review_digest": review["source_review_digest"],
+                         "case_digest": result["case_digest"], "decision": "erase",
                          "no_retention_holds": True, "external_sources_reviewed": True,
                          "review_reference": "R1-test-01"}
         self.assertEqual(self.rest.mutations, [])
@@ -41,6 +47,45 @@ class ReviewedErasure(unittest.TestCase):
 
     def apply(self, request=None):
         return erase(request or self.rest, self.case, self.approval, now=int(NOW))
+
+    def test_retention_deadline_never_authorizes_automatic_removal(self):
+        self.review()
+        sources = self.approval["external_sources"]
+        for name in SOURCES:
+            with self.subTest(source=name):
+                prior = sources[name]
+                sources[name] = dict(prior, state="retained", retention_reference="hold-private", review_at=int(NOW))
+                for delta, due in [(-1, []), (0, [name]), (1, [name])]:
+                    review = review_sources(self.approval["case_digest"], sources, now=int(NOW) + delta)
+                    self.assertEqual(review["retained"], [name])
+                    self.assertEqual(review["review_due"], due)
+                    self.assertNotIn("hold-private", repr(review))
+                    self.approval["source_review_digest"] = review["source_review_digest"]
+                    with self.assertRaises(PermissionError):
+                        self.apply()
+                sources[name] = prior
+        with self.assertRaises(PermissionError):
+            self.apply()  # prior hold approval cannot be reused after a change
+        self.assertEqual(self.rest.mutations, [])
+        sources["backups"].update(state="removed", evidence_reference="backup-rechecked")
+        review = review_sources(self.approval["case_digest"], sources)
+        self.approval["source_review_digest"] = review["source_review_digest"]
+        self.assertEqual(self.apply()["source_review_digest"], review["source_review_digest"])
+
+    def test_missing_ambiguous_or_unreviewed_external_inventory_fails_before_writes(self):
+        self.review()
+        sources = self.approval["external_sources"]
+        prior = sources["logs"]
+        for changes in ({"state": "unknown"}, {"state": "retained"}, {"review_at": 1},
+                        {"restore_checked": False}, {"evidence_reference": " "},
+                        {"state": "retained", "retention_reference": "hold", "review_at": True}):
+            sources["logs"] = dict(prior, **changes)
+            with self.subTest(changes=changes), self.assertRaises(PermissionError):
+                self.apply()
+        del sources["logs"]
+        with self.assertRaises(PermissionError):
+            self.apply()
+        self.assertEqual(self.rest.mutations, [])
 
     def test_scoped_removal_and_acknowledged_retry(self):
         other = ("r1_n_counterparties", "other")
@@ -147,6 +192,10 @@ class ReviewedErasure(unittest.TestCase):
         proof = self.apply()
         before = len(self.rest.mutations)
         self.assertEqual(check_restore(self.rest, self.case, proof)["state"], "previous_erasure_verified")
+        for field, value in (("bindings", self.case["bindings"][:-1]), ("books", []),
+                             ("counts", {**self.case["counts"], "books": 0})):
+            with self.subTest(case_field=field), self.assertRaises(PermissionError):
+                check_restore(self.rest, {**self.case, field: value}, proof)
         with self.assertRaises(PermissionError):
             check_restore(self.rest, self.case, dict(proof, case_digest="a" * 64))
         with self.assertRaises(PermissionError):

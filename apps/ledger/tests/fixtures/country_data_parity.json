@@ -1,9 +1,9 @@
 {
   "profiles": {
     "de-2026": {
-      "rows": 134,
-      "typed_sha256": "6470679e5be44f7fb8d86b3d7d37faae6a7ddc1da332d4bc297aab0efbad4fe7",
-      "revision": "Source-reviewed structured domestic B2B issue route for 2027 (2026-12-25); allocated EUR receipts for eligible issued service invoices only; dated exact domestic consultancy supplier purchase (2026-12-26); internal native full unpaid structured service credit (reviewed 2026-12-26); narrow read-only camt.053.001.08 preview (2026-12-27); explicit domestic bank account role and exact internal bank ledger form (2026-12-27)"
+      "rows": 136,
+      "typed_sha256": "6b9d0cf0be0df0f2caebc96382551a5eb5199dc7fbc149b34b56b57be0252ab0",
+      "revision": "Source-reviewed structured domestic B2B issue route for 2027 (2026-12-25); allocated EUR receipts for eligible issued service invoices only; dated exact domestic consultancy supplier purchase (2026-12-26); internal native full unpaid structured service credit (reviewed 2026-12-26); narrow read-only camt.053.001.08 preview (2026-12-27); explicit domestic bank account role and exact internal bank ledger form (2026-12-27). Exact internal trial balance and general journal (2026-12-27)."
     },
     "gb-2026": {
       "revision": "Source-reviewed ordinary domestic service VAT across January 2027, exact new cents/milli, and optional completed-service issue timing (reviewed 2026-12-25); local GBP bank allocations tested against 2027 invoices; local full unpaid VAT offset credit note (reviewed 2026-12-26); explicit domestic bank account role and exact internal bank ledger form (2026-12-27)",

@@ -46,6 +46,7 @@
   </topic>
 
   <topic id="reports" title="Summen- und Saldenliste lesen" keywords="Auswertungen Kontoblatt Soll Haben Eröffnungsbilanz Anfangssaldo Schlusssaldo Umsatz Summenzeile Zeitraum">
+    <p>Für eine Auswertung in Cent wählen Sie „Summen- und Saldenliste (intern, exakt)“ oder „Buchungsjournal (intern, exakt)“. Beide verwenden den gewählten Buchungszeitraum und lassen Entwürfe aus. Fehlt der Buchungsnachweis, stoppt der Export.</p>
     <p>Öffnen Sie „Auswertungen“ und wählen Sie „Summen- und Saldenliste“. Legen Sie in den „Einstellungen“ (Strg+R) Anfangs- und Enddatum des gewünschten Zeitraums fest.</p>
     <image src="reports-de.jpg" caption="Die Summen- und Saldenliste zeigt Anfangsbestände, Bewegungen und Schlusssalden nebeneinander." />
     <heading>Ein einzelnes Konto prüfen</heading>

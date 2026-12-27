@@ -1,5 +1,6 @@
 """Cross-country mapping is source checked, deterministic, and never an eligibility engine."""
 import importlib.util
+import re
 import shutil
 from pathlib import Path
 import tempfile
@@ -26,6 +27,22 @@ class TestCountryMatrix(unittest.TestCase):
                 self.assertEqual(selected[0]['template'],stem+'.html')
                 templates.append((config/'print'/selected[0]['template']).read_bytes())
             self.assertTrue(all(x==templates[0] for x in templates))
+        de=APP/'share/configurations/de-2026'
+        de_forms=M.country_data.read_country(de/'configuration.lua')['print_forms']
+        for formid,report,name in ((12,'exact_balances','summen-und-saldenliste.html'),
+                                   (13,'exact_journal','buchungsjournal.html')):
+            form,=[r for r in de_forms if r['id']==formid]
+            self.assertEqual((form['report'],form['template']),(report,name))
+            html=(de/'print'/name).read_text(encoding='utf-8')
+            english_name='trial-balance.html' if formid==12 else 'general-journal.html'
+            english=(APP/'share/configurations/gb-2026/print'/english_name).read_text(encoding='utf-8')
+            structure=lambda text:(re.findall(r'</?(?:table|thead|tbody|tfoot|tr|th|td)(?:\s[^>]*)?>',text),
+                                   re.findall(r'{{[^}]+}}',text))
+            self.assertEqual(structure(html),structure(english))
+        # Existing German legacy report identities and outputs remain intact.
+        self.assertEqual([(r['id'],r['name'],r['template']) for r in de_forms if r['id'] in (5,8)],
+                         [(5,'Summen- und Saldenliste','trial-balance.html'),
+                          (8,'Buchungsjournal','general-journal.html')])
     def test_exact_bank_report_roles_and_template_parity(self):
         templates=[]
         for country in ('de','gb','ie','nz','mt'):

@@ -136,6 +136,8 @@ return {
     { id = 9, doc_type_id = 2, report = "", name = "EN 16931 UBL invoice", template = "invoice-ubl.xml", validate_script = "validate_ubl", optional = true, valid_from = "2026-01-01", valid_to = "2027-12-31", basis = "EN 16931 core, UBL 2.1; ordinary domestic positive-rate invoices (not XRechnung CIUS)" },
     { id = 10, doc_type_id = 7, name = "EN 16931 UBL credit note", template = "invoice-ubl.xml", optional = true, validate_script = "refuse_direct_supply_correction", valid_from = "2027-01-01", valid_to = "2027-12-31", basis = "Transforms retained UBL into a distinct type 381 credit note; native issue action only." },
     { id = 11, doc_type_id = 0, report = "exact_bank", name = "Bankbuch (intern, exakt)", template = "bank-ledger.html", basis = "Internal posted-evidence report only; not a bank statement or statutory filing" },
+    { id = 12, doc_type_id = 0, report = "exact_balances", name = "Summen- und Saldenliste (intern, exakt)", template = "summen-und-saldenliste.html", basis = "Interne Auswertung gebuchter Belege in Cent. Keine amtliche Meldung." },
+    { id = 13, doc_type_id = 0, report = "exact_journal", name = "Buchungsjournal (intern, exakt)", template = "buchungsjournal.html", basis = "Interne Auswertung gebuchter Belege in Cent. Keine amtliche Meldung." },
   },
   workflow_reviews = {
     { id = 1, code = "de_b2b_structured_2027", family = "de_issued_domestic_invoice", scope = "Ordinary domestic B2B sales in EUR; 19% or qualified 7%, posted, same-day supply and issue. Structured UBL only; no inferred transition exception or B2G CIUS.", valid_from = "2027-01-01", reviewed_through = "2027-12-31", reviewed_on = "2026-12-25", rate_source_id = 2, form_source_id = 3, period_source_id = 17, exclusive_form_id = 9 },
