@@ -299,8 +299,31 @@ static void bank_report_country(const char *cc,const char *country,const char *o
   ASSERT_TRUE(db_schema_xml_export_copy(report_book.ib,before));
   ASSERT_TRUE(report_period("2027-02-01","2027-02-28",true));
   ASSERT_TRUE(bank_report_html(form,dir,"feb","40.01","20.03",de?"0.00":"10.07",de?"60.04":"49.97",de?"1":"2",de?"60.04":"49.97",false));
+  if(de){
+    // Exercise the new forms against a multi-period native book. Historical
+    // reports must not disclose a later reversal or include the open draft.
+    snprintf(path,sizeof(path),"%s/de-balance.html",dir);
+    ASSERT(ledger_preview_report_to(12,path,error,sizeof(error)),error);
+    char *html=report_read(path);ASSERT_NOT_NULL(html);
+    ASSERT(report_html_equals(html,"string(//tfoot/tr/td[4])","20.03")&&
+           report_html_equals(html,"string(//tfoot/tr/td[5])","20.03"),"DE exact turnover agrees on both sides");
+    free(html);
+    snprintf(path,sizeof(path),"%s/de-journal.html",dir);
+    ASSERT(ledger_preview_report_to(13,path,error,sizeof(error)),error);
+    html=report_read(path);ASSERT_NOT_NULL(html);
+    ASSERT(report_html_equals(html,"string(count(//tbody/tr))","1")&&!strstr(html,"Storniert durch"),
+           "DE journal omits drafts and future reversals");
+    free(html);
+  }
   ASSERT_TRUE(report_period("2027-03-01","2027-03-31",true));
   ASSERT_TRUE(bank_report_html(form,dir,"mar",de?"60.04":"49.97","0.00","20.03",de?"40.01":"29.94","1",de?"40.01":"29.94",true));
+  if(de){
+    snprintf(path,sizeof(path),"%s/de-reversal.html",dir);
+    ASSERT(ledger_preview_report_to(13,path,error,sizeof(error)),error);
+    char *html=report_read(path);ASSERT_NOT_NULL(html);
+    ASSERT(strstr(html,"Storno von Beleg #")&&strstr(html,"20.03"),"DE reversal identifies the original");
+    free(html);
+  }
   ASSERT_TRUE(report_period("2027-04-01","2027-04-30",true));
   ASSERT_TRUE(bank_report_html(form,dir,"idle",de?"40.01":"29.94","0.00","0.00",de?"40.01":"29.94","0",NULL,false));
   ASSERT_TRUE(db_schema_xml_export_copy(report_book.ib,after));
@@ -311,6 +334,10 @@ static void bank_report_country(const char *cc,const char *country,const char *o
   snprintf(path,sizeof(path),"%s/refused.html",dir);
   ASSERT_TRUE(db_schema_xml(report_book.ib,dbUpdate,TABLE_ENTRIES,&corrupt));
   ASSERT_FALSE(ledger_preview_report_to(form,path,error,sizeof(error)));ASSERT_FALSE(report_read(path));
+  if(de){
+    ASSERT_FALSE(ledger_preview_report_to(12,path,error,sizeof(error)));ASSERT_FALSE(report_read(path));
+    ASSERT_FALSE(ledger_preview_report_to(13,path,error,sizeof(error)));ASSERT_FALSE(report_read(path));
+  }
   ASSERT_TRUE(db_schema_xml(report_book.ib,dbUpdate,TABLE_ENTRIES,&original));
   corrupt=original;corrupt.exact_money=false;corrupt.amount_minor=0;
   ASSERT_TRUE(db_schema_xml(report_book.ib,dbUpdate,TABLE_ENTRIES,&corrupt));

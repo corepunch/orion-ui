@@ -13,29 +13,29 @@ from store import digest
 
 class ErasureFollowup(unittest.TestCase):
     def setUp(self):
-        self.erasure = {"state": "r1_identity_and_rows_absent", "case_digest": "a" * 64,
-                        "verified_at": 123, "reviewed_rows": 6, "review_reference": "R1-test-01",
-                        "customer_notification_pending": True, "uid": "private-id"}
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from erase_reviewed_account_test import ReviewedErasure
+        self.review = ReviewedErasure()
+        self.review.setUp()
+        self.review.review()
+        self.prepared = {"case": self.review.case, "case_digest": digest(self.review.case)}
+        self.erasure = {"case": self.review.case, "result": self.review.apply()}
         self.attestation = {
-            "case_digest": "a" * 64, "operator_reference": "op-17", "audit_receipt": "audit-42",
+            "case_digest": self.erasure["result"]["case_digest"], "operator_reference": "op-17", "audit_receipt": "audit-42",
             "operator_attested": True, "outcome": "completion", "pending_holds": False,
-            "external_sources": {
-                name: {"reviewed": True, "expiry_checked": True, "restore_checked": True,
-                       "evidence_reference": name + "-review-3"}
-                for name in ("backups", "originals", "logs", "other_systems")
-            },
+            "external_sources": deepcopy(self.review.approval["external_sources"]),
             "notice_handoff": {"attested": True, "reference": "notice-queue-9"},
         }
 
     def test_handoff_then_separately_attested_delivery(self):
         handoff = record_handoff(self.erasure, self.attestation)
-        self.assertEqual(handoff["case_digest"], "a" * 64)
+        self.assertEqual(handoff["case_digest"], self.erasure["result"]["case_digest"])
         self.assertTrue(handoff["delivery_pending"])
         self.assertNotIn("private-id", repr(handoff))
         self.assertNotIn("audit-42", repr(handoff))
         self.assertNotIn("notice-queue-9", repr(handoff))
         delivered = record_delivery(handoff, {
-            "case_digest": "a" * 64, "receipt_digest": handoff["receipt_digest"],
+            "case_digest": handoff["case_digest"], "receipt_digest": handoff["receipt_digest"],
             "delivery_attested": True, "outcome": "delivered", "operator_reference": "op-18",
             "audit_receipt": "audit-43", "evidence_reference": "delivery-proof-2",
         })
@@ -45,10 +45,7 @@ class ErasureFollowup(unittest.TestCase):
         self.assertEqual(delivered["notice_outcome"], "completion")
 
     def test_exception_handoff_requires_pending_hold(self):
-        case = {"format": "ledger.r1-reviewed-erasure.v1", "request_id": "request",
-                "uid": "user-id", "created": "timestamp", "generation": "generation",
-                "provider": "provider-digest", "policy": "synthetic-r1"}
-        basis = {"case": case, "case_digest": digest(case)}
+        basis = self.prepared
         self.attestation["outcome"] = "exception"
         self.attestation["pending_holds"] = True
         self.attestation["case_digest"] = basis["case_digest"]
@@ -61,9 +58,22 @@ class ErasureFollowup(unittest.TestCase):
         for field, value in (("state", "partial"), ("customer_notification_pending", False),
                              ("verified_at", False), ("reviewed_rows", 0), ("review_reference", " "),
                              ("case_digest", "bad")):
-            bad = dict(self.erasure, **{field: value})
+            bad = {"case": self.erasure["case"], "result": dict(self.erasure["result"], **{field: value})}
             with self.subTest(field=field), self.assertRaises(PermissionError):
                 record_handoff(bad, self.attestation)
+        with self.assertRaises(PermissionError):
+            record_handoff(self.erasure["result"], self.attestation)
+        for field, value in (("case_digest", "b" * 64),
+                             ("reviewed_rows", self.erasure["result"]["reviewed_rows"] + 1)):
+            bad = {"case": self.erasure["case"],
+                   "result": dict(self.erasure["result"], **{field: value})}
+            with self.subTest(result_field=field), self.assertRaises(PermissionError):
+                record_handoff(bad, self.attestation)
+        for field, value in (("bindings", self.erasure["case"]["bindings"][:-1]),
+                             ("books", []), ("counts", {**self.erasure["case"]["counts"], "books": 0})):
+            bad_case = dict(self.erasure["case"], **{field: value})
+            with self.subTest(case_field=field), self.assertRaises(PermissionError):
+                record_handoff({"case": bad_case, "result": self.erasure["result"]}, self.attestation)
         for name, field in (("backups", "expiry_checked"), ("logs", "restore_checked"), ("other_systems", "reviewed")):
             bad = deepcopy(self.attestation)
             bad["external_sources"][name][field] = False
@@ -75,7 +85,7 @@ class ErasureFollowup(unittest.TestCase):
         with self.assertRaises(PermissionError):
             record_handoff(self.erasure, bad)
         handoff = record_handoff(self.erasure, self.attestation)
-        delivery = {"case_digest": "a" * 64, "receipt_digest": handoff["receipt_digest"],
+        delivery = {"case_digest": handoff["case_digest"], "receipt_digest": handoff["receipt_digest"],
                     "delivery_attested": True, "outcome": "delivered", "operator_reference": "op-18",
                     "audit_receipt": "audit-43", "evidence_reference": "delivery-proof-2"}
         changed = dict(handoff, outcome="exception")
@@ -86,10 +96,7 @@ class ErasureFollowup(unittest.TestCase):
             record_delivery(handoff, delivery)
 
     def test_prepared_hold_creates_exception_without_erasure_completion(self):
-        case = {"format": "ledger.r1-reviewed-erasure.v1", "request_id": "request",
-                "uid": "user-id", "created": "timestamp", "generation": "generation",
-                "provider": "provider-digest", "policy": "synthetic-r1"}
-        basis = {"case": case, "case_digest": digest(case)}
+        basis = self.prepared
         attestation = deepcopy(self.attestation)
         attestation.update(case_digest=basis["case_digest"], outcome="exception", pending_holds=True)
         result = record_handoff(basis, attestation)
@@ -98,10 +105,9 @@ class ErasureFollowup(unittest.TestCase):
             record_handoff(basis, dict(attestation, outcome="completion", pending_holds=False))
 
     def test_real_review_and_hold_then_release(self):
+        from erase_reviewed_account import check_restore
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         from erase_reviewed_account_test import ReviewedErasure
-        from erase_reviewed_account import check_restore
-
         review = ReviewedErasure()
         review.setUp()
         review.review()
@@ -118,10 +124,30 @@ class ErasureFollowup(unittest.TestCase):
         self.assertEqual(review.rest.mutations, [])
         verified = review.apply()
         self.assertEqual(check_restore(review.rest, review.case, verified)["state"], "previous_erasure_verified")
-        completed = record_handoff(verified, self.attestation)
+        completed = record_handoff({"case": review.case, "result": verified}, self.attestation)
         self.assertTrue(completed["delivery_pending"])
         with self.assertRaises(PermissionError):
             record_delivery(completed, proof)
+
+    def test_review_cli_and_changed_sources(self):
+        sources = self.attestation["external_sources"]
+        command = [sys.executable, str(Path(__file__).resolve().parents[1] / "appwrite" / "normalized"
+                                      / "erasure_followup.py"), "review"]
+        def review():
+            result = subprocess.run(command, input=json.dumps({"basis": self.prepared, "external_sources": sources}),
+                                    text=True, capture_output=True, check=True)
+            self.assertNotIn("logs-review-3", result.stdout)
+            return json.loads(result.stdout)
+        self.assertEqual(review()["source_review_digest"], self.erasure["result"]["source_review_digest"])
+        sources["originals"]["evidence_reference"] = "changed"
+        with self.assertRaises(PermissionError):
+            record_handoff(self.erasure, self.attestation)
+        sources["originals"].update(state="retained", retention_reference="exception-ref", review_at=1)
+        self.assertEqual(review()["review_due"], ["originals"])
+        exception = record_handoff(self.prepared, dict(self.attestation, outcome="exception", pending_holds=True))
+        self.assertEqual(exception["next_review_at"], 1)
+        with self.assertRaises(PermissionError):
+            record_handoff(self.erasure, self.attestation)
 
     def test_cli_handoff_and_delivery(self):
         handoff_input = {"basis": self.erasure, "attestation": self.attestation}

@@ -194,7 +194,11 @@ def check(directory, today=None):
             problems.extend(check_template(template))
         report = form.get("report", "")
         if report in EXACT_REPORTS:
-            if form.get("doc_type_id","0") not in ("","0") or form.get("template")!=EXACT_REPORTS[report]:
+            expected=EXACT_REPORTS[report]
+            if setting is not None and setting.get("code")=="de-2026":
+                expected={"exact_balances":"summen-und-saldenliste.html",
+                          "exact_journal":"buchungsjournal.html"}.get(report,expected)
+            if form.get("doc_type_id","0") not in ("","0") or form.get("template")!=expected:
                 problems.append(f"print_form id={form.get('id')}: exact report requires its registered standalone HTML template")
         elif report and report not in REPORT_TABLES:
             problems.append(f"print_form id={form.get('id')}: report table {report} unknown")
