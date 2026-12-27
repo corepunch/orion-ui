@@ -521,6 +521,33 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
         receipt=next(r for (t,_),r in self.rest.rows.items() if t=="n_revisions" and r["revision"]==2)
         self.assertEqual(json.loads(receipt["root"])["counts"]["entries"],1001)
 
+    def test_fresh_contract_pin_is_server_written(self):
+        # Caller cannot introduce a physical schema field in native XML/root.
+        original=deepcopy(self.snapshot)
+        self.snapshot["root"]["contract_schema"]="0"*64
+        with self.assertRaises(ValueError):self.seed()
+        self.assertEqual(self.rest.rows,{})
+        self.snapshot=original
+        self.snapshot["tables"]["documents"][0]["contract_schema"]="0"*64
+        with self.assertRaises(ValueError):self.seed()
+        self.assertEqual(self.rest.rows,{})
+        self.snapshot=original=sample()
+        start=self.store();source=deepcopy(self.snapshot)
+        # Simulate an interrupted seed from the previous unpinned contract.
+        # Registry rows are server-owned; no financial rows have been staged.
+        start.identity.register(ACCOUNT)
+        name="ru-2026:Romashka"
+        book=start.identity.create_book(ACCOUNT,name)
+        _,actor,_=start._book(ACCOUNT,book)
+        from store import rid
+        old_hash=digest(["seed-v5",actor,source])
+        old_intent={"book_key":book,"seed_key":digest([book,"seed",old_hash]),
+                    "token_hash":digest("seed"),"request_hash":old_hash,"actor_generation":actor}
+        start.db.create("n_seed_intents",rid(["seed-intent",book]),old_intent)
+        before=deepcopy(self.rest.rows)
+        with self.assertRaises(Conflict):start.seed(ACCOUNT,name,"seed",source)
+        self.assertEqual(self.rest.rows,before)
+
     def test_exact_draft_delete_race(self):
         store,b,name,amounts=self._draft_case()
         line=[["doc_lines",2,"d",{}],["documents",1,"u",amounts(2256,451)]]
