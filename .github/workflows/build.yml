@@ -73,6 +73,8 @@ jobs:
         python3 -B apps/ledger/tests/appwrite_r1_test.py
         python3 -B apps/ledger/tests/appwrite_live_books_test.py
         python3 -B apps/ledger/tests/cleanup_qa_account_test.py
+        python3 -B apps/ledger/tests/deletion_review_test.py
+        python3 -B apps/ledger/tests/erase_reviewed_account_test.py
         node --test apps/ledger/tests/account_deletion_contract_test.mjs
         python3 -B apps/ledger/tests/appwrite_v5_app_test.py
         lua5.4 apps/ledger/tests/marketplace_transport_test.lua

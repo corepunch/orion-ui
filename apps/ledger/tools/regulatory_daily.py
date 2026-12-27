@@ -234,7 +234,7 @@ def build_report(as_of, days=90, baseline_path=None, diagnostic_path=None,
                       "states": dict(sorted(deadline_states.items())),
                       "transition_states": dict(sorted(scoped_transition_states.items())),
                       "transition_issues": scoped_transition_issues,
-                      "payroll_scope": ("Release-only scope excludes Russia; configured payroll validity-date checks cover DE only. No payroll calculation is claimed for GB/IE/NZ/MT."
+                      "payroll_scope": ("Release-only scope covers DE/GB/IE/MT and excludes RU/NZ; configured payroll validity-date checks cover DE only. No payroll calculation is claimed for GB/IE/MT."
                                         if release_only else "Configured payroll validity-date checks cover RU/DE only; no payroll calculation is claimed for GB/IE/NZ/MT."),
                       "coverage": scoped_coverage, "events": scoped_events,
                       "notice": deadline_report.get("notice", "")},
@@ -352,7 +352,7 @@ def main(argv=None):
     parser.add_argument("--total-seconds", type=float, default=60)
     parser.add_argument("--max-urls", type=int, default=150)
     parser.add_argument("--release-only", action="store_true",
-                        help="scan release profiles DE/GB/IE/NZ/MT only; validate the full six-country catalog and baseline first")
+                        help="scan release profiles DE/GB/IE/MT only; validate the full six-country catalog and baseline first")
     parser.add_argument("--json", action="store_true", help="emit machine-readable JSON")
     args = parser.parse_args(argv)
     try:

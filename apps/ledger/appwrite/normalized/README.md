@@ -10,7 +10,8 @@ Direct sign-in, book creation, draft saves and sign-in again were verified
 for DE, GB, IE and MT. NZ cloud books remain blocked. Separate desktop checks
 verified editing, reopening and restoring a field in the DE guest book and
 submitting a synthetic deletion request that blocked further account access.
-The latter verifies request intake and blocking through the account UI.
+See [four-country qualification](../../docs/four-country-r1.md) for the later
+live posting, reopening and supervised erasure checks.
 
 The public `--r1` build is for disposable accounts and synthetic data only.
 R1 has no production, legal or accounting approval. Every new R1 book uses
@@ -74,8 +75,10 @@ the complete indexed prior source group plus the proposed changes, including
 untouched lines. A prior posting revision, provisional journal, payroll,
 asset or bank allocation group is rejected; the bounded group read never
 loads the entire book. Portable structural tests cover omission and mutation
-of previously saved source lines. Native draft-to-post and live provider
-qualification remain independent gates. Arbitrary raw GL append, changed/missing
+of previously saved source lines. Fresh live R1 service books also passed draft-to-post
+checks for DE, GB, IE and MT. New invoice transactions must reconcile each
+line, document gross and total journal in minor units. Booking dates must
+match, and debit and credit accounts must differ. Arbitrary raw GL append, changed/missing
 captured rows, account transfers, deletion outside the narrow ordinary draft workflow, stock/import writes, bank
 allocations, original archive creation, correction/reversal, period close and
 unsupported native transitions fail closed. Existing immutable data in the
@@ -261,8 +264,8 @@ Native Appwrite anonymous auth runs in the background without any human sign-in,
 email/password, or embedded credentials. R1 routes guest sessions to the
 dedicated `ledger-demo` Function and password accounts to `ledger-v5`.
 The `ru-2026` Romashka fixture remains internal. R1 admits the reviewed
-`de-2026` Musterfirma GmbH (DEMO) sample. The public package lists five country
-profiles, including NZ with cloud storage blocked. The demo picker shows only the deployment-configured profile and
+`de-2026` Musterfirma GmbH (DEMO) sample. The public package lists four country
+profiles (DE, GB, IE and MT). The demo picker shows only the deployment-configured profile and
 its exact reviewed organization display name (`reviewed_example` and
 `reviewed_example_name` in the packaged app service config) if the dedicated
 demo gate is enabled; never enumerate local sample XML as available online.
