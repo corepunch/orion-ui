@@ -83,3 +83,64 @@ an operator separately delivers and records the outcome using the approved
 channel. This tool cannot certify external logs, backups, user exports or
 unattributed records. Apply the approved retention schedule to the case
 files themselves.
+
+### Check a restored database before reopening access
+
+Keep the database isolated from clients. Reconcile every previously completed
+case against the independent restricted operator register, including cases
+completed after the backup was taken. Keep that register outside the
+snapshot being restored. Supply a JSON object with `case` from the original
+prepared record and `result` from the completed erasure.
+
+```sh
+python3 -B "$operator/erase_reviewed_account.py" check-restore \
+  < "$case_dir/restore-check.json" > "$case_dir/restore-result.json"
+```
+
+This command is pinned to R1 and uses GET only. The result
+`previous_erasure_verified` covers the checked generation and its known
+book keys. Missing independent evidence, a failed lookup, identity reuse or
+the reappearance of a single owned row must stop reopening. Investigate in
+isolation. Never automatically repeat a destructive approval against a
+restored user. Separately reconcile pending holds and their access fences,
+archived originals, external services and logs.
+
+### Track notice handoff and delivery
+
+The [follow-up tool](../appwrite/normalized/erasure_followup.py) records
+operator attestations offline. It cannot authenticate their author, inspect
+the external systems or send a notice. Preserve the signed source evidence,
+time, recipient, contact and operator identity in the restricted case system.
+Use opaque references in the following records. Digests link records for
+comparison. They cannot establish approval or delivery on their own.
+
+1. For a retention hold, keep the account fenced and skip `apply`. Set
+   `basis` to the full prepared record, `outcome` to `exception` and
+   `pending_holds` to true. For completed removal, use the verified result
+   as `basis`, `completion` as the outcome and false for holds.
+2. Beside `basis`, provide an `attestation` object containing that outcome
+   and hold flag, `case_digest`, `operator_reference`, `audit_receipt` and
+   `operator_attested`. Include `external_sources` with exactly `backups`,
+   `originals`, `logs` and `other_systems`. For each source record
+   `evidence_reference`, `reviewed`, `expiry_checked` and `restore_checked`.
+   The last category covers the inventory of other processors and stores.
+   Document an empty inventory if applicable. Supply `notice_handoff` with
+   `attested` and `reference`. All attestations and review checks must be
+   true and backed by actual evidence. Missing evidence leaves the case open.
+3. For delivery, provide the full `handoff_receipt` and a new `attestation`
+   with `case_digest`, `receipt_digest`, `operator_reference`, `audit_receipt`,
+   `evidence_reference`, `delivery_attested` set to true and `outcome` set
+   to `delivered` or `exception`. Record a failed delivery as an exception,
+   keep it pending and preserve the attempt when retrying.
+
+```sh
+python3 -B "$operator/erasure_followup.py" handoff \
+  < "$case_dir/handoff-input.json" > "$case_dir/handoff-result.json"
+python3 -B "$operator/erasure_followup.py" delivery \
+  < "$case_dir/delivery-input.json" > "$case_dir/delivery-result.json"
+```
+
+A delivered hold notice keeps the stage `erasure_not_performed`. Review the
+hold again at its approved deadline. A later completion requires a fresh
+review and its own notice. [Synthetic tests](../tests/erasure_followup_test.py)
+exercise the hold, delivery failure, retry and completion paths.

@@ -254,6 +254,18 @@ static void rom_empty_current_test(const char *share) {
   ASSERT_TRUE(ledger_cloud_native_login(share,"de-2026","Empty current native QA","native@example.invalid","qa-only-password",LEDGER_BOOK_CREATE,&xml,&n,error,sizeof(error)));
   ASSERT_TRUE(ledger_cloud_native_active());ASSERT_TRUE(ledger_cloud_native_owner(owner,sizeof(owner)));
   ASSERT_STR_EQUAL(owner,"appwrite:native-test-owner");
+  ASSERT(ledger_command_allowed(ID_DOC_NEW) && ledger_command_allowed(ID_DOC_POST),
+         "cloud service invoices remain available");
+  for (int id=1; id<=16; id++) {
+    const db_doc_type_t *kind=(const db_doc_type_t *)send_db_message(rom_book.cfg,dbFind,TABLE_DOC_TYPES,(void *)(intptr_t)id);
+    ASSERT_NOT_NULL(kind);
+    ASSERT(ledger_document_type_allowed(kind)==(id==1 || id==2 || id==16),
+           "cloud forms require exact invoice types even when payments share the document form");
+  }
+  const uint16_t local_only[]={ID_DOC_NEW_BANK_PAYMENT,ID_DOC_NEW_OPERATION,ID_DOC_NEW_ASSETS,
+    ID_DOC_NEW_PAYROLL,ID_DOC_CLOSE_MONTH,ID_DOC_LOCK_PERIOD,ID_DOC_REVERSE,ID_DOC_UNPOST,ID_REPORT_RECALC};
+  for(size_t i=0;i<ARRAY_LEN(local_only);i++)
+    ASSERT(!ledger_command_allowed(local_only[i]),"unsupported cloud accounting action must be refused before editing");
   rom_book.ib=create_database_with_schema("ib","ledger_ib",ledger_cloud_book_schema(),"");ASSERT_NOT_NULL(rom_book.ib);
   ASSERT_TRUE(db_schema_xml_open_provider(rom_book.ib,xml,n,rom_write,NULL));free(xml);xml=NULL;
   ASSERT(!rom_book.ib->source_path[0],"new online book has no writable local infobase");
