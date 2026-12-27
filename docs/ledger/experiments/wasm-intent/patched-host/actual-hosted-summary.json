@@ -1,0 +1,137 @@
+{
+  "approved_archive_bytes": 10127316,
+  "approved_archive_sha256": "77c4f12bb6e3a1a8d4c1e60ac5172186772c7347a979a58ff97194c3cb9c7cec",
+  "execution": {
+    "duration": 12.993601083755493,
+    "responseStatusCode": 200,
+    "status": "completed",
+    "trigger": "http"
+  },
+  "hosted_function": {
+    "buildSpecification": "s-2vcpu-2gb",
+    "build_duration_s": 21,
+    "build_size_bytes": 26664960,
+    "commands": "python3 -m pip install --no-index --no-deps --require-hashes -r requirements.txt",
+    "download_members": {
+      "benign.py": "b4adff68d697bedc11641c58a469b404a0ea2638f04678533c027aaa34b3bc71",
+      "fixed_worker_case.py": "fecb6a1f49a62fbcf5c306e49af5b5b292525c53b0bf0e663baccaced8191fda",
+      "fixtures/Auckland.tzif": "8000e3a323e8fd0212414e9426b020707a771c368ca0e151747f9ddb7b814b27",
+      "fixtures/seed.xml": "cbc6e6a613c6f16be162fa474975398daa7a8c317a95325c9205720b684b2d37",
+      "graph.py": "68ae10d98187a6017cfa172f264f9bf794ff8cf03039893d13cbdd42cbbdd9c6",
+      "main.py": "35a038bf3f5625b94217260e8f05f776de61d432ed179e68a9680648be411d8c",
+      "reproducibility-receipt.json": "c88c2d37da89abf93d80d6e699b9e104ccc9413c0e21aeeef904a9015ec74dd9",
+      "requirements.txt": "32e33b64b85dc89c25d8109c4343c72c0d83856c295662b3a4ae90dfd272ba69",
+      "schema.json": "f3272bca2de8e9f2d6705416eb16bd88181a8c6e388456c04e42c9fac4548d91",
+      "schema.py": "596a8ac20cfa09dd77140aa26ccb7de88818e3fc576f25640a6f02c1ee257adc",
+      "validated_worker.py": "f63cd8468f7f1d74efcc94ca3dd8e5699e714e7d9c2f3b4c2c06b97afc2cf5b5",
+      "wheels/ledger_qa_wasmtime-51.0.2+corepunch.qa1-py3-none-musllinux_1_2_x86_64.whl": "f1760ffb5f2837ec52e8696d16e6edfa33ca4900442eae834c56a797087eca2c",
+      "worker.wasm": "27acbf624d971e59fdc0c42f8f233ad9ea9c55d7cf59e48ed0b4d4bb928cf5c3"
+    },
+    "download_sha256": "4327ac65e4e6d7491c1a43cced41037978e473dec96b0f2873f6a638dcbdd378",
+    "enabled": false,
+    "entrypoint": "main.py",
+    "events": [],
+    "execute": [],
+    "interval": 0,
+    "live": true,
+    "runtime": "python-3.12",
+    "runtimeSpecification": "s-0.5vcpu-512mb",
+    "schedule": "",
+    "scopes": [],
+    "source_size_bytes": 10138191,
+    "timeout": 30
+  },
+  "initial_counts": {
+    "buckets": 0,
+    "db": 0,
+    "functions": 0,
+    "users": 0
+  },
+  "pre_delete_counts": {
+    "buckets": 0,
+    "db": 0,
+    "deployments": 1,
+    "executions": 1,
+    "functions": 1,
+    "users": 0
+  },
+  "qualification": "Fixed synthetic-only hosted worker computation; no account/auth/DB, user data, actual issuance, or shipping/safety approval. Private patched binding; maintained official wheel and installed preimport provenance still gated.",
+  "response": {
+    "benign": {
+      "compile_ms": 5,
+      "epoch_ms": 21.1,
+      "host_peak_kib": 69316,
+      "imports": 0,
+      "init_ms": 0,
+      "limits": "fuel, timed epoch, grow, out-of-bounds, fresh store",
+      "ok": true
+    },
+    "main_ms": 8484.5,
+    "mode": "fixed-synthetic-qa-only",
+    "ok": true,
+    "peak_kib": 84852,
+    "private_runtime": "51.0.2+corepunch.qa1",
+    "runtime": "python-3.12-linux-x86_64-alpine",
+    "worker": {
+      "imports": 0,
+      "module_sha256": "27acbf624d971e59fdc0c42f8f233ad9ea9c55d7cf59e48ed0b4d4bb928cf5c3",
+      "oracle_matches": {
+        "correction": {
+          "compile_ms": 4929.5,
+          "compute_ms": 31.5,
+          "fuel_used": 95897884,
+          "host_peak_kib": 84852,
+          "init_ms": 0.5,
+          "linear_bytes": 1507328,
+          "out_bytes": 17904,
+          "sha256": "1c2dd12fe70cc51aef25d12404b34ccb500fc6787fa5d1b850132422f72dc4e2"
+        },
+        "issue": {
+          "compile_ms": 4929.5,
+          "compute_ms": 76.3,
+          "fuel_used": 90643614,
+          "host_peak_kib": 84852,
+          "init_ms": 0.5,
+          "linear_bytes": 1376256,
+          "out_bytes": 11499,
+          "sha256": "d12845c6191d1e353e8fa510dd3fc4065c0fe5eb079359c8a39eb0cdd7c5bd19"
+        },
+        "post": {
+          "compile_ms": 4929.5,
+          "compute_ms": 22.1,
+          "fuel_used": 81557810,
+          "host_peak_kib": 84852,
+          "init_ms": 0.6,
+          "linear_bytes": 1310720,
+          "out_bytes": 7740,
+          "sha256": "0a28a0713ac6f6b9b7238eac190339131677d2a8abc098ae079b3ad86f053939"
+        }
+      },
+      "refusals": 25,
+      "worker_calls": 8
+    }
+  },
+  "teardown": {
+    "prefs_empty": true,
+    "public_read": {
+      "account": {
+        "status": 404,
+        "type": "project_not_found"
+      },
+      "functions-ledger-fixed-synthetic-wasm": {
+        "status": 404,
+        "type": "project_not_found"
+      },
+      "project": {
+        "status": 404,
+        "type": "project_not_found"
+      }
+    },
+    "zero_delete_exit": 0,
+    "zero_list": {
+      "projects": [],
+      "total": 0
+    },
+    "zero_status_exit": 1
+  }
+}
