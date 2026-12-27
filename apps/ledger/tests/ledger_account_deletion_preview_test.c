@@ -3,6 +3,7 @@
  * Python's isolated endpoint supplies independently verified synthetic auth. */
 #include "test_framework.h"
 #include "test_env.h"
+#include "test_graphics.h"
 #include <orion/commctl/form_loader.h>
 #include <orion/commdlg/commdlg.h>
 
@@ -122,8 +123,8 @@ static int preview_main(int argc,char **argv){
 
 int main(int argc,char **argv){
   // The actual modal event loop paints even when driven by synthetic input.
-  if(!ui_init_graphics(UI_INIT_HIDDEN,"Ledger deletion intent",640,480))return 1;
+  if(!test_graphics_init(640,480))return 1;
   int result=preview_main(argc,argv);
-  ui_shutdown_graphics();
+  test_graphics_shutdown();
   return result;
 }
