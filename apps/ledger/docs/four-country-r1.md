@@ -154,13 +154,38 @@ This creates four books in each account. Reconcile any interrupted run
 before retrying. Request deletion for both accounts, then use reviewed
 removal. Never upload operator cases or real customer records.
 
-## Additional local checks for all four markets
+## Bank account setup and local comparison on 27 December 2026
 
-The [statement preview](de-camt053-preview.md) passed native file selection,
-cancellation, arithmetic and byte-for-byte immutability checks in DE, GB,
-IE and MT. Each run used a synthetic statement and a disposable book. The
-preview does not qualify bank-specific exports or reconcile payments with
-the ledger.
+After [#491](https://github.com/corepunch/orion-ui/pull/491), the original
+accounts package matched all 14 files built from the merged source. The new
+`ledger-v5` deployment `6b3151d385ea6caf989a` changed only `store.py`.
+The source downloaded after the build matched the candidate. R1 still
+uses the same 47 tables, 580 columns, 110 indexes, Function permissions
+and `ledger-demo` deployment. The previous accounts deployment
+`6b30e7eb042199458895` was retained for rollback.
+
+One new disposable ordinary identity ran the service sale above in DE,
+GB, IE and MT. Each book reopened with exact entries and repeatable VAT
+reports at revision 3. The next standalone save added a synthetic own
+IBAN. The identical retry returned revision 4. A third-party account
+and a second account were refused. A fresh login reopened all four books
+at revision 4 with the expected rows and account numbers. The [packaged
+role test](../tests/appwrite_r1_test.py) and [bank setup tests](../tests/appwrite_own_bank_test.py)
+cover the protocol and rollback on interrupted staging.
+
+The [native file picker](../tests/review_camt053_desktop.py) opened and
+cancelled, then reviewed a statement against a disposable XML copy of each
+reopened R1 book. The input and book remained byte-identical. These
+checks cover statement arithmetic only. A second run with [native posted
+fixtures](../tests/ledger_management_report_test.c) matched each movement
+and both balances to captured postings. See [the comparison and limits](de-camt053-preview.md).
+R1 still excludes bank postings, allocations, reversals and reconciliation.
+
+The same account requested deletion. Another login preserved the pending
+receipt and all four books rejected reads and writes. The audit checked
+74 rows including the four bank accounts. Scoped QA cleanup removed that
+identity and its 74 rows. Separate checks confirmed absence of the identity
+and all known records. No customer data or external notices were involved.
 
 The [restore audit](reviewed-account-erasure.md#check-a-restored-database-before-reopening-access)
 rejected stale data and missing holds on independent copies of synthetic

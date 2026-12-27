@@ -1038,7 +1038,10 @@ In die Datenbank importieren?</string>
   <string source="Account archive not saved">Kontoarchiv nicht gespeichert</string>
   <string source="Preview Bank Statement (camt.053)...">Kontoauszug prüfen (camt.053)…</string>
   <string source="Bank Statement Preview">Kontoauszug prüfen</string>
-  <string source="Read-only source review. No bank was contacted, no payments were matched or posted, and no file was retained.">Nur Prüfung der Quelldatei. Keine Bankverbindung, keine Zahlungszuordnung oder Buchung, keine Speicherung der Datei.</string>
+  <string source="Read-only review. Ledger does not contact the bank, create postings or retain this file." where="camt053_preview">Nur Vorschau. Ledger kontaktiert keine Bank, erstellt keine Buchungen und speichert die Datei nicht.</string>
+  <string source="Bank Ledger match" where="code">Mit Bankbuch abgeglichen</string>
+  <string source="Posting revision" where="code">Buchungsversion</string>
+  <string source="All booked entries and balances match the Bank Ledger for this period. Bank authenticity is unverified." where="code">Alle Umsätze und Salden stimmen für diesen Zeitraum mit dem Bankbuch überein. Die Echtheit der Datei wurde nicht geprüft.</string>
   <string source="booked entries">gebuchte Umsätze</string>
   <string source="camt.053.001.08 — booked movements only">camt.053.001.08 — nur gebuchte Umsätze</string>
   <string source="Message">Nachricht</string>
@@ -1050,7 +1053,7 @@ In die Datenbank importieren?</string>
   <string source="Credits">Gutschriften</string>
   <string source="Debits">Belastungen</string>
   <string source="Booked entries">Gebuchte Umsätze</string>
-  <string source="Reconciled: opening plus signed entries equals closing. This does not establish bank authenticity or match Ledger postings.">Abgeglichen: Anfangssaldo plus vorzeichenbehaftete Umsätze ergibt Endsaldo. Keine Echtheitsprüfung oder Zuordnung zu Ledger-Buchungen.</string>
+  <string source="Statement totals agree. No Ledger postings were matched. Bank authenticity is unverified." where="code">Die Summen im Auszug stimmen überein. Kein Abgleich mit den Buchungen. Die Echtheit der Datei wurde nicht geprüft.</string>
   <string source="Bank statement preview could not be completed.">Der Kontoauszug konnte nicht geprüft werden.</string>
   <string source="camt.053 preview is not supported by this configuration.">Die camt.053-Vorschau wird von dieser Konfiguration nicht unterstützt.</string>
   <string source="Statement is empty or exceeds the preview size limit.">Der Kontoauszug ist leer oder überschreitet die zulässige Größe.</string>
@@ -1068,7 +1071,7 @@ In die Datenbank importieren?</string>
   <string source="Signed amount or total exceeds the exact supported range.">Betrag oder Summe außerhalb des exakt unterstützten Bereichs.</string>
   <string source="Bank transaction summary count, amount or net movement is inconsistent.">Anzahl, Betrag oder Nettoumsatz in der Umsatzsumme stimmen nicht überein.</string>
   <string source="Opening balance plus booked entries does not equal the closing balance.">Anfangssaldo plus gebuchte Umsätze ergibt nicht den Endsaldo.</string>
-  <string source="An entry reference already exists in this book; preview refused to avoid ambiguous duplicate bank evidence.">Eine Umsatzreferenz existiert bereits im Buch. Die Vorschau wurde wegen möglicher Doppelbuchung abgelehnt.</string>
+  <string source="A reference already exists in this book. Check the full period, account, amounts, dates and reversals." where="code">Eine Referenz ist bereits vorhanden. Prüfen Sie Zeitraum, Konto, Beträge, Daten und Stornierungen.</string>
   <string source="Select a regular XML statement within the preview size limit.">Wählen Sie eine reguläre XML-Datei innerhalb der zulässigen Größe.</string>
   <string source="Statement could not be read within the preview size limit.">Der Auszug konnte nicht innerhalb der Größenbegrenzung gelesen werden.</string>
   <string source="ISO 20022 camt.053 XML (*.xml)">ISO 20022 camt.053 XML (*.xml)</string>

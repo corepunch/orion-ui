@@ -30,7 +30,7 @@ PROTECTED={"posting_revisions","revision_entries","revision_lines","revision_ban
            "stock_operations","period_closures","reversal_links","issued_originals","issued_original_chunks",
            "supplier_originals","supplier_original_chunks"}
 MASTER={"organizations","counterparties","items"}
-SUPPORTED=MASTER|{"documents","doc_lines","entries","posting_revisions","revision_entries","revision_lines"}
+SUPPORTED=MASTER|{"bank_accounts","documents","doc_lines","entries","posting_revisions","revision_entries","revision_lines"}
 GATED={"period_locks","period_closures","reversal_links","bank_allocations","revision_bank_allocations",
        "issued_originals","issued_original_chunks","supplier_originals","supplier_original_chunks"}
 CHILDREN={"doc_lines","entries","asset_lines","payroll_lines"}
@@ -83,6 +83,22 @@ def token(value):
     if type(value) is not str or not re.fullmatch(r"[a-zA-Z0-9._-]{1,128}",value):
         raise ValueError("Invalid idempotency token")
     return value
+
+
+def require_statement_account(profile, row):
+    """Only the domestic own IBAN and label for the local V08 preview."""
+    layouts = {"de-2026": r"DE[0-9]{20}", "gb-2026": r"GB[0-9]{2}[A-Z]{4}[0-9]{14}",
+               "ie-2026": r"IE[0-9]{2}[A-Z]{4}[0-9]{14}",
+               "mt-2026": r"MT[0-9]{2}[A-Z]{4}[0-9]{5}[A-Z0-9]{18}"}
+    if (profile not in layouts or row.get("organization_id") != 1
+            or any(v for k, v in row.items() if k not in ("id", "organization_id", "name", "number"))):
+        raise ValueError("Only an own base-currency account is supported")
+    iban = row.get("number", "").replace(" ", "")
+    if not re.fullmatch(layouts[profile], iban):
+        raise ValueError("Expected domestic IBAN")
+    expanded = "".join(str(int(c, 36)) for c in iban[4:] + iban[:4])
+    if int(expanded) % 97 != 1:
+        raise ValueError("Invalid IBAN checksum")
 
 
 def native_data(row,fields):
@@ -386,6 +402,15 @@ class Store:
             values=deepcopy(values)
             if table not in fields:raise ValueError("Native table not in book version")
             if table not in SUPPORTED:raise ValueError("Native operation not qualified by preview")
+            if table=="bank_accounts":
+                # This is a separate one-time setup, never a seed/import, a
+                # payment or an edit of historical bank evidence.
+                if (self.demo_expires_at is not None or len(p)!=1 or action!="c" or n!=1
+                        or prior_counts[table]!=0):
+                    raise ValueError("Only initial own account setup is supported")
+                org=self._row(book,seed,"organizations",1,fields)
+                if not org:raise ValueError("Own organization unavailable")
+                require_organization(profile,org)
             if len(change)==5:
                 # Ordinals are generated from the effective native schema's
                 # sorted field names. These mark *present* typed zero/defaults,
@@ -408,6 +433,7 @@ class Store:
                 data={"id":n,**{k:v for k,v in values.items() if k!="ord"}}
                 validate_row(table,data,version,self.schema)
                 if table=="organizations":require_organization(profile,data)
+                if table=="bank_accounts":require_statement_account(profile,data)
                 if table in GATED:raise ValueError("New regulated/native archive evidence not yet qualified")
                 # Existing stable order index cannot have duplicate ordinals.
                 # Unique book/seed/ord index is required by schema.

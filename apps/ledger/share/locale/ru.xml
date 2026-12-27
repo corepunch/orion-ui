@@ -1001,7 +1001,10 @@
   <string source="Account archive not saved">Архив аккаунта не сохранён</string>
   <string source="Preview Bank Statement (camt.053)...">Просмотр банковской выписки (camt.053)…</string>
   <string source="Bank Statement Preview">Просмотр банковской выписки</string>
-  <string source="Read-only source review. No bank was contacted, no payments were matched or posted, and no file was retained.">Только просмотр исходного файла. Нет подключения к банку, сопоставления или проведения платежей и сохранения файла.</string>
+  <string source="Read-only review. Ledger does not contact the bank, create postings or retain this file." where="camt053_preview">Только просмотр. Ledger не связывается с банком, не создаёт проводок и не сохраняет файл.</string>
+  <string source="Bank Ledger match" where="code">Выписка сверена с проводками</string>
+  <string source="Posting revision" where="code">Версия проводки</string>
+  <string source="All booked entries and balances match the Bank Ledger for this period. Bank authenticity is unverified." where="code">Все проведённые операции и остатки за период совпадают с банковской книгой. Подлинность файла не проверялась.</string>
   <string source="booked entries">проведённых операций</string>
   <string source="camt.053.001.08 — booked movements only">camt.053.001.08 — только проведённые операции</string>
   <string source="Message">Сообщение</string>
@@ -1013,7 +1016,7 @@
   <string source="Credits">Поступления</string>
   <string source="Debits">Списания</string>
   <string source="Booked entries">Проведённые операции</string>
-  <string source="Reconciled: opening plus signed entries equals closing. This does not establish bank authenticity or match Ledger postings.">Проверка: начальное сальдо плюс движения со знаком равняется конечному. Подлинность банка и соответствие проводкам Ledger не проверялись.</string>
+  <string source="Statement totals agree. No Ledger postings were matched. Bank authenticity is unverified." where="code">Суммы в выписке сходятся. Совпадений с проводками нет. Подлинность файла не проверялась.</string>
   <string source="Bank statement preview could not be completed.">Не удалось проверить выписку.</string>
   <string source="camt.053 preview is not supported by this configuration.">Эта конфигурация не поддерживает просмотр camt.053.</string>
   <string source="Statement is empty or exceeds the preview size limit.">Выписка пуста или превышает ограничение размера.</string>
@@ -1031,7 +1034,7 @@
   <string source="Signed amount or total exceeds the exact supported range.">Сумма со знаком или итог превышает точный поддерживаемый диапазон.</string>
   <string source="Bank transaction summary count, amount or net movement is inconsistent.">Число, сумма или итоговое движение в сводке банка не совпадают.</string>
   <string source="Opening balance plus booked entries does not equal the closing balance.">Начальное сальдо плюс движения не равняется конечному.</string>
-  <string source="An entry reference already exists in this book; preview refused to avoid ambiguous duplicate bank evidence.">Ссылка на операцию уже есть в базе; просмотр отклонён из-за возможного дубликата.</string>
+  <string source="A reference already exists in this book. Check the full period, account, amounts, dates and reversals." where="code">Ссылка на операцию уже есть в книге. Проверьте период, счёт, суммы, даты и сторно.</string>
   <string source="Select a regular XML statement within the preview size limit.">Выберите обычный XML-файл допустимого размера.</string>
   <string source="Statement could not be read within the preview size limit.">Не удалось прочитать выписку в пределах ограничения размера.</string>
   <string source="ISO 20022 camt.053 XML (*.xml)">ISO 20022 camt.053 XML (*.xml)</string>

@@ -79,14 +79,18 @@ enum { LEDGER_CAMT053_MAX_BYTES=1024*1024,LEDGER_CAMT053_MAX_ENTRIES=1000,LEDGER
 typedef struct {
   char reference[129],entry_reference[129],booking_date[11],memo[141];
   int64_t minor;
+  int document_id,revision_id;
 } ledger_camt053_entry_t;
 typedef struct {
   char message_id[36],statement_id[36],iban[LEDGER_IBAN_MAX+1],currency[4],from[32],to[32],opening_date[11],closing_date[11];
   int own_account_id;
+  bool ledger_matched;
   size_t count;
   int64_t opening_minor,closing_minor,credit_minor,debit_minor;
   ledger_camt053_entry_t entries[LEDGER_CAMT053_MAX_ENTRIES];
 } ledger_camt053_preview_t;
+bool ledger_bank_posting_matches(database_t *cfg,const db_document_t *doc,const db_entry_t *entry);
+bool ledger_bank_statement_matches(database_t *ib,database_t *cfg,const ledger_camt053_preview_t *statement);
 bool ledger_camt053_review(database_t *ib,database_t *cfg,const void *bytes,size_t size,ledger_camt053_preview_t *out,char *error,size_t cap);
 bool ledger_camt053_review_file(database_t *ib,database_t *cfg,const char *path,ledger_camt053_preview_t *out,char *error,size_t cap);
 char *ledger_camt053_text(const ledger_camt053_preview_t *preview);
