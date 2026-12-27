@@ -44,8 +44,9 @@ def verify_public_stage():
     print('Actual built public bundle/package stage has exactly DE, GB, IE, NZ, MT; reviewed RU example absent, legacy provider resources absent, production config disabled.',flush=True)
 
 
-def verify_empty_current(binary,share,fixture):
-    with subprocess.Popen([str(binary.resolve()),'--wrapper-empty-client',str(share)],cwd=ROOT,
+def verify_empty_current(binary,share,fixture,deleted_draft=False,german=False,baseline=None):
+    mode='--wrapper-de-draft-delete-client' if german else '--wrapper-draft-delete-client' if deleted_draft else '--wrapper-empty-client'
+    with subprocess.Popen([str(binary.resolve()),mode,str(share)],cwd=ROOT,
                           stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,bufsize=1) as proc:
         timer=threading.Timer(45,proc.kill);timer.daemon=True;timer.start()
         assert proc.stdin and proc.stdout
@@ -56,17 +57,44 @@ def verify_empty_current(binary,share,fixture):
             req=json.loads(raw);assert req['operation']=='__http';http=req['request']
             if http['path']=='/functions/ledger-v5/executions':
                 inner=fixture.execution_http(http);body=json.loads(inner);op=body.pop('o')
+                deleting=deleted_draft and op=='save' and any(p[2]=='d' for p in body['p'])
+                prior=fixture.endpoint.methods.copy() if deleting else None
+                before_bytes=(fixture.endpoint.request_bytes,fixture.endpoint.response_bytes) if deleting else None
                 try:
                     response=fixture.handle(op,body,raw=inner);code=200;payload={'result':response}
+                    if deleting:
+                        changes=[(p[0],p[2]) for p in body['p']]
+                        assert changes in ([('doc_lines','d'),('documents','u')],[('doc_lines','d'),('documents','d')])
+                        assert len(fixture.endpoint.transaction_operations[-1])==3
+                        print('Native delete RPC 1',len(inner.encode()),'inner bytes',len(http['body'].encode()),'outer bytes; provider call delta',dict(fixture.endpoint.methods-prior), 'request/response bytes',fixture.endpoint.request_bytes-before_bytes[0],fixture.endpoint.response_bytes-before_bytes[1],'three atomic operations incl receipt',flush=True)
                 except RuntimeError as err:
                     assert str(err).startswith('Function HTTP ');code=int(str(err).split(':',1)[0].split()[-1]);payload={'error':str(err).split(': ',1)[-1]}
                 value={'code':201,'raw':json.dumps({'status':'completed','responseStatusCode':code,'responseBody':json.dumps(payload,separators=(',',':'))},separators=(',',':')),'retry':0}
             else:value=fixture.account_http(http)
             proc.stdin.write(json.dumps({'ok':True,'value':value},separators=(',',':'))+'\n');proc.stdin.flush()
         timer.cancel();assert proc.wait(timeout=10)==0
-    assert fixture.counts()==(1,1) and not fixture.sessions
-    assert all(r['$permissions']==[] for r in fixture.endpoint.rows.values())
-    print('Actual new empty cloud v11: one organization row, one receipt, no documents, no entries, fresh sign-in/reopen and logout passed.',flush=True)
+    assert not fixture.sessions and all(r['$permissions']==[] for r in fixture.endpoint.rows.values())
+    if not deleted_draft:
+        assert fixture.counts()==(1,1)
+        print('Actual new empty cloud v11: one organization row, one receipt, no documents, no entries, fresh sign-in/reopen and logout passed.',flush=True)
+    else:
+        endpoint=fixture.endpoint
+        documents=[r for (t,_),r in endpoint.rows.items() if t=='n_documents']
+        assert len(documents)==(11 if german else 2) and sum(r.get('posted') is True for r in documents)==(9 if german else 1)
+        new_draft=next(r for r in documents if r.get('date')=='2026-04-03')
+        assert not new_draft.get('posted') and new_draft['total_minor']==(2685 if german else 2707)
+        receipts=[r for (t,_),r in endpoint.rows.items() if t=='n_revisions']
+        assert len(receipts)==6, len(receipts)
+        history=[json.loads(r['delta']) for r in receipts if r['revision'] in (4,5)]
+        assert any([(x[0],x[2]) for x in h['rows']]==[('doc_lines','d'),('documents','u')] for h in history)
+        assert any([(x[0],x[2]) for x in h['rows']]==[('doc_lines','d'),('documents','d')] for h in history)
+        assert sum(t=='n_posting_revisions' for t,_ in endpoint.rows)==(9 if german else 1)
+        if german:
+            for t in ('entries','posting_revisions','revision_entries','revision_lines','payroll_lines','asset_lines'):
+                fields=fixture.store_module.schema_for(11)[t]
+                actual=[fixture.store_module.native_data(r,fields) for (table,_),r in endpoint.rows.items() if table=='n_'+t]
+                assert sorted(actual,key=lambda r:r['id'])==sorted(baseline['tables'][t],key=lambda r:r['id']),t
+        print('Actual C native', 'reviewed DE Musterfirma' if german else 'GB', 'provider + shipping Lua/function: unrelated posted evidence preserved, line deletion and whole draft atomic, fresh reopens, safe never-posted ID reuse; no local substitute. Provider totals',fixture.stats(),flush=True)
 
 
 def verify_demo_current(binary,share,disabled,fixture,profile="ru-2026",expected_rows=192):
@@ -208,6 +236,7 @@ def main():
     p.add_argument('--binary',type=Path,default=ROOT/'build/bin/test_ledger_appwrite_romashka_test')
     p.add_argument('--protocol',type=Path,default=ROOT/'apps/ledger/appwrite/normalized')
     p.add_argument('--wrapper',type=Path,default=ROOT/'apps/ledger/share/appwrite_v5.lua')
+    p.add_argument('--draft-delete-only',action='store_true')
     a=p.parse_args()
     runner=load('appwrite_romashka_normalized_native')
     fixture_module=load('appwrite_romashka_normalized_tables')
@@ -224,11 +253,16 @@ def main():
             shutil.copyfile(protocol/'client.lua',path/'appwrite-v5-client.lua')
             shutil.copyfile(protocol/'schema.json',path/'appwrite-v5-schema.json')
             (path/'appwrite-v5.json').write_text(json.dumps({'enabled':enabled,'public_demo':public,'function_id':'ledger-v5','demo_function_id':'ledger-demo','reviewed_example':'ru-2026' if enabled or public else None,'reviewed_example_name':'Romashka (synthetic)' if enabled or public else None}))
+        if a.draft_delete_only:
+            verify_empty_current(a.binary,share,fixture_module.Fixture(protocol,wrapper_mode=True),deleted_draft=True)
+            return
         fixture=fixture_module.Fixture(protocol,verify_draft=True,wrapper_mode=True)
         runner.run(a.binary,protocol/'client.lua',fixture,draft=True,wrapper_share=share,disabled_share=disabled)
         fixture.verify_transaction_limit();fixture.verify_private_old_protocol_refusal();fixture.verify_current_only_source_gate()
         empty=fixture_module.Fixture(protocol,wrapper_mode=True)
         verify_empty_current(a.binary,share,empty)
+        draft=fixture_module.Fixture(protocol,wrapper_mode=True)
+        verify_empty_current(a.binary,share,draft,deleted_draft=True)
         demo=fixture_module.Fixture(protocol,force_paged=True,wrapper_mode=True,public_demo=True)
         reviewed=(protocol/'reviewed-example.json').read_bytes()
         demo.approve_reviewed_seed(json.loads(reviewed),reviewed)
@@ -267,6 +301,11 @@ def main():
         config=json.loads((guest/'appwrite-v5.json').read_text());config.update(reviewed_example=label['profile'],reviewed_example_name=label['name'])
         (guest/'appwrite-v5.json').write_text(json.dumps(config))
         verify_demo_current(a.binary,guest,disabled,de,profile='de-2026',expected_rows=sum(map(len,tables.values())))
+        de_draft=fixture_module.Fixture(protocol,wrapper_mode=True,demo_profile='de-2026')
+        de_draft.approve_reviewed_seed(approved,reviewed)
+        config=json.loads((share/'appwrite-v5.json').read_text());config.update(reviewed_example=label['profile'],reviewed_example_name=label['name'])
+        (share/'appwrite-v5.json').write_text(json.dumps(config))
+        verify_empty_current(a.binary,share,de_draft,deleted_draft=True,german=True,baseline=approved)
         print('Reviewed native DE sample: exact typed rows',sum(map(len,tables.values())), 'documents 10 (9 posted), GL 48, Dr=Cr EUR73208.49, no issued/received archives or personal/payment IDs',flush=True)
         print('Actual native C public session/login/example/save/logout + shipping wrapper verified with no live HTTP.',flush=True)
     verify_public_stage()
