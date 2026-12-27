@@ -10,6 +10,48 @@ import notarize
 
 
 class NativeNotarizationTest(unittest.TestCase):
+    def test_ledger_verifies_catalog_and_exact_public_routing(self):
+        with tempfile.TemporaryDirectory() as work:
+            app = Path(work) / 'Ledger.app'
+            resources = app / 'Contents/Resources/share/ledger'
+            configs = resources / 'configurations'
+            configs.mkdir(parents=True)
+            rows = []
+            for name, i in [('de-2026', 4), ('gb-2026', 5), ('ie-2026', 6), ('mt-2026', 8)]:
+                (configs / name).mkdir()
+                rows.append(f'<configuration code="{name}" id="{i}"/>')
+            (configs / 'index.xml').write_text('<catalog><configurations>' + ''.join(rows) +
+                                               '</configurations></catalog>')
+            with self.assertRaisesRegex(SystemExit, 'Missing Ledger cloud'):
+                notarize.verify_ledger_resources(app)
+            route = resources / 'appwrite-v5.json'
+            route.write_text(json.dumps(notarize.r1_route(), separators=(',', ':')) + '\n')
+            notarize.verify_ledger_resources(app)
+            (configs / 'ru-2026').mkdir()
+            with self.assertRaisesRegex(RuntimeError, 'profile files'):
+                notarize.verify_ledger_resources(app)
+            (configs / 'ru-2026').rmdir()
+            (resources / '.env').touch()
+            with self.assertRaisesRegex(SystemExit, 'Private configuration'):
+                notarize.verify_ledger_resources(app)
+            route.write_text('{"enabled":false}')
+            with self.assertRaisesRegex(SystemExit, 'Unexpected Ledger cloud'):
+                notarize.verify_ledger_resources(app)
+
+    def test_ledger_resource_check_does_not_apply_to_other_apps(self):
+        with tempfile.TemporaryDirectory() as work:
+            app = Path(work) / 'Git Client.app'
+            contents = app / 'Contents'
+            contents.mkdir(parents=True)
+            with (contents / 'Info.plist').open('wb') as stream:
+                import plistlib
+                plistlib.dump({'CFBundleIdentifier': 'com.orion.gitclient',
+                               'CFBundleExecutable': 'gitclient',
+                               'CFBundleShortVersionString': '1.0'}, stream)
+            with patch.object(notarize, 'command', return_value='arm64') as command:
+                notarize.read_bundle(app, 'gitclient', '1.0')
+            self.assertEqual(command.call_count, 2)
+
     def test_signs_nested_code_before_containers_and_root(self):
         with tempfile.TemporaryDirectory() as work:
             app = Path(work) / 'Example.app'

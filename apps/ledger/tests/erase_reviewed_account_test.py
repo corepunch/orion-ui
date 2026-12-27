@@ -7,7 +7,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cleanup_qa_account_test import (BOOK, GENERATION, GENER_ID, NOW, OperatorREST,
                                      RECEIPT_ID, UID, USER_PATH, iso)
-from erase_reviewed_account import erase, prepare
+from erase_reviewed_account import check_restore, erase, prepare
 from registry import ACCOUNTS, DEMO_BOOK_HASH
 from store import Unresolved, rid
 
@@ -140,6 +140,35 @@ class ReviewedErasure(unittest.TestCase):
         del self.rest.rows["r1_n_counterparties", extra["$id"]]
         self.assertEqual(self.apply()["reviewed_rows"], 112)
         self.assertEqual(self.rest.rows, {})
+
+    def test_recheck_restored_identity_or_any_row_stops_reopening_without_writes(self):
+        self.review()
+        rows, user = deepcopy(self.rest.rows), deepcopy(self.rest.user)
+        proof = self.apply()
+        before = len(self.rest.mutations)
+        self.assertEqual(check_restore(self.rest, self.case, proof)["state"], "previous_erasure_verified")
+        with self.assertRaises(PermissionError):
+            check_restore(self.rest, self.case, dict(proof, case_digest="a" * 64))
+        with self.assertRaises(PermissionError):
+            check_restore(self.rest, self.case, dict(proof, review_reference=""))
+        for key, row in rows.items():
+            with self.subTest(table=key[0]):
+                self.rest.rows[key] = row
+                with self.assertRaises(RuntimeError):
+                    check_restore(self.rest, self.case, proof)
+                self.assertEqual(self.rest.rows.pop(key), row)
+        self.rest.user = user
+        with self.assertRaises(RuntimeError):
+            check_restore(self.rest, self.case, proof)
+        self.assertEqual(len(self.rest.mutations), before)
+
+    def test_restore_check_also_covers_owner_without_books(self):
+        self.rest.rows = {k: v for k, v in self.rest.rows.items()
+                          if k[0] in ("r1_account_generations", "r1_account_deletion_requests")}
+        self.review()
+        self.assertEqual(self.case["books"], [])
+        proof = self.apply()
+        self.assertEqual(check_restore(self.rest, self.case, proof)["state"], "previous_erasure_verified")
 
     def test_missing_receipt_with_lingering_data_is_not_success(self):
         self.review()

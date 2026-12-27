@@ -52,6 +52,9 @@ static void startup_paths(void){
   const char *local[]={"ledger","--config","ru-2026","--data",path,"--no-assistant"};
   ASSERT(gem_init(6,(char **)local,0),"normal explicit local startup");
   ASSERT(g_ledger->ib && g_ledger->ib->source_path[0] && !ledger_cloud_active(),"local file provider");
+  ASSERT(ledger_command_allowed(ID_DOC_NEW_BANK_PAYMENT) && ledger_command_allowed(ID_DOC_LOCK_PERIOD) &&
+         ledger_command_allowed(ID_DOC_REVERSE) && ledger_command_allowed(ID_DOC_NEW_OPERATION),
+         "offline QA books keep local accounting tools");
   // The actual generated Lua exports must match Controller:status. A missing
   // binding makes the real app title remain Ledger instead of Home.
   char status_error[2048]="";

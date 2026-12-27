@@ -1075,4 +1075,5 @@ In die Datenbank importieren?</string>
   <string source="Posted documents cannot be deleted.">Gebuchte Belege können nicht gelöscht werden.</string>
   <string source="Delete the selected draft document and its lines?">Den ausgewählten Belegentwurf und seine Positionen löschen?</string>
   <string source="Bank Ledger">Bankbuch</string>
+  <string source="This action is unavailable in cloud books. See Cloud accounting in Help for supported workflows." where="code">Diese Aktion ist für Cloud-Bücher nicht verfügbar. Siehe „Buchhaltung in der Cloud“ in der Hilfe.</string>
 </strings>

@@ -55,9 +55,7 @@ def capacity(tables):
         widths.append({"table":name,"inline_estimate":width,"columns":len(cs),"indexes":len(t["indexes"])})
     return widths
 
-def plan(project, database, native, registry, *, r1=False):
-    if not ID.fullmatch(project) or not FRESH_DB.fullmatch(database):
-        raise ValueError("Explicit fresh target required (ledger-normalized-<suffix>)")
+def expected_tables(native, registry, *, r1=False):
     tables=native["storage"]+registry["tables"]
     if {t["id"] for t in registry["tables"]}!={"account_generations","books","demo_slots"}:
         raise ValueError("Unexpected registry schema")
@@ -68,6 +66,12 @@ def plan(project, database, native, registry, *, r1=False):
             raise ValueError("Unknown table in lifecycle schema")
         tables=[{**t, "id":"r1_"+t["id"], "columns":t["columns"]+additions.get(t["id"],[])}
                 for t in tables+overlay["tables"]]
+    return tables
+
+def plan(project, database, native, registry, *, r1=False):
+    if not ID.fullmatch(project) or not FRESH_DB.fullmatch(database):
+        raise ValueError("Explicit fresh target required (ledger-normalized-<suffix>)")
+    tables=expected_tables(native, registry, r1=r1)
     rows=capacity(tables)
     commands=[["appwrite","tablesdb","create","--database-id",database,"--name","Ledger normalized","--enabled=false"]]
     for t in tables:
