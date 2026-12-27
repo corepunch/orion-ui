@@ -41,7 +41,7 @@ IDENTITY="id"
 # use generated fresh-schema indexes and never scan unrelated records.
 DRAFT_SERVICE_KINDS={
     "de-2026":{2:("services",),16:("de_consultancy",)},
-    "gb-2026":{1:("services","gb_once_sent"),2:("services","gb_once_sent")},
+    "gb-2026":{1:("services",),2:("services",)}, # once_sent attests an already delivered external invoice
     "ie-2026":{1:("services","ie_mgmt"),2:("services","ie_mgmt")},
     "nz-2026":{1:("services","nz_b2b_tsi"),2:("services","nz_b2b_tsi")},
     "mt-2026":{1:("services","mt_it_support"),2:("services","mt_it_support")},
@@ -609,7 +609,8 @@ class Store:
                 if row.get("supply_kind") not in DRAFT_SERVICE_KINDS[profile][row["doc_type_id"]] or row.get("tax_scheme")!="ordinary":
                     raise ValueError("Only ordinary reviewed service draft kinds qualified")
                 if any(row.get(k) for k in ("correction_of","advance_invoice_refs","import_source","source_posted_state",
-                       "bank_account_id","bank_transaction","bank_amount","warehouse_id","currency_id")):
+                       "bank_account_id","bank_transaction","bank_amount","payment_reference","shipment_reference",
+                       "warehouse_id","currency_id","discount_terms")):
                     raise ValueError("Draft contains unsupported linked evidence")
                 try:
                     date=row.get("date","")
