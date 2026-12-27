@@ -54,6 +54,8 @@ class FakeREST:
             assert parts[4]=="operations" and tx["status"]=="pending"
             staged=deepcopy(body["operations"])
             assert 1<=len(staged)<=100
+            # Actual TablesDB rejects data:{} on delete before any stage.
+            if any(op["action"]=="delete" and "data" in op for op in staged):raise HTTPFailure(400)
             if self.partial_stage:self.partial_stage=False;staged.pop()
             tx["staged"]=staged;tx["operations"]=len(staged)
             return dict(tx)
@@ -65,11 +67,11 @@ class FakeREST:
         staged=deepcopy(self.rows)
         try:
             for op in tx["staged"]:
-                t,row,data=op["tableId"],op["rowId"],op["data"]
-                if op["action"]=="create":self._create(staged,t,row,data)
+                t,row=op["tableId"],op["rowId"]
+                if op["action"]=="create":self._create(staged,t,row,op["data"])
                 elif op["action"]=="update":
                     if (t,row) not in staged:raise HTTPFailure(409)
-                    staged[t,row].update(data)
+                    staged[t,row].update(op["data"])
                 elif op["action"]=="delete":
                     if (t,row) not in staged:raise HTTPFailure(409)
                     del staged[t,row]
@@ -386,6 +388,32 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
         store=self.store();b=store.seed(ACCOUNT,name,"draft-seed",self.snapshot)["b"]
         return store,b,name,amounts
 
+    def test_delete_staging_wire_omits_data(self):
+        # Independently reproduce real provider shape: a bad stage has zero
+        # operations, rolls back, and leaves committed rows untouched. A
+        # valid delete stages without a data member, never as an empty map.
+        db=Tables(self.rest,"ledger-normalized-test")
+        db.create("n_documents","test-draft",{"book_key":"test","seed_key":"test","id":1,"ord":1024})
+        db.create("n_documents","keep-draft",{"book_key":"test","seed_key":"test","id":2,"ord":2048})
+        before=deepcopy(self.rest.rows)
+        tx=self.rest("POST","/tablesdb/transactions",{})["$id"]
+        path="/tablesdb/transactions/"+tx
+        delete={"action":"delete","databaseId":"ledger-normalized-test","tableId":"n_documents","rowId":"test-draft"}
+        with self.assertRaises(HTTPFailure) as bad:
+            self.rest("POST",path+"/operations",{"operations":[{**delete,"data":{}}]})
+        self.assertEqual(bad.exception.status,400)
+        self.assertEqual(self.rest("GET",path,None)["operations"],0)
+        self.assertEqual(self.rest("PATCH",path,{"rollback":True})["status"],"rolled_back")
+        self.assertEqual(self.rest.rows,before)
+        db.atomic([("delete","n_documents","test-draft",{}),("update","n_documents","keep-draft",{"number":"QA-UPDATED"}),("create","n_documents","new-draft",{"book_key":"test","seed_key":"test","id":3,"ord":3072})])
+        stage=next(body["operations"] for _,url,body in reversed(self.rest.requests) if url.endswith("/operations"))
+        self.assertEqual(stage[0],delete)
+        self.assertEqual(stage[1]["data"],{"number":"QA-UPDATED"})
+        self.assertEqual(stage[2]["data"],{"book_key":"test","seed_key":"test","id":3,"ord":3072,"$permissions":[]})
+        self.assertNotIn(("n_documents","test-draft"),self.rest.rows)
+        self.assertEqual(self.rest.rows["n_documents","keep-draft"]["number"],"QA-UPDATED")
+        self.assertEqual(self.rest.rows["n_documents","new-draft"]["$permissions"],[])
+
     def test_exact_draft_delete_and_replay(self):
         for profile in ("de-2026","gb-2026","ie-2026","mt-2026"):
             with self.subTest(profile=profile):
@@ -399,6 +427,9 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
                 operations=next(x["operations"]for m,u,x in req if u.endswith("/operations"))
                 self.assertEqual(len(operations),3)
                 self.assertEqual([x["action"] for x in operations],["delete","update","create"])
+                self.assertEqual(set(operations[0]),{"action","databaseId","tableId","rowId"})
+                self.assertEqual(operations[1]["data"]["total_minor"],2707)
+                self.assertEqual(operations[2]["data"]["$permissions"],[])
                 print("Draft line delete",profile,"native RPC 1; provider calls",len(req),"reads",sum(m=="GET" for m,_,_ in req))
                 self.assertEqual(reply["r"],2)
                 self.assertEqual(self.store().save(ACCOUNT,b,1,"line-delete",line_patch),reply)
@@ -413,7 +444,12 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
                 self.rest.partial_stage=True
                 with self.assertRaises(Unresolved):store.save(ACCOUNT,b,2,"draft-delete",full)
                 self.assertEqual(store.open(ACCOUNT,name),after)
+                start=len(self.rest.requests)
                 self.assertEqual(store.save(ACCOUNT,b,2,"draft-delete",full)["r"],3)
+                whole=next(x["operations"] for _,u,x in self.rest.requests[start:] if u.endswith("/operations"))
+                self.assertEqual([op["action"] for op in whole],["delete","delete","create"])
+                self.assertTrue(all(set(op)=={"action","databaseId","tableId","rowId"} for op in whole[:2]))
+                self.assertEqual(whole[2]["data"]["$permissions"],[])
                 reopened=store.open(ACCOUNT,name)
                 self.assertEqual(reopened["tables"]["documents"],[before["tables"]["documents"][1]])
                 self.assertEqual(reopened["tables"]["doc_lines"],[before["tables"]["doc_lines"][2]])
