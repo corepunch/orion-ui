@@ -1,0 +1,32 @@
+# Exact cloud draft editing and deletion
+Release issue [#371](https://github.com/corepunch/orion-ui/issues/371), isolated current v11 Function and native tests; no production enablement, real books, new schema, migration or editable offline store.
+
+## User workflow
+In a selected ordinary service invoice draft, select a line, click **Delete**, confirm, **Write**, and reopen. Only that line and updated exact draft totals are saved. In the Document Journal select the draft, click **Delete Document**, and explicitly confirm; the complete draft and its lines disappear. The native journal previously called a nonexistent model method, producing a Lua traceback; it now deletes the actual selected row and reports a human-readable refusal, not a stack trace. Posted rows are refused before confirmation. Saving commits the cloud book through the normal provider, no new local fallback.
+
+## Exact policy
+- DE type 2 service sale and type 16 consultancy purchase; GB/IE/NZ/MT types 1/2 for ordinary reviewed service kinds. Both prior and retained draft must have exact integer representation, ordinary tax scheme, qualifying service kind/master items, valid date, no foreign currency, linked bank/warehouse/advance/correction/import evidence or goods/traceability fields. NZ ordinary storage remains blocked by its independent IRD policy. RU legacy is not granted this operation.
+- Deletion of a line is scoped to its exact committed parent and the aggregate of remaining exact line values; amount + tax = total in the native exact money representation and displayed doubles agree. Whole-draft deletion requires all source lines gone, in the same transaction. No posting, other document/master mutation, history/audit/attachment deletion or partial orphaned group in the same request. Prior and revised date/type must agree; closed date refused. No arbitrary journal/delete or statutory cancellation/credit workflow.
+- Target-specific current indexes for posting revisions, asset, payroll, bank allocation and document/source lines. For unindexed reverse-reference fields (document corrections/advances, current journal source lines and retained captured lines and any populated regulated/other reference tables), bounded count-checked reads of only those typed tables by private identity index. No full infobase read, no new index or provisioned schema. Any scanned table over 1,000 rows, unexpected order/count, ambiguous imported attachments or advance references, unsupported datum or conflicting prior receipt fails closed; this is a narrow small-book capability, not a scalable large-book deletion claim. Unrelated ordinary posted groups need not be empty; the actual DE approved sample's prior payroll and GL are retained. The next performance step is indexed target-specific reverse references and a qualified provider schema update, not loosening existing checks.
+- Current v11 source pointers remain protected; the server does not trust a caller's "never posted" assertion. Actual draft deletion before/after delta and actor/token/revision receipt commit together with typed rows using unique next-revision CAS. No unrelated mutation or partial stage publishes. A fresh native reopen may reuse a fully removed never-posted draft/line ID/order; only a new revision can create it. Old exact delete token acknowledges its original receipt and cannot apply to the recreated identity; a distinct stale token conflicts. Historical posted IDs/revisions remain protected. No claims of external immutable draft numbering.
+
+## Measured synthetic evidence
+
+Independent GBP fixture: 22.56 + 4.51 tax = 27.07, 10.01 + 2.00 tax = 12.01, combined 39.08; remove second line → 27.07; delete whole draft without touching unrelated posted 27.07. Real native current v11 GB provider, shipping Lua and actual Function against fake TablesDB: create, post unrelated invoice, save two-line draft, fresh authenticated reopens after line and draft deletion, verify never-posted ID reuse at new revision.
+
+Real native independently materialized reviewed Musterfirma (10 documents, 9 posted, 48 GL entries, Dr=Cr EUR 73,208.49) additionally adds an exact new domestic service draft. EUR 22.56 + 4.29 plus EUR 10.01 + 1.90 = 38.76; after line removal EUR 26.85. Complete deletion restores prior document/line counts, all original entries, posting revisions, captured lines/entries, payroll/asset lines unchanged. Native source readback and report verified before/after. Recreated draft ID belongs to a later revision only.
+
+Each deletion uses one compact native execution RPC and three immutable-transaction operations (two typed row mutations plus receipt):
+| Current v11 mock | Native inner/outer bytes | TablesDB GET/POST/PATCH | Request/response bytes |
+|---|---:|---:|---:|
+| GB remove one line | 269/346 | 22/2/1 | 2693/11771 |
+| GB remove whole single-line draft | 148/213 | 22/2/1 | 3159/10111 |
+| DE Musterfirma remove one line | 270/347 | 21/2/1 | 2704/69713 |
+| DE Musterfirma remove whole single-line draft | 150/215 | 21/2/1 | 3168/68041 |
+
+Lengths reflect actual synthetic receipt tokens and current typed rows, not a live Appwrite throughput claim. The larger DE response is bounded reference evidence rather than a full snapshot upload. Portable tests exercise all four storage-permitted commercial profiles, exact receipt replay and new-token conflict after ID reuse, partial stage and competing writer, malformed subset/orphan/amount/reference/period/posted/trace/foreign/attached evidence and bounded scan refusal. NZ retains the existing no-ordinary-storage gate.
+
+Reproduce:
+- `python3 -IB apps/ledger/tests/appwrite_normalized_test.py` (portable mock)
+- `make build/bin/test_ledger_appwrite_romashka_test && python3 -B apps/ledger/tests/appwrite_romashka_app_native.py` (all native mock, incl GB and DE)
+- Optional actual Mac offscreen UI: create a fresh synthetic capture with `LEDGER_DRAFT_UI_FIXTURE=/tmp/new-draft-qa.xml python3 -B apps/ledger/tests/appwrite_romashka_app_native.py --draft-delete-only`; then `python3 -B apps/ledger/tests/review_draft_delete_desktop.py --app build/bin/ledger-qa --header build/generated/apps/ledger/ledger.h --fixture /tmp/new-draft-qa.xml --proof /tmp/ledger-draft-ui`. Separate QA binary only; source is a freshly generated current-v11 synthetic fixture. Native actual UI confirms line-delete, Write, reopen, full draft-delete and refusal to delete posted source. Exact retained posted rows unchanged.

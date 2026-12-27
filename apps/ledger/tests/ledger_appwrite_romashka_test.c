@@ -253,6 +253,84 @@ static void rom_empty_current_test(const char *share) {
   free(rom_last_xml);rom_last_xml=NULL;ledger_script_close();destroy_database(rom_book.cfg);g_ledger=NULL;
   PASS();
 }
+static bool rom_draft_qa_reopen(const char *share,const char *profile,const char *name,int mode) {
+  void *xml=NULL;size_t n=0;char error[512]="";
+  if(rom_book.ib){database_discard_on_destroy(rom_book.ib);destroy_database(rom_book.ib);rom_book.ib=NULL;}
+  ledger_cloud_native_close();
+  if(!ledger_cloud_native_login(share,profile,name,"native@example.invalid","qa-only-password",mode,&xml,&n,error,sizeof(error))){fprintf(stderr,"Draft QA login: %s\n",error);return false;}
+  rom_book.ib=create_database_with_schema("ib","ledger_ib",ledger_cloud_book_schema(),"");
+  bool ok=rom_book.ib&&db_schema_xml_open_provider(rom_book.ib,xml,n,rom_write,NULL);free(xml);
+  if(!ok||rom_book.ib->source_path[0])return false;
+  register_database("ib",rom_book.ib);return ledger_apply_extensions(rom_book.ib,rom_book.cfg)&&ledger_report_session_start(rom_book.ib,rom_book.cfg);
+}
+static int rom_draft_qa_invoice(int party,int item,const char *date,bool two,bool post,int *last_line){
+  db_document_t d={.doc_type_id=2,.counterparty_id=party,.rate=1};
+  snprintf(d.date,sizeof(d.date),"%s",date);snprintf(d.supply_date,sizeof(d.supply_date),"%s",date);snprintf(d.tax_date,sizeof(d.tax_date),"%s",date);
+  snprintf(d.supply_kind,sizeof(d.supply_kind),"services");snprintf(d.tax_scheme,sizeof(d.tax_scheme),"ordinary");
+  const db_document_t *stored=(void*)send_db_message(rom_book.ib,dbInsert,TABLE_DOCUMENTS,&d);
+  if(!stored)return 0;int id=stored->id;
+  db_doc_line_t line={.document_id=id,.item_id=item,.vat_rate_id=1,.quantity=1,.price=22.56};
+  const db_doc_line_t *l=(void*)send_db_message(rom_book.ib,dbInsert,TABLE_DOC_LINES,&line);if(!l)return 0;
+  if(two){line.price=10.01;l=(void*)send_db_message(rom_book.ib,dbInsert,TABLE_DOC_LINES,&line);if(!l)return 0;}
+  if(last_line)*last_line=l->id;
+  if(post&&!ledger_post(rom_book.ib,rom_book.cfg,id))return 0;
+  return id;
+}
+static void rom_draft_current_test(const char *share,bool german){
+  TEST(german?"Actual reviewed Musterfirma online draft deletion with unrelated posted/payroll history":"Actual online native GB exact draft line removal and complete never-posted draft deletion, fresh sign-in/reopen");
+  const char *profile=german?"de-2026":"gb-2026",*name=german?"Musterfirma draft native QA":"Draft deletion native QA";
+  DB_CLASS(db_schema_xml);DB_CLASS(ledger_ib);g_ledger=&rom_book;
+  snprintf(rom_book.configuration,sizeof(rom_book.configuration),"%s",profile);
+  snprintf(rom_book.config_dir,sizeof(rom_book.config_dir),"apps/ledger/share/configurations/%s",profile);
+  char cfg_path[512];snprintf(cfg_path,sizeof(cfg_path),"%s/configuration.lua",rom_book.config_dir);
+  rom_book.cfg=ledger_open_configuration("cfg",cfg_path);ASSERT_NOT_NULL(rom_book.cfg);
+  register_database("cfg",rom_book.cfg);ASSERT_TRUE(ledger_script_open(rom_book.config_dir,NULL));
+  ASSERT_TRUE(rom_draft_qa_reopen(share,profile,name,german?LEDGER_BOOK_EXAMPLE:LEDGER_BOOK_CREATE));
+  if(!german){rom_book.ib->dirty=true;ASSERT_TRUE(send_db_message(rom_book.ib,dbSave,0,NULL));}
+  int party=2,posted=1;
+  if(!german){
+    db_organization_t org=*(db_organization_t*)send_db_message(rom_book.ib,dbFind,TABLE_ORGANIZATIONS,(void*)(intptr_t)1);
+    snprintf(org.name,sizeof(org.name),"Synthetic QA company");snprintf(org.address,sizeof(org.address),"Synthetic QA address");snprintf(org.vat_id,sizeof(org.vat_id),"QA-VAT");
+    ASSERT_TRUE(send_db_message(rom_book.ib,dbUpdate,TABLE_ORGANIZATIONS,&org));
+    db_counterparty_t buyer={0};snprintf(buyer.name,sizeof(buyer.name),"QA customer");snprintf(buyer.address,sizeof(buyer.address),"QA buyer address");snprintf(buyer.country_code,sizeof(buyer.country_code),"GB");
+    const db_counterparty_t *p=(void*)send_db_message(rom_book.ib,dbInsert,TABLE_COUNTERPARTIES,&buyer);ASSERT_NOT_NULL(p);party=p->id;
+  }
+  db_item_t service={.unit_id=1,.vat_rate_id=1,.price=22.56};
+  snprintf(service.name,sizeof(service.name),"QA consultancy");snprintf(service.kind,sizeof(service.kind),"service");
+  const db_item_t *item=(void*)send_db_message(rom_book.ib,dbInsert,TABLE_ITEMS,&service);ASSERT_NOT_NULL(item);int item_id=item->id;
+  if(!german){posted=rom_draft_qa_invoice(party,item_id,"2026-04-01",false,true,NULL);ASSERT_TRUE(posted);}
+  ASSERT_TRUE(send_db_message(rom_book.ib,dbSave,0,NULL));
+  int docs=rom_rows(rom_book.ib,TABLE_DOCUMENTS),lines=rom_rows(rom_book.ib,TABLE_DOC_LINES);
+  int revs=rom_rows(rom_book.ib,TABLE_POSTING_REVISIONS),captured=rom_rows(rom_book.ib,TABLE_REVISION_LINES),entries=rom_rows(rom_book.ib,TABLE_ENTRIES);
+  long long report=rom_report(rom_book.ib);
+  ASSERT_EQUAL(docs,german?10:1);ASSERT_EQUAL(entries,german?48:2);ASSERT_EQUAL(report,german?7320849:2707);
+  int last=0,draft=rom_draft_qa_invoice(party,item_id,"2026-04-02",true,false,&last);ASSERT(draft&&last,"two-line editable draft");
+  const db_document_t *d=(void*)send_db_message(rom_book.ib,dbFind,TABLE_DOCUMENTS,(void*)(intptr_t)draft);
+  ASSERT(d&&!d->posted&&d->exact_money&&d->total_minor==(german?3876:3908),"exact two-line independently computed total");
+  ASSERT_TRUE(send_db_message(rom_book.ib,dbSave,0,NULL));
+  const char *capture=german?NULL:getenv("LEDGER_DRAFT_UI_FIXTURE");
+  if(capture){FILE *f=fopen(capture,"wbx");ASSERT_NOT_NULL(f);ASSERT_EQUAL(fwrite(rom_last_xml,1,rom_last_size,f),rom_last_size);ASSERT_EQUAL(fclose(f),0);}
+  ASSERT_TRUE(rom_draft_qa_reopen(share,profile,name,LEDGER_BOOK_OPEN));
+  ASSERT_EQUAL(rom_rows(rom_book.ib,TABLE_DOCUMENTS),docs+1);ASSERT_EQUAL(rom_rows(rom_book.ib,TABLE_DOC_LINES),lines+2);
+  ASSERT_TRUE(send_db_message(rom_book.ib,dbDelete,TABLE_DOC_LINES,(void*)(intptr_t)last));
+  d=(void*)send_db_message(rom_book.ib,dbFind,TABLE_DOCUMENTS,(void*)(intptr_t)draft);ASSERT(d&&d->total_minor==(german?2685:2707),"native line removal recomputes exact total");
+  ASSERT_TRUE(send_db_message(rom_book.ib,dbSave,0,NULL));ASSERT_TRUE(rom_draft_qa_reopen(share,profile,name,LEDGER_BOOK_OPEN));
+  ASSERT_EQUAL(rom_rows(rom_book.ib,TABLE_DOC_LINES),lines+1);
+  d=(void*)send_db_message(rom_book.ib,dbFind,TABLE_DOCUMENTS,(void*)(intptr_t)draft);ASSERT(d&&d->total_minor==(german?2685:2707)&&!d->posted,"fresh cloud reopen exact draft");
+  if(!german)ASSERT_FALSE(send_db_message(rom_book.ib,dbDelete,TABLE_DOCUMENTS,(void*)(intptr_t)posted));
+  ASSERT_TRUE(send_db_message(rom_book.ib,dbDelete,TABLE_DOCUMENTS,(void*)(intptr_t)draft));
+  ASSERT_TRUE(send_db_message(rom_book.ib,dbSave,0,NULL));ASSERT_TRUE(rom_draft_qa_reopen(share,profile,name,LEDGER_BOOK_OPEN));
+  ASSERT_EQUAL(rom_rows(rom_book.ib,TABLE_DOCUMENTS),docs);ASSERT_EQUAL(rom_rows(rom_book.ib,TABLE_DOC_LINES),lines);
+  ASSERT_EQUAL(rom_rows(rom_book.ib,TABLE_POSTING_REVISIONS),revs);ASSERT_EQUAL(rom_rows(rom_book.ib,TABLE_REVISION_LINES),captured);ASSERT_EQUAL(rom_rows(rom_book.ib,TABLE_ENTRIES),entries);ASSERT_EQUAL(rom_report(rom_book.ib),report);
+  d=(void*)send_db_message(rom_book.ib,dbFind,TABLE_DOCUMENTS,(void*)(intptr_t)posted);ASSERT(d&&d->posted,"unrelated actual posted evidence intact");
+  int reused=rom_draft_qa_invoice(party,item_id,"2026-04-03",false,false,&last);ASSERT_EQUAL(reused,draft);
+  ASSERT_TRUE(send_db_message(rom_book.ib,dbSave,0,NULL));ASSERT_TRUE(rom_draft_qa_reopen(share,profile,name,LEDGER_BOOK_OPEN));
+  d=(void*)send_db_message(rom_book.ib,dbFind,TABLE_DOCUMENTS,(void*)(intptr_t)reused);ASSERT(d&&!d->posted&&!strcmp(d->date,"2026-04-03"),"deleted never-posted identity may be reused only at later revision");
+  database_discard_on_destroy(rom_book.ib);destroy_database(rom_book.ib);ledger_cloud_native_close();
+  free(rom_last_xml);rom_last_xml=NULL;ledger_script_close();destroy_database(rom_book.cfg);g_ledger=NULL;
+  PASS();
+}
+
 static void romashka_mock_test(void) {
   TEST("Romashka native provider, changed save, failed publish, stale and lost acknowledgement");
   DB_CLASS(db_schema_xml);DB_CLASS(ledger_ib);
@@ -421,6 +499,8 @@ int main(int argc,char **argv) {
 #ifdef LEDGER_NATIVE_APPWRITE
   if(argc==3&&(!strcmp(argv[1],"--wrapper-demo-client")||!strcmp(argv[1],"--wrapper-de-demo-client"))){
     rom_wrapper_client=true;rom_demo_current_test(argv[2],!strcmp(argv[1],"--wrapper-de-demo-client"));
+  } else if(argc==3&&(!strcmp(argv[1],"--wrapper-draft-delete-client")||!strcmp(argv[1],"--wrapper-de-draft-delete-client"))){
+    rom_wrapper_client=true;rom_draft_current_test(argv[2],!strcmp(argv[1],"--wrapper-de-draft-delete-client"));
   } else if(argc==3&&!strcmp(argv[1],"--wrapper-empty-client")){
     rom_wrapper_client=true;rom_empty_current_test(argv[2]);
   } else {

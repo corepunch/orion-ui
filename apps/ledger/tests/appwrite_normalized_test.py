@@ -70,7 +70,9 @@ class FakeREST:
                 elif op["action"]=="update":
                     if (t,row) not in staged:raise HTTPFailure(409)
                     staged[t,row].update(data)
-                elif op["action"]=="delete":del staged[t,row]
+                elif op["action"]=="delete":
+                    if (t,row) not in staged:raise HTTPFailure(409)
+                    del staged[t,row]
                 else:raise AssertionError(op)
         except HTTPFailure:
             tx["status"]="failed";raise
@@ -352,6 +354,157 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
         self.assertEqual([r["v"]for r in reopened["tables"]["doc_lines"]if r["v"]["document_id"]==10],exact)
         self.assertTrue(next(r["v"] for r in reopened["tables"]["documents"] if r["v"]["id"]==10)["posted"])
         with self.assertRaises(ValueError):store.save(ACCOUNT,b,3,"rewrite",[["doc_lines",lines[0]["id"],"u",{"amount_minor":1}]])
+    def _draft_case(self,profile="gb-2026",mutate=None):
+        # Literal small independently checked amounts, not a purported bank
+        # or legal invoice: 22.56+4.51=27.07 and 10.01+2.00=12.01.
+        from schema import schema_for
+        self.rest=FakeREST()
+        self.snapshot={"root":{"orion-version":"11"},"tables":{t:[] for t in schema_for(11)}}
+        self.snapshot["tables"]["organizations"]=[{"id":1,"country_code":profile[:2].upper(),"name":"QA only"}]
+        def amounts(net,tax):
+            return {"amount_minor":net,"vat_minor":tax,"total_minor":net+tax,
+                    "amount":net/100,"vat":tax/100,"total":(net+tax)/100}
+        self.snapshot["tables"]["items"]=[{"id":1,"kind":"service","name":"QA service"}]
+        docs=[{"id":1,"supply_kind":"services","tax_scheme":"ordinary","doc_type_id":2,"date":"2027-01-02","number":"QA-DRAFT","exact_money":True,"posted":False,**amounts(3257,651)},
+              {"id":2,"supply_kind":"services","tax_scheme":"ordinary","doc_type_id":2,"date":"2027-01-01","number":"QA-POSTED","exact_money":True,"posted":True,**amounts(1000,200)}]
+        lines=[{"id":1,"item_id":1,"document_id":1,**amounts(2256,451)},{"id":2,"item_id":1,"document_id":1,**amounts(1001,200)},
+               {"id":3,"item_id":1,"document_id":2,**amounts(1000,200)}]
+        self.snapshot["tables"]["documents"]=docs
+        self.snapshot["tables"]["doc_lines"]=lines
+        self.snapshot["tables"]["entries"]=[{"id":1,"document_id":2,"debit_id":1,"credit_id":2,"amount_minor":1200,"exact_money":True}]
+        self.snapshot["tables"]["posting_revisions"]=[{"id":1,"document_id":2,"action":"post","date":"2027-01-01","exact_money":True}]
+        self.snapshot["tables"]["revision_lines"]=[{"id":1,"revision_id":1,"source_line_id":3,**amounts(1000,200)}]
+        # An unrelated approved snapshot actor retains posting evidence.
+        if mutate:mutate(self.snapshot["tables"])
+        from schema import native_double
+        fields=schema_for(11)
+        for t,rows in self.snapshot["tables"].items():
+            for row in rows:
+                for k,v in row.items():
+                    if fields[t][k]["type"]=="double":row[k]=native_double(v)
+        name=profile+":Synthetic draft proof"
+        store=self.store();b=store.seed(ACCOUNT,name,"draft-seed",self.snapshot)["b"]
+        return store,b,name,amounts
+
+    def test_exact_draft_delete_and_replay(self):
+        for profile in ("de-2026","gb-2026","ie-2026","mt-2026"):
+            with self.subTest(profile=profile):
+                store,b,name,amounts=self._draft_case(profile)
+                before=store.open(ACCOUNT,name)
+                self.rest.lost_commit=True
+                line_patch=[["doc_lines",2,"d",{}],["documents",1,"u",amounts(2256,451)]]
+                start=len(self.rest.requests)
+                reply=store.save(ACCOUNT,b,1,"line-delete",line_patch)
+                req=self.rest.requests[start:]
+                operations=next(x["operations"]for m,u,x in req if u.endswith("/operations"))
+                self.assertEqual(len(operations),3)
+                self.assertEqual([x["action"] for x in operations],["delete","update","create"])
+                print("Draft line delete",profile,"native RPC 1; provider calls",len(req),"reads",sum(m=="GET" for m,_,_ in req))
+                self.assertEqual(reply["r"],2)
+                self.assertEqual(self.store().save(ACCOUNT,b,1,"line-delete",line_patch),reply)
+                after=self.store().open(ACCOUNT,name)
+                self.assertEqual([x["v"]["id"]for x in after["tables"]["doc_lines"]],[1,3])
+                self.assertEqual(after["tables"]["documents"][0]["v"]["total_minor"],2707)
+                for t in ("posting_revisions","revision_lines","entries"):
+                    self.assertEqual(before["tables"][t],after["tables"][t])
+                # Survivors retain exact ordinals.
+                self.assertEqual(after["tables"]["doc_lines"],[before["tables"]["doc_lines"][0],before["tables"]["doc_lines"][2]])
+                full=[["doc_lines",1,"d",{}],["documents",1,"d",{}]]
+                self.rest.partial_stage=True
+                with self.assertRaises(Unresolved):store.save(ACCOUNT,b,2,"draft-delete",full)
+                self.assertEqual(store.open(ACCOUNT,name),after)
+                self.assertEqual(store.save(ACCOUNT,b,2,"draft-delete",full)["r"],3)
+                reopened=store.open(ACCOUNT,name)
+                self.assertEqual(reopened["tables"]["documents"],[before["tables"]["documents"][1]])
+                self.assertEqual(reopened["tables"]["doc_lines"],[before["tables"]["doc_lines"][2]])
+                # ID/ordinal reuse of wholly removed, never-posted draft is
+                # scoped to a new revision. Old exact receipt may acknowledge,
+                # never repeat the mutation against the reused identity.
+                new_doc={"ord":1024,"supply_kind":"services","tax_scheme":"ordinary","doc_type_id":2,"date":"2027-02-01","number":"QA-NEW","exact_money":True,**amounts(2000,400)}
+                new_line={"ord":1024,"item_id":1,"document_id":1,**amounts(2000,400)}
+                self.assertEqual(store.save(ACCOUNT,b,3,"new-id",[["documents",1,"c",new_doc],["doc_lines",1,"c",new_line]])["r"],4)
+                same=store.open(ACCOUNT,name)
+                self.assertEqual(store.save(ACCOUNT,b,2,"draft-delete",full)["r"],3)
+                with self.assertRaises(Conflict):store.save(ACCOUNT,b,2,"stale-delete",full)
+                self.assertEqual(store.open(ACCOUNT,name),same)
+                receipts=[json.loads(r["delta"]) for (t,_),r in self.rest.rows.items() if t=="n_revisions" and r["revision"] in (3,4)]
+                self.assertTrue(any(x["rows"][1][2]=="d" and x["rows"][1][3]["before"]["number"]=="QA-DRAFT" for x in receipts))
+                self.assertTrue(any(x["rows"][0][2]=="c" and x["rows"][0][3]["after"]["number"]=="QA-NEW" for x in receipts))
+
+    def test_exact_draft_delete_refusals(self):
+        for mutate in (
+            lambda t:t["documents"][0].update(posted=True),
+            lambda t:t["documents"][0].update(exact_money=False),
+            lambda t:t["documents"][0].update(doc_type_id=5),
+            lambda t:t["documents"][0].update(supply_kind="goods"),
+            lambda t:t["documents"][0].update(tax_scheme="advance"),
+            lambda t:t["items"][0].update(kind="goods"),
+            lambda t:t["documents"][0].update(import_source="foreign"),
+            lambda t:t["documents"][0].update(currency_id=2),
+            lambda t:t["documents"][0].update(correction_of=2),
+            lambda t:t["documents"][1].update(correction_of=1),
+            lambda t:t["documents"][1].update(advance_invoice_refs="QA-DRAFT"),
+            lambda t:t["posting_revisions"].append({"id":2,"document_id":1,"action":"post"}),
+            lambda t:t["revision_lines"].append({"id":2,"revision_id":1,"source_line_id":2}),
+            lambda t:t["entries"].append({"id":2,"document_id":1}),
+            lambda t:t["entries"][0].update(source_line=2),
+            lambda t:t["import_attachments"].append({"id":1,"guid":"QA"}),
+            lambda t:t["issued_originals"].append({"id":1,"document_id":1}),
+            lambda t:t["supplier_originals"].append({"id":1,"document_id":1}),
+            lambda t:t["bank_allocations"].append({"id":1,"invoice_id":1}),
+            lambda t:t["stock_operations"].append({"id":1,"document_id":1}),
+            lambda t:t["asset_lines"].append({"id":1,"document_id":1}),
+            lambda t:t["payroll_lines"].append({"id":1,"document_id":1}),
+            lambda t:t["import_sources"].append({"id":1,"record_id":1,"table_name":"documents"}),
+            lambda t:t["period_locks"].append({"id":1,"closed_through":"2027-01-02"}),
+            lambda t:t["doc_lines"][0].update(is_traceable=True),
+        ):
+            store,b,name,amounts=self._draft_case(mutate=mutate)
+            before=store.open(ACCOUNT,name);start=len(self.rest.requests)
+            with self.assertRaises(ValueError):store.save(ACCOUNT,b,1,"bad-line",[["doc_lines",2,"d",{}],["documents",1,"u",amounts(2256,451)]])
+            self.assertFalse(any(m=="POST" for m,_,_ in self.rest.requests[start:]))
+            self.assertEqual(store.open(ACCOUNT,name),before)
+        store,b,name,amounts=self._draft_case()
+        before=store.open(ACCOUNT,name)
+        with patch("store.MAX_DRAFT_REFERENCE_ROWS",1):
+            start=len(self.rest.requests)
+            with self.assertRaisesRegex(ValueError,"exceeds qualified bound"):store.save(ACCOUNT,b,1,"too-many-refs",[["doc_lines",2,"d",{}],["documents",1,"u",amounts(2256,451)]])
+            self.assertFalse(any(m=="POST" for m,_,_ in self.rest.requests[start:]))
+            self.assertEqual(store.open(ACCOUNT,name),before)
+        for p in ([["documents",1,"d",{}]], [["doc_lines",2,"d",{}]],
+                  [["doc_lines",2,"d",{"amount_minor":1001}]],
+                  [["doc_lines",2,"d",{}],["documents",1,"u",amounts(2256,450)]],
+                  [["doc_lines",2,"d",{}],["documents",1,"u",{"date":"2027-01-03",**amounts(2256,451)}]],
+                  [["doc_lines",2,"d",{}],["doc_lines",2,"d",{}]],
+                  [["doc_lines",3,"d",{}]], [["documents",2,"d",{}]],
+                  [["posting_revisions",1,"d",{}]], [["entries",1,"d",{}]],
+                  [["organizations",1,"d",{}]],
+                  [["doc_lines",2,"d",{}],["documents",1,"u",amounts(2256,451)],["organizations",1,"u",{"name":"unrelated edit"}]]):
+            start=len(self.rest.requests)
+            with self.assertRaises(ValueError):store.save(ACCOUNT,b,1,"bad",p)
+            self.assertFalse(any(m=="POST" for m,_,_ in self.rest.requests[start:]))
+            self.assertEqual(store.open(ACCOUNT,name),before)
+
+    def test_exact_draft_delete_race(self):
+        store,b,name,amounts=self._draft_case()
+        line=[["doc_lines",2,"d",{}],["documents",1,"u",amounts(2256,451)]]
+        edit=[["documents",1,"u",{"comment":"Concurrent editor"}]]
+        before=store.open(ACCOUNT,name);self.rest.barrier=threading.Barrier(2)
+        def run(x):
+            try:return self.store().save(ACCOUNT,b,1,x[0],x[1])
+            except Conflict:return "stale"
+        with ThreadPoolExecutor(max_workers=2)as pool:out=list(pool.map(run,(("delete",line),("edit",edit))))
+        self.rest.barrier=None
+        self.assertEqual(sum(r=="stale"for r in out),1)
+        now=store.open(ACCOUNT,name)
+        self.assertEqual(now["r"],2)
+        if out[0]=="stale":
+            self.assertEqual(now["tables"]["doc_lines"],before["tables"]["doc_lines"])
+            self.assertEqual(now["tables"]["documents"][0]["v"]["comment"],"Concurrent editor")
+        else:
+            self.assertEqual(now["tables"]["documents"][0]["v"]["total_minor"],2707)
+            self.assertFalse(any(r["v"]["id"]==2 for r in now["tables"]["doc_lines"]))
+
     def test_paged_exact_open_and_torn_read(self):
         self.seed()
         opened=self.store(10).open(ACCOUNT,"ru-2026:Romashka")
