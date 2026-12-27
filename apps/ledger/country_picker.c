@@ -1,8 +1,7 @@
-#include <ctype.h>
 // Startup and settings use the same read-only disclosure before choosing a profile.
 #include "country_picker.h"
+#include "storage_provider.h"
 #include <orion/commdlg/commdlg.h>
-#include "cloud_store.h"
 
 typedef struct {
   int configuration_id;
@@ -136,57 +135,36 @@ const db_configuration_t *ledger_pick_configuration(window_t *parent) {
   return picker_configuration((int)id);
 }
 
-
-size_t ledger_demo_choices(database_t *catalog,const char *share,ledger_demo_choice_t *out,size_t cap) {
-  if(!catalog || !share || !out || !cap)return 0;
-  size_t count=0;
+ledger_demo_choice_t ledger_demo_choice(database_t *catalog,const char *reviewed,const char *name) {
+  ledger_demo_choice_t demo={0};
+  if(!catalog || !reviewed || !*reviewed || !name || !*name || strlen(name)>=sizeof(demo.organization))return demo;
   result_node_t *rows=(result_node_t *)send_db_message(catalog,dbFetch,MAKEDWORD(TABLE_CONFIGURATIONS,0),NULL);
-  for(result_node_t *n=rows;n&&count<cap;n=n->next){
+  for(result_node_t *n=rows;n;n=n->next){
     const db_configuration_t *profile=*(db_configuration_t **)n->data;
-    ledger_demo_choice_t choice={.configuration_id=profile->id};
-    if(!ledger_cloud_demo_name(share,profile->code,choice.organization,sizeof(choice.organization)))continue;
-    snprintf(choice.country,sizeof(choice.country),"%s",profile->country);
-    snprintf(choice.code,sizeof(choice.code),"%s",profile->code);
-    out[count++]=choice;
+    if(strcmp(profile->code,reviewed))continue;
+    snprintf(demo.organization,sizeof(demo.organization),"%s",name);
+    demo.profile=(const db_configuration_t *)send_db_message(catalog,dbFind,MAKEDWORD(TABLE_CONFIGURATIONS,0),(void *)(intptr_t)profile->id);
+    break;
   }
   free_result_list(rows);
-  return count;
+  return demo;
 }
 
-typedef struct { size_t count; ledger_demo_choice_t choices[MAX_COMBOBOX_STRINGS]; } demo_picker_t;
 static result_t demo_picker_proc(window_t *w,uint32_t msg,uint32_t wp,void *arg) {
-  demo_picker_t *picker=w->userdata;
+  ledger_onboarding_logo(w,msg,ID_DEMO_PICK_LOGO);
   if(msg==evCreate){
-    picker=w->userdata=arg;
-    window_t *selector=get_window_item(w,ID_DEMO_PICK_DATABASE);
-    for(size_t i=0;i<picker->count;i++){
-      char label[352];
-      snprintf(label,sizeof(label),"%s — %s",picker->choices[i].organization,picker->choices[i].country);
-      if(strlen(label)>=sizeof(combobox_string_t)){
-        const char *code=picker->choices[i].code;
-        char region[3]={(char)toupper((unsigned char)code[0]),(char)toupper((unsigned char)code[1]),0};
-        snprintf(label,sizeof(label),"%s — %s",picker->choices[i].organization,region);
-      }
-      send_message(selector,cbAddString,0,label);
-    }
-    if(picker->count)send_message(selector,cbSetCurrentSelection,0,NULL);
-    enable_window(get_window_item(w,ID_DEMO_PICK_OPEN),picker->count!=0);
+    const ledger_demo_choice_t *demo=arg;
+    set_window_item_text(w,ID_DEMO_PICK_DATABASE,"%s",demo->organization);
+    set_window_item_text(w,ID_DEMO_PICK_COUNTRY,"%s",demo->profile->country);
     return true;
   }
   if(msg==evClose){end_dialog(w,0);return true;}
   if(msg!=evCommand || HIWORD(wp)!=btnClicked)return false;
   if(LOWORD(wp)==ID_DEMO_PICK_CANCEL){end_dialog(w,0);return true;}
-  if(LOWORD(wp)==ID_DEMO_PICK_OPEN){
-    int i=(int)send_message(get_window_item(w,ID_DEMO_PICK_DATABASE),cbGetCurrentSelection,0,NULL);
-    if(i>=0 && (size_t)i<picker->count)end_dialog(w,(uint32_t)picker->choices[i].configuration_id);
-    return true;
-  }
+  if(LOWORD(wp)==ID_DEMO_PICK_OPEN){end_dialog(w,1);return true;}
   return false;
 }
-const db_configuration_t *ledger_pick_demo(window_t *parent) {
-  demo_picker_t picker={0};
-  picker.count=ledger_demo_choices(g_ledger->catalog,g_ledger->share_dir,picker.choices,ARRAY_LEN(picker.choices));
-  if(!picker.count){message_box(parent,ui_tr("No reviewed cloud demo is configured in this build."),ui_tr("Open demo company"),MB_OK);return NULL;}
-  uint32_t id=show_dialog_from_form(&ledger_demo_pick_form,NULL,parent,demo_picker_proc,&picker);
-  return picker_configuration((int)id);
+
+bool ledger_confirm_demo(window_t *parent,const ledger_demo_choice_t *demo) {
+  return demo->profile && show_dialog_from_form(&ledger_demo_pick_form,NULL,parent,demo_picker_proc,(void *)demo)==1;
 }
