@@ -484,13 +484,11 @@ $(LEDGER_CONFIG_PARSER): apps/ledger/config_data.lua tools/embed_text.py
 $(BIN_DIR)/ledger$(EXE_EXT) $(BIN_DIR)/ledger-qa$(EXE_EXT) $(GEM_DIR)/ledger.gem $(BIN_DIR)/ledger-run$(EXE_EXT) $(BIN_DIR)/ledger-fixture-check$(EXE_EXT) $(patsubst apps/ledger/tests/%.c,$(BIN_DIR)/test_%$(EXE_EXT),$(wildcard apps/ledger/tests/*.c)): $(LEDGER_CONFIG_PARSER) $(LEDGER_BUILTIN_BUNDLE)
 
 # Ledger's in-process Appwrite provider uses system HTTPS, not a Python subprocess.
-# Other games/apps do not link these libraries. macOS ships CommonCrypto; Linux
-# uses the OpenSSL already required by the platform HTTPS build.
-ifneq ($(IS_WIN),1)
-LEDGER_CLOUD_LINK = -lcurl $(if $(filter Linux,$(UNAME_S)),-lcrypto)
+# Only Ledger links these libraries. macOS ships CommonCrypto. Linux and
+# Windows use OpenSSL for hashes and the Windows client also uses its RNG.
+LEDGER_CLOUD_LINK = -lcurl $(if $(filter Darwin,$(UNAME_S)),,-lcrypto) $(if $(IS_WIN),-ladvapi32)
 LEDGER_CLOUD_TARGETS = $(BIN_DIR)/ledger$(EXE_EXT) $(BIN_DIR)/ledger-qa$(EXE_EXT) $(GEM_DIR)/ledger.gem $(BIN_DIR)/ledger-fixture-check$(EXE_EXT) $(patsubst apps/ledger/tests/%.c,$(BIN_DIR)/test_%$(EXE_EXT),$(wildcard apps/ledger/tests/*.c))
 LIBS += $(if $(filter $(LEDGER_CLOUD_TARGETS),$@),$(LEDGER_CLOUD_LINK))
-endif
 
 $(BIN_DIR)/ledger-fixture-check$(EXE_EXT) $(BIN_DIR)/test_ledger_test$(EXE_EXT): apps/ledger/tests/fixtures/issued_original_fixture.h
 

@@ -119,7 +119,7 @@ bool ledger_cloud_demo_active(void){return false;}
 database_t *ledger_open_appwrite_demo(void){return NULL;}
 void ledger_cloud_close(void){}
 database_t *ledger_open_appwrite(void){
-  message_box(NULL,ui_tr("Appwrite storage currently requires macOS or Linux."),ui_tr("Cloud book"),MB_OK);
+  message_box(NULL,ui_tr("Cloud access is disabled in this build."),ui_tr("Cloud book"),MB_OK);
   return NULL;
 }
 #endif

@@ -2,8 +2,8 @@
 
 ## Decision on 27 December 2026
 
-**Synthetic testing only in all four markets.** The desktop candidate is
-Ledger 1.0 arm64. The original live recovery drill landed in
+**Synthetic testing only in all four markets.** The first desktop candidate
+was Ledger 1.0 arm64. The original live recovery drill landed in
 [main at 45c578b6](https://github.com/corepunch/orion-ui/commit/45c578b6eac69b017b257f6b6f1f57de11849e95).
 The follow-up below uses its verified synthetic snapshots for
 [#487](https://github.com/corepunch/orion-ui/issues/487). The packaged
@@ -28,6 +28,33 @@ from a reconciliation. Keep original-document archiving under
 [#415](https://github.com/corepunch/orion-ui/issues/415) and wider workflows
 under [#371](https://github.com/corepunch/orion-ui/issues/371). See the
 [coverage matrix](country-release-readiness.md) for the local engine.
+
+## Windows x64 on 27 December 2026
+
+The [Windows check](https://github.com/corepunch/orion-ui/actions/runs/52167509979)
+used the UCRT64 client and the DLLs and settings from the unpacked Ledger
+ZIP. The entry screen offered sign-in, signup and the shared guest demo
+for DE, GB, IE and MT. The packaged client was tested through the native
+provider in a test executable alongside Ledger. The live steps ran with
+the system directory on PATH and no operator key.
+
+* One disposable identity registered, signed out and signed back in.
+  Registration is independent of the country selected for a book.
+* A separate disposable owner created one book per country, saved a
+  different organization name in each, signed out and signed back in.
+  All four reopened books matched both the expected country and the edit.
+  The service accepted the owner's test deletion request.
+  The operator verified zero active sessions and removed both disposable
+  users and the 22 rows belonging to the four-book test.
+* The guest changed a counterparty in Musterfirma GmbH, reopened the book,
+  restored the original name and reopened it again. Each read contained
+  146 rows including 10 documents and 48 entries. The approved guest
+  fixture is German across all four entry points.
+
+The [platform workflow](../../../.github/workflows/platform-builds.yml)
+runs the offline startup and archive writer checks, then tests all four
+welcome screens with `--check-r1` from the extracted download. The live
+account and book checks above were an explicit one-off qualification.
 
 ## Live ordinary books
 

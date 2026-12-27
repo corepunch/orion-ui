@@ -11,13 +11,17 @@
 #include <lauxlib.h>
 #include <stdint.h>
 #include <time.h>
-#include <unistd.h>
+#include <platform/platform.h>
 #ifdef __APPLE__
 #include <CommonCrypto/CommonDigest.h>
 #include <stdlib.h>
 #else
 #include <openssl/evp.h>
+#ifdef _WIN32
+#include <openssl/rand.h>
+#else
 #include <sys/random.h>
+#endif
 #endif
 
 #define AW_ORIGIN "https://fra.cloud.appwrite.io/v1"
@@ -63,6 +67,11 @@ static int aw_http(lua_State *L){
   AW_OPT(CURLOPT_URL,url);AW_OPT(CURLOPT_HTTPHEADER,hs);AW_OPT(CURLOPT_CUSTOMREQUEST,method);
   AW_OPT(CURLOPT_COOKIEFILE,"");AW_OPT(CURLOPT_PROXY,"");AW_OPT(CURLOPT_FOLLOWLOCATION,0L);
   AW_OPT(CURLOPT_SSL_VERIFYPEER,1L);AW_OPT(CURLOPT_SSL_VERIFYHOST,2L);AW_OPT(CURLOPT_NOSIGNAL,1L);
+#ifdef _WIN32
+  // The portable ZIP has no MSYS2 CA bundle. Trust the Windows root store.
+  AW_OPT(CURLOPT_CAINFO,NULL);AW_OPT(CURLOPT_CAPATH,NULL);
+  AW_OPT(CURLOPT_SSL_OPTIONS,(long)CURLSSLOPT_NATIVE_CA);
+#endif
   AW_OPT(CURLOPT_CONNECTTIMEOUT,6L);AW_OPT(CURLOPT_TIMEOUT,(long)(remaining<25?remaining:25));AW_OPT(CURLOPT_WRITEFUNCTION,aw_receive);AW_OPT(CURLOPT_WRITEDATA,&b);
   if(payload){AW_OPT(CURLOPT_POSTFIELDS,payload);AW_OPT(CURLOPT_POSTFIELDSIZE_LARGE,(curl_off_t)n);}
   if(ok)ok=curl_easy_perform(c)==CURLE_OK && curl_easy_getinfo(c,CURLINFO_RESPONSE_CODE,&code)==CURLE_OK;
@@ -140,12 +149,14 @@ static int aw_archive_append(lua_State *L){
 static int aw_id(lua_State *L){unsigned char raw[16];
 #ifdef __APPLE__
   arc4random_buf(raw,sizeof(raw));
+#elif defined(_WIN32)
+  if(RAND_bytes(raw,sizeof(raw))!=1)return luaL_error(L,"Random IDs unavailable.");
 #else
   size_t i=0;while(i<sizeof(raw)){ssize_t n=getrandom(raw+i,sizeof(raw)-i,0);if(n<=0)return luaL_error(L,"Random IDs unavailable.");i+=(size_t)n;}
 #endif
   char text[33];for(int j=0;j<16;j++)snprintf(text+2*j,3,"%02x",raw[j]);lua_pushstring(L,text);return 1;
 }
-static int aw_wait(lua_State *L){lua_Integer s=luaL_checkinteger(L,1);if(s<1||s>121||s>=ledger_aw.deadline-aw_now())return luaL_error(L,"Operation exceeded its retry budget; reopen before retrying.");sleep((unsigned)s);return 0;}
+static int aw_wait(lua_State *L){lua_Integer s=luaL_checkinteger(L,1);if(s<1||s>121||s>=ledger_aw.deadline-aw_now())return luaL_error(L,"Operation exceeded its retry budget; reopen before retrying.");axSleep((longTime_t)s*1000);return 0;}
 static void aw_fields(lua_State *L,xmlNodePtr row){
   lua_newtable(L);
   for(xmlAttrPtr a=row->properties;a;a=a->next){xmlChar *v=xmlGetProp(row,a->name);lua_pushstring(L,v?(char*)v:"");lua_setfield(L,-2,(char*)a->name);xmlFree(v);}

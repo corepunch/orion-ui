@@ -20,12 +20,15 @@
 // The dedicated visual harness is the outer shell and must run its own render loop.
 #undef ui_is_running
 #undef ui_request_quit
-static bool aw_welcome_seen,aw_auth_masked;
+static bool aw_welcome_seen,aw_auth_masked,aw_cloud_enabled;
 // Creation hooks run before the dialog initializes its controls. Inspect the final state.
 static void aw_on_destroy(window_t *w,uint32_t msg,uint32_t wp,void *arg,void *unused){
   (void)msg;(void)wp;(void)arg;(void)unused;
   if(!(w->flags&WINDOW_DIALOG))return;
   if(get_window_item(w,ID_STORAGE_PICK_LOGIN)){
+    aw_cloud_enabled=!window_is_disabled(get_window_item(w,ID_STORAGE_PICK_LOGIN)) &&
+      !window_is_disabled(get_window_item(w,ID_STORAGE_PICK_SIGNUP)) &&
+      !window_is_disabled(get_window_item(w,ID_STORAGE_PICK_DEMO));
     aw_welcome_seen=window_is_disabled(get_window_item(w,ID_STORAGE_PICK_LOGIN)) &&
       window_is_disabled(get_window_item(w,ID_STORAGE_PICK_SIGNUP)) &&
       window_is_disabled(get_window_item(w,ID_STORAGE_PICK_DEMO)) &&
@@ -182,13 +185,43 @@ static void startup_paths(void){
 #ifdef LEDGER_NATIVE_APPWRITE
 #include "ledger_guest_save_check.h"
 
+// Run from the extracted download with this executable copied next to Ledger.
+// The ordinary test uses the disabled developer configuration instead.
+static int check_r1_welcome(void){
+  const char *profiles[]={"de-2026","gb-2026","ie-2026","mt-2026"};
+  for(size_t i=0;i<ARRAY_LEN(profiles);i++){
+    char *args[]={"ledger","--config",(char *)profiles[i],"--no-assistant"};
+    aw_cloud_enabled=false;
+    register_window_hook(evDestroy,aw_on_destroy,NULL);
+    bool running=g_ui_runtime.running;
+    g_ui_runtime.running=false;
+    bool opened=gem_init(4,args,0);
+    g_ui_runtime.running=running;
+    deregister_window_hook(evDestroy,aw_on_destroy,NULL);
+    bool ok=!opened && aw_cloud_enabled && g_ledger && !g_ledger->ib &&
+      !g_ledger->data_dir[0] && !ledger_cloud_native_active() &&
+      ledger_catalog_has_configuration(g_ledger->catalog,profiles[i]);
+    if(ok){
+      ledger_cloud_options_t options=ledger_cloud_native_options(g_ledger->share_dir);
+      ok=options.accounts && options.signup && options.synthetic &&
+        !strcmp(options.demo_profile,"de-2026") && !strcmp(options.demo_name,"Musterfirma GmbH (DEMO)");
+    }
+    gem_shutdown();
+    fprintf(stderr,"R1 welcome %s login, signup, demo: %s\n",profiles[i],ok?"PASS":"FAIL");
+    if(!ok)return 1;
+  }
+  return 0;
+}
+
 static bool await_guest_save_slot(void) {
   // The guest service permits at most one committed edit per second.
-  return sleep(2)==0;
+  axSleep(2000);
+  return true;
 }
 #endif
 int main(int argc,char **argv){
 #ifdef LEDGER_NATIVE_APPWRITE
+  if(argc==2 && !strcmp(argv[1],"--check-r1"))return check_r1_welcome();
   // Render the actual current synthetic book in an isolated scratch folder. No user book or desktop capture.
   if(argc==6 && !strcmp(argv[1],"--visual-demo")){
     const char *code=argv[3];int port=atoi(argv[2]);
@@ -235,5 +268,6 @@ int main(int argc,char **argv){
     gem_shutdown();axRCStop();ui_shutdown_graphics();return check_guest && !opened?1:0;
   }
 #endif
+  if(argc!=1)return 2;
   TEST_START("Native Ledger startup");startup_paths();TEST_END();
 }
