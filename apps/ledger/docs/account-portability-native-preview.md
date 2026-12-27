@@ -1,6 +1,6 @@
 # Native committed account archive — disabled isolated product wiring
 
-**Not deployed or commercially available.** The proof in #473 is reused in
+**Not deployed to the owner service or commercially available.** The proof in #473 is reused in
 actual native provider code, but this is an isolated capability only. The
 ordinary/private and public demo product gates remain false; the packaged
 `account_export_preview` flag is false. The server requires the separate
@@ -11,9 +11,10 @@ shipping native transport still pins the existing owner origin and project;
 it cannot reach this isolated server capability even if a local preview flag
 were edited. Actual provider-native qualification requires a separately
 approved isolated QA build with a compile-time pinned endpoint/project, not
-a generic runtime endpoint override and not an owner-service deployment. There
-is no actual provider deployment, new schema, migration, deletion request,
-account mutation, offline editable fallback or new privileged client key.
+a generic runtime endpoint override and not an owner-service deployment. The
+original preview commit includes no owner deployment, new schema, migration,
+deletion request, account mutation, offline editable fallback or new
+privileged client key. See the later isolated provider witness below.
 
 ## Native path
 
@@ -85,10 +86,17 @@ qualifications cover other metadata/original/cursor/membership/NZ/deletion
 pending failures. Native source legal semantics are the exact existing narrow
 native helper; no supplier authenticity or general legal compliance claim.
 
+## Subsequent actual isolated provider witness
+
+See [actual isolated Appwrite qualification](account-portability-live-isolated.md)
+for the later two-account ordinary-password native test, exact indexed
+scoped cursor/revision denials and full no-write row-digest comparison.
+The original evidence above remains the native test-seam result.
+
 ## Still not qualified
 
-Actual provider isolated indexed cursor/read consistency and current-session
-metadata in this route, production-scale timeout/cancellation, crash cleanup,
+Actual multi-book/issued-payload/impersonation/MFA provider qualification,
+production-scale timeout/cancellation, crash cleanup,
 actual positive human Powerbox-selected destination on shipping signed Mac,
 non-book personal-data scope, policy-approved deletion/retention worker and
 actual public/normal enablement. Existing ordinary cloud gate remains false.
