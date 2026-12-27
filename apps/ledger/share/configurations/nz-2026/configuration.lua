@@ -1,7 +1,7 @@
 -- Accounting data only. Posting behaviour is separate in rules.lua.
 return {
   settings = {
-    { id = 1, code = "nz-2026", name = "New Zealand 2026 (development)", country = "New Zealand", currency = "NZD", currency_code = "NZD", language = "en", tax_name = "GST", tax_id_name = "GST registration number", version = "0.2.2026", cash_account_id = 1, opening_account_id = 9, basis = "Development profile: historical 2026 service invoices plus reviewed 2027 ordinary supplier-issued domestic NZD service evidence. Not a complete filing solution; see COVERAGE.md." },
+    { id = 1, code = "nz-2026", name = "New Zealand 2026 (development)", country = "New Zealand", currency = "NZD", currency_code = "NZD", language = "en", tax_name = "GST", tax_id_name = "GST registration number", version = "0.2.2026", cash_account_id = 1, bank_account_id = 1, opening_account_id = 9, basis = "Development profile: historical 2026 service invoices plus reviewed 2027 ordinary supplier-issued domestic NZD service evidence. Not a complete filing solution; see COVERAGE.md." },
   },
   import_options = {
     { id = 1, enterprise_data_xml = false, onecd_file = false, onecd_stage_xml = false, unf_odata_catalogs = false, camt053_v08_preview = false },
@@ -52,6 +52,7 @@ return {
     { id = 3, doc_type_id = 2, name = "Taxable supply information", template = "taxable-supply-info.html", optional = true, validate_script = "validate_invoice", valid_from = "2027-01-01", valid_to = "2027-12-31", basis = "One possible supplier-issued record of an ordinary NZ domestic taxable service, not a mandatory tax invoice" },
     { id = 4, doc_type_id = 5, name = "Supply correction information", template = "supply-correction-information.html", optional = true, validate_script = "refuse_direct_supply_correction", valid_from = "2027-01-01", valid_to = "2027-12-31", basis = "Precisely linked to the retained original; only the explicit local cancellation workflow may issue this document" },
     { id = 2, doc_type_id = 0, report = "vat_summary", name = "GST working paper (not a return)", template = "tax-working-paper.html", basis = "Internal reconciliation only; no statutory return mapping" },
+    { id = 7, doc_type_id = 0, report = "exact_bank", name = "Bank Ledger (internal, exact)", template = "bank-ledger.html", basis = "Internal posted-evidence report only; not a bank statement or statutory filing" },
   },
   regulations = {
     { id = 1, area = "vat", title = "GST rates and guidance", reference = "New Zealand tax authority; reviewed 2026-10-28", valid_from = "2026-01-01", url = "https://www.ird.govt.nz/gst" },

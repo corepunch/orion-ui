@@ -16,7 +16,7 @@ typedef struct {
   const db_entry_t *entry;
   const db_revision_entry_t *snapshot;
   management_doc_t *doc;
-  int64_t minor;
+  int64_t minor, bank_balance;
 } management_entry_t;
 typedef struct {
   const db_account_t *account;
@@ -34,7 +34,8 @@ typedef struct {
   management_balance_t *balances;
   size_t doc_count, entry_count, snapshot_count, balance_count;
   int64_t totals[6];
-  bool journal;
+  bool journal, bank;
+  management_balance_t *bank_account;
 } management_t;
 
 static result_node_t *management_fetch(database_t *db,int table){
@@ -144,7 +145,7 @@ static bool management_collect(management_t *r){
   r->lock=record;
   if(!s||s->id!=1||!r->org||r->org->id!=1||!r->org->name[0]||r->period->id!=1||(r->lock&&r->lock->id!=1)||(!strcmp(s->code,"gb-2026")?strcmp(s->currency_code,"GBP"):
      !strcmp(s->code,"nz-2026")?strcmp(s->currency_code,"NZD"):
-     (!strcmp(s->code,"ie-2026")||!strcmp(s->code,"mt-2026"))?strcmp(s->currency_code,"EUR"):1))return false;
+     (!strcmp(s->code,"ie-2026")||!strcmp(s->code,"mt-2026")||(r->bank&&!strcmp(s->code,"de-2026")))?strcmp(s->currency_code,"EUR"):1))return false;
   if(r->lock&&r->lock->closed_through[0]&&!ledger_valid_date(r->lock->closed_through))return false;
   if((r->period->date_from[0]&&!ledger_valid_date(r->period->date_from))||
      (r->period->date_to[0]&&!ledger_valid_date(r->period->date_to))||
@@ -250,6 +251,25 @@ static bool management_collect(management_t *r){
   }
   if(r->totals[0]!=r->totals[1]||r->totals[2]!=r->totals[3]||r->totals[4]!=r->totals[5])goto fail;
   qsort(r->entries,r->entry_count,sizeof(*r->entries),management_date_order);
+  if(r->bank){
+    // Explicit national configuration role. Only the reviewed domestic GL
+    // bank account is admissible, never a cash or foreign-currency account.
+    management_balance_t *bank=management_account(r,s->bank_account_id);
+    bool de=!strcmp(s->code,"de-2026");
+    if(!bank||bank->account->currency||strcmp(bank->account->code,de?"1200":"1000")||
+       (de&&s->cash_account_id==s->bank_account_id))goto fail;
+    r->bank_account=bank;
+    int64_t running=bank->opening;
+    for(i=0;i<r->entry_count;i++){
+      management_entry_t *v=&r->entries[i];const db_entry_t *e=v->entry;
+      if(management_before(r,e->date))continue;
+      bool dr=e->debit_id==bank->account->id, cr=e->credit_id==bank->account->id;
+      if(dr&&!management_add(&running,v->minor))goto fail;
+      if(cr&&!management_sub(&running,v->minor))goto fail;
+      v->bank_balance=running;
+    }
+    if(running!=bank->closing)goto fail;
+  }
   return true;
 fail:
   free_result_list(rows);return false;
@@ -271,9 +291,19 @@ static bool management_value(void *userdata,int row,const char*name,char*out,siz
   if(!strcmp(name,"period.closed_through"))return management_text(out,sz,r->lock&&r->lock->closed_through[0]?r->lock->closed_through:"Not closed");
   static const char *names[]={"opening_dr","opening_cr","debit_turnover","credit_turnover","closing_dr","closing_cr"};
   if(!strncmp(name,"totals.",7))for(size_t i=0;i<6;i++)if(!strcmp(name+7,names[i]))return management_amount(out,sz,r->totals[i]);
+  if(r->bank&&!strncmp(name,"bank.",5)){
+    const management_balance_t *b=r->bank_account;
+    if(!strcmp(name,"bank.code"))return management_text(out,sz,b->account->code);
+    if(!strcmp(name,"bank.name"))return management_text(out,sz,b->account->name);
+    if(!strcmp(name,"bank.opening"))return management_amount(out,sz,b->opening);
+    if(!strcmp(name,"bank.receipts"))return management_amount(out,sz,b->debit);
+    if(!strcmp(name,"bank.payments"))return management_amount(out,sz,b->credit);
+    if(!strcmp(name,"bank.closing"))return management_amount(out,sz,b->closing);
+    return false;
+  }
   if(row<=0)return false;
   size_t i=(size_t)row-1;
-  if(!r->journal){
+  if(!r->journal&&!r->bank){
     if(i>=r->balance_count)return false;
     management_balance_t*b=&r->balances[i];
     if(!strcmp(name,"account.code"))return management_text(out,sz,b->account->code);
@@ -284,6 +314,12 @@ static bool management_value(void *userdata,int row,const char*name,char*out,siz
   }
   if(i>=r->entry_count)return false;
   management_entry_t *v=&r->entries[i];const db_entry_t*e=v->entry;management_doc_t*d=v->doc;
+  if(r->bank){
+    int account=r->bank_account->account->id;
+    if(!strcmp(name,"receipt"))return management_amount(out,sz,e->debit_id==account?v->minor:0);
+    if(!strcmp(name,"payment"))return management_amount(out,sz,e->credit_id==account?v->minor:0);
+    if(!strcmp(name,"balance"))return management_amount(out,sz,v->bank_balance);
+  }
   if(!strcmp(name,"entry_id"))return management_number(out,sz,e->id);
   if(!strcmp(name,"document_id"))return management_number(out,sz,d->doc->id);
   if(!strcmp(name,"revision_id"))return management_number(out,sz,d->rev->id);
@@ -303,18 +339,27 @@ static bool management_value(void *userdata,int row,const char*name,char*out,siz
 }
 static bool management_rows(void*userdata,const char*name,int parent,script_template_emit_t emit,void*target){
   management_t*r=userdata;(void)parent;
-  if(!r->journal&&!strcmp(name,"balances")){for(size_t i=0;i<r->balance_count;i++){management_balance_t*b=&r->balances[i];if(b->opening||b->debit||b->credit||b->closing)emit((int)i+1,target);}return true;}
+  if(r->bank&&!strcmp(name,"bank_rows")){
+    int account=r->bank_account->account->id;
+    for(size_t i=0;i<r->entry_count;i++){
+      const db_entry_t *e=r->entries[i].entry;
+      if(!management_before(r,e->date)&&(e->debit_id==account||e->credit_id==account))emit((int)i+1,target);
+    }
+    return true;
+  }
+  if(!r->journal&&!r->bank&&!strcmp(name,"balances")){for(size_t i=0;i<r->balance_count;i++){management_balance_t*b=&r->balances[i];if(b->opening||b->debit||b->credit||b->closing)emit((int)i+1,target);}return true;}
   if(r->journal&&!strcmp(name,"journal_rows")){for(size_t i=0;i<r->entry_count;i++)if(!management_before(r,r->entries[i].entry->date))emit((int)i+1,target);return true;}
   return false;
 }
 bool ledger_management_report_form(const db_print_form_t *form){
   return form&&!form->doc_type_id&&
     ((!strcmp(form->report,"exact_balances")&&!strcmp(form->template,"trial-balance.html"))||
-     (!strcmp(form->report,"exact_journal")&&!strcmp(form->template,"general-journal.html")));
+     (!strcmp(form->report,"exact_journal")&&!strcmp(form->template,"general-journal.html"))||
+     (!strcmp(form->report,"exact_bank")&&!strcmp(form->template,"bank-ledger.html")));
 }
 bool ledger_management_report_render(const db_print_form_t *form,const char *template_text,char **out,char *error,size_t cap){
   if(!ledger_management_report_form(form)||!g_ledger||!g_ledger->ib||!g_ledger->cfg||!out||!error||!cap)return false;
-  management_t r={.ib=g_ledger->ib,.cfg=g_ledger->cfg,.journal=!strcmp(form->report,"exact_journal")};
+  management_t r={.ib=g_ledger->ib,.cfg=g_ledger->cfg,.journal=!strcmp(form->report,"exact_journal"),.bank=!strcmp(form->report,"exact_bank")};
   *out=NULL;
   bool ok=management_collect(&r);
   if(ok){const script_template_source_t source={&r,management_value,management_rows,NULL};

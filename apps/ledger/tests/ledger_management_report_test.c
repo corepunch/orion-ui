@@ -217,6 +217,110 @@ static void report_country(const char*cc,const char*currency){
   ledger_script_close();database_discard_on_destroy(report_book.ib);destroy_database(report_book.ib);destroy_database(report_book.cfg);
   free(mock.bytes);g_ledger=NULL;PASS();
 }
+// Author only disposable native postings in a fresh fixture, then render the
+// identical persisted v11 bytes through the current online provider schema.
+static int bank_report_invoice(const char *code,int party,const char *date,const char *kind,bool post){
+  const db_doc_type_t *type=(void*)send_db_message(g_ledger->cfg,dbFind,MAKEDWORD(TABLE_DOC_TYPES,ledger_field(g_ledger->cfg,TABLE_DOC_TYPES,"code")),(void*)code);
+  if(!type)return 0;
+  db_document_t d={.doc_type_id=type->id,.counterparty_id=party,.rate=1};
+  snprintf(d.date,sizeof(d.date),"%s",date);snprintf(d.supply_date,sizeof(d.supply_date),"%s",date);
+  snprintf(d.tax_date,sizeof(d.tax_date),"%s",date);snprintf(d.due_date,sizeof(d.due_date),"%s",date);
+  snprintf(d.supply_kind,sizeof(d.supply_kind),"%s",kind);snprintf(d.tax_scheme,sizeof(d.tax_scheme),"ordinary");
+  const db_document_t *row=(void*)send_db_message(g_ledger->ib,dbInsert,TABLE_DOCUMENTS,&d);
+  if(!row)return 0;int id=row->id;
+  db_doc_line_t line={.document_id=id,.item_id=1,.vat_rate_id=1,.quantity=1,.price=100};
+  if(!send_db_message(g_ledger->ib,dbInsert,TABLE_DOC_LINES,&line))return 0;
+  return !post||ledger_post(g_ledger->ib,g_ledger->cfg,id)?id:0;
+}
+static int bank_report_payment(const char *code,int party,int invoice,const char *date,const char *key,const char *amount){
+  const db_doc_type_t *type=(void*)send_db_message(g_ledger->cfg,dbFind,MAKEDWORD(TABLE_DOC_TYPES,ledger_field(g_ledger->cfg,TABLE_DOC_TYPES,"code")),(void*)code);
+  if(!type)return 0;
+  db_document_t d={.doc_type_id=type->id,.counterparty_id=party,.bank_account_id=1};
+  snprintf(d.date,sizeof(d.date),"%s",date);snprintf(d.bank_transaction,sizeof(d.bank_transaction),"%s",key);
+  snprintf(d.bank_amount,sizeof(d.bank_amount),"%s",amount);
+  const db_document_t *row=(void*)send_db_message(g_ledger->ib,dbInsert,TABLE_DOCUMENTS,&d);
+  if(!row)return 0;int id=row->id;
+  db_bank_allocation_t a={.document_id=id,.invoice_id=invoice};snprintf(a.amount,sizeof(a.amount),"%s",amount);
+  return send_db_message(g_ledger->ib,dbInsert,TABLE_BANK_ALLOCATIONS,&a)&&ledger_post(g_ledger->ib,g_ledger->cfg,id)?id:0;
+}
+static bool bank_report_html(int form,const char *dir,const char *name,const char *open,const char *receipts,const char *payments,const char *close,const char *rows,const char *balance,bool reversal){
+  char path[512],error[1024];snprintf(path,sizeof(path),"%s/%s.html",dir,name);
+  if(!ledger_preview_report_to(form,path,error,sizeof(error))){fprintf(stderr,"Bank report: %s\n",error);return false;}
+  char *html=report_read(path);bool ok=html&&report_html_equals(html,"string(//*[@id='opening'])",open)&&
+    report_html_equals(html,"string(//*[@id='receipts'])",receipts)&&report_html_equals(html,"string(//*[@id='payments'])",payments)&&
+    report_html_equals(html,"string(//*[@id='closing'])",close)&&report_html_equals(html,"string(count(//tbody/tr))",rows)&&
+    (!balance||report_html_equals(html,"string(//tbody/tr[last()]/td[8])",balance))&&
+    (!!strstr(html,"Reverses document #")==reversal)&&(!strcmp(rows,"0")||strstr(html,"retained entry #"));
+  free(html);return ok;
+}
+static void bank_report_country(const char *cc,const char *country,const char *orgvat,const char *partyvat,const char *supplier_vat,const char *kind){
+  char title[160];snprintf(title,sizeof(title),"%s exact bank GL report: native allocated movements, receipt/payment/reversal, idle period and online reopen",cc);TEST(title);
+  memset(&report_book,0,sizeof(report_book));g_ledger=&report_book;
+  bool de=!strcmp(country,"DE");int form=de?11:7;
+  snprintf(report_book.configuration,sizeof(report_book.configuration),"%s",cc);
+  snprintf(report_book.config_dir,sizeof(report_book.config_dir),"apps/ledger/share/configurations/%s",cc);
+  char cfg[512],dir[128],path[512],error[1024],before[512],after[512],seed[4096];
+  snprintf(cfg,sizeof(cfg),"%s/configuration.lua",report_book.config_dir);
+  report_book.cfg=ledger_test_writable_seed("cfg","db_schema_xml",&ledger_cfg_schema,cfg);ASSERT_NOT_NULL(report_book.cfg);
+  ASSERT_TRUE(ledger_test_directory(dir,sizeof(dir)));
+  snprintf(path,sizeof(path),"%s/seed.xml",dir);
+  const char *reg=!strcmp(country,"MT")?"article10":"vat";
+  snprintf(seed,sizeof(seed),"<ib orion-version=\"11\"><organizations><organization id=\"1\" name=\"QA Bank &amp; Reports\" country_code=\"%s\" vat_id=\"%s\" registration_kind=\"%s\" address=\"QA Synthetic Address\" legal_details=\"Synthetic registration\" vat_verified_on=\"2026-10-01\" vat_verification_reference=\"SYNTHETIC\"/></organizations><counterparties><counterparty id=\"1\" name=\"QA Synthetic customer\" country_code=\"%s\" vat_id=\"%s\" registration_kind=\"%s\" address=\"QA Synthetic Address\" vat_verified_on=\"2026-10-01\" vat_verification_reference=\"SYNTHETIC\"/><counterparty id=\"2\" name=\"QA Synthetic supplier\" country_code=\"%s\" vat_id=\"%s\" registration_kind=\"%s\" address=\"QA Synthetic Address\" vat_verified_on=\"2026-10-01\" vat_verification_reference=\"SYNTHETIC\"/></counterparties><items><item id=\"1\" name=\"QA Service\" sku=\"QA-SERVICE\" unit_id=\"%d\" vat_rate_id=\"1\" kind=\"service\"/></items><bank_accounts><bank_account id=\"1\" organization_id=\"1\" number=\"QA-OWN-BANK\"/></bank_accounts></ib>",country,orgvat,reg,country,partyvat,reg,country,supplier_vat,reg,de?4:1);
+  ASSERT_TRUE(file_write_new(path,seed,strlen(seed)));
+  report_book.ib=ledger_test_infobase(path);ASSERT_NOT_NULL(report_book.ib);
+  register_database("cfg",report_book.cfg);register_database("ib",report_book.ib);
+  snprintf(report_book.data_dir,sizeof(report_book.data_dir),"%s",report_book.ib->source_path);
+  char *slash=strrchr(report_book.data_dir,'/');ASSERT_NOT_NULL(slash);*slash=0;
+  ASSERT_TRUE(ledger_script_open(report_book.config_dir,report_book.data_dir));
+  ASSERT_TRUE(ledger_apply_extensions(report_book.ib,report_book.cfg));
+  int sale=bank_report_invoice(de?"outgoing_invoice":"sale",1,"2027-01-03",kind,true);
+  ASSERT_TRUE(sale);
+  if(de){db_issued_original_t original;ASSERT(ledger_original_issue(sale,9,&original,error,sizeof(error)),error);}
+  const char *receive=de?"bank_in_allocated":"bank_in";
+  int first=bank_report_payment(receive,1,sale,"2027-01-04","QA-OPENING-RECEIPT","40.01");ASSERT_TRUE(first);
+  int second=bank_report_payment(receive,1,sale,"2027-02-04","QA-PERIOD-RECEIPT","20.03");ASSERT_TRUE(second);
+  if(!de){int purchase=bank_report_invoice("purchase",2,"2027-01-05",kind,true);ASSERT_TRUE(purchase);
+    ASSERT_TRUE(bank_report_payment("bank_out",2,purchase,"2027-02-05","QA-PERIOD-PAYMENT","10.07"));}
+  ASSERT_TRUE(bank_report_invoice(de?"outgoing_invoice":"sale",1,"2027-02-06",kind,false));
+  // Close only after removing the open draft from the historical close range.
+  ASSERT_TRUE(ledger_close_through(report_book.ib,"2027-01-31"));
+  ASSERT_TRUE(ledger_reverse_posting(report_book.ib,report_book.cfg,second,"2027-03-01","QA later bank reversal"));
+  ASSERT_TRUE(send_db_message(report_book.ib,dbSave,0,NULL));
+  char *bytes=report_read(report_book.ib->source_path);ASSERT_NOT_NULL(bytes);
+  database_t *prior=report_book.ib;
+  report_book.ib=create_database_with_schema("ib","ledger_ib",ledger_cloud_book_schema(),"");ASSERT_NOT_NULL(report_book.ib);
+  ASSERT_TRUE(db_schema_xml_open_provider(report_book.ib,bytes,strlen(bytes),report_refuse,NULL));
+  register_database("ib",report_book.ib);database_discard_on_destroy(prior);destroy_database(prior);
+  ledger_script_close();report_book.data_dir[0]=0;ASSERT_TRUE(ledger_script_open(report_book.config_dir,NULL));
+  ASSERT_TRUE(ledger_report_session_start(report_book.ib,report_book.cfg));
+  snprintf(before,sizeof(before),"%s/before.xml",dir);snprintf(after,sizeof(after),"%s/after.xml",dir);
+  ASSERT_TRUE(db_schema_xml_export_copy(report_book.ib,before));
+  ASSERT_TRUE(report_period("2027-02-01","2027-02-28",true));
+  ASSERT_TRUE(bank_report_html(form,dir,"feb","40.01","20.03",de?"0.00":"10.07",de?"60.04":"49.97",de?"1":"2",de?"60.04":"49.97",false));
+  ASSERT_TRUE(report_period("2027-03-01","2027-03-31",true));
+  ASSERT_TRUE(bank_report_html(form,dir,"mar",de?"60.04":"49.97","0.00","20.03",de?"40.01":"29.94","1",de?"40.01":"29.94",true));
+  ASSERT_TRUE(report_period("2027-04-01","2027-04-30",true));
+  ASSERT_TRUE(bank_report_html(form,dir,"idle",de?"40.01":"29.94","0.00","0.00",de?"40.01":"29.94","0",NULL,false));
+  ASSERT_TRUE(db_schema_xml_export_copy(report_book.ib,after));
+  char *a=report_read(before),*b=report_read(after);ASSERT(a&&b&&!strcmp(a,b)&&!report_book.ib->dirty,"native online report selection/export leaves all persisted rows identical");free(a);free(b);free(bytes);
+  // Corrupt current retained amount and unsupported role, independently.
+  result_node_t *entries=(void*)send_db_message(report_book.ib,dbFetch,MAKEDWORD(TABLE_ENTRIES,ledger_field(report_book.ib,TABLE_ENTRIES,"document_id")),(void*)(intptr_t)first);
+  ASSERT_NOT_NULL(entries);db_entry_t original=**(db_entry_t**)entries->data,corrupt=original;free_result_list(entries);corrupt.amount_minor++;
+  snprintf(path,sizeof(path),"%s/refused.html",dir);
+  ASSERT_TRUE(db_schema_xml(report_book.ib,dbUpdate,TABLE_ENTRIES,&corrupt));
+  ASSERT_FALSE(ledger_preview_report_to(form,path,error,sizeof(error)));ASSERT_FALSE(report_read(path));
+  ASSERT_TRUE(db_schema_xml(report_book.ib,dbUpdate,TABLE_ENTRIES,&original));
+  corrupt=original;corrupt.source_currencies_set=true;ASSERT_TRUE(db_schema_xml(report_book.ib,dbUpdate,TABLE_ENTRIES,&corrupt));
+  ASSERT_FALSE(ledger_preview_report_to(form,path,error,sizeof(error)));ASSERT_FALSE(report_read(path));
+  ASSERT_TRUE(db_schema_xml(report_book.ib,dbUpdate,TABLE_ENTRIES,&original));
+  const db_setting_t *settings=(void*)send_db_message(report_book.cfg,dbFind,TABLE_SETTINGS,(void*)(intptr_t)1);ASSERT_NOT_NULL(settings);
+  db_setting_t wrong=*settings;wrong.bank_account_id=de?8:2;
+  // The configuration is read-only in normal use; test the runtime guard
+  // against a deliberately malformed synthetic configuration record.
+  ASSERT_TRUE(db_schema_xml(report_book.cfg,dbUpdate,TABLE_SETTINGS,&wrong));
+  ASSERT_FALSE(ledger_preview_report_to(form,path,error,sizeof(error)));ASSERT_FALSE(report_read(path));
+  ledger_script_close();database_discard_on_destroy(report_book.ib);destroy_database(report_book.ib);destroy_database(report_book.cfg);g_ledger=NULL;PASS();
+}
 int main(int argc,char **argv){
   TEST_START("Ledger exact internal management reports");
   test_env_init();ui_set_language("en");
