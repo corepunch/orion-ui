@@ -98,6 +98,29 @@ still await operator review. Keep both files restricted. Missing evidence,
 a changed digest or conflicting cases stop the entire run. The tool cannot
 authenticate the register, establish completeness or grant permission to erase.
 
+### Compare pending reviews across two register snapshots
+
+To check a handoff, supply a restricted JSON object with two keys,
+`prior` and `successor`, each containing a full register in the format
+above. Run the [continuity check](../appwrite/normalized/retention_transition.py)
+offline. Keep the input and result with the operator records.
+
+```sh
+python3 -B "$operator/retention_transition.py" \
+  < "$case_dir/handoff.json" > "$case_dir/continuity.json"
+```
+
+The check validates both registers, matches cases by digest and reports
+aggregate counts. Reordering cases is harmless. Investigate additions,
+disappearances, missing holds, due deadlines and reused evidence. A review
+date that has passed needs a fresh evidence reference and a later review
+date for a continuing hold. Changing whitespace or copying an earlier
+reference from another source cannot satisfy this check.
+
+Reconcile a removed case or released hold against the independent decision
+record. A clean comparison cannot prove that a new reference is genuine,
+confirm delivery, or authorize deletion. Invalid inputs stop the comparison.
+
 ### Apply an approved decision
 
 For an authorized decision only, supply `approved.json` in the same private

@@ -269,6 +269,10 @@ static void rom_empty_current_test(const char *share) {
   rom_book.ib=create_database_with_schema("ib","ledger_ib",ledger_cloud_book_schema(),"");ASSERT_NOT_NULL(rom_book.ib);
   ASSERT_TRUE(db_schema_xml_open_provider(rom_book.ib,xml,n,rom_write,NULL));free(xml);xml=NULL;
   ASSERT(!rom_book.ib->source_path[0],"new online book has no writable local infobase");
+  ASSERT_TRUE(ledger_command_allowed(ID_DOC_LOCK_PERIOD));
+  rom_book.demo_mode=true;
+  ASSERT_FALSE(ledger_command_allowed(ID_DOC_LOCK_PERIOD));
+  rom_book.demo_mode=false;
   register_database("ib",rom_book.ib);ASSERT_TRUE(ledger_apply_extensions(rom_book.ib,rom_book.cfg));
   ASSERT_EQUAL(rom_rows(rom_book.ib,TABLE_DOCUMENTS),0);ASSERT_EQUAL(rom_rows(rom_book.ib,TABLE_ENTRIES),0);
   ASSERT_EQUAL(rom_rows(rom_book.ib,TABLE_ORGANIZATIONS),1);
