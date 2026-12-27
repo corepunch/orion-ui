@@ -3,8 +3,12 @@
 #include <orion/ui.h>
 #include <orion/commctl/commctl.h>
 
+static int edit_changes;
 static result_t parent_proc(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
-  (void)win; (void)wparam; (void)lparam;
+  if (msg == evCommand && HIWORD(wparam) == ednChange) {
+    window_t *field = lparam;
+    if (field && field->parent == win && !field->title[0]) ++edit_changes;
+  }
   return msg == evCreate || msg == evDestroy;
 }
 
@@ -20,6 +24,7 @@ static void test_masked_edit(void) {
   set_focus(field);
   ASSERT_TRUE(send_message(field, evTextInput, 0, "A.b_9-/+=#^"));
   ASSERT_TRUE(send_message(field, evTextInput, 0, "rejected\nheader"));
+  ASSERT_EQUAL(edit_changes, 1);
   ASSERT_FALSE(send_message(field, edSetText, 0, "generic setter cannot carry credential"));
   ASSERT_EQUAL(send_message(field, edGetText, 0, NULL), 0);
   char out[TEXTEDIT_PASSWORD_CAPACITY] = "unchanged";
@@ -28,6 +33,7 @@ static void test_masked_edit(void) {
   ASSERT_STR_EQUAL(field->title, "");
   send_message(field, evKeyDown, AX_KEY_BACKSPACE, NULL);
   ASSERT_TRUE(textedit_take_password(field, out, sizeof(out)));
+  ASSERT_EQUAL(edit_changes, 2);
   ASSERT_STR_EQUAL(out, "A.b_9-/+=#");
   ASSERT_FALSE(textedit_take_password(field, out, sizeof(out)));
   ASSERT_STR_EQUAL(out, "");
