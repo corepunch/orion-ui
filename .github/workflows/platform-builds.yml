@@ -66,7 +66,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libcglm-dev liblua5.4-dev lua5.4 libcurl4-openssl-dev libssl-dev libgl1-mesa-dev libgl1-mesa-dri libx11-dev libegl-dev libxml2-dev libpng-dev xvfb imagemagick
+          sudo apt-get install -y libcglm-dev liblua5.4-dev lua5.4 libcurl4-openssl-dev libssl-dev libgl1-mesa-dev libgl1-mesa-dri libx11-dev libegl-dev libxml2-dev libpng-dev xvfb imagemagick xdotool
       - name: Install macOS dependencies
         if: runner.os == 'macOS'
         run: brew install cglm lua@5.4 libxml2
@@ -152,13 +152,19 @@ jobs:
                   ./ledger/bin/ledger --lang en &
                   pid=$!
                   trap "kill $pid 2>/dev/null || true; wait $pid || true" EXIT
-                  while kill -0 "$pid"; do
-                    import -window root ledger.png
-                    if [ "$(identify -format %k ledger.png)" -gt 32 ]; then
+                  window=$(xdotool search --sync --onlyvisible --limit 1 --name "Orion Ledger")
+                  xdotool getwindowgeometry "$window"
+                  for attempt in {1..40}; do
+                    # Wake the X11 event loop, just as in the other native Ledger checks.
+                    xdotool mousemove --window "$window" "$attempt" 10
+                    sleep 0.25
+                    import -silent -window "$window" ledger.png
+                    colors=$(identify -format %k ledger.png)
+                    echo "Ledger frame $attempt has $colors unique colors"
+                    if [ "$colors" -gt 32 ]; then
                       kill -0 "$pid"
                       exit 0
                     fi
-                    sleep 0.25
                   done
                   exit 1
                 '
@@ -183,12 +189,12 @@ jobs:
           xvfb-run -a ./scener/bin/scener "$scene" --ui-shot "$target/scener.jpg"
           test -s "$target/scener.jpg"
       - name: Save packaged Ledger welcome screen
-        if: runner.os == 'Linux'
+        if: always() && runner.os == 'Linux' && !cancelled()
         uses: actions/upload-artifact@v4
         with:
           name: ledger-linux-welcome
           path: ${{ runner.temp }}/try-ledger/ledger.png
-          if-no-files-found: error
+          if-no-files-found: warn
       - name: Check the Windows download carries its DLLs
         if: runner.os == 'Windows'
         run: |
