@@ -154,6 +154,20 @@ This creates four books in each account. Reconcile any interrupted run
 before retrying. Request deletion for both accounts, then use reviewed
 removal. Never upload operator cases or real customer records.
 
+## Additional local checks for all four markets
+
+The [statement preview](de-camt053-preview.md) passed native file selection,
+cancellation, arithmetic and byte-for-byte immutability checks in DE, GB,
+IE and MT. Each run used a synthetic statement and a disposable book. The
+preview does not qualify bank-specific exports or reconcile payments with
+the ledger.
+
+The [restore audit](reviewed-account-erasure.md#check-a-restored-database-before-reopening-access)
+rejected stale data and missing holds on independent copies of synthetic
+R1 rows. Live read-only counts found zero pending receipts and zero fenced
+generations on 27 December. The audit still needs a provider backup restore
+and an independent operator register before it can support reopening.
+
 ## Remaining decisions in each market
 
 * Record a named accounting reviewer, review date, country-specific

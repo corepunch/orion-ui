@@ -115,7 +115,11 @@ function M.read(source, schema, chart_only)
   local opts=result.import_options
   if not opts or #opts~=1 or opts[1].id~=1 then fail("one import_options row (id=1) required") end
   for k in pairs(schema.import_options) do if opts[1][k]==nil then fail("explicit import flag required: " .. k) end end
-  if opts[1].camt053_v08_preview and not ((result.settings[1].code=="de-2026" and result.settings[1].currency_code=="EUR") or (result.settings[1].code=="gb-2026" and result.settings[1].currency_code=="GBP")) then fail("camt.053 V08 preview is only qualified for de-2026 EUR and gb-2026 GBP") end
+  local statement_currency={["de-2026"]="EUR",["gb-2026"]="GBP",["ie-2026"]="EUR",["mt-2026"]="EUR"}
+  local profile=result.settings[1]
+  if opts[1].camt053_v08_preview and (not statement_currency[profile.code] or statement_currency[profile.code]~=profile.currency_code) then
+    fail("unsupported profile or currency for camt.053 V08 preview")
+  end
   -- Validate references before a package can be selected. A scanner can
   -- propose evidence updates; dates or unlinked URLs alone cannot grant a rule.
   local refs = {}

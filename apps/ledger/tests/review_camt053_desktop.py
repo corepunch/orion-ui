@@ -1,9 +1,10 @@
-"""Actual offscreen native DE/GB file-picker cancel/select/preview, disposable QA book.
+"""Actual offscreen native DE/GB/IE/MT file-picker cancel/select/preview, disposable QA book.
 The committed online-provider test separately proves no storage request or dirty book.
 """
 import argparse
 import os
 from pathlib import Path
+from xml.etree import ElementTree
 import subprocess
 import tempfile
 import time
@@ -17,20 +18,23 @@ def main():
     parser.add_argument('--header',type=Path,required=True)
     parser.add_argument('--test-binary',type=Path,required=True)
     parser.add_argument('--proof',type=Path,required=True)
-    parser.add_argument('--profile',choices=('de-2026','gb-2026'),default='de-2026')
+    parser.add_argument('--profile',choices=('de-2026','gb-2026','ie-2026','mt-2026'),default='de-2026')
     arg=parser.parse_args()
     if os.uname().sysname!='Darwin':
         raise RuntimeError('This offscreen witness is for the native macOS QA app only')
-    gb=arg.profile=='gb-2026'
-    country,currency,iban,capture=('GB','GBP','GB56ZZZZ00000000000000','LEDGER_CAMT053_GB_UI_FIXTURE') if gb else ('DE','EUR','DE36000000000000000000','LEDGER_CAMT053_UI_FIXTURE')
+    country=arg.profile[:2].upper()
+    currency='GBP' if country=='GB' else 'EUR'
+    capture='LEDGER_CAMT053_'+('' if country=='DE' else country+'_')+'UI_FIXTURE'
     controls=ids(arg.header)
     proof=arg.proof.resolve();proof.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='ledger-camt053-offscreen-') as name:
         d=Path(name);home=d/'home';home.mkdir();book=d/'book';book.mkdir()
         target=book/'infobase.xml';fixture=d/'statement.xml'
-        target.write_text(f'<ib orion-version="11"><organizations><organization id="1" name="Synthetic UI preview" country_code="{country}"/></organizations><bank_accounts><bank_account id="1" organization_id="1" number="{iban}"/></bank_accounts></ib>')
         subprocess.run([str(arg.test_binary.resolve())],cwd=ROOT,
                        env={**os.environ,capture:str(fixture)},check=True,timeout=60)
+        iban=ElementTree.parse(fixture).findtext('.//{*}Acct/{*}Id/{*}IBAN')
+        assert iban and iban.startswith(country)
+        target.write_text(f'<ib orion-version="11"><organizations><organization id="1" name="Synthetic UI preview" country_code="{country}"/></organizations><bank_accounts><bank_account id="1" organization_id="1" number="{iban}"/></bank_accounts></ib>')
         env=dict(os.environ,HOME=str(home),CFFIXED_USER_HOME=str(home),XDG_CONFIG_HOME=str(home))
         p=port();logpath=proof/'synthetic-native.log'
         with logpath.open('wb') as log:
