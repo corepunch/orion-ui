@@ -2,32 +2,32 @@
   "profiles": {
     "de-2026": {
       "rows": 133,
-      "typed_sha256": "003fc9291be9127608275f439d13eb5ae2aeeb1570bd0bd511ea63baa39c165d",
-      "revision": "Source-reviewed structured domestic B2B issue route for 2027 (2026-12-25); allocated EUR receipts for eligible issued service invoices only; dated exact domestic consultancy supplier purchase (2026-12-26); internal native full unpaid structured service credit (reviewed 2026-12-26)"
+      "typed_sha256": "7b4ae9a46e8d2bfd9a1b88d27aab0d9015c1600df86cce26e09882e3a7ed39d3",
+      "revision": "Source-reviewed structured domestic B2B issue route for 2027 (2026-12-25); allocated EUR receipts for eligible issued service invoices only; dated exact domestic consultancy supplier purchase (2026-12-26); internal native full unpaid structured service credit (reviewed 2026-12-26); narrow read-only camt.053.001.08 preview (2026-12-27)"
     },
     "gb-2026": {
       "revision": "Source-reviewed ordinary domestic service VAT across January 2027, exact new cents/milli, and optional completed-service issue timing (reviewed 2026-12-25); local GBP bank allocations tested against 2027 invoices; local full unpaid VAT offset credit note (reviewed 2026-12-26)",
       "rows": 41,
-      "typed_sha256": "3a47b6dac51414f374788e48f0d16685e86f447fcfdc87ed3ecf59c18552d25b"
+      "typed_sha256": "7c74b0604e127543710205dffad5071a88e93d6e5ac74d2f305ee5a34081bb99"
     },
     "ie-2026": {
       "rows": 50,
-      "typed_sha256": "96fbdc8bc8f0f86e0331a7a4321b9bb80eaa7a1b0d755c946fffbdb80a4c3451",
+      "typed_sha256": "1177366cdb198d9c70ef196186ec2872c8e22d6c09136ecc5ebdee72eee2d04a",
       "revision": "Source-reviewed 2027 ordinary exact service support and separately qualified whole table-service meals from 2026 including July applicability change (reviewed 2026-12-25); local EUR bank allocations tested against 2027 invoices; local full unpaid management-consultancy credit with Revenue issue deadline (reviewed 2026-12-26)"
     },
     "mt-2026": {
       "rows": 39,
-      "typed_sha256": "56c1e9d5cb2a710aff3313b42749000e8f28428ca673a0bc3d9df97405ce4ac0",
+      "typed_sha256": "005fed47fe222cc1d42cfd18b419166604bfc47e3463114e6faed05b116766b3",
       "revision": "Reviewed Malta Article 10 private domestic software-support service (2026-12-25); local EUR bank allocations tested against 2027 invoices; new native service documents now persist exact cents/milli; local sequential unpaid Article 10 credit note (reviewed 2026-12-26)"
     },
     "nz-2026": {
       "rows": 40,
-      "typed_sha256": "9cedf8dfdd7c93fa430da36c4923c42dbff5ae12e20dafa4d659e52ebcd97d2b",
+      "typed_sha256": "8c1982a94c343337ab3f8bf4ee522a80cb7167c87ba07e854999aade4e342519",
       "revision": "Reviewed NZ supplier-issued domestic taxable supply information through 2027 (2026-12-25); local NZD bank allocations tested against 2027 invoices; new native service documents now persist exact cents/milli; local full unpaid issued supply cancellation (reviewed 2026-12-26)"
     },
     "ru-2026": {
       "rows": 217,
-      "typed_sha256": "b622459ef3ae6748938fc8cf5113565539f9713969268a5e6a40f22f54ab386b"
+      "typed_sha256": "3407e4b87d8c50c6bb7381d7bcac3846749d8eebe5f6873e3da5e8da1b65bd8c"
     }
   },
   "retired_charts": {

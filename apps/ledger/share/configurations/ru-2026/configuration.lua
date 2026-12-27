@@ -4,7 +4,7 @@ return {
     { id = 1, cash_account_id = 27, payroll_account_id = 52, opening_account_id = 1, code = "ru-2026", name = "Бухгалтерский учет (Россия, 2026)", country = "Российская Федерация", currency = "руб.", currency_code = "RUB", currency_units = "рубль|рубля|рублей", currency_gender = "m", cents_units = "копейка|копейки|копеек", cents_gender = "f", language = "ru", tax_name = "НДС", tax_id_name = "ИНН", version = "2.0.2026", basis = "План счетов: приказ Минфина РФ от 31.10.2000 № 94н. НДС 22% с 01.01.2026 (п. 3 ст. 164 НК РФ, Федеральный закон от 28.11.2025 № 425-ФЗ), 10%, 0%. НДФЛ по прогрессивной шкале 13–22% (ст. 224 НК РФ), стандартные вычеты на детей до 450 000 руб. (ст. 218 НК РФ). Страховые взносы по единому тарифу 30% до предельной базы 2 979 000 руб." },
   },
   import_options = {
-    { id = 1, enterprise_data_xml = true, onecd_file = true, onecd_stage_xml = true, unf_odata_catalogs = true },
+    { id = 1, enterprise_data_xml = true, onecd_file = true, onecd_stage_xml = true, unf_odata_catalogs = true, camt053_v08_preview = false },
   },
   subconto_kinds = {
     { id = 1, code = "counterparty", name = "Контрагенты", table = "counterparties" },

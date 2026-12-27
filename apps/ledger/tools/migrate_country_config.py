@@ -38,12 +38,14 @@ def convert(path):
                     val=raw
                 else:val=json.dumps(raw,ensure_ascii=False)
                 fields.append(key+' = '+val)
+            if group.tag=='import_options' and 'camt053_v08_preview' not in row.attrib:
+                fields.append('camt053_v08_preview = false')  # no inferred preview entitlement
             out.append('    { '+', '.join(fields)+' },')
         out.append('  },')
     # Profiles from before the import-policy feature have no permissions. Never infer them.
     if root.find('import_options') is None:
         out.extend(['  import_options = {',
-                    '    { id = 1, enterprise_data_xml = false, onecd_file = false, onecd_stage_xml = false, unf_odata_catalogs = false },',
+                    '    { id = 1, enterprise_data_xml = false, onecd_file = false, onecd_stage_xml = false, unf_odata_catalogs = false, camt053_v08_preview = false },',
                     '  },'])
     return '\n'.join([*out,'}'])+'\n'
 
