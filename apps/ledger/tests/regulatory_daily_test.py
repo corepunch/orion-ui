@@ -38,19 +38,21 @@ def save(folder, value):
 
 
 class RegulatoryDailyTests(unittest.TestCase):
-    def test_release_only_uses_real_scope_urls_and_filters_russia_deadlines(self):
+    def test_release_only_uses_real_scope_urls_and_filters_excluded_deadlines(self):
         registry = sources._load(sources.REGISTRY)
         baseline = sources._load(daily.DEFAULT_DIAGNOSTIC)
         release_countries = set(daily.RELEASE_COUNTRIES)
         all_urls = {row["url"] for row in registry["sources"]}
         release_urls = {row["url"] for row in registry["sources"]
                         if release_countries.intersection(row["countries"])}
-        ru_only_urls = all_urls - release_urls
+        excluded_urls = all_urls - release_urls
+        nz_only_urls = {row["url"] for row in registry["sources"]
+                        if "nz" in row["countries"] and not release_countries.intersection(row["countries"])}
         shared_release_urls = {row["url"] for row in registry["sources"]
                                if len(row["countries"]) > 1 and
                                release_countries.intersection(row["countries"])}
         self.assertEqual(150, len(all_urls))
-        self.assertEqual({"de", "gb", "ie", "nz", "mt"}, release_countries)
+        self.assertEqual({"de", "gb", "ie", "mt"}, release_countries)
         self.assertTrue(shared_release_urls)
         self.assertTrue(shared_release_urls <= release_urls)
 
@@ -67,18 +69,19 @@ class RegulatoryDailyTests(unittest.TestCase):
 
         self.assertEqual(all_urls, requests[0])
         self.assertEqual(release_urls, requests[1])
-        self.assertEqual(130, len(requests[1]))
-        self.assertTrue(requests[1].isdisjoint(ru_only_urls))
+        self.assertEqual(116, len(requests[1]))
+        self.assertTrue(requests[1].isdisjoint(excluded_urls))
+        self.assertTrue(requests[1].isdisjoint(nz_only_urls))
         self.assertTrue(shared_release_urls <= requests[1])
         self.assertEqual(18, full["deadlines"]["count"])
-        self.assertEqual(15, release["deadlines"]["count"])
+        self.assertEqual(14, release["deadlines"]["count"])
         self.assertEqual({"ru", "de", "gb", "ie", "nz", "mt"},
                          {row["country"] for row in full["deadlines"]["coverage"]})
         self.assertEqual(release_countries,
                          {row["country"] for row in release["deadlines"]["coverage"]})
-        self.assertFalse(any(row.get("country") == "ru" for row in release["deadlines"]["events"]))
+        self.assertTrue(all(row.get("country") in release_countries for row in release["deadlines"]["events"]))
         self.assertEqual(150, release["baseline"]["validated_unique_urls"])
-        self.assertEqual(130, release["baseline"]["comparison_unique_urls"])
+        self.assertEqual(116, release["baseline"]["comparison_unique_urls"])
         self.assertEqual("release-only", release["registry"]["scope"])
         self.assertEqual(6, len(release["registry"]["full_catalog_country_profiles"]))
 

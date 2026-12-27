@@ -31,7 +31,7 @@ class LedgerSandboxTest(unittest.TestCase):
             project = Path(name)
             source = project / 'input'
             shutil.copytree(SOURCE, source)
-            (source / 'configurations/nz-2026/demo.xml').unlink()
+            (source / 'configurations/mt-2026/demo.xml').unlink()
             with self.assertRaises(bundle.subprocess.CalledProcessError):
                 bundle.copy_app_resources(source, project / 'output', ledger_smoke=True)
             self.assertFalse((project / 'output').exists())

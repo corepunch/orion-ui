@@ -675,6 +675,13 @@ class Store:
                 return canonical({k:defaults("revision_entries",k,row.get(k)) for k in sorted(gl_keys)})
             if Counter(map(signature,journal))!=Counter(map(signature,captured)):
                 raise ValueError("Captured journal differs from posted journal")
+            # A matching capture can repeat the same accounting error. In this
+            # ordinary invoice workflow net and tax are posted once, on the
+            # document's booking date. Tax-point dates can legitimately differ.
+            if (not source.get("date") or any(row.get("date")!=source["date"]
+                    or row["debit_id"]==row["credit_id"] for row in journal)
+                    or sum(row.get("amount_minor",0) for row in journal)!=source.get("total_minor",0)):
+                raise ValueError("Journal does not reconcile to the invoice")
             lines=overlay("doc_lines",doc,draft_lines)
             evidence=[row for (t,_),row in new.items() if t=="revision_lines" and row and row.get("revision_id")==rev]
             if not lines or {row.get("source_line_id") for row in evidence}!=set(lines) or len(evidence)!=len(lines):
@@ -682,6 +689,8 @@ class Store:
             for row in evidence:
                 if not equivalent("revision_lines",lines[row["source_line_id"]],row,line_keys):
                     raise ValueError("Captured source line differs")
+                if row.get("amount_minor",0)+row.get("vat_minor",0)!=row.get("total_minor",0):
+                    raise ValueError("Inconsistent exact invoice line")
             for k in ("amount_minor","vat_minor","total_minor"):
                 if sum(row.get(k,0) for row in lines.values())!=source.get(k,0):
                     raise ValueError("Invoice header differs from exact source-line totals")

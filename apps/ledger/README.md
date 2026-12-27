@@ -6,14 +6,14 @@ Double-entry bookkeeping in the spirit of the early-2000s desktop accounting
 suites (1C:Accounting 7.7, its German contemporaries), with six country
 configurations for 2026: **Russia** (internal reference for 1C exchange),
 **Germany (SKR 03)**, and four development profiles (**United Kingdom, Ireland,
-New Zealand, Malta**). The current release target covers the five non-Russian
-profiles. Russia is outside this release scope. These are not complete statutory accounting solutions; see the [country workflow and
+New Zealand, Malta**). The current [four-country release candidate](docs/four-country-r1.md)
+covers Germany, the United Kingdom, Ireland and Malta. For the limits of each workflow, see the [country workflow and
 evidence matrix](docs/country-workflow-matrix.md), [the readiness audit](docs/compliance-readiness.md)
 and each new profile's `COVERAGE.md` before using real company data. Each is usable in Russian, German and
 English. [COMPLIANCE.md](COMPLIANCE.md) records the legal basis of the 2026
 configurations and the yearly process of refreshing them.
 
-Package-manager release archives and standalone desktop downloads contain DE, GB, IE, NZ and MT,
+Release archives and standalone desktop builds contain DE, GB, IE and MT,
 with DE selected for a clean launch. Internal source builds retain all six profiles, including
 `ru-2026` for 1C workflows. The interface language is independent of the selected country profile.
 
@@ -68,9 +68,10 @@ implemented.
 This is a user-authorized export, not an editable offline provider. A sandboxed
 macOS build requests consent for the exact output folder before atomic export.
 Regular signed-in accounts can open **File → Account and Data** for the current
-export scope and account-deletion availability. No account-deletion request is
-sent by this build; demo and developer fixture sessions do not expose account
-management. See [account lifecycle release gate](docs/account-lifecycle-release-gate.md).
+export scope and account-deletion availability. R1 verifies the password and
+accepts a deletion request that immediately blocks cloud book access. A
+separate operator reviews the request before erasure. Guest demos and
+developer fixtures omit account management. See [account lifecycle release gate](docs/account-lifecycle-release-gate.md).
 
 ## Developer QA fixtures
 
