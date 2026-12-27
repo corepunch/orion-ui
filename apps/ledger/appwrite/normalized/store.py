@@ -37,9 +37,8 @@ CHILDREN={"doc_lines","entries","asset_lines","payroll_lines"}
 IDENTITY="id"
 # Only exact, ordinary domestic draft types; no RU legacy, bank, goods receipt,
 # stock, asset, manual journal or local compensation/credit-document type.
-# No new index or provisioned schema needed; prove absence of unindexed
-# reference evidence using a bounded current-snapshot read, otherwise refuse.
-MAX_DRAFT_REFERENCE_ROWS=1000
+# Only specific ordinary service kinds are admitted. Reverse references
+# use generated fresh-schema indexes and never scan unrelated records.
 DRAFT_SERVICE_KINDS={
     "de-2026":{2:("services",),16:("de_consultancy",)},
     "gb-2026":{1:("services","gb_once_sent"),2:("services","gb_once_sent")},
@@ -144,8 +143,8 @@ class Store:
         return row
     def _meta(self,head,profile):
         meta=json.loads(head["root"])
-        if set(meta)!={"root","counts","profile"} or meta["profile"]!=profile or type(meta["counts"]) is not dict:
-            raise ValueError("Invalid native book metadata")
+        if set(meta)!={"root","counts","profile","contract_schema"} or meta["profile"]!=profile or type(meta["counts"]) is not dict or meta["contract_schema"]!=self.schema_hash:
+            raise ValueError("Invalid or unqualified fresh-schema book metadata")
         version=current_cloud_root(meta["root"],self.schema)
         fields=schema_for(version,self.schema)
         if set(meta["counts"])!=set(fields) or any(type(n) is not int or n<0 for n in meta["counts"].values()) or meta["counts"]["organizations"]!=1:
@@ -190,6 +189,10 @@ class Store:
             for row in rows:
                 validate_row(table,row,version,self.schema)
                 if table=="organizations":require_organization(profile,row)
+                # No cloud advance-reference workflow is qualified. A fresh
+                # committed book pins this invariant to the generated contract.
+                if table=="documents" and row.get("advance_invoice_refs"):
+                    raise ValueError("Advance invoice references are not qualified for cloud books")
                 for k,v in row.items():
                     if fields[table][k]["type"]=="double":row[k]=native_double(v)
                 if row["id"] in ids:raise ValueError("Duplicate native row identity")
@@ -209,7 +212,7 @@ class Store:
             if book is None:raise
         book,actor,stored_profile=self._book(account,book)
         if stored_profile!=profile:raise PermissionError("Book profile mismatch")
-        request_hash=digest(["seed-v5",actor,snapshot])
+        request_hash=digest(["seed-v5",self.schema_hash,actor,snapshot])
         existing=self._receipt(book,t)
         if existing:return self._result(existing,request_hash,actor,profile)
         if self._head(book):raise Conflict("Book already published")
@@ -259,7 +262,7 @@ class Store:
                 raise ValueError("Incomplete staged native table")
             if [r["ord"] for r in actual]!=[(i+1)*1024 for i in range(len(rows))]:
                 raise ValueError("Incorrect staged row order")
-        meta={"root":snapshot["root"],"counts":counts,"profile":profile}
+        meta={"root":snapshot["root"],"counts":counts,"profile":profile,"contract_schema":self.schema_hash}
         data=self._revision_data(book,seed,1,t,request_hash,meta,{"op":"seed","source_hash":request_hash},actor)
         self._demo_check()
         try:self.db.create("n_revisions",rid(["revision",book,1]),data)
@@ -472,8 +475,8 @@ class Store:
             if table=="documents":
                 affected_docs.add(n)
                 if before and before.get("posted") is True:raise ValueError("Existing posted document protected")
-                if after and (after.get("correction_of",0) or after.get("bank_transaction") or after.get("bank_amount")):
-                    raise ValueError("New correction/bank operation not yet qualified")
+                if after and (after.get("correction_of",0) or after.get("bank_transaction") or after.get("bank_amount") or after.get("advance_invoice_refs")):
+                    raise ValueError("New correction/bank/advance operation not yet qualified")
                 if after and after.get("posted") is True:
                     posted_new.add(n)
             if table=="posting_revisions" and after is not None:
@@ -566,60 +569,39 @@ class Store:
                     if datetime.date.fromisoformat(boundary).isoformat()!=boundary:raise ValueError("Noncanonical date")
                 except (TypeError,ValueError):raise ValueError("Invalid period lock evidence") from None
 
-            def scan(table):
-                # Native identity index, stable cursor, count pinned in the
-                # committed revision. Never query unindexed field predicates.
-                expected=prior_counts[table]
-                if expected>MAX_DRAFT_REFERENCE_ROWS:raise ValueError("Draft reference review exceeds qualified bound")
-                cursor=None;last=0;rows=[]
-                while True:
-                    batch=self.db.page("n_"+table,{"book_key":book,"seed_key":seed},("id","ASC"),24,cursor)
-                    if not batch:break
-                    for item in batch:
-                        self._check(item,book,seed);n=integer(item["id"]);integer(item["ord"])
-                        if n<=last or item["$id"]!=rid(["row",book,seed,table,n]):
-                            raise ValueError("Invalid draft reference scan identity")
-                        row=native_data(item,fields[table]);validate_row(table,row,version,self.schema)
-                        rows.append(row);last=n
-                        if len(rows)>expected:raise ValueError("Unexpected draft reference row count")
-                    cursor=batch[-1]["$id"]
-                if len(rows)!=expected:raise ValueError("Incomplete draft reference review")
-                return rows
-            def references(table,keyset):
-                # If the server-owned immutable head says there are no rows,
-                # no reverse reference can exist in this committed snapshot.
-                if not prior_counts[table]:return
-                for row in scan(table):
-                    if any(row.get(k) in targets for k in keyset):
-                        raise ValueError("Draft has retained regulated evidence")
-            # No indexed correction/advance/source-line reverse references in
-            # current v11, so these uncommon delete operations scan only the
-            # relevant bounded typed tables, never the entire infobase.
-            for doc in scan("documents"):
-                if doc.get("correction_of") in targets or doc.get("advance_invoice_refs"):
-                    raise ValueError("Draft has ambiguous correction/advance reference")
-            for table,keys in (("stock_operations",("document_id",)),("reversal_links",("original_id","reversal_id")),
-                                ("issued_originals",("document_id",)),("supplier_originals",("document_id",)),
-                                ("import_document_details",("document_id",)),("revision_bank_allocations",("invoice_id",))):
-                references(table,keys)
-            if prior_counts["import_sources"]:
-                for source in scan("import_sources"):
-                    if (source.get("table_name")=="documents" and source.get("record_id") in targets or
-                        source.get("table_name")=="doc_lines" and source.get("record_id") in deleted_lines):
-                        raise ValueError("Draft has retained imported source evidence")
+            def references(table,key,ids,extra=None):
+                if not ids or not prior_counts[table]:return
+                filters={"book_key":book,"seed_key":seed,**(extra or {})}
+                # An exact match is sufficient to refuse. Generated fresh
+                # indexes prefix every predicate with the private namespace.
+                matches=self.db.matches("n_"+table,filters,key,sorted(ids))
+                for item in matches:
+                    self._check(item,book,seed);n=integer(item["id"]);integer(item["ord"])
+                    if item["$id"]!=rid(["row",book,seed,table,n]):
+                        raise ValueError("Invalid draft reference identity")
+                    row=native_data(item,fields[table]);validate_row(table,row,version,self.schema)
+                    if row.get(key) not in ids or any(row.get(k)!=v for k,v in (extra or {}).items()):
+                        raise ValueError("Invalid draft reference result")
+                    raise ValueError("Draft has retained document or line reference evidence")
+            # No advance reference can exist in this exact fresh-schema head:
+            # seed and every document save reject the unqualified text field.
+            # All other reverse-reference checks are independent of book size.
+            for table,keys in (("documents",("correction_of",)),("stock_operations",("document_id",)),
+                               ("reversal_links",("original_id","reversal_id")),
+                               ("issued_originals",("document_id",)),("supplier_originals",("document_id",)),
+                               ("import_document_details",("document_id",)),("revision_bank_allocations",("invoice_id",)),
+                               ("posting_revisions",("document_id",)),("entries",("document_id",)),
+                               ("asset_lines",("document_id",)),("payroll_lines",("document_id",)),
+                               ("bank_allocations",("document_id","invoice_id"))):
+                for key in keys:references(table,key,targets)
+            references("import_sources","record_id",targets,{"table_name":"documents"})
+            references("import_sources","record_id",deleted_lines,{"table_name":"doc_lines"})
             if prior_counts["import_attachments"] or prior_counts["import_attachment_chunks"]:
                 # Import attachment ownership is a separate external GUID, not
                 # a native ID. Without a trusted owner-link witness refuse.
                 raise ValueError("Draft deletion not qualified with imported attachments")
-            if prior_counts["revision_lines"]:
-                for line in scan("revision_lines"):
-                    if line.get("source_line_id") in deleted_lines:raise ValueError("Draft line has retained posting evidence")
-            if prior_counts["entries"]:
-                # Source metadata is not a globally unique native key (and
-                # even an earlier malformed captured post may contain it).
-                # Ambiguous cross-document references fail closed.
-                for entry in scan("entries"):
-                    if entry.get("source_line") in deleted_lines:raise ValueError("Draft line has ambiguous journal source evidence")
+            references("revision_lines","source_line_id",deleted_lines)
+            references("entries","source_line",deleted_lines)
 
             def ordinary(row):
                 if not row or row.get("doc_type_id") not in DRAFT_SERVICE_KINDS[profile] or row.get("posted",False) is not False or row.get("exact_money") is not True:
@@ -653,9 +635,6 @@ class Store:
             for doc in targets:
                 before=prior("documents",doc);after=current("documents",doc)
                 ordinary(before)
-                if group("posting_revisions",doc):raise ValueError("Previously posted draft protected")
-                if any(group(t,doc) for t in ("entries","asset_lines","payroll_lines","bank_allocations")) or group("bank_allocations",doc,"invoice_id"):
-                    raise ValueError("Draft has journal, asset, payroll or allocation evidence")
                 lines=group("doc_lines",doc)
                 exact_totals(before,lines)
                 remaining=overlay("doc_lines",doc,lines)

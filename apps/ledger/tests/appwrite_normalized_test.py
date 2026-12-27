@@ -443,7 +443,6 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
             lambda t:t["documents"][0].update(currency_id=2),
             lambda t:t["documents"][0].update(correction_of=2),
             lambda t:t["documents"][1].update(correction_of=1),
-            lambda t:t["documents"][1].update(advance_invoice_refs="QA-DRAFT"),
             lambda t:t["posting_revisions"].append({"id":2,"document_id":1,"action":"post"}),
             lambda t:t["revision_lines"].append({"id":2,"revision_id":1,"source_line_id":2}),
             lambda t:t["entries"].append({"id":2,"document_id":1}),
@@ -466,11 +465,6 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
             self.assertEqual(store.open(ACCOUNT,name),before)
         store,b,name,amounts=self._draft_case()
         before=store.open(ACCOUNT,name)
-        with patch("store.MAX_DRAFT_REFERENCE_ROWS",1):
-            start=len(self.rest.requests)
-            with self.assertRaisesRegex(ValueError,"exceeds qualified bound"):store.save(ACCOUNT,b,1,"too-many-refs",[["doc_lines",2,"d",{}],["documents",1,"u",amounts(2256,451)]])
-            self.assertFalse(any(m=="POST" for m,_,_ in self.rest.requests[start:]))
-            self.assertEqual(store.open(ACCOUNT,name),before)
         for p in ([["documents",1,"d",{}]], [["doc_lines",2,"d",{}]],
                   [["doc_lines",2,"d",{"amount_minor":1001}]],
                   [["doc_lines",2,"d",{}],["documents",1,"u",amounts(2256,450)]],
@@ -484,6 +478,48 @@ assert mod["main"](Context())[:2]==({"error":"not_enabled"},503)
             with self.assertRaises(ValueError):store.save(ACCOUNT,b,1,"bad",p)
             self.assertFalse(any(m=="POST" for m,_,_ in self.rest.requests[start:]))
             self.assertEqual(store.open(ACCOUNT,name),before)
+
+    def test_fresh_contract_advance_gate_and_indexed_reference_size(self):
+        # Current authored cloud samples have no qualified advance-reference
+        # operations. Even an approved synthetic seed that asserts one fails
+        # before creating any registry/staging records.
+        with self.assertRaisesRegex(ValueError,"Advance invoice references"):
+            self._draft_case(mutate=lambda t:t["documents"][1].update(advance_invoice_refs="QA-DRAFT"))
+        self.assertEqual(self.rest.rows,{})
+        store,b,name,amounts=self._draft_case()
+        start=len(self.rest.requests)
+        with self.assertRaises(ValueError):store.save(ACCOUNT,b,1,"advance-ref-edit",[["documents",1,"u",{"advance_invoice_refs":"QA-ADV"}]])
+        self.assertFalse(any(m=="POST" for m,_,_ in self.rest.requests[start:]))
+        # Explicit old-fresh contract refusal, not a compatibility migration.
+        head=next(r for (t,_),r in self.rest.rows.items() if t=="n_revisions")
+        pinned=json.loads(head["root"]);self.assertEqual(pinned["contract_schema"],store.schema_hash)
+        for old in ({k:v for k,v in pinned.items() if k!="contract_schema"},{**pinned,"contract_schema":"0"*64}):
+            head["root"]=canonical(old).decode()
+            with self.assertRaisesRegex(ValueError,"fresh-schema"):store.open(ACCOUNT,name)
+            with self.assertRaisesRegex(ValueError,"fresh-schema"):store.save(ACCOUNT,b,1,"old-head",[["documents",1,"u",{"comment":"blocked"}]])
+        head["root"]=canonical(pinned).decode()
+        # Query-only scale witness, not a second fabricated large financial
+        # dataset: the unseen unrelated rows are represented by their logical
+        # committed counts; every actual provider list in a reference table
+        # must include target IDs. No unscoped/fallback listing is allowed.
+        enlarged=deepcopy(pinned)
+        for table in ("documents","entries","revision_lines"):enlarged["counts"][table]=1001
+        head["root"]=canonical(enlarged).decode()
+        start=len(self.rest.requests)
+        self.assertEqual(store.save(ACCOUNT,b,1,"target-ids-only",[["doc_lines",2,"d",{}],["documents",1,"u",amounts(2256,451)]])["r"],2)
+        reference_keys={"n_documents":{"correction_of"},"n_entries":{"document_id","source_line"},"n_revision_lines":{"source_line_id"}}
+        observed=set()
+        for method,url,_ in self.rest.requests[start:]:
+            p=urlparse(url);table=p.path.split("/")[4] if p.path.startswith("/tablesdb/ledger-normalized-test/tables/") else ""
+            if method!="GET" or table not in reference_keys or not p.query:continue
+            query=[json.loads(i)for i in parse_qs(p.query)["queries[]"]]
+            exact=[q for q in query if q.get("attribute") in reference_keys[table] and q["method"]=="equal"]
+            self.assertEqual(len(exact),1,(table,query));self.assertIn(exact[0]["values"],([1],[2]))
+            self.assertIn({"method":"limit","values":[1]},query)
+            observed.add((table,exact[0]["attribute"]))
+        self.assertEqual(observed,{(table,k)for table,keys in reference_keys.items()for k in keys})
+        receipt=next(r for (t,_),r in self.rest.rows.items() if t=="n_revisions" and r["revision"]==2)
+        self.assertEqual(json.loads(receipt["root"])["counts"]["entries"],1001)
 
     def test_exact_draft_delete_race(self):
         store,b,name,amounts=self._draft_case()

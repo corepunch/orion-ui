@@ -109,7 +109,7 @@ and one shared database plan are not inferred from mocks.
 
 Dry creation plan only: no CLI execution, network, schema or billing changes.
 Fresh database spec with identity and seed intent is 46 tables, 574 columns,
-98 indexes (seven scoped affected-document group indexes); max estimated native inline row 14,996 bytes. Verify all columns,
+109 indexes (seven scoped affected-document group indexes and eleven fresh draft reverse-reference indexes); max estimated native inline row 14,996 bytes. Fresh revision metadata pins the canonical generated schema contract; no earlier book is opened with this new contract. Verify all columns,
 available unique indexes, server-only ACL, DB direct-user access disabled if
 supported, regional endpoint/identity, actual staged transaction operation
 counts, HTTP limits/quotas and isolated capacity before any provisioning.
@@ -369,8 +369,9 @@ admission, eight-slot cap and expired cleanup. The emitted time-dependent
 native snapshot is pinned for each explicit reviewed package; a different
 digest is never automatically admitted.
 
-Fresh model adds two required slot fields (profile and reviewed_digest),
-so the next package is 46 tables / 574 columns / 98 indexes. This is
+That DE demo candidate added two required slot fields (profile and reviewed_digest),
+yielding 46 tables / 574 columns / 98 indexes before the separate fresh-only
+draft-reference index change. This is
 incompatible with the existing live RU internal service schema (46/571/98)
 and the old cleanup operator. It must remain undeployed until a coordinated
 fresh empty project/schema, new operator qualification and separate reviewed

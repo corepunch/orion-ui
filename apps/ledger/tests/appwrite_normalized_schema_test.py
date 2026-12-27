@@ -45,6 +45,23 @@ class Contract(unittest.TestCase):
         if "n_bank_allocations" in tables:
             for parent in ("document_id","invoice_id"):
                 self.assertIn({"key":parent+"_group","type":"key","attributes":["book_key","seed_key",parent,"id"],"orders":["ASC"]*4},tables["n_bank_allocations"]["indexes"])
+    def test_scoped_draft_reverse_references(self):
+        tables={x["id"]:x for x in self.s["storage"]}
+        reverse={
+            "documents":(("correction_of",),),"entries":(("source_line",),),
+            "revision_lines":(("source_line_id",),),"stock_operations":(("document_id",),),
+            "reversal_links":(("original_id",),("reversal_id",)),
+            "issued_originals":(("document_id",),),"supplier_originals":(("document_id",),),
+            "import_document_details":(("document_id",),),"revision_bank_allocations":(("invoice_id",),),
+            "import_sources":(("table_name","record_id"),),
+        }
+        for t,groups in reverse.items():
+            for keys in groups:
+                self.assertIn({"key":"_".join(keys)+"_ref","type":"key","attributes":["book_key","seed_key",*keys]},tables["n_"+t]["indexes"])
+        # Exact generated storage plan must meet conservative 768B key policy.
+        from provision_plan import capacity
+        self.assertEqual(len(capacity(self.s["storage"])),len(self.s["storage"]))
+
     def test_old_native_version_never_drops_new_fields(self):
         for t,row,v in [
             ("documents",{"id":1,"bank_transaction":"tx"},8),
