@@ -21,8 +21,9 @@ The [in-app scope](../help/book.xml) describes the boundaries of this trial.
 All rows use the same build and deployments. None of these narrow checks
 qualifies a country for statutory reporting. For every market, exclude
 credit notes and corrections, reversals, bank and cash reconciliation,
-payment allocation, manual journals, payroll, assets, period locks and
-closing, statutory returns and submission. A statement preview is distinct
+payment allocation, manual journals, payroll, assets, automated month-end
+entries, statutory returns and submission. A [posting lock](#inclusive-posting-lock-in-private-r1-books)
+is available in private R1 books. A statement preview is distinct
 from a reconciliation. Keep original-document archiving under
 [#415](https://github.com/corepunch/orion-ui/issues/415) and wider workflows
 under [#371](https://github.com/corepunch/orion-ui/issues/371). See the
@@ -196,6 +197,51 @@ rejected stale data and missing holds on independent copies of synthetic
 R1 rows. Live read-only counts found zero pending receipts and zero fenced
 generations on 27 December. The audit still needs a provider backup restore
 and an independent operator register before it can support reopening.
+
+## Inclusive posting lock in private R1 books
+
+The four-profile R1 build supports **Documents → Close Accounting Period**
+in a private book. The date includes the selected day. Review all drafts
+through that day, choose **Review period close**, then confirm the date.
+The next confirmation can only move the boundary forward. After signing
+in again, check **Reports → Period Close History**. If saving was interrupted,
+reopen the book and inspect the boundary before attempting another change.
+
+This is a write restriction for documents and their lines and postings.
+It does not calculate closing entries, freeze master data, certify balances,
+issue corrections or file a return. **Close Month** remains unavailable
+in cloud books. Guest demo sessions cannot change the boundary.
+
+The R1 accounts deployment `6b315afbdac630003e3d` changes only
+`store.py` from the preceding deployment `6b3151d385ea6caf989a`.
+The operator verified all 14 files in both source packages, the unchanged
+demo deployment and the original table and index inventory. The lock and
+its next history row must arrive together as a standalone save. The server
+checks existing history and all document dates before publishing both
+rows and the revision in one transaction. Invalid dates and drafts on or
+before the cutoff block the operation. Later drafts remain editable.
+The closure timestamp comes from the desktop clock. The server revision
+records the authenticated owner generation and commit time.
+
+The [service test](../tests/appwrite_service_posts_test.py) covers sales
+and purchases in all four profiles. It refuses a lock over an unposted
+draft, posts the document, locks the booking day, extends by one day,
+reopens at revision 5, then checks the journal and VAT evidence. It
+rejects stale changes, a backward boundary and a new draft dated exactly
+on the cutoff. The [store tests](../tests/appwrite_period_lock_test.py)
+also exercise atomic rollback, missing or tampered history and both full
+and paginated opening. The offline recovery drill now locks the restored
+copy after reproducing revision 3. The other owner's source stays unchanged.
+
+```sh
+python3 -IB apps/ledger/tests/appwrite_service_posts_test.py \
+  --checker build/bin/ledger-fixture-check --runner build/bin/ledger-run
+```
+
+For a live operator repeat, use a fresh disposable R1 identity with the
+`LEDGER_LIVE_` variables described above and append `--live-r1 sale
+--lock-periods` or `--live-r1 purchase --lock-periods`. This intentionally
+leaves four locked test books for operator inspection and supervised removal.
 
 ## Remaining decisions in each market
 

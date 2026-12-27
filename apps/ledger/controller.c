@@ -88,6 +88,11 @@ static result_t lock_period_proc(window_t *win, uint32_t msg, uint32_t wparam, v
       char iso[16] = "", date[32] = ""; time_t now = time(NULL); struct tm *today = localtime(&now);
       if (today) strftime(iso, sizeof(iso), "%Y-%m-%d", today);
       set_window_item_text(win, ID_LOCK_PERIOD_DATE, "%s", ui_format_date(iso, date, sizeof(date)));
+      char boundary[11];
+      if (!ledger_period_boundary(g_ledger->ib, boundary, sizeof(boundary))) return false;
+      if (*boundary)
+        set_window_item_text(win, ID_LOCK_PERIOD_BOUNDARY, ui_tr("Already locked through %s"), ui_format_date(boundary, date, sizeof(date)));
+      else set_window_item_text(win, ID_LOCK_PERIOD_BOUNDARY, "%s", ui_tr("No dates are locked yet."));
       enable_window(get_window_item(win, ID_LOCK_PERIOD_CONFIRM), false);
       return true;
     }
@@ -103,8 +108,9 @@ static result_t lock_period_proc(window_t *win, uint32_t msg, uint32_t wparam, v
       if (LOWORD(wparam) != ID_LOCK_PERIOD_PREPARE && LOWORD(wparam) != ID_LOCK_PERIOD_CONFIRM) return false;
       char entered[64] = "", date[16] = "";
       send_message(get_window_item(win, ID_LOCK_PERIOD_DATE), edGetText, sizeof(entered), entered);
-      if (!ui_parse_date(entered, date, sizeof(date)) || !ledger_valid_date(date)) {
-        message_box(win, ui_tr("Enter a valid close date."), ui_tr("Close Accounting Period"), MB_OK); return true;
+      if (!ui_parse_date(entered, date, sizeof(date)) || !ledger_valid_date(date) ||
+          ledger_period_closed(g_ledger->ib, date)) {
+        message_box(win, ui_tr("Choose a valid date in an open period."), ui_tr("Close Accounting Period"), MB_OK); return true;
       }
       if (LOWORD(wparam) == ID_LOCK_PERIOD_PREPARE) {
         snprintf(state->reviewed, sizeof(state->reviewed), "%s", date);
@@ -123,6 +129,11 @@ static result_t lock_period_proc(window_t *win, uint32_t msg, uint32_t wparam, v
       if (ok) ok = send_db_message(g_ledger->ib, dbCommitChanges, 0, NULL) != 0;
       if (!ok) {
         send_db_message(g_ledger->ib, dbRevertChanges, 0, NULL);
+        if (closed && ledger_cloud_active()) {
+          message_box(win, ui_tr("Reopen the cloud book to check the lock before retrying."), ui_tr("Close Accounting Period"), MB_OK);
+          end_dialog(win, 0);
+          return true;
+        }
         message_box(win, closed ? ui_tr("The close could not be saved. Check the infobase before trying again; the file's state may be uncertain.") :
           ui_tr("The period could not be closed. Check unposted documents and the close date."), ui_tr("Close Accounting Period"), MB_OK); return true;
       }
@@ -628,7 +639,7 @@ static bool ledger_local_accounting_command(uint16_t id) {
   switch (id) {
     case ID_DOC_NEW_BANK_PAYMENT: case ID_DOC_NEW_OPERATION:
     case ID_DOC_NEW_ASSETS: case ID_DOC_NEW_PAYROLL: case ID_DOC_CLOSE_MONTH:
-    case ID_DOC_LOCK_PERIOD: case ID_DOC_REVERSE: case ID_DOC_UNPOST: case ID_REPORT_RECALC:
+    case ID_DOC_REVERSE: case ID_DOC_UNPOST: case ID_REPORT_RECALC:
       return true;
     default: return false;
   }
@@ -1210,7 +1221,9 @@ static void ledger_ui_stock(lua_State *L) {
 }
 
 static void ledger_ui_lock_period(lua_State *L) {
-  if (ledger_cloud_active()) { ledger_cloud_scope_notice(); return; }
+  if (!ledger_command_allowed(ID_DOC_LOCK_PERIOD)) { ledger_cloud_scope_notice(); return; }
+  // The R1 lock and history row must commit together, without unrelated edits.
+  if (ledger_cloud_active() && g_ledger->ib->dirty && !send_db_message(g_ledger->ib, dbSave, 0, NULL)) return;
   if (show_dialog_from_form(&ledger_lock_period_form, NULL, g_ledger->main_win, lock_period_proc, NULL)) after_save(0);
 }
 static bool ledger_ui_repost(lua_State *L) { return ledger_command_allowed(ID_REPORT_RECALC) && ledger_repost_all(g_ledger->ib, g_ledger->cfg); }
@@ -1724,6 +1737,8 @@ bool ledger_command_allowed(uint16_t id) {
   if(id==ID_FILE_IMPORT_1C && (ledger_cloud_active() || !ledger_import_formats(g_ledger->cfg)))return false;
   if(id==ID_FILE_CAMT053_PREVIEW && (!g_ledger->ib||g_ledger->demo_mode||!ledger_camt053_allowed(g_ledger->cfg)))return false;
   if (ledger_cloud_active()) {
+    if (id == ID_DOC_LOCK_PERIOD)
+      return g_ledger->ib && !g_ledger->demo_mode && ledger_r1_country(g_ledger->cfg);
     if (id == ID_CATALOG_EDIT_BANK_ACCOUNT || id == ID_CATALOG_DELETE_BANK_ACCOUNT) return false;
     if (id == ID_CATALOG_NEW_BANK_ACCOUNT)
       return g_ledger->ib && !g_ledger->demo_mode && ledger_camt053_allowed(g_ledger->cfg);

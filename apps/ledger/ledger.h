@@ -63,16 +63,19 @@ static inline unsigned ledger_import_formats(database_t *cfg) {
             (r->onecd_stage_xml?LEDGER_IMPORT_STAGE:0)|(r->unf_odata_catalogs?LEDGER_IMPORT_ODATA:0)):0;
 }
 static inline bool ledger_import_allowed(database_t *cfg,unsigned format){return (ledger_import_formats(cfg)&format)!=0;}
-// A separate read-only statement preview; never a 1C import capability.
-static inline const char *ledger_camt053_country(database_t *cfg){
-  const db_import_option_t *r=cfg?(const void*)send_db_message(cfg,dbFind,TABLE_IMPORT_OPTIONS,(void*)(intptr_t)1):NULL;
+static inline const char *ledger_r1_country(database_t *cfg){
   const db_setting_t *profile=cfg?(const void*)send_db_message(cfg,dbFind,TABLE_SETTINGS,(void*)(intptr_t)1):NULL;
-  if(!r||!r->camt053_v08_preview||!profile)return NULL;
+  if(!profile)return NULL;
   if(!strcmp(profile->code,"de-2026")&&!strcmp(profile->currency_code,"EUR"))return "DE";
   if(!strcmp(profile->code,"gb-2026")&&!strcmp(profile->currency_code,"GBP"))return "GB";
   if(!strcmp(profile->code,"ie-2026")&&!strcmp(profile->currency_code,"EUR"))return "IE";
   if(!strcmp(profile->code,"mt-2026")&&!strcmp(profile->currency_code,"EUR"))return "MT";
   return NULL;
+}
+// A separate read-only statement preview; never a 1C import capability.
+static inline const char *ledger_camt053_country(database_t *cfg){
+  const db_import_option_t *r=cfg?(const void*)send_db_message(cfg,dbFind,TABLE_IMPORT_OPTIONS,(void*)(intptr_t)1):NULL;
+  return r && r->camt053_v08_preview ? ledger_r1_country(cfg) : NULL;
 }
 static inline bool ledger_camt053_allowed(database_t *cfg){return ledger_camt053_country(cfg)!=NULL;}
 enum { LEDGER_CAMT053_MAX_BYTES=1024*1024,LEDGER_CAMT053_MAX_ENTRIES=1000,LEDGER_IBAN_MAX=34 };

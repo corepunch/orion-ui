@@ -30,8 +30,9 @@ PROTECTED={"posting_revisions","revision_entries","revision_lines","revision_ban
            "stock_operations","period_closures","reversal_links","issued_originals","issued_original_chunks",
            "supplier_originals","supplier_original_chunks"}
 MASTER={"organizations","counterparties","items"}
-SUPPORTED=MASTER|{"bank_accounts","documents","doc_lines","entries","posting_revisions","revision_entries","revision_lines"}
-GATED={"period_locks","period_closures","reversal_links","bank_allocations","revision_bank_allocations",
+PERIOD_TABLES={"period_locks","period_closures"}
+SUPPORTED=MASTER|PERIOD_TABLES|{"bank_accounts","documents","doc_lines","entries","posting_revisions","revision_entries","revision_lines"}
+GATED={"reversal_links","bank_allocations","revision_bank_allocations",
        "issued_originals","issued_original_chunks","supplier_originals","supplier_original_chunks"}
 CHILDREN={"doc_lines","entries","asset_lines","payroll_lines"}
 IDENTITY="id"
@@ -83,6 +84,28 @@ def token(value):
     if type(value) is not str or not re.fullmatch(r"[a-zA-Z0-9._-]{1,128}",value):
         raise ValueError("Invalid idempotency token")
     return value
+
+
+def civil_date(value):
+    try:
+        if datetime.date.fromisoformat(value).isoformat() == value:
+            return value
+    except (ValueError, TypeError):
+        pass
+    raise ValueError("Invalid accounting date")
+
+
+def closure_boundary(row, previous):
+    end = civil_date(row.get("closed_through"))
+    if row.get("previous_through", "") != previous or end <= previous:
+        raise ValueError("Closure does not advance the prior boundary")
+    # The client clock is descriptive. The immutable server revision records
+    # the authenticated owner generation and the actual commit time.
+    stamp = row.get("recorded_utc", "")
+    if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z", stamp) or row.get("actor"):
+        raise ValueError("Invalid closure time or client-supplied actor")
+    datetime.datetime.fromisoformat(stamp[:-1])
+    return end
 
 
 def require_statement_account(profile, row):
@@ -285,6 +308,61 @@ class Store:
         except (Conflict,Unresolved,ConnectionError,TimeoutError):
             return self._result(self._receipt(book,t),request_hash,actor,profile)
         return {"b":book,"r":1}
+    def _ordered_rows(self,book,seed,table,count,version,fields):
+        """Read a complete native table from this book and seed, in saved order."""
+        out=[]
+        if count:
+            rows=self.db.all("n_"+table,{"book_key":book,"seed_key":seed},("ord","ASC"))
+            if len(rows)!=count:raise ValueError("Incorrect native row count")
+            ids=set();last=0
+            for row in rows:
+                self._check(row,book,seed)
+                data=native_data(row,fields[table]);validate_row(table,data,version,self.schema)
+                order=integer(row["ord"])
+                if data["id"] in ids or order<=last or row["$id"]!=rid(["row",book,seed,table,data["id"]]):
+                    raise ValueError("Invalid native order")
+                ids.add(data["id"]);last=order;out.append({"o":order,"v":data})
+        return out
+
+    def _period_close(self,book,seed,fields,old,new,version,profile,counts,patch):
+        if self.demo_expires_at is not None or profile not in ("de-2026","gb-2026","ie-2026","mt-2026"):
+            raise ValueError("Period close unavailable for this book")
+        step=counts["period_closures"]+1
+        if set(new)!={("period_locks",1),("period_closures",step)}:
+            raise ValueError("Close requires only one boundary and the next closure")
+        expected={"period_locks":("u" if step>1 else "c",1024),"period_closures":("c",step*1024)}
+        for table,_,action,values,*_ in patch:
+            wanted,order=expected[table]
+            if action!=wanted or (action=="c" and values.get("ord")!=order):
+                raise ValueError("Invalid closure action or order")
+        lock=old["period_locks",1]
+        previous=self._boundary(lock,counts)
+        history=self._ordered_rows(book,seed,"period_closures",step-1,version,fields)
+        self._check_history(history,previous)
+        end=closure_boundary(new["period_closures",step],previous)
+        if new["period_locks",1].get("closed_through")!=end:
+            raise ValueError("Closure differs from the period boundary")
+        for item in self._ordered_rows(book,seed,"documents",counts["documents"],version,fields):
+            doc=item["v"]
+            if civil_date(doc.get("date"))<=end and doc.get("posted") is not True:
+                raise ValueError("Unposted document blocks accounting close")
+
+    @staticmethod
+    def _check_history(history,boundary):
+        prior=""
+        for index,item in enumerate(history,1):
+            if item["v"]["id"]!=index or item["o"]!=index*1024:
+                raise ValueError("Invalid closure sequence")
+            prior=closure_boundary(item["v"],prior)
+        if prior!=boundary:
+            raise ValueError("Closure history differs from the active lock")
+
+    @staticmethod
+    def _boundary(lock,counts):
+        if counts["period_locks"]!=int(lock is not None) or bool(counts["period_closures"])!=(lock is not None):
+            raise ValueError("Ambiguous period lock evidence")
+        return civil_date(lock.get("closed_through")) if lock else ""
+
     def open(self,account,name):
         profile=self._name(name)
         book=self.identity.find_book(account,name,self.demo_profile)
@@ -294,27 +372,23 @@ class Store:
         head=self._head(book)
         if head is None:raise KeyError("Private book has no committed seed")
         meta,version,fields=self._meta(head,profile);seed=head["seed_key"]
-        if sum(meta["counts"].values())>self.max_open_rows:
-            self._demo_check()
-            return {"b":book,"r":head["revision"],"root":meta["root"],"counts":meta["counts"]}
+        paged=sum(meta["counts"].values())>self.max_open_rows
         tables={}
         for t,count in meta["counts"].items():
-            out=[]
-            if count:
-                rows=self.db.all("n_"+t,{"book_key":book,"seed_key":seed},("ord","ASC"))
-                if len(rows)!=count:raise ValueError("Incorrect native row count")
-                ids=set();last=0
-                for r in rows:
-                    self._check(r,book,seed);data=native_data(r,fields[t]);validate_row(t,data,version,self.schema)
-                    if t=="organizations":require_organization(profile,data)
-                    o=integer(r["ord"])
-                    if data["id"] in ids or o<=last or r["$id"]!=rid(["row",book,seed,t,data["id"]]):
-                        raise ValueError("Invalid native order")
-                    ids.add(data["id"]);last=o;out.append({"o":o,"v":data})
-            tables[t]=out
+            if paged and t not in PERIOD_TABLES:continue
+            tables[t]=self._ordered_rows(book,seed,t,count,version,fields)
+            if t=="organizations":
+                for item in tables[t]:require_organization(profile,item["v"])
+        if self.demo_expires_at is None:
+            locks=tables["period_locks"]
+            if locks and (locks[0]["v"]["id"]!=1 or locks[0]["o"]!=1024):
+                raise ValueError("Unexpected period lock identity")
+            boundary=self._boundary(locks[0]["v"] if locks else None,meta["counts"])
+            self._check_history(tables["period_closures"],boundary)
         after=self._head(book)
         if not after or after["$id"]!=head["$id"]:raise Conflict("Book changed during read; reopen")
         self._demo_check()
+        if paged:return {"b":book,"r":head["revision"],"root":meta["root"],"counts":meta["counts"]}
         result={"b":book,"r":head["revision"],"root":meta["root"],"tables":tables}
         if len(canonical(result))>768*1024:return {"b":book,"r":head["revision"],"root":meta["root"],"counts":meta["counts"]}
         return result
@@ -468,7 +542,10 @@ class Store:
                     new[key]=after
                     ops.append(("update","n_"+table,current["$id"],values))
                     delta.append([table,n,"u",changed])
-        self._validate_transition(book,seed,fields,old,new,version,profile,prior_counts)
+        if any(table in PERIOD_TABLES for table,_ in new):
+            self._period_close(book,seed,fields,old,new,version,profile,prior_counts,p)
+        else:
+            self._validate_transition(book,seed,fields,old,new,version,profile,prior_counts)
         data=self._revision_data(book,seed,r+1,t,fingerprint,meta,{"rows":delta},actor)
         ops.append(("create","n_revisions",rid(["revision",book,r+1]),data))
         self._demo_check()
@@ -529,11 +606,10 @@ class Store:
                 if not after or after.get("revision_id") not in revisions_new:raise ValueError("Historical captured posting group protected")
         # No private bookkeeping period can be bypassed.
         if affected_docs:
-            lock=prior("period_locks",1)
-            boundary=lock.get("closed_through","") if lock else ""
+            boundary=self._boundary(prior("period_locks",1),prior_counts)
             for i in affected_docs:
                 for d in (prior("documents",i),current("documents",i)):
-                    if d and boundary and (not d.get("date") or d["date"]<=boundary):
+                    if d and boundary and civil_date(d.get("date"))<=boundary:
                         raise ValueError("Closed accounting period")
         # Generic exact posting evidence correspondence, NOT a second country
         # tax engine. The reviewed preview accepts only single exact-money
@@ -584,17 +660,6 @@ class Store:
                 if t=="doc_lines" and all(v is None or v.get("document_id") in targets for v in (row,old[t,n])):continue
                 raise ValueError("Mixed draft deletion operation not qualified")
             if posted_new or revisions_new:raise ValueError("Draft deletion cannot be combined with posting")
-            if prior_counts["period_locks"]>1 or (prior_counts["period_locks"]!=int(prior("period_locks",1) is not None)):
-                raise ValueError("Ambiguous period lock evidence")
-            lock=prior("period_locks",1)
-            if prior_counts["period_closures"] and not lock:
-                raise ValueError("Ambiguous period closure evidence")
-            if lock:
-                boundary=lock.get("closed_through","")
-                try:
-                    if datetime.date.fromisoformat(boundary).isoformat()!=boundary:raise ValueError("Noncanonical date")
-                except (TypeError,ValueError):raise ValueError("Invalid period lock evidence") from None
-
             def references(table,key,ids,extra=None):
                 if not ids or not prior_counts[table]:return
                 filters={"book_key":book,"seed_key":seed,**(extra or {})}
