@@ -70,13 +70,28 @@ static void startup_paths(void){
   free_result_list(release_rows);
   ledger_demo_choice_t demos[16];
   size_t count=ledger_demo_choices(release_catalog,g_ledger->share_dir,demos,ARRAY_LEN(demos));
-  ASSERT_EQUAL(count,5); // No RU hardcode or inaccessible profile leaked through a filtered catalog.
-  for(size_t i=0;i<count;i++)ASSERT(demos[i].configuration_id!=3 && demos[i].organization[0],"installed profile has its bundled organization name");
+  ASSERT_EQUAL(count,0); // Closed shipping gate must never list bundled local XML as an online demo.
   count=ledger_demo_choices(g_ledger->catalog,g_ledger->share_dir,demos,ARRAY_LEN(demos));
-  ASSERT_EQUAL(count,6);
-  bool found_romashka=false;
-  for(size_t i=0;i<count;i++)if(demos[i].configuration_id==3)found_romashka=!strcmp(demos[i].organization,"ООО \"Ромашка\"");
-  ASSERT(found_romashka,"actual Russian demo name is read from XML");
+  ASSERT_EQUAL(count,0);
+#ifdef LEDGER_NATIVE_APPWRITE
+  // Isolated sibling share; the normal built config remains untouched.
+  char demo_share[2048],demo_cfg[2200];
+  snprintf(demo_share,sizeof(demo_share),"%s/../ledger-demo-picker-%lld-%d",g_ledger->share_dir,(long long)time(NULL),sequence);
+  ASSERT(axMkDir(demo_share),"create isolated demo config directory");
+  snprintf(demo_cfg,sizeof(demo_cfg),"%s/appwrite-v5.json",demo_share);
+  FILE *demo_file=fopen(demo_cfg,"wb");ASSERT_NOT_NULL(demo_file);
+  fputs("{\"enabled\":false,\"public_demo\":true,\"reviewed_example\":\"de-2026\",\"reviewed_example_name\":\"Musterfirma GmbH (DEMO)\"}",demo_file);fclose(demo_file);
+  ASSERT_EQUAL(ledger_demo_choices(release_catalog,demo_share,demos,ARRAY_LEN(demos)),1);
+  ASSERT_STR_EQUAL(demos[0].code,"de-2026");ASSERT_STR_EQUAL(demos[0].organization,"Musterfirma GmbH (DEMO)");
+  ASSERT_EQUAL(ledger_demo_choices(g_ledger->catalog,demo_share,demos,ARRAY_LEN(demos)),1);
+  demo_file=fopen(demo_cfg,"wb");ASSERT_NOT_NULL(demo_file);
+  fputs("{\"enabled\":false,\"public_demo\":true,\"reviewed_example\":\"nz-2026\",\"reviewed_example_name\":\"Unreviewed\"}",demo_file);fclose(demo_file);
+  ASSERT_EQUAL(ledger_demo_choices(release_catalog,demo_share,demos,ARRAY_LEN(demos)),0);
+  remove(demo_cfg);
+#ifndef _WIN32
+  rmdir(demo_share);
+#endif
+#endif
   snprintf(g_ledger->configuration,sizeof(g_ledger->configuration),"ru-2026");
   ledger_prepare_interactive_configuration(release_catalog);
   ASSERT_STR_EQUAL(g_ledger->configuration,"de-2026");
