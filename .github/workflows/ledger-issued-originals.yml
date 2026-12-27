@@ -86,11 +86,11 @@ jobs:
       - name: Exercise signed application's actual issue and recovery UI
         timeout-minutes: 12
         run: python3 -B apps/ledger/tests/review_issued_original_desktop.py --app build/bin/ledger-qa --checker build/bin/ledger-fixture-check --header build/generated/apps/ledger/ledger.h --proof build/issued-original-witness-macos --visible
-      - name: Exercise actual draft line and document Delete UI (synthetic offscreen)
-        timeout-minutes: 3
+      - name: Exercise signed actual draft line and document Delete UI (synthetic CI desktop)
+        timeout-minutes: 5
         run: |
           LEDGER_DRAFT_UI_FIXTURE="$PWD/build/draft-delete-source.xml" python3 -B apps/ledger/tests/appwrite_romashka_app_native.py --draft-delete-only
-          python3 -B apps/ledger/tests/review_draft_delete_desktop.py --app build/bin/ledger-qa --header build/generated/apps/ledger/ledger.h --fixture build/draft-delete-source.xml --proof build/draft-delete-witness-macos
+          python3 -B apps/ledger/tests/review_draft_delete_desktop.py --app build/bin/ledger-qa --header build/generated/apps/ledger/ledger.h --fixture build/draft-delete-source.xml --proof build/draft-delete-witness-macos --visible
       - name: Retain signed native synthetic screenshots
         if: always()
         uses: actions/upload-artifact@v4

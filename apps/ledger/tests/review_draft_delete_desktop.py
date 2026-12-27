@@ -1,5 +1,6 @@
 """Actual native GB document-line/draft delete UI using disposable captured native fixture.
-Run only with ledger-qa offscreen, no user book or network/cloud credentials.
+Run only with ledger-qa and disposable data, offscreen by default. Hosted Mac CI
+explicitly uses its isolated virtual desktop; never run visible on a user Mac.
 """
 import argparse
 import os
@@ -9,7 +10,7 @@ import tempfile
 import time
 import subprocess
 import xml.etree.ElementTree as ET
-from review_1c_desktop import ids,port,rc,wait,take_shot
+from review_1c_desktop import ids,port,rc
 
 ROOT=Path(__file__).resolve().parents[3]
 
@@ -23,8 +24,11 @@ def main():
     a.add_argument('--header',type=Path,required=True)
     a.add_argument('--fixture',type=Path,required=True)
     a.add_argument('--proof',type=Path,required=True)
+    a.add_argument('--visible',action='store_true',help='Use only on isolated hosted Mac CI desktop')
     arg=a.parse_args()
-    if os.uname().sysname!='Darwin':raise RuntimeError('Native offscreen Mac QA witness only')
+    if os.uname().sysname!='Darwin':raise RuntimeError('Native Mac QA witness only')
+    if arg.visible and os.environ.get('GITHUB_ACTIONS')!='true':
+        raise RuntimeError('Visible witness is restricted to hosted CI')
     controls=ids(arg.header)
     delete_id=2000+int(re.search(r'#define ID_DOC_DELETE \(ID_COMMAND_BASE \+ (\d+)\)',arg.header.read_text())[1])
     proof=arg.proof.resolve();proof.mkdir(parents=True,exist_ok=True)
@@ -39,10 +43,37 @@ def main():
         for stage in (0,1):
             p=port()
             with (proof/'native.log').open('ab') as log:
-                proc=subprocess.Popen([str(arg.app.resolve()),'--offscreen','-rc',str(p),'--config','gb-2026','--lang','en','--data',str(book),'--no-assistant'],cwd=ROOT,env=env,stdout=log,stderr=log)
+                flags=[] if arg.visible else ['--offscreen']
+                proc=subprocess.Popen([str(arg.app.resolve()),*flags,'-rc',str(p),'--config','gb-2026','--lang','en','--data',str(book),'--no-assistant'],cwd=ROOT,env=env,stdout=log,stderr=log)
                 try:
-                    def command(s):return rc(p,s,timeout=10)
-                    def window(title):return wait(proc,'list_windows',p,title)
+                    def command(s,timeout=15):return rc(p,s,timeout=timeout)
+                    def window(title):
+                        end=time.monotonic()+(75 if arg.visible else 20);last='';error=''
+                        while time.monotonic()<end and proc.poll() is None:
+                            try:
+                                last=command('list_windows',max(.1,min(10,end-time.monotonic())))
+                                if title in last:return last
+                            except OSError as exc:error=repr(exc)
+                            except RuntimeError as exc:
+                                if 'err no query handler' not in str(exc):raise
+                                error=repr(exc)
+                            time.sleep(.1)
+                        raise RuntimeError(f'Native window missing: {title!r}; last={last[:300]} socket={error} exit={proc.poll()}')
+                    def take_shot(p,dest):
+                        pending=dest.with_name('.'+dest.stem+'.pending.png')
+                        pending.unlink(missing_ok=True);dest.unlink(missing_ok=True)
+                        command('screenshot '+str(pending))
+                        end=time.monotonic()+(60 if arg.visible else 10)
+                        footer=b'\x00\x00\x00\x00IEND\xaeB`\x82'
+                        while time.monotonic()<end and proc.poll() is None:
+                            if pending.is_file() and pending.stat().st_size>=len(footer):
+                                with pending.open('rb') as image:
+                                    image.seek(-len(footer),os.SEEK_END)
+                                    if image.read()==footer:
+                                        pending.replace(dest);return
+                            time.sleep(.1)
+                        pending.unlink(missing_ok=True)
+                        raise RuntimeError(f'Native renderer did not finish {dest.name}')
                     def click(key,title):
                         command('click_ctrl %d %s'%(controls[key] if isinstance(key,str) else key,title));time.sleep(.2)
                     def row(key,title,index):
