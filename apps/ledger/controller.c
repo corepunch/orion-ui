@@ -1618,6 +1618,16 @@ static void ledger_show_page_tab(window_t *host) {
     { ID_VIEW_CONFIG,         LEDGER_RIBBON_CONTEXT_CONFIG },
   };
   uint32_t page = page_host_selection(host), context = 0;
+  if (page == ID_VIEW_REPORTS) {
+    // The four service-only profiles historically display their bank account
+    // in the legacy Cash Book tab. Name the view for what it actually shows.
+    const db_setting_t *settings = (void *)send_db_message(g_ledger->cfg,dbFind,TABLE_SETTINGS,(void *)(intptr_t)1);
+    window_t *book = view(ID_REPORTS_PAGE_CASH_BOOK);
+    if(book && settings && settings->bank_account_id && settings->bank_account_id == settings->cash_account_id) {
+      set_window_title(book,ui_tr("Bank ledger (legacy view)"));
+      invalidate_window(book->parent);
+    }
+  }
   for (int i = 0; i < ARRAY_LEN(tabs); i++) if (tabs[i].page == page) context = tabs[i].context;
   if (g_ledger->menubar_win) send_message(g_ledger->menubar_win, rbSetContexts, context, (void *)(uintptr_t)1);   // no ribbon in a gem
 }

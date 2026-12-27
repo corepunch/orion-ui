@@ -34,9 +34,9 @@ from regulatory_deadlines import payroll_family
 
 REPORT_TABLES = {"balances", "card", "analysis_rows", "vat_book", "vat_summary", "journal_rows",
                  "cash_book", "asset_rows", "payroll_rows"}
-EXACT_REPORTS = {"exact_balances": "trial-balance.html", "exact_journal": "general-journal.html"}
+EXACT_REPORTS = {"exact_balances": "trial-balance.html", "exact_journal": "general-journal.html", "exact_bank": "bank-ledger.html"}
 ACCOUNT_FIELDS = {
-    "setting": ["cash_account_id", "payroll_account_id", "opening_account_id"],
+    "setting": ["cash_account_id", "bank_account_id", "payroll_account_id", "opening_account_id"],
     "doc_type": ["debit_id", "credit_id", "vat_debit_id", "vat_credit_id", "cost_debit_id", "cost_credit_id"],
     "vat_rate": ["revenue_id", "expense_id", "output_tax_id", "input_tax_id"],
     "payroll_tax": ["debit_id", "credit_id"],
@@ -177,6 +177,15 @@ def check(directory, today=None):
                 v = row.get(f, "0")
                 if v not in ("", "0") and v not in accounts:
                     problems.append(f"{tag} id={row.get('id')}: {f}={v} names no account")
+    setting = root.find("settings/setting")
+    bank_forms = [f for f in root.iter("print_form") if f.get("report") == "exact_bank"]
+    if bank_forms:
+        profile = setting.get("code", "") if setting is not None else ""
+        expected = "1200" if profile == "de-2026" else "1000" if profile in {"gb-2026", "ie-2026", "nz-2026", "mt-2026"} else None
+        bank_id = setting.get("bank_account_id", "0") if setting is not None else "0"
+        matches = [a for a in root.iter("account") if a.get("id") == bank_id]
+        if len(bank_forms) != 1 or not expected or len(matches) != 1 or matches[0].get("code") != expected or matches[0].get("currency", "0") not in ("", "0") or (profile == "de-2026" and setting.get("cash_account_id") == bank_id):
+            problems.append("exact bank report requires one reviewed domestic bank account role (not FX or cash)")
     for form in root.iter("print_form"):
         template = os.path.join(directory, "print", form.get("template", ""))
         if not os.path.isfile(template):
@@ -276,7 +285,7 @@ def check_template(path):
     if sorted(opened) != sorted(closed):
         problems.append(f"{os.path.basename(path)}: blocks opened {opened} but closed {closed}")
     for name in opened:
-        if name not in REPORT_TABLES and name not in {"lines", "source_lines", "doc_lines", "payroll_lines", "asset_lines", "entries", "tax_totals", "if"}:
+        if name not in REPORT_TABLES and name not in {"lines", "source_lines", "bank_rows", "doc_lines", "payroll_lines", "asset_lines", "entries", "tax_totals", "if"}:
             problems.append(f"{os.path.basename(path)}: unknown block table {name}")
     return problems
 
