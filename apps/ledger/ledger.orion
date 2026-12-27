@@ -2484,6 +2484,15 @@
         <Button name="export" text="Export this book..."/><Button name="close" text="Close" flags="BUTTON_DEFAULT"/>
       </StackView>
     </form>
+    <form name="account_export_preview" title="Account and Data" width="560" spacing="8" padding="14">
+      <Label name="provider" text="Your private cloud books" font="title"/>
+      <Label name="scope" text="Open book copy can include unsynchronized changes. Committed account archive includes all saved cloud books, not account details."/>
+      <Label text="The export is unencrypted. Store it privately; it is not an editable offline book."/>
+      <Label text="Account deletion is unavailable in this build. No request is sent from this screen."/>
+      <Button name="current" text="Export this book..."/>
+      <Button name="committed" text="Export committed account books..."/>
+      <Button name="close" text="Close" flags="BUTTON_DEFAULT"/>
+    </form>
     <form name="cloud_book" title="Private cloud book" width="420" spacing="9" padding="18" focus="book">
       <Label text="Your private books" font="title"/>
       <Label text="Open an existing book or create a new one."/>
