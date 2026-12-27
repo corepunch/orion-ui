@@ -1518,6 +1518,35 @@ static void ledger_ui_tutorial(lua_State *L, const char *name) {
   }
 }
 static void ledger_ui_account_card(lua_State *L) { show_account_card(); }
+typedef struct {const char *summary,*details;} camt053_dialog_t;
+static result_t camt053_preview_proc(window_t *win,uint32_t msg,uint32_t wp,void *arg){
+  if(msg==evCreate){
+    const camt053_dialog_t *state=arg;window_t *details=get_window_item(win,ID_CAMT053_PREVIEW_DETAILS);
+    if(state){set_window_item_text(win,ID_CAMT053_PREVIEW_SUMMARY,"%s",state->summary);
+      if(details)send_message(details,edSetText,0,(void*)state->details);}
+    return true;}
+  if(msg==evClose||(msg==evCommand&&LOWORD(wp)==ID_CAMT053_PREVIEW_CLOSE&&HIWORD(wp)==btnClicked)){
+    end_dialog(win,0);return true;
+  }
+  return false;
+}
+static void ledger_ui_camt053_preview(lua_State *L){
+  if(!ledger_command_allowed(ID_FILE_CAMT053_PREVIEW))return;
+  char path[LEDGER_PATH_MAX]="",error[512]="";
+  const char filters[]="ISO 20022 camt.053 XML (*.xml)\0*.xml\0";
+  openfilename_t file={.lStructSize=sizeof(file),.hwndOwner=g_ledger->main_win,.lpstrFile=path,.nMaxFile=sizeof(path),.lpstrFilter=filters,.Flags=OFN_FILEMUSTEXIST};
+  if(!get_open_filename(&file))return;
+  ledger_camt053_preview_t *preview=calloc(1,sizeof(*preview));
+  if(!preview||!ledger_camt053_review_file(g_ledger->ib,g_ledger->cfg,path,preview,error,sizeof(error))){
+    message_box(g_ledger->main_win,error[0]?error:ui_tr("Bank statement preview could not be completed."),ui_tr("Bank Statement Preview"),MB_OK);
+    free(preview);return;
+  }
+  char summary[160],*details=ledger_camt053_text(preview);
+  snprintf(summary,sizeof(summary),"%s • %s • %zu %s",preview->statement_id,"EUR",preview->count,ui_tr("booked entries"));
+  free(preview);
+  if(details){camt053_dialog_t state={summary,details};
+    show_dialog_from_form(&ledger_camt053_preview_form,NULL,g_ledger->main_win,camt053_preview_proc,&state);free(details);}
+}
 static void ledger_ui_print_reports(lua_State *L) {
   window_t *parent=g_ledger->main_win;
   if(g_ledger->demo_mode){message_box(parent,ui_tr("Report export is available in private account books."),ui_tr("Report Export"),MB_OK);return;}
@@ -1555,6 +1584,7 @@ bool ledger_command_allowed(uint16_t id) {
   if(!g_ledger)return false;
   if(id==ID_FILE_ACCOUNT_DATA && (!ledger_cloud_active() || g_ledger->demo_mode || !g_ledger->ib))return false;
   if(id==ID_FILE_IMPORT_1C && (ledger_cloud_active() || !ledger_import_formats(g_ledger->cfg)))return false;
+  if(id==ID_FILE_CAMT053_PREVIEW && (!g_ledger->ib||g_ledger->demo_mode||!ledger_camt053_allowed(g_ledger->cfg)))return false;
   if(id==ID_DOC_REVERSE && ledger_cloud_active())return false;
   if(g_ledger->demo_mode){
     switch(id){

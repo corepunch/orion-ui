@@ -27,6 +27,7 @@
       <item name="language" label="Language..." />
       <Separator />
       <item name="import_1c" label="Import from 1C..." />
+      <item name="camt053_preview" label="Preview Bank Statement (camt.053)..." shortcut="Ctrl+Shift+B" />
       <item name="imported_attachments" label="Imported Attachments..." />
       <item name="recipes" label="Automation Recipes..." />
       <item name="marketplace" label="Marketplaces..." />
@@ -399,6 +400,7 @@
         <field name="onecd_file" type="boolean"/>
         <field name="onecd_stage_xml" type="boolean"/>
         <field name="unf_odata_catalogs" type="boolean"/>
+        <field name="camt053_v08_preview" type="boolean"/>
       </table>
       <!-- Kinds of analytics (subconto): each names the infobase table whose
            records an account is analysed by. -->
@@ -3141,6 +3143,16 @@
         <Space name="flex" />
         <Button name="ok" text="OK" flags="BUTTON_DEFAULT" />
         <Button name="cancel" text="Cancel" />
+      </StackView>
+    </form>
+
+    <form name="camt053_preview" title="Bank Statement Preview" width="700" height="500" spacing="8" padding="12">
+      <Label name="hint" text="Read-only source review. No bank was contacted, no payments were matched or posted, and no file was retained." />
+      <Label name="summary" text="" />
+      <MultiEdit name="details" flags="WINDOW_NOFOCUS,WINDOW_NOTABSTOP,vscroll,flexspace" />
+      <StackView name="actions" orientation="horizontal" spacing="6">
+        <Space />
+        <Button name="close" text="Close" flags="BUTTON_DEFAULT" />
       </StackView>
     </form>
 

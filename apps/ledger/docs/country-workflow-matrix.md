@@ -11,6 +11,19 @@ Generated from the six active country configurations and named regressions. **No
 | nz-2026 | 9 | 7 | 6 | 0 | 0 | 0 |
 | mt-2026 | 9 | 7 | 5 | 0 | 0 | 0 |
 
+## Authored input policy
+
+The generated policy separates accounting data import from read-only bank statement preview. An enabled input is not a production or filing authorization; 1C remains restricted to its existing internal QA route. The bank preview opens only a user-selected file in a private DE book, never posts or retains it.
+
+| Profile | EnterpriseData XML | 1CD | 1CD staging | UNF OData | camt.053 V08 preview |
+|---|---|---|---|---|---|
+| ru-2026 | yes | yes | yes | yes | no |
+| de-2026 | no | no | no | no | yes |
+| gb-2026 | no | no | no | no | no |
+| ie-2026 | no | no | no | no | no |
+| nz-2026 | no | no | no | no | no |
+| mt-2026 | no | no | no | no | no |
+
 ## How to read the matrix
 
 - **tested:** A named synthetic/native test exercises the stated subset. Not certification.
@@ -119,7 +132,7 @@ Each cell links to its country section. The detailed table separates document de
 | Goods purchase / sale and cost | **tested**: Synthetic 7% and 19% account mapping; product eligibility must be established separately. | `incoming_invoice`, `outgoing_invoice` | [`test_de_2026`](../tests/ledger_test.c), [`test_local_exact_trade`](../tests/ledger_test.c) |
 | Expense / employee advance | **tested**: Fixture service expense retains its own expense account; employee expense and allowances not qualified. | `expense_invoice` | [`test_de_2026`](../tests/ledger_test.c) |
 | Cash receipt / disbursement | **authored**: Receipt and cash-book templates; fiscal hardware/GoBD completeness not established. | `cash_in`, `cash_out`; forms 2, 4 | — |
-| Bank receipts / supplier payments | **tested**: Local 2027 EUR customer receipts for already-issued exact 19% domestic B2B service invoices only. Verified partial/full allocation, reversal, four age cutoffs and reopen. Legacy bank forms stay unchanged. No exact supplier/cash allocation, bank submission, statement matching or cloud write. | `bank_in_allocated`, `bank_in`, `bank_out` | [`test_de_allocated_bank_receipt`](../tests/ledger_aging_test.c), [`de_bank_aging_native.lua`](../tests/de_bank_aging_native.lua) |
+| Bank receipts / supplier payments | **tested**: Local 2027 EUR customer receipts for already-issued exact 19% domestic B2B service invoices only. Verified partial/full allocation, reversal, four age cutoffs and reopen. Legacy bank forms stay unchanged. No exact supplier/cash allocation, bank submission, statement matching or cloud write. Separate DE-only camt.053.001.08 read-only file preview reconciles own EUR booked entries and refuses ambiguity/unsupported data; no matching, posting or persistence. | `bank_in_allocated`, `bank_in`, `bank_out` | [`test_de_allocated_bank_receipt`](../tests/ledger_aging_test.c), [`de_bank_aging_native.lua`](../tests/de_bank_aging_native.lua), [`ledger_camt053_test.c`](../tests/ledger_camt053_test.c), [`review_camt053_desktop.py`](../tests/review_camt053_desktop.py) |
 | Opening balances / manual journal | **authored**: Separate opening and journal types; no accounting migration opinion. | `opening`, `journal` | — |
 | Advance VAT / deposit and settlement | **gap**: No verified local advance-VAT or deposit correction workflow. | — | — |
 | Returns / credit and original invoice | **tested**: Internal native proof of full unpaid 2027 EUR 19% single hourly B2B service reduction, with separate EN 16931 UBL 381 and verified original/inverse. Cloud issuance remains unsupported. | `outgoing_invoice`, `journal`; forms 9, 10 | [`test_de_preview_structured_credit`](../tests/ledger_test.c), [`de_credit_ubl_validation_test.py`](../tests/de_credit_ubl_validation_test.py) |
