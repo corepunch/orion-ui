@@ -287,6 +287,8 @@ static void bank_report_country(const char *cc,const char *country,const char *o
   ASSERT_TRUE(ledger_reverse_posting(report_book.ib,report_book.cfg,second,"2027-03-01","QA later bank reversal"));
   ASSERT_TRUE(send_db_message(report_book.ib,dbSave,0,NULL));
   char *bytes=report_read(report_book.ib->source_path);ASSERT_NOT_NULL(bytes);
+  const char *capture=getenv("LEDGER_BANK_REPORT_CAPTURE_DIR");
+  if(capture){snprintf(path,sizeof(path),"%s/%s.xml",capture,cc);ASSERT_TRUE(file_write_new(path,bytes,strlen(bytes)));}
   database_t *prior=report_book.ib;
   report_book.ib=create_database_with_schema("ib","ledger_ib",ledger_cloud_book_schema(),"");ASSERT_NOT_NULL(report_book.ib);
   ASSERT_TRUE(db_schema_xml_open_provider(report_book.ib,bytes,strlen(bytes),report_refuse,NULL));
@@ -307,6 +309,14 @@ static void bank_report_country(const char *cc,const char *country,const char *o
   result_node_t *entries=(void*)send_db_message(report_book.ib,dbFetch,MAKEDWORD(TABLE_ENTRIES,ledger_field(report_book.ib,TABLE_ENTRIES,"document_id")),(void*)(intptr_t)first);
   ASSERT_NOT_NULL(entries);db_entry_t original=**(db_entry_t**)entries->data,corrupt=original;free_result_list(entries);corrupt.amount_minor++;
   snprintf(path,sizeof(path),"%s/refused.html",dir);
+  ASSERT_TRUE(db_schema_xml(report_book.ib,dbUpdate,TABLE_ENTRIES,&corrupt));
+  ASSERT_FALSE(ledger_preview_report_to(form,path,error,sizeof(error)));ASSERT_FALSE(report_read(path));
+  ASSERT_TRUE(db_schema_xml(report_book.ib,dbUpdate,TABLE_ENTRIES,&original));
+  corrupt=original;corrupt.exact_money=false;corrupt.amount_minor=0;
+  ASSERT_TRUE(db_schema_xml(report_book.ib,dbUpdate,TABLE_ENTRIES,&corrupt));
+  ASSERT_FALSE(ledger_preview_report_to(form,path,error,sizeof(error)));ASSERT_FALSE(report_read(path));
+  ASSERT_TRUE(db_schema_xml(report_book.ib,dbUpdate,TABLE_ENTRIES,&original));
+  corrupt=original;corrupt.currency_id=1;corrupt.currency_amount=1;
   ASSERT_TRUE(db_schema_xml(report_book.ib,dbUpdate,TABLE_ENTRIES,&corrupt));
   ASSERT_FALSE(ledger_preview_report_to(form,path,error,sizeof(error)));ASSERT_FALSE(report_read(path));
   ASSERT_TRUE(db_schema_xml(report_book.ib,dbUpdate,TABLE_ENTRIES,&original));
@@ -335,6 +345,11 @@ int main(int argc,char **argv){
   {
     if(argc!=1)return 2;
     report_country("gb-2026","GBP");report_country("ie-2026","EUR");report_country("nz-2026","NZD");report_country("mt-2026","EUR");
+    bank_report_country("de-2026","DE","DE123456789","DE234567890","DE345678901","services");
+    bank_report_country("gb-2026","GB","GB999999973","GB999999957","GB999999982","services");
+    bank_report_country("ie-2026","IE","IE0000001A","IE0000001B","IE0000001C","ie_mgmt");
+    bank_report_country("nz-2026","NZ","NZ000000001","NZ000000002","NZ000000003","nz_b2b_tsi");
+    bank_report_country("mt-2026","MT","MT12345678","MT87654321","MT12348765","mt_it_support");
   }
   test_env_shutdown();
   TEST_END();
