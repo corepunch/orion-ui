@@ -201,7 +201,9 @@ CORE_LIBS   = $(USER_LIB) $(COMMCTL_LIB) $(COMMDLG_LIB) $(KERNEL_LIB) $(SCRIPT_L
 
 # Shared relocatable rpath used exactly once per link command.
 PLATFORM_LDFLAGS = -L$(LIB_DIR) -lplatform
-CORE_LDLIBS      = -L$(LIB_DIR) -lscript -lkernel -lcommctl -lcommdlg -luser
+# Keep the providers of dialog layout and screen metrics after the static
+# commdlg archive so --as-needed retains them when pulling in message_box.
+CORE_LDLIBS      = -L$(LIB_DIR) -lscript -lcommctl -lcommdlg -luser -lkernel
 # libuser already carries the dialog runtime it links from the static
 # libcommdlg. macOS binds each symbol to the library that resolves it first,
 # so libuser goes first there and binaries share its one copy of the dialog
