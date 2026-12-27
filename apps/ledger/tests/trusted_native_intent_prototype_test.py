@@ -357,7 +357,7 @@ def publish(store, worker, account, name, revision, request_token, intent, *, cl
             stamp=datetime.fromisoformat(value[field].replace("Z","+00:00"))
             if stamp.tzinfo is None or not started<=stamp<=ended or value["actor"]!=actor:
                 raise ValueError("Native audit actor or UTC execution timestamp mismatch")
-    if kind=="post":store._validate_transition(book,seed,fields,old,new,version)
+    if kind=="post":store._validate_transition(book,seed,fields,old,new,version,profile,{t:len(rows) for t,rows in before["tables"].items()})
     # Validate authority again before requesting write; unique revision slot
     # is the transaction CAS. Actual provider owner-revocation race still
     # requires qualification; this isolated mock is not production authority.
