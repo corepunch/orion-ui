@@ -183,7 +183,7 @@ def make_icon(icon, resources, app):
 
 
 def copy_app_resources(source, destination, *, ledger_smoke=False):
-    if not ledger_smoke:
+    if not ledger_smoke and source.name != 'ledger':
         if source.is_dir():
             shutil.copytree(source, destination)
         return
@@ -196,7 +196,7 @@ def copy_app_resources(source, destination, *, ledger_smoke=False):
         shutil.copytree(source, staged, symlinks=True)
         run([sys.executable, '-I', str(tools / 'release_profiles.py'), 'stage',
              '--stage-root', stage, '--layout', 'bundle', '--source-configurations',
-             str(root / 'apps/ledger/share/configurations')])
+             str(root / 'apps/ledger/share/configurations'), *([] if ledger_smoke else ['--r1'])])
         shutil.move(staged, destination)
 
 

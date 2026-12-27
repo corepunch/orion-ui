@@ -2417,6 +2417,7 @@
     <form name="choose_country" title="Choose country and configuration" width="640" spacing="8" padding="12">
       <Label text="Select the accounting rules for this book. Existing books must use the same configuration."/>
       <ComboBox name="configuration" source="catalog.configurations" display="name" value="id"/>
+      <Label name="storage_status" color="secondary"/>
       <Separator />
       <Label text="Reviewed workflow scope" class="heading" />
       <Label text="Coverage is limited. Ledger does not submit statutory returns. A review date is not a legal expiry date."/>
@@ -2511,17 +2512,34 @@
       <Label name="privacy" text="The export is unencrypted. Store it privately; it is not an editable offline book."/>
       <Label name="lifecycle" text="Account deletion is unavailable in this build. No request is sent from this screen."/>
       <StackView orientation="horizontal" spacing="8">
-        <Button name="export" text="Export this book..."/><Button name="close" text="Close" flags="BUTTON_DEFAULT"/>
+        <Button name="export" text="Export this book..."/><Button name="delete" text="Request account deletion..."/><Button name="close" text="Close" flags="BUTTON_DEFAULT"/>
       </StackView>
     </form>
     <form name="account_export_preview" title="Account and Data" width="560" spacing="8" padding="14">
       <Label name="provider" text="Your private cloud books" font="title"/>
       <Label name="scope" text="Open book copy can include unsynchronized changes. Committed account archive includes all saved cloud books, not account details."/>
       <Label text="The export is unencrypted. Store it privately; it is not an editable offline book."/>
-      <Label text="Account deletion is unavailable in this build. No request is sent from this screen."/>
+      <Label name="lifecycle" text="Account deletion is unavailable in this build. No request is sent from this screen."/>
       <Button name="current" text="Export this book..."/>
       <Button name="committed" text="Export committed account books..."/>
+      <Button name="delete" text="Request account deletion..."/>
       <Button name="close" text="Close" flags="BUTTON_DEFAULT"/>
+    </form>
+    <form name="account_deletion" title="Request account deletion" width="510" spacing="10" padding="18" focus="password">
+      <Label text="Review your account deletion request" font="title"/>
+      <Label text="Save a copy of your books before submitting your request."/>
+      <Label text="Access to your cloud books will be blocked during review."/>
+      <Label name="policy" color="secondary"/>
+      <StackView name="credentials" spacing="4">
+        <Label text="Password"/>
+        <TextBox name="password" flags="TEXTEDIT_PASSWORD"/>
+        <Label name="hint" color="error"/>
+      </StackView>
+      <StackView name="actions" orientation="horizontal" spacing="8">
+        <Space name="flex"/>
+        <Button name="submit" text="Submit deletion request"/>
+        <Button name="cancel" text="Cancel" flags="BUTTON_DEFAULT"/>
+      </StackView>
     </form>
     <form name="cloud_book" title="Private cloud book" width="420" spacing="9" padding="18" focus="book">
       <Label text="Your private books" font="title"/>
@@ -2534,7 +2552,10 @@
         <Button name="create" text="Create empty book" flags="flexspace"/>
         <Button name="open" text="Open existing book" flags="flexspace,BUTTON_DEFAULT"/>
       </StackView>
-      <Button name="cancel" text="Cancel"/>
+      <StackView name="account_actions" orientation="horizontal" spacing="8">
+        <Button name="delete" text="Request account deletion..."/>
+        <Button name="cancel" text="Cancel" flags="flexspace"/>
+      </StackView>
     </form>
 
     <form name="warehouse_stock" title="Warehouse Stock" focus="reference" width="570" spacing="7" padding="12">

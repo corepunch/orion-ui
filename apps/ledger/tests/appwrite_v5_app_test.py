@@ -38,7 +38,7 @@ def run(demo=False):
         def json(body,status,headers):return body,status,headers
     with tempfile.TemporaryDirectory() as tmp:
         tmp=Path(tmp);enabled=tmp/"enabled";disabled=tmp/"disabled";enabled.mkdir();disabled.mkdir()
-        (enabled/"appwrite-v5.json").write_text(json.dumps({"enabled":True,"function_id":"ledger-v5","reviewed_example":"ru-2026"}))
+        (enabled/"appwrite-v5.json").write_text(json.dumps({"project_id":"fixture-project","enabled":True,"signup":True,"function_id":"ledger-v5","reviewed_example":"ru-2026"}))
         (disabled/"appwrite-v5.json").write_text('{"enabled":false}')
         for file,name in (("schema.json","appwrite-v5-schema.json"),("client.lua","appwrite-v5-client.lua")):
             shutil.copyfile(APP/"appwrite/normalized"/file,enabled/name)
@@ -93,4 +93,17 @@ def run(demo=False):
         assert sum(x["o"]=="example" for x in commands)==1
         print("V5 app adapter: four eligible profile opens and NZ off-shore refusal, reviewed Romashka, exact lost-response retry, no-op, logout; no direct client TablesDB calls.")
 
-if __name__=="__main__":run();run(demo=True)
+def run_deletion():
+    lua=shutil.which("lua5.4") or shutil.which("lua") or shutil.which("texlua")
+    if not lua:raise RuntimeError("Lua 5.4 or newer required")
+    with tempfile.TemporaryDirectory() as work:
+        share=Path(work)
+        for file,name in (("schema.json","appwrite-v5-schema.json"),("client.lua","appwrite-v5-client.lua")):
+            shutil.copyfile(APP/"appwrite/normalized"/file,share/name)
+        subprocess.run([lua,str(APP/"tests/appwrite_v5_deletion_test.lua"),str(share),str(ROOT)],check=True)
+
+
+if __name__=="__main__":
+    run()
+    run(demo=True)
+    run_deletion()

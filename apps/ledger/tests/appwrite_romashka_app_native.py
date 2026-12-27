@@ -37,11 +37,17 @@ def verify_public_stage():
         with tempfile.TemporaryDirectory(prefix='orion-'+layout+'.') as tmp:
             stage=Path(tmp);destination=stage/relative;destination.parent.mkdir(parents=True)
             shutil.copytree(built/'configurations',destination)
-            release_profiles.filter_stage(stage,layout,ROOT/'apps/ledger/share/configurations')
+            shutil.copyfile(built/'appwrite-v5.json', destination.parent/'appwrite-v5.json')
+            release_profiles.filter_stage(stage,layout,ROOT/'apps/ledger/share/configurations',r1=True)
+            route=json.loads((destination.parent/'appwrite-v5.json').read_text())
+            assert route["enabled"] and route["signup"] and route["public_demo"]
+            assert route["function_id"]=="ledger-v5" and route["demo_function_id"]=="ledger-demo"
+            assert route["reviewed_example"]=="de-2026" and route["deletion_policy"]=="synthetic-r1"
+            assert route["project_id"]=="6b2eb951002b271cdaaa" and "key" not in route
             rows=ET.parse(destination/'index.xml').getroot().find('configurations').findall('configuration')
             assert {r.get('code') for r in rows}==countries
             assert {p.name for p in destination.iterdir() if p.is_dir()}==countries
-    print('Actual built public bundle/package stage has exactly DE, GB, IE, NZ, MT; reviewed RU example absent, legacy provider resources absent, production config disabled.',flush=True)
+    print('R1 release bundle and package: only DE, GB, IE, NZ, MT. Sign-in, registration and German demo enabled. Development settings untouched.',flush=True)
 
 
 def verify_empty_current(binary,share,fixture,deleted_draft=False,german=False,baseline=None):
@@ -190,10 +196,11 @@ def verify_demo_current(binary,share,disabled,fixture,profile="ru-2026",expected
                 else:value=fixture.account_http(http)
             proc.stdin.write(json.dumps({'ok':True,'value':value},separators=(',',':'))+'\n');proc.stdin.flush()
         timer.cancel();assert proc.wait(timeout=10)==0
-    assert fixture.counts()==(2*expected_rows,5) and not fixture.sessions
+    restored = 2 if profile=='de-2026' else 0
+    assert fixture.counts()==(2*expected_rows,5+restored) and not fixture.sessions
     assert expired_rows is not None and expired_rows==fixture.endpoint.rows
-    assert replies['demo_open',200]==3 and replies['demo_open',403]==1
-    assert replies['demo_save',200]==2 and replies['demo_save',429]==1 and replies['demo_save',409]==1 and replies['demo_save',403]==1
+    assert replies['demo_open',200]==3+restored and replies['demo_open',403]==1
+    assert replies['demo_save',200]==2+restored and replies['demo_save',429]==1 and replies['demo_save',409]==1 and replies['demo_save',403]==1
     assert replies['demo_page',200]>0 and max_page<=24 and pending is None
     assert not any(code==200 and op not in ('demo_open','demo_page','demo_save') for op,code in replies)
     books=[r for (t,_),r in fixture.endpoint.rows.items() if t=='books'];assert len(books)==2 and all(r['profile']==profile for r in books)
@@ -257,7 +264,7 @@ def main():
             shutil.copyfile(a.wrapper,path/'appwrite_v5.lua')
             shutil.copyfile(protocol/'client.lua',path/'appwrite-v5-client.lua')
             shutil.copyfile(protocol/'schema.json',path/'appwrite-v5-schema.json')
-            (path/'appwrite-v5.json').write_text(json.dumps({'enabled':enabled,'public_demo':public,'function_id':'ledger-v5','demo_function_id':'ledger-demo','reviewed_example':'ru-2026' if enabled or public else None,'reviewed_example_name':'Romashka (synthetic)' if enabled or public else None}))
+            (path/'appwrite-v5.json').write_text(json.dumps({'project_id':'fixture-project','enabled':enabled,'signup':enabled,'public_demo':public,'function_id':'ledger-v5','demo_function_id':'ledger-demo','reviewed_example':'ru-2026' if enabled or public else None,'reviewed_example_name':'Romashka (synthetic)' if enabled or public else None}))
         if a.draft_delete_only:
             verify_empty_current(a.binary,share,fixture_module.Fixture(protocol,wrapper_mode=True),deleted_draft=True)
             return

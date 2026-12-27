@@ -12,7 +12,7 @@ mkdir -p "$output"
 
 make install DESTDIR="$stage" PREFIX=/opt/orion
 python3 -I apps/ledger/tools/release_profiles.py stage \
-  --stage-root "$stage" --layout package \
+  --stage-root "$stage" --layout package --r1 \
   --source-configurations "$PWD/apps/ledger/share/configurations"
 
 sha256_file() {

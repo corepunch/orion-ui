@@ -27,29 +27,45 @@ local function load(dir,inspect)
   return assert(loadfile(root.."/apps/ledger/share/appwrite_v5.lua"))(dir,inspect)
 end
 assert(not pcall(load,disabled) and calls==0,"Disabled module made a request.")
-local accounts,demo=load(share,true)
-assert(accounts and not demo and calls==0,"Private examples must not enable public demos.")
+local accounts,signup,demo=load(share,true)
+assert(accounts and signup and not demo and calls==0,"Private examples must not enable public demos.")
 local function preview(config)
   local f=assert(io.open(disabled.."/appwrite-v5.json","wb"))
   f:write(config);f:close()
   return load(disabled,true)
 end
-local settings={enabled=false,public_demo=true,function_id="ledger-v5",demo_function_id="ledger-demo",reviewed_example="ru-2026"}
+local settings={project_id="fixture-project",enabled=false,public_demo=true,function_id="ledger-v5",demo_function_id="ledger-demo",reviewed_example="ru-2026"}
 local name
 for _,invalid in ipairs({false,"","  ","bad\nname",string.rep("x",160)}) do
   settings.reviewed_example_name=invalid
-  accounts,demo,name=preview(J.encode(settings))
-  assert(not accounts and not demo and not name and calls==0)
+  accounts,signup,demo,name=preview(J.encode(settings))
+  assert(not accounts and not signup and not demo and not name and calls==0)
 end
 settings.reviewed_example_name='ООО "Ромашка"'
-accounts,demo,name=preview(J.encode(settings))
-assert(not accounts and demo=="ru-2026" and name==settings.reviewed_example_name and calls==0)
+accounts,signup,demo,name=preview(J.encode(settings))
+assert(not accounts and not signup and demo=="ru-2026" and name==settings.reviewed_example_name and calls==0)
 settings.reviewed_example="nz-2026"
-accounts,demo,name=preview(J.encode(settings))
-assert(not accounts and not demo and not name and calls==0)
+accounts,signup,demo,name=preview(J.encode(settings))
+assert(not accounts and not signup and not demo and not name and calls==0)
 settings.reviewed_example,settings.reviewed_example_name="de-2026","Musterfirma GmbH (DEMO)"
-accounts,demo,name=preview(J.encode(settings))
-assert(not accounts and demo=="de-2026" and name==settings.reviewed_example_name and calls==0)
+accounts,signup,demo,name=preview(J.encode(settings))
+assert(not accounts and not signup and demo=="de-2026" and name==settings.reviewed_example_name and calls==0)
+for _,invalid in ipairs({false,"","-prefix","bad\r\nInjected: true","a\0b",string.rep("x",37)}) do
+  settings.project_id=invalid
+  assert(not pcall(preview,J.encode(settings)) and calls==0)
+end
+settings.project_id="fixture-project"
+settings.public_demo=false
+settings.enabled=true
+settings.signup=false
+accounts,signup=preview(J.encode(settings))
+assert(accounts and not signup)
+settings.enabled=false
+settings.signup=true
+accounts,signup=preview(J.encode(settings))
+assert(not accounts and signup)
+settings.signup=false
+settings.public_demo=true
 assert(not pcall(preview,J.encode(settings)..string.rep(" ",1024)))
 settings.demo_function_id=settings.function_id
 assert(not pcall(preview,J.encode(settings)) and calls==0,"A shared endpoint must never enable a demo.")
