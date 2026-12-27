@@ -2427,40 +2427,66 @@
         <Button name="ok" text="Continue" flags="BUTTON_DEFAULT"/><Button name="cancel" text="Cancel"/>
       </StackView>
     </form>
-    <form name="storage_wait" title="Ledger connection" width="370" spacing="8" padding="12">
-      <Label name="status"/><Label name="time"/>
+    <form name="storage_wait" title="Ledger connection" width="420" spacing="8" padding="24">
+      <Label name="status" font="heading"/>
+      <Label name="time" color="secondary"/>
       <Label text="Please leave Ledger open until this finishes."/>
     </form>
-    <form name="storage_pick" title="Welcome to Ledger" width="420" spacing="9" padding="18">
-      <Label text="Ledger" font="title" h-align="center"/>
-      <Label text="Your bookkeeping, securely online." h-align="center"/>
-      <StackView orientation="horizontal" spacing="8">
-        <Button name="login" text="Sign in" flags="flexspace"/><Button name="signup" text="Create account" flags="flexspace"/>
+    <form name="storage_pick" title="Welcome to Ledger" width="420" spacing="18" padding="24">
+      <StackView orientation="horizontal" spacing="14">
+        <Image name="logo" width="46" height="46"/>
+        <StackView spacing="3" flags="flexspace">
+          <Label text="Ledger" font="title"/>
+          <Label name="account_status" text="Your bookkeeping, securely online." color="secondary"/>
+        </StackView>
       </StackView>
-      <Button name="demo" text="Open demo company" flags="BUTTON_DEFAULT"/>
-      <Label text="Try a temporary online demo. No sign-in required." font="small" color="secondary" h-align="center"/>
-      <Button name="cancel" text="Cancel"/>
+      <StackView name="accounts" orientation="horizontal" spacing="8">
+        <Button name="login" text="Sign in" icon="log-in" control-size="large" flags="flexspace"/>
+        <Button name="signup" text="Create account" icon="user-plus" control-size="large" flags="flexspace"/>
+      </StackView>
+      <StackView name="sample" spacing="7">
+        <Button name="demo" text="Open demo company" icon="book" control-size="large" flags="BUTTON_DEFAULT"/>
+        <Label name="demo_status" text="Changes stay in your demo. No sign-in required." font="small" color="secondary" h-align="center"/>
+      </StackView>
+      <Button name="cancel" text="Close" control-size="large"/>
     </form>
-    <form name="storage_auth" title="Ledger account" width="340" spacing="9" padding="18" focus="email">
-      <Label name="heading" font="title"/>
-      <GridView name="fields" spacing="8">
+    <form name="storage_auth" title="Ledger account" width="420" spacing="20" padding="24" focus="email">
+      <StackView orientation="horizontal" spacing="14">
+        <Image name="logo" width="46" height="46"/>
+        <StackView spacing="3" flags="flexspace">
+          <Label name="heading" font="title"/>
+          <Label name="hint" color="secondary"/>
+        </StackView>
+      </StackView>
+      <GridView name="fields" spacing="12">
         <Column name="labels" width="auto">
           <Label text="Email" v-align="center"/><Label text="Password" v-align="center"/>
         </Column>
         <Column name="inputs">
-          <TextBox name="email"/><TextBox name="password" flags="TEXTEDIT_PASSWORD"/>
+          <TextBox name="email" control-size="large"/>
+          <TextBox name="password" control-size="large" flags="TEXTEDIT_PASSWORD"/>
         </Column>
       </GridView>
       <StackView name="actions" orientation="horizontal" spacing="8">
-        <Button name="cancel" text="Cancel" flags="flexspace"/><Button name="submit" text="Continue" flags="flexspace,BUTTON_DEFAULT"/>
+        <Button name="cancel" text="Back" icon="arrow-left" control-size="large" flags="flexspace"/>
+        <Button name="submit" text="Continue" control-size="large" flags="flexspace,BUTTON_DEFAULT"/>
       </StackView>
     </form>
-    <form name="demo_pick" title="Open demo company" width="420" spacing="9" padding="18">
-      <Label text="Choose a sample company" font="title"/>
-      <ComboBox name="database"/>
-      <Label text="This editable demo expires after one hour. It is not a real company book. Do not enter real accounting data."/>
-      <StackView orientation="horizontal" spacing="8">
-        <Button name="cancel" text="Cancel" flags="flexspace"/><Button name="open" text="Open demo" flags="flexspace,BUTTON_DEFAULT"/>
+    <form name="demo_pick" title="Open demo company" width="420" spacing="18" padding="24">
+      <StackView name="company" orientation="horizontal" spacing="14">
+        <Image name="logo" width="46" height="46"/>
+        <StackView name="identity" spacing="3" flags="flexspace">
+          <Label name="database" font="title"/>
+          <Label name="country" color="secondary"/>
+        </StackView>
+      </StackView>
+      <StackView name="notice" spacing="4">
+        <Label text="This editable demo expires after one hour."/>
+        <Label text="Use sample data only. Do not enter real accounting data." color="secondary"/>
+      </StackView>
+      <StackView name="actions" orientation="horizontal" spacing="8">
+        <Button name="cancel" text="Back" icon="arrow-left" control-size="large" flags="flexspace"/>
+        <Button name="open" text="Open demo" icon="book" control-size="large" flags="flexspace,BUTTON_DEFAULT"/>
       </StackView>
     </form>
     <form name="one_c_source" title="Import from 1C" width="475" spacing="6" padding="8">

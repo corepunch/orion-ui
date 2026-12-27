@@ -72,19 +72,82 @@ static bool demo_guest_auth(void *ctx){
   demo_guest_job *job=ctx;
   return ledger_cloud_demo_guest_auth(job->share,job->profile,job->err,job->cap);
 }
+typedef struct { bool accounts; ledger_demo_choice_t demo; } welcome_options_t;
+
+void ledger_onboarding_logo(window_t *dialog,uint32_t msg,int id) {
+  if(msg!=evCreate && msg!=evDestroy)return;
+  window_t *logo=get_window_item(dialog,id);
+  if(!logo)return;
+  if(msg==evDestroy){
+    if(logo->userdata)R_DeleteTexture((uint32_t)(uintptr_t)logo->userdata);
+    logo->userdata=NULL;
+    return;
+  }
+  char path[LEDGER_PATH_MAX*2];
+  snprintf(path,sizeof(path),"%s/icon.png",g_ledger->share_dir);
+  int width,height;
+  uint8_t *pixels=g_ui_runtime.running?load_image(path,&width,&height):NULL;
+  uint32_t texture=0;
+  if(pixels){
+    // Filter the full app icon down to a double-resolution mark for the dialog.
+    int w=2*logo->frame.w,h=2*logo->frame.h;
+    uint8_t *thumb=image_resample_srgba8(pixels,width,height,(int[]){0,0,width,height},w,h);
+    image_free(pixels);
+    if(thumb){
+      texture=R_CreateTextureSRGBA8(w,h,thumb,R_FILTER_LINEAR,R_WRAP_CLAMP);
+      free(thumb);
+    }
+  }
+  logo->userdata=(void *)(uintptr_t)texture;
+  if(!texture)show_window(logo,false);
+}
+
 static result_t provider_dialog(window_t *w,uint32_t msg,uint32_t wp,void *arg){
-  (void)arg;
+  ledger_onboarding_logo(w,msg,ID_STORAGE_PICK_LOGO);
+  if(msg==evCreate){
+    const welcome_options_t *options=arg;
+    window_t *login=get_window_item(w,ID_STORAGE_PICK_LOGIN);
+    window_t *demo=get_window_item(w,ID_STORAGE_PICK_DEMO);
+    bool sample=options->demo.profile!=NULL;
+    bool unavailable=!options->accounts && !sample;
+    show_window(get_window_item(w,ID_STORAGE_PICK_CANCEL),unavailable);
+    if(!options->accounts){
+      enable_window(login,false);
+      enable_window(get_window_item(w,ID_STORAGE_PICK_SIGNUP),false);
+      show_window(get_window_item(w,ID_STORAGE_PICK_ACCOUNTS),false);
+      set_window_item_text(w,ID_STORAGE_PICK_ACCOUNT_STATUS,"%s",sample?
+        options->demo.organization:ui_tr("Cloud access is disabled in this build."));
+    }
+    if(!sample){
+      enable_window(demo,false);
+      show_window(get_window_item(w,ID_STORAGE_PICK_SAMPLE),false);
+      demo->flags&=~BUTTON_DEFAULT;
+      window_t *primary=options->accounts?login:get_window_item(w,ID_STORAGE_PICK_CANCEL);
+      primary->flags|=BUTTON_DEFAULT;
+    }
+    return true;
+  }
   if(msg==evClose){end_dialog(w,0);return true;}
   if(msg!=evCommand || HIWORD(wp)!=btnClicked)return false;
   uint16_t cmd=LOWORD(wp);
+  window_t *button=get_window_item(w,cmd);
+  if(!button || window_is_disabled(button))return false;
   end_dialog(w,cmd==ID_STORAGE_PICK_CANCEL?0:cmd);return true;
 }
+static void account_hint(window_t *w,const char *text,bool error) {
+  label_create_params_t style={.color_set=true,.color_index=error?brTextError:brTextSecondary};
+  send_message(get_window_item(w,ID_STORAGE_AUTH_HINT),lbSetStyle,0,&style);
+  set_window_item_text(w,ID_STORAGE_AUTH_HINT,"%s",ui_tr(text));
+}
 static result_t welcome_account_dialog(window_t *w,uint32_t msg,uint32_t wp,void *arg) {
+  ledger_onboarding_logo(w,msg,ID_STORAGE_AUTH_LOGO);
   if(msg==evCreate){
     const bool *signup=w->userdata=arg;
     const char *title=ui_tr(*signup ? "Create account" : "Sign in");
     set_window_item_text(w,ID_STORAGE_AUTH_HEADING,"%s",title);
+    account_hint(w,*signup?"Use your email and a new password.":"Open your company books in Ledger.",false);
     set_window_item_text(w,ID_STORAGE_AUTH_SUBMIT,"%s",title);
+    send_message(get_window_item(w,ID_STORAGE_AUTH_SUBMIT),btnSetIconName,0,*signup?"user-plus":"log-in");
     return true;
   }
   if(msg==evShowWindow && wp){set_focus(get_window_item(w,ID_STORAGE_AUTH_EMAIL));return true;}
@@ -98,7 +161,9 @@ static result_t welcome_account_dialog(window_t *w,uint32_t msg,uint32_t wp,void
   char email[320]={0},pass[512]={0},error[256]="Could not start the account request.";
   send_message(get_window_item(w,ID_STORAGE_AUTH_EMAIL),edGetText,sizeof(email),email);
   if(!email[0] || !textedit_take_password(get_window_item(w,ID_STORAGE_AUTH_PASSWORD),pass,sizeof(pass))){
-    message_box(w,ui_tr("Enter your email and password."),ui_tr("Welcome to Ledger"),MB_OK);return true;
+    account_hint(w,email[0]?"Enter your password.":"Enter your email address.",true);
+    set_focus(get_window_item(w,email[0]?ID_STORAGE_AUTH_PASSWORD:ID_STORAGE_AUTH_EMAIL));
+    return true;
   }
   welcome_auth_job job={g_ledger->share_dir,email,pass,*signup,error,sizeof(error)};
   bool ok=ledger_storage_wait(w,"Connecting to your account…",welcome_auth,&job);
@@ -120,15 +185,17 @@ bool ledger_choose_storage(ledger_storage_choice_t *choice,bool importing){
     message_box(NULL,ui_tr("Cloud import is not available yet."),ui_tr("Import from 1C"),MB_OK);
     return false;
   }
+  welcome_options_t options={0};
+#ifdef LEDGER_NATIVE_APPWRITE
+  ledger_cloud_options_t cloud=ledger_cloud_native_options(g_ledger->share_dir);
+  options.accounts=cloud.accounts;
+  options.demo=ledger_demo_choice(g_ledger->catalog,cloud.demo_profile,cloud.demo_name);
+#endif
   for(;;){
-    uint32_t result=show_dialog_from_form(&ledger_storage_pick_form,NULL,NULL,provider_dialog,NULL);
+    uint32_t result=show_dialog_from_form(&ledger_storage_pick_form,NULL,NULL,provider_dialog,&options);
     if(result==ID_STORAGE_PICK_DEMO){
-      const db_configuration_t *selected=ledger_pick_demo(NULL);
-      if(!selected)continue;
-      if(!ledger_cloud_demo_configured(g_ledger->share_dir,selected->code)){
-        message_box(NULL,ui_tr("Cloud demos are not available in this build yet."),ui_tr("Open demo company"),MB_OK);
-        continue;
-      }
+      if(!ledger_confirm_demo(NULL,&options.demo))continue;
+      const db_configuration_t *selected=options.demo.profile;
       // The service creates a dedicated anonymous session in the background;
       // this path never displays or accepts ordinary account credentials.
       char error[256]="Could not open this cloud demo.";

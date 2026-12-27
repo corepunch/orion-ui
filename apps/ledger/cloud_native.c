@@ -209,36 +209,39 @@ static bool aw_json(lua_State *L,const char *share,char *err,size_t cap){
   if(!found || !aw_do(L,0,1,err,cap)){if(!found)snprintf(err,cap,"The Orion JSON codec is missing.");return false;}
   lua_setglobal(L,"json");return true;
 }
-bool ledger_cloud_native_demo_name(const char *share,const char *configuration,char *out,size_t cap){
-  if(!share || !configuration || !out || !cap)return false;
-  out[0]=0;
-  if(strcmp(configuration,"ru-2026")&&strcmp(configuration,"de-2026"))return false;
-  char path[2048],raw[1025],error[128];
-  if(snprintf(path,sizeof(path),"%s/appwrite-v5.json",share)>=(int)sizeof(path))return false;
-  FILE *f=fopen(path,"rb");if(!f)return false;
-  size_t n=fread(raw,1,sizeof(raw),f);bool complete=!ferror(f)&&feof(f);fclose(f);
-  if(!complete || !n || n>=sizeof(raw))return false;
-  lua_State *L=luaL_newstate();if(!L)return false;
-  luaL_openlibs(L);bool available=false;
-  if(aw_json(L,share,error,sizeof(error))){
-    lua_getglobal(L,"json");lua_getfield(L,-1,"decode");lua_remove(L,-2);
-    lua_pushlstring(L,raw,n);
-    if(aw_do(L,1,1,error,sizeof(error))&&lua_istable(L,-1)){
-      lua_getfield(L,-1,"reviewed_example");const char *profile=lua_type(L,-1)==LUA_TSTRING?lua_tostring(L,-1):NULL;
-      bool matches=profile&&!strcmp(profile,configuration);lua_pop(L,1);
-      lua_getfield(L,-1,"public_demo");available=matches&&lua_isboolean(L,-1)&&lua_toboolean(L,-1);lua_pop(L,1);
-      lua_getfield(L,-1,"reviewed_example_name");size_t length=0;
-      const char *name=lua_type(L,-1)==LUA_TSTRING?lua_tolstring(L,-1,&length):NULL;
-      available=available&&name&&length>0&&length<cap&&strlen(name)==length;
-      if(available){for(size_t i=0;i<length;i++)if((unsigned char)name[i]<32){available=false;break;}}
-      if(available)memcpy(out,name,length+1);
+static bool aw_load_module(lua_State *L,const char *share,bool inspect,char *err,size_t cap) {
+  char path[2048];
+  if(!aw_json(L,share,err,cap))return false;
+  int n=snprintf(path,sizeof(path),"%s/appwrite_v5.lua",share);
+  if(n<0 || (size_t)n>=sizeof(path) || luaL_loadfile(L,path)!=LUA_OK){
+    snprintf(err,cap,"Appwrite storage module is missing.");return false;
+  }
+  lua_pushstring(L,share);
+  lua_pushboolean(L,inspect);
+  return aw_do(L,2,inspect?3:1,err,cap);
+}
+
+ledger_cloud_options_t ledger_cloud_native_options(const char *share) {
+  ledger_cloud_options_t options={0};
+  lua_State *L=share?luaL_newstate():NULL;
+  if(!L)return options;
+  luaL_openlibs(L);
+  char error[128];
+  if(aw_load_module(L,share,true,error,sizeof(error))){
+    options.accounts=lua_isboolean(L,-3) && lua_toboolean(L,-3);
+    if(lua_type(L,-2)==LUA_TSTRING && lua_type(L,-1)==LUA_TSTRING){
+      size_t n,m;
+      const char *profile=lua_tolstring(L,-2,&n),*name=lua_tolstring(L,-1,&m);
+      if(n<sizeof(options.demo_profile) && strlen(profile)==n && m<sizeof(options.demo_name) && strlen(name)==m){
+        memcpy(options.demo_profile,profile,n+1);
+        memcpy(options.demo_name,name,m+1);
+      }
     }
   }
-  lua_close(L);return available;
+  lua_close(L);
+  return options;
 }
-bool ledger_cloud_native_demo_configured(const char *share,const char *configuration){
-  char name[160];return ledger_cloud_native_demo_name(share,configuration,name,sizeof(name));
-}
+
 static bool aw_begin(const char *share,char *err,size_t cap){
   const char *keylog=getenv("SSLKEYLOGFILE");if(keylog&&*keylog){snprintf(err,cap,"TLS key logging must be disabled.");return false;}
   ledger_aw.curl=curl_easy_init();ledger_aw.lua=luaL_newstate();lua_State *L=ledger_aw.lua;
@@ -247,11 +250,7 @@ static bool aw_begin(const char *share,char *err,size_t cap){
   const luaL_Reg regs[]={{"http",aw_http},{"sha",aw_sha},{"id",aw_id},{"wait",aw_wait},{"xmlParse",aw_parse_xml},{"xmlMake",aw_make_xml},
     {"hashBegin",aw_hash_begin},{"hashUpdate",aw_hash_update},{"hashFinish",aw_hash_finish},{"blobDecode",aw_blob_decode},{"supplierSource",aw_supplier_source},{"validDate",aw_valid_date},{NULL,NULL}};
   luaL_setfuncs(L,regs,0);lua_setglobal(L,"transport");
-  char path[2048];
-  if(!aw_json(L,share,err,cap))return false;
-  snprintf(path,sizeof(path),"%s/appwrite_v5.lua",share);
-  if(luaL_loadfile(L,path)!=LUA_OK){lua_pop(L,1);snprintf(err,cap,"Appwrite storage module is missing.");return false;}
-  lua_pushstring(L,share);if(!aw_do(L,1,1,err,cap))return false;
+  if(!aw_load_module(L,share,false,err,cap))return false;
   ledger_aw.module=luaL_ref(L,LUA_REGISTRYINDEX);return true;
 }
 bool ledger_cloud_native_auth(const char *share,const char *email,const char *password,bool signup,char *err,size_t cap){

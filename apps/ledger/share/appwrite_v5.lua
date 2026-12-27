@@ -1,11 +1,13 @@
 -- luacheck: globals transport json
 -- Ledger's only active cloud provider. Authenticated Function execution, never
 -- privileged tables or an old snapshot backend. Local mode never loads this.
-local share = ...
+local share,inspect = ...
 local T,J = transport,json
 local function read(path)
   local f=assert(io.open(path,"rb"),"Packaged cloud configuration is missing.")
-  local bytes=f:read("*a");f:close();return bytes
+  local bytes=f:read(1025);f:close()
+  assert(bytes and #bytes<=1024,"Invalid cloud service configuration.")
+  return bytes
 end
 local config=J.decode(read(share.."/appwrite-v5.json"))
 assert(config.enabled==true or config.public_demo==true,"Cloud books are not enabled in this build. Please try again when cloud service is available.")
@@ -19,6 +21,11 @@ if config.public_demo==true then
          "Invalid public demo service configuration.")
   demo_endpoint="/functions/"..config.demo_function_id.."/executions"
 end
+-- Welcome uses the same validated deployment settings as the live session.
+local demo_profile,demo_name=config.reviewed_example,config.reviewed_example_name
+local demo_ready=demo_endpoint and (demo_profile=="ru-2026" or demo_profile=="de-2026")
+  and type(demo_name)=="string" and #demo_name<160 and demo_name:find("%S") and not demo_name:find("%c")
+if inspect then return config.enabled==true,demo_ready and demo_profile,demo_ready and demo_name end
 local account,authenticated,active_name,save_token,pending_create,active_demo,guest
 local function request(method,path,body)
   local code,raw=T.http(method,path,body and J.encode(body) or nil)
@@ -36,6 +43,8 @@ end
 local function failure(status,reason)
   if status==403 and reason=="storage_authorization_unverified" then
     return "New Zealand cloud record storage is unavailable until applicable Inland Revenue authorization is verified. No book was created or changed."
+  elseif guest and (status==401 or status==403) then
+    return "This demo session is no longer available. Open a new demo company to start again."
   end
   local text={
     [400]="This cloud operation is not supported or its data was invalid. Reopen before editing.",
@@ -85,7 +94,7 @@ function M.auth(email,password,signup)
   assert(type(account)=="string" and #account>0,"Invalid account response.")
 end
 function M.guestAuth(profile)
-  assert(config.public_demo==true and (profile=="ru-2026" or profile=="de-2026") and config.reviewed_example==profile and type(config.reviewed_example_name)=="string" and #config.reviewed_example_name>0,"A public cloud demo is not enabled for this configuration.")
+  assert(demo_ready and demo_profile==profile,"A public cloud demo is not enabled for this configuration.")
   check("POST","/account/sessions/anonymous",{})
   authenticated=true
   local obj=check("GET","/account")

@@ -11,8 +11,9 @@ patches. See [normalized architecture and qualification](normalized/README.md).
 The native app always uses this provider through authenticated Function
 executions. No privileged client key, direct TablesDB calls, previous cloud
 fallback or second writable local book. The default shipped resource
-`appwrite-v5.json` has `enabled:false` until exact deployment and commercial
-scope are qualified. Local/offline provider is independent.
+`appwrite-v5.json` keeps `enabled` and `public_demo` false until their respective
+deployments are qualified. The local fixture provider is compiled only for
+explicit QA builds.
 
 Public country packages do not ship the internal Russian configuration.
 A server-reviewed canonical Romashka example is an isolated QA fixture only;
