@@ -1036,6 +1036,17 @@ In die Datenbank importieren?</string>
   <string source="Committed account archive saved. Store it privately. Your open book and provider have not changed.">Das Kontoarchiv wurde gespeichert. Bewahren Sie es geschützt auf. Das geöffnete Buch und der Speicheranbieter bleiben unverändert.</string>
   <string source="Archive publication unconfirmed">Speicherung des Archivs nicht bestätigt</string>
   <string source="Account archive not saved">Kontoarchiv nicht gespeichert</string>
+  <string source="Bank account for statements" where="statement_account">Konto für Kontoauszüge</string>
+  <string source="Use a synthetic IBAN only. One account per book." where="statement_account">Nur Test-IBAN verwenden. Ein Konto pro Buch.</string>
+  <string source="You cannot edit or remove this account once saved." where="statement_account">Nach dem Speichern ist das Konto unveränderlich.</string>
+  <string source="IBAN" where="statement_account">IBAN</string>
+  <string source="Name (optional)" where="statement_account">Name (optional)</string>
+  <string source="Add account" where="statement_account">Konto hinzufügen</string>
+  <string source="Enter a valid domestic IBAN in uppercase." where="code">Inländische IBAN in Großbuchstaben eingeben.</string>
+  <string source="Shorten the account name." where="code">Kontonamen kürzen.</string>
+  <string source="Save unconfirmed. Reopen the book to check." where="code">Speichern unbestätigt. Buch zur Prüfung neu öffnen.</string>
+  <string source="Check the company country before adding an account." where="code">Prüfen Sie zuerst das Land des Unternehmens.</string>
+  <string source="This book already has a statement account." where="code">In diesem Buch ist bereits ein Konto hinterlegt.</string>
   <string source="Preview Bank Statement (camt.053)...">Kontoauszug prüfen (camt.053)…</string>
   <string source="Bank Statement Preview">Kontoauszug prüfen</string>
   <string source="Read-only review. Ledger does not contact the bank, create postings or retain this file." where="camt053_preview">Nur Vorschau. Ledger kontaktiert keine Bank, erstellt keine Buchungen und speichert die Datei nicht.</string>

@@ -14,9 +14,12 @@ In a private DE, GB, IE or MT book, choose **File → Preview Bank Statement
 (camt.053)**. Press Ctrl+Shift+B or Command+Shift+B on macOS. Select one
 synthetic XML statement. Cancel returns to the book without reading the file.
 
-In R1, use **Catalogs → Bank Accounts** to add the company’s one domestic
-IBAN after creating the book. Select the organization and enter the synthetic
-IBAN and an optional label. Leave other fields blank to use the base currency.
+In a private R1 book, choose **Catalogs → New Bank Account**. Check the
+company, country and base currency, enter a synthetic domestic IBAN and
+optionally a name, then choose **Add account**. The account belongs to the
+company regardless of the counterparty selected. A failed save rolls back
+the local change. Reopen the book to check whether the server accepted it
+before retrying. The same command shows the existing account once saved.
 The account is retained in the private book and covered by the account
 deletion inventory. R1 refuses replacement, individual deletion, additional
 accounts and payment postings. The statement file stays on the device.

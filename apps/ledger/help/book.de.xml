@@ -16,6 +16,7 @@
     <p>Geprüft wurden gewöhnliche Dienstleistungen in Deutschland (Einkauf von Beratung), B2B-Dienstleistungen im Vereinigten Königreich, Unternehmensberatung in Irland und IT-Support nach Artikel 10 in Malta.</p>
     <p>Prüfen Sie den Export der Ausgangsrechnung separat. Bewahren Sie die ursprüngliche Eingangsrechnung auf. Berichte und Nachdrucke ersetzen das Original nicht.</p>
     <heading>Kontoauszug prüfen</heading>
+    <p>Wählen Sie in einem privaten R1-Buch Stammdaten → Neues Bankkonto. Prüfen Sie Firma und Währung und geben Sie eine inländische Test-IBAN ein. Der Name ist optional. Pro Buch ist nur ein Konto möglich. Sie können es später weder ändern noch einzeln löschen.</p>
     <p>Wählen Sie in einem privaten Buch Datei → Kontoauszug prüfen (camt.053) und öffnen Sie eine synthetische XML-Datei im Format camt.053.001.08. Die inländische IBAN des Unternehmens muss bereits hinterlegt sein, in Deutschland, Irland und Malta in EUR, im Vereinigten Königreich in GBP.</p>
     <p>Legen Sie im privaten R1-Testbuch ein Bankkonto für Ihre Organisation an. Geben Sie eine synthetische inländische IBAN und optional einen Namen ein. Lassen Sie Währung und weitere Felder leer. Das Konto kann nicht einzeln geändert oder gelöscht werden.</p>
     <p>Ledger prüft die Summen lokal. Bei übereinstimmenden Referenzen müssen alle Umsätze zu den vorhandenen Bankbuchungen passen. R1 unterstützt nur die Summenprüfung. Die XML-Datei bleibt auf diesem Gerät.</p>

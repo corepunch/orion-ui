@@ -1364,7 +1364,79 @@ static void ledger_ui_form(lua_State *L, const char *name) {
   if (!form) { luaL_error(L, "unknown form '%s'", name); return; }
   if (show_db_dialog(form, NULL, g_ledger->main_win, 1)) after_save(0);
 }
+// The counterparty grid supplies a counterparty_id. Statement setup belongs
+// to the book's organization and must be its own cloud mutation.
+static bool statement_account_save(database_t *ib, db_bank_account_t *account) {
+  if (ib->dirty || !send_db_message(ib, dbBeginChanges, 0, NULL)) return false;
+  const db_bank_account_t *saved = (const void *)send_db_message(ib, dbInsert, TABLE_BANK_ACCOUNTS, account);
+  bool ok = saved && saved->id == 1 && send_db_message(ib, dbSave, 0, NULL);
+  send_db_message(ib, ok ? dbCommitChanges : dbRevertChanges, 0, NULL);
+  return ok;
+}
+
+static result_t statement_account_proc(window_t *win, uint32_t msg, uint32_t wp, void *arg) {
+  if (msg == evCreate) {
+    const db_organization_t *org = arg;
+    const db_setting_t *profile = (const void *)send_db_message(g_ledger->cfg, dbFind, TABLE_SETTINGS, (void *)(intptr_t)1);
+    set_window_item_text(win, ID_STATEMENT_ACCOUNT_COMPANY, "%s • %s • %s", org->country_code, profile->currency_code, org->name);
+    return true;
+  }
+  if (msg == evClose) { end_dialog(win, 0); return true; }
+  if (msg != evCommand) return false;
+  if (HIWORD(wp) == ednChange) { set_window_item_text(win, ID_STATEMENT_ACCOUNT_HINT, "%s", ""); return true; }
+  if (HIWORD(wp) != btnClicked) return false;
+  if (LOWORD(wp) == ID_STATEMENT_ACCOUNT_CANCEL) { end_dialog(win, 0); return true; }
+  if (LOWORD(wp) != ID_STATEMENT_ACCOUNT_SUBMIT) return false;
+  window_t *iban = get_window_item(win, ID_STATEMENT_ACCOUNT_IBAN);
+  window_t *label = get_window_item(win, ID_STATEMENT_ACCOUNT_LABEL);
+  db_bank_account_t account = { .organization_id = 1 };
+  char input[96], normalized[LEDGER_IBAN_MAX+1];
+  const char *country = ledger_camt053_country(g_ledger->cfg);
+  if (!country || (size_t)send_message(iban, edGetText, 0, NULL) >= sizeof(input) ||
+      !send_message(iban, edGetText, sizeof(input), input) ||
+      !ledger_camt053_iban(input, country, normalized) || strlen(normalized) >= sizeof(account.number)) {
+    set_window_item_text(win, ID_STATEMENT_ACCOUNT_HINT, "%s", ui_tr("Enter a valid domestic IBAN in uppercase."));
+    set_focus(iban);
+    return true;
+  }
+  if ((size_t)send_message(label, edGetText, 0, NULL) >= sizeof(account.name)) {
+    set_window_item_text(win, ID_STATEMENT_ACCOUNT_HINT, "%s", ui_tr("Shorten the account name."));
+    set_focus(label);
+    return true;
+  }
+  strcpy(account.number, normalized);
+  send_message(label, edGetText, sizeof(account.name), account.name);
+  if (statement_account_save(g_ledger->ib, &account)) end_dialog(win, 1);
+  else set_window_item_text(win, ID_STATEMENT_ACCOUNT_HINT, "%s", ui_tr("Save unconfirmed. Reopen the book to check."));
+  return true;
+}
+
+static void statement_account_setup(void) {
+  if (!ledger_command_allowed(ID_CATALOG_NEW_BANK_ACCOUNT)) return;
+  database_t *ib = g_ledger->ib;
+  if (ib->dirty && !send_db_message(ib, dbSave, 0, NULL)) return;
+  const db_organization_t *org = (const void *)send_db_message(ib, dbFind, TABLE_ORGANIZATIONS, (void *)(intptr_t)1);
+  const char *title = ui_tr("Bank account for statements");
+  if (!org || strcmp(org->country_code, ledger_camt053_country(g_ledger->cfg))) {
+    message_box(g_ledger->main_win, ui_tr("Check the company country before adding an account."), title, MB_OK);
+    return;
+  }
+  const db_bank_account_t *existing = (const void *)send_db_message(ib, dbFind, TABLE_BANK_ACCOUNTS, (void *)(intptr_t)1);
+  if (existing) {
+    char text[512];
+    snprintf(text, sizeof(text), "%s\n%s\n%s", ui_tr("This book already has a statement account."), existing->number, existing->name);
+    message_box(g_ledger->main_win, text, title, MB_OK);
+    return;
+  }
+  if (show_dialog_from_form(&ledger_statement_account_form, NULL, g_ledger->main_win, statement_account_proc, (void *)org))
+    ledger_refresh_views();
+}
+
 static void ledger_ui_catalog(lua_State *L, const char *name, const char *verb) {
+  if (ledger_cloud_active() && !strcmp(name, "bank_account")) {
+    if (!strcmp(verb, "new")) statement_account_setup();
+    return;
+  }
   static const struct { const char *name; int id; } tables[] = {
     {"counterparty", ID_COUNTERPARTIES_PAGE_COUNTERPARTIES}, {"item", ID_ITEMS_PAGE_ITEMS},
     {"employee", ID_EMPLOYEES_PAGE_EMPLOYEES}, {"asset", ID_ASSETS_PAGE_ASSETS},
@@ -1651,7 +1723,12 @@ bool ledger_command_allowed(uint16_t id) {
   if(id==ID_FILE_ACCOUNT_DATA && (!ledger_cloud_active() || g_ledger->demo_mode || !g_ledger->ib))return false;
   if(id==ID_FILE_IMPORT_1C && (ledger_cloud_active() || !ledger_import_formats(g_ledger->cfg)))return false;
   if(id==ID_FILE_CAMT053_PREVIEW && (!g_ledger->ib||g_ledger->demo_mode||!ledger_camt053_allowed(g_ledger->cfg)))return false;
-  if(ledger_cloud_active() && ledger_local_accounting_command(id))return false;
+  if (ledger_cloud_active()) {
+    if (id == ID_CATALOG_EDIT_BANK_ACCOUNT || id == ID_CATALOG_DELETE_BANK_ACCOUNT) return false;
+    if (id == ID_CATALOG_NEW_BANK_ACCOUNT)
+      return g_ledger->ib && !g_ledger->demo_mode && ledger_camt053_allowed(g_ledger->cfg);
+    if (ledger_local_accounting_command(id)) return false;
+  }
   if(g_ledger->demo_mode){
     switch(id){
       case ID_FILE_EXPORT_BOOK:case ID_FILE_CONFIGURATION:case ID_FILE_IMPORT_1C:
@@ -1687,6 +1764,11 @@ static void ledger_show_page_tab(window_t *host) {
     { ID_VIEW_CONFIG,         LEDGER_RIBBON_CONTEXT_CONFIG },
   };
   uint32_t page = page_host_selection(host), context = 0;
+  if (page == ID_VIEW_COUNTERPARTIES && ledger_cloud_active()) {
+    // The local table also opens its generic form directly on activation.
+    window_t *accounts = view(ID_COUNTERPARTIES_PAGE_BANK_ACCOUNTS);
+    if (accounts) enable_window(accounts, false);
+  }
   if (page == ID_VIEW_REPORTS) {
     // The four service-only profiles historically display their bank account
     // in the legacy Cash Book tab. Name the view for what it actually shows.
