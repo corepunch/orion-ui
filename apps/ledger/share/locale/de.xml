@@ -1054,5 +1054,5 @@ In die Datenbank importieren?</string>
   <string source="ISO 20022 camt.053 XML (*.xml)">ISO 20022 camt.053 XML (*.xml)</string>
   <string source="Posted documents cannot be deleted.">Gebuchte Belege können nicht gelöscht werden.</string>
   <string source="Delete the selected draft document and its lines?">Den ausgewählten Belegentwurf und seine Positionen löschen?</string>
-  <string source="Bank ledger (legacy view)">Bankbuch (bisherige Ansicht)</string>
+  <string source="Bank Ledger">Bankbuch</string>
 </strings>
