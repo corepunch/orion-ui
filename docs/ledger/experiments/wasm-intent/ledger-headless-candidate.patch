@@ -1,0 +1,183 @@
+--- a/orion/user/gl_compat.h
++++ b/orion/user/gl_compat.h
+@@ -5 +5,13 @@
+-#ifdef __APPLE__
++#if defined(LEDGER_WASM_HEADLESS)
++// Compile-only typed declarations for headless schema/codegen. No GL entry
++// points are declared or linked; any reference is a hard link/compile error.
++#include <stddef.h>
++#include <stdint.h>
++typedef uint32_t GLuint, GLenum, GLbitfield;
++typedef int32_t GLint, GLsizei;
++typedef uint8_t GLboolean;
++typedef float GLfloat;
++typedef char GLchar;
++typedef ptrdiff_t GLsizeiptr;
++typedef void GLvoid;
++#elif defined(__APPLE__)
+--- a/orion/user/database.h
++++ b/orion/user/database.h
+@@ -40,0 +41 @@
++  dbFetchExactInt64 = 999, // isolated proof: lparam points to const int64_t; metadata field must be INT64
+@@ -298,0 +300 @@
++bool db_schema_xml_is_memory_provider(database_t *db);
+--- a/orion/user/database.c
++++ b/orion/user/database.c
+@@ -257 +257 @@
+-    case dbFetch: case dbFind: case dbGetDirty: case dbGetObjectProc: case dbGetFieldBindings:
++    case dbFetchExactInt64: case dbFetch: case dbFind: case dbGetDirty: case dbGetObjectProc: case dbGetFieldBindings:
+--- a/orion/user/db_schema_xml.c
++++ b/orion/user/db_schema_xml.c
+@@ -105 +105,7 @@
+-static bool dbs_lock_file(int fd) { return flock(fd, LOCK_EX | LOCK_NB) == 0; }
++static bool dbs_lock_file(int fd) {
++#ifdef LEDGER_WASM_HEADLESS
++ (void)fd;errno=EPERM;return false;
++#else
++ return flock(fd, LOCK_EX | LOCK_NB) == 0;
++#endif
++}
+@@ -109 +115,7 @@
+-static int dbs_temporary(char *path, size_t size) { (void)size; return mkstemp(path); }
++static int dbs_temporary(char *path, size_t size) {
++#ifdef LEDGER_WASM_HEADLESS
++  (void)path;(void)size;errno=EPERM;return -1; // No file-backed writes in trusted reactor.
++#else
++  (void)size;return mkstemp(path);
++#endif
++}
+@@ -550,0 +563,3 @@
++bool db_schema_xml_is_memory_provider(database_t *db){
++  dbs_context_t *ctx=db?db->userdata:NULL;return ctx&&ctx->write_provider&&!db->source_path[0]&&!db->open_failed&&!db->read_only;
++}
+@@ -1027 +1042 @@
+-static lresult_t dbs_fetch(database_t *db, dbs_context_t *ctx, int ti, int field, const void *value) {
++static lresult_t dbs_fetch(database_t *db, dbs_context_t *ctx, int ti, int field, const void *value, bool exact64) {
+@@ -1034,0 +1050 @@
++  if(exact64 && (!value || field<=0 || t->meta[field].type!=DB_TYPE_INT64))return 0;
+@@ -1038 +1054,2 @@
+-    if (field > 0 && !dbs_field_matches(&t->meta[field], record, value)) continue;
++    if(exact64){int64_t stored,filter;memcpy(&stored,(const char*)record+t->meta[field].offset,sizeof(stored));memcpy(&filter,value,sizeof(filter));if(stored!=filter)continue;}
++    else if (field > 0 && !dbs_field_matches(&t->meta[field], record, value)) continue;
+@@ -1111 +1128 @@
+-    case dbInsert: case dbUpdate: case dbDelete: case dbFetch: case dbFind:
++    case dbInsert: case dbUpdate: case dbDelete: case dbFetch: case dbFetchExactInt64: case dbFind:
+@@ -1185 +1202,2 @@
+-    case dbFetch: return dbs_fetch(db, ctx, ti, HIWORD(wparam), lparam);
++    case dbFetch: return dbs_fetch(db, ctx, ti, HIWORD(wparam), lparam,false);
++    case dbFetchExactInt64: return dbs_fetch(db, ctx, ti, HIWORD(wparam), lparam,true);
+--- a/apps/ledger/config_data.c
++++ b/apps/ledger/config_data.c
+@@ -3,0 +4,3 @@
++#ifdef LEDGER_WASM_HEADLESS
++#include "headless_resources.h"
++#endif
+@@ -41 +44,5 @@
+-  FILE *fp=fopen(path,"rb");unsigned char *src=NULL;size_t n=0;database_t *db=NULL;lua_State *L=NULL;
++  FILE *fp=NULL;unsigned char *src=NULL;size_t n=0;database_t *db=NULL;lua_State *L=NULL;
++#ifdef LEDGER_WASM_HEADLESS
++  src=(unsigned char*)headless_copy(path,&n);if(!src||!n||n>2*1024*1024)goto done;
++#else
++  fp=fopen(path,"rb");
+@@ -45,0 +53 @@
++#endif
+--- a/apps/ledger/ledger_script.c
++++ b/apps/ledger/ledger_script.c
+@@ -35,0 +36,3 @@
++#ifdef LEDGER_WASM_HEADLESS
++#include "headless_resources.h"
++#endif
+@@ -108,0 +112,3 @@
++#ifdef LEDGER_WASM_HEADLESS
++  int64_t exact64=0;bool use_exact64=false;
++#endif
+@@ -111,0 +118,3 @@
++#ifdef LEDGER_WASM_HEADLESS
++    if(t->meta[field].type==DB_TYPE_INT64){luaL_argcheck(L,lua_isinteger(L,4),4,"integer filter expected");exact64=(int64_t)lua_tointeger(L,4);value=&exact64;use_exact64=true;}else
++#endif
+@@ -122,0 +132,3 @@
++#ifdef LEDGER_WASM_HEADLESS
++  result_node_t *rows = (result_node_t *)send_db_message(db, use_exact64?dbFetchExactInt64:dbFetch, MAKEDWORD(t->table_id, field), value);
++#else
+@@ -123,0 +136 @@
++#endif
+@@ -835,0 +849,5 @@
++#ifdef LEDGER_WASM_HEADLESS
++  size_t n;const char *p=headless_lookup(path,&n);char name[2049];snprintf(name,sizeof(name),"@%s",path);
++  if(!p)return false; // Missing pinned resource: fail before touching Lua stack.
++  if(luaL_loadbufferx(g_lua,p,n,name,"t")!=LUA_OK||lua_pcall(g_lua,0,0,0)!=LUA_OK){
++#else
+@@ -836,0 +855 @@
++#endif
+@@ -864,0 +884,3 @@
++#ifdef LEDGER_WASM_HEADLESS
++  return headless_plugins(g_lua,dir);
++#else
+@@ -873,0 +896 @@
++#endif
+@@ -879,0 +903,3 @@
++#ifdef LEDGER_WASM_HEADLESS
++  headless_lua_base(g_lua,true);headless_lua_require(g_lua);
++#else
+@@ -880,0 +907 @@
++#endif
+@@ -891,0 +919,3 @@
++#ifdef LEDGER_WASM_HEADLESS
++  bool loaded = headless_exists(path) ? run_file(path) : !trusted;
++#else
+@@ -892,0 +923 @@
++#endif
+@@ -894,0 +926,3 @@
++#ifdef LEDGER_WASM_HEADLESS
++  if (headless_exists(path)) { if (!run_plugins(path)) loaded = false; }
++#else
+@@ -895,0 +930 @@
++#endif
+@@ -897,0 +933,3 @@
++#ifdef LEDGER_WASM_HEADLESS
++  if (headless_exists(path) && !run_plugins(path)) loaded = false;
++#else
+@@ -898,0 +937 @@
++#endif
+@@ -902,0 +942,3 @@
++#ifdef LEDGER_WASM_HEADLESS
++    loaded=false; // Never caller data path/plugins.
++#else
+@@ -903,0 +946 @@
++#endif
+--- a/apps/ledger/print.c
++++ b/apps/ledger/print.c
+@@ -5,0 +6,3 @@
++#ifdef LEDGER_WASM_HEADLESS
++#include "headless_resources.h"
++#endif
+@@ -180,0 +184,3 @@
++#ifdef LEDGER_WASM_HEADLESS
++  return headless_copy(path,NULL);
++#else
+@@ -190,0 +197 @@
++#endif
+--- a/apps/ledger/issued_original.c
++++ b/apps/ledger/issued_original.c
+@@ -219 +219,6 @@
+-  return ib&&g_ledger->cfg&&!ib->read_only&&!ib->edit_parent&&!ib->access_enabled&&ib->source_path[0]&&
++  return ib&&g_ledger->cfg&&!ib->read_only&&!ib->edit_parent&&!ib->access_enabled&&
++#ifdef LEDGER_WASM_HEADLESS
++    (trusted_transient ? db_schema_xml_is_memory_provider(ib) : ib->source_path[0]!=0)&&
++#else
++    ib->source_path[0]&&
++#endif
+--- a/orion/script/script_host.c
++++ b/orion/script/script_host.c
+@@ -6,0 +7,3 @@
++#ifdef LEDGER_WASM_HEADLESS
++#include "headless_resources.h"
++#endif
+@@ -279,0 +283,3 @@
++#ifdef LEDGER_WASM_HEADLESS
++  headless_lua_base(L,false);headless_lua_require(L);return L;
++#else
+@@ -344 +350,2 @@
+-}
++#endif
++}

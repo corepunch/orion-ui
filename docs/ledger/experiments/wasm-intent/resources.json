@@ -1,0 +1,326 @@
+[
+  {
+    "guest": "/ledger/orion/lua/orion/json.lua",
+    "source": "share/lua/orion/json.lua",
+    "bytes": 5854,
+    "sha256": "b9be766ae3a29ef609c3fc63e788734348eca75f5a3090208d5ecc837cb371f8"
+  },
+  {
+    "guest": "/ledger/share/addons/fulfillment/pick_lists.lua",
+    "source": "apps/ledger/share/addons/fulfillment/pick_lists.lua",
+    "bytes": 8069,
+    "sha256": "6cd406406b7a6171787e6faab40d43f783f90e25e628c07d963cabd1114b7fdd"
+  },
+  {
+    "guest": "/ledger/share/addons/labels/label_sheet.lua",
+    "source": "apps/ledger/share/addons/labels/label_sheet.lua",
+    "bytes": 6933,
+    "sha256": "47ef7f1e8acc4012814ec620a4229cf6ed3252423cec083f69e8ca7ec38a3b49"
+  },
+  {
+    "guest": "/ledger/share/addons/product_card/product_card.lua",
+    "source": "apps/ledger/share/addons/product_card/product_card.lua",
+    "bytes": 6994,
+    "sha256": "5d85fa6c738ce76abd28ac69d411a59598778b5cf5e1ae812e1a007b38de9a2a"
+  },
+  {
+    "guest": "/ledger/share/configurations/nz-2026/configuration.lua",
+    "source": "apps/ledger/share/configurations/nz-2026/configuration.lua",
+    "bytes": 9835,
+    "sha256": "577141681ed5cd8476000cc4f9c239383310ca0c614efe0505b5e0a61a3d8336"
+  },
+  {
+    "guest": "/ledger/share/configurations/nz-2026/print/bank-ledger.html",
+    "source": "apps/ledger/share/configurations/nz-2026/print/bank-ledger.html",
+    "bytes": 1938,
+    "sha256": "3d508605bafcf2aad90c83a51839c3fb098c245aa4b2c7a8f0475cad39570522"
+  },
+  {
+    "guest": "/ledger/share/configurations/nz-2026/print/general-journal.html",
+    "source": "apps/ledger/share/configurations/nz-2026/print/general-journal.html",
+    "bytes": 1562,
+    "sha256": "4ef27bf4e1a5998a62ff7e02bc39ec81f9f9b40e1fd23e805c7bfd160de85cd8"
+  },
+  {
+    "guest": "/ledger/share/configurations/nz-2026/print/invoice.html",
+    "source": "apps/ledger/share/configurations/nz-2026/print/invoice.html",
+    "bytes": 2595,
+    "sha256": "a2336bf0ba61c01b423746e8f2a74ef1fff93cc6046b16ba3752514eb31a820a"
+  },
+  {
+    "guest": "/ledger/share/configurations/nz-2026/print/supply-correction-information.html",
+    "source": "apps/ledger/share/configurations/nz-2026/print/supply-correction-information.html",
+    "bytes": 1424,
+    "sha256": "437f7b6fa3addaee432bf9d9d588047393c4343c42db54c24737874f4e7877bd"
+  },
+  {
+    "guest": "/ledger/share/configurations/nz-2026/print/tax-working-paper.html",
+    "source": "apps/ledger/share/configurations/nz-2026/print/tax-working-paper.html",
+    "bytes": 538,
+    "sha256": "9b48eadc67fc4822b4b347f41e4112ef684ad2dd6b4bd99f263344f1cd4d19fa"
+  },
+  {
+    "guest": "/ledger/share/configurations/nz-2026/print/taxable-supply-info.html",
+    "source": "apps/ledger/share/configurations/nz-2026/print/taxable-supply-info.html",
+    "bytes": 2621,
+    "sha256": "f87d630dfa33c657f2368107313adcf6183dc9322c689d09590e00b30f7a53dc"
+  },
+  {
+    "guest": "/ledger/share/configurations/nz-2026/print/trial-balance.html",
+    "source": "apps/ledger/share/configurations/nz-2026/print/trial-balance.html",
+    "bytes": 1739,
+    "sha256": "66e3d2ca9c79315fb7feb3b816ef970f8ec033955bf8a5f52b481d5d30028dbd"
+  },
+  {
+    "guest": "/ledger/share/configurations/nz-2026/rules.lua",
+    "source": "apps/ledger/share/configurations/nz-2026/rules.lua",
+    "bytes": 5753,
+    "sha256": "8a2295ee9c51f8897cd44d67f65e0aa6be7a2501b7663aee29fd671e6c6988ba"
+  },
+  {
+    "guest": "/ledger/share/stdplugs/10-automation.lua",
+    "source": "apps/ledger/share/stdplugs/10-automation.lua",
+    "bytes": 203,
+    "sha256": "d0918465d208e901535e65218183bdefb199367f18597dedfb8e0c9c93948bc6"
+  },
+  {
+    "guest": "/ledger/share/stdplugs/20-documents.lua",
+    "source": "apps/ledger/share/stdplugs/20-documents.lua",
+    "bytes": 215,
+    "sha256": "c547aa1beecd399da59810315903ac1902abe069cc5e535716e4fcc2d1fb2e09"
+  },
+  {
+    "guest": "/ledger/share/stdplugs/30-invoices.lua",
+    "source": "apps/ledger/share/stdplugs/30-invoices.lua",
+    "bytes": 7452,
+    "sha256": "cc64864f6859a6b1df31952c365b3ae5e308958ce063564c46f3deb6dab6e1e2"
+  },
+  {
+    "guest": "/ledger/share/stdplugs/35-settlement-review.lua",
+    "source": "apps/ledger/share/stdplugs/35-settlement-review.lua",
+    "bytes": 4163,
+    "sha256": "7c86d77892e7b27223c42ed0421148bee2dd39e4331074eedc089af31d32fe2c"
+  },
+  {
+    "guest": "/ledger/share/stdplugs/automation/aging.lua",
+    "source": "apps/ledger/share/stdplugs/automation/aging.lua",
+    "bytes": 31854,
+    "sha256": "2303a82cc647db3b03940b14921a79f7f8b8b53097849217b0e2c12b3c7a185f"
+  },
+  {
+    "guest": "/ledger/share/stdplugs/automation/catalog.lua",
+    "source": "apps/ledger/share/stdplugs/automation/catalog.lua",
+    "bytes": 22033,
+    "sha256": "d4b305118fdf9774b1ff86b40454af1e1efdfeee13165dae795ac6f682ac7a56"
+  },
+  {
+    "guest": "/ledger/share/stdplugs/automation/document_lines.lua",
+    "source": "apps/ledger/share/stdplugs/automation/document_lines.lua",
+    "bytes": 3012,
+    "sha256": "d00dbf6d62a513f65246303166ed0de98cda91dda55abee11897942586137d6f"
+  },
+  {
+    "guest": "/ledger/share/stdplugs/automation/init.lua",
+    "source": "apps/ledger/share/stdplugs/automation/init.lua",
+    "bytes": 11376,
+    "sha256": "62dee86ec017c9bb230350d2d6d2de09f6e672c81a0856ba828ab1ae09571e0a"
+  },
+  {
+    "guest": "/ledger/share/stdplugs/automation/nodes.lua",
+    "source": "apps/ledger/share/stdplugs/automation/nodes.lua",
+    "bytes": 12379,
+    "sha256": "ca91766e472e6cade49f1136e34f1365e829ce1aec11fb4f62a7378a8b79984c"
+  },
+  {
+    "guest": "/ledger/share/stdplugs/automation/search.lua",
+    "source": "apps/ledger/share/stdplugs/automation/search.lua",
+    "bytes": 1605,
+    "sha256": "84bc26a60413a0c27793d595f8289d37bb4e44aa960a541d3a7172991d621c7d"
+  },
+  {
+    "guest": "/ledger/share/stdplugs/automation/tax_reconciliation.lua",
+    "source": "apps/ledger/share/stdplugs/automation/tax_reconciliation.lua",
+    "bytes": 22588,
+    "sha256": "423478909e87e9733a2e7fa121380378ef41498cea8b5a21feecb7e4fb9ba7e2"
+  },
+  {
+    "guest": "/ledger/share/stdplugs/automation/workflows.lua",
+    "source": "apps/ledger/share/stdplugs/automation/workflows.lua",
+    "bytes": 2457,
+    "sha256": "c88c1f5a50176e58b8b6850d4fabba3c48dbf64d48271a624d56e0ef21b5cb01"
+  },
+  {
+    "guest": "/ledger/share/stdplugs/bank_statement/client_bank.lua",
+    "source": "apps/ledger/share/stdplugs/bank_statement/client_bank.lua",
+    "bytes": 11421,
+    "sha256": "a1b9f0b3d4674f6f7fc469a6a746f01dd9210dd612f3fac4c7e07d5af100f0d9"
+  },
+  {
+    "guest": "/ledger/share/stdplugs/documents/policies.lua",
+    "source": "apps/ledger/share/stdplugs/documents/policies.lua",
+    "bytes": 1286,
+    "sha256": "6dd6942862cf2b7465ec2071d2cad5c05d973fac75ee7494f30bc73294cfbbd9"
+  },
+  {
+    "guest": "/ledger/share/stdplugs/documents/register.lua",
+    "source": "apps/ledger/share/stdplugs/documents/register.lua",
+    "bytes": 264,
+    "sha256": "8932777bfd597d5afe678db62bc68ac8daf495a4950f031a60cf0989650cefea"
+  },
+  {
+    "guest": "/ledger/share/stdplugs/one_c/unf_odata.lua",
+    "source": "apps/ledger/share/stdplugs/one_c/unf_odata.lua",
+    "bytes": 15967,
+    "sha256": "57924a4eb90a84191e686dfa61bbf03ed64b2abae273f09446a399c59e44ad05"
+  },
+  {
+    "guest": "/orion/lua/orion/controller.lua",
+    "source": "share/lua/orion/controller.lua",
+    "bytes": 1236,
+    "sha256": "12014249b0044ae768834a20a43f85a79fc20da7a834b73d42567eeee80072ee"
+  },
+  {
+    "guest": "/orion/lua/orion/json.lua",
+    "source": "share/lua/orion/json.lua",
+    "bytes": 5854,
+    "sha256": "b9be766ae3a29ef609c3fc63e788734348eca75f5a3090208d5ecc837cb371f8"
+  },
+  {
+    "guest": "/orion/lua/orion/ledger_jurisdictions.lua",
+    "source": "share/lua/orion/ledger_jurisdictions.lua",
+    "bytes": 164,
+    "sha256": "d3887977bbe2a1e3e96eda7e578153f5ea31b3e86ca0fc57c1bbbe9f018c3de7"
+  },
+  {
+    "guest": "/orion/lua/orion/model.lua",
+    "source": "share/lua/orion/model.lua",
+    "bytes": 7238,
+    "sha256": "0e7e9c308172d51628327395be96034df23054c2d2eecf98e51a59439396486b"
+  },
+  {
+    "guest": "/orion/lua/orion/plugins.lua",
+    "source": "share/lua/orion/plugins.lua",
+    "bytes": 4492,
+    "sha256": "f71e15dabdc2918ef72e7b12ba3438de1fc262d9d8df96354063852a8e7b966d"
+  },
+  {
+    "guest": "/orion/lua/orion/plugins/calendar/main.lua",
+    "source": "share/lua/orion/plugins/calendar/main.lua",
+    "bytes": 1912,
+    "sha256": "55b64817b61acb93c23c0cd9a935b27170ca1c5e13d5c1d0b5448add66757016"
+  },
+  {
+    "guest": "/orion/lua/orion/plugins/calendar/manifest.lua",
+    "source": "share/lua/orion/plugins/calendar/manifest.lua",
+    "bytes": 66,
+    "sha256": "84ef1a23512d8b22dd3fa8f15a8a42f7387221d0959275ae6d2179addcb4c596"
+  },
+  {
+    "guest": "/orion/lua/orion/plugins/intervals/main.lua",
+    "source": "share/lua/orion/plugins/intervals/main.lua",
+    "bytes": 481,
+    "sha256": "07c6619f52695546e6d0069f3a94dfdd567362d0a003677eac565ee207333ed9"
+  },
+  {
+    "guest": "/orion/lua/orion/plugins/intervals/manifest.lua",
+    "source": "share/lua/orion/plugins/intervals/manifest.lua",
+    "bytes": 79,
+    "sha256": "76b9827cc9628c03d31ac75832703fac0925d63ff33e34975f923dc3e62c7dcf"
+  },
+  {
+    "guest": "/orion/lua/orion/plugins/lexicon/main.lua",
+    "source": "share/lua/orion/plugins/lexicon/main.lua",
+    "bytes": 3843,
+    "sha256": "972c29349cc74a124b1d314dc97c7a137e3b7371da5516de47cb76bd2060a408"
+  },
+  {
+    "guest": "/orion/lua/orion/plugins/lexicon/manifest.lua",
+    "source": "share/lua/orion/plugins/lexicon/manifest.lua",
+    "bytes": 65,
+    "sha256": "92f73371d18aeb0248770f804cc2f798acaee5b45ae215cd7db09d5f98901b0a"
+  },
+  {
+    "guest": "/orion/lua/orion/plugins/money/main.lua",
+    "source": "share/lua/orion/plugins/money/main.lua",
+    "bytes": 379,
+    "sha256": "5f737af16269eb9b3f2616a037ec525a2aebf9ff907fcb5bd8e83d267236e9f5"
+  },
+  {
+    "guest": "/orion/lua/orion/plugins/money/manifest.lua",
+    "source": "share/lua/orion/plugins/money/manifest.lua",
+    "bytes": 63,
+    "sha256": "b5ba8e472e699c8847d2615e0a181ed725083c9946a971587ee2551a5503ff12"
+  },
+  {
+    "guest": "/orion/lua/orion/plugins/records/main.lua",
+    "source": "share/lua/orion/plugins/records/main.lua",
+    "bytes": 1040,
+    "sha256": "cd46e24317a6b39caee3a2325de7ca67f3b448e5990c3ea29a0e0bc131b271d1"
+  },
+  {
+    "guest": "/orion/lua/orion/plugins/records/manifest.lua",
+    "source": "share/lua/orion/plugins/records/manifest.lua",
+    "bytes": 65,
+    "sha256": "1e5ffb87c914a4f6967fcdd6b57c310f18b2df8b04eafe2d06c4cf5b9b4ce942"
+  },
+  {
+    "guest": "/orion/lua/orion/plugins/template/main.lua",
+    "source": "share/lua/orion/plugins/template/main.lua",
+    "bytes": 4294,
+    "sha256": "d51f3ecf37229b0a624fb035318ae5d8e01047ef16d6406bd7792dca8fec949d"
+  },
+  {
+    "guest": "/orion/lua/orion/plugins/template/manifest.lua",
+    "source": "share/lua/orion/plugins/template/manifest.lua",
+    "bytes": 103,
+    "sha256": "7a4c1249875fba9c163475c38be21f718aa01bb7eccb1ee2ff0779710b06dfb5"
+  },
+  {
+    "guest": "/orion/lua/orion/plugins/template_filters/main.lua",
+    "source": "share/lua/orion/plugins/template_filters/main.lua",
+    "bytes": 1350,
+    "sha256": "750d584b623a2f20b7e7ced91751eda1b1d353dc73aa9e3180caf3fcd33490c8"
+  },
+  {
+    "guest": "/orion/lua/orion/plugins/template_filters/manifest.lua",
+    "source": "share/lua/orion/plugins/template_filters/manifest.lua",
+    "bytes": 74,
+    "sha256": "6329454e1f78180fca37c2bac8b960acc84dd8dab0b340112ae8148a96a1f6ab"
+  },
+  {
+    "guest": "/orion/lua/orion/plugins/text_escape/main.lua",
+    "source": "share/lua/orion/plugins/text_escape/main.lua",
+    "bytes": 543,
+    "sha256": "5627a7914ec2f0974e0fd8c2b98c088e7212853744d3d92ed61bfb6b518b0989"
+  },
+  {
+    "guest": "/orion/lua/orion/plugins/text_escape/manifest.lua",
+    "source": "share/lua/orion/plugins/text_escape/manifest.lua",
+    "bytes": 69,
+    "sha256": "8445b89f088f84ba9c77abfa572651a258742b587708cba25860427184f4164b"
+  },
+  {
+    "guest": "/orion/lua/orion/plugins/text_normalize/main.lua",
+    "source": "share/lua/orion/plugins/text_normalize/main.lua",
+    "bytes": 495,
+    "sha256": "4ff44f285c9fb4bed629db10201e5428f33059b918e4b6d4cc0eb4d3d81c5abe"
+  },
+  {
+    "guest": "/orion/lua/orion/plugins/text_normalize/manifest.lua",
+    "source": "share/lua/orion/plugins/text_normalize/manifest.lua",
+    "bytes": 72,
+    "sha256": "930ffb8d0542e1ce2a30efeb751c736ddb5361ed64f8b1f78b28ca254ba72fea"
+  },
+  {
+    "guest": "/orion/lua/orion/remote.lua",
+    "source": "share/lua/orion/remote.lua",
+    "bytes": 7587,
+    "sha256": "ee1785deb1fa78774276212d8c7f9082461246ebc02f7e8bac2b9ae41de0700e"
+  },
+  {
+    "guest": "/orion/lua/orion/window.lua",
+    "source": "share/lua/orion/window.lua",
+    "bytes": 691,
+    "sha256": "20da92c68508da6a75e7522f4625c18773e625b0141724bff095e2a08db82ab9"
+  }
+]
