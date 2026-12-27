@@ -136,8 +136,8 @@ static bool management_collect(management_t *r){
   // A report must not create even a missing report-settings row. The UI
   // normally creates one; no stored selection means all dates.
   static const db_report_setting_t empty_period={.id=1};
-  if(g_ledger->report_session_book==r->ib)r->period=&g_ledger->report_session;
-  else{
+  if(!r->period&&g_ledger&&g_ledger->report_session_book==r->ib)r->period=&g_ledger->report_session;
+  if(!r->period){
     if(!management_singleton(r->ib,TABLE_REPORT_SETTINGS,&record))return false;
     r->period=record?record:&empty_period;
   }
@@ -275,6 +275,51 @@ fail:
   free_result_list(rows);return false;
 }
 static void management_free(management_t*r){free(r->docs);free(r->entries);free(r->snapshots);free(r->balances);}
+
+// The domestic GL has no per-IBAN subledger. Every bank movement contributing
+// to either balance must therefore be attributable to this exact account.
+static bool management_statement_matches(const management_t *r,const ledger_camt053_preview_t *p){
+  const management_balance_t *bank=r->bank_account;
+  if(bank->opening!=p->opening_minor||bank->closing!=p->closing_minor||
+     bank->debit!=p->credit_minor||bank->credit!=p->debit_minor)return false;
+  const db_bank_account_t *account=(const void*)send_db_message(r->ib,dbFind,TABLE_BANK_ACCOUNTS,
+                                                               (void*)(intptr_t)p->own_account_id);
+  if(!account||account->currency_id||account->organization_id!=1||account->counterparty_id)return false;
+  size_t matched=0;
+  for(size_t i=0;i<r->entry_count;i++){
+    const management_entry_t *v=&r->entries[i];
+    bool incoming=v->entry->debit_id==bank->account->id;
+    if(!incoming&&v->entry->credit_id!=bank->account->id)continue;
+    const db_document_t *d=v->doc->doc;
+    const db_posting_revision_t *rev=v->doc->rev;
+    if(v->doc->count!=1||v->doc->original||v->doc->reverse||
+       !ledger_bank_posting_matches(r->cfg,d,v->entry)||
+       d->bank_account_id!=account->id||rev->bank_account_id!=account->id||
+       rev->counterparty_id!=d->counterparty_id||strcmp(rev->bank_account_number,account->number)||
+       strcmp(rev->bank_transaction,d->bank_transaction))return false;
+    if(management_before(r,d->date))continue;
+    size_t j=0;
+    while(j<p->count&&p->entries[j].document_id!=d->id)j++;
+    if(j==p->count)return false;
+    const ledger_camt053_entry_t *line=&p->entries[j];
+    if(line->revision_id!=rev->id||strcmp(line->reference,rev->bank_transaction)||
+       strcmp(line->booking_date,d->date)||line->minor!=(incoming?v->minor:-v->minor))return false;
+    matched++;
+  }
+  return matched==p->count;
+}
+
+bool ledger_bank_statement_matches(database_t *ib,database_t *cfg,const ledger_camt053_preview_t *p){
+  // Ledger stores civil dates only. A partial day cannot prove the period.
+  if(!p->count||strncmp(p->from+10,"T00:00:00",9)||strncmp(p->to+10,"T23:59:59",9))return false;
+  db_report_setting_t period={.id=1};
+  memcpy(period.date_from,p->from,10);memcpy(period.date_to,p->to,10);
+  management_t r={.ib=ib,.cfg=cfg,.bank=true,.period=&period};
+  bool ok=management_collect(&r)&&management_statement_matches(&r,p);
+  management_free(&r);
+  return ok;
+}
+
 static bool management_amount(char*out,size_t sz,int64_t value){
   uint64_t n=value<0?(uint64_t)(-(value+1))+1:(uint64_t)value;
   return snprintf(out,sz,"%s%" PRIu64 ".%02" PRIu64,value<0?"-":"",n/100,n%100)<(int)sz;
