@@ -65,7 +65,12 @@ def verify_empty_current(binary,share,fixture,deleted_draft=False,german=False,b
                     if deleting:
                         changes=[(p[0],p[2]) for p in body['p']]
                         assert changes in ([('doc_lines','d'),('documents','u')],[('doc_lines','d'),('documents','d')])
-                        assert len(fixture.endpoint.transaction_operations[-1])==3
+                        operations=fixture.endpoint.transaction_operations[-1]
+                        assert len(operations)==3
+                        expected=['delete','update' if changes[1][1]=='u' else 'delete','create']
+                        assert [item['action'] for item in operations]==expected
+                        assert all(set(item)=={'action','databaseId','tableId','rowId'} for item in operations if item['action']=='delete')
+                        assert operations[-1]['data']['$permissions']==[]
                         print('Native delete RPC 1',len(inner.encode()),'inner bytes',len(http['body'].encode()),'outer bytes; provider call delta',dict(fixture.endpoint.methods-prior), 'request/response bytes',fixture.endpoint.request_bytes-before_bytes[0],fixture.endpoint.response_bytes-before_bytes[1],'three atomic operations incl receipt',flush=True)
                 except RuntimeError as err:
                     assert str(err).startswith('Function HTTP ');code=int(str(err).split(':',1)[0].split()[-1]);payload={'error':str(err).split(': ',1)[-1]}
