@@ -49,6 +49,10 @@ static bool camt_tree(xmlNodePtr p,unsigned depth,size_t *nodes){
         if(!currency&&!schema_hint)return false;
         for(xmlNodePtr v=a->children;v;v=v->next)if(v->type!=XML_TEXT_NODE)return false;
       }
+      bool container=false;
+      for(xmlNodePtr child=n->children;child;child=child->next)if(child->type==XML_ELEMENT_NODE)container=true;
+      if(container)for(xmlNodePtr child=n->children;child;child=child->next)if(child->type==XML_TEXT_NODE)
+        for(const xmlChar *t=child->content;t&&*t;t++)if(*t!=' '&&*t!='\t'&&*t!='\r'&&*t!='\n')return false;
       if(!camt_tree(n->children,depth+1,nodes))return false;
     }else if(n->type!=XML_TEXT_NODE&&n->type!=XML_COMMENT_NODE)return false;
   }
@@ -161,19 +165,21 @@ static bool camt_detail(xmlNodePtr n,const char *provider_ref,int64_t entry_mino
   // identifiers and unstructured memo. Never interpret batches, FX or charges.
   if(!camt_only(tx,"|Refs|RmtInf|AmtDtls|")||camt_count(tx,"Refs")>1||camt_count(tx,"RmtInf")>1||camt_count(tx,"AmtDtls")>1)return false;
   xmlNodePtr amounts=camt_one(tx,"AmtDtls");
-  if(amounts){
+  if(!amounts)return false;
+  {
     xmlNodePtr original=camt_one(amounts,"TxAmt");int64_t amount=0;
     if(!camt_only(amounts,"|TxAmt|")||!camt_only(original,"|Amt|")||
        !camt_minor_decimal(camt_one(original,"Amt"),true,&amount)||amount!=(entry_minor<0?-entry_minor:entry_minor))return false;
   }
   xmlNodePtr refs=camt_one(tx,"Refs");
-  if(refs){
+  if(!refs)return false;
+  {
     if(!camt_only(refs,"|AcctSvcrRef|EndToEndId|InstrId|TxId|"))return false;
     const char *names[]={"AcctSvcrRef","EndToEndId","InstrId","TxId"};
     for(size_t i=0;i<ARRAY_LEN(names);i++)if(camt_count(refs,names[i])){
       char ref[129];if(!camt_text(refs,names[i],ref,sizeof(ref)))return false;
     }
-    if(camt_count(refs,"AcctSvcrRef")&&!camt_eq(refs,"AcctSvcrRef",provider_ref))return false;
+    if(!camt_eq(refs,"AcctSvcrRef",provider_ref))return false;
   }
   xmlNodePtr rem=camt_one(tx,"RmtInf");
   return !rem||(camt_only(rem,"|Ustrd|")&&camt_count(rem,"Ustrd")==1&&camt_text(rem,"Ustrd",detail,141));
@@ -241,7 +247,8 @@ bool ledger_camt053_review(database_t *ib,database_t *cfg,const void *bytes,size
   if(camt_count(stmt,"CreDtTm")&&!camt_datetime(stmt,"CreDtTm",created))goto done;
   xmlNodePtr period=camt_one(stmt,"FrToDt");
   if(!camt_only(period,"|FrDtTm|ToDtTm|")||!camt_datetime(period,"FrDtTm",out->from)||
-     !camt_datetime(period,"ToDtTm",out->to)||strncmp(out->from,out->to,19)>0)goto done;
+     !camt_datetime(period,"ToDtTm",out->to)||strncmp(out->from,out->to,19)>0||
+     strcmp(out->from+19,out->to+19))goto done; // source civil comparison requires identical offset
   char from[11],to[11];memcpy(from,out->from,10);from[10]=0;memcpy(to,out->to,10);to[10]=0;
   xmlNodePtr acct=camt_one(stmt,"Acct"),aid=camt_one(acct,"Id");char iban[35];
   why="Statement must identify exactly one recorded own German EUR account by IBAN.";
@@ -314,6 +321,19 @@ bool ledger_camt053_review(database_t *ib,database_t *cfg,const void *bytes,size
     }
   }
   free_result_list(documents);if(duplicate)goto done;
+  // Match the native bank posting source-key guard: retained bank references
+  // are reserved globally, even after the original document is removed.
+  result_node_t *history=(void*)send_db_message(ib,dbFetch,MAKEDWORD(TABLE_POSTING_REVISIONS,0),NULL);
+  duplicate=ib->error[0]!=0;
+  for(result_node_t *node=history;node&&!duplicate;node=node->next){
+    const db_posting_revision_t *rev=*(db_posting_revision_t**)node->data;
+    if(!rev||!rev->bank_transaction[0])continue;
+    for(size_t i=0;i<out->count;i++)if(!strcmp(rev->bank_transaction,out->entries[i].reference)||
+       (out->entries[i].entry_reference[0]&&!strcmp(rev->bank_transaction,out->entries[i].entry_reference))){
+      duplicate=true;rejected_entry=i+1;break;
+    }
+  }
+  free_result_list(history);if(duplicate)goto done;
   ok=true;
 done:
   if(doc)xmlFreeDoc(doc);
@@ -336,7 +356,7 @@ bool ledger_camt053_review_file(database_t *ib,database_t *cfg,const char *path,
 #else
   // The chosen path could be swapped between stat/open; avoid blocking on a
   // FIFO/device and validate the actual opened handle before reading.
-  int fd=bytes?open(path,O_RDONLY|O_NONBLOCK):-1;
+  int fd=bytes?open(path,O_RDONLY|O_NONBLOCK|O_NOFOLLOW):-1;
   if(fd>=0){
     if(!fstat(fd,&st)&&S_ISREG(st.st_mode)&&st.st_size>0&&st.st_size<=LEDGER_CAMT053_MAX_BYTES)
       fp=fdopen(fd,"rb");
