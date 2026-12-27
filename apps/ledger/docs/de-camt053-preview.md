@@ -10,15 +10,47 @@ Reviewed 2026-12-27. The Deutsche Kreditwirtschaft's [electronic account informa
 
 ## User workflow
 
-In a private DE, GB, IE or MT book, choose **File → Preview Bank Statement (camt.053)...** (Ctrl+Shift+B, Command+Shift+B on macOS). Select one synthetic XML statement for the R1 trial. Cancel returns to the book without reading the file. The preview identifies the one already recorded own base-currency bank account (DE, IE or MT in EUR, GB in GBP) by exact IBAN (including checksum), message and statement IDs, the civil period in the source, opening and closing **booked** balances, source-order exact signed booking-date entries, credits and debits, and the balance equation. No match or post button is present. The source and book are unchanged. The feature is unavailable in other country profiles or public demo scope. The separate existing internal 1C ClientBank recipe is not changed.
+In a private DE, GB, IE or MT book, choose **File → Preview Bank Statement
+(camt.053)**. Press Ctrl+Shift+B or Command+Shift+B on macOS. Select one
+synthetic XML statement. Cancel returns to the book without reading the file.
+
+In R1, use **Catalogs → Bank Accounts** to add the company’s one domestic
+IBAN after creating the book. Select the organization and enter the synthetic
+IBAN and an optional label. Leave other fields blank to use the base currency.
+The account is retained in the private book and covered by the account
+deletion inventory. R1 refuses replacement, individual deletion, additional
+accounts and payment postings. The statement file stays on the device.
+The guest demo does not support bank setup.
+
+## What the result means
+
+- **Statement totals** appear when the references have no overlap with
+  recorded movements. The check covers only XML structure, account identity
+  and statement arithmetic. This is the available result in ordinary R1 books.
+- **Bank Ledger match** requires native bank postings with captured revisions.
+  A matching account-servicer reference triggers a full comparison. Every
+  statement line must map to a distinct posted document and retained revision.
+  Ledger checks the exact booking date, sign, minor units, original account
+  number, counterparty and domestic GL role. It rebuilds the opening balance
+  from earlier entries and compares both turnover totals and the closing
+  balance. It uses the statement dates independently of the report selector.
+  The dialog shows the document and posting revision IDs.
+- The narrow comparison requires full civil days and one identifiable account
+  across the relevant bank history. A partial overlap, conflicting secondary
+  reference, draft, duplicate, reversal link, unsupported posting or difference
+  of one cent or penny stops the comparison and clears the result. A later
+  reversal also prevents a current match. German fixtures cover allocated
+  receipts only. GB, IE and MT also cover supplier payments.
 
 ## Narrow acceptance and refusal
 
 - XML namespace exactly camt.053.001.08; one message, one statement, one own DE, IE or MT IBAN account in EUR or GB IBAN account in GBP according to the selected configuration and company country. Duplicate account identity, counterparty account, incorrect IBAN or foreign currency cannot produce a reconciled preview. Account ID and existing bank transaction reference comparison are read-only.
 - Explicit civil from/to period with identical timezone suffix (DST-crossing periods outside this narrow subset), date-only booked entries inside that period, positive unsigned base-currency amounts with max two decimals and explicit CRDT/DBIT. Opening OPBD (period start or previous civil day), closing CLBD (period end), both unique. Opening + signed entries = closing; if the optional transaction summary exists it must contain total, credit and debit counts/sums and any net total must also agree.
-- Every entry must have unique non-placeholder account-servicer reference and exactly one explicit transaction detail, no batch or ambiguous missing detail, with matching account-servicer reference and exact transaction amount in the statement base currency. Optional supported references and a bounded unstructured memo are displayed. Unreviewed entry types/fields, amounts from other currencies, charges, reversal indicators, aggregation, ambiguous or duplicate references, existing bank transaction evidence including retained posting revision keys globally, pending/unbooked status, inconsistent balances or summary, malformed XML/unsupported revision all fail closed. No totals are presented as verified if any entry fails.
+- Every entry must have unique non-placeholder account-servicer reference and exactly one explicit transaction detail, no batch or ambiguous missing detail, with matching account-servicer reference and exact transaction amount in the statement base currency. Optional supported references and a bounded unstructured memo are displayed. Unreviewed entry types/fields, amounts from other currencies, charges, reversal indicators, aggregation, ambiguous or duplicate references, ambiguous existing evidence, pending/unbooked status, inconsistent balances or summary, malformed XML/unsupported revision all fail closed. No totals are presented as verified if any entry fails.
 - Input is UTF-8 XML of no more than 1 MiB, 1000 entries and 20,000 XML nodes at maximum depth 32. NUL/DTD/entity declarations refused before bounded non-network libxml parsing. No schema URL dereference, no entity expansion, no following a selected symlink on POSIX, no copy of file retained, no automatic duplicate history for repeated *read-only* previews.
-- Reconciliation refers **only to bank source arithmetic**. It does not establish bank authenticity, validate against bank systems or match Ledger GL/payment allocations. No automatic import, posting, payment, connection to bank, file upload or active local editable fallback. No new cloud/provider eligibility.
+- Neither result establishes bank authenticity or validates an export with
+  a bank. The check creates no posting, payment allocation or reconciliation
+  marker. It retains no file and makes no network request.
 
 ## Witness
 
@@ -29,3 +61,19 @@ Synthetic movement oracle in each profile: opening debit 20.01 EUR or GBP means 
 Repeat:
 - `make build/bin/test_ledger_camt053_test && build/bin/test_ledger_camt053_test`
 - macOS only, using the built QA binary, not a distribution app: `python3 -B apps/ledger/tests/review_camt053_desktop.py --app build/bin/ledger-qa --header build/generated/apps/ledger/ledger.h --test-binary build/bin/test_ledger_camt053_test --proof /tmp/ledger-camt053-proof --profile de-2026` (repeat with separate proof directories for `gb-2026`, `ie-2026` and `mt-2026`)
+
+
+### Reproduce a comparison with retained postings
+
+Build `build/bin/test_ledger_management_report_test` and `build/bin/ledger-qa`.
+Run the macOS command above with `--posted` and replace the test binary with
+`build/bin/test_ledger_management_report_test`. The test generates a synthetic
+posted book and statement, reopens the saved book and checks the native
+dialog. Use a fresh proof directory per country.
+
+| Profile | Opening | Receipt | Payment | Closing |
+| --- | ---: | ---: | ---: | ---: |
+| DE / EUR | 40.01 | 20.03 | 0.00 | 60.04 |
+| GB / GBP | 40.01 | 20.03 | 10.07 | 49.97 |
+| IE / EUR | 40.01 | 20.03 | 10.07 | 49.97 |
+| MT / EUR | 40.01 | 20.03 | 10.07 | 49.97 |

@@ -127,6 +127,15 @@ def probe(entry, role, fixture):
         status, seeded = rpc("regular", {"o": "seed", "name": book, "t": "seed", "snapshot": snapshot})
         assert status == 200, seeded
         assert rpc("regular", {"o": "open", "name": book})[0] == 200
+        account_row = {"organization_id": 1, "number": "DE36000000000000000000", "ord": 1024}
+        create = {"o": "save", "b": seeded["result"]["b"], "r": 1, "t": "iban",
+                  "p": [["bank_accounts", 1, "c", account_row]]}
+        status, saved = rpc("regular", create)
+        assert status == 200 and saved["result"]["r"] == 2, saved
+        assert rpc("regular", create) == (200, saved)
+        status, reopened = rpc("regular", {"o": "open", "name": book})
+        assert status == 200 and reopened["result"]["tables"]["bank_accounts"][0]["v"]["number"] == account_row["number"]
+        assert rpc("regular", {**create, "r": 2, "t": "another"})[0] == 400
         snapshot["tables"]["organizations"][0]["country_code"] = "NZ"
         assert rpc("regular", {"o": "seed", "name": "nz-2026:Outside", "t": "nz", "snapshot": snapshot})[0] == 403
         status, preview = rpc("regular", {"o": "account_deletion_preview"})
@@ -139,7 +148,7 @@ def probe(entry, role, fixture):
         assert status == 202 and pending["result"]["state"] == "pending_review", pending
         assert rpc("regular", intent) == (202, pending)
         assert rpc("regular", {"o": "open", "name": book})[0] == 403
-        assert rpc("regular", {"o": "save", "b": seeded["result"]["b"], "r": 1, "t": "late",
+        assert rpc("regular", {"o": "save", "b": seeded["result"]["b"], "r": 2, "t": "late",
                                "p": [["organizations", 1, "u", {"name": "Late change"}]]})[0] == 403
         assert rpc("regular", {"o": "account_deletion_preview"}) == (200, pending)
     else:

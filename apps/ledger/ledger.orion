@@ -3196,7 +3196,7 @@
     </form>
 
     <form name="camt053_preview" title="Bank Statement Preview" width="700" height="500" spacing="8" padding="12">
-      <Label name="hint" text="Read-only source review. No bank was contacted, no payments were matched or posted, and no file was retained." />
+      <Label name="hint" text="Read-only review. Ledger does not contact the bank, create postings or retain this file." />
       <Label name="summary" text="" />
       <MultiEdit name="details" flags="WINDOW_NOFOCUS,WINDOW_NOTABSTOP,vscroll,flexspace" />
       <StackView name="actions" orientation="horizontal" spacing="6">

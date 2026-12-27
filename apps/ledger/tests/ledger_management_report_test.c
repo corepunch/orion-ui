@@ -253,6 +253,38 @@ static bool bank_report_html(int form,const char *dir,const char *name,const cha
     (!!strstr(html,"Reverses document #")==reversal)&&(!strcmp(rows,"0")||strstr(html,"retained entry #"));
   free(html);return ok;
 }
+static result_t camt053_preview_proc(window_t *win,uint32_t msg,uint32_t wp,void *arg);
+static void bank_statement_line(char line[1024],const char *currency,const char *direction,const char *amount,
+                                const char *date,const char *reference,const char *entry){
+  snprintf(line,1024,
+    "<Ntry><NtryRef>%s</NtryRef><Amt Ccy=\"%s\">%s</Amt><CdtDbtInd>%s</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>"
+    "<BookgDt><Dt>%s</Dt></BookgDt><AcctSvcrRef>%s</AcctSvcrRef><BkTxCd><Prtry><Cd>QA</Cd></Prtry></BkTxCd>"
+    "<NtryDtls><TxDtls><Refs><AcctSvcrRef>%s</AcctSvcrRef></Refs><AmtDtls><TxAmt><Amt Ccy=\"%s\">%s</Amt>"
+    "</TxAmt></AmtDtls></TxDtls></NtryDtls></Ntry>",entry,currency,amount,direction,date,reference,reference,currency,amount);
+}
+
+enum bank_variation { EXACT_BANK, WRONG_DAY, WRONG_AMOUNT, WRONG_OPEN, PART_DAY, ALIAS_ONLY, OMIT_PAYMENT };
+static void bank_match_statement(char xml[4096],const char *country,const char *iban,enum bank_variation variation){
+  bool de=!strcmp(country,"DE"),receipt_only=de||variation==OMIT_PAYMENT;
+  const char *ccy=!strcmp(country,"GB")?"GBP":"EUR";
+  char receipt[1024],payment[1024]="";
+  bank_statement_line(receipt,ccy,"CRDT",variation==WRONG_AMOUNT?"20.04":"20.03",
+      variation==WRONG_DAY?"2027-02-06":"2027-02-04",
+      variation==ALIAS_ONLY?"OTHER":"QA-PERIOD-RECEIPT","QA-PERIOD-RECEIPT");
+  if(!receipt_only)bank_statement_line(payment,ccy,"DBIT","10.07","2027-02-05","QA-PERIOD-PAYMENT","QA2");
+  bool extra_cent=variation==WRONG_AMOUNT||variation==WRONG_OPEN;
+  snprintf(xml,4096,
+    "<Document xmlns=\"urn:iso:std:iso:20022:tech:xsd:camt.053.001.08\"><BkToCstmrStmt>"
+    "<GrpHdr><MsgId>QA-MATCH-%s</MsgId><CreDtTm>2027-03-01T10:00:00Z</CreDtTm></GrpHdr>"
+    "<Stmt><Id>QA-POSTED</Id><FrToDt><FrDtTm>2027-02-01T%sZ</FrDtTm><ToDtTm>2027-02-28T23:59:59Z</ToDtTm></FrToDt>"
+    "<Acct><Id><IBAN>%s</IBAN></Id><Ccy>%s</Ccy></Acct>"
+    "<Bal><Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp><Amt Ccy=\"%s\">%s</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2027-01-31</Dt></Dt></Bal>"
+    "<Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp><Amt Ccy=\"%s\">%s</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2027-02-28</Dt></Dt></Bal>"
+    "%s%s</Stmt></BkToCstmrStmt></Document>",country,variation==PART_DAY?"12:00:00":"00:00:00",iban,ccy,ccy,
+    variation==WRONG_OPEN?"40.02":"40.01",ccy,receipt_only?(extra_cent?"60.05":"60.04"):(extra_cent?"49.98":"49.97"),
+    receipt,payment);
+}
+
 static void bank_report_country(const char *cc,const char *country,const char *orgvat,const char *partyvat,const char *supplier_vat,const char *kind){
   char title[160];snprintf(title,sizeof(title),"%s exact bank GL report: native allocated movements, receipt/payment/reversal, idle period and online reopen",cc);TEST(title);
   memset(&report_book,0,sizeof(report_book));g_ledger=&report_book;
@@ -264,8 +296,10 @@ static void bank_report_country(const char *cc,const char *country,const char *o
   report_book.cfg=ledger_test_writable_seed("cfg","db_schema_xml",&ledger_cfg_schema,cfg);ASSERT_NOT_NULL(report_book.cfg);
   ASSERT_TRUE(ledger_test_directory(dir,sizeof(dir)));
   snprintf(path,sizeof(path),"%s/seed.xml",dir);
+  const char *test_iban=de?"DE36000000000000000000":!strcmp(country,"GB")?"GB56ZZZZ00000000000000":
+    !strcmp(country,"IE")?"IE29ZZZZ00000000000000":!strcmp(country,"MT")?"MT91ZZZZ000000000000000000000AZ":"QA-OWN-BANK";
   const char *reg=!strcmp(country,"MT")?"article10":"vat";
-  snprintf(seed,sizeof(seed),"<ib orion-version=\"11\"><organizations><organization id=\"1\" name=\"QA Bank &amp; Reports\" country_code=\"%s\" vat_id=\"%s\" registration_kind=\"%s\" address=\"QA Synthetic Address\" legal_details=\"Synthetic registration\" vat_verified_on=\"2026-10-01\" vat_verification_reference=\"SYNTHETIC\"/></organizations><counterparties><counterparty id=\"1\" name=\"QA Synthetic customer\" country_code=\"%s\" vat_id=\"%s\" registration_kind=\"%s\" address=\"QA Synthetic Address\" vat_verified_on=\"2026-10-01\" vat_verification_reference=\"SYNTHETIC\"/><counterparty id=\"2\" name=\"QA Synthetic supplier\" country_code=\"%s\" vat_id=\"%s\" registration_kind=\"%s\" address=\"QA Synthetic Address\" vat_verified_on=\"2026-10-01\" vat_verification_reference=\"SYNTHETIC\"/></counterparties><items><item id=\"1\" name=\"QA Service\" sku=\"QA-SERVICE\" unit_id=\"%d\" vat_rate_id=\"1\" kind=\"service\"/></items><bank_accounts><bank_account id=\"1\" organization_id=\"1\" number=\"QA-OWN-BANK\"/></bank_accounts></ib>",country,orgvat,reg,country,partyvat,reg,country,supplier_vat,reg,de?4:1);
+  snprintf(seed,sizeof(seed),"<ib orion-version=\"11\"><organizations><organization id=\"1\" name=\"QA Bank &amp; Reports\" country_code=\"%s\" vat_id=\"%s\" registration_kind=\"%s\" address=\"QA Synthetic Address\" legal_details=\"Synthetic registration\" vat_verified_on=\"2026-10-01\" vat_verification_reference=\"SYNTHETIC\"/></organizations><counterparties><counterparty id=\"1\" name=\"QA Synthetic customer\" country_code=\"%s\" vat_id=\"%s\" registration_kind=\"%s\" address=\"QA Synthetic Address\" vat_verified_on=\"2026-10-01\" vat_verification_reference=\"SYNTHETIC\"/><counterparty id=\"2\" name=\"QA Synthetic supplier\" country_code=\"%s\" vat_id=\"%s\" registration_kind=\"%s\" address=\"QA Synthetic Address\" vat_verified_on=\"2026-10-01\" vat_verification_reference=\"SYNTHETIC\"/></counterparties><items><item id=\"1\" name=\"QA Service\" sku=\"QA-SERVICE\" unit_id=\"%d\" vat_rate_id=\"1\" kind=\"service\"/></items><bank_accounts><bank_account id=\"1\" organization_id=\"1\" number=\"%s\"/></bank_accounts></ib>",country,orgvat,reg,country,partyvat,reg,country,supplier_vat,reg,de?4:1,test_iban);
   ASSERT_TRUE(file_write_new(path,seed,strlen(seed)));
   report_book.ib=ledger_test_infobase(path);ASSERT_NOT_NULL(report_book.ib);
   register_database("cfg",report_book.cfg);register_database("ib",report_book.ib);
@@ -279,12 +313,51 @@ static void bank_report_country(const char *cc,const char *country,const char *o
   const char *receive=de?"bank_in_allocated":"bank_in";
   int first=bank_report_payment(receive,1,sale,"2027-01-04","QA-OPENING-RECEIPT","40.01");ASSERT_TRUE(first);
   int second=bank_report_payment(receive,1,sale,"2027-02-04","QA-PERIOD-RECEIPT","20.03");ASSERT_TRUE(second);
+  int payment=0;
   if(!de){int purchase=bank_report_invoice("purchase",2,"2027-01-05",kind,true);ASSERT_TRUE(purchase);
-    ASSERT_TRUE(bank_report_payment("bank_out",2,purchase,"2027-02-05","QA-PERIOD-PAYMENT","10.07"));}
+    payment=bank_report_payment("bank_out",2,purchase,"2027-02-05","QA-PERIOD-PAYMENT","10.07");ASSERT_TRUE(payment);}
   ASSERT_TRUE(bank_report_invoice(de?"outgoing_invoice":"sale",1,"2027-02-06",kind,false));
   // Close only after removing the open draft from the historical close range.
   ASSERT_TRUE(ledger_close_through(report_book.ib,"2027-01-31"));
+  char statement[4096];
+  ledger_camt053_preview_t *preview=NULL;
+  if(strcmp(country,"NZ")){
+    preview=calloc(1,sizeof(*preview));ASSERT_NOT_NULL(preview);
+    for(int v=WRONG_DAY;v<=(de?ALIAS_ONLY:OMIT_PAYMENT);v++){
+      bank_match_statement(statement,country,test_iban,v);
+      ASSERT_FALSE(ledger_camt053_review(report_book.ib,report_book.cfg,statement,strlen(statement),preview,error,sizeof(error)));
+      ASSERT(!preview->ledger_matched&&!preview->count&&strstr(error,"already exists"),"overlap requires a complete exact ledger match");
+    }
+    bank_match_statement(statement,country,test_iban,EXACT_BANK);
+    ASSERT(ledger_camt053_review(report_book.ib,report_book.cfg,statement,strlen(statement),preview,error,sizeof(error)),error);
+    ASSERT(preview->ledger_matched&&preview->count==(de?1u:2u),"all booked movements accounted for");
+    ASSERT(preview->entries[0].document_id==second&&preview->entries[0].revision_id>0,"receipt linked to retained posting");
+    if(!de)ASSERT(preview->entries[1].document_id==payment&&preview->entries[1].revision_id>0,"payment linked to retained posting");
+    char *text=ledger_camt053_text(preview);ASSERT_NOT_NULL(text);
+    ASSERT(strstr(text,"QA-PERIOD-RECEIPT")&&strstr(text,"Posting revision #")&&strstr(text,"match the Bank Ledger")&&
+           (de||strstr(text,"QA-PERIOD-PAYMENT")),"full comparison has bank references and retained posting IDs");
+    struct {const char *summary,*details;} state={"QA-POSTED",text};
+    window_t *dialog=create_window_from_form(&ledger_camt053_preview_form,0,0,NULL,camt053_preview_proc,0,&state);
+    ASSERT_NOT_NULL(dialog);
+    uint32_t result=UINT32_MAX;dialog->userdata2=&result;
+    char visible[2048]={0};
+    send_message(get_window_item(dialog,ID_CAMT053_PREVIEW_DETAILS),edGetText,sizeof(visible),visible);
+    ASSERT_STR_EQUAL(visible,text);
+    send_message(dialog,evCommand,MAKEDWORD(ID_CAMT053_PREVIEW_CLOSE,btnClicked),NULL);
+    ASSERT(result==0&&!is_window(dialog),"comparison dialog closes without posting");
+    free(text);
+    const char *dest=getenv("LEDGER_BANK_MATCH_CAPTURE_DIR");
+    if(dest){
+      snprintf(path,sizeof(path),"%s/%s-match-book.xml",dest,cc);ASSERT_TRUE(db_schema_xml_export_copy(report_book.ib,path));
+      snprintf(path,sizeof(path),"%s/%s-match-statement.xml",dest,cc);ASSERT_TRUE(file_write_new(path,statement,strlen(statement)));
+    }
+  }
   ASSERT_TRUE(ledger_reverse_posting(report_book.ib,report_book.cfg,second,"2027-03-01","QA later bank reversal"));
+  if(preview){
+    ASSERT_FALSE(ledger_camt053_review(report_book.ib,report_book.cfg,statement,strlen(statement),preview,error,sizeof(error)));
+    ASSERT(!preview->count&&!preview->ledger_matched,"later reversal invalidates a current comparison");
+    free(preview);
+  }
   ASSERT_TRUE(send_db_message(report_book.ib,dbSave,0,NULL));
   char *bytes=report_read(report_book.ib->source_path);ASSERT_NOT_NULL(bytes);
   const char *capture=getenv("LEDGER_BANK_REPORT_CAPTURE_DIR");

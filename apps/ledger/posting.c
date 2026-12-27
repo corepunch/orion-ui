@@ -1168,6 +1168,19 @@ static bool bank_payment_accounts(database_t *cfg, const db_doc_type_t *type,
   return true;
 }
 
+// Apply the same dated payment role and account rules when reading a posting.
+bool ledger_bank_posting_matches(database_t *cfg,const db_document_t *doc,const db_entry_t *entry) {
+  const db_doc_type_t *type = find(cfg, TABLE_DOC_TYPES, doc->doc_type_id);
+  int side, settlement;
+  int64_t amount;
+  return bank_payment_accounts(cfg, type, doc->date, &side, &settlement) &&
+    source_key_valid(doc->bank_transaction) && doc->counterparty_id > 0 &&
+    money_parse_decimal(doc->bank_amount, 2, &amount) && amount > 0 && amount <= 999999999999LL &&
+    entry->amount_minor == amount && entry->debit_id == type->debit_id && entry->credit_id == type->credit_id &&
+    entry->debit_subconto_id == (side == 1 ? 0 : doc->counterparty_id) &&
+    entry->credit_subconto_id == (side == 1 ? doc->counterparty_id : 0);
+}
+
 static int bank_invoice_available(database_t *ib, database_t *cfg, const db_document_t *payment,
                                   const db_document_t *invoice, int side, int settlement,
                                   int64_t *remaining) {
