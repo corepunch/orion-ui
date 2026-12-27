@@ -25,7 +25,9 @@ void theme_draw_window_chrome(irect16_t titlebar, irect16_t caption,
   caption_layout_t at = caption_layout(caption, closable, maximizable);
   if (closable) theme_css_draw_part(THEME_PART_WINDOW_CLOSE, at.close, look, NULL);
   if (maximizable) theme_css_draw_part(THEME_PART_WINDOW_MAXIMIZE, at.maximize, look, NULL);
-  draw_text_clipped("Window::caption", title, &at.title, title_color, 0);
+  char fitted[sizeof(((window_t *)0)->title)];
+  text_ellipsize("Window::caption", title, at.title.w, fitted, sizeof(fitted));
+  draw_text_clipped("Window::caption", fitted, &at.title, title_color, 0);
 }
 
 void theme_draw_statusbar_text(irect16_t r, const char *text) {
