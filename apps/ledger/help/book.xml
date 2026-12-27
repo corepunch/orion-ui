@@ -14,6 +14,9 @@
     <heading>What you can try</heading>
     <p>Save a draft, post a domestic service sale or purchase, then sign in again to check the journal and VAT working paper. The test cases cover standard services in Germany (consultancy purchases), B2B services in the UK, management consulting in Ireland and Article 10 IT support in Malta.</p>
     <p>Check the sales invoice export separately. Keep the original supplier invoice. A report or a new printout cannot replace an archived original.</p>
+    <heading>Preview a bank statement</heading>
+    <p>In a private book, choose File → Preview Bank Statement (camt.053) and select a synthetic camt.053.001.08 XML file. The book must already contain the company’s domestic IBAN in EUR for Germany, Ireland or Malta, or GBP for the UK.</p>
+    <p>Ledger checks the opening balance, booked entries and closing balance locally. It does not upload the file, match payments or post entries.</p>
     <heading>Outside the cloud trial</heading>
     <p>Do not use these books for corrections, credit notes, reversals, bank or cash reconciliation, payment allocation, manual entries, payroll, assets, period locks or closing. Statutory returns and filing are unavailable.</p>
     <heading>Before requesting deletion</heading>

@@ -128,17 +128,22 @@ static bool camt_previous_day(const char *from,const char *prior){
   if(--m==0){m=12;y--;}
   return py==y&&pm==m&&pd==days[m-1]+(m==2&&y%4==0&&(y%100!=0||y%400==0));
 }
-static bool camt_iban(const char *text,const char *country,char out[23]){
+static bool camt_iban(const char *text,const char *country,char out[LEDGER_IBAN_MAX+1]){
+  // SWIFT IBAN Registry. GB and IE share a BBAN layout. Only MT permits
+  // alphanumeric account digits following the five-digit sort code.
+  bool mt=!strcmp(country,"MT"),de=!strcmp(country,"DE");
+  if(!mt&&!de&&strcmp(country,"IE")&&strcmp(country,"GB"))return false;
+  size_t length=mt?31:22;
   size_t n=0;for(const char *p=text;*p;p++){
     if(*p==' ')continue;
-    if(n>=22||((*p<'0'||*p>'9')&&(*p<'A'||*p>'Z')))return false;
+    if(n>=length||((*p<'0'||*p>'9')&&(*p<'A'||*p>'Z')))return false;
     out[n++]=*p;
   }
-  out[n]=0;if(n!=22||strncmp(out,country,2))return false;
-  bool gb=!strcmp(country,"GB");
+  out[n]=0;if(n!=length||strncmp(out,country,2))return false;
   for(size_t i=2;i<n;i++){
-    bool letter=gb&&i>=4&&i<8;
-    if(letter?(out[i]<'A'||out[i]>'Z'):(out[i]<'0'||out[i]>'9'))return false;
+    if(mt&&i>=13)break;
+    bool letter=!de&&i>=4&&i<8;
+    if(letter!=(out[i]>='A'))return false;
   }
   int mod=0;
   // ISO 13616: move the first four chars to the end and expand A..Z to 10..35.
@@ -152,7 +157,7 @@ static bool camt_account(database_t *ib,const char *iban,const char *country,con
   result_node_t *rows=(void*)send_db_message(ib,dbFetch,MAKEDWORD(TABLE_BANK_ACCOUNTS,0),NULL);
   bool ok=!ib->error[0];int count=0;
   for(result_node_t *n=rows;n;n=n->next){
-    const db_bank_account_t *a=*(db_bank_account_t**)n->data;char normalized[23];
+    const db_bank_account_t *a=*(db_bank_account_t**)n->data;char normalized[LEDGER_IBAN_MAX+1];
     if(!a||!camt_iban(a->number,country,normalized)||strcmp(iban,normalized))continue;
     count++;
     const db_currency_t *currency=a->currency_id?(const void*)send_db_message(ib,dbFind,TABLE_CURRENCIES,(void*)(intptr_t)a->currency_id):NULL;
@@ -259,7 +264,7 @@ bool ledger_camt053_review(database_t *ib,database_t *cfg,const void *bytes,size
      !camt_datetime(period,"ToDtTm",out->to)||strncmp(out->from,out->to,19)>0||
      strcmp(out->from+19,out->to+19))goto done; // source civil comparison requires identical offset
   char from[11],to[11];memcpy(from,out->from,10);from[10]=0;memcpy(to,out->to,10);to[10]=0;
-  xmlNodePtr acct=camt_one(stmt,"Acct"),aid=camt_one(acct,"Id");char iban[35];
+  xmlNodePtr acct=camt_one(stmt,"Acct"),aid=camt_one(acct,"Id");char iban[LEDGER_IBAN_MAX+1];
   why="Statement must identify exactly one recorded own account by country IBAN and base currency.";
   if(!camt_only(acct,"|Id|Ccy|Nm|Svcr|")||camt_count(acct,"Nm")>1||camt_count(acct,"Svcr")>1||!camt_only(aid,"|IBAN|")||
      !camt_eq(acct,"Ccy",currency)||!camt_text(aid,"IBAN",iban,sizeof(iban))||

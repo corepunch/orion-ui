@@ -14,6 +14,53 @@ from retention_review import SOURCES, review_sources, valid_reference
 from store import digest
 
 _DIGEST = re.compile(r"[0-9a-f]{64}\Z")
+_HANDOFF_FIELDS = {
+    "format", "case_digest", "stage", "outcome", "pending_holds",
+    "operator_reference_digest", "audit_receipt_digest", "source_review_digest",
+    "retained_sources", "next_review_at", "source_evidence_digests",
+    "notice_handoff_reference_digest", "delivery_pending", "receipt_digest",
+}
+
+
+def _is_digest(value):
+    return isinstance(value, str) and _DIGEST.fullmatch(value) is not None
+
+
+def _valid_handoff_receipt(receipt):
+    if not isinstance(receipt, dict) or set(receipt) != _HANDOFF_FIELDS:
+        return False
+    if (receipt.get("format") != "ledger.r1-erasure-followup.v2"
+            or not _is_digest(receipt.get("case_digest"))
+            or not _is_digest(receipt.get("operator_reference_digest"))
+            or not _is_digest(receipt.get("audit_receipt_digest"))
+            or not _is_digest(receipt.get("source_review_digest"))
+            or not _is_digest(receipt.get("notice_handoff_reference_digest"))
+            or receipt.get("delivery_pending") is not True):
+        return False
+    sources = receipt.get("source_evidence_digests")
+    if (not isinstance(sources, dict) or set(sources) != set(SOURCES)
+            or any(not _is_digest(value) for value in sources.values())):
+        return False
+    retained = receipt.get("retained_sources")
+    if (not isinstance(retained, list) or any(not isinstance(source, str) for source in retained)
+            or any(source not in SOURCES for source in retained)
+            or retained != sorted(set(retained))):
+        return False
+    deadline = receipt.get("next_review_at")
+    if ((retained and (type(deadline) is not int or deadline <= 0))
+            or (not retained and deadline is not None)):
+        return False
+    if receipt.get("outcome") == "completion":
+        if (receipt.get("stage") != "erasure_verified" or receipt.get("pending_holds") is not False
+                or retained):
+            return False
+    elif receipt.get("outcome") == "exception":
+        if receipt.get("stage") != "erasure_not_performed" or receipt.get("pending_holds") is not True:
+            return False
+    else:
+        return False
+    unsigned = {key: value for key, value in receipt.items() if key != "receipt_digest"}
+    return _is_digest(receipt.get("receipt_digest")) and receipt["receipt_digest"] == digest(unsigned)
 
 
 def _case_digest(basis):
@@ -61,7 +108,7 @@ def record_handoff(basis, attestation):
             or not valid_reference(notice.get("reference"))):
         raise PermissionError("Notice handoff attestation required")
     receipt = {
-        "format": "ledger.r1-erasure-followup.v1",
+        "format": "ledger.r1-erasure-followup.v2",
         "case_digest": case_digest,
         "stage": "erasure_verified" if stage == "erased" else "erasure_not_performed",
         "outcome": outcome,
@@ -69,6 +116,7 @@ def record_handoff(basis, attestation):
         "operator_reference_digest": digest(attestation["operator_reference"]),
         "audit_receipt_digest": digest(attestation["audit_receipt"]),
         "source_review_digest": review["source_review_digest"],
+        "retained_sources": review["retained"],
         "next_review_at": review["next_review_at"],
         "source_evidence_digests": {name: digest(sources[name]["evidence_reference"]) for name in SOURCES},
         "notice_handoff_reference_digest": digest(notice["reference"]),
@@ -79,23 +127,9 @@ def record_handoff(basis, attestation):
 
 
 def record_delivery(handoff_receipt, attestation):
-    """Record separately attested notice delivery or its exception; sends nothing."""
-    if (not isinstance(handoff_receipt, dict)
-            or handoff_receipt.get("format") != "ledger.r1-erasure-followup.v1"
-            or not isinstance(handoff_receipt.get("case_digest"), str)
-            or not _DIGEST.fullmatch(handoff_receipt.get("case_digest", ""))
-            or not isinstance(handoff_receipt.get("source_review_digest"), str)
-            or not _DIGEST.fullmatch(handoff_receipt["source_review_digest"])
-            or handoff_receipt.get("delivery_pending") is not True):
+    """Record an operator-attested delivery claim or exception; sends nothing."""
+    if not _valid_handoff_receipt(handoff_receipt):
         raise PermissionError("Pending case-bound handoff receipt required")
-    expected = ("completion", "erasure_verified", False) if handoff_receipt.get("outcome") == "completion" else (
-        "exception", "erasure_not_performed", True)
-    if (handoff_receipt.get("outcome") != expected[0] or handoff_receipt.get("stage") != expected[1]
-            or handoff_receipt.get("pending_holds") is not expected[2]):
-        raise PermissionError("Inconsistent handoff stage")
-    unsigned = {k: v for k, v in handoff_receipt.items() if k != "receipt_digest"}
-    if handoff_receipt.get("receipt_digest") != digest(unsigned):
-        raise PermissionError("Handoff receipt changed")
     if (not isinstance(attestation, dict)
             or attestation.get("case_digest") != handoff_receipt["case_digest"]
             or attestation.get("receipt_digest") != handoff_receipt["receipt_digest"]
@@ -106,13 +140,15 @@ def record_delivery(handoff_receipt, attestation):
             or not valid_reference(attestation.get("evidence_reference"))):
         raise PermissionError("Separate case-bound delivery attestation required")
     result = {
-        "format": "ledger.r1-erasure-delivery.v1",
+        "format": "ledger.r1-erasure-delivery.v2",
         "case_digest": handoff_receipt["case_digest"],
         "handoff_receipt_digest": handoff_receipt["receipt_digest"],
         "stage": handoff_receipt["stage"],
         "notice_outcome": handoff_receipt["outcome"],
         "delivery_pending": attestation["outcome"] != "delivered",
         "outcome": attestation["outcome"],
+        "attestation_status": "operator_attested_unverified",
+        "delivery_verified": False,
         "operator_reference_digest": digest(attestation["operator_reference"]),
         "audit_receipt_digest": digest(attestation["audit_receipt"]),
         "evidence_reference_digest": digest(attestation["evidence_reference"]),
