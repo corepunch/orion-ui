@@ -19,6 +19,7 @@ ledger_t *g_ledger;
 #include "apps/ledger/issued_original.c"
 #include "apps/ledger/supplier_original.c"
 #include "apps/ledger/home.c"
+#include "apps/ledger/account_archive_writer.c"
 #include "apps/ledger/cloud_native.c"
 #include "apps/ledger/storage_progress.c"
 #include "apps/ledger/cloud_store.c"
