@@ -115,6 +115,15 @@ static bool match_source(const unsigned char *bytes,size_t size,const expected_t
 done:xmlFreeDoc(d);return ok;
 }
 
+// Account archive verification reuses the same exact native retained-source
+// semantics, but does not open or mutate a book or reissue an original.
+bool ledger_supplier_portability_source_verify(const db_supplier_original_t *a,const db_revision_line_t *l,const void *bytes,size_t size){
+  if(!a||!l||!bytes||size==0||size>1024u*1024u)return false;
+  expected_t exp={a->supplier_vat,a->buyer_vat,a->issue_date,a->due_date,a->item_name,a->supplier_name,a->buyer_name,
+    l->quantity_milli,l->price_minor,l->amount_minor,l->vat_minor,l->total_minor};
+  char source[96];return match_source(bytes,size,&exp,source)&&!strcmp(source,a->source_number);
+}
+
 #define MAX_SUPPLIER_BYTES (1024u*1024u)
 static result_node_t *supplier_owned(database_t *ib,int table,const char *field,int id){
   return (void*)send_db_message(ib,dbFetch,MAKEDWORD(table,ledger_field(ib,table,field)),(void*)(intptr_t)id);

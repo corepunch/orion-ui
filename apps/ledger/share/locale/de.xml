@@ -1008,4 +1008,12 @@ In die Datenbank importieren?</string>
   <string source="The export is unencrypted. Store it privately; it is not an editable offline book.">Die Exportdatei ist unverschlüsselt. Bewahren Sie sie geschützt auf; sie ist kein bearbeitbares Offline-Buch.</string>
   <string source="Account deletion is unavailable in this build. No request is sent from this screen.">Die Kontolöschung ist in dieser Version nicht verfügbar. Dieses Fenster sendet keine Löschanfrage.</string>
   <string source="Export this book...">Dieses Buch exportieren…</string>
+  <string source="Your private cloud books">Ihre privaten Cloud-Bücher</string>
+  <string source="Open book copy can include unsynchronized changes. Committed account archive includes all saved cloud books, not account details.">Die Kopie des geöffneten Buchs kann nicht synchronisierte Änderungen enthalten. Das Kontoarchiv enthält alle gespeicherten Cloud-Bücher, jedoch keine Kontodetails.</string>
+  <string source="Export committed account books...">Gespeicherte Cloud-Bücher exportieren…</string>
+  <string source="Export committed account books">Gespeicherte Cloud-Bücher exportieren</string>
+  <string source="Exporting committed account books…">Gespeicherte Cloud-Bücher werden exportiert…</string>
+  <string source="Committed account archive saved. Store it privately. Your open book and provider have not changed.">Das Kontoarchiv wurde gespeichert. Bewahren Sie es geschützt auf. Das geöffnete Buch und der Speicheranbieter bleiben unverändert.</string>
+  <string source="Archive publication unconfirmed">Speicherung des Archivs nicht bestätigt</string>
+  <string source="Account archive not saved">Kontoarchiv nicht gespeichert</string>
 </strings>

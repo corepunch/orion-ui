@@ -1,6 +1,7 @@
 // Fixed-origin Ledger transport. No JSON numbers pass through double unless the
 // native schema declares them doubles. No subprocess, on-disk cookies or server key.
 #include "cloud_native.h"
+#include "account_archive_writer.h"
 #ifdef LEDGER_NATIVE_APPWRITE
 #include <curl/curl.h>
 #include <libxml/tree.h>
@@ -81,6 +82,59 @@ static int aw_sha(lua_State *L){size_t n;const char *p=luaL_checklstring(L,1,&n)
   unsigned int z=0;if(!EVP_Digest(p,n,out,&z,EVP_sha256(),NULL)||z!=32)return luaL_error(L,"Digest unavailable.");
 #endif
   char text[65];for(int i=0;i<32;i++)snprintf(text+2*i,3,"%02x",out[i]);lua_pushstring(L,text);return 1;
+}
+// Incremental native SHA and exact binary chunk decoding. Lua never opens
+// the selected output path; the C-owned writer is passed only as a callback.
+static ledger_archive_hash_t **aw_hash_value(lua_State *L,int at){return luaL_checkudata(L,at,"ledger.archive.hash");}
+static int aw_hash_gc(lua_State *L){ledger_archive_hash_t **h=aw_hash_value(L,1);ledger_archive_hash_close(*h);*h=NULL;return 0;}
+static int aw_hash_begin(lua_State *L){
+  ledger_archive_hash_t **h=lua_newuserdatauv(L,sizeof(*h),0);*h=ledger_archive_hash_open();
+  if(luaL_newmetatable(L,"ledger.archive.hash")){lua_pushcfunction(L,aw_hash_gc);lua_setfield(L,-2,"__gc");}
+  lua_setmetatable(L,-2);if(!*h)return luaL_error(L,"Archive digest unavailable.");return 1;
+}
+static int aw_hash_update(lua_State *L){
+  ledger_archive_hash_t **h=aw_hash_value(L,1);size_t n;const char *bytes=luaL_checklstring(L,2,&n);
+  if(!ledger_archive_hash_update(*h,bytes,n))return luaL_error(L,"Archive digest update failed.");
+  return 0;
+}
+static int aw_hash_finish(lua_State *L){
+  ledger_archive_hash_t **h=aw_hash_value(L,1);char hash[65];
+  if(!ledger_archive_hash_finish(*h,hash))return luaL_error(L,"Archive digest completion failed.");
+  ledger_archive_hash_close(*h);*h=NULL;lua_pushstring(L,hash);return 1;
+}
+static int aw_blob_decode(lua_State *L){
+  size_t n,decoded=0;const char *text=luaL_checklstring(L,1,&n);lua_Integer size=luaL_checkinteger(L,2);
+  unsigned char bytes[LEDGER_BLOB_BYTES];
+  if(size<=0||size>LEDGER_BLOB_BYTES||!ledger_blob_decode(text,n,bytes,(size_t)size,&decoded)||decoded!=(size_t)size)
+    return luaL_error(L,"Invalid retained source chunk.");
+  lua_pushlstring(L,(const char*)bytes,decoded);return 1;
+}
+static bool aw_source_text(lua_State *L,int at,const char *field,char *out,size_t cap){
+  lua_getfield(L,at,field);size_t n=0;const char *s=lua_type(L,-1)==LUA_TSTRING?lua_tolstring(L,-1,&n):NULL;
+  bool ok=s&&n>0&&n<cap&&!memchr(s,0,n);if(ok){memcpy(out,s,n);out[n]=0;}lua_pop(L,1);return ok;
+}
+static bool aw_source_int(lua_State *L,int at,const char *field,int64_t *out){
+  lua_getfield(L,at,field);bool ok=lua_isinteger(L,-1);if(ok)*out=lua_tointeger(L,-1);lua_pop(L,1);return ok;
+}
+static int aw_valid_date(lua_State *L){const char *v=luaL_checkstring(L,1);lua_pushboolean(L,ledger_valid_date(v));return 1;}
+static int aw_supplier_source(lua_State *L){
+  size_t n;const char *bytes=luaL_checklstring(L,1,&n);luaL_checktype(L,2,LUA_TTABLE);luaL_checktype(L,3,LUA_TTABLE);
+  db_supplier_original_t a={0};db_revision_line_t line={0};
+#define AW_SOURCE_FIELD(k) aw_source_text(L,2,#k,a.k,sizeof(a.k))
+  bool ok=AW_SOURCE_FIELD(source_number)&&AW_SOURCE_FIELD(supplier_vat)&&AW_SOURCE_FIELD(buyer_vat)&&
+    AW_SOURCE_FIELD(supplier_name)&&AW_SOURCE_FIELD(buyer_name)&&AW_SOURCE_FIELD(issue_date)&&AW_SOURCE_FIELD(due_date)&&AW_SOURCE_FIELD(item_name);
+#undef AW_SOURCE_FIELD
+  ok=ok&&aw_source_int(L,3,"quantity_milli",&line.quantity_milli)&&aw_source_int(L,3,"price_minor",&line.price_minor)&&
+    aw_source_int(L,3,"amount_minor",&line.amount_minor)&&aw_source_int(L,3,"vat_minor",&line.vat_minor)&&aw_source_int(L,3,"total_minor",&line.total_minor);
+  if(!ok||!ledger_supplier_portability_source_verify(&a,&line,bytes,n))return luaL_error(L,"Retained supplier source disagrees with exact native posting.");
+  return 0;
+}
+static int aw_archive_append(lua_State *L){
+  ledger_account_writer_t *w=lua_touserdata(L,lua_upvalueindex(1));size_t n;const char *line=luaL_checklstring(L,1,&n);
+  luaL_checktype(L,2,LUA_TBOOLEAN);bool manifest=lua_toboolean(L,2);
+  if((manifest&&(!n||!ledger_account_manifest_valid(L,line,n-1)))||!ledger_account_writer_append(w,line,n,manifest))
+    return luaL_error(L,"Unable to write the selected account archive. No partial final file was published.");
+  return 0;
 }
 static int aw_id(lua_State *L){unsigned char raw[16];
 #ifdef __APPLE__
@@ -190,7 +244,8 @@ static bool aw_begin(const char *share,char *err,size_t cap){
   ledger_aw.curl=curl_easy_init();ledger_aw.lua=luaL_newstate();lua_State *L=ledger_aw.lua;
   if(!L||!ledger_aw.curl){snprintf(err,cap,"Native cloud services unavailable.");return false;}
   luaL_openlibs(L);lua_newtable(L);
-  const luaL_Reg regs[]={{"http",aw_http},{"sha",aw_sha},{"id",aw_id},{"wait",aw_wait},{"xmlParse",aw_parse_xml},{"xmlMake",aw_make_xml},{NULL,NULL}};
+  const luaL_Reg regs[]={{"http",aw_http},{"sha",aw_sha},{"id",aw_id},{"wait",aw_wait},{"xmlParse",aw_parse_xml},{"xmlMake",aw_make_xml},
+    {"hashBegin",aw_hash_begin},{"hashUpdate",aw_hash_update},{"hashFinish",aw_hash_finish},{"blobDecode",aw_blob_decode},{"supplierSource",aw_supplier_source},{"validDate",aw_valid_date},{NULL,NULL}};
   luaL_setfuncs(L,regs,0);lua_setglobal(L,"transport");
   char path[2048];
   if(!aw_json(L,share,err,cap))return false;
@@ -248,6 +303,27 @@ bool ledger_cloud_native_demo_active(void){
   char error[128];lua_State *L=ledger_aw.lua;aw_fn("demoActive");
   if(!aw_do(L,0,1,error,sizeof(error)))return false;
   bool active=lua_toboolean(L,-1);lua_pop(L,1);return active;
+}
+bool ledger_cloud_native_account_export_available(void){
+  if(!ledger_aw.authenticated||ledger_aw.module<=0)return false;
+  char error[128];lua_State *L=ledger_aw.lua;aw_fn("accountExportAvailable");
+  if(!aw_do(L,0,1,error,sizeof(error)))return false;
+  bool available=lua_isboolean(L,-1)&&lua_toboolean(L,-1);lua_pop(L,1);return available;
+}
+port_result_t ledger_cloud_native_export_account(const char *selected,char *err,size_t cap){
+  if(!ledger_cloud_native_account_export_available()){snprintf(err,cap,"Committed account archive is unavailable in this build or session.");return PORT_REFUSED;}
+  ledger_account_writer_t *w=ledger_account_writer_open(selected);
+  if(!w){snprintf(err,cap,"Choose a new filename in the selected folder. No export was saved.");return PORT_REFUSED;}
+  lua_State *L=ledger_aw.lua;aw_budget(300);aw_fn("exportAccount");
+  lua_pushlightuserdata(L,w);lua_pushcclosure(L,aw_archive_append,1);
+  port_result_t result=PORT_REFUSED;
+  if(aw_do(L,1,1,err,cap)){
+    const char *sha=lua_type(L,-1)==LUA_TSTRING?lua_tostring(L,-1):NULL;
+    result=ledger_account_writer_finish(w,sha);lua_pop(L,1);
+    if(result==PORT_PUBLISH_UNCONFIRMED)snprintf(err,cap,"A complete archive may have been published; directory durability was not confirmed. Verify the selected destination. Do not retry or overwrite automatically.");
+    else if(result==PORT_REFUSED)snprintf(err,cap,"The account archive could not be published. Existing files are never overwritten.");
+  }
+  ledger_account_writer_close(w);lua_gc(L,LUA_GCCOLLECT);return result;
 }
 bool ledger_cloud_native_active(void){return ledger_aw.authenticated;}
 void ledger_cloud_native_close(void){

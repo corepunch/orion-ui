@@ -971,4 +971,12 @@
   <string source="The export is unencrypted. Store it privately; it is not an editable offline book.">Файл экспорта не зашифрован. Храните его в безопасном месте; это не редактируемая офлайн-база.</string>
   <string source="Account deletion is unavailable in this build. No request is sent from this screen.">Удаление аккаунта в этой версии недоступно. Из этого окна запрос на удаление не отправляется.</string>
   <string source="Export this book...">Экспортировать эту базу…</string>
+  <string source="Your private cloud books">Ваши личные облачные базы</string>
+  <string source="Open book copy can include unsynchronized changes. Committed account archive includes all saved cloud books, not account details.">Копия открытой базы может включать несинхронизированные изменения. Архив включает все сохранённые облачные базы, но не данные аккаунта.</string>
+  <string source="Export committed account books...">Экспортировать сохранённые базы…</string>
+  <string source="Export committed account books">Экспорт сохранённых баз</string>
+  <string source="Exporting committed account books…">Экспорт сохранённых баз…</string>
+  <string source="Committed account archive saved. Store it privately. Your open book and provider have not changed.">Архив сохранён. Храните его в безопасном месте. Открытая база и поставщик хранения не изменились.</string>
+  <string source="Archive publication unconfirmed">Сохранение архива не подтверждено</string>
+  <string source="Account archive not saved">Архив аккаунта не сохранён</string>
 </strings>

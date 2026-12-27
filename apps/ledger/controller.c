@@ -1181,9 +1181,22 @@ static void ledger_ui_export_book(lua_State *L) {
   else message_box(g_ledger->main_win,ui_tr("Book copy saved. Store it privately. Your open book and its storage provider have not changed."),ui_tr("Export Book Copy"),MB_OK);
 }
 static void ledger_ui_account_data(lua_State *L) {
-  if (ledger_command_allowed(ID_FILE_ACCOUNT_DATA) && g_ledger->ib &&
-      ledger_account_data_open(g_ledger->main_win)) ledger_ui_export_book(L);
+  if(!ledger_command_allowed(ID_FILE_ACCOUNT_DATA)||!g_ledger->ib)return;
+  ledger_account_action_t action=ledger_account_data_action(g_ledger->main_win,ledger_cloud_account_export_available());
+  if(action==LEDGER_ACCOUNT_CURRENT_EXPORT){ledger_ui_export_book(L);return;}
+  if(action!=LEDGER_ACCOUNT_COMMITTED_EXPORT||!ledger_cloud_account_export_available())return;
+  char path[LEDGER_PATH_MAX]="ledger-account.ndjson",error[512]="";
+  const char filters[]="Ledger account archive (*.ndjson)\0*.ndjson\0";
+  openfilename_t file={.lStructSize=sizeof(file),.hwndOwner=g_ledger->main_win,
+    .lpstrFile=path,.nMaxFile=sizeof(path),.lpstrFilter=filters,.Flags=OFN_PATHMUSTEXIST|OFN_NOREPLACE};
+  // Selection and the exact native same-parent permission precede every
+  // account RPC. Keep current-view book export independently available.
+  if(!get_save_filename(&file)||!ledger_authorize_atomic_path(g_ledger->main_win,path,false))return;
+  port_result_t result=ledger_cloud_export_account(g_ledger->main_win,path,error,sizeof(error));
+  if(result==PORT_COMPLETE)message_box(g_ledger->main_win,ui_tr("Committed account archive saved. Store it privately. Your open book and provider have not changed."),ui_tr("Export committed account books"),MB_OK);
+  else message_box(g_ledger->main_win,error,ui_tr(result==PORT_PUBLISH_UNCONFIRMED?"Archive publication unconfirmed":"Account archive not saved"),MB_OK);
 }
+
 static void ledger_ui_save(lua_State *L) {
   window_t *document = mdi_active_document(view(ID_MAIN_WINDOW_DOCUMENTS_CLIENT));
   if (document) {

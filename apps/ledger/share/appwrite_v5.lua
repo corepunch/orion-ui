@@ -135,6 +135,15 @@ function M.save(bytes)
   save_token=nil;pending_create=false
   return revision
 end
+function M.accountExportAvailable()
+  return config.enabled==true and config.account_export_preview==true and authenticated==true and guest~=true and active_demo~=true
+end
+function M.exportAccount(write)
+  assert(M.accountExportAvailable(),"Committed account archive is unavailable in this build or session.")
+  assert(type(write)=="function","Explicit native archive writer required.")
+  local export=assert(loadfile(share.."/appwrite-v5-account-export.lua"))()
+  return export(share.."/appwrite-v5-schema.json",T,J,rpc,write)
+end
 function M.owner()return authenticated and account or nil end
 function M.demoActive()return authenticated and active_demo==true end
 function M.logout()
