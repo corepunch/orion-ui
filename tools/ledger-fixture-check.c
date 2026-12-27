@@ -233,8 +233,8 @@ static int year_boundary_probe(const char *config,const char *xml,const char *di
 }
 // A fresh process opens the explicit synthetic offline copy and reprints the
 // existing posted document. It never reposts, inserts a row or changes a book.
-static int verify_country_fixture(const char *config,const char *xml,const char *output,const char *expected_date){
-  CHECK(!strcmp(config,"gb-2026") || !strcmp(config,"ie-2026") || !strcmp(config,"nz-2026") || !strcmp(config,"mt-2026"));
+static int verify_country_fixture(const char *config,const char *xml,const char *output,const char *expected_date,const char *expected_number){
+  CHECK(!strcmp(config,"gb-2026") || !strcmp(config,"ie-2026") || !strcmp(config,"nz-2026") || !strcmp(config,"mt-2026") || !strcmp(config,"de-2026"));
   ledger_t state={0};g_ledger=&state;snprintf(state.configuration,sizeof(state.configuration),"%s",config);
   snprintf(state.config_dir,sizeof(state.config_dir),"apps/ledger/share/configurations/%s",config);
   snprintf(state.share_dir,sizeof(state.share_dir),"apps/ledger/share");snprintf(state.data_dir,sizeof(state.data_dir),"%s",output);
@@ -243,7 +243,8 @@ static int verify_country_fixture(const char *config,const char *xml,const char 
   state.cfg=ledger_open_configuration("cfg",cfg);state.ib=create_database_with_schema_readonly("ib","ledger_ib",&ledger_ib_schema,xml);
   CHECK(state.cfg && state.ib);register_database("cfg",state.cfg);register_database("ib",state.ib);
   CHECK(ledger_script_open(state.config_dir,state.data_dir) && ledger_apply_extensions(state.ib,state.cfg));
-  const db_document_t *doc=find(state.ib,TABLE_DOCUMENTS,1001);CHECK(doc && doc->posted && !strcmp(doc->date,expected_date) && !strcmp(doc->number,"SAL-0002"));
+  const db_document_t *doc=find(state.ib,TABLE_DOCUMENTS,1001);CHECK(doc && doc->posted && !strcmp(doc->date,expected_date) && !strcmp(doc->number,expected_number));
+  if(!strcmp(config,"de-2026"))CHECK(doc->doc_type_id==2 && ledger_required_output(doc)==9);
   int64_t minor=0;result_node_t *list=fetch(state.ib,TABLE_ENTRIES,"document_id",1001);
   int n=count_result_list(list);CHECK(n==2);
   for(result_node_t *it=list;it;it=it->next){const db_entry_t *e=*(db_entry_t**)it->data;
@@ -282,7 +283,7 @@ static int prepare_original_ui(const char *directory) {
 int main(int argc, char **argv) {
   if(argc==3&&!strcmp(argv[1],"--prepare-original-ui"))return prepare_original_ui(argv[2]);
   if((argc==8 || argc==9) && !strcmp(argv[1],"--year-boundary")) return year_boundary_probe(argv[2],argv[3],argv[4],atoi(argv[5]),atoi(argv[6]),atoi(argv[7]),argc==9?argv[8]:NULL);
-  if((argc==5 || argc==6) && !strcmp(argv[1],"--verify-country-fixture"))return verify_country_fixture(argv[2],argv[3],argv[4],argc==6?argv[5]:"2027-01-01");
+  if((argc>=5 && argc<=7) && !strcmp(argv[1],"--verify-country-fixture"))return verify_country_fixture(argv[2],argv[3],argv[4],argc>=6?argv[5]:"2027-01-01",argc==7?argv[6]:"SAL-0002");
 #ifdef LEDGER_NATIVE_APPWRITE
   if(argc==5 && !strcmp(argv[1],"--1c-qa-loopback")){
     CHECK(!strncmp(argv[2],"https://localhost:",18));

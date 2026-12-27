@@ -64,7 +64,8 @@ def snapshots(checker, side):
     return result
 
 
-def exercise_posts(api, email, password, uid, run, fixtures, report=print, *, runner, side):
+def exercise_posts(api, email, password, uid, run, fixtures, report=print, *, runner, side,
+                   on_reopen=None):
     """Use independent sessions for drafting, posting and verifying immutable history."""
     require(set(fixtures) == set(PROFILES), "Incomplete country set")
     if api.project == OWNER_PROJECT:
@@ -119,6 +120,8 @@ def exercise_posts(api, email, password, uid, run, fixtures, report=print, *, ru
     for profile, snapshot in reopened.items():
         verify_tax_report(runner, profile, side, snapshot)
         report(f"{profile} {side} reopened VAT report reconciled twice")
+    if on_reopen is not None:
+        on_reopen(reopened)
     return {p: record[1] for p, record in books.items()}
 
 

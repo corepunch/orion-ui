@@ -113,6 +113,40 @@ def _verify_absent(request, case):
             raise RuntimeError("Book removal unconfirmed")
 
 
+def verified_result(result):
+    """Validate the shape of the restricted operator record, without making provider calls."""
+    return (isinstance(result, dict) and result.get("state") == "r1_identity_and_rows_absent"
+            and result.get("customer_notification_pending") is True
+            and type(result.get("verified_at")) is int and result["verified_at"] > 0
+            and type(result.get("reviewed_rows")) is int and result["reviewed_rows"] > 0
+            and isinstance(result.get("review_reference"), str)
+            and re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}", result["review_reference"]) is not None
+            and isinstance(result.get("case_digest"), str)
+            and re.fullmatch(r"[0-9a-f]{64}", result["case_digest"]) is not None)
+
+
+def check_restore(request, case, result):
+    """Recheck a previously erased generation before reopening a restored R1 database.
+
+    The private case and result must come from the independent operator record,
+    outside the backup being checked. No restored rows or users are modified.
+    """
+    if (case.get("format") != FORMAT or case.get("policy") != R1_POLICY
+            or not verified_result(result)
+            or result.get("case_digest") != digest(case)
+            or result.get("reviewed_rows") != len(case["bindings"])
+            or case["request_id"] != rid([INTENT, _key(case["generation"])])
+            or len(case["books"]) != case["counts"].get(BOOKS, 0)
+            or len(set(case["books"])) != len(case["books"])):
+        raise PermissionError("Expected the original reviewed case and verified removal result")
+    verified_identity({"status": True, "$id": case["uid"], "$createdAt": case["created"]})
+    for book in case["books"]:
+        _key(book)
+    _verify_absent(_read_only(request), case)
+    return {"state": "previous_erasure_verified", "case_digest": result["case_digest"],
+            "checked_at": int(time.time())}
+
+
 def erase(request, case, approval, *, now=None):
     """Apply a specific external decision under exclusive operator control.
 
@@ -163,8 +197,8 @@ def erase(request, case, approval, *, now=None):
 
 def cli():
     import fcntl
-    if sys.argv[1:] not in (["prepare"], ["apply"]):
-        raise ValueError("Expected prepare or apply")
+    if sys.argv[1:] not in (["prepare"], ["apply"], ["check-restore"]):
+        raise ValueError("Expected prepare, apply or check-restore")
     request = transport(OWNER_QA_ENDPOINT, OWNER_QA_PROJECT, {"X-Appwrite-Key": os.environ["APPWRITE_API_KEY"]},
                         time.monotonic() + 1800)
     # Operators must also serialize provisioning and deletion across hosts.
@@ -176,7 +210,10 @@ def cli():
             result = prepare(request, sys.stdin.read().strip())
         else:
             data = strict_loads(sys.stdin.read())
-            result = erase(request, data["case"], data["approval"])
+            if sys.argv[1] == "check-restore":
+                result = check_restore(request, data["case"], data["result"])
+            else:
+                result = erase(request, data["case"], data["approval"])
         print(json.dumps(result, sort_keys=True, separators=(",", ":")))
 
 

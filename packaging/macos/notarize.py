@@ -10,10 +10,15 @@ import plistlib
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 
 from bundle import display_name
+from ledger_sandbox_witness import verify_profiles
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "apps/ledger/tools"))
+from release_profiles import r1_route
 
 APPS = ('gitclient', 'ledger', 'scener')
 ZIP_NAMES = {app: f'{app}-macos-arm64.zip' for app in APPS}
@@ -161,10 +166,26 @@ def read_bundle(app, slug, version):
     require(info['CFBundleIdentifier'] == f'com.orion.{slug}' and
             info['CFBundleExecutable'] == slug and
             info['CFBundleShortVersionString'] == version, f'Unexpected bundle identity in {app}')
+    if slug == 'ledger':
+        verify_ledger_resources(app)
     architecture = command('lipo', '-archs', str(app / 'Contents' / 'MacOS' / slug), capture=True)
     require(architecture.strip() == 'arm64', f'{app} must contain an arm64 executable.')
     command('codesign', '--verify', '--deep', '--strict', str(app))
     return info
+
+
+def verify_ledger_resources(app):
+    """Check the same synthetic channel, both before signing and after extraction."""
+    resources = app / 'Contents' / 'Resources' / 'share' / 'ledger'
+    verify_profiles(app)
+    route = resources / 'appwrite-v5.json'
+    require(route.is_file() and not route.is_symlink(), 'Missing Ledger cloud configuration.')
+    expected = json.dumps(r1_route(), separators=(',', ':')) + '\n'
+    require(route.read_text(encoding='utf-8') == expected, 'Unexpected Ledger cloud configuration.')
+    require(not any(p.name == '.env' or p.name.startswith('.env.') or
+                    p.suffix in {'.pem', '.p12', '.p8'} for p in app.rglob('*')),
+            'Private configuration in Ledger bundle.')
+    print('Ledger R1 verified for synthetic testing only. Do not enter customer records.')
 
 
 def verify_signature(app, team):

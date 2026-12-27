@@ -917,7 +917,7 @@ ledger-check: $(BIN_DIR)/ledger-fixture-check$(EXE_EXT) $(BIN_DIR)/test_ledger_c
 	python3 -B apps/ledger/tests/de_structured_invoice_test.py --checker $(BIN_DIR)/ledger-fixture-check$(EXE_EXT)
 	python3 -IB apps/ledger/tests/appwrite_romashka_normalized_native.py --binary $(BIN_DIR)/test_ledger_appwrite_romashka_test$(EXE_EXT) --protocol apps/ledger/appwrite/normalized --paged --draft
 	python3 -IB apps/ledger/tests/appwrite_management_report_native.py --binary $(BIN_DIR)/test_ledger_management_report_test$(EXE_EXT)
-	python3 -IB apps/ledger/tests/appwrite_service_posts_test.py --checker $(BIN_DIR)/ledger-fixture-check$(EXE_EXT) --runner $(BIN_DIR)/ledger-run$(EXE_EXT)
+	python3 -IB apps/ledger/tests/appwrite_recovery_drill.py --checker $(BIN_DIR)/ledger-fixture-check$(EXE_EXT) --runner $(BIN_DIR)/ledger-run$(EXE_EXT) $(if $(LEDGER_RECOVERY_EVIDENCE),--evidence "$(LEDGER_RECOVERY_EVIDENCE)")
 
 # Historical bulk diagnostics: deliberately not a dependency of any ordinary CI check.
 ledger-stress-test: $(BIN_DIR)/ledger-fixture-check$(EXE_EXT)

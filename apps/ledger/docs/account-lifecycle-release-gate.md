@@ -19,6 +19,12 @@ invoices. It verifies removal from the active R1 database and Appwrite
 identity service. Commercial operation still requires an approved policy,
 external retention handling and delivery of a completion notice.
 
+The [four-market recovery run](four-country-r1.md) verified four
+additional disposable identities, 16 books and 264 removed rows.
+The [restore check and notice records](reviewed-account-erasure.md#check-a-restored-database-before-reopening-access)
+cover reappearing active data and separate operator attestations. No customer
+notices were sent. No external retention period was inferred from the trial.
+
 The [local protocol proof](account-lifecycle-isolated-proof.md) covers
 transaction races and retries. The [provider transaction witness](account-lifecycle-provider-proof.md)
 covers the underlying nonce, receipt and JWT metadata behavior.
