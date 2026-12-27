@@ -1,2 +1,6 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# These embedded sources are verified byte-for-byte against business/shipped.json.
+apps/ledger/share/service.lua text eol=lf
+apps/ledger/share/business/*.lua text eol=lf
