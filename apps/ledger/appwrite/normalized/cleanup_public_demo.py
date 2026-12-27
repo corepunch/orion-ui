@@ -44,11 +44,11 @@ def sweep(request,now,apply=False):
         sid=f"demo-{i}";row=db.get(SLOTS,sid)
         if row is None:continue
         account={"$id":row["account_id"],"$createdAt":row["account_created_at"],"status":True}
-        uid,created=verified_identity(account);verify_slot(row,slot_identity(account))
+        uid,created=verified_identity(account);data=slot_identity(account,row.get("profile"),row.get("reviewed_digest"));verify_slot(row,data)
         if now<demo_expiry(created)+CLEANUP_GRACE_SECONDS:
             stats["active"]+=1;continue
         stats["expired"]+=1
-        plan=expired_demo_plan(db,account,{uid},now,partial=True)
+        plan=expired_demo_plan(db,account,{uid},now,data["profile"],partial=True)
         if not plan["delete_disposable_account"]:raise PermissionError("Ordinary book present")
         actual=user_get(uid)
         if actual is not None:

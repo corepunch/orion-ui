@@ -427,7 +427,7 @@ def native_posted_sample(binary):
         approved=json.loads(capture.read_text());pin=digest(approved)
         package=Path(temporary)/"package"
         subprocess.run([sys.executable,"-B",str(schema.with_name("package_function.py")),str(package),
-                       "--source",str(root/"apps/ledger/ledger.orion"),"--reviewed-romashka",str(posted),"--reviewed-digest",pin],
+                       "--source",str(root/"apps/ledger/ledger.orion"),"--reviewed-profile","ru-2026","--reviewed-example",str(posted),"--reviewed-digest",pin],
                        cwd=root,capture_output=True,text=True,check=True,timeout=60)
         parsed=json.loads((package/"reviewed-example.json").read_bytes())
         if digest(parsed)!=pin or parsed!=approved:raise ValueError("Native approved fixture changed")

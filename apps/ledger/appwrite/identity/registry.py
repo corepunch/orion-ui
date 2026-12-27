@@ -67,10 +67,14 @@ def is_demo_name(name):
 
 PROFILES=frozenset({"ru-2026","de-2026","gb-2026","ie-2026","nz-2026","mt-2026"})
 
-def profile_for_name(name):
+REVIEWED_DEMO_PROFILES=frozenset({"ru-2026","de-2026"})
+
+def profile_for_name(name,demo_profile=None):
     """The RPC name's canonical profile is validated, not inferred from a locale."""
     _name_hash(name)
-    if is_demo_name(name):return "ru-2026"
+    if is_demo_name(name):
+        if demo_profile not in REVIEWED_DEMO_PROFILES:raise PermissionError("Reviewed demo profile required")
+        return demo_profile
     profile,sep,label=name.partition(":")
     if profile not in PROFILES or not sep or not label.strip() or any(ord(c)<32 for c in label):
         raise ValueError("Exact canonical book profile required")
@@ -139,16 +143,16 @@ class Registry:
         _private_row(row)
         return self._book(row, row.get("$id"), owner, name_hash)
 
-    def find_book(self, account, name):
+    def find_book(self, account, name, demo_profile=None):
         owner, name_hash = self._generation(account), _name_hash(name)
         if owner is None:
             return None
         row = self._find(owner, name_hash)
-        if row is not None and row["profile"]!=profile_for_name(name):raise PermissionError("Book profile mismatch")
+        if row is not None and row["profile"]!=profile_for_name(name,demo_profile):raise PermissionError("Book profile mismatch")
         return row["$id"] if row is not None else None
 
-    def create_book(self, account, name):
-        profile=profile_for_name(name)
+    def create_book(self, account, name, demo_profile=None):
+        profile=profile_for_name(name,demo_profile)
         owner, name_hash = self._generation(account), _name_hash(name)
         if owner is None:
             raise PermissionError("Account registration required")

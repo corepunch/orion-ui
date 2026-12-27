@@ -39,7 +39,7 @@ def run(binary, client, fixture, paged=False, draft=False, wrapper_share=None, d
         package=Path(tmp)/"reviewed-function"
         subprocess.run([sys.executable,"-B",str(client.with_name("package_function.py")),str(package),
                         "--source",str(ROOT/"apps/ledger/ledger.orion"),
-                        "--reviewed-romashka",str(materialized),"--reviewed-digest",approved_digest],
+                        "--reviewed-profile","ru-2026","--reviewed-example",str(materialized),"--reviewed-digest",approved_digest],
                        check=True,capture_output=True,text=True,cwd=ROOT)
         reviewed=(package/"reviewed-example.json").read_bytes()
         assert fixture.store_module.digest(json.loads(reviewed))==approved_digest
