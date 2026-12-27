@@ -1,5 +1,6 @@
 #include "test_framework.h"
 #include "test_env.h"
+#include "test_graphics.h"
 #include "apps/ledger/account_data_ui.h"
 
 typedef struct { bool seen, accurate, escape, key_delivered; } account_data_probe_t;
@@ -82,16 +83,12 @@ static void test_account_export_preview(void){
 }
 int main(void) {
   TEST_START("Native Ledger account and data privacy");
+  if(!test_graphics_init(640,480))return 1;
   test_env_init();
-  if(!ui_init_graphics(UI_INIT_HIDDEN,"Ledger account data test",640,480)){
-    test_env_shutdown();
-    return 1;
-  }
-  g_ui_runtime.running=false;
   test_account_data();
   test_account_data_escape();
   test_account_export_preview();
   test_env_shutdown();
-  ui_shutdown_graphics();
+  test_graphics_shutdown();
   TEST_END();
 }
