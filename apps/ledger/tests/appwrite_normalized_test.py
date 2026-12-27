@@ -148,7 +148,7 @@ from pathlib import Path
 entry=Path(sys.argv[1]).resolve();directory=entry.parent
 assert str(directory) not in sys.path and Path.cwd()!=directory
 mod=runpy.run_path(str(entry))
-for name in ("store","rest","schema","registry"):
+for name in ("store","rest","schema","registry","account_auth","account_portability"):
     assert Path(sys.modules[name].__file__).resolve().parent==directory
 assert callable(mod["main"])
 os.environ.pop("LEDGER_V5_PREVIEW_ENABLED",None)

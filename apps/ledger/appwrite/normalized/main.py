@@ -22,6 +22,8 @@ from registry import Registry,verified_identity,DEMO_BOOK_NAME,REVIEWED_DEMO_PRO
 from storage_policy import require_organization
 from schema import current_cloud_root,schema_for
 from public_demo import admit,anonymous_account
+from account_auth import regular_actor
+from account_portability import EXPORT_OPS,export_dispatch
 
 
 def strict_loads(raw):
@@ -166,9 +168,22 @@ def qualification(env):
     return endpoint,project,database,None,frozenset()
 
 
+def account_export_enabled(env,config):
+    """Independent isolated-only capability, no owner/public release route."""
+    key="LEDGER_V5_ACCOUNT_EXPORT_PREVIEW"
+    if key not in env:return False
+    if (env[key]!="isolated-read-only" or config is None or config[3] is not None or
+        env.get("LEDGER_V5_PREVIEW_ENABLED")!="isolated-qualification-only" or
+        "LEDGER_V5_OWNER_QA_ENABLED" in env or "LEDGER_V5_PUBLIC_DEMO_ENABLED" in env):
+        raise ValueError("Invalid isolated account export capability")
+    return True
+
+
 def main(context):
     def reply(body,status):return context.res.json(body,status,{"Cache-Control":"no-store"})
-    try:config=qualification(os.environ)
+    try:
+        config=qualification(os.environ)
+        export_enabled=account_export_enabled(os.environ,config)
     except ValueError:return reply({"error":"invalid_qualification_configuration"},503)
     if config is None:return reply({"error":"not_enabled"},503)
     endpoint,project,database,qa_users,demo_users=config
@@ -203,6 +218,14 @@ def main(context):
         if is_demo:
             if op not in ("demo_open","demo_page","demo_save"):return reply({"error":"permission_denied"},403)
         elif op in ("demo_open","demo_page","demo_save"):return reply({"error":"permission_denied"},403)
+        if op in EXPORT_OPS:
+            if not export_enabled or is_demo:return reply({"error":"permission_denied"},403)
+            # JWT-only Account.get and current session metadata, never a body
+            # actor or role. No owner/public production route can enable this.
+            try:session=auth("GET","/account/sessions/current",None)
+            except HTTPFailure as e:
+                return reply({"error":"authentication_required" if e.status in (401,403) else "provider_unavailable"},401 if e.status in (401,403) else 503)
+            regular_actor(account,session,time.time())
         allowed=os.getenv("LEDGER_V5_REVIEWED_SEED_SHA","")
         if allowed and not re.fullmatch("[a-f0-9]{64}",allowed):return reply({"error":"invalid_seed_configuration"},503)
         db=Tables(transport(endpoint,project,{"X-Appwrite-Key":ephemeral},deadline),database)
@@ -214,7 +237,8 @@ def main(context):
             if set(body)!={"o","config"}:raise PermissionError("Demo operation unavailable")
             if body["config"]!=profile:raise KeyError("Reviewed cloud example unavailable")
         if public_demo:admit(db,account,profile,allowed,create=op=="demo_open")
-        result=demo_dispatch(store,account,body,snapshot) if is_demo else dispatch(store,account,body)
+        if op in EXPORT_OPS:result=export_dispatch(store,account,body)
+        else:result=demo_dispatch(store,account,body,snapshot) if is_demo else dispatch(store,account,body)
         return reply({"result":result},200)
     except DemoThrottled:return reply({"error":"demo_save_rate_limited"},429)
     except Conflict:return reply({"error":"stale_or_conflicting_revision"},409)

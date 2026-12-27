@@ -406,6 +406,17 @@ static void romashka_mock_test(void) {
 }
 #endif
 int main(int argc,char **argv) {
+#ifdef LEDGER_NATIVE_APPWRITE
+  if(argc==5&&!strcmp(argv[1],"--wrapper-account-export")){
+    char error[512]="";bool guest=!strcmp(argv[4],"guest");
+    bool auth=guest?ledger_cloud_native_guest_auth(argv[2],"ru-2026",error,sizeof(error)):
+      ledger_cloud_native_auth(argv[2],"native@example.invalid","qa-only-password",false,error,sizeof(error));
+    if(!auth){fprintf(stderr,"[account export auth] %s\n",error);return 3;}
+    port_result_t result=ledger_cloud_native_export_account(argv[3],error,sizeof(error));ledger_cloud_native_close();
+    if(result!=PORT_COMPLETE)fprintf(stderr,"[account export] %s\n",error);
+    return result==PORT_COMPLETE?0:result==PORT_PUBLISH_UNCONFIRMED?4:3;
+  }
+#endif
   TEST_START("Ledger native Romashka cloud save");
 #ifdef LEDGER_NATIVE_APPWRITE
   if(argc==3&&(!strcmp(argv[1],"--wrapper-demo-client")||!strcmp(argv[1],"--wrapper-de-demo-client"))){
