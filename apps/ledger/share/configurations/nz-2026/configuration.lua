@@ -4,7 +4,7 @@ return {
     { id = 1, code = "nz-2026", name = "New Zealand 2026 (development)", country = "New Zealand", currency = "NZD", currency_code = "NZD", language = "en", tax_name = "GST", tax_id_name = "GST registration number", version = "0.2.2026", cash_account_id = 1, opening_account_id = 9, basis = "Development profile: historical 2026 service invoices plus reviewed 2027 ordinary supplier-issued domestic NZD service evidence. Not a complete filing solution; see COVERAGE.md." },
   },
   import_options = {
-    { id = 1, enterprise_data_xml = false, onecd_file = false, onecd_stage_xml = false, unf_odata_catalogs = false },
+    { id = 1, enterprise_data_xml = false, onecd_file = false, onecd_stage_xml = false, unf_odata_catalogs = false, camt053_v08_preview = false },
   },
   subconto_kinds = {
     { id = 1, code = "counterparty", name = "Counterparty", table = "counterparties" },

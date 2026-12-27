@@ -95,6 +95,7 @@
       <arg name="name" type="string" />
     </function>
     <function name="account_card" lua="true" export="account_card" />
+    <function name="camt053_preview" lua="true" export="camt053_preview" />
     <function name="print_reports" lua="true" export="print_reports" />
     <function name="dirty" lua="true">
       <returns type="bool" />

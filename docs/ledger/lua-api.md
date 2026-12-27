@@ -364,6 +364,7 @@ Generated from `apps/ledger/ledger.orion`. Read methods return these fields as L
 | `onecd_file` | `boolean` |  |
 | `onecd_stage_xml` | `boolean` |  |
 | `unf_odata_catalogs` | `boolean` |  |
+| `camt053_v08_preview` | `boolean` |  |
 
 ## `cfg.subconto_kinds`
 

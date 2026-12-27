@@ -74,7 +74,7 @@ put('de','expenses','tested','expense_invoice',(),(CORE+'test_de_2026',),'Fixtur
 put('ru','cash','tested','cash_in cash_out cash_from_bank cash_to_employee',(4,5,7,10),(CORE+'test_cash_book',),'Cash movements and national templates; signatures/complete statutory records not proved.')
 put('de','cash','authored','cash_in cash_out',(2,4),(),'Receipt and cash-book templates; fiscal hardware/GoBD completeness not established.')
 put('ru','bank','authored','bank_in bank_out tax_payment',(6,9),(),'Domestic postings/templates, not verified bank-ready transfers.')
-put('de','bank','tested','bank_in_allocated bank_in bank_out',(),('tests/ledger_aging_test.c:test_de_allocated_bank_receipt','tests/de_bank_aging_native.lua'),'Local 2027 EUR customer receipts for already-issued exact 19% domestic B2B service invoices only. Verified partial/full allocation, reversal, four age cutoffs and reopen. Legacy bank forms stay unchanged. No exact supplier/cash allocation, bank submission, statement matching or cloud write.')
+put('de','bank','tested','bank_in_allocated bank_in bank_out',(),('tests/ledger_aging_test.c:test_de_allocated_bank_receipt','tests/de_bank_aging_native.lua','tests/ledger_camt053_test.c','tests/review_camt053_desktop.py'),'Local 2027 EUR customer receipts for already-issued exact 19% domestic B2B service invoices only. Verified partial/full allocation, reversal, four age cutoffs and reopen. Legacy bank forms stay unchanged. No exact supplier/cash allocation, bank submission, statement matching or cloud write. Separate DE-only camt.053.001.08 read-only file preview reconciles own EUR booked entries and refuses ambiguity/unsupported data; no matching, posting or persistence.')
 put('ie nz mt','bank','tested','bank_in bank_out receipt payment',(),('tests/ledger_aging_test.c:test_exact_bank_country',),'2027 local exact bank receipts and supplier payments use the reviewed country service workflow and profile currency (IE management consultancy/EUR, NZ registered domestic taxable-supply information/NZD, Malta Article 10 hourly IT support/EUR). Irish served-meal workflows are excluded. Native cases cover partial allocation and remainder, wrong counterparty, duplicate source, overpayment by 0.01, FX, closed period, reversal/cancellation, and save/reopen. A reversal releases an allocation from the reversal posting date; any replacement applies only from its own posting date. Source IDs remain reserved after reversal. Existing 2026 receipt/payment documents remain unchanged; cloud providers do not accept these local bank-evidence rows.')
 put('gb','bank','tested','bank_in bank_out receipt payment',(),('tests/ledger_aging_test.c:test_exact_bank','tests/exact_bank_native.lua'),'2027 local exact GBP bank receipts and supplier payments use only the reviewed domestic service workflow. The native fixture checks durable partial allocations, duplicate source rejection, closed-period handling, and save/reopen; aging applies a reversal and replacement from their respective posting dates. The 2026 legacy receipt/payment types retain their original dated workflow; cloud providers do not accept these local bank-evidence rows.')
 put('ru','journal','tested','opening operation',(),(CORE+'test_manual_operation',),'Manual entries; fixtures are not a reconciled external 1C cutover.')
@@ -177,7 +177,11 @@ def snapshot(config_dir=None):
             scopes.append({'id':key,'title':title,'status':status,'documents':dc,'forms':fs,
                'tests':[evidence_ref(t) for t in tests],'scope':detail,
                'relevant_source_ids':[r['id'] for r in data.get('regulations',[]) if r.get('area') in areas.split()]})
-        entry={'profile':cfg,'name':name,'counts':{k:len(data.get(k,[])) for k in counts},'workflows':scopes,
+        imports=data['import_options']
+        if len(imports)!=1 or imports[0]['id']!=1:raise ValueError('invalid import policy '+cfg)
+        inputs={k:bool(imports[0][k]) for k in ('enterprise_data_xml','onecd_file','onecd_stage_xml','unf_odata_catalogs','camt053_v08_preview')}
+        if inputs['camt053_v08_preview']!=(cfg=='de-2026'):raise ValueError('unqualified bank preview policy '+cfg)
+        entry={'profile':cfg,'name':name,'inputs':inputs,'counts':{k:len(data.get(k,[])) for k in counts},'workflows':scopes,
                'forms':[{k:f[k] for k in ('id','doc_type_id','report','template','valid_from','valid_to','basis') if f.get(k)} for f in forms.values()],
                'documents':[{'id':r['id'],'code':r['code'],'name':r['name'],
                              'new_record_money':'integer-minor-units' if r.get('exact_money')==1 else 'legacy-floating-point'} for r in docs.values()]}
@@ -223,6 +227,10 @@ def render(data):
         'Generated from the six active country configurations and named regressions. **No country is certified for commercial release here.** Russia is an internal reference, not a distribution target. Counting definitions or passing a synthetic test does not grant legal coverage.',
         '','| Profile | Accounts | Documents | Forms | Closing rules | Balance rules | Payroll rules |','|---|---:|---:|---:|---:|---:|---:|']
     for e in data['countries'].values():out+=['| '+e['profile']+' | '+' | '.join(str(v) for v in e['counts'].values())+' |']
+    out+=['','## Authored input policy','',
+          'The generated policy separates accounting data import from read-only bank statement preview. An enabled input is not a production or filing authorization; 1C remains restricted to its existing internal QA route. The bank preview opens only a user-selected file in a private DE book, never posts or retains it.',
+          '', '| Profile | EnterpriseData XML | 1CD | 1CD staging | UNF OData | camt.053 V08 preview |','|---|---|---|---|---|---|']
+    for e in data['countries'].values():out+=['| '+e['profile']+' | '+' | '.join('yes' if v else 'no' for v in e['inputs'].values())+' |']
     out+=['','## How to read the matrix','']+[f'- **{s}:** {d}' for s,d in KINDS.items()]
     out+=['','### How new service documents store money','',
           'Posting or printing the right total does not prove that the document, journal and saved revisions store integer minor units. These columns read the actual document-type declarations, not the value displayed on the invoice. An integer declaration alone is not a storage test. Existing books are not converted by changing a declaration.','',
