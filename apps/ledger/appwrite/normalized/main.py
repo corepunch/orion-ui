@@ -18,7 +18,9 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from store import Store,Conflict,Unresolved,DemoThrottled,demo_expiry,check_demo_expiry,canonical,digest
 from storage_policy import StorageAuthorizationRequired
 from rest import Tables,HTTPFailure
-from registry import Registry,verified_identity,DEMO_BOOK_NAME
+from registry import Registry,verified_identity,DEMO_BOOK_NAME,REVIEWED_DEMO_PROFILES
+from storage_policy import require_organization
+from schema import current_cloud_root,schema_for
 from public_demo import admit,anonymous_account
 
 
@@ -63,23 +65,26 @@ def transport(endpoint,project,authorization,deadline):
 
 
 def reviewed_example(store,config):
-    if config!="ru-2026" or os.getenv("LEDGER_V5_REVIEWED_EXAMPLE_CONFIG","")!=config:
+    if config not in REVIEWED_DEMO_PROFILES or os.getenv("LEDGER_V5_REVIEWED_EXAMPLE_CONFIG","")!=config:
         raise KeyError("Reviewed cloud example unavailable")
     path=Path(__file__).with_name("reviewed-example.json")
     if not path.is_file() or path.stat().st_size>1024*1024:raise KeyError("Reviewed cloud example unavailable")
     snapshot=strict_loads(path.read_text(encoding="utf-8"))
     if digest(snapshot) not in store.approved_seeds:raise KeyError("Reviewed cloud example unavailable")
+    version=current_cloud_root(snapshot["root"],store.schema)
+    if set(snapshot["tables"])!=set(schema_for(version,store.schema)) or len(snapshot["tables"]["organizations"])!=1:raise KeyError("Reviewed cloud example unavailable")
+    require_organization(config,snapshot["tables"]["organizations"][0])
     return snapshot
 
 
-def demo_dispatch(store,account,body):
+def demo_dispatch(store,account,body,snapshot):
     """Only one reviewed editable synthetic sandbox; no arbitrary user names."""
     if type(body) is not dict:raise ValueError("Invalid demo RPC")
     op=body.get("o")
     if op=="demo_open" and set(body)=={"o","config"}:
-        snapshot=reviewed_example(store,body["config"])
+        if body["config"]!=store.demo_profile:raise KeyError("Reviewed cloud example unavailable")
         uid,created=verified_identity(account)
-        seed_token=digest(["reviewed-demo-v11",uid,created,digest(snapshot)])
+        seed_token=digest(["reviewed-demo-v11",uid,created,store.demo_profile,digest(snapshot)])
         # Exact deterministic token resumes only the approved initial demo.
         # If already published, seed returns its immutable receipt; open the
         # latest current revision rather than create a new sandbox.
@@ -201,12 +206,15 @@ def main(context):
         allowed=os.getenv("LEDGER_V5_REVIEWED_SEED_SHA","")
         if allowed and not re.fullmatch("[a-f0-9]{64}",allowed):return reply({"error":"invalid_seed_configuration"},503)
         db=Tables(transport(endpoint,project,{"X-Appwrite-Key":ephemeral},deadline),database)
-        store=Store(db,Registry(db),approved_seeds={allowed}if allowed else (),demo_expires_at=expiry,provider_endpoint=endpoint)
-        if public_demo:
-            creating=op=="demo_open" and set(body)=={"o","config"}
-            if creating:reviewed_example(store,body["config"])
-            admit(db,account,create=creating)
-        result=demo_dispatch(store,account,body) if is_demo else dispatch(store,account,body)
+        profile=os.getenv("LEDGER_V5_REVIEWED_EXAMPLE_CONFIG","") if is_demo else None
+        if is_demo and (profile not in REVIEWED_DEMO_PROFILES or not allowed):return reply({"error":"invalid_seed_configuration"},503)
+        store=Store(db,Registry(db),approved_seeds={allowed}if allowed else (),demo_expires_at=expiry,provider_endpoint=endpoint,demo_profile=profile)
+        snapshot=reviewed_example(store,profile) if is_demo else None
+        if is_demo and op=="demo_open":
+            if set(body)!={"o","config"}:raise PermissionError("Demo operation unavailable")
+            if body["config"]!=profile:raise KeyError("Reviewed cloud example unavailable")
+        if public_demo:admit(db,account,profile,allowed,create=op=="demo_open")
+        result=demo_dispatch(store,account,body,snapshot) if is_demo else dispatch(store,account,body)
         return reply({"result":result},200)
     except DemoThrottled:return reply({"error":"demo_save_rate_limited"},429)
     except Conflict:return reply({"error":"stale_or_conflicting_revision"},409)

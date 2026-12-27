@@ -27,7 +27,7 @@ def verify_public_stage():
     built=ROOT/'build/share/ledger'
     assert built.is_dir(),'Run make share before testing staged public resources'
     config=json.loads((built/'appwrite-v5.json').read_text())
-    assert config['enabled'] is False and config['public_demo'] is False and config['reviewed_example'] is None
+    assert config['enabled'] is False and config['public_demo'] is False and config['reviewed_example'] is None and config['reviewed_example_name'] is None
     assert not (ROOT/'apps/ledger/tests/fixtures/appwrite-legacy').exists() and not (ROOT/'apps/ledger/tests/fixtures/appwrite-v2.lua').exists()
     assert {p.name for p in built.glob('*appwrite*')}=={'appwrite_v5.lua','appwrite-v5.json','appwrite-v5-client.lua','appwrite-v5-schema.json'}
     sys.path.insert(0,str(ROOT/'apps/ledger/tools'))
@@ -69,10 +69,10 @@ def verify_empty_current(binary,share,fixture):
     print('Actual new empty cloud v11: one organization row, one receipt, no documents, no entries, fresh sign-in/reopen and logout passed.',flush=True)
 
 
-def verify_demo_current(binary,share,disabled,fixture):
+def verify_demo_current(binary,share,disabled,fixture,profile="ru-2026",expected_rows=192):
     from datetime import datetime,timezone
     replies=Counter();page_rows=0;max_page=0;successful_saves=[];pending=None;expired_rows=None;stale=False
-    with subprocess.Popen([str(binary.resolve()),'--wrapper-demo-client',str(share)],cwd=ROOT,
+    with subprocess.Popen([str(binary.resolve()),'--wrapper-de-demo-client' if profile=='de-2026' else '--wrapper-demo-client',str(share)],cwd=ROOT,
                           env={**os.environ,'LEDGER_ROMASHKA_TEST_DISABLED_SHARE':str(disabled)},
                           stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,bufsize=1) as proc:
         timer=threading.Timer(60,proc.kill);timer.daemon=True;timer.start()
@@ -100,6 +100,17 @@ def verify_demo_current(binary,share,disabled,fixture):
                             try:fixture._invoke({'o':'open','name':'ru-2026:private'},private_endpoint=private)
                             except RuntimeError as err:assert ('403' in str(err) if not private else '401' in str(err))
                             else:raise AssertionError('Anonymous guest reached regular private book route')
+                        assert fixture.endpoint.rows==before and fixture.endpoint.stats()==stats
+                        wrong="de-2026" if profile=="ru-2026" else "ru-2026"
+                        try:fixture._invoke({"o":"demo_open","config":wrong})
+                        except RuntimeError as err:assert "404" in str(err)
+                        else:raise AssertionError("Unreviewed profile admitted")
+                        approved=fixture.approved_seed;fixture.approved_seed="0"*64
+                        try:
+                            try:fixture._invoke({"o":"demo_open","config":profile})
+                            except RuntimeError as err:assert "404" in str(err)
+                            else:raise AssertionError("Mismatched digest admitted")
+                        finally:fixture.approved_seed=approved
                         assert fixture.endpoint.rows==before and fixture.endpoint.stats()==stats
                     if op=='demo_save' and stale:
                         # A distinct valid concurrent writer publishes the next revision.
@@ -129,7 +140,7 @@ def verify_demo_current(binary,share,disabled,fixture):
                                 fixture.anonymous_created['native-anon-other']=datetime.fromtimestamp(fixture.demo_clock,timezone.utc).isoformat()
                                 frozen=fixture.demo_frozen;fixture.demo_frozen=True
                                 try:
-                                    other=fixture._invoke({'o':'demo_open','config':'ru-2026'},principal='anon-other')
+                                    other=fixture._invoke({'o':'demo_open','config':profile},principal='anon-other')
                                     assert other['b']!=body['b'] and other['r']==1
                                     before=deepcopy(fixture.endpoint.rows)
                                     stolen={**body,'t':'independent-cross-guest','r':response['r']}
@@ -146,18 +157,50 @@ def verify_demo_current(binary,share,disabled,fixture):
                 else:value=fixture.account_http(http)
             proc.stdin.write(json.dumps({'ok':True,'value':value},separators=(',',':'))+'\n');proc.stdin.flush()
         timer.cancel();assert proc.wait(timeout=10)==0
-    assert fixture.counts()==(384,5) and not fixture.sessions
+    assert fixture.counts()==(2*expected_rows,5) and not fixture.sessions
     assert expired_rows is not None and expired_rows==fixture.endpoint.rows
     assert replies['demo_open',200]==3 and replies['demo_open',403]==1
     assert replies['demo_save',200]==2 and replies['demo_save',429]==1 and replies['demo_save',409]==1 and replies['demo_save',403]==1
     assert replies['demo_page',200]>0 and max_page<=24 and pending is None
     assert not any(code==200 and op not in ('demo_open','demo_page','demo_save') for op,code in replies)
-    books=[r for (t,_),r in fixture.endpoint.rows.items() if t=='books'];assert len(books)==2
-    slots=[r for (t,_),r in fixture.endpoint.rows.items() if t=='demo_slots'];assert len(slots)==2 and {r['account_id'] for r in slots}=={'native-anon-2','native-anon-other'}
+    books=[r for (t,_),r in fixture.endpoint.rows.items() if t=='books'];assert len(books)==2 and all(r['profile']==profile for r in books)
+    slots=[r for (t,_),r in fixture.endpoint.rows.items() if t=='demo_slots'];assert len(slots)==2 and all(r['profile']==profile and r['reviewed_digest']==fixture.approved_seed for r in slots) and {r['account_id'] for r in slots}=={'native-anon-2','native-anon-other'}
     assert all(r['$permissions']==[] for r in fixture.endpoint.rows.values())
     assert fixture.session_calls=={'POST /account/sessions/anonymous':2,'GET /account':2,'GET /account/sessions/current':2,'DELETE /account/sessions/current':2}
     print('Actual native dedicated anonymous demo: '+str(dict(replies))+'; pages max '+str(max_page)+' rows, '+str(page_rows)+' cumulative rows; successful inner/outer save bytes '+str(successful_saves),flush=True)
     print('Anonymous auth with zero credentials, verified account/session provider, rejected malformed session cleanup, separate private demo slots, no ordinary endpoint reads/writes, admitted cross-guest read/write denial, exact rate-limited token retry, stale and expiry refusal, zero partial writes and all sessions closed; no local substitute.',flush=True)
+    # Bounded exact-profile slot pressure and expiry operator on this same
+    # native seed, no extra financial fixtures; no live provider.
+    from public_demo import admit,MAX_PUBLIC_DEMOS
+    from demo_cleanup import clean_public_slot,CLEANUP_GRACE_SECONDS
+    from unittest.mock import patch
+    db=fixture.rest_module.Tables(fixture.endpoint,fixture.function.OWNER_QA_DATABASE)
+    existing={r['account_id']:{'$id':r['account_id'],'$createdAt':r['account_created_at'],'status':True,'email':'','phone':''} for r in slots}
+    with patch.object(fixture.store_module.time,'time',lambda:fixture.demo_clock):
+        # Expired first two still occupy their slots until cleanup; remaining
+        # six acquire only admission rows, not financial books.
+        created=datetime.fromtimestamp(fixture.demo_clock,timezone.utc).isoformat()
+        extra=[{'$id':'native-slot-'+str(i),'$createdAt':created,'status':True,'email':'','phone':''} for i in range(MAX_PUBLIC_DEMOS-1)]
+        for account in extra[:-1]:
+            admit(fixture.rest_module.Tables(fixture.endpoint,fixture.function.OWNER_QA_DATABASE),account,profile,fixture.approved_seed,True)
+            existing[account['$id']]=account
+        try:admit(db,extra[-1],profile,fixture.approved_seed,True)
+        except fixture.store_module.DemoThrottled:pass
+        else:raise AssertionError('Ninth guest admission unexpectedly accepted')
+        first=extra[0]
+        for wrong_profile,wrong_digest in (('ru-2026' if profile=='de-2026' else 'de-2026',fixture.approved_seed),(profile,'0'*64)):
+            prior=deepcopy(fixture.endpoint.rows)
+            try:admit(fixture.rest_module.Tables(fixture.endpoint,fixture.function.OWNER_QA_DATABASE),first,wrong_profile,wrong_digest,True)
+            except PermissionError:pass
+            else:raise AssertionError('Guest slot binding changed')
+            assert fixture.endpoint.rows==prior
+        fixture.demo_clock+=3600+CLEANUP_GRACE_SECONDS+1
+        for i in range(MAX_PUBLIC_DEMOS):
+            scoped=fixture.rest_module.Tables(fixture.endpoint,fixture.function.OWNER_QA_DATABASE)
+            assert clean_public_slot(scoped,'demo-'+str(i),existing.get,lambda uid:existing.pop(uid),lambda uid:None,fixture.demo_clock)
+        assert not existing and not fixture.endpoint.rows
+    print('Exact profile/digest slot binding, max8 and all expired native guest data removed with mock operator, no ordinary data.',flush=True)
+
 
 
 def main():
@@ -180,7 +223,7 @@ def main():
             shutil.copyfile(a.wrapper,path/'appwrite_v5.lua')
             shutil.copyfile(protocol/'client.lua',path/'appwrite-v5-client.lua')
             shutil.copyfile(protocol/'schema.json',path/'appwrite-v5-schema.json')
-            (path/'appwrite-v5.json').write_text(json.dumps({'enabled':enabled,'public_demo':public,'function_id':'ledger-v5','demo_function_id':'ledger-demo','reviewed_example':'ru-2026' if enabled or public else None}))
+            (path/'appwrite-v5.json').write_text(json.dumps({'enabled':enabled,'public_demo':public,'function_id':'ledger-v5','demo_function_id':'ledger-demo','reviewed_example':'ru-2026' if enabled or public else None,'reviewed_example_name':'Romashka (synthetic)' if enabled or public else None}))
         fixture=fixture_module.Fixture(protocol,verify_draft=True,wrapper_mode=True)
         runner.run(a.binary,protocol/'client.lua',fixture,draft=True,wrapper_share=share,disabled_share=disabled)
         fixture.verify_transaction_limit();fixture.verify_private_old_protocol_refusal();fixture.verify_current_only_source_gate()
@@ -189,7 +232,42 @@ def main():
         demo=fixture_module.Fixture(protocol,force_paged=True,wrapper_mode=True,public_demo=True)
         reviewed=(protocol/'reviewed-example.json').read_bytes()
         demo.approve_reviewed_seed(json.loads(reviewed),reviewed)
+        config=json.loads((guest/'appwrite-v5.json').read_text());config['reviewed_example_name']=json.loads(reviewed)['tables']['organizations'][0]['name'];(guest/'appwrite-v5.json').write_text(json.dumps(config))
         verify_demo_current(a.binary,guest,disabled,demo)
+        # Independently materialize the sanitized authored DE source in the
+        # actual native engine; separate fixture, not an altered RU snapshot.
+        de_source=work/'de-native-posted.xml';de_typed=work/'de-native-typed.json'
+        baseline=subprocess.run([str(a.binary.resolve()),'--materialize-de-demo'],cwd=ROOT,text=True,stdout=subprocess.PIPE,
+            env={**os.environ,'LEDGER_ROMASHKA_TEST_CAPTURE':str(de_typed),'LEDGER_ROMASHKA_TEST_MATERIALIZED':str(de_source),
+                 'LEDGER_ROMASHKA_TEST_SCHEMA':str(protocol/'schema.json'),'LEDGER_ROMASHKA_TEST_FIXTURE_ONLY':'1'},timeout=60,check=True)
+        print(baseline.stdout,end='',flush=True)
+        de=fixture_module.Fixture(protocol,force_paged=True,wrapper_mode=True,public_demo=True,demo_profile='de-2026')
+        approved=json.loads(de_typed.read_text())
+        pin=de.store_module.digest(approved);pack=work/'de-reviewed-function'
+        packager=subprocess.run([sys.executable,'-B',str(protocol/'package_function.py'),str(pack),
+            '--source',str(ROOT/'apps/ledger/ledger.orion'),'--reviewed-profile','de-2026',
+            '--reviewed-example',str(de_source),'--reviewed-digest',pin],check=True,capture_output=True,text=True,cwd=ROOT)
+        reviewed=(pack/'reviewed-example.json').read_bytes()
+        receipt=json.loads(packager.stdout);label=receipt['reviewed_example']
+        import hashlib
+        assert label=={'profile':'de-2026','name':'Musterfirma GmbH (DEMO)','digest':pin}
+        assert receipt['files']['reviewed-example.json']==hashlib.sha256(reviewed).hexdigest()
+        assert de.store_module.digest(json.loads(reviewed))==pin
+        tables=approved['tables']
+        from decimal import Decimal
+        assert len(tables['organizations'])==1 and tables['organizations'][0]['country_code']=='DE'
+        assert tables['organizations'][0]['name']=='Musterfirma GmbH (DEMO)'
+        assert len(tables['documents'])==10 and len(tables['entries'])==48
+        assert sum(Decimal(str(r['amount']))*100 for r in tables['entries'])==7320849
+        assert len(tables['posting_revisions'])==9 and len(tables['revision_entries'])==48
+        assert all(not tables[t] for t in ('issued_originals','issued_original_chunks','supplier_originals','supplier_original_chunks'))
+        assert all(not r.get(k) for t in ('organizations','counterparties','employees') for r in tables[t]
+                   for k in ('tax_id','vat_id','kpp','bank','bank_account','bik','corr_account','phone','director','accountant','cashier'))
+        de.approve_reviewed_seed(approved,reviewed)
+        config=json.loads((guest/'appwrite-v5.json').read_text());config.update(reviewed_example=label['profile'],reviewed_example_name=label['name'])
+        (guest/'appwrite-v5.json').write_text(json.dumps(config))
+        verify_demo_current(a.binary,guest,disabled,de,profile='de-2026',expected_rows=sum(map(len,tables.values())))
+        print('Reviewed native DE sample: exact typed rows',sum(map(len,tables.values())), 'documents 10 (9 posted), GL 48, Dr=Cr EUR73208.49, no issued/received archives or personal/payment IDs',flush=True)
         print('Actual native C public session/login/example/save/logout + shipping wrapper verified with no live HTTP.',flush=True)
     verify_public_stage()
 

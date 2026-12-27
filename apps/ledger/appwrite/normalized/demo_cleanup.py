@@ -5,7 +5,8 @@ worker; slot reuse is permitted only after the expiry/grace, complete cleanup,
 and exact disposable account/session handling. Dry QA inventory remains available.
 """
 import re
-from registry import Registry,verified_identity,DEMO_BOOK_NAME,DEMO_BOOK_HASH,_hash
+import json
+from registry import Registry,verified_identity,DEMO_BOOK_NAME,DEMO_BOOK_HASH,_hash,REVIEWED_DEMO_PROFILES
 from schema import schema_for,load_schema
 from store import demo_expiry,rid,DEMO_MAX_ROWS,DEMO_MAX_REVISIONS,native_data,integer
 
@@ -14,14 +15,15 @@ from store import demo_expiry,rid,DEMO_MAX_ROWS,DEMO_MAX_REVISIONS,native_data,i
 CLEANUP_GRACE_SECONDS=360
 
 
-def expired_demo_plan(db,account,approved_demo_ids,now,partial=False):
+def expired_demo_plan(db,account,approved_demo_ids,now,profile,partial=False):
+    if profile not in REVIEWED_DEMO_PROFILES:raise PermissionError("Unreviewed cleanup profile")
     uid,created=verified_identity(account)
     if uid not in approved_demo_ids or now<demo_expiry(created)+CLEANUP_GRACE_SECONDS:
         raise PermissionError("Disposable demo cleanup is not yet authorized")
     identity=Registry(db);generation=identity._generation(account)
     if generation is None:
         return {"revoke_sessions_for":uid,"delete_rows":[],"delete_disposable_account":True}
-    book=identity.find_book(account,DEMO_BOOK_NAME)
+    book=identity.find_book(account,DEMO_BOOK_NAME,profile)
     books=db.all("books",{"owner_generation":generation})
     for row in books:
         identity._book(row,row["$id"],generation)
@@ -30,7 +32,7 @@ def expired_demo_plan(db,account,approved_demo_ids,now,partial=False):
         return {"revoke_sessions_for":uid,"delete_rows":[["account_generations",_hash(["account-generation",uid,created])[:32]]],
                 "delete_disposable_account":True}
     record=identity.resolve_book(account,book,"read")
-    if record.get("name_hash")!=DEMO_BOOK_HASH:raise PermissionError("Not a demo book")
+    if record.get("name_hash")!=DEMO_BOOK_HASH or record.get("profile")!=profile:raise PermissionError("Not a demo book")
     # One immutable seed intent covers both staged-unpublished and committed
     # typed rows. Never enumerate a different prior generation or account.
     intent_id=rid(["seed-intent",book]);intent=db.get("n_seed_intents",intent_id)
@@ -59,7 +61,7 @@ def expired_demo_plan(db,account,approved_demo_ids,now,partial=False):
             if partial:n=revision
             if (row.get("$permissions")!=[] or row.get("book_key")!=book or
                 row.get("seed_key")!=seed or row.get("actor_generation")!=generation or
-                not 1<=revision<=DEMO_MAX_REVISIONS or revision!=n or row.get("$id")!=rid(["revision",book,n])):
+                not 1<=revision<=DEMO_MAX_REVISIONS or revision!=n or row.get("$id")!=rid(["revision",book,n]) or json.loads(row["root"]).get("profile")!=profile):
                 raise PermissionError("Invalid demo revision identity")
             plan.append(["n_revisions",row["$id"]])
         plan.append(["n_seed_intents",intent_id])
@@ -83,7 +85,7 @@ def clean_public_slot(db,slot_id,user_get,user_delete,user_revoke,now,is_disposa
     if row is None:return False
     account={"$id":row["account_id"],"$createdAt":row["account_created_at"],"status":True}
     uid,created=verified_identity(account)
-    verify_slot(row,slot_identity(account))
+    data=slot_identity(account,row.get("profile"),row.get("reviewed_digest"));verify_slot(row,data)
     if now<demo_expiry(created)+CLEANUP_GRACE_SECONDS:return False
     actual=user_get(uid)
     # User may have converted or reused ID: never revoke/delete a different
@@ -96,7 +98,7 @@ def clean_public_slot(db,slot_id,user_get,user_delete,user_revoke,now,is_disposa
         disposable=(verified_identity(verified)==(uid,created) and only_guest(actual))
     if actual is not None and not disposable:
         raise PermissionError("Non-disposable or changed account; manual review required")
-    plan=expired_demo_plan(db,account,{uid},now,partial=True)
+    plan=expired_demo_plan(db,account,{uid},now,data["profile"],partial=True)
     if not plan["delete_disposable_account"]:
         raise PermissionError("Account owns ordinary books; manual review required")
     if disposable:user_revoke(uid)
@@ -110,6 +112,6 @@ def clean_public_slot(db,slot_id,user_get,user_delete,user_revoke,now,is_disposa
             user_delete(uid)
     # A single serialized cleanup worker is required. Recheck exact slot
     # identity immediately before freeing, never delete an unexpected row.
-    verify_slot(db.get(SLOTS,slot_id),slot_identity(account))
+    verify_slot(db.get(SLOTS,slot_id),data)
     db.delete(SLOTS,slot_id)
     return True

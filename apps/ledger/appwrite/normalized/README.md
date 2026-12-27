@@ -101,7 +101,7 @@ and one shared database plan are not inferred from mocks.
     python3 -B apps/ledger/appwrite/normalized/provision_plan.py --project qualification-offline --database ledger-normalized-test
 
 Dry creation plan only: no CLI execution, network, schema or billing changes.
-Fresh database spec with identity and seed intent is 46 tables, 572 columns,
+Fresh database spec with identity and seed intent is 46 tables, 574 columns,
 98 indexes (seven scoped affected-document group indexes); max estimated native inline row 14,996 bytes. Verify all columns,
 available unique indexes, server-only ACL, DB direct-user access disabled if
 supported, regional endpoint/identity, actual staged transaction operation
@@ -152,18 +152,20 @@ publication; Open never creates. Configuration-prefixed book names isolate
 same-named companies across jurisdictions. Local mode is independent.
 
 A reviewed example is optional **server-owned** isolated QA data. Supply the
-already independently approved materialized canonical Romashka fixture and
-its exact digest to the dry package builder; arbitrary caller history is not
+already independently approved materialized synthetic native fixture,
+its reviewed profile and exact digest to the dry package builder; arbitrary caller history is not
 approved. This command only creates a new local package directory:
 
-    python3 -B apps/ledger/appwrite/normalized/package_function.py /tmp/ledger-v5-example-package       --reviewed-romashka /path/to/approved-synthetic-native.xml       --reviewed-digest <independently-reviewed-normalized-digest>
+    python3 -B apps/ledger/appwrite/normalized/package_function.py /tmp/ledger-v5-example-package       --reviewed-profile de-2026 --reviewed-example /path/to/approved-synthetic-native.xml       --reviewed-digest <independently-reviewed-normalized-digest>
 
-For isolated internal qualification, both server environment
-`LEDGER_V5_REVIEWED_EXAMPLE_CONFIG=ru-2026` and the existing exact digest
-gate must be set; unapproved, absent or changed fixture fails closed. Public
-builds have no internal RU profile or reviewed example. The example is seeded
-before open, without re-posting immutable native accounting records. German
-or other examples require their own independently approved sources later.
+For isolated qualification, exactly one server environment profile
+`LEDGER_V5_REVIEWED_EXAMPLE_CONFIG` (ru-2026 internal or de-2026 synthetic) and
+its independently approved exact digest must be set; package receipt includes the
+reviewed profile, actual organization name and exact digest for configured picker.
+Unapproved, absent or
+changed fixture fails closed. Commercial builds exclude the internal RU
+profile. The example is seeded before open without re-posting immutable
+native accounting records. Other country examples are not yet reviewed.
 Cloud import, regulated archive mutations and other unqualified writes are
 not silently offered as supported.
 
@@ -235,14 +237,19 @@ retention/session lifecycle and actual cleanup worker remain explicit release
 gates. The current temporary internal UI requires sign-in to an approved
 synthetic demo identity; no embedded credential and no local fallback.
 
-## One-click anonymous demo (internal Romashka, not a normal book)
+## One-click anonymous demo (reviewed synthetic sample, not a normal book)
 
 Native Appwrite anonymous auth runs in the background without any human sign-in,
 email/password, or embedded credentials. The separate public_demo and
  demo_function_id ledger-demo select only that endpoint; enabled:false keeps
 private-book Function disabled. Both gates stay false in shipping config.
-The reviewed ru-2026 fixture is for internal Romashka QA only; commercial
-country selection remains the five reviewed profiles.
+The reviewed ru-2026 fixture is for internal Romashka QA only; de-2026
+Musterfirma GmbH (DEMO) is the separately qualified synthetic commercial
+preview candidate. Commercial country selection remains the five reviewed
+profiles. The demo picker shows only the deployment-configured profile and
+its exact reviewed organization display name (`reviewed_example` and
+`reviewed_example_name` in the packaged app service config) if the dedicated
+demo gate is enabled; never enumerate local sample XML as available online.
 
 The distinct Function uses LEDGER_V5_PUBLIC_DEMO_ENABLED=anonymous-demo-only,
 LEDGER_V5_PUBLIC_DEMO_DATABASE=ledger-normalized-v5, fixed owner project/region,
@@ -255,7 +262,11 @@ admin scope on public Function, no local/old cloud fallback.
 
 Additional server-private demo_slots table has unique identity and eight
 fixed immutable row IDs, providing an atomic global admission bound. Exact
-retry reuses the same guest generation; the ninth gets 429. Slots occupy
+retry reuses the same guest generation. A slot binds the exact immutable
+reviewed profile and source digest, and forbids reassigning an anonymous
+identity to another profile/sample. The fixed reserved book name is the same
+for both profiles; its registry and receipt metadata must match the
+deployment-selected profile. The ninth gets 429. Slots occupy
 until complete expired cleanup. One hour from verified account creation,
 512-row / 32-revision / 32-operation save caps, one-second committed-save
 throttle. Direct Appwrite anonymous auth (https://appwrite.io/docs/products/auth/anonymous)
@@ -285,7 +296,7 @@ identities or unrelated users. Keep Function disabled on persistent cleanup
 failure or exhausted capacity.
 
 Qualification requires actual anonymous session/provider, exact canonical
-192-row native sample, editable same guest reopen, cross-guest denial,
+192-row internal RU or 146-row DE native sample, editable same guest reopen, cross-guest denial,
 registered account rejection, no public direct tables, rate/expiry/cap and
 cleanup verification. No normal accounting release follows from a working demo.
 
@@ -319,10 +330,42 @@ NZ configuration visibility and the reviewed synthetic RU demo are
 unchanged. This is a conservative provider gate, not evidence that a
 user-entered country proves a taxpayer's actual legal domicile.
 
-**Fresh model only, deployment blocked.** This candidate changes the
-registry schema to 46 tables/572 columns/98 indexes and adds a required
+**Fresh model only, deployment blocked.** The preceding NZ profile change
+added a required registry profile (46 tables/572 columns/98 indexes) and a required
 profile to revision metadata. It must never be applied to the existing live
 demo schema or Function while active demos exist. The current qualified
 46/571/98 service remains unchanged; a future coordinated clean schema,
 package, demo lifecycle verification and separate normal release review are
 required. No migration or compatibility fallback is introduced.
+
+
+### Reviewed German demo candidate (2026-12-27; not deployed)
+
+The authored test fixture `apps/ledger/tests/fixtures/de-reviewed-demo.xml`
+is a sanitized synthetic Musterfirma goods/payroll scenario, not an actual
+company or taxpayer. Native current-v11 re-post materializes nine posted
+documents plus one existing draft, 48 GL entries and nine immutable posting
+revision captures with 48 matching revision entries. Independent Decimal
+sum and native report agree on debit=credit **EUR 73,208.49**, 146 native typed
+rows. No issued or received legal originals/chunks and no real-looking
+tax ID, bank/payment account, phone, person or address fields. The accounting
+example uses existing legacy sample movement arithmetic, not proof of
+current German e-invoice issuance, payroll or filing compliance.
+
+The actual native app C/Lua offline provider test materializes this source,
+captures independent typed JSON and independently parses the native XML in
+the package builder with the exact reviewed profile/digest. It then tests
+both RU and DE anonymous online-only mock transports: verified session
+identity, exact native reopen and edit, cross-guest/ordinary-route rejection,
+stale/rate/expired refusal, no local fallback, wrong profile/digest before
+admission, eight-slot cap and expired cleanup. The emitted time-dependent
+native snapshot is pinned for each explicit reviewed package; a different
+digest is never automatically admitted.
+
+Fresh model adds two required slot fields (profile and reviewed_digest),
+so the next package is 46 tables / 574 columns / 98 indexes. This is
+incompatible with the existing live RU internal service schema (46/571/98)
+and the old cleanup operator. It must remain undeployed until a coordinated
+fresh empty project/schema, new operator qualification and separate reviewed
+activation. No migration, public ordinary-account activation, payment data,
+third-party approvals or live schema changes are part of this candidate.
