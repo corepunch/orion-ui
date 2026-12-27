@@ -41,6 +41,10 @@ jobs:
       ORION_VERSION: ${{ inputs.version }}
       GROOVE_USE_SHINE: "1"
     steps:
+      - name: Check out prefab links as symlinks on Windows
+        if: runner.os == 'Windows'
+        shell: bash
+        run: git config --global core.symlinks true
       - uses: actions/checkout@v4
         with:
           submodules: ${{ matrix.os == 'windows-latest' && 'false' || 'recursive' }}
@@ -55,14 +59,14 @@ jobs:
           rm -rf vendor/libnsbmp
           git clone --quiet --filter=blob:none --no-checkout "$(git config -f .gitmodules submodule.libnsbmp.url)" vendor/libnsbmp
           git -C vendor/libnsbmp config core.protectNTFS false   # the index may hold them; sparse keeps them off disk
-          git -C vendor/libnsbmp sparse-checkout set --no-cone '/*' '!/test/'
+          printf '%s\n' '/*' '!/test/' | git -C vendor/libnsbmp sparse-checkout set --no-cone --stdin
           git -C vendor/libnsbmp checkout --quiet "$sha"
           test -f vendor/libnsbmp/src/libnsbmp.c
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libcglm-dev liblua5.4-dev libgl1-mesa-dev libgl1-mesa-dri libx11-dev libegl-dev libxml2-dev libpng-dev xvfb
+          sudo apt-get install -y libcglm-dev liblua5.4-dev libcurl4-openssl-dev libssl-dev libgl1-mesa-dev libgl1-mesa-dri libx11-dev libegl-dev libxml2-dev libpng-dev xvfb
       - name: Install macOS dependencies
         if: runner.os == 'macOS'
         run: brew install cglm lua@5.4 libxml2
@@ -70,16 +74,16 @@ jobs:
         if: runner.os == 'Windows'
         uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           update: true
           install: >-
-            mingw-w64-x86_64-gcc
-            mingw-w64-x86_64-make
-            mingw-w64-x86_64-pkgconf
-            mingw-w64-x86_64-python
-            mingw-w64-x86_64-glew
-            mingw-w64-x86_64-lua
-            mingw-w64-x86_64-libxml2
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-make
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-glew
+            mingw-w64-ucrt-x86_64-lua54
+            mingw-w64-ucrt-x86_64-libxml2
             make
             zip
             unzip
@@ -153,6 +157,7 @@ jobs:
           target="$RUNNER_TEMP/try-scener"
           mkdir -p "$target"
           tar -C "$target" -xzf dist/scener-linux-x86_64.tar.gz
+          cmp apps/scener/characters/villager-slim/prefabs/character.blk "$target/scener/share/scener/prefabs/characters/presets/biped.blk"
           cd "$target"
           scene=scener/share/scener/scenes/sample_room.blks
           ./scener/bin/scener --list-exporters > exporters.txt
@@ -174,6 +179,7 @@ jobs:
           done
           test -f gitclient/lib/gitclient_components.dll
           test -f gitclient/lib/terminal_components.dll
+          cmp ../apps/scener/characters/villager-slim/prefabs/character.blk scener/share/scener/prefabs/characters/presets/biped.blk
           ./scener/bin/scener.exe --list-exporters > exporters.txt
           grep -q '^obj[[:space:]]' exporters.txt
           grep -q '^glb[[:space:]]' exporters.txt
@@ -184,6 +190,7 @@ jobs:
           ditto -x -k dist/gitclient-macos-arm64.zip "$RUNNER_TEMP/try-macos"
           ditto -x -k dist/ledger-macos-arm64.zip "$RUNNER_TEMP/try-macos"
           ditto -x -k dist/scener-macos-arm64.zip "$RUNNER_TEMP/try-macos"
+          cmp apps/scener/characters/villager-slim/prefabs/character.blk "$RUNNER_TEMP/try-macos/Scener.app/Contents/Resources/share/scener/prefabs/characters/presets/biped.blk"
           codesign --verify --deep --strict "$RUNNER_TEMP/try-macos/Git Client.app"
           codesign --verify --deep --strict "$RUNNER_TEMP/try-macos/Ledger.app"
           cd "$RUNNER_TEMP/try-macos"
