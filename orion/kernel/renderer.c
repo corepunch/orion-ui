@@ -1904,6 +1904,13 @@ void R_DisableScissor(void) { glDisable(GL_SCISSOR_TEST); }
 // compositor owns how they reach the screen: one reusable physical-pixel target, shadows, SDF
 // rounded corners, then presentation. Windows never see any of it.
 
+static void bind_screen_framebuffer(void) {
+  // Desktop backends may leave the current binding untouched. Start at the
+  // default framebuffer, then let iOS and offscreen hosts bind their own.
+  glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  axBindFramebuffer();
+}
+
 void R_Composite(const R_CompositeLayer *layers, int count, uint32_t clear_color,
                  int logical_w, int logical_h,
                  void (*draw_border)(const R_CompositeLayer *layer)) {
@@ -1913,9 +1920,7 @@ void R_Composite(const R_CompositeLayer *layers, int count, uint32_t clear_color
     fflush(stderr);
     return;
   }
-  // iOS and offscreen hosts present a platform-owned, nonzero framebuffer.
-  glBindFramebuffer(GL_FRAMEBUFFER, 0);
-  axBindFramebuffer();
+  bind_screen_framebuffer();
   struct AXsize size;
   axGetSize(&size);
   float scale = axGetScaling();
@@ -1955,7 +1960,7 @@ void R_Composite(const R_CompositeLayer *layers, int count, uint32_t clear_color
   glDisable(GL_BLEND);
   glEnable(GL_DEPTH_TEST);
   if (composed) {
-    axBindFramebuffer();
+    bind_screen_framebuffer();
     R_PresentScreenComposition(screen_w, screen_h);
   }
 }
