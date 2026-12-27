@@ -1,7 +1,7 @@
 -- Accounting data only. Posting behaviour is separate in rules.lua.
 return {
   settings = {
-    { id = 1, code = "ie-2026", name = "Ireland 2026 (development)", country = "Ireland", currency = "EUR", currency_code = "EUR", language = "en", tax_name = "VAT", tax_id_name = "VAT registration number", version = "0.2.2026", cash_account_id = 1, opening_account_id = 9, basis = "Development. 2026 domestic-service profile; Separate dated sale-only restaurant meal and 2027 management consultancy workflows. Not a filing solution. See COVERAGE.md; reviewed 2026-12-25." },
+    { id = 1, code = "ie-2026", name = "Ireland 2026 (development)", country = "Ireland", currency = "EUR", currency_code = "EUR", language = "en", tax_name = "VAT", tax_id_name = "VAT registration number", version = "0.2.2026", cash_account_id = 1, bank_account_id = 1, opening_account_id = 9, basis = "Development. 2026 domestic-service profile; Separate dated sale-only restaurant meal and 2027 management consultancy workflows. Not a filing solution. See COVERAGE.md; reviewed 2026-12-25." },
   },
   import_options = {
     { id = 1, enterprise_data_xml = false, onecd_file = false, onecd_stage_xml = false, unf_odata_catalogs = false, camt053_v08_preview = false },
@@ -47,6 +47,7 @@ return {
     { id = 1, doc_type_id = 2, name = "Service tax invoice", template = "invoice.html", validate_script = "validate_invoice", valid_from = "2026-01-01", valid_to = "2027-12-31", basis = "2026 domestic service; Reviewed management consultancy and separate food-only restaurant sale scope. See COVERAGE.md." },
     { id = 3, doc_type_id = 5, name = "VAT credit note", template = "vat-credit-note.html", optional = true, validate_script = "refuse_direct_supply_correction", valid_from = "2027-01-01", valid_to = "2027-12-31", basis = "Only the authorized local full unpaid management-consultancy reduction workflow may issue this document" },
     { id = 2, doc_type_id = 0, report = "vat_summary", name = "VAT working paper (not a return)", template = "tax-working-paper.html", basis = "Internal reconciliation only; no statutory return mapping" },
+    { id = 7, doc_type_id = 0, report = "exact_bank", name = "Bank Ledger (internal, exact)", template = "bank-ledger.html", basis = "Internal posted-evidence report only; not a bank statement or statutory filing" },
   },
   workflow_reviews = {
     { id = 1, code = "ie_legacy_2026", family = "ie_domestic_vat", scope = "Original 2026 development workflows; no new tax treatments", valid_from = "2026-01-01", reviewed_through = "2026-12-31", reviewed_on = "2026-10-28", rate_source_id = 1 },

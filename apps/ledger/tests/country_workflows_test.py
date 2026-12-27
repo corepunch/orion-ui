@@ -26,6 +26,21 @@ class TestCountryMatrix(unittest.TestCase):
                 self.assertEqual(selected[0]['template'],stem+'.html')
                 templates.append((config/'print'/selected[0]['template']).read_bytes())
             self.assertTrue(all(x==templates[0] for x in templates))
+    def test_exact_bank_report_roles_and_template_parity(self):
+        templates=[]
+        for country in ('de','gb','ie','nz','mt'):
+            config=APP/'share/configurations'/self.model['countries'][country]['profile']
+            data=M.country_data.read_country(config/'configuration.lua')
+            role=data['settings'][0]['bank_account_id']
+            account,=[r for r in data['accounts'] if r['id']==role]
+            self.assertEqual(account['code'],'1200' if country=='de' else '1000')
+            self.assertFalse(account.get('currency',False))
+            if country=='de':self.assertNotEqual(data['settings'][0]['cash_account_id'],role)
+            form,=[r for r in data['print_forms'] if r.get('report')=='exact_bank']
+            self.assertEqual(form['id'],11 if country=='de' else 7)
+            self.assertEqual(form['template'],'bank-ledger.html')
+            templates.append((config/'print'/form['template']).read_bytes())
+        self.assertTrue(all(x==templates[0] for x in templates))
     def test_graph_complete_and_pins_real(self):
         countries=self.model['countries']
         self.assertEqual(list(countries),list(M.COUNTRIES))

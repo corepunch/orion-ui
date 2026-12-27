@@ -238,7 +238,7 @@
   <string source="Delete exchange rate" where="currencies_page">Kurs löschen</string>
   <string source="Cur." where="journal_page,counterparties_page,entries_page">Whg.</string>
   <string source="Cur. Amount" where="entries_page">Betrag in Währung</string>
-  <string source="Print report forms: cash book (Ctrl+Shift+P)" where="reports_page">Berichtsformulare drucken: Kassenbuch (Strg+Umschalt+P)</string>
+  <string source="Export report forms (Ctrl+Shift+P)" where="reports_page">Berichtsformulare exportieren (Strg+Umschalt+P)</string>
   <string source="Cash Book" where="reports_page">Kassenbuch</string>
   <string source="Received from / Paid to" where="reports_page">Von / an</string>
   <string source="Receipt" where="reports_page">Einnahme</string>
@@ -689,7 +689,7 @@ Salden ohne Konto in der Konfiguration, ausgelassen: %s</string>
   <string source="Open Document">Beleg öffnen</string>
   <string source="Account card of the entry's debit account">Kontokarte des Sollkontos der Buchung</string>
   <string source="Rebuild reports from entries">Berichte aus den Buchungen neu aufbauen</string>
-  <string source="Print report forms: cash book">Berichtsformulare drucken: Kassenbuch</string>
+  <string source="Export report forms">Berichtsformulare exportieren</string>
   <string source="Infobase">Mandant</string>
   <string source="Help Topics" where="menu">Hilfethemen</string>
   <string source="Tutorial: Review the Journal" where="menu">Lernprogramm: Belegjournal prüfen</string>
@@ -1054,4 +1054,5 @@ In die Datenbank importieren?</string>
   <string source="ISO 20022 camt.053 XML (*.xml)">ISO 20022 camt.053 XML (*.xml)</string>
   <string source="Posted documents cannot be deleted.">Gebuchte Belege können nicht gelöscht werden.</string>
   <string source="Delete the selected draft document and its lines?">Den ausgewählten Belegentwurf und seine Positionen löschen?</string>
+  <string source="Bank ledger (legacy view)">Bankbuch (bisherige Ansicht)</string>
 </strings>
