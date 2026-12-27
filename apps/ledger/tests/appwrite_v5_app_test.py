@@ -17,8 +17,8 @@ import main as function
 
 ROOT=APP.parents[1]
 def run(demo=False):
-    lua=shutil.which("lua5.4") or shutil.which("texlua")
-    if not lua:raise RuntimeError("Lua 5.4 required")
+    lua=shutil.which("lua5.4") or shutil.which("lua") or shutil.which("texlua")
+    if not lua:raise RuntimeError("Lua 5.4 or newer required")
     fixture=sample();rest=FakeREST();auth=[];commands=[];drop=False
     account=dict(ACCOUNT)
     if demo:

@@ -986,12 +986,15 @@ In die Datenbank importieren?</string>
   <string source="Too many eligible invoices to display without omitting entries.">Zu viele geeignete Rechnungen für eine vollständige Anzeige.</string>
   <string source="Your bookkeeping, securely online.">Ihre Buchhaltung, sicher online.</string>
   <string source="Open demo company">Demofirma öffnen</string>
-  <string source="Try a temporary online demo. No sign-in required.">Temporäre Online-Demo testen. Ohne Anmeldung.</string>
+  <string source="Changes stay in your demo. No sign-in required." where="storage_pick">Änderungen bleiben in der Demo. Keine Anmeldung nötig.</string>
   <string source="Ledger account">Ledger-Konto</string>
-  <string source="Choose a sample company">Beispielfirma auswählen</string>
-  <string source="This editable demo expires after one hour. It is not a real company book. Do not enter real accounting data.">Diese bearbeitbare Demo läuft nach einer Stunde ab. Sie ist kein echtes Geschäftsbuch. Geben Sie keine realen Buchhaltungsdaten ein.</string>
-  <string source="No demo databases are installed.">Keine Demodatenbanken installiert.</string>
-  <string source="Cloud demos are not available in this build yet.">Cloud-Demos sind in dieser Version noch nicht verfügbar.</string>
+  <string source="This editable demo expires after one hour." where="demo_pick">Sie können die Demo eine Stunde lang bearbeiten.</string>
+  <string source="Use sample data only. Do not enter real accounting data." where="demo_pick">Geben Sie keine echten Buchhaltungsdaten ein.</string>
+  <string source="Cloud access is disabled in this build." where="code">Cloud-Zugriff ist in dieser Version deaktiviert.</string>
+  <string source="Use your email and a new password." where="code">E-Mail und neues Passwort eingeben.</string>
+  <string source="Open your company books in Ledger." where="code">Öffnen Sie Ihre Buchhaltung in Ledger.</string>
+  <string source="Enter your password." where="code">Passwort eingeben.</string>
+  <string source="Enter your email address." where="code">E-Mail-Adresse eingeben.</string>
   <string source="Cloud import is not available yet.">Cloud-Import ist noch nicht verfügbar.</string>
   <string source="Preparing your private cloud demo…">Ihre private Cloud-Demo wird vorbereitet…</string>
   <string source="Could not open this cloud demo.">Diese Cloud-Demo konnte nicht geöffnet werden.</string>

@@ -17,8 +17,12 @@ bool ledger_cloud_native_save(const void *snapshot,size_t bytes,char *error,size
 bool ledger_cloud_native_active(void);
 bool ledger_cloud_native_account_export_available(void);
 port_result_t ledger_cloud_native_export_account(const char *selected,char *error,size_t cap);
-bool ledger_cloud_native_demo_configured(const char *share,const char *configuration);
-bool ledger_cloud_native_demo_name(const char *share,const char *configuration,char *out,size_t cap);
+typedef struct {
+  bool accounts;
+  char demo_profile[32];
+  char demo_name[160];
+} ledger_cloud_options_t;
+ledger_cloud_options_t ledger_cloud_native_options(const char *share);
 bool ledger_cloud_native_demo_active(void);
 bool ledger_cloud_native_example_available(const char *configuration);
 bool ledger_cloud_native_owner(char *actor, size_t capacity);
