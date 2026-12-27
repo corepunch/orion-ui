@@ -35,6 +35,18 @@ GATED={"period_locks","period_closures","reversal_links","bank_allocations","rev
        "issued_originals","issued_original_chunks","supplier_originals","supplier_original_chunks"}
 CHILDREN={"doc_lines","entries","asset_lines","payroll_lines"}
 IDENTITY="id"
+# Only exact, ordinary domestic draft types; no RU legacy, bank, goods receipt,
+# stock, asset, manual journal or local compensation/credit-document type.
+# No new index or provisioned schema needed; prove absence of unindexed
+# reference evidence using a bounded current-snapshot read, otherwise refuse.
+MAX_DRAFT_REFERENCE_ROWS=1000
+DRAFT_SERVICE_KINDS={
+    "de-2026":{2:("services",),16:("de_consultancy",)},
+    "gb-2026":{1:("services","gb_once_sent"),2:("services","gb_once_sent")},
+    "ie-2026":{1:("services","ie_mgmt"),2:("services","ie_mgmt")},
+    "nz-2026":{1:("services","nz_b2b_tsi"),2:("services","nz_b2b_tsi")},
+    "mt-2026":{1:("services","mt_it_support"),2:("services","mt_it_support")},
+}
 
 
 class Unresolved(Exception):pass
@@ -354,6 +366,7 @@ class Store:
             if receipt:return self._result(receipt,fingerprint,actor,profile)
             raise Conflict("Stale book revision")
         meta,version,fields=self._meta(head,profile);seed=head["seed_key"]
+        prior_counts=deepcopy(meta["counts"])
         if self.demo_expires_at is not None:
             if r>=DEMO_MAX_REVISIONS or sum(meta["counts"].values())+sum(c[2]=="c" for c in p)>DEMO_MAX_ROWS:
                 raise PermissionError("Demo revision or row limit reached")
@@ -380,7 +393,7 @@ class Store:
                     if i>len(names) or names[i-1] in values:raise ValueError("Invalid or duplicate default field")
                     k=names[i-1];kind=fields[table][k]["type"]
                     values[k]="" if kind in ("string","date") else False if kind=="boolean" else 0
-            if action=="d":raise ValueError("Native deletion not qualified by preview; retain existing records")
+            if action=="d" and (table not in ("documents","doc_lines") or profile not in DRAFT_SERVICE_KINDS):raise ValueError("Only ordinary exact draft deletion is qualified; retain existing records")
             current=self._row(book,seed,table,n,fields)
             key=(table,n)
             if action=="c":
@@ -426,7 +439,7 @@ class Store:
                     new[key]=after
                     ops.append(("update","n_"+table,current["$id"],values))
                     delta.append([table,n,"u",changed])
-        self._validate_transition(book,seed,fields,old,new,version)
+        self._validate_transition(book,seed,fields,old,new,version,profile,prior_counts)
         data=self._revision_data(book,seed,r+1,t,fingerprint,meta,{"rows":delta},actor)
         ops.append(("create","n_revisions",rid(["revision",book,r+1]),data))
         self._demo_check()
@@ -440,7 +453,7 @@ class Store:
             if current and current["revision"]!=r:raise Conflict("Stale book revision")
             raise Unresolved("Atomic save unresolved; reopen or retry exact token")
         return {"b":book,"r":r+1}
-    def _validate_transition(self,book,seed,fields,old,new,version):
+    def _validate_transition(self,book,seed,fields,old,new,version,profile,prior_counts):
         cache={}
         def prior(table,i):
             key=(table,i)
@@ -530,6 +543,130 @@ class Store:
                 if row and row.get("document_id")==doc:rows[n]=row
                 elif n in rows:rows.pop(n)
             return rows
+        deleted_docs={n for (t,n),row in new.items() if t=="documents" and row is None}
+        deleted_lines={n for (t,n),row in new.items() if t=="doc_lines" and row is None}
+        if deleted_docs or deleted_lines:
+            # Only a self-contained edit/delete of an ordinary never-posted
+            # draft. Do not mix with posting, other documents or master writes.
+            targets=deleted_docs|{old["doc_lines",n].get("document_id") for n in deleted_lines}
+            if not all(type(i) is int and i>0 for i in targets):raise ValueError("Invalid draft deletion parent")
+            for (t,n),row in new.items():
+                if t=="documents" and n in targets:continue
+                if t=="doc_lines" and all(v is None or v.get("document_id") in targets for v in (row,old[t,n])):continue
+                raise ValueError("Mixed draft deletion operation not qualified")
+            if posted_new or revisions_new:raise ValueError("Draft deletion cannot be combined with posting")
+            if prior_counts["period_locks"]>1 or (prior_counts["period_locks"]!=int(prior("period_locks",1) is not None)):
+                raise ValueError("Ambiguous period lock evidence")
+            lock=prior("period_locks",1)
+            if prior_counts["period_closures"] and not lock:
+                raise ValueError("Ambiguous period closure evidence")
+            if lock:
+                boundary=lock.get("closed_through","")
+                try:
+                    if datetime.date.fromisoformat(boundary).isoformat()!=boundary:raise ValueError("Noncanonical date")
+                except (TypeError,ValueError):raise ValueError("Invalid period lock evidence") from None
+
+            def scan(table):
+                # Native identity index, stable cursor, count pinned in the
+                # committed revision. Never query unindexed field predicates.
+                expected=prior_counts[table]
+                if expected>MAX_DRAFT_REFERENCE_ROWS:raise ValueError("Draft reference review exceeds qualified bound")
+                cursor=None;last=0;rows=[]
+                while True:
+                    batch=self.db.page("n_"+table,{"book_key":book,"seed_key":seed},("id","ASC"),24,cursor)
+                    if not batch:break
+                    for item in batch:
+                        self._check(item,book,seed);n=integer(item["id"]);integer(item["ord"])
+                        if n<=last or item["$id"]!=rid(["row",book,seed,table,n]):
+                            raise ValueError("Invalid draft reference scan identity")
+                        row=native_data(item,fields[table]);validate_row(table,row,version,self.schema)
+                        rows.append(row);last=n
+                        if len(rows)>expected:raise ValueError("Unexpected draft reference row count")
+                    cursor=batch[-1]["$id"]
+                if len(rows)!=expected:raise ValueError("Incomplete draft reference review")
+                return rows
+            def references(table,keyset):
+                # If the server-owned immutable head says there are no rows,
+                # no reverse reference can exist in this committed snapshot.
+                if not prior_counts[table]:return
+                for row in scan(table):
+                    if any(row.get(k) in targets for k in keyset):
+                        raise ValueError("Draft has retained regulated evidence")
+            # No indexed correction/advance/source-line reverse references in
+            # current v11, so these uncommon delete operations scan only the
+            # relevant bounded typed tables, never the entire infobase.
+            for doc in scan("documents"):
+                if doc.get("correction_of") in targets or doc.get("advance_invoice_refs"):
+                    raise ValueError("Draft has ambiguous correction/advance reference")
+            for table,keys in (("stock_operations",("document_id",)),("reversal_links",("original_id","reversal_id")),
+                                ("issued_originals",("document_id",)),("supplier_originals",("document_id",)),
+                                ("import_document_details",("document_id",)),("revision_bank_allocations",("invoice_id",))):
+                references(table,keys)
+            if prior_counts["import_sources"]:
+                for source in scan("import_sources"):
+                    if (source.get("table_name")=="documents" and source.get("record_id") in targets or
+                        source.get("table_name")=="doc_lines" and source.get("record_id") in deleted_lines):
+                        raise ValueError("Draft has retained imported source evidence")
+            if prior_counts["import_attachments"] or prior_counts["import_attachment_chunks"]:
+                # Import attachment ownership is a separate external GUID, not
+                # a native ID. Without a trusted owner-link witness refuse.
+                raise ValueError("Draft deletion not qualified with imported attachments")
+            if prior_counts["revision_lines"]:
+                for line in scan("revision_lines"):
+                    if line.get("source_line_id") in deleted_lines:raise ValueError("Draft line has retained posting evidence")
+            if prior_counts["entries"]:
+                # Source metadata is not a globally unique native key (and
+                # even an earlier malformed captured post may contain it).
+                # Ambiguous cross-document references fail closed.
+                for entry in scan("entries"):
+                    if entry.get("source_line") in deleted_lines:raise ValueError("Draft line has ambiguous journal source evidence")
+
+            def ordinary(row):
+                if not row or row.get("doc_type_id") not in DRAFT_SERVICE_KINDS[profile] or row.get("posted",False) is not False or row.get("exact_money") is not True:
+                    raise ValueError("Only never-posted ordinary exact invoice drafts may be deleted")
+                if row.get("supply_kind") not in DRAFT_SERVICE_KINDS[profile][row["doc_type_id"]] or row.get("tax_scheme")!="ordinary":
+                    raise ValueError("Only ordinary reviewed service draft kinds qualified")
+                if any(row.get(k) for k in ("correction_of","advance_invoice_refs","import_source","source_posted_state",
+                       "bank_account_id","bank_transaction","bank_amount","warehouse_id","currency_id")):
+                    raise ValueError("Draft contains unsupported linked evidence")
+                try:
+                    date=row.get("date","")
+                    if datetime.date.fromisoformat(date).isoformat()!=date:raise ValueError("Noncanonical date")
+                except (TypeError,ValueError):raise ValueError("Invalid draft date") from None
+            def exact_totals(doc,lines):
+                totals={k:0 for k in ("amount_minor","vat_minor","total_minor")}
+                for line in lines.values():
+                    item=prior("items",line.get("item_id",0)) if line.get("item_id") else None
+                    if not item or item.get("kind")!="service":raise ValueError("Only service draft lines qualified")
+                    if any(line.get(k) for k in ("commodity_code","customs_reference","origin_code","origin_name",
+                             "is_traceable","tracking_quantity","tracking_unit_code","tracking_unit_name","tracking_value")):
+                        raise ValueError("Draft contains unsupported goods/trace evidence")
+                    for k in totals:
+                        v=line.get(k,0)
+                        if type(v) is not int or v<0 or line.get(k.removesuffix("_minor"),0)!=v/100:
+                            raise ValueError("Invalid exact draft line amounts")
+                        totals[k]+=v
+                    if line.get("amount_minor",0)+line.get("vat_minor",0)!=line.get("total_minor",0):
+                        raise ValueError("Draft line composition inconsistent")
+                if any(doc.get(k,0)!=v or doc.get(k.removesuffix("_minor"),0)!=v/100 or v>9223372036854775807 for k,v in totals.items()):
+                    raise ValueError("Draft header differs from remaining exact lines")
+            for doc in targets:
+                before=prior("documents",doc);after=current("documents",doc)
+                ordinary(before)
+                if group("posting_revisions",doc):raise ValueError("Previously posted draft protected")
+                if any(group(t,doc) for t in ("entries","asset_lines","payroll_lines","bank_allocations")) or group("bank_allocations",doc,"invoice_id"):
+                    raise ValueError("Draft has journal, asset, payroll or allocation evidence")
+                lines=group("doc_lines",doc)
+                exact_totals(before,lines)
+                remaining=overlay("doc_lines",doc,lines)
+                if doc in deleted_docs:
+                    if remaining:raise ValueError("Draft deletion must remove every source line")
+                else:
+                    ordinary(after)
+                    if after["doc_type_id"]!=before["doc_type_id"] or after["date"]!=before["date"]:
+                        raise ValueError("Draft deletion cannot change type/date")
+                    exact_totals(after,remaining)
+
         for rev,doc in revisions_new.items():
             source=current("documents",doc);capture=new["posting_revisions",rev]
             existing=prior("documents",doc)
