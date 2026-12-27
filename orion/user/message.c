@@ -802,7 +802,8 @@ void repost_messages(void) {
   // frame's queue snapshot. Keep the previous screen until it is complete.
   bool complete = unfinished_count == 0;
   g_ui_runtime.needs_composite = !complete;
-  if (frame_began && complete && want_composite) {
+  bool present = frame_began && complete && want_composite;
+  if (present) {
     composite_root_windows();
   }
   char screenshot_path[1024];
@@ -813,10 +814,10 @@ void repost_messages(void) {
         &quit_after_screenshot)) {
     ui_save_screenshot(screenshot_path, screenshot_quality);
   }
-  // A window procedure may request quit while dispatching.  Still present any
-  // frame that was begun; otherwise its completed drawing is never swapped.
-  if (frame_began && complete) {
-    ui_end_frame();     // present frame (swap buffers / flushBuffer)
+  // An input-only pass has no new frame. Swapping it would expose an
+  // undefined back buffer on double-buffered windows.
+  if (present) {
+    ui_end_frame();
   }
   ui_animation_end_frame();
   if (quit_after_screenshot) ui_request_quit();

@@ -154,16 +154,21 @@ jobs:
                   trap "kill $pid 2>/dev/null || true; wait $pid || true" EXIT
                   window=$(xdotool search --sync --onlyvisible --limit 1 --name "Orion Ledger")
                   xdotool getwindowgeometry "$window"
+                  ready=0
                   for attempt in {1..40}; do
-                    # Wake the X11 event loop, just as in the other native Ledger checks.
+                    # Check the right half: the old 640x480 drawable left it black.
+                    # An input-only pass must also preserve the previous frame.
                     xdotool mousemove --window "$window" "$attempt" 10
                     sleep 0.25
                     import -silent -window "$window" ledger.png
-                    colors=$(identify -format %k ledger.png)
-                    echo "Ledger frame $attempt has $colors unique colors"
+                    colors=$(convert ledger.png -gravity East -crop 50%x100%+0+0 +repage -format %k info:)
+                    echo "Ledger frame $attempt has $colors colors on the right"
                     if [ "$colors" -gt 32 ]; then
                       kill -0 "$pid"
-                      exit 0
+                      if [ "$ready" = 1 ]; then exit 0; fi
+                      ready=1
+                    else
+                      ready=0
                     fi
                   done
                   exit 1
