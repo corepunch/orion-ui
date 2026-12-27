@@ -162,6 +162,7 @@ static bool password_insert(window_t *win, const char *chunk, size_t len) {
   win->cursor_pos = (uint32_t)(at + len);
   window_set_state(win, WINDOW_STATE_EDITING, true);
   invalidate_window(win);
+  notify_change(win);
   return true;
 }
 
@@ -287,6 +288,7 @@ bool textedit_paste_password(window_t *win) {
     invalidate_window(win);
   }
   password_erase(clipboard, sizeof(clipboard));
+  if (te) notify_change(win);
   return te != NULL;
 }
 
@@ -316,8 +318,10 @@ static bool password_key(window_t *win, uint32_t key) {
     // deliberate clear, useful for replacing an expired token with a paste.
     if (key == AX_KEY_V) textedit_paste_password(win);
     else if (key == AX_KEY_A && !window_is_disabled(win)) {
+      bool changed = password_length(win) > 0;
       password_clear(win);
       invalidate_window(win);
+      if (changed) notify_change(win);
     }
     return true;
   }
@@ -334,13 +338,15 @@ static bool password_key(window_t *win, uint32_t key) {
     case AX_KEY_DEL: erase = cursor; break;
     default: return true;
   }
-  if (erase < te->password_length) {
+  bool changed = erase < te->password_length;
+  if (changed) {
     memmove(te->password + erase, te->password + erase + 1, te->password_length - erase - 1);
     password_erase(te->password + --te->password_length, 1);
   }
   win->cursor_pos = (uint32_t)cursor;
   window_set_state(win, WINDOW_STATE_EDITING, true);
   invalidate_window(win);
+  if (changed) notify_change(win);
   return true;
 }
 

@@ -9,15 +9,16 @@
 #include "commdlg.h"
 #include <orion/commctl/commctl.h>
 #include <orion/user/user.h>
+#include <orion/user/text.h>
 
 // ---------------------------------------------------------------------------
 // Layout
 // ---------------------------------------------------------------------------
 
-#define MB_WIN_W   240  // the height follows the wrapped message
-#define MB_PAD       8
+#define MB_MIN_W   340
+#define MB_PAD      16
 #define MB_BTN_GAP   8
-#define MB_BTN_W    50
+#define MB_BTN_W    76
 #define MB_BTN_H   BUTTON_HEIGHT
 
 enum {
@@ -61,82 +62,6 @@ static const form_ctrl_def_t kMsgBoxYesNoCancelActions[] = {
     .text = "Cancel", .name = "cancel", .h_align = LAYOUT_ALIGN_START },
 };
 
-static const form_ctrl_def_t kMsgBoxOkChildren[] = {
-  { .class_name = "Label", .id = MB_ID_TEXT, .size = {0, 0},
-    .text = "", .name = "message", .h_align = LAYOUT_ALIGN_STRETCH, .v_align = LAYOUT_ALIGN_START },
-  { .class_name = "StackView", .name = "actions",
-    .flags = WINDOW_STACK_HORIZONTAL, .layout_spacing = MB_BTN_GAP,
-    .h_align = LAYOUT_ALIGN_STRETCH, .v_align = LAYOUT_ALIGN_START,
-    .children = kMsgBoxOkActions, .child_count = ARRAY_LEN(kMsgBoxOkActions) },
-};
-
-static const form_ctrl_def_t kMsgBoxOkCancelChildren[] = {
-  { .class_name = "Label", .id = MB_ID_TEXT, .size = {0, 0},
-    .text = "", .name = "message", .h_align = LAYOUT_ALIGN_STRETCH, .v_align = LAYOUT_ALIGN_START },
-  { .class_name = "StackView", .name = "actions",
-    .flags = WINDOW_STACK_HORIZONTAL, .layout_spacing = MB_BTN_GAP,
-    .h_align = LAYOUT_ALIGN_STRETCH, .v_align = LAYOUT_ALIGN_START,
-    .children = kMsgBoxOkCancelActions, .child_count = ARRAY_LEN(kMsgBoxOkCancelActions) },
-};
-
-static const form_ctrl_def_t kMsgBoxYesNoChildren[] = {
-  { .class_name = "Label", .id = MB_ID_TEXT, .size = {0, 0},
-    .text = "", .name = "message", .h_align = LAYOUT_ALIGN_STRETCH, .v_align = LAYOUT_ALIGN_START },
-  { .class_name = "StackView", .name = "actions",
-    .flags = WINDOW_STACK_HORIZONTAL, .layout_spacing = MB_BTN_GAP,
-    .h_align = LAYOUT_ALIGN_STRETCH, .v_align = LAYOUT_ALIGN_START,
-    .children = kMsgBoxYesNoActions, .child_count = ARRAY_LEN(kMsgBoxYesNoActions) },
-};
-
-static const form_ctrl_def_t kMsgBoxYesNoCancelChildren[] = {
-  { .class_name = "Label", .id = MB_ID_TEXT, .size = {0, 0},
-    .text = "", .name = "message", .h_align = LAYOUT_ALIGN_STRETCH, .v_align = LAYOUT_ALIGN_START },
-  { .class_name = "StackView", .name = "actions",
-    .flags = WINDOW_STACK_HORIZONTAL, .layout_spacing = MB_BTN_GAP,
-    .h_align = LAYOUT_ALIGN_STRETCH, .v_align = LAYOUT_ALIGN_START,
-    .children = kMsgBoxYesNoCancelActions, .child_count = ARRAY_LEN(kMsgBoxYesNoCancelActions) },
-};
-
-static const form_def_t kMsgBoxOkForm = {
-  .name = "Message",
-  .flags = WINDOW_AUTO_LAYOUT,
-  .width = MB_WIN_W,
-  .layout_spacing = MB_BTN_GAP,
-  .padding = {MB_PAD, MB_PAD, MB_PAD, MB_PAD},
-  .children = kMsgBoxOkChildren,
-  .child_count = ARRAY_LEN(kMsgBoxOkChildren),
-};
-
-static const form_def_t kMsgBoxOkCancelForm = {
-  .name = "Message",
-  .flags = WINDOW_AUTO_LAYOUT,
-  .width = MB_WIN_W,
-  .layout_spacing = MB_BTN_GAP,
-  .padding = {MB_PAD, MB_PAD, MB_PAD, MB_PAD},
-  .children = kMsgBoxOkCancelChildren,
-  .child_count = ARRAY_LEN(kMsgBoxOkCancelChildren),
-};
-
-static const form_def_t kMsgBoxYesNoForm = {
-  .name = "Message",
-  .flags = WINDOW_AUTO_LAYOUT,
-  .width = MB_WIN_W,
-  .layout_spacing = MB_BTN_GAP,
-  .padding = {MB_PAD, MB_PAD, MB_PAD, MB_PAD},
-  .children = kMsgBoxYesNoChildren,
-  .child_count = ARRAY_LEN(kMsgBoxYesNoChildren),
-};
-
-static const form_def_t kMsgBoxYesNoCancelForm = {
-  .name = "Message",
-  .flags = WINDOW_AUTO_LAYOUT,
-  .width = MB_WIN_W,
-  .layout_spacing = MB_BTN_GAP,
-  .padding = {MB_PAD, MB_PAD, MB_PAD, MB_PAD},
-  .children = kMsgBoxYesNoCancelChildren,
-  .child_count = ARRAY_LEN(kMsgBoxYesNoCancelChildren),
-};
-
 // ---------------------------------------------------------------------------
 // Internal state
 // ---------------------------------------------------------------------------
@@ -160,6 +85,15 @@ static result_t mb_proc(window_t *win, uint32_t msg,
       ms = (mb_state_t *)lparam;
       win->userdata = ms;
       set_window_item_text(win, MB_ID_TEXT, "%s", ms->text ? ms->text : "");
+      return true;
+    }
+
+    case evMeasure: {
+      layout_measure_t *m = lparam;
+      if (!m) return false;
+      layout_measure_window(win, m);
+      // The short message or its buttons must not shrink the caption row.
+      m->desired_w = MAX(m->desired_w, m->avail_w);
       return true;
     }
 
@@ -196,13 +130,32 @@ int message_box(window_t *parent, const char *text,
   ms.result = IDCANCEL;
 
   const char *title = caption ? caption : "Message";
-  const form_def_t *form = &kMsgBoxOkForm;
+  const form_ctrl_def_t *actions = kMsgBoxOkActions;
+  int count = ARRAY_LEN(kMsgBoxOkActions);
   switch (type & 0x0F) {
-    case MB_OKCANCEL:    form = &kMsgBoxOkCancelForm; break;
-    case MB_YESNO:       form = &kMsgBoxYesNoForm; break;
-    case MB_YESNOCANCEL: form = &kMsgBoxYesNoCancelForm; break;
-    default:             form = &kMsgBoxOkForm; break;
+    case MB_OKCANCEL:    actions = kMsgBoxOkCancelActions; count = ARRAY_LEN(kMsgBoxOkCancelActions); break;
+    case MB_YESNO:       actions = kMsgBoxYesNoActions; count = ARRAY_LEN(kMsgBoxYesNoActions); break;
+    case MB_YESNOCANCEL: actions = kMsgBoxYesNoCancelActions; count = ARRAY_LEN(kMsgBoxYesNoCancelActions); break;
   }
-  show_dialog_from_form(form, title, parent, mb_proc, &ms);
+
+  irect16_t bar = {0, 0, MB_MIN_W, caption_extent(WINDOW_DIALOG)};
+  caption_layout_t layout = caption_layout(bar, true, false);
+  int width = MAX(MB_MIN_W, text_strwidth("Window::caption", title) + bar.w - layout.title.w);
+  int screen = ui_get_system_metrics(kSystemMetricScreenWidth);
+  if (screen > 0) width = MIN(width, screen);
+  const form_ctrl_def_t children[] = {
+    { .class_name = "Label", .id = MB_ID_TEXT, .text = "", .name = "message",
+      .h_align = LAYOUT_ALIGN_STRETCH, .v_align = LAYOUT_ALIGN_START },
+    { .class_name = "StackView", .name = "actions",
+      .flags = WINDOW_STACK_HORIZONTAL, .layout_spacing = MB_BTN_GAP,
+      .h_align = LAYOUT_ALIGN_STRETCH, .v_align = LAYOUT_ALIGN_START,
+      .children = actions, .child_count = count },
+  };
+  const form_def_t form = {
+    .name = "Message", .flags = WINDOW_AUTO_LAYOUT, .width = width,
+    .layout_spacing = MB_PAD, .padding = {MB_PAD, MB_PAD, MB_PAD, MB_PAD},
+    .children = children, .child_count = ARRAY_LEN(children),
+  };
+  show_dialog_from_form(&form, title, parent, mb_proc, &ms);
   return ms.result;
 }
