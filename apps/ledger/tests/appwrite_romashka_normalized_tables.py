@@ -60,14 +60,14 @@ class FakeTablesDB:
         copy = deepcopy(self.rows)
         for entry in ops:
             assert entry['databaseId'] == self.database
-            action, table, rowid, data = (entry[key] for key in ('action', 'tableId', 'rowId', 'data'))
+            action, table, rowid = (entry[key] for key in ('action', 'tableId', 'rowId'))
             if action == 'create':
-                self._create(copy, table, rowid, data)
+                self._create(copy, table, rowid, entry['data'])
             elif action == 'update':
                 if (table, rowid) not in copy:
                     self.error(409)
-                assert not any(field.startswith('$') for field in data)
-                copy[table, rowid].update(deepcopy(data))
+                assert not any(field.startswith('$') for field in entry['data'])
+                copy[table, rowid].update(deepcopy(entry['data']))
             elif action == 'delete':
                 if (table, rowid) not in copy:
                     self.error(409)
@@ -91,7 +91,7 @@ class FakeTablesDB:
                 assert method == 'POST' and parts[3] == 'operations' and tx['status'] == 'pending'
                 ops = body['operations']
                 self.transaction_operations.append(deepcopy(ops))
-                if len(ops) > self.operation_limit:
+                if len(ops) > self.operation_limit or any(op['action']=='delete' and 'data' in op for op in ops):
                     self.error(400)
                 tx['operations'] = deepcopy(ops)
                 return {'$id': tx['$id'], 'status': 'pending'}
