@@ -15,6 +15,9 @@
     <p>Speichern Sie einen Entwurf und buchen Sie den Kauf oder Verkauf einer inländischen Dienstleistung. Melden Sie sich erneut an und prüfen Sie Journal und Umsatzsteuerberechnung.</p>
     <p>Geprüft wurden gewöhnliche Dienstleistungen in Deutschland (Einkauf von Beratung), B2B-Dienstleistungen im Vereinigten Königreich, Unternehmensberatung in Irland und IT-Support nach Artikel 10 in Malta.</p>
     <p>Prüfen Sie den Export der Ausgangsrechnung separat. Bewahren Sie die ursprüngliche Eingangsrechnung auf. Berichte und Nachdrucke ersetzen das Original nicht.</p>
+    <heading>Kontoauszug prüfen</heading>
+    <p>Wählen Sie in einem privaten Buch Datei → Kontoauszug prüfen (camt.053) und öffnen Sie eine synthetische XML-Datei im Format camt.053.001.08. Die inländische IBAN des Unternehmens muss bereits hinterlegt sein, in Deutschland, Irland und Malta in EUR, im Vereinigten Königreich in GBP.</p>
+    <p>Ledger prüft Anfangssaldo, gebuchte Umsätze und Endsaldo lokal. Die Datei wird nicht hochgeladen. Es werden keine Zahlungen zugeordnet oder Buchungen erstellt.</p>
     <heading>Grenzen der Cloud-Testversion</heading>
     <p>Verwenden Sie diese Bücher nicht für Korrekturen, Gutschriften, Stornierungen, Bank- oder Kassenabgleich, Zahlungszuordnungen, manuelle Buchungen, Lohnabrechnung, Anlagen, Periodensperren oder Abschlüsse. Gesetzliche Meldungen und deren Übermittlung sind nicht verfügbar.</p>
     <heading>Vor dem Löschantrag</heading>

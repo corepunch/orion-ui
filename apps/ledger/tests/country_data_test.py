@@ -290,17 +290,19 @@ class CountryDataTest(unittest.TestCase):
     def test_bank_preview_is_separate_country_capability(self):
         for profile in ('de-2026','gb-2026','ie-2026','nz-2026','mt-2026','ru-2026'):
             row,=country_data.read_country(ROOT/'share/configurations'/profile/'configuration.lua')['import_options']
-            self.assertEqual(row['camt053_v08_preview'],profile in ('de-2026','gb-2026'))
+            self.assertEqual(row['camt053_v08_preview'],profile in ('de-2026','gb-2026','ie-2026','mt-2026'))
             self.assertEqual(any(row[k] for k in ('enterprise_data_xml','onecd_file','onecd_stage_xml','unf_odata_catalogs')),profile=='ru-2026')
 
         with tempfile.TemporaryDirectory() as d:
-            src=(ROOT/'share/configurations/ie-2026/configuration.lua').read_text()
+            src=(ROOT/'share/configurations/nz-2026/configuration.lua').read_text()
             path=Path(d)/'configuration.lua'
             path.write_text(src.replace('camt053_v08_preview = false','camt053_v08_preview = true'))
             with self.assertRaises(ValueError):country_data.read_country(path)
-            gb=(ROOT/'share/configurations/gb-2026/configuration.lua').read_text()
-            path.write_text(gb.replace('currency_code = "GBP"','currency_code = "EUR"'))
-            with self.assertRaises(ValueError):country_data.read_country(path)
+            for country in ('de','gb','ie','mt'):
+                cfg=(ROOT/f'share/configurations/{country}-2026/configuration.lua').read_text()
+                currency='GBP' if country=='gb' else 'EUR'
+                path.write_text(cfg.replace(f'currency_code = "{currency}"','currency_code = "USD"'))
+                with self.assertRaises(ValueError):country_data.read_country(path)
 
     def test_external_legacy_conversion_is_explicit_and_never_overwrites(self):
         import subprocess

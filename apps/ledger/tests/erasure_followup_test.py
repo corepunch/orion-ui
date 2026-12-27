@@ -43,6 +43,8 @@ class ErasureFollowup(unittest.TestCase):
         self.assertNotIn("private-id", repr(delivered))
         self.assertFalse(delivered["delivery_pending"])
         self.assertEqual(delivered["notice_outcome"], "completion")
+        self.assertEqual(delivered["attestation_status"], "operator_attested_unverified")
+        self.assertFalse(delivered["delivery_verified"])
 
     def test_exception_handoff_requires_pending_hold(self):
         basis = self.prepared
@@ -95,6 +97,31 @@ class ErasureFollowup(unittest.TestCase):
         with self.assertRaises(PermissionError):
             record_delivery(handoff, delivery)
 
+    def test_delivery_rejects_rehashed_malformed_handoff_receipts(self):
+        handoff = record_handoff(self.erasure, self.attestation)
+        malformed = (
+            {key: value for key, value in handoff.items() if key != "operator_reference_digest"},
+            dict(handoff, audit_receipt_digest="fake"),
+            dict(handoff, extra=True),
+            dict(handoff, format="ledger.r1-erasure-followup.v1"),
+            dict(handoff, notice_handoff_reference_digest=None),
+            dict(handoff, source_evidence_digests={**handoff["source_evidence_digests"], "logs": "x" * 64}),
+            dict(handoff, source_evidence_digests={"backups": "a" * 64}),
+            dict(handoff, retained_sources=["backups"], next_review_at=None),
+            dict(handoff, retained_sources=["logs", "backups"]),
+            dict(handoff, next_review_at="tomorrow"),
+            dict(handoff, pending_holds=True),
+        )
+        for bad in malformed:
+            unsigned = {key: value for key, value in bad.items() if key != "receipt_digest"}
+            bad["receipt_digest"] = digest(unsigned)
+            with self.subTest(receipt=bad), self.assertRaises(PermissionError):
+                record_delivery(bad, {
+                    "case_digest": handoff["case_digest"], "receipt_digest": bad["receipt_digest"],
+                    "delivery_attested": True, "outcome": "delivered", "operator_reference": "op-18",
+                    "audit_receipt": "audit-43", "evidence_reference": "delivery-proof-2",
+                })
+
     def test_prepared_hold_creates_exception_without_erasure_completion(self):
         basis = self.prepared
         attestation = deepcopy(self.attestation)
@@ -146,6 +173,12 @@ class ErasureFollowup(unittest.TestCase):
         self.assertEqual(review()["review_due"], ["originals"])
         exception = record_handoff(self.prepared, dict(self.attestation, outcome="exception", pending_holds=True))
         self.assertEqual(exception["next_review_at"], 1)
+        self.assertEqual(exception["retained_sources"], ["originals"])
+        self.assertEqual(record_delivery(exception, {
+            "case_digest": exception["case_digest"], "receipt_digest": exception["receipt_digest"],
+            "delivery_attested": True, "outcome": "delivered", "operator_reference": "op-18",
+            "audit_receipt": "audit-43", "evidence_reference": "delivery-proof-2",
+        })["attestation_status"], "operator_attested_unverified")
         with self.assertRaises(PermissionError):
             record_handoff(self.erasure, self.attestation)
 

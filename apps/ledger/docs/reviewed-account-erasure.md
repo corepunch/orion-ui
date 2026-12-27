@@ -137,8 +137,38 @@ This command is pinned to R1 and uses GET only. The result
 book keys. Missing independent evidence, a failed lookup, identity reuse or
 the reappearance of a single owned row must stop reopening. Investigate in
 isolation. Never automatically repeat a destructive approval against a
-restored user. Separately reconcile pending holds and their access fences,
-archived originals, external services and logs.
+restored user.
+
+For the full operator register use the [read-only audit](../appwrite/normalized/restore_audit.py).
+Keep clients disconnected and pause all other writers and operators on
+every host. Use a restricted JSON file exported from the independent register.
+Its exact top-level fields are
+
+| Field | Contents |
+|---|---|
+| `format` | `ledger.r1-restore-audit.v1` |
+| `erased` | Array of objects with the original `case` and verified `result`, including the external source review digest |
+| `held` | Array of objects containing only `case` from each prepared pending request |
+
+Include both arrays, even when one is empty. Supply 1–1,000 cases in total.
+Keep the original signed register and compare the audit counts against it.
+
+```sh
+python3 -B "$operator/restore_audit.py" \
+  < "$case_dir/restore-register.json" > "$case_dir/restore-audit.json"
+```
+
+The audit compares **all** pending receipts and fenced generations with
+the held list. It repeats the absence checks for each erasure and rebuilds
+each held inventory from the restored database and identity service. A
+changed case, missing fence, unlisted pending request, duplicate case or
+failed lookup stops the audit. The restricted result contains counts, the
+register digest, check time and status. Retain it with the original register.
+A pass covers only the supplied erasures. It cannot detect an omitted
+historical erasure when its evidence is missing from both systems. Reconcile
+surviving books, archived originals, external services and logs separately.
+The [synthetic rehearsal](../tests/restore_audit_test.py) runs on independent
+copies of modeled R1 rows. It never restores provider backups or opens access.
 
 ### Track notice handoff and delivery
 
@@ -174,6 +204,14 @@ python3 -B "$operator/erasure_followup.py" handoff \
 python3 -B "$operator/erasure_followup.py" delivery \
   < "$case_dir/delivery-input.json" > "$case_dir/delivery-result.json"
 ```
+
+Version 2 handoffs include the sorted `retained_sources` and their earliest
+`next_review_at`, or an empty list and null. Delivery requires the complete
+version 2 record. Reconcile older records with the original evidence before
+creating a fresh handoff. Preserve the earlier audit trail. The delivery
+receipt reports `attestation_status` as `operator_attested_unverified` and
+`delivery_verified` as false even when an operator records delivery. Check
+the independent delivery evidence before closing a case.
 
 A delivered hold notice keeps the stage `erasure_not_performed`. Review the
 hold again at its approved deadline. A later completion requires a fresh
