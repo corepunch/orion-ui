@@ -12,6 +12,46 @@
 #include "test_env.h"
 #include <orion/ui.h>
 #include <orion/commctl/commctl.h>
+#include <orion/commdlg/commdlg.h>
+
+typedef struct {
+  int width, height, caption_space, caption_text;
+} message_box_size_t;
+
+static void record_message_box(window_t *w, uint32_t msg, uint32_t wp, void *arg, void *data) {
+  if (!(w->flags & WINDOW_DIALOG)) return;
+  message_box_size_t *size = data;
+  irect16_t bar = {0, 0, w->frame.w, caption_extent(w->flags)};
+  size->width = w->frame.w;
+  size->height = w->frame.h;
+  size->caption_space = caption_layout(bar, true, false).title.w;
+  size->caption_text = text_strwidth("Window::caption", w->title);
+}
+
+static void test_message_box_width(void) {
+  TEST("message boxes fit their title, keep a minimum width and grow vertically for wrapped text");
+  test_env_init();
+  message_box_size_t size = {0};
+  register_window_hook(evDestroy, record_message_box, &size);
+  const uint32_t types[] = {MB_OK, MB_OKCANCEL, MB_YESNO, MB_YESNOCANCEL};
+  for (int i = 0; i < ARRAY_LEN(types); ++i) {
+    size = (message_box_size_t){0};
+    message_box(NULL, "Enter your password.", "Request account deletion", types[i]);
+    ASSERT_TRUE(size.width >= 340);
+    ASSERT_TRUE(size.caption_space >= size.caption_text);
+  }
+  message_box(NULL, "", "Review your account deletion request before sending it for review", MB_OK);
+  ASSERT_TRUE(size.caption_space >= size.caption_text);
+  message_box(NULL, "OK", "Notice", MB_OK);
+  message_box_size_t short_box = size;
+  message_box(NULL, "Save a copy of your books before submitting your request. "
+                    "Access to your cloud books will be blocked during review.", "Notice", MB_OK);
+  ASSERT_EQUAL(size.width, short_box.width);
+  ASSERT_TRUE(size.height > short_box.height);
+  deregister_window_hook(evDestroy, record_message_box, &size);
+  test_env_shutdown();
+  PASS();
+}
 
 // Minimal reportview for testing
 static result_t test_reportview_proc(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
@@ -212,5 +252,6 @@ int main(int argc, char *argv[]) {
   TEST_START("dialog layout: buttons not cut off by grid");
   test_dialog_grid_buttons_not_cutoff();
   test_content_column_width();
+  test_message_box_width();
   TEST_END();
 }
