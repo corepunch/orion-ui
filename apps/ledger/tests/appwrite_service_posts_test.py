@@ -5,6 +5,7 @@ identity and leaves four synthetic books in that account for operator review.
 """
 import argparse
 from copy import deepcopy
+from datetime import date, datetime, timedelta
 import os
 from pathlib import Path
 import re
@@ -65,7 +66,7 @@ def snapshots(checker, side):
 
 
 def exercise_posts(api, email, password, uid, run, fixtures, report=print, *, runner, side,
-                   on_reopen=None):
+                   on_reopen=None, check_draft_lock=False):
     """Use independent sessions for drafting, posting and verifying immutable history."""
     require(set(fixtures) == set(PROFILES), "Incomplete country set")
     if api.project == OWNER_PROJECT:
@@ -90,6 +91,9 @@ def exercise_posts(api, email, password, uid, run, fixtures, report=print, *, ru
         require(second != first, "A fresh session is required")
         for profile, (name, key, draft, post_patch) in books.items():
             verify_book(api, name, key, 2, draft)
+            if check_draft_lock:
+                api.rpc("save", b=key, r=2, t=uuid4().hex, p=close_patch(1, "", boundaries(draft)[0]),
+                        denial=(400, "invalid_or_unsupported_request"))
             # Corrupt the same amount in both copies. The GL still agrees
             # with its capture but differs from the invoice by one minor unit.
             wrong = deepcopy(post_patch)
@@ -125,6 +129,66 @@ def exercise_posts(api, email, password, uid, run, fixtures, report=print, *, ru
     return {p: record[1] for p, record in books.items()}
 
 
+def close_patch(step, previous, boundary):
+    lock = {"closed_through": boundary}
+    if step == 1:
+        lock["ord"] = 1024
+    return [["period_locks", 1, "c" if step == 1 else "u", lock],
+            ["period_closures", step, "c", {"ord": step * 1024, "previous_through": previous,
+              "closed_through": boundary, "actor": "", "recorded_utc": "2027-02-01T10:11:12Z"}]]
+
+
+def boundaries(snapshot):
+    document, = snapshot["tables"]["documents"]
+    first = date.fromisoformat(document["date"])
+    return first.isoformat(), (first + timedelta(days=1)).isoformat()
+
+
+def exercise_closes(api, credentials, books, fixtures):
+    with api.session(*credentials):
+        for profile, key in books.items():
+            first, second = boundaries(fixtures[profile])
+            for step, previous, end in ((1, "", first), (2, first, second)):
+                patch = close_patch(step, previous, end)
+                token = uuid4().hex
+                for _ in range(2):
+                    verify_commit(api.rpc("save", b=key, r=step+2, t=token, p=patch), key, step+3)
+                api.rpc("save", b=key, r=step+2, t=uuid4().hex, p=patch,
+                        denial=(409, "stale_or_conflicting_revision"))
+
+
+def verify_closes(api, credentials, run, books, fixtures, runner, side, report=print):
+    """Check both native- and API-authored closures in an independent session."""
+    reopened = {}
+    with api.session(*credentials):
+        for profile, key in books.items():
+            name = f"{profile}:Service qualification {run}"
+            expected = deepcopy(fixtures[profile])
+            first, second = boundaries(expected)
+            denied = (400, "invalid_or_unsupported_request")
+            api.rpc("save", b=key, r=5, t=uuid4().hex, p=close_patch(3, second, first), denial=denied)
+            draft = [["documents", 1002, "c", {"ord": 2048, "posted": False,
+                       "exact_money": True, "doc_type_id": 2, "date": second}]]
+            api.rpc("save", b=key, r=5, t=uuid4().hex, p=draft, denial=denied)
+            opened = api.rpc("open", name=name)
+            verify_commit(opened, key, 5)
+            tables = expected["tables"]
+            tables["period_locks"] = [{"id": 1, "closed_through": second}]
+            closures = [entry["v"] for entry in opened["tables"]["period_closures"]]
+            require(len(closures) == 2, "Expected exactly two closure records")
+            for step, row in enumerate(closures, 1):
+                require(row["id"] == step and row.get("previous_through", "") == ("" if step == 1 else first)
+                        and row["closed_through"] == (first if step == 1 else second)
+                        and not row.get("actor"), "Wrong closure history")
+                datetime.strptime(row["recorded_utc"], "%Y-%m-%dT%H:%M:%SZ")
+            tables["period_closures"] = closures
+            reopened[profile] = verify_book(api, name, key, 5, expected)
+            report(f"{profile} {side} inclusive lock and two closures reopened, writes into locked period refused")
+    for profile, book in reopened.items():
+        verify_tax_report(runner, profile, side, book)
+    return reopened
+
+
 def offline(checker, runner, side):
     from appwrite_live_books_test import ACCOUNT, EMAIL, LocalAppwrite, PROJECT, function
     client = Appwrite(ENDPOINT, PROJECT, "ledger-v5")
@@ -134,10 +198,12 @@ def offline(checker, runner, side):
            "LEDGER_V5_ISOLATED_DATABASE": "ledger-normalized-test"}
     fixtures = snapshots(checker, side)
     with patch.dict(os.environ, env, clear=True), patch.object(function, "transport", local.transport):
-        exercise_posts(client, EMAIL, "discard-test-only", ACCOUNT["$id"], side, fixtures,
-                       runner=runner, side=side)
-    require(len(local.revoked) == 3, "Missing logout")
-    require(sum(table == "n_revisions" for table, _ in local.tables.rows) == 12, "Unexpected revision count")
+        credentials = EMAIL, "discard-test-only", ACCOUNT["$id"]
+        books = exercise_posts(client, *credentials, side, fixtures, runner=runner, side=side, check_draft_lock=True)
+        exercise_closes(client, credentials, books, fixtures)
+        verify_closes(client, credentials, side, books, fixtures, runner, side)
+    require(len(local.revoked) == 5, "Missing logout")
+    require(sum(table == "n_revisions" for table, _ in local.tables.rows) == 20, "Unexpected revision count")
 
 
 def main():
@@ -145,12 +211,20 @@ def main():
     parser.add_argument("--checker", type=Path, required=True)
     parser.add_argument("--runner", type=Path, required=True)
     parser.add_argument("--live-r1", choices=("sale", "purchase"), help="Write synthetic books on R1")
+    parser.add_argument("--lock-periods", action="store_true", help="Also lock the new disposable R1 books twice")
     args = parser.parse_args()
     runner = args.runner.resolve(strict=True)
     if args.live_r1:
         email, password, uid = (os.environ["LEDGER_LIVE_" + k] for k in ("EMAIL", "PASSWORD", "USER_ID"))
-        exercise_posts(Appwrite(ENDPOINT, OWNER_PROJECT, "ledger-v5"), email, password, uid,
-                       uuid4().hex[:12], snapshots(args.checker, args.live_r1), runner=runner, side=args.live_r1)
+        api = Appwrite(ENDPOINT, OWNER_PROJECT, "ledger-v5")
+        run = uuid4().hex[:12]
+        fixtures = snapshots(args.checker, args.live_r1)
+        credentials = email, password, uid
+        books = exercise_posts(api, *credentials, run, fixtures, runner=runner, side=args.live_r1,
+                               check_draft_lock=args.lock_periods)
+        if args.lock_periods:
+            exercise_closes(api, credentials, books, fixtures)
+            verify_closes(api, credentials, run, books, fixtures, runner, args.live_r1)
     else:
         for side in ("sale", "purchase"):
             offline(args.checker, runner, side)

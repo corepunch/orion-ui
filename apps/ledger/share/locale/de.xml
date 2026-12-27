@@ -594,11 +594,14 @@ Salden ohne Konto in der Konfiguration, ausgelassen: %s</string>
   <string source="Actor" where="journal_page,reports_page">Benutzer</string>
   <string source="Close Accounting Period..." where="menu">Buchungsperiode abschließen...</string>
   <string source="Close Accounting Period" where="lock_period">Buchungsperiode abschließen</string>
-  <string source="Closing is permanent. Reversals must use a later open date." where="lock_period">Der Abschluss ist endgültig. Stornos benötigen ein späteres offenes Datum.</string>
+  <string source="The selected date and all earlier dates will be locked permanently." where="lock_period">Der gewählte Tag und alle Tage davor bleiben dauerhaft gesperrt.</string>
   <string source="Close through:" where="lock_period">Abschließen bis:</string>
   <string source="Review period close" where="lock_period">Periodenabschluss prüfen</string>
   <string source="Confirm period close" where="lock_period">Periodenabschluss bestätigen</string>
-  <string source="Enter a valid close date." where="code">Geben Sie ein gültiges Abschlussdatum ein.</string>
+  <string source="Choose a valid date in an open period." where="code">Wählen Sie ein gültiges Datum in einer offenen Periode.</string>
+  <string source="Already locked through %s" where="code">Bereits gesperrt bis einschließlich %s</string>
+  <string source="No dates are locked yet." where="code">Noch keine Tage gesperrt.</string>
+  <string source="Reopen the cloud book to check the lock before retrying." where="code">Öffnen Sie das Cloud-Buch erneut und prüfen Sie die Sperre vor einem weiteren Versuch.</string>
   <string source="Review: close through %s. Confirm to continue." where="code">Prüfung: Abschluss bis %s. Bestätigen Sie zum Fortfahren.</string>
   <string source="The close could not be saved. Check the infobase before trying again; the file's state may be uncertain." where="code">Der Abschluss konnte nicht gespeichert werden. Prüfen Sie die Datenbank vor einem erneuten Versuch; der Dateistatus kann ungewiss sein.</string>
   <string source="The period could not be closed. Check unposted documents and the close date." where="code">Die Periode konnte nicht abgeschlossen werden. Prüfen Sie ungebuchte Belege und das Abschlussdatum.</string>

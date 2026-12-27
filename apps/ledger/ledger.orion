@@ -2609,8 +2609,9 @@
       </StackView>
     </form>
 
-    <form name="lock_period" title="Close Accounting Period" focus="date" width="520" spacing="6" padding="8">
-      <Label text="Closing is permanent. Reversals must use a later open date." />
+    <form name="lock_period" title="Close Accounting Period" focus="date" width="620" spacing="10" padding="16">
+      <Label text="The selected date and all earlier dates will be locked permanently." />
+      <Label name="boundary" color="secondary" />
       <GridView spacing="4"><Column width="auto"><Label text="Close through:" /></Column><Column><TextBox name="date" /></Column></GridView>
       <Label name="review" />
       <StackView orientation="horizontal" spacing="6">
