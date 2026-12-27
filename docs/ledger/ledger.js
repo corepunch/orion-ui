@@ -65,10 +65,16 @@
   var os = /Windows/.test(ua) ? 'windows' : /Mac/.test(ua) ? 'macos' : /Linux|X11/.test(ua) ? 'linux' : '';
   Array.prototype.forEach.call(links, function (a) { if (a.getAttribute('data-os') === os) a.classList.add('current'); });
   if (!window.fetch) return;
-  fetch('https://api.github.com/repos/corepunch/orion-ui/releases/latest')
+  fetch('https://api.github.com/repos/corepunch/orion-ui/releases/latest', { cache: 'no-cache' })
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (rel) {
-      if (!rel || !rel.assets) return;
+      if (!rel || rel.prerelease || rel.draft || !Array.isArray(rel.assets) ||
+          !/^v\d+\.\d+\.\d+$/.test(rel.tag_name)) return;
+      var tag = document.querySelector('[data-release-tag]');
+      if (tag) {
+        tag.textContent = rel.tag_name;
+        tag.href = 'https://github.com/corepunch/orion-ui/releases/tag/' + rel.tag_name;
+      }
       var names = rel.assets.map(function (x) { return x.name; });
       Array.prototype.forEach.call(links, function (a) {
         var asset = a.href.split('/').pop();

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ledger Buchhaltung</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Ledger ist eine schlanke doppelte Buchführung: Belege, Buchungen, Lohn, Monatsabschluss, Druckformulare und Datenübernahme aus 1C. Ohne Server, ohne Lizenzkosten, ohne Berater.">
+<meta name="description" content="Ledger R1 ist eine Cloud-Testversion für Deutschland, das Vereinigte Königreich, Irland und Malta. Buchungen, Kontoauszüge und Berichte mit Testdaten prüfen.">
 <link rel="alternate" hreflang="ru" href="../">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,9 +20,8 @@
     <nav class="section-nav" aria-label="Bereiche">
       <a href="../lua-api.html">Lua-API</a>
       <a href="#download">Download</a>
-      <a href="#scripts">Skripte</a>
-      <a href="#features">Funktionen</a>
-      <a href="#print">Druck</a>
+      <a href="#preview">Neuerungen</a>
+      <a href="#examples">Quellcode-Beispiele</a>
     </nav>
     <nav class="language-switch" aria-label="Sprache der Website">
       <a href="../" lang="ru" hreflang="ru">Русский</a>
@@ -35,26 +34,25 @@
   <div class="wrap">
     <div class="hero-grid">
       <div class="hero-copy">
-        <div class="eyebrow">Doppelte Buchführung · Windows, macOS, Linux</div>
-        <h1>Buchhaltung, die <em>keinen Berater braucht</em></h1>
-        <p class="lead">Ledger führt Belege, Buchungen, Lohn, Anlagen, Fremdwährungen und den Monatsabschluss. Für den Arbeitsalltag gibt es 18 Lua-Rezepte mit Schlagwortsuche: von der Duplikatprüfung bis zu Etikettendruck und Kommissionierung.</p>
+        <div class="eyebrow"><span class="pill">Ledger R1</span> Testversion · 1.0.14</div>
+        <h1>Buchhaltung für <em>vier Länder</em></h1>
+        <p class="lead">Buchen Sie einen Verkauf oder Einkauf, prüfen Sie Journal und Umsatzsteuer und sperren Sie den Zeitraum. Verwenden Sie in der Cloud-Testversion R1 ausschließlich fiktive Daten.</p>
         <div class="cta-row">
-          <a class="btn btn-primary" href="#download">Kostenlos laden</a>
-          <a class="btn btn-ghost" href="#scripts">So geht es ohne Programmierer</a>
+          <a class="btn btn-primary" href="#download">Verfügbare Downloads</a>
+          <a class="btn btn-ghost" href="#preview">Was ist neu?</a>
         </div>
       </div>
-      <div class="entry" role="figure" aria-label="Buchungen zur Einführung: alle Berater- und Lizenzkosten sind null">
-        <div class="entry-cap"><span>Umbuchung UB-0001 · Einführung</span><span aria-hidden="true">✕</span></div>
+      <div class="entry" role="figure" aria-label="Dienstleistung · Deutschland">
+        <div class="entry-cap"><span>Dienstleistung · Deutschland</span><span>EUR</span></div>
         <div class="entry-scroll">
           <table>
-            <thead><tr><th>Soll</th><th>Haben</th><th class="num">Betrag</th><th>Buchungstext</th></tr></thead>
+            <thead><tr><th>Rechnung</th><th class="num">Netto</th><th class="num">USt.</th><th class="num">Brutto</th></tr></thead>
             <tbody>
-              <tr class="strike"><td>4950</td><td>1600</td><td class="num">0,00</td><td class="txt">Anpassungen durch das Systemhaus</td></tr>
-              <tr class="strike"><td>4950</td><td>1600</td><td class="num">0,00</td><td class="txt">Beratertage für das Update</td></tr>
-              <tr class="strike"><td>4950</td><td>1600</td><td class="num">0,00</td><td class="txt">Server, Datenbank, Arbeitsplatzlizenzen</td></tr>
-              <tr class="hit"><td>4950</td><td>1600</td><td class="num">0,00</td><td class="txt">Ledger, Lizenz GPL-3</td></tr>
+              <tr class="hit"><td>AR-0001</td><td class="num">20,06</td><td class="num">3,81</td><td class="num">23,87</td></tr>
+              <tr><td>Buchungen</td><td class="num" colspan="3">2 Einträge</td></tr>
+              <tr><td>Journal</td><td class="num" colspan="3">Abgeglichen</td></tr>
+              <tr><td>Zeitraum</td><td class="num" colspan="3">Gesperrt bis 02.01.2027</td></tr>
             </tbody>
-            <tfoot><tr><td colspan="2">Summe</td><td class="num">0,00</td><td></td></tr></tfoot>
           </table>
         </div>
       </div>
@@ -67,10 +65,10 @@
 
 <div class="facts">
   <div class="wrap">
-    <div class="fact"><b>1,7&nbsp;MB</b><span>das ganze Programm samt Oberflächen-Bibliotheken</span></div>
-    <div class="fact"><b>0,7&nbsp;s</b><span>vom Start bis zum fertigen Belegjournal</span></div>
-    <div class="fact"><b>10.000</b><span>Buchungen öffnen in 2 Sekunden, auch ohne Grafikkarte</span></div>
-    <div class="fact"><b>0&nbsp;€</b><span>Lizenzkosten: Open Source unter GPL-3, ohne Server</span></div>
+    <div class="fact"><b>DE</b><span>Deutschland · EUR</span></div>
+    <div class="fact"><b>GB</b><span>Vereinigtes Königreich · GBP</span></div>
+    <div class="fact"><b>IE</b><span>Irland · EUR</span></div>
+    <div class="fact"><b>MT</b><span>Malta · EUR</span></div>
   </div>
 </div>
 
@@ -79,7 +77,8 @@
     <div class="head">
       <div class="eyebrow">Download</div>
       <h2>Windows, macOS und Linux</h2>
-      <p>Dasselbe Programm auf drei Systemen, mit denselben Mandantendateien: Was unter Windows gespeichert wurde, öffnet auf dem Mac und unter Linux. Keine Installation nötig: Archiv entpacken und starten.</p>
+      <p class="published">Veröffentlichte Version · <a data-release-tag href="https://github.com/corepunch/orion-ui/releases/latest">GitHub Releases</a></p>
+      <p>Die Links führen zur letzten veröffentlichten Orion-Version. Die Cloud-Testversion R1 erfordert mindestens Version 1.0.14 und eine Internetverbindung.</p>
     </div>
     <!-- OS logos: Phosphor core fill weight, rev. 2b75f3a (MIT, see PHOSPHOR-LICENSE) -->
     <div class="downloads">
@@ -88,14 +87,33 @@
       <a class="dl" data-os="linux" href="https://github.com/corepunch/orion-ui/releases/latest/download/ledger-linux-x86_64.tar.gz"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M161.22,209.74a4,4,0,0,1-3.31,6.26H98.1a4,4,0,0,1-3.31-6.26,40,40,0,0,1,66.43,0Zm68.93,3.37a8.29,8.29,0,0,1-6.43,2.89H184.56a4,4,0,0,1-3.76-2.65,56,56,0,0,0-105.59,0A4,4,0,0,1,71.45,216H32.23a8.2,8.2,0,0,1-6.42-2.93A8,8,0,0,1,25.75,203c.06-.07,7.64-9.78,15.12-28.72C47.77,156.8,56,127.64,56,88a72,72,0,0,1,144,0c0,39.64,8.23,68.8,15.13,86.28,7.48,18.94,15.06,28.65,15.13,28.74A8,8,0,0,1,230.15,213.11ZM88,100a12,12,0,1,0,12-12A12,12,0,0,0,88,100Zm79.16,32.42a8,8,0,0,0-10.73-3.58L128,143.06,99.58,128.84a8,8,0,0,0-7.15,14.32l32,16a8,8,0,0,0,7.15,0l32-16A8,8,0,0,0,167.16,132.42ZM168,100a12,12,0,1,0-12,12A12,12,0,0,0,168,100Z"/></svg><span><b>Für Linux laden</b><small>x86-64 · tar.gz</small></span></a>
     </div>
     <div class="dl-notes">
-      <p>Windows: entpacken und <code>ledger\bin\ledger.exe</code> starten.</p>
+      <p>Windows: entpacken und <code>ledger\bin\ledger.exe</code> starten. R1-Cloudzugriff ist unter Windows nicht verfügbar.</p>
       <p>macOS: ZIP-Datei entpacken und Ledger in den Ordner „Programme“ ziehen.</p>
       <p>Linux: <code>tar xzf ledger-linux-x86_64.tar.gz</code> und <code>./ledger/bin/ledger</code>. Benötigt OpenGL, X11 oder XWayland und libxml2.</p>
     </div>
     <p class="dl-more">Alle Builds und SHA-256-Prüfsummen stehen auf der <a href="https://github.com/corepunch/orion-ui/releases">Release-Seite</a>.</p>
-    <p class="dl-more">Die neuen Rezepte beziehen sich auf den <a href="https://github.com/corepunch/orion-ui/tree/main/apps/ledger">aktuellen Quellcode</a>. In veröffentlichten Downloads sind sie möglicherweise noch nicht enthalten.</p>
   </div>
 </section>
+
+<section class="band alt" id="preview">
+  <div class="wrap">
+    <div class="head">
+      <div class="eyebrow">Orion 1.0.14 · Nur Testdaten</div>
+      <h2>Neuerungen in Ledger R1</h2>
+    </div>
+    <div class="release-features">
+        <div><h3>Belege und Berichte</h3><p>Buchen Sie den Einkauf oder Verkauf einer Dienstleistung im privaten Buch. Melden Sie sich erneut an und prüfen Sie Journal, Summen, Salden und Umsatzsteuer.</p></div>
+        <div><h3>Kontoauszug prüfen</h3><p>Hinterlegen Sie eine Test-IBAN und öffnen Sie einen Kontoauszug im Format camt.053.001.08. Ledger prüft Währung und Beträge lokal. Es entstehen keine Bankbuchungen in der Cloud.</p></div>
+        <div><h3>Zeitraum sperren</h3><p>Wählen Sie unter „Belege“ den Punkt „Buchungsperiode abschließen“. Buchen oder löschen Sie alle Entwürfe bis einschließlich zum Stichtag. Die Sperre gilt dauerhaft.</p></div>
+        <div><h3>Demo und Konto</h3><p>Die deutsche Demofirma steht eine Stunde ohne Registrierung zur Verfügung. Sichern Sie Ihre privaten Bücher vor einem Löschantrag. Während der Prüfung bleibt der Zugriff gesperrt.</p></div>
+    </div>
+    <p class="dl-more"><a href="https://github.com/corepunch/orion-ui/blob/main/apps/ledger/docs/four-country-r1.md">Geprüfte Abläufe und Grenzen von R1</a></p>
+  </div>
+</section>
+
+<details id="examples">
+  <summary class="wrap">Beispiele aus dem Quellcode</summary>
+  <p class="wrap">Die folgenden Beispiele zeigen auch lokale Konfigurationen für Entwickler. Einige dieser Funktionen stehen in R1 nicht zur Verfügung.</p>
 
 <section class="band alt" id="lite">
   <div class="wrap">
@@ -279,14 +297,12 @@ print(#result)</pre>
   </div>
 </section>
 
+</details>
+
 <section class="final">
-  <p class="wrap">Die folgenden Beispiele beziehen sich auf den aktuellen Quellstand. Ältere Downloads können abweichen.</p>
   <div class="wrap">
-    <h2>Mit dem Demo-Mandanten ausprobieren</h2>
-    <p>Die Musterfirma GmbH ist schon gebucht: Eröffnungsbilanz, Einkauf, Verkauf, Kasse, Lohn für März und Monatsabschluss. Für Lasttests gibt es fertige Mandanten mit 10.000 Buchungen.</p>
-<pre class="code"><span class="c"># oder aus dem Quellcode bauen</span>
-make build/bin/ledger share
-build/bin/ledger --config de-2026 --lang de</pre>
+    <h2>Mit Testdaten ausprobieren</h2>
+    <p>Die Cloud-Testversion nutzt Appwrite in Frankfurt. Verwenden Sie keine echten Kundendaten. Die Übermittlung von Steuererklärungen ist nicht verfügbar.</p>
     <div class="cta-row">
       <a class="btn btn-primary" href="#download">Für Windows, macOS oder Linux laden</a>
       <!-- Phosphor core github-logo (regular), rev. 2b75f3a. MIT (see PHOSPHOR-LICENSE in docs/ledger). -->
