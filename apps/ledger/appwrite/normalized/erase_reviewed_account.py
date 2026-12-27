@@ -15,11 +15,12 @@ from main import OWNER_QA_DATABASE, OWNER_QA_ENDPOINT, OWNER_QA_PROJECT, R1_POLI
 from account_auth import timestamp
 from account_lifecycle import INTENT, RECEIPTS
 from cleanup_qa_account import _verified_auth_inventory
-from deletion_review import (_REQUEST_ID, _read_only, _resolve_request, inventory_deletion_review,
+from deletion_review import (MAX_REVIEW_ROWS, _REQUEST_ID, _read_only, _resolve_request, inventory_deletion_review,
                              review_tables)
 from public_demo import SLOTS
 from registry import ACCOUNTS, BOOKS, DEMO_BOOK_HASH, _hash, _key, verified_identity
 from rest import HTTPFailure, Tables
+from retention_review import review_sources
 from schema import load_schema, schema_for
 from store import MAX_DATA_OPS, digest, rid
 
@@ -125,23 +126,48 @@ def verified_result(result):
             and re.fullmatch(r"[0-9a-f]{64}", result["case_digest"]) is not None)
 
 
+def reviewed_case(case):
+    """Validate the immutable structure and identity bindings of a prepared case."""
+    if (not isinstance(case, dict) or case.get("format") != FORMAT or case.get("policy") != R1_POLICY
+            or not isinstance(case.get("provider"), str) or not re.fullmatch(r"[a-f0-9]{64}", case["provider"])):
+        return False
+    books, bindings, counts = case.get("books"), case.get("bindings"), case.get("counts")
+    if (not isinstance(books, list) or 2 * len(books) + 2 > MAX_DATA_OPS + 1
+            or not isinstance(bindings, list) or not 2 <= len(bindings) <= MAX_REVIEW_ROWS
+            or not isinstance(counts, dict)):
+        return False
+    try:
+        _, created = verified_identity({"status": True, "$id": case.get("uid"), "$createdAt": case.get("created")})
+        if (created != case["created"] or case.get("request_id") != rid([INTENT, _key(case.get("generation"))])
+                or books != sorted({_key(book) for book in books})):
+            return False
+    except PermissionError:
+        return False
+    schema = load_schema()
+    known = ANCHORS | {"n_revisions"} | {"n_" + name for name in schema_for(schema["version"], schema)}
+    return (set(counts) <= known and all(type(n) is int and n >= 0 for n in counts.values())
+            and counts.get(ACCOUNTS) == counts.get(RECEIPTS) == 1
+            and counts.get(BOOKS) == len(books) == counts.get("n_seed_intents", 0)
+            and sum(counts.values()) == len(bindings)
+            and all(isinstance(item, str) and re.fullmatch(r"[a-f0-9]{64}", item) for item in bindings)
+            and bindings == sorted(set(bindings)))
+
+
+def reviewed_result_for_case(case, result):
+    """Validate an erasure result against its original reviewed case."""
+    return (reviewed_case(case) and verified_result(result)
+            and result["case_digest"] == digest(case)
+            and result["reviewed_rows"] == len(case["bindings"]))
+
+
 def check_restore(request, case, result):
     """Recheck a previously erased generation before reopening a restored R1 database.
 
     The private case and result must come from the independent operator record,
     outside the backup being checked. No restored rows or users are modified.
     """
-    if (case.get("format") != FORMAT or case.get("policy") != R1_POLICY
-            or not verified_result(result)
-            or result.get("case_digest") != digest(case)
-            or result.get("reviewed_rows") != len(case["bindings"])
-            or case["request_id"] != rid([INTENT, _key(case["generation"])])
-            or len(case["books"]) != case["counts"].get(BOOKS, 0)
-            or len(set(case["books"])) != len(case["books"])):
+    if not reviewed_result_for_case(case, result):
         raise PermissionError("Expected the original reviewed case and verified removal result")
-    verified_identity({"status": True, "$id": case["uid"], "$createdAt": case["created"]})
-    for book in case["books"]:
-        _key(book)
     _verify_absent(_read_only(request), case)
     return {"state": "previous_erasure_verified", "case_digest": result["case_digest"],
             "checked_at": int(time.time())}
@@ -154,17 +180,16 @@ def erase(request, case, approval, *, now=None):
     remaining verified members of the originally approved snapshot.
     """
     now = int(time.time()) if now is None else now
-    if (case.get("format") != FORMAT or case.get("policy") != R1_POLICY or not case.get("provider")
+    if (not reviewed_case(case) or not isinstance(approval, dict)
             or approval.get("case_digest") != digest(case) or approval.get("decision") != "erase"
             or approval.get("no_retention_holds") is not True
             or approval.get("external_sources_reviewed") is not True
             or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}", approval.get("review_reference", ""))):
         raise PermissionError("Explicit scoped erasure review required")
-    uid, created = verified_identity({"status": True, "$id": case["uid"], "$createdAt": case["created"]})
-    request_id = case["request_id"]
-    if (request_id != rid([INTENT, _key(case["generation"])]) or created != case["created"]
-            or any(_key(b) != b for b in case["books"])):
-        raise PermissionError("Invalid case identity")
+    review = review_sources(approval["case_digest"], approval.get("external_sources"), now=now)
+    if review["retained"] or approval.get("source_review_digest") != review["source_review_digest"]:
+        raise PermissionError("Retention pending or source review changed")
+    uid, created, request_id = case["uid"], case["created"], case["request_id"]
     db = review_tables(request)
     if db.get(RECEIPTS, request_id) is not None:
         current, targets, account, receipt = _snapshot(_read_only(request), request_id, now)
@@ -191,6 +216,7 @@ def erase(request, case, approval, *, now=None):
             db.atomic([("delete", table, key, None) for _, table, _, key in batch])
     _verify_absent(_read_only(request), case)
     return {"state": "r1_identity_and_rows_absent", "case_digest": digest(case),
+            "source_review_digest": review["source_review_digest"],
             "review_reference": approval["review_reference"], "reviewed_rows": len(case["bindings"]),
             "verified_at": int(time.time()), "customer_notification_pending": True}
 

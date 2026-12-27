@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -32,6 +33,58 @@ def _artifact_rows(directory: Path) -> list[dict[str, object]]:
         result.append({"path": path.relative_to(directory).as_posix(),
                        "bytes": path.stat().st_size, "sha256": _sha(path)})
     return result
+
+
+def _management_reports(outputs, snapshot, model):
+    """Check both native tables against the journal, including every account and evidence ID."""
+    tables = snapshot["tables"]
+    doc, = tables["documents"]
+    revision, = tables["posting_revisions"]
+    codes = {row["id"]: row["code"] for row in model["accounts"]}
+    currency = model["settings"][0]["currency_code"]
+    movement = {}
+    journal = []
+    for entry in tables["entries"]:
+        dr, cr, amount = (entry[key] for key in ("debit_id", "credit_id", "amount_minor"))
+        movement.setdefault(codes[dr], [0, 0])[0] += amount
+        movement.setdefault(codes[cr], [0, 0])[1] += amount
+        retained, = [r for r in tables["revision_entries"] if r["revision_id"] == revision["id"]
+                     and (r["debit_id"], r["credit_id"], r["amount_minor"]) == (dr, cr, amount)]
+        journal.append((entry["date"], f"{doc['number']} (#{doc['id']})",
+                        [entry["id"], revision["id"], retained["id"]], codes[dr], codes[cr], amount))
+
+    def money(value):
+        return f"{value // 100}.{value % 100:02d}"
+
+    def read(name):
+        files = [folder / (name + ".html") for folder in outputs]
+        if files[0].read_bytes() != files[1].read_bytes():
+            raise AssertionError(f"Native {name} changed between fresh processes")
+        html = files[0].read_text(encoding="utf-8")
+        if currency not in html or html.split("<table>", 1)[0].count(doc["date"]) != 2:
+            raise AssertionError(f"Incorrect {name} currency or period")
+        table = ET.fromstring(html[html.index("<table>"):html.index("</table>") + len("</table>")])
+        rows = [[td.text or "" for td in tr.findall("td")] for tr in table.findall("tbody/tr")]
+        footer, = table.findall("tfoot/tr")
+        return rows, [td.text or "" for td in footer.findall("td")], _sha(files[0])
+
+    balances, totals, balance_hash = read("exact_balances")
+    expected = {code: [money(n) for n in (0, 0, dr, cr, max(0, dr-cr), max(0, cr-dr))]
+                for code, (dr, cr) in movement.items()}
+    if len(balances) != len(expected) or {row[0]: row[2:] for row in balances} != expected:
+        raise AssertionError("Wrong debit, credit or closing balance by account")
+    gross = money(doc["total_minor"])
+    if totals[1:] != ["0.00", "0.00", gross, gross, gross, gross]:
+        raise AssertionError("Trial balance totals differ from the service posting")
+    actual, footer, journal_hash = read("exact_journal")
+    if len(actual) != len(journal) or footer[1] != gross:
+        raise AssertionError("Incorrect journal count or turnover")
+    for row, (date, number, ids, debit, credit, amount) in zip(actual, journal):
+        if (row[:2] != [date, number] or [int(x) for x in re.findall(r"#([0-9]+)", row[2])] != ids
+                or row[4:] != [debit, credit, money(amount), ""]):
+            raise AssertionError("Journal entry differs from its stored posting and revision")
+    return {"currency": currency, "turnover_minor": doc["total_minor"],
+            "balance_sha256": balance_hash, "journal_sha256": journal_hash}
 
 
 def verify_service_export(checker: Path, runner: Path, profile: str, side: str,
@@ -73,21 +126,22 @@ def verify_service_export(checker: Path, runner: Path, profile: str, side: str,
     if len(entries) != 2 or not all(row["exact_money"] for row in entries):
         raise AssertionError("Expected the two exact journal entries")
     print_result = {"posted": 1, "exact_entries": len(entries)}
+    from year_boundary_test import ROOT, country_data
+    model = country_data.read_country(ROOT / "share/configurations" / profile / "configuration.lua")
+    outputs = []
+    original = _sha(native)
+    expected = f"{profile} reopened posted=1 entries=2 total_minor={total[2]}"
+    for attempt in ("print-readback-a", "print-readback-b"):
+        printed = output / attempt
+        printed.mkdir()
+        proc = subprocess.run([str(checker), "--verify-service-fixture", profile,
+                               str(native), str(printed), doc.get("date"), doc.get("number"), side],
+                              cwd=TESTS.parents[2], capture_output=True, text=True, timeout=60)
+        if proc.returncode or proc.stdout.strip() != expected or _sha(native) != original:
+            raise AssertionError((profile, side, proc.stdout, proc.stderr))
+        outputs.append(printed)
+    management = _management_reports(outputs, snapshot, model)
     if side == "sale":
-        outputs = []
-        result_lines = []
-        for attempt in ("print-readback-a", "print-readback-b"):
-            printed = output / attempt
-            printed.mkdir()
-            proc = subprocess.run([str(checker), "--verify-country-fixture", profile,
-                                   str(native), str(printed), doc.get("date", ""),
-                                   doc.get("number", "")],
-                                  cwd=TESTS.parents[2], capture_output=True, text=True,
-                                  timeout=60)
-            if proc.returncode:
-                raise AssertionError((profile, side, proc.stdout, proc.stderr))
-            result_lines.append(proc.stdout.strip())
-            outputs.append(printed)
         extension = "invoice-ubl.xml" if profile == "de-2026" else "invoice.html"
         form_name = f"{doc.get('number')}-{extension}"
         reopened_prints = [folder / "print" / form_name for folder in outputs]
@@ -103,20 +157,13 @@ def verify_service_export(checker: Path, runner: Path, profile: str, side: str,
             if (invoice_xml.findtext("{*}ID") != doc.get("number")
                     or invoice_xml.findtext("{*}LegalMonetaryTotal/{*}PayableAmount") != amounts[2]):
                 raise AssertionError("Unexpected UBL document number or payable total")
-        expected = f"{profile} reopened posted=1 entries=2 total_minor={total[2]}"
-        if any(expected != line for line in result_lines):
-            raise AssertionError((profile, side, total, result_lines))
         print_result.update({"bytes": reopened_prints[0].stat().st_size,
                              "sha256": _sha(reopened_prints[0]),
                              "readbacks": 2, "total_minor": total[2]})
         print_status = "reopened-and-byte-matched"
-        print_reason = result_lines[0]
+        print_reason = expected
     else:
         # Supplier documents do not use customer invoice print forms.
-        from year_boundary_test import ROOT
-        sys.path.insert(0, str(ROOT / "tools"))
-        import country_data
-        model = country_data.read_country(ROOT / "share/configurations" / profile / "configuration.lua")
         doc_type = int(doc.get("doc_type_id"))
         matching = [f for f in model["print_forms"] if f.get("doc_type_id") == doc_type]
         if matching:
@@ -128,6 +175,7 @@ def verify_service_export(checker: Path, runner: Path, profile: str, side: str,
         "profile": profile,
         "side": side,
         "native_readback": "exact-posting",
+        "management_reports": management,
         "print": {"status": print_status, "reason": print_reason,
                   "native_readback": print_result},
         "tax_report": {"status": "rendered-and-reopened-twice",

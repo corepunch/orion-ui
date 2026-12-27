@@ -45,6 +45,7 @@
   </topic>
 
   <topic id="reports" title="Read the trial balance" keywords="reports account card debit credit opening closing turnover totals period">
+    <p>Choose the internal Trial Balance or General Journal for a report based on exact posted amounts. Both use the selected booking period and exclude drafts. If a posting is missing its evidence, the export stops.</p>
     <p>Open Reports, then Trial Balance. Choose Settings (Ctrl+R) and set the start and end dates of the period you want to examine.</p>
     <image src="reports.jpg" caption="Trial Balance shows opening amounts, period turnover and closing amounts side by side." />
     <heading>Follow one account</heading>

@@ -5,6 +5,7 @@ accounts. It leaves four books in each for reviewed erasure. No route accepts
 a user-supplied historical seed, external file or customer book.
 """
 import argparse
+from copy import deepcopy
 import json
 import os
 from pathlib import Path
@@ -90,11 +91,78 @@ def offline(checker, runner, side, evidence):
     base = local.ACCOUNT
 
     class TestClient(Appwrite):
+        def __init__(self, *args):
+            super().__init__(*args)
+            self.active_uid = None
+            self.recovery_books = {}
+            self.partial_faults = set()
+            self.lost_ack_faults = set()
+            self.recovery_retry_tokens = {}
+
         @contextmanager
         def session(self, email, password, uid):
             with patch.object(local, "ACCOUNT", {**base, "$id": uid, "email": email}), \
                     patch.object(local, "EMAIL", email), super().session(email, password, uid) as session:
-                yield session
+                self.active_uid = uid
+                try:
+                    yield session
+                finally:
+                    self.active_uid = None
+
+        def rpc(self, operation, *, denial=None, **fields):
+            recovering = self.active_uid == second[2]
+            if not recovering:
+                return super().rpc(operation, denial=denial, **fields)
+            if operation == "seed":
+                result = super().rpc(operation, denial=denial, **fields)
+                self.recovery_books[result["b"]] = fields["name"]
+                return result
+            if operation != "save":
+                return super().rpc(operation, denial=denial, **fields)
+
+            book = fields["b"]
+            if book not in self.recovery_books:
+                return super().rpc(operation, denial=denial, **fields)
+            profile = self.recovery_books[book].split(":", 1)[0]
+            fake = self.http.tables
+            if fields["r"] == 1 and profile not in self.partial_faults:
+                rows_before = deepcopy(fake.rows)
+                transactions_before = set(fake.txs)
+                fake.partial_stage = True
+                super().rpc(operation, denial=(503, "unresolved_publication_reopen_or_retry_exact"), **fields)
+                require(fake.rows == rows_before, "Partial recovery stage changed published rows")
+                rolled_back = [tx for key, tx in fake.txs.items()
+                               if key not in transactions_before and tx["status"] == "rolled_back"]
+                require(len(rolled_back) == 1, "Partial recovery stage did not explicitly roll back")
+                require(not fake.partial_stage, "Partial-stage fault was never reached")
+                self.partial_faults.add(profile)
+                # Retry the exact request, retaining its original token.
+                result = super().rpc(operation, denial=denial, **fields)
+                require(result == {"b": book, "r": 2}, "Same-token recovery retry did not publish revision 2")
+                return result
+
+            if fields["r"] == 2 and denial is None and profile not in self.lost_ack_faults:
+                revisions_before = sum(table == "n_revisions" and row.get("book_key") == book
+                                       for (table, _), row in fake.rows.items())
+                fake.lost_commit = True
+                result = super().rpc(operation, denial=denial, **fields)
+                require(not fake.lost_commit, "Lost-ack fault did not reach a committed transaction")
+                revisions_after = sum(table == "n_revisions" and row.get("book_key") == book
+                                      for (table, _), row in fake.rows.items())
+                require(revisions_after == revisions_before + 1,
+                        "Lost acknowledgement did not leave exactly one committed posting")
+                self.lost_ack_faults.add(profile)
+                self.recovery_retry_tokens[fields["t"]] = (book, deepcopy(fake.rows))
+                return result
+
+            if fields.get("t") in self.recovery_retry_tokens:
+                retry_book, committed_rows = self.recovery_retry_tokens.pop(fields["t"])
+                require(retry_book == book, "Recovery token was reused for another book")
+                result = super().rpc(operation, denial=denial, **fields)
+                require(fake.rows == committed_rows, "Exact lost-ack retry changed committed data")
+                require(result == {"b": book, "r": 3}, "Exact lost-ack retry changed its receipt")
+                return result
+            return super().rpc(operation, denial=denial, **fields)
 
     client = TestClient(ENDPOINT, local.PROJECT, "ledger-v5")
     client.http = local.LocalAppwrite(unittest.TestCase())
@@ -104,6 +172,9 @@ def offline(checker, runner, side, evidence):
     with patch.dict(os.environ, env, clear=True), patch.object(function, "transport", client.http.transport):
         drill(client, first, second, side, checker, runner, side, evidence=evidence)
     require(len(client.http.revoked) == 8, "Unexpected session count")
+    require(client.partial_faults == set(PROFILES), "Did not rehearse partial stage for every recovery profile")
+    require(client.lost_ack_faults == set(PROFILES), "Did not rehearse lost acknowledgement for every recovery profile")
+    require(not client.recovery_retry_tokens, "A lost-ack retry was not observed")
     require(sum(table == "n_revisions" for table, _ in client.http.tables.rows) == 24,
             "Unexpected revision count across the two owners")
     with tempfile.TemporaryDirectory() as work:
