@@ -16,6 +16,7 @@ ledger_t *g_ledger;
 #include "apps/ledger/payload.c"
 #include "apps/ledger/issued_original.c"
 #include "apps/ledger/supplier_original.c"
+#include "apps/ledger/bank_statement.c"
 #include "apps/ledger/home.c"
 
 #ifdef LEDGER_TRUSTED_INTENT_PROTOTYPE

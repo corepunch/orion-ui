@@ -4,7 +4,7 @@ return {
     { id = 1, code = "gb-2026", name = "United Kingdom 2026 (development)", country = "United Kingdom", currency = "GBP", currency_code = "GBP", language = "en", tax_name = "VAT", tax_id_name = "VAT registration number", version = "0.1.2026", cash_account_id = 1, opening_account_id = 9, basis = "Development profile for domestic service invoices on invoice basis. Not a complete statutory accounting or filing solution. See COVERAGE.md. Reviewed 2026-10-28." },
   },
   import_options = {
-    { id = 1, enterprise_data_xml = false, onecd_file = false, onecd_stage_xml = false, unf_odata_catalogs = false },
+    { id = 1, enterprise_data_xml = false, onecd_file = false, onecd_stage_xml = false, unf_odata_catalogs = false, camt053_v08_preview = false },
   },
   subconto_kinds = {
     { id = 1, code = "counterparty", name = "Counterparty", table = "counterparties" },

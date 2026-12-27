@@ -4,7 +4,7 @@ return {
     { id = 1, opening_account_id = 33, currency_code = "EUR", cash_account_id = 6, payroll_account_id = 13, currency_units = "Euro", currency_gender = "m", cents_units = "Cent", cents_gender = "m", code = "de-2026", name = "Buchhaltung Deutschland 2026 (SKR 03)", country = "Deutschland", currency = "EUR", language = "de", tax_name = "USt", tax_id_name = "Steuernummer", version = "2.0.2026", basis = "Kontenrahmen SKR 03 (DATEV, Stand 2026) mit Automatikkonten je Steuersatz. Umsatzsteuer 19 % / 7 % (§ 12 UStG). Rechnungsangaben nach § 14 Abs. 4 UStG; E-Rechnung nach § 14 Abs. 1 UStG (Empfang ab 2025, Ausstellung ab 2027/2028). Lohnsteuer nach dem Tarif 2026 (§ 32a EStG, Grundfreibetrag 12.348 €) mit Vorsorgepauschale (§ 39b EStG); Sozialversicherung 2026: KV 14,6 % + Zusatzbeitrag 2,9 %, PV 3,6 %, RV 18,6 %, AV 2,6 %, BBG 5.812,50 € / 8.450 € monatlich (SV-Rechengrößenverordnung 2026). AfA linear und monatsgenau (§ 7 Abs. 1 EStG). Kassenbuch nach § 146 AO und GoBD." },
   },
   import_options = {
-    { id = 1, enterprise_data_xml = false, onecd_file = false, onecd_stage_xml = false, unf_odata_catalogs = false },
+    { id = 1, enterprise_data_xml = false, onecd_file = false, onecd_stage_xml = false, unf_odata_catalogs = false, camt053_v08_preview = true },
   },
   subconto_kinds = {
     { id = 1, code = "counterparty", name = "Geschäftspartner", table = "counterparties" },

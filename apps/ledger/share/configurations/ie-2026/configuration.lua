@@ -4,7 +4,7 @@ return {
     { id = 1, code = "ie-2026", name = "Ireland 2026 (development)", country = "Ireland", currency = "EUR", currency_code = "EUR", language = "en", tax_name = "VAT", tax_id_name = "VAT registration number", version = "0.2.2026", cash_account_id = 1, opening_account_id = 9, basis = "Development. 2026 domestic-service profile; Separate dated sale-only restaurant meal and 2027 management consultancy workflows. Not a filing solution. See COVERAGE.md; reviewed 2026-12-25." },
   },
   import_options = {
-    { id = 1, enterprise_data_xml = false, onecd_file = false, onecd_stage_xml = false, unf_odata_catalogs = false },
+    { id = 1, enterprise_data_xml = false, onecd_file = false, onecd_stage_xml = false, unf_odata_catalogs = false, camt053_v08_preview = false },
   },
   subconto_kinds = {
     { id = 1, code = "counterparty", name = "Counterparty", table = "counterparties" },
