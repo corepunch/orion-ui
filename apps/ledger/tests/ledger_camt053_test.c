@@ -19,7 +19,11 @@
 static const char camt_fixture[] = CAMT_ROOT CAMT_HEAD CAMT_BAL CAMT_SUM CAMT_ENTRY1 CAMT_ENTRY2 CAMT_ENTRY3 CAMT_END;
 static ledger_t bank_preview_book;
 static int bank_preview_writes;
-static bool bank_preview_save(void *ctx,const void *bytes,size_t n){(void)ctx;(void)bytes;(void)n;bank_preview_writes++;return false;}
+static bool bank_preview_save(void *ctx,const void *bytes,size_t n){
+  bank_preview_writes++;
+  return ctx && *(bool *)ctx && bytes && n;
+}
+static result_t statement_account_proc(window_t *win,uint32_t msg,uint32_t wp,void *arg);
 static result_t camt053_preview_proc(window_t *win,uint32_t msg,uint32_t wp,void *arg);
 static char *bank_replace(const char *source,const char *needle,const char *replacement){
   const char *p=strstr(source,needle);if(!p)return NULL;
@@ -56,7 +60,7 @@ static char *bank_country_fixture(const char *source,const bank_profile_t *profi
   }
   return result;
 }
-static bool bank_open_book(const bank_profile_t *profile){
+static bool bank_open_provider(const bank_profile_t *profile, bool *setup){
   memset(&bank_preview_book,0,sizeof(bank_preview_book));g_ledger=&bank_preview_book;bank_preview_writes=0;
   const char *config=profile->config,*iban=profile->iban,*country=profile->country;
   char path[256];snprintf(path,sizeof(path),"%s/configuration.lua",config);
@@ -64,14 +68,61 @@ static bool bank_open_book(const bank_profile_t *profile){
   g_ledger->ib=create_database_with_schema("ib","ledger_ib",ledger_cloud_book_schema(),"");
   if(!g_ledger->cfg||!g_ledger->ib)return false;
   char xml[512];
-  snprintf(xml,sizeof(xml),"<ib orion-version=\"11\"><organizations><organization id=\"1\" name=\"QA only\" country_code=\"%s\"/></organizations><bank_accounts><bank_account id=\"1\" organization_id=\"1\" number=\"%s\"/></bank_accounts></ib>",
-     country,iban);
-  if(!db_schema_xml_open_provider(g_ledger->ib,xml,strlen(xml),bank_preview_save,NULL))return false;
+  char account[192]="";
+  if(!setup)snprintf(account,sizeof(account),"<bank_accounts><bank_account id=\"1\" organization_id=\"1\" number=\"%s\"/></bank_accounts>",iban);
+  snprintf(xml,sizeof(xml),"<ib orion-version=\"11\"><organizations><organization id=\"1\" name=\"QA only\" country_code=\"%s\"/></organizations>%s</ib>",
+     country,account);
+  if(!db_schema_xml_open_provider(g_ledger->ib,xml,strlen(xml),bank_preview_save,setup))return false;
   register_database("cfg",g_ledger->cfg);register_database("ib",g_ledger->ib);return ledger_script_open(config,NULL);
 }
+static bool bank_open_book(const bank_profile_t *profile){return bank_open_provider(profile,NULL);}
 static void bank_close_book(void){
   ledger_script_close();unregister_database("ib");unregister_database("cfg");database_discard_on_destroy(g_ledger->ib);
   destroy_database(g_ledger->ib);destroy_database(g_ledger->cfg);g_ledger=NULL;
+}
+static void test_statement_account(const bank_profile_t *profile){
+  char title[144];
+  snprintf(title,sizeof(title),"%s one own statement account: cancellation, validation, failed save and retry",profile->country);
+  TEST(title);
+  bool accept=false;
+  ASSERT_TRUE(bank_open_provider(profile,&accept));
+  database_t *ib=g_ledger->ib;
+  void *org=(void*)send_db_message(ib,dbFind,TABLE_ORGANIZATIONS,(void*)(intptr_t)1);
+  ASSERT_NOT_NULL(org);
+  window_t *dialog=create_window_from_form(&ledger_statement_account_form,0,0,NULL,statement_account_proc,0,org);
+  ASSERT_NOT_NULL(dialog);
+  uint32_t result=UINT32_MAX;dialog->userdata2=&result;
+  send_message(dialog,evCommand,MAKEDWORD(ID_STATEMENT_ACCOUNT_CANCEL,btnClicked),get_window_item(dialog,ID_STATEMENT_ACCOUNT_CANCEL));
+  ASSERT(result==0&&!is_window(dialog)&&!bank_preview_writes&&!ib->dirty,"cancel without saving");
+  dialog=create_window_from_form(&ledger_statement_account_form,0,0,NULL,statement_account_proc,0,org);
+  ASSERT_NOT_NULL(dialog);result=UINT32_MAX;dialog->userdata2=&result;
+  window_t *iban=get_window_item(dialog,ID_STATEMENT_ACCOUNT_IBAN);
+  window_t *label=get_window_item(dialog,ID_STATEMENT_ACCOUNT_LABEL);
+  window_t *submit=get_window_item(dialog,ID_STATEMENT_ACCOUNT_SUBMIT);
+  window_t *hint=get_window_item(dialog,ID_STATEMENT_ACCOUNT_HINT);
+  uint32_t add=MAKEDWORD(ID_STATEMENT_ACCOUNT_SUBMIT,btnClicked);
+  ASSERT(iban&&label&&submit&&hint,"statement setup controls");
+  const char *foreign=!strcmp(profile->country,"DE")?GB_TEST_IBAN:bank_profiles[0].iban;
+  send_message(iban,edSetText,0,(void*)foreign);
+  send_message(dialog,evCommand,add,submit);
+  ASSERT(is_window(dialog)&&hint->title[0]&&!bank_preview_writes&&!ib->dirty,"refuse foreign IBAN before saving");
+  char spaced[64];snprintf(spaced,sizeof(spaced),"%.4s %s",profile->iban,profile->iban+4);
+  send_message(iban,edSetText,0,spaced);
+  char too_long[161];memset(too_long,'x',sizeof(too_long)-1);too_long[160]=0;
+  send_message(label,edSetText,0,too_long);
+  send_message(dialog,evCommand,add,submit);
+  ASSERT(is_window(dialog)&&!bank_preview_writes&&!ib->dirty,"never truncate a long account label");
+  send_message(label,edSetText,0,"QA account");
+  send_message(dialog,evCommand,add,submit);
+  ASSERT(is_window(dialog)&&bank_preview_writes==1&&!ib->dirty,"failed provider save rolls back and keeps the dialog open");
+  ASSERT_FALSE(send_db_message(ib,dbFind,TABLE_BANK_ACCOUNTS,(void*)(intptr_t)1));
+  accept=true;
+  send_message(dialog,evCommand,add,submit);
+  ASSERT(result==1&&!is_window(dialog)&&bank_preview_writes==2&&!ib->dirty,"one accepted change on retry");
+  const db_bank_account_t *saved=(const void*)send_db_message(ib,dbFind,TABLE_BANK_ACCOUNTS,(void*)(intptr_t)1);
+  ASSERT(saved&&saved->organization_id==1&&!saved->counterparty_id&&!saved->currency_id&&
+    !strcmp(saved->number,profile->iban)&&!strcmp(saved->name,"QA account"),"own canonical base-currency account");
+  bank_close_book();PASS();
 }
 static void test_bank_preview(const bank_profile_t *profile){
   const char *country=profile->country;
@@ -287,6 +338,7 @@ int main(void){
   TEST_START("Ledger DE/GB/IE/MT read-only bank statement preview");
   test_env_init();ui_set_language("en");DB_CLASS(db_schema_xml);DB_CLASS(ledger_ib);
   for(size_t i=0;i<ARRAY_LEN(bank_profiles);i++){
+    test_statement_account(&bank_profiles[i]);
     test_bank_preview(&bank_profiles[i]);test_bank_refused(&bank_profiles[i]);
   }
   test_country_gate();

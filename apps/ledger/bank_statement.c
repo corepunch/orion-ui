@@ -128,7 +128,7 @@ static bool camt_previous_day(const char *from,const char *prior){
   if(--m==0){m=12;y--;}
   return py==y&&pm==m&&pd==days[m-1]+(m==2&&y%4==0&&(y%100!=0||y%400==0));
 }
-static bool camt_iban(const char *text,const char *country,char out[LEDGER_IBAN_MAX+1]){
+bool ledger_camt053_iban(const char *text,const char *country,char out[LEDGER_IBAN_MAX+1]){
   // SWIFT IBAN Registry. GB and IE share a BBAN layout. Only MT permits
   // alphanumeric account digits following the five-digit sort code.
   bool mt=!strcmp(country,"MT"),de=!strcmp(country,"DE");
@@ -158,7 +158,7 @@ static bool camt_account(database_t *ib,const char *iban,const char *country,con
   bool ok=!ib->error[0];int count=0;
   for(result_node_t *n=rows;n;n=n->next){
     const db_bank_account_t *a=*(db_bank_account_t**)n->data;char normalized[LEDGER_IBAN_MAX+1];
-    if(!a||!camt_iban(a->number,country,normalized)||strcmp(iban,normalized))continue;
+    if(!a||!ledger_camt053_iban(a->number,country,normalized)||strcmp(iban,normalized))continue;
     count++;
     const db_currency_t *currency=a->currency_id?(const void*)send_db_message(ib,dbFind,TABLE_CURRENCIES,(void*)(intptr_t)a->currency_id):NULL;
     if(a->organization_id!=1||a->counterparty_id||
@@ -308,7 +308,7 @@ bool ledger_camt053_review(database_t *ib,database_t *cfg,const void *bytes,size
   why="Statement must identify exactly one recorded own account by country IBAN and base currency.";
   if(!camt_only(acct,"|Id|Ccy|Nm|Svcr|")||camt_count(acct,"Nm")>1||camt_count(acct,"Svcr")>1||!camt_only(aid,"|IBAN|")||
      !camt_eq(acct,"Ccy",currency)||!camt_text(aid,"IBAN",iban,sizeof(iban))||
-     !camt_iban(iban,country,out->iban)||!camt_account(ib,out->iban,country,currency,&out->own_account_id))goto done;
+     !ledger_camt053_iban(iban,country,out->iban)||!camt_account(ib,out->iban,country,currency,&out->own_account_id))goto done;
   memcpy(out->currency,currency,4);
   why="Missing, duplicate, non-booked or inconsistent opening/closing balances.";
   if(camt_count(stmt,"Bal")!=2)goto done;

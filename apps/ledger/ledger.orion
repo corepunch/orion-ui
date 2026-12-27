@@ -2525,6 +2525,27 @@
       <Button name="delete" text="Request account deletion..."/>
       <Button name="close" text="Close" flags="BUTTON_DEFAULT"/>
     </form>
+    <form name="statement_account" title="Bank account for statements" width="520" padding="18" spacing="10" focus="iban">
+      <Label name="company" font="title"/>
+      <Label text="Use a synthetic IBAN only. One account per book."/>
+      <Label text="You cannot edit or remove this account once saved." color="secondary"/>
+      <GridView name="fields" spacing="8">
+        <Column name="labels" width="auto">
+          <Label text="IBAN" v-align="center"/>
+          <Label text="Name (optional)" v-align="center"/>
+        </Column>
+        <Column name="inputs">
+          <TextBox name="iban"/>
+          <TextBox name="label"/>
+        </Column>
+      </GridView>
+      <Label name="hint" color="error"/>
+      <StackView name="actions" orientation="horizontal" spacing="8">
+        <Space name="flex"/>
+        <Button name="submit" text="Add account" flags="BUTTON_DEFAULT"/>
+        <Button name="cancel" text="Cancel"/>
+      </StackView>
+    </form>
     <form name="account_deletion" title="Request account deletion" width="510" spacing="10" padding="18" focus="password">
       <Label text="Review your account deletion request" font="title"/>
       <Label text="Save a copy of your books before submitting your request."/>
