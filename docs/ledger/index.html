@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ledger Бухгалтерия</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Ledger — лёгкая бухгалтерия с двойной записью: документы, проводки, зарплата, закрытие месяца, печатные формы и импорт из 1С. Без сервера, без лицензий и без программиста 1С.">
+<meta name="description" content="Ledger R1 — тестовая облачная бухгалтерия для Германии, Великобритании, Ирландии и Мальты. Проверяйте проводки, банковские выписки и отчёты на учебных данных.">
 <link rel="alternate" hreflang="de" href="de/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,9 +20,8 @@
     <nav class="section-nav" aria-label="Разделы">
       <a href="lua-api.html">Lua API</a>
       <a href="#download">Скачать</a>
-      <a href="#scripts">Скрипты</a>
-      <a href="#features">Возможности</a>
-      <a href="#migrate">Переезд из 1С</a>
+      <a href="#preview">Что нового</a>
+      <a href="#examples">Примеры из исходников</a>
     </nav>
     <nav class="language-switch" aria-label="Язык сайта">
       <span aria-current="page" lang="ru">Русский</span>
@@ -35,42 +34,41 @@
   <div class="wrap">
     <div class="hero-grid">
       <div class="hero-copy">
-        <div class="eyebrow">Бухгалтерия с двойной записью · Windows, macOS, Linux</div>
-        <h1>Бухгалтерия, которой <em>не нужен программист&nbsp;1С</em></h1>
-        <p class="lead">Ledger ведёт документы, проводки, зарплату, основные средства, валюту и закрытие месяца. Для повседневных задач есть 18 Lua-сценариев с поиском по тегам: от проверки дублей до печати этикеток и сборки заказов.</p>
+        <div class="eyebrow"><span class="pill">Ledger R1</span> Предварительная версия · 1.0.14</div>
+        <h1>Учёт услуг в <em>четырёх странах</em></h1>
+        <p class="lead">Проведите продажу или покупку, сверьте журнал с отчётом по НДС и заблокируйте проверенные даты. В облачной версии R1 используйте только вымышленные данные.</p>
         <div class="cta-row">
-          <a class="btn btn-primary" href="#download">Скачать бесплатно</a>
-          <a class="btn btn-ghost" href="#scripts">Как это работает без программиста</a>
+          <a class="btn btn-primary" href="#download">Доступные сборки</a>
+          <a class="btn btn-ghost" href="#preview">Что нового</a>
         </div>
       </div>
-      <div class="entry" role="figure" aria-label="Проводки по статье «Внедрение»: все расходы на программиста равны нулю">
-        <div class="entry-cap"><span>Операция ОП-0001 · Внедрение учёта</span><span aria-hidden="true">✕</span></div>
+      <div class="entry" role="figure" aria-label="Продажа услуги · Германия">
+        <div class="entry-cap"><span>Продажа услуги · Германия</span><span>EUR</span></div>
         <div class="entry-scroll">
           <table>
-            <thead><tr><th>Дт</th><th>Кт</th><th class="num">Сумма</th><th>Содержание</th></tr></thead>
+            <thead><tr><th>Счёт</th><th class="num">Продажа</th><th class="num">НДС</th><th class="num">Итого</th></tr></thead>
             <tbody>
-              <tr class="strike"><td>26</td><td>60.01</td><td class="num">0,00</td><td class="txt">Доработка конфигурации программистом 1С</td></tr>
-              <tr class="strike"><td>26</td><td>60.01</td><td class="num">0,00</td><td class="txt">Обновление релиза через партнёра</td></tr>
-              <tr class="strike"><td>26</td><td>60.01</td><td class="num">0,00</td><td class="txt">Сервер, СУБД и клиентские лицензии</td></tr>
-              <tr class="hit"><td>26</td><td>60.01</td><td class="num">0,00</td><td class="txt">Ledger, лицензия GPL-3</td></tr>
+              <tr class="hit"><td>AR-0001</td><td class="num">20,06</td><td class="num">3,81</td><td class="num">23,87</td></tr>
+              <tr><td>Проводки</td><td class="num" colspan="3">2 записи</td></tr>
+              <tr><td>Журнал</td><td class="num" colspan="3">Сверен</td></tr>
+              <tr><td>Период</td><td class="num" colspan="3">Закрыт по 02.01.2027</td></tr>
             </tbody>
-            <tfoot><tr><td colspan="2">Итого</td><td class="num">0,00</td><td></td></tr></tfoot>
           </table>
         </div>
       </div>
     </div>
     <div class="hero-shot">
-      <img src="img/ru/hero.png" width="1280" height="800" alt="Главная страница Ledger на примере ООО «Ромашка»: задачи бухгалтера, остатки в кассе и на счетах, расчёты и последние документы">
+      <img src="img/de/hero.png" width="1280" height="800" alt="Немецкая учебная компания Musterfirma GmbH в Ledger">
     </div>
   </div>
 </section>
 
 <div class="facts">
   <div class="wrap">
-    <div class="fact"><b>1,7&nbsp;МБ</b><span>вся программа вместе с библиотеками интерфейса</span></div>
-    <div class="fact"><b>0,7&nbsp;с</b><span>от запуска до готового журнала документов</span></div>
-    <div class="fact"><b>10&nbsp;000</b><span>проводок открываются за 2 секунды даже без видеокарты</span></div>
-    <div class="fact"><b>0&nbsp;₽</b><span>за лицензии: открытый код GPL-3, без сервера и платформы</span></div>
+    <div class="fact"><b>DE</b><span>Германия · EUR</span></div>
+    <div class="fact"><b>GB</b><span>Великобритания · GBP</span></div>
+    <div class="fact"><b>IE</b><span>Ирландия · EUR</span></div>
+    <div class="fact"><b>MT</b><span>Мальта · EUR</span></div>
   </div>
 </div>
 
@@ -79,7 +77,8 @@
     <div class="head">
       <div class="eyebrow">Скачать</div>
       <h2>Windows, macOS и Linux</h2>
-      <p>Одна и та же программа на трёх системах, с одинаковыми базами: файл, сохранённый на Windows, открывается на Mac и в Linux. Установка не нужна: распакуйте архив и запустите.</p>
+      <p class="published">Опубликованная версия · <a data-release-tag href="https://github.com/corepunch/orion-ui/releases/latest">GitHub Releases</a></p>
+      <p>Ссылки ведут на последний опубликованный выпуск Orion. Для облачной версии R1 требуется сборка 1.0.14 или новее и подключение к интернету.</p>
     </div>
     <!-- OS logos: Phosphor core fill weight, rev. 2b75f3a (MIT, see PHOSPHOR-LICENSE) -->
     <div class="downloads">
@@ -88,14 +87,33 @@
       <a class="dl" data-os="linux" href="https://github.com/corepunch/orion-ui/releases/latest/download/ledger-linux-x86_64.tar.gz"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M161.22,209.74a4,4,0,0,1-3.31,6.26H98.1a4,4,0,0,1-3.31-6.26,40,40,0,0,1,66.43,0Zm68.93,3.37a8.29,8.29,0,0,1-6.43,2.89H184.56a4,4,0,0,1-3.76-2.65,56,56,0,0,0-105.59,0A4,4,0,0,1,71.45,216H32.23a8.2,8.2,0,0,1-6.42-2.93A8,8,0,0,1,25.75,203c.06-.07,7.64-9.78,15.12-28.72C47.77,156.8,56,127.64,56,88a72,72,0,0,1,144,0c0,39.64,8.23,68.8,15.13,86.28,7.48,18.94,15.06,28.65,15.13,28.74A8,8,0,0,1,230.15,213.11ZM88,100a12,12,0,1,0,12-12A12,12,0,0,0,88,100Zm79.16,32.42a8,8,0,0,0-10.73-3.58L128,143.06,99.58,128.84a8,8,0,0,0-7.15,14.32l32,16a8,8,0,0,0,7.15,0l32-16A8,8,0,0,0,167.16,132.42ZM168,100a12,12,0,1,0-12,12A12,12,0,0,0,168,100Z"/></svg><span><b>Скачать для Linux</b><small>x86-64 · tar.gz</small></span></a>
     </div>
     <div class="dl-notes">
-      <p>Windows: распакуйте и запустите <code>ledger\bin\ledger.exe</code>.</p>
+      <p>Windows: распакуйте и запустите <code>ledger\bin\ledger.exe</code>. Облако R1 в Windows недоступно.</p>
       <p>macOS: распакуйте ZIP и перенесите Ledger в папку «Программы».</p>
       <p>Linux: <code>tar xzf ledger-linux-x86_64.tar.gz</code> и <code>./ledger/bin/ledger</code>. Нужны OpenGL, X11 или XWayland и libxml2.</p>
     </div>
     <p class="dl-more">Все сборки и контрольные суммы SHA-256 — на <a href="https://github.com/corepunch/orion-ui/releases">странице релизов</a>.</p>
-    <p class="dl-more">Новые сценарии описаны для <a href="https://github.com/corepunch/orion-ui/tree/main/apps/ledger">текущего исходного кода</a>. В опубликованных сборках они могут ещё отсутствовать.</p>
   </div>
 </section>
+
+<section class="band alt" id="preview">
+  <div class="wrap">
+    <div class="head">
+      <div class="eyebrow">Orion 1.0.14 · Только тестовые данные</div>
+      <h2>Что изменилось в Ledger R1</h2>
+    </div>
+    <div class="release-features">
+        <div><h3>Проводки и отчёты</h3><p>В личной книге можно провести покупку или продажу услуги. Войдите заново и проверьте журнал, обороты и расчёт НДС.</p></div>
+        <div><h3>Проверка выписки</h3><p>Добавьте один тестовый IBAN и откройте выписку camt.053.001.08. Ledger проверит валюту и суммы на устройстве. В облаке банковские проводки не создаются.</p></div>
+        <div><h3>Защита периода</h3><p>В меню «Документы» выберите «Закрыть учётный период». Черновики по выбранную дату включительно нужно провести или удалить. Снять блокировку нельзя.</p></div>
+        <div><h3>Демо и аккаунт</h3><p>Для знакомства без регистрации откройте немецкую демокомпанию. Доступ действует один час. В личной книге перед запросом удаления сохраните копию. После подачи запроса доступ к книгам блокируется на время проверки.</p></div>
+    </div>
+    <p class="dl-more"><a href="https://github.com/corepunch/orion-ui/blob/main/apps/ledger/docs/four-country-r1.md">Проверенные сценарии и ограничения R1</a></p>
+  </div>
+</section>
+
+<details id="examples">
+  <summary class="wrap">Примеры из исходного кода</summary>
+  <p class="wrap">Ниже приведены примеры для разработчиков, включая локальные конфигурации. Часть этих функций недоступна в облачной версии R1.</p>
 
 <section class="band alt" id="lite">
   <div class="wrap">
@@ -279,14 +297,12 @@ print(#result)</pre>
   </div>
 </section>
 
+</details>
+
 <section class="final">
-  <p class="wrap">Примеры ниже относятся к актуальному исходному коду. Ранее выпущенная сборка может отличаться.</p>
   <div class="wrap">
-    <h2>Попробуйте на демо-базе</h2>
-    <p>Демо-база ООО «Ромашка» уже проведена: остатки, поставки, продажи, валюта, зарплата за март и закрытие месяца. Для нагрузки есть готовые базы на 10 000 проводок.</p>
-<pre class="code"><span class="c"># или соберите из исходников</span>
-make build/bin/ledger share
-build/bin/ledger --config ru-2026 --lang ru</pre>
+    <h2>Попробуйте на учебных данных</h2>
+    <p>Облачная версия работает через Appwrite во Франкфурте. Не загружайте реальные данные клиентов. Подача деклараций недоступна.</p>
     <div class="cta-row">
       <a class="btn btn-primary" href="#download">Скачать для Windows, macOS или Linux</a>
       <!-- Phosphor core github-logo (regular), rev. 2b75f3a. MIT (see PHOSPHOR-LICENSE in docs/ledger). -->
