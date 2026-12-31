@@ -180,6 +180,15 @@ static void test_frames(void) {
 
   handle_menu_command(ID_ANIM_TRACE);
   ASSERT_EQUAL(state(ID_ANIM_TRACE), g_app->anim_trace_enabled ? TBSTATE_CHECKED : 0);
+  // Quick Access toggles the onion skin, and both buttons show it.
+  bool trace = g_app->anim_trace_enabled;
+  for (int i = 0; i < 2; i++) {
+    send_message(quick_bar, evCommand, MAKEDWORD(ID_ANIM_TRACE, btnClicked), NULL);
+    trace = !trace;
+    ASSERT_EQUAL(g_app->anim_trace_enabled, trace);
+    ASSERT_EQUAL(state(ID_ANIM_TRACE), trace ? TBSTATE_CHECKED : 0);
+    ASSERT_EQUAL(send_message(quick_bar, tbGetState, ID_ANIM_TRACE, NULL), trace ? TBSTATE_CHECKED : 0);
+  }
   ribbon_teardown();
   PASS();
 }
