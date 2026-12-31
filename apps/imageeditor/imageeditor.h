@@ -734,8 +734,7 @@ result_t win_color_palette_proc(window_t *win, uint32_t msg, uint32_t wparam, vo
 void canvas_win_set_zoom(window_t *canvas_win, int new_scale);
 void canvas_win_set_scale(window_t *canvas_win, float new_scale);
 
-// Fit the canvas to the viewport at the largest integer zoom that shows the
-// whole image — equivalent to Photoshop's "Fit on Screen" (Ctrl+0).
+// Fit and center the canvas (Ctrl+0); PencilTest uses continuous zoom.
 void canvas_win_fit_zoom(window_t *canvas_win);
 void imageeditor_format_zoom(char *buf, size_t buf_sz, float scale);
 float imageeditor_fit_scale_for_viewport(int content_w, int content_h,
