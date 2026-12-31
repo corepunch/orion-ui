@@ -6,7 +6,7 @@
 #include "apps/imageeditor/imageeditor.h"
 #include "apps/imageeditor/tools/tools.h"
 
-// Pencil Test as its own application: the ribbon is all the chrome there is.
+// Pencil Test as its own application: ribbon plus persistent frame strip.
 
 app_state_t *g_app;
 int g_bw_retina_scale = 1;
@@ -45,20 +45,27 @@ static void click_item(int ident) {
   dispatch_message(&ev);
 }
 
-static void test_ribbon_is_the_only_chrome(void) {
-  TEST("the ribbon is the only chrome: the drawing reaches both sides and the bottom");
+static void test_ribbon_and_timeline_chrome(void) {
+  TEST("the ribbon and timeline leave an edge-to-edge workspace between them");
   canvas_doc_t *doc = ribbon_setup();
   ASSERT_NOT_NULL(doc);
   window_t *rb = g_app->ribbon_win;
   ASSERT_NOT_NULL(rb);
   ASSERT(app_chrome_ribbon(g_app->chrome_win) == rb && g_app->menubar_win == rb, "the ribbon stands where the menu bar did");
-  ASSERT(!g_app->tool_win && !g_app->color_win && !g_app->tool_options_win && !g_app->timeline_win, "no rail, colour strip, options strip or timeline");
+  ASSERT(!g_app->tool_win && !g_app->color_win && !g_app->tool_options_win, "no rail, colour strip or options strip");
+  window_t *timeline = g_app->timeline_win;
+  ASSERT_NOT_NULL(timeline);
+  ASSERT_TRUE(window_has_state(timeline, WINDOW_STATE_VISIBLE));
+  ASSERT_EQUAL(timeline->dock->side, DOCK_BOTTOM);
+  ASSERT_EQUAL(timeline->frame.x, 0);
+  ASSERT_EQUAL(timeline->frame.w, 1080);
   ASSERT_NOT_NULL(g_app->main_toolbar_win);   // the Quick Access Toolbar
   irect16_t area = imageeditor_document_workspace_rect();
   ASSERT_EQUAL(area.x, 0);
   ASSERT_EQUAL(area.w, 1080);
   ASSERT_EQUAL(area.y, rb->frame.y + rb->frame.h);
-  ASSERT_EQUAL(area.y + area.h, 758);
+  ASSERT_EQUAL(area.y + area.h, timeline->frame.y);
+  ASSERT_EQUAL(timeline->frame.y + timeline->frame.h, 758);
   // One row by default; three rows and the fold are a click away, and the drawing follows.
   ASSERT_EQUAL(send_message(rb, rbGetLayout, 0, NULL), RIBBON_LAYOUT_SIMPLIFIED);
   int one_row = area.y;
@@ -189,6 +196,64 @@ static void test_frames(void) {
     ASSERT_EQUAL(state(ID_ANIM_TRACE), trace ? TBSTATE_CHECKED : 0);
     ASSERT_EQUAL(send_message(quick_bar, tbGetState, ID_ANIM_TRACE, NULL), trace ? TBSTATE_CHECKED : 0);
   }
+  ribbon_teardown();
+  PASS();
+}
+
+static void test_timeline_scrub(void) {
+  TEST("the bottom frame strip follows the active cel, scrubs the whole film and fits portrait touch layouts");
+  canvas_doc_t *doc = ribbon_setup();
+  ASSERT_NOT_NULL(doc);
+  window_t *strip = g_app->timeline_win;
+  ASSERT_NOT_NULL(strip);
+  for (int i = 0; i < 30; ++i) handle_menu_command(ID_ANIM_NEW_FRAME);
+  ASSERT_EQUAL(doc->anim->frame_count, 31);
+  toolbar_state_t *tb = window_toolbar_state(strip);
+  ASSERT_NOT_NULL(tb);
+  int slider_ident = 0;
+  for (int i = 0; i < tb->item_count; ++i)
+    if (tb->items[i].type == TOOLBAR_ITEM_SLIDER) slider_ident = tb->items[i].ident;
+  ASSERT_TRUE(slider_ident > 0);
+  window_t *slider = get_window_item(strip, slider_ident);
+  ASSERT_NOT_NULL(slider);
+  ASSERT_EQUAL(send_message(slider, slGetPos, 0, NULL), 30);
+  slider_range_t range;
+  ASSERT_TRUE(send_message(slider, slGetRange, 0, &range));
+  ASSERT_EQUAL(range.min_val, 0);
+  ASSERT_EQUAL(range.max_val, 30);
+  // Capture must survive every frame selection during the same drag.
+  send_message(slider, evLeftButtonDown, MAKEDWORD(slider->frame.w / 2, slider->frame.h / 2), NULL);
+  send_message(slider, evMouseMove, MAKEDWORD(0, slider->frame.h / 2), NULL);
+  ASSERT_EQUAL(doc->anim->active_frame, 0);
+  ASSERT_TRUE(get_window_item(strip, slider_ident) == slider);
+  send_message(slider, evMouseMove, MAKEDWORD(slider->frame.w, slider->frame.h / 2), NULL);
+  ASSERT_EQUAL(doc->anim->active_frame, 30);
+  send_message(slider, evLeftButtonUp, 0, NULL);
+  ASSERT_TRUE(doc->anim->frames[0].cel->data == NULL);
+  // Last visible numbered cell is selected; tapping its neighbor selects a frame.
+  int selected = -1;
+  for (int i = 1; i < tb->item_count; ++i)
+    if (tb->items[i].type == TOOLBAR_ITEM_CUSTOM && (tb->items[i].state & TBSTATE_CHECKED)) selected = i;
+  ASSERT_TRUE(selected > 1);
+  irect16_t rect = tb->item_rects[selected - 1];
+  uint32_t point = MAKEDWORD(rect.x + rect.w / 2, rect.y + rect.h / 2);
+  send_message(strip->toolbar, evLeftButtonDown, point, NULL);
+  send_message(strip->toolbar, evLeftButtonUp, point, NULL);
+  ASSERT_EQUAL(doc->anim->active_frame, 29);
+  ASSERT_EQUAL(send_message(slider, slGetPos, 0, NULL), 29);
+  click_item(ID_MODE_INK);
+  ASSERT_TRUE(window_has_state(strip, WINDOW_STATE_VISIBLE));
+  ui_update_screen_size(390 * UI_WINDOW_SCALE, 844 * UI_WINDOW_SCALE);
+  send_message(g_app->chrome_win, evDisplayChange, MAKEDWORD(390, 844), NULL);
+  ASSERT_EQUAL(strip->frame.w, 390);
+  ASSERT_EQUAL(strip->frame.y + strip->frame.h, 844);
+  tb = window_toolbar_state(strip);
+  for (int i = 0; i < tb->item_count; ++i)
+    ASSERT_TRUE(tb->item_rects[i].x + tb->item_rects[i].w <= strip->frame.w);
+  slider = get_window_item(strip, slider_ident);
+  ASSERT_NOT_NULL(slider);
+  ASSERT_EQUAL(send_message(slider, slGetPos, 0, NULL), 29);
+  ASSERT_EQUAL(imageeditor_document_workspace_rect().y + imageeditor_document_workspace_rect().h, strip->frame.y);
   ribbon_teardown();
   PASS();
 }
@@ -326,12 +391,13 @@ static void test_bouncing_ball_example(void) {
 
 int main(void) {
   TEST_START("Pencil Test ribbon");
-  test_ribbon_is_the_only_chrome();
+  test_ribbon_and_timeline_chrome();
   test_modes_and_tools();
   test_mode_tutorial();
   test_mode_labels_fit();
   test_sliders();
   test_frames();
+  test_timeline_scrub();
   test_coloring_examples();
   test_bouncing_ball_example();
   TEST_END();
