@@ -153,6 +153,8 @@
   <string source="Changes applied." where="code">Изменения применены.</string>
   <string source="Only unused drawings can be deleted." where="code">Удалять можно только неиспользуемые рисунки.</string>
   <string source="Use an existing cel and 1–65535 ms." where="code">Укажите существующий цел и 1–65535 мс.</string>
-  <string source="Drag up for later frames, down for earlier frames" where="code">Перетащите вверх для следующих кадров, вниз для предыдущих</string>
-  <string source="Drag left for later frames, right for earlier frames" where="code">Перетащите влево для следующих кадров, вправо для предыдущих</string>
+  <string source="Play / Pause" where="code">Воспроизведение / пауза</string>
+  <string source="Scrub frames" where="code">Прокрутка кадров</string>
+  <string source="Previous Frame" where="code">Предыдущий кадр</string>
+  <string source="Next Frame" where="code">Следующий кадр</string>
 </strings>

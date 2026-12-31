@@ -339,8 +339,9 @@ view, and customising the Quick Access Toolbar at run time.
 ## PencilTest Flipbook mini
 
 PencilTest's standalone editor opens documents fitted to the available canvas.
-The floating Flipbook mini contains play/pause, previous and next frame, a
-notched relative scrub wheel, and a noninteractive current/total frame label.
+The floating Flipbook mini contains play/pause, a notched relative scrub
+wheel, and previous/next frame, in that order. Tooltips use concise action
+names. There is no frame-count label in the mini.
 The ordinary floating toolbar starts vertically at the left of the canvas.
 Drag the wheel up to advance and down to rewind (left/right when horizontal),
 without jumping on initial contact. The standard grip moves the toolbar;

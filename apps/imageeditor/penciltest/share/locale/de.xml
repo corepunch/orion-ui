@@ -153,6 +153,8 @@
   <string source="Changes applied." where="code">Änderungen übernommen.</string>
   <string source="Only unused drawings can be deleted." where="code">Nur unbenutzte Zeichnungen können gelöscht werden.</string>
   <string source="Use an existing cel and 1–65535 ms." where="code">Vorhandenes Cel und 1–65535 ms verwenden.</string>
-  <string source="Drag up for later frames, down for earlier frames" where="code">Nach oben ziehen für spätere Bilder, nach unten für frühere</string>
-  <string source="Drag left for later frames, right for earlier frames" where="code">Nach links ziehen für spätere Bilder, nach rechts für frühere</string>
+  <string source="Play / Pause" where="code">Wiedergabe / Pause</string>
+  <string source="Scrub frames" where="code">Bilder durchblättern</string>
+  <string source="Previous Frame" where="code">Vorheriges Bild</string>
+  <string source="Next Frame" where="code">Nächstes Bild</string>
 </strings>
