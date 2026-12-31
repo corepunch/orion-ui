@@ -2,7 +2,7 @@ CC ?= gcc
 CFLAGS ?= -Wall -Wextra -std=c11
 OBJDIR ?= .
 ARCHIVE ?= libcommdlg.a
-OBJS = $(addprefix $(OBJDIR)/,dialog.o filepicker.o msgbox.o splash.o)
+OBJS = $(addprefix $(OBJDIR)/,dialog.o filepicker.o msgbox.o splash.o project_gallery.o)
 
 all: $(ARCHIVE)
 

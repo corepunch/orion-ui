@@ -6,6 +6,8 @@
 #include "test_graphics.h"
 #include "apps/imageeditor/imageeditor.h"
 #include "apps/imageeditor/commands/commands.h"
+#include <orion/commdlg/project_gallery.h>
+#include <orion/user/svg_icon_loader.h>
 #include <sys/stat.h>
 #include <utime.h>
 
@@ -66,80 +68,134 @@ static void test_preview_background(void) {
   PASS();
 }
 
-static uint32_t desired_command;
-static int gallery_count;
-static char first_name[256];
-static bool browse_enabled, open_enabled, preview_selects_card;
-static bool choose_second;
-static const char *gallery_screenshot;
-static bool screenshot_saved;
-static void project_dialog_create(window_t *win, uint32_t msg, uint32_t wp, void *lp, void *ud) {
+static window_t *startup_browser(const char *folder,bool examples) {
+  if(!pencil_project_show_directory(g_app->chrome_win,folder,true,examples)) return NULL;
+  return g_app->project_gallery_win;
+}
+static void cancel_modal_gallery(window_t *win, uint32_t msg, uint32_t wp, void *lp, void *ud) {
   (void)msg; (void)wp; (void)lp; (void)ud;
   if (!win->parent && !strcmp(win->title, "My Projects"))
-    post_message(win, evCommand, MAKEDWORD(desired_command, btnClicked), NULL);
-}
-static void project_dialog_command(window_t *win, uint32_t msg, uint32_t wp, void *lp, void *ud) {
-  (void)msg; (void)lp; (void)ud;
-  if (win->parent || strcmp(win->title, "My Projects") || HIWORD(wp) != btnClicked) return;
-  window_t *grid = get_window_item(win, ID_PROJECT_BROWSER_PROJECTS);
-  gallery_count = 0;
-  for (window_t *card = grid->children; card; card = card->next) {
-    if (!gallery_count) snprintf(first_name, sizeof(first_name), "%s", card->title);
-    gallery_count++;
-  }
-  if (gallery_screenshot) {
-    uint8_t *rgba = NULL; int w = 0, h = 0;
-    if (window_capture(win, &rgba, &w, &h)) {
-      screenshot_saved = save_image_png(gallery_screenshot, rgba, w, h);
-      free(rgba);
-    }
-  }
-  browse_enabled = window_is_enabled(get_window_item(win, ID_PROJECT_BROWSER_BROWSE));
-  open_enabled = window_is_enabled(get_window_item(win, ID_PROJECT_BROWSER_OPEN));
-  if (choose_second && grid->children && grid->children->next) {
-    window_t *card = grid->children->next;
-    window_t *preview = get_window_item(card, ID_PROJECT_CARD_PREVIEW), *hit = preview;
-    send_message(preview, evHitTest, MAKEDWORD(10,10), &hit);
-    if (hit == card) send_message(card, evLeftButtonDown, MAKEDWORD(10,10), NULL);
-    preview_selects_card = hit == card && send_message(grid, tgGetSelection, 0, NULL) == 1;
-  }
-}
-
-static int run_browser(const char *folder, int command, char *out, size_t cap) {
-  desired_command = command; gallery_count = -1; first_name[0] = 0; preview_selects_card = false;
-  register_window_hook(evCreate, project_dialog_create, NULL);
-  register_window_hook(evCommand, project_dialog_command, NULL);
-  g_ui_runtime.running = true;
-  int result = pencil_project_browser(g_app->menubar_win, folder, out, cap);
-  g_ui_runtime.running = false;
-  deregister_window_hook(evCreate, project_dialog_create, NULL);
-  deregister_window_hook(evCommand, project_dialog_command, NULL);
-  return result;
+    post_message(win, evCommand, MAKEDWORD(PG_CANCEL, btnClicked), NULL);
 }
 
 static void test_project_gallery(void) {
-  TEST("My Projects shows only PTFs, selects newest, supports Browse and an empty folder");
-  char path[600], out[600];
-  snprintf(path, sizeof(path), "%s/readme.txt", dir); FILE *fp = fopen(path, "wb"); ASSERT_NOT_NULL(fp); fputs("notes", fp); fclose(fp);
-  snprintf(path, sizeof(path), "%s/.hidden.ptf", dir); fp = fopen(path, "wb"); ASSERT_NOT_NULL(fp); fclose(fp);
-  snprintf(path, sizeof(path), "%s/background.ptf", dir); struct utimbuf times = {1,1}; ASSERT_EQUAL(utime(path, &times), 0);
-  ASSERT_EQUAL(run_browser(dir, ID_PROJECT_BROWSER_OPEN, out, sizeof(out)), PENCIL_OPEN_PROJECT);
-  ASSERT_EQUAL(gallery_count, 2); ASSERT_STR_EQUAL(first_name, "middle"); ASSERT_TRUE(browse_enabled && open_enabled);
-  ASSERT_STR_EQUAL(out, project_path);
-  ASSERT_TRUE(imageeditor_open_file_path(out)); ASSERT_EQUAL(g_app->active_doc->anim->frame_count, 3);
+  TEST("startup gallery includes New, lists only PTFs, selects newest, opens via real preview hit");
+  char path[600];snprintf(path,sizeof(path),"%s/readme.txt",dir);
+  FILE *fp=fopen(path,"wb");ASSERT_NOT_NULL(fp);fputs("notes",fp);fclose(fp);
+  snprintf(path,sizeof(path),"%s/.hidden.ptf",dir);fp=fopen(path,"wb");ASSERT_NOT_NULL(fp);fclose(fp);
+  snprintf(path,sizeof(path),"%s/background.ptf",dir);struct utimbuf times={1,1};ASSERT_EQUAL(utime(path,&times),0);
+  window_t *win=startup_browser(dir,false);ASSERT_NOT_NULL(win);
+  window_t *grid=get_window_item(win,PG_GRID);
+  ASSERT_FALSE(window_has_state(g_app->chrome_win,WINDOW_STATE_VISIBLE));
+  ASSERT_TRUE(window_is_visible(win));
+  ASSERT_EQUAL(send_message(grid,tgGetSelection,0,NULL),1);
+  ASSERT_STR_EQUAL(get_window_item(grid->children,PG_TITLE)->title,"New Project");
+  ASSERT_STR_EQUAL(get_window_item(grid->children->next,PG_TITLE)->title,"middle");
+  ASSERT_STR_EQUAL(get_window_item(grid->children->next->next,PG_TITLE)->title,"background");
+  ASSERT_NULL(grid->children->next->next->next);
+  ASSERT_TRUE(window_is_enabled(get_window_item(win,PG_OPEN)));
+  ASSERT_TRUE(window_is_enabled(get_window_item(win,PG_BROWSE)));
+  ASSERT_FALSE(window_has_state(get_window_item(win,PG_CANCEL),WINDOW_STATE_VISIBLE));
+  window_t *card=grid->children->next,*preview=get_window_item(card,PG_PREVIEW),*hit=preview;
+  send_message(preview,evHitTest,MAKEDWORD(10,10),&hit);ASSERT(hit==card,"bitmap preview forwards hit to its card");
+  send_message(card,evLeftButtonDown,MAKEDWORD(10,10),NULL);
+  ASSERT_EQUAL(send_message(grid,tgGetSelection,0,NULL),1);
+  send_message(win,evCommand,MAKEDWORD(PG_OPEN,btnClicked),NULL);
+  ASSERT_FALSE(is_window(win));ASSERT_NULL(g_app->project_gallery_win);
+  ASSERT_TRUE(window_has_state(g_app->chrome_win,WINDOW_STATE_VISIBLE));
+  ASSERT_NOT_NULL(g_app->active_doc);ASSERT_EQUAL(g_app->active_doc->anim->frame_count,3);
+  ASSERT_STR_EQUAL(g_app->active_doc->filename,project_path);
+  // A modal Open browser cancels back to the same still-open editable document.
+  canvas_doc_t *active=g_app->active_doc;
+  register_window_hook(evCreate,cancel_modal_gallery,NULL);
+  g_ui_runtime.running=true;
+  ASSERT_FALSE(pencil_project_show_directory(g_app->menubar_win,dir,false,false));
+  g_ui_runtime.running=false;
+  deregister_window_hook(evCreate,cancel_modal_gallery,NULL);
+  ASSERT(g_app->active_doc==active,"modal cancel preserves the active document");
+  ASSERT_TRUE(window_has_state(g_app->chrome_win,WINDOW_STATE_VISIBLE));
+  close_document(active);
+  // An explicit OS open-in wins over a startup gallery and uses normal fit.
+  win=startup_browser(dir,false);ASSERT_NOT_NULL(win);
+  ASSERT_FALSE(pencil_project_open_explicit("/nonexistent/project.ptf"));
+  ASSERT_TRUE(is_window(win) && window_is_visible(win));
+  ASSERT_FALSE(window_has_state(g_app->chrome_win,WINDOW_STATE_VISIBLE));
+  ASSERT_TRUE(pencil_project_open_explicit(project_path));
+  ASSERT_FALSE(is_window(win));ASSERT_NULL(g_app->project_gallery_win);
+  active=g_app->active_doc;ASSERT_NOT_NULL(active);
+  irect16_t viewport=get_client_rect(active->canvas_win);frect_t bounds=window_view_bounds(active->canvas_win);
+  ASSERT_TRUE(bounds.w<=viewport.w+0.01f && bounds.h<=viewport.h+0.01f);
+  ASSERT_TRUE(fminf(fabsf(bounds.w-viewport.w),fabsf(bounds.h-viewport.h))<0.01f || window_view_zoom(active->canvas_win)>=31.99f);
+  ASSERT_TRUE(window_has_state(g_app->chrome_win,WINDOW_STATE_VISIBLE));
+  close_document(active);
+  char empty[600];snprintf(empty,sizeof(empty),"%s/empty",dir);ASSERT_TRUE(axMkDir(empty));
+  win=startup_browser(empty,false);ASSERT_NOT_NULL(win);
+  grid=get_window_item(win,PG_GRID);
+  ASSERT_NOT_NULL(grid->children);ASSERT_NULL(grid->children->next);
+  ASSERT_TRUE(window_is_enabled(get_window_item(win,PG_OPEN)));
+  ASSERT_TRUE(window_is_enabled(get_window_item(win,PG_BROWSE)));
+  ASSERT_FALSE(window_is_enabled(get_window_item(win,PG_DELETE)));
+  send_message(win,evCommand,MAKEDWORD(PG_CANCEL,btnClicked),NULL);
+  ASSERT_TRUE(is_window(win));destroy_window(win);
+  ASSERT_NULL(g_app->project_gallery_win);
+  rmdir(empty);remove(project_path);remove(path);
+  snprintf(path,sizeof(path),"%s/readme.txt",dir);remove(path);
+  snprintf(path,sizeof(path),"%s/.hidden.ptf",dir);remove(path);
+  PASS();
+}
+
+typedef struct { int attempts; } cancel_browse_ctx_t;
+static int empty_reload(void *ctx,int *selection,const char **status) {(void)ctx;(void)selection;(void)status;return 0;}
+static bool unused_describe(void *ctx,int i,window_t *preview,char *name,size_t nc,char *note,size_t dc) {
+  (void)ctx;(void)i;(void)preview;(void)name;(void)nc;(void)note;(void)dc;return false;
+}
+static bool cancel_activate(void *ctx,window_t *win,int i) {(void)ctx;(void)win;(void)i;return false;}
+static bool cancel_browse(void *ctx,window_t *win) {(void)win;((cancel_browse_ctx_t *)ctx)->attempts++;return false;}
+static void test_browse_cancel(void) {
+  TEST("shared startup gallery remains available after Browse cancellation");
+  cancel_browse_ctx_t ctx={0};
+  project_gallery_config_t cfg={.title="My Projects",.new_title="New Project",.new_detail="Start with a blank animation",
+    .empty_text="Your saved PencilTest projects will appear here.",.preview_kind=PG_PREVIEW_DOCUMENT,
+    .context=&ctx,.reload=empty_reload,.describe=unused_describe,.activate=cancel_activate,.browse=cancel_browse};
+  window_t *win=project_gallery_startup(g_app->chrome_win,&cfg);ASSERT_NOT_NULL(win);
+  send_message(win,evCommand,MAKEDWORD(PG_BROWSE,btnClicked),NULL);
+  ASSERT_EQUAL(ctx.attempts,1);ASSERT_TRUE(is_window(win));ASSERT_TRUE(window_is_enabled(get_window_item(win,PG_OPEN)));
+  destroy_window(win);PASS();
+}
+static bool capture_gallery(window_t *win,const char *path) {
+  g_ui_runtime.running=true;
+  send_message(win,evNCPaint,0,NULL);send_message(win,evPaint,0,NULL);
+  g_ui_runtime.running=false;
+  uint8_t *rgba=NULL;int w=0,h=0;
+  if(!window_capture(win,&rgba,&w,&h)) return false;
+  bool saved=save_image_png(path,rgba,w,h);free(rgba);return saved;
+}
+
+static void test_packaged_examples(void) {
+  TEST("packaged coloring templates cannot be deleted and open as unsaved drawings");
+  int count=0;
+  for(int i=0;i<ARRAY_LEN(MENU_FILE_EXAMPLES_ITEMS);i++) count+=imageeditor_coloring_example_available(MENU_FILE_EXAMPLES_ITEMS[i].id);
+  if(!count) {SKIP("external coloring example pack not staged");}
+  window_t *win=startup_browser(dir,true);ASSERT_NOT_NULL(win);
+  window_t *grid=get_window_item(win,PG_GRID);
+  ASSERT_EQUAL(send_message(grid,tgGetSelection,0,NULL),1);
+  ASSERT_FALSE(window_is_enabled(get_window_item(win,PG_DELETE)));
+  const char *portrait=getenv("PENCILTEST_WELCOME_PORTRAIT");
+  if(portrait) {
+    ui_update_screen_size(1024*UI_WINDOW_SCALE,1366*UI_WINDOW_SCALE);
+    resize_window(win,1024,1366);window_layout_sync(win);ASSERT_TRUE(capture_gallery(win,portrait));
+  }
+  const char *desktop=getenv("PENCILTEST_WELCOME_DESKTOP");
+  if(desktop) {
+    ui_update_screen_size(1280*UI_WINDOW_SCALE,800*UI_WINDOW_SCALE);
+    resize_window(win,1280,800);window_layout_sync(win);ASSERT_TRUE(capture_gallery(win,desktop));
+  }
+  send_message(win,evCommand,MAKEDWORD(PG_DELETE,btnClicked),NULL);
+  ASSERT_TRUE(is_window(win));
+  send_message(win,evCommand,MAKEDWORD(PG_OPEN,btnClicked),NULL);
+  ASSERT_FALSE(is_window(win));ASSERT_NOT_NULL(g_app->active_doc);ASSERT_EQUAL(g_app->active_doc->filename[0],0);
   close_document(g_app->active_doc);
-  choose_second = true;
-  ASSERT_EQUAL(run_browser(dir, ID_PROJECT_BROWSER_OPEN, out, sizeof(out)), PENCIL_OPEN_PROJECT);
-  ASSERT_TRUE(preview_selects_card); ASSERT_STR_EQUAL(out, path);
-  choose_second = false;
-  ASSERT_EQUAL(run_browser(dir, ID_PROJECT_BROWSER_BROWSE, out, sizeof(out)), PENCIL_OPEN_BROWSE);
-  ASSERT_EQUAL(out[0], 0);
-  char empty[600]; snprintf(empty, sizeof(empty), "%s/empty", dir); ASSERT_TRUE(axMkDir(empty));
-  ASSERT_EQUAL(run_browser(empty, ID_PROJECT_BROWSER_CANCEL, out, sizeof(out)), PENCIL_OPEN_CANCEL);
-  ASSERT_EQUAL(gallery_count, 0); ASSERT_TRUE(browse_enabled); ASSERT_FALSE(open_enabled); ASSERT_EQUAL(out[0], 0);
-  rmdir(empty); remove(project_path); remove(path);
-  snprintf(path, sizeof(path), "%s/readme.txt", dir); remove(path);
-  snprintf(path, sizeof(path), "%s/.hidden.ptf", dir); remove(path);
+  ui_update_screen_size(768*UI_WINDOW_SCALE,1024*UI_WINDOW_SCALE);
   PASS();
 }
 
@@ -158,13 +214,33 @@ static void test_real_preview_pack(const char *folder) {
     printf("\n    %s %d/%d (%dx%d)\n", names[i], info.frame_index + 1, info.frame_count, w, h);
     free(rgba);
   }
-  gallery_screenshot = getenv("PENCILTEST_PREVIEW_SCREENSHOT");
-  if (gallery_screenshot) {
-    char path[600];
-    ASSERT_EQUAL(run_browser(folder, ID_PROJECT_BROWSER_BROWSE, path, sizeof(path)), PENCIL_OPEN_BROWSE);
-    ASSERT_EQUAL(gallery_count, 6);
-    ASSERT_TRUE(screenshot_saved);
-    gallery_screenshot = NULL;
+  // Populate a temporary directory with 26 project copies (24 shown + 6
+  // templates). Measure synchronous cold creation with the real preview codec.
+  char benchmark[600];snprintf(benchmark,sizeof(benchmark),"%s/benchmark",dir);ASSERT_TRUE(axMkDir(benchmark));
+  for (int i=0;i<26;i++) {
+    char src[600],dst[700];snprintf(src,sizeof(src),"%s/%s",folder,names[i%6]);
+    snprintf(dst,sizeof(dst),"%s/Project %02d.ptf",benchmark,i);
+    FILE *in=fopen(src,"rb"),*out=fopen(dst,"wb");ASSERT_NOT_NULL(in);ASSERT_NOT_NULL(out);
+    uint8_t bytes[16384];size_t n;while((n=fread(bytes,1,sizeof(bytes),in))>0) ASSERT_EQUAL(fwrite(bytes,1,n,out),n);
+    fclose(in);fclose(out);
+  }
+  int templates=0;for(int i=0;i<ARRAY_LEN(MENU_FILE_EXAMPLES_ITEMS);i++) templates+=imageeditor_coloring_example_available(MENU_FILE_EXAMPLES_ITEMS[i].id);
+  longTime_t started=axGetMilliseconds();
+  window_t *bench=startup_browser(benchmark,true);ASSERT_NOT_NULL(bench);
+  int tiles=0;for(window_t *card=get_window_item(bench,PG_GRID)->children;card;card=card->next) tiles++;
+  ASSERT_EQUAL(tiles,25+templates);
+  longTime_t populated=axGetMilliseconds()-started;
+  printf("\n    Cold gallery: %d saved + %d templates + New in %lld ms\n",24,templates,(long long)populated);
+  ASSERT_TRUE(window_is_enabled(get_window_item(bench,PG_OPEN)) && window_is_enabled(get_window_item(bench,PG_BROWSE)));
+  destroy_window(bench);
+  for(int i=0;i<26;i++) {char file[700];snprintf(file,sizeof(file),"%s/Project %02d.ptf",benchmark,i);remove(file);}
+  rmdir(benchmark);
+  const char *screenshot=getenv("PENCILTEST_PREVIEW_SCREENSHOT");
+  if(screenshot) {
+    window_t *win=startup_browser(folder,false);ASSERT_NOT_NULL(win);
+    int tiles=0;for(window_t *card=get_window_item(win,PG_GRID)->children;card;card=card->next) tiles++;
+    ASSERT_EQUAL(tiles,7);
+    ASSERT_TRUE(capture_gallery(win,screenshot));destroy_window(win);
   }
   PASS();
 }
@@ -174,10 +250,10 @@ int main(void) {
   snprintf(dir, sizeof(dir), "/tmp/orion-pencils-XXXXXX"); if (!mkdtemp(dir)) return 1;
   snprintf(project_path, sizeof(project_path), "%s/middle.ptf", dir);
   if (!test_graphics_init(768, 1024)) return 1;
-  test_env_init(); ui_update_screen_size(768 * UI_WINDOW_SCALE, 1024 * UI_WINDOW_SCALE);
+  test_env_init(); svg_add_icons_dir(0,"share/icons"); svg_add_icons_dir(0,"apps/imageeditor/share/icons"); ui_update_screen_size(768 * UI_WINDOW_SCALE, 1024 * UI_WINDOW_SCALE);
   g_app = calloc(1, sizeof(*g_app)); g_app->current_tool = ID_TOOL_PENCIL;
   create_pencil_ribbon(0);
-  test_middle_frame(); test_preview_background(); test_project_gallery();
+  test_middle_frame(); test_preview_background(); test_project_gallery(); test_browse_cancel(); test_packaged_examples();
   const char *pack = getenv("PENCILTEST_PREVIEW_TEST_DIR");
   if (pack) test_real_preview_pack(pack);
   while (g_app->docs) close_document(g_app->docs);

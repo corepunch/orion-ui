@@ -228,4 +228,16 @@
   <string source="Zoom in">Ampliar</string>
   <string source="Zoom out">Reduzir</string>
   <string source="Zoom to 100%">Zoom de 100%</string>
+  <!-- Project welcome gallery. -->
+  <string source="New Project">Novo projeto</string>
+  <string source="Start with a blank animation">Comece com uma animação vazia</string>
+  <string source="Coloring example">Exemplo para colorir</string>
+  <string source="Delete Project">Excluir projeto</string>
+  <string source="Delete &quot;%s&quot;? This cannot be undone.">Excluir “%s”? Esta ação não pode ser desfeita.</string>
+  <string source="Could not delete this project.">Não foi possível excluir este projeto.</string>
+  <string source="Delete failed">Falha ao excluir</string>
+  <string source="Could not open this file. It may be damaged or use an unsupported format.">Não foi possível abrir o arquivo. Ele pode estar danificado ou usar um formato não compatível.</string>
+  <string source="New Image">Nova imagem</string>
+  <string source="Width:">Largura:</string>
+  <string source="Height:">Altura:</string>
 </strings>

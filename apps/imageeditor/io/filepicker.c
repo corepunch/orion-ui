@@ -33,6 +33,16 @@ bool show_file_picker(window_t *parent, bool save_mode,
 #if IMAGEEDITOR_BW
     else ofn.lpstrFilter = "Pencil Test Project\0*.ptf\0";
     if (!out_path[0]) snprintf(out_path, out_sz, "Untitled.ptf");
+#if IMAGEEDITOR_RIBBON
+    // An unsaved project's default location is the same app-owned Projects
+    // directory used by the welcome gallery; other destinations still work.
+    if (!strchr(out_path, '/')) {
+      char dir[MAX_FILENAME], name[MAX_FILENAME];
+      if (pencil_project_directory(dir,sizeof(dir)) &&
+          snprintf(name,sizeof(name),"%s/%s",dir,out_path)<(int)sizeof(name) &&
+          strlen(name)<out_sz) snprintf(out_path,out_sz,"%s",name);
+    }
+#endif
 #elif !IMAGEEDITOR_INDEXED
     else ofn.lpstrFilter = "PNG Image\0*.png\0";
     if (!out_path[0]) snprintf(out_path, out_sz, "Untitled.png");

@@ -416,6 +416,7 @@ typedef struct {
   canvas_doc_t  *active_doc;
   canvas_doc_t  *docs;
   window_t      *chrome_win;
+  window_t      *project_gallery_win;
   window_t      *menubar_win;
   window_t      *main_toolbar_win;
   window_t      *ribbon_win;     // Pencil Test's ribbon; NULL where the rail and menus serve instead
@@ -803,6 +804,8 @@ result_t main_toolbar_proc(window_t *win, uint32_t msg, uint32_t wparam, void *l
 void imageeditor_sync_main_toolbar(void);
 #if IMAGEEDITOR_BW
 bool imageeditor_coloring_example_available(uint16_t id);
+bool imageeditor_coloring_example_path(uint16_t id, char path[MAX_FILENAME]);
+bool imageeditor_open_coloring_example(uint16_t id, window_t *owner);
 int imageeditor_filter_coloring_menu(const menu_item_t *items, int count,
                                      menu_item_t *output, menu_item_t *examples);
 void imageeditor_configure_coloring_menu(void);
@@ -968,8 +971,10 @@ bool flc_is_file(const char *path);
 typedef struct { int width, height, frame_count, frame_index; } pencil_preview_info_t;
 // One bounded compatibility frame from a PTF, never opens a document or retains its cel bank.
 uint8_t *flc_project_preview(const char *path, int edge, int *out_w, int *out_h, pencil_preview_info_t *info);
-enum { PENCIL_OPEN_CANCEL = 0, PENCIL_OPEN_PROJECT = 1, PENCIL_OPEN_BROWSE = 2 };
-int pencil_project_browser(window_t *parent, const char *directory, char *path, size_t capacity);
+bool pencil_project_show(window_t *owner, bool startup);
+bool pencil_project_open_explicit(const char *path);
+bool pencil_project_show_directory(window_t *owner, const char *directory, bool startup, bool include_examples);
+bool pencil_project_directory(char *path, size_t cap);
 #endif
 bool flc_save(const char *path, const canvas_doc_t *doc);
 anim_timeline_t *flc_load(const char *path, int *w, int *h, uint32_t palette[256],

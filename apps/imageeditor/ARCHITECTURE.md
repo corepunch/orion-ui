@@ -397,12 +397,19 @@ unchanged. Normal project opening/saving is independent of the pack, and ordinar
 tests generate small projects in a temporary directory. The coloring-region tests for retained examples and the new ink-project
 frame/timing tests run when the external pack is staged.
 
-### iPad project gallery
+### Project welcome gallery
 
-File → Open on iPad opens My Projects, a TileGrid of Cards for the 24 most
-recently modified `.ptf` files directly inside PencilTest's Documents folder.
+PencilTest starts in My Projects (unless launched with an explicit document)
+and File → Open uses the same browser. Orion's shared
+`orion/commdlg/project_gallery` owns the Card/TileGrid composition, New tile,
+selection, action bar and lifecycle; Groove's My Songs uses it with its own
+preview provider. PencilTest supplies the 24 most recently modified `.ptf`
+files in the app-owned Documents folder on iPad or Projects folder on desktop,
+then the bundled read-only coloring templates. Save defaults to this folder;
 Browse opens the ordinary native file picker for every other location and
-supported import type; Mac/desktop retains its native picker. The saved
+supported import type, and cancellation leaves the browser open. Deleting a
+saved project requires confirmation; open documents and bundled templates
+are not deletable. Templates open as unsaved editable copies. The saved
 compatibility FLC stream provides a middle-exposure preview, including its
 visible picture background when present. `flc_project_preview` decodes only
 through the requested exposure and seeks over the remaining frames and editable
