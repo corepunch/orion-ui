@@ -13,6 +13,7 @@ const int kZoomMenuIDs[NUM_ZOOM_LEVELS] = {
 // Round v to the nearest multiple of step (snap-to-grid helper).
 #define SNAP_AXIS(v, step) (((v) + (step) / 2) / (step) * (step))
 
+#if !IMAGEEDITOR_BW
 static int scaled_px(int px, float scale) {
   return (int)lroundf((float)px * scale);
 }
@@ -28,6 +29,8 @@ static int canvas_scaled_w(const canvas_doc_t *doc, float scale) {
 static int canvas_scaled_h(const canvas_doc_t *doc, float scale) {
   return doc ? (scaled_px(doc->canvas_h, scale) / g_bw_retina_scale) : 0;
 }
+
+#endif
 
 float imageeditor_fit_scale_for_viewport(int content_w, int content_h,
                                          int viewport_w, int viewport_h,
@@ -211,15 +214,34 @@ void canvas_win_set_zoom(window_t *win, int new_scale) {
   canvas_win_set_scale(win, (float)clamped);
 }
 
-// Fit the canvas to the viewport at the largest integer zoom where the entire
-// image is visible — equivalent to Photoshop's "Fit on Screen" (Ctrl+0).
-// Falls back to 1x when no zoom level fits (image larger than viewport).
-// Centers the canvas in the viewport after zooming.
+// Fit and center the canvas in its available viewport.
 void canvas_win_fit_zoom(window_t *win) {
+  if (!win || !window_has_view(win)) return;
   canvas_win_state_t *state = (canvas_win_state_t *)win->userdata;
   if (!state || !state->doc) return;
+#if IMAGEEDITOR_BW
+  // Fit again if removing scrollbars enlarged the viewport. The current view
+  // bounds account for fractional scaling, Retina pixels and rotation.
+  for (int pass = 0; pass < 2; pass++) {
+    irect16_t viewport = get_client_rect(win);
+    frect_t bounds = window_view_bounds(win);
+    if (viewport.w <= 0 || viewport.h <= 0 || bounds.w <= 0 || bounds.h <= 0) return;
+    float fit = window_view_zoom(win) * fminf(viewport.w / bounds.w, viewport.h / bounds.h);
+    if (!isfinite(fit) || fit <= 0) return;
+    // The view matrix is float-valued. If rounding leaves an edge just
+    // outside the client area, step toward zero before publishing scrollbars.
+    window_view_set_zoom(win, fit, NULL);
+    bounds = window_view_bounds(win);
+    while (fit > 0.05f && (bounds.w > viewport.w || bounds.h > viewport.h)) {
+      fit = nextafterf(fit, 0);
+      window_view_set_zoom(win, fit, NULL);
+      bounds = window_view_bounds(win);
+    }
+    window_view_center(win);
+    canvas_sync_scrollbars(win, state);
+  }
+#else
   canvas_doc_t *doc = state->doc;
-
   int view_w = canvas_view_w(win->frame.w);
   int view_h = win->frame.h;
   if (view_w <= 0 || view_h <= 0) return;
@@ -231,6 +253,7 @@ void canvas_win_fit_zoom(window_t *win) {
   canvas_win_set_scale(win, fit_scale);
   window_view_center(win);
   canvas_sync_scrollbars(win, state);
+#endif
 }
 
 // Public helper: re-clamp pan and update scrollbars without changing zoom.
