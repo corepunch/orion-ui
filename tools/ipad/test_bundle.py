@@ -64,6 +64,8 @@ class BundleTests(unittest.TestCase):
         argv = ['bundle.py', '--root', str(root), '--target', str(target), '--binary', str(binary),
                 '--app', app, '--bundle-id', 'com.orion.' + app, '--sdk', sdk,
                 '--sdk-version', '17.2', '--minimum', '16.0', '--family', family]
+        if family == 'ipad':
+            argv += ['--version', '1.0.1', '--build-number', '9']
         with patch.object(sys, 'argv', argv), patch.object(bundle, 'toolchain_metadata', return_value=metadata), \
                 patch('bundle.subprocess.run', side_effect=fake_run):
             bundle.main()
@@ -151,6 +153,8 @@ class BundleTests(unittest.TestCase):
                 patch.dict(os.environ, {'GROOVE_SHARE_BASE_URL': 'https://share.example'}):
             target, commands = self.run_bundle(Path(temp), 'iphoneos', 'ipad')
             info = plistlib.loads((target / 'Info.plist').read_bytes())
+            self.assertEqual(info['CFBundleShortVersionString'], '1.0.1')
+            self.assertEqual(info['CFBundleVersion'], '9')
             self.assertEqual(info['UIDeviceFamily'], [2])
             self.assertEqual(info['CFBundleSupportedPlatforms'], ['iPhoneOS'])
             self.assertEqual(info['GrooveShareBaseURL'], 'https://share.example')
