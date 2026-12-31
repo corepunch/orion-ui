@@ -203,7 +203,7 @@ window_t *create_pencil_ribbon(hinstance_t hinstance) {
   }
 #endif
   imageeditor_sync_main_toolbar();   // publishes the menus and brings the ribbon up to date
-  create_timeline_window();          // persistent bottom filmstrip in every editing mode
+  create_timeline_window();          // floating playback mini and bottom progress indicator
   return g_app->ribbon_win;
 }
 #endif
