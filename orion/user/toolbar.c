@@ -1252,7 +1252,7 @@ bool toolbar_handle_message(window_t *win, uint32_t msg, uint32_t wparam, void *
           window_t *tc = create_window(item->text ? item->text : "",
                                        WINDOW_NOTITLE | WINDOW_NOFILL |
                                        ((item->type == TOOLBAR_ITEM_SLIDER && tb->orientation == TOOLBAR_VERTICAL) ? SLIDER_VERTICAL : 0) |
-                                       (item->type == TOOLBAR_ITEM_SLIDER ? item->style & SLIDER_TROUGH : 0),
+                                       (item->type == TOOLBAR_ITEM_SLIDER ? item->style & (SLIDER_TROUGH | SLIDER_JOG) : 0),
                                        &rf, win, cls, win->hinstance, NULL);
           if (!tc) {
             fprintf(stderr, "[tb] embedded control allocation failed win=%u ident=%d class=%s\n", win->id, item->ident, cls);

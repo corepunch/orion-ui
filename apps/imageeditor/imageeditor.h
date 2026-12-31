@@ -421,6 +421,7 @@ typedef struct {
   window_t      *color_win;
   window_t      *layers_win;
   window_t      *timeline_win;
+  window_t      *timeline_progress_win; // standalone PencilTest, read-only bottom indicator
   uint32_t       anim_timer_id; // axSetTimer handle for playback; 0 = stopped
   hinstance_t    hinstance;  // owning app instance
   int            current_tool;
