@@ -9,6 +9,10 @@ import argparse
 import hashlib
 from pathlib import Path
 import shutil
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from penciltest_examples import stage_examples
 from xml.sax.saxutils import quoteattr
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -55,6 +59,8 @@ def main():
     variant = ROOT / 'apps' / source / args.app / 'share'
     if source != args.app and variant.is_dir():
         shutil.copytree(variant, assets / 'share' / source / args.app, ignore=ignore)
+    if args.app == 'penciltest':
+        stage_examples(assets / 'share/imageeditor/penciltest')
     files = sorted(path.relative_to(assets).as_posix() for path in assets.rglob('*') if path.is_file())
     digest = hashlib.sha256()
     for name in files:

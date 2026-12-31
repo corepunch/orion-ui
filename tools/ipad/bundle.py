@@ -9,6 +9,9 @@ import shutil
 import subprocess
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from penciltest_examples import stage_examples
+
 
 def toolchain_metadata(sdk):
     platform_path = Path(subprocess.check_output(
@@ -153,6 +156,8 @@ def main():
     shutil.copytree(root / 'apps' / source / 'share', target / 'share' / source)
     if source != args.app and (root / 'apps' / source / args.app / 'share').is_dir():
         shutil.copytree(root / 'apps' / source / args.app / 'share', target / 'share' / source / args.app)
+    if args.app == 'penciltest':
+        stage_examples(target / 'share/imageeditor/penciltest')
     shutil.copy2(args.binary, target / args.app)
     phone = args.family == 'iphone'
     ipad = args.family == 'ipad'

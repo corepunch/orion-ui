@@ -11,10 +11,11 @@ import unittest
 from unittest.mock import patch
 
 import bundle
+from penciltest_examples import EXAMPLES
 
 
 class BundleTests(unittest.TestCase):
-    def run_bundle(self, directory, sdk, family):
+    def run_bundle(self, directory, sdk, family, app='groove'):
         root = directory / 'fixture'
         for name in ('share/fonts/font.ttf', 'orion/themes/base.css', 'orion/themes/porcelain.css',
                      'apps/groove/share/icon.png', 'apps/groove/share/locale/ru.xml',
@@ -26,7 +27,17 @@ class BundleTests(unittest.TestCase):
         privacy = root / 'packaging/ipad/GrooveTVPrivacy.xcprivacy'
         privacy.write_bytes((Path(__file__).resolve().parents[2] /
                              'packaging/ipad/GrooveTVPrivacy.xcprivacy').read_bytes())
-        target = directory / 'Jamsheet.app'
+        if app == 'penciltest':
+            for name in ('apps/imageeditor/share/icon.png', 'packaging/ipad/icons/penciltest.png',
+                         'apps/imageeditor/penciltest/share/locale/ru.xml'):
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.touch()
+            privacy = root / 'packaging/ipad/PencilTestPrivacy.xcprivacy'
+            privacy.parent.mkdir(parents=True, exist_ok=True)
+            privacy.write_bytes((Path(__file__).resolve().parents[2] /
+                                 'packaging/ipad/PencilTestPrivacy.xcprivacy').read_bytes())
+        target = directory / (app + '.app')
         binary = directory / 'Jamsheet'
         binary.write_bytes(b'fake executable')
         platform = {'iphoneos': 'iPhoneOS', 'iphonesimulator': 'iPhoneSimulator',
@@ -51,15 +62,34 @@ class BundleTests(unittest.TestCase):
             return subprocess.CompletedProcess(command, 0, '', '')
 
         argv = ['bundle.py', '--root', str(root), '--target', str(target), '--binary', str(binary),
-                '--app', 'groove', '--bundle-id', 'com.orion.groove', '--sdk', sdk,
+                '--app', app, '--bundle-id', 'com.orion.' + app, '--sdk', sdk,
                 '--sdk-version', '17.2', '--minimum', '16.0', '--family', family]
         with patch.object(sys, 'argv', argv), patch.object(bundle, 'toolchain_metadata', return_value=metadata), \
                 patch('bundle.subprocess.run', side_effect=fake_run):
             bundle.main()
         for name in ('base.css', 'porcelain.css'):
             self.assertTrue((target / 'bin/../share/orion/themes' / name).is_file())
-        self.assertTrue((target / 'ru.lproj/InfoPlist.strings').is_file())
+        if app == 'groove':
+            self.assertTrue((target / 'ru.lproj/InfoPlist.strings').is_file())
         return target, commands
+
+    def test_penciltest_optional_example_pack(self):
+        with tempfile.TemporaryDirectory(prefix='orion penciltest bundle ') as temp:
+            root = Path(temp)
+            pack = root / 'External Pack'
+            pack.mkdir()
+            for name in EXAMPLES:
+                (pack / name).write_bytes(name.encode())
+            with patch.dict(os.environ, {'PENCILTEST_EXAMPLE_DIR': str(pack)}):
+                target, _ = self.run_bundle(root, 'iphonesimulator', 'ipad', 'penciltest')
+            examples = target / 'share/imageeditor/penciltest/examples'
+            self.assertEqual((examples / 'index.txt').read_text().splitlines(), list(EXAMPLES))
+            for name in EXAMPLES:
+                self.assertEqual((examples / name).read_bytes(), (pack / name).read_bytes())
+            with patch.dict(os.environ, {'PENCILTEST_EXAMPLE_DIR': ''}):
+                target, _ = self.run_bundle(root, 'iphonesimulator', 'ipad', 'penciltest')
+            self.assertEqual((examples / 'index.txt').read_text(), '')
+            self.assertEqual(list(examples.glob('*.ptf')), [])
 
     def test_tvos_bundle_has_tv_metadata_locales_and_brand_catalog(self):
         with tempfile.TemporaryDirectory(prefix='orion tv bundle ') as temp:

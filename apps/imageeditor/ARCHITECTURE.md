@@ -358,3 +358,29 @@ sidebar routing, palette visibility, underpaint fill, frame operations, playback
 resize/undo, PTF round trips, corrupted extensions, and flattened exports.
 
 Format reference: Jim Kent's [The FLIC File Format](https://jacobfilipp.com/DrDobbs/articles/DDJ/1993/9303/9303a/9303a.htm).
+
+### Optional coloring example pack
+
+Pencil Test projects are external working materials, not source fixtures. The
+six original coloring projects (the bouncing ball, gremlin, gargoyle, glove,
+crab and moth) can optionally be distributed as application resources. Supply
+a directory containing all six original named `.ptf` files from the external
+Pencil Test archive; no files need to be copied into the checkout.
+
+```sh
+export PENCILTEST_EXAMPLE_DIR="/path/to/PencilTest/Coloring Examples"
+make penciltest
+make build/bin/test_penciltest_ribbon_test
+build/bin/test_penciltest_ribbon_test
+make ipad APP=penciltest
+make android APP=penciltest
+```
+
+The desktop resource staging (including installer and macOS bundles), iPad
+bundle and Android asset pack all copy only the known six names to the
+application's own `share/imageeditor/penciltest/examples/` output directory.
+A configured incomplete pack is a build error; when unset, stale PTF outputs
+are removed and the Coloring Examples menu is hidden. GIF previews remain
+unchanged. Normal project opening/saving is independent of the pack, and ordinary
+tests generate small projects in a temporary directory. The precise coloring
+region tests run unchanged when the external pack is staged.
