@@ -110,6 +110,7 @@ typedef struct {
   int         issue_count, issue_capacity, issue_next_id;
   db_pull_t  *pulls;
   int         pull_count, pull_capacity, pull_next_id;
+  bool        issues_ok, pulls_ok;
 } github_db_ctx_t;
 
 static void *gh_append_row(void **data, int *count, int *capacity,
@@ -154,15 +155,25 @@ static char *gh_strsep(char **sp, char delim) {
   return start;
 }
 
-static void gh_load_issues(github_db_ctx_t *ctx) {
+static FILE *gh_open_in_checkout(const char *checkout, const char *command) {
+  char cmd[2048] = "cd";
+  if (!checkout || !gc_shell_append_arg(cmd, sizeof(cmd), checkout)) return NULL;
+  size_t used = strlen(cmd);
+  int n = snprintf(cmd + used, sizeof(cmd) - used, " && %s", command);
+  if (n < 0 || (size_t)n >= sizeof(cmd) - used) return NULL;
+  return popen(cmd, "r");
+}
+
+static bool gh_load_issues(github_db_ctx_t *ctx, const char *checkout) {
   static const char *cmd =
     "gh issue list --limit 30 --state open "
     "--json number,title,state,author,createdAt "
     "--jq '.[] | [(.number|tostring),.title,.state,.author.login,.createdAt] | join(\"\\t\")' "
     "2>/dev/null";
 
-  FILE *fp = popen(cmd, "r");
-  if (!fp) return;
+  FILE *fp = gh_open_in_checkout(checkout, cmd);
+  if (!fp) return false;
+  bool ok = true;
 
   char line[700];
   while (fgets(line, sizeof(line), fp)) {
@@ -178,25 +189,27 @@ static void gh_load_issues(github_db_ctx_t *ctx) {
     db_issue_t *rec = gh_append_row((void **)&ctx->issues, &ctx->issue_count,
                                      &ctx->issue_capacity, sizeof(db_issue_t),
                                      &ctx->issue_next_id, 32);
-    if (!rec) break;
+    if (!rec) { ok = false; break; }
     rec->number = atoi(num_s);
     strncpy(rec->title,  title_s,  sizeof(rec->title)  - 1);
     strncpy(rec->state,  state_s,  sizeof(rec->state)  - 1);
     strncpy(rec->author, author_s, sizeof(rec->author) - 1);
     if (date_s) strncpy(rec->created_at, date_s, sizeof(rec->created_at) - 1);
   }
-  pclose(fp);
+  if (ferror(fp)) ok = false;
+  return pclose(fp) == 0 && ok;
 }
 
-static void gh_load_pulls(github_db_ctx_t *ctx) {
+static bool gh_load_pulls(github_db_ctx_t *ctx, const char *checkout) {
   static const char *cmd =
     "gh pr list --limit 30 --state open "
     "--json number,title,state,author,baseRefName "
     "--jq '.[] | [(.number|tostring),.title,.state,.author.login,.baseRefName] | join(\"\\t\")' "
     "2>/dev/null";
 
-  FILE *fp = popen(cmd, "r");
-  if (!fp) return;
+  FILE *fp = gh_open_in_checkout(checkout, cmd);
+  if (!fp) return false;
+  bool ok = true;
 
   char line[700];
   while (fgets(line, sizeof(line), fp)) {
@@ -212,14 +225,23 @@ static void gh_load_pulls(github_db_ctx_t *ctx) {
     db_pull_t *rec = gh_append_row((void **)&ctx->pulls, &ctx->pull_count,
                                     &ctx->pull_capacity, sizeof(db_pull_t),
                                     &ctx->pull_next_id, 32);
-    if (!rec) break;
+    if (!rec) { ok = false; break; }
     rec->number = atoi(num_s);
     strncpy(rec->title,  title_s,  sizeof(rec->title)  - 1);
     strncpy(rec->state,  state_s,  sizeof(rec->state)  - 1);
     strncpy(rec->author, author_s, sizeof(rec->author) - 1);
     if (base_s) strncpy(rec->base, base_s, sizeof(rec->base) - 1);
   }
-  pclose(fp);
+  if (ferror(fp)) ok = false;
+  return pclose(fp) == 0 && ok;
+}
+
+bool github_database_load_status(database_t *db, bool *issues_ok, bool *pulls_ok) {
+  github_db_ctx_t *ctx = db ? (github_db_ctx_t *)db->userdata : NULL;
+  if (!ctx) return false;
+  if (issues_ok) *issues_ok = ctx->issues_ok;
+  if (pulls_ok) *pulls_ok = ctx->pulls_ok;
+  return true;
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -252,9 +274,12 @@ lresult_t github_database_proc(database_t *db, uint32_t msg,
       ctx->issue_count = ctx->issue_capacity = ctx->issue_next_id = 0;
       free(ctx->pulls);  ctx->pulls  = NULL;
       ctx->pull_count  = ctx->pull_capacity  = ctx->pull_next_id  = 0;
-
-      gh_load_issues(ctx);
-      gh_load_pulls(ctx);
+      ctx->issues_ok = ctx->pulls_ok = false;
+      if (lparam) {
+        const char *checkout = git_repo_path((git_repo_t *)lparam);
+        ctx->issues_ok = gh_load_issues(ctx, checkout);
+        ctx->pulls_ok = gh_load_pulls(ctx, checkout);
+      }
       return 1;
     }
 

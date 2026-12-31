@@ -12,7 +12,8 @@ static bool gc_action_has_handler(uint16_t id) {
   switch (id) {
     case ID_FILE_OPEN_REPO: case ID_FILE_OPEN_WORKSPACE: case ID_FILE_SAVE_WORKSPACE:
     case ID_FILE_REPOSITORIES: case ID_FILE_REMOVE_REPO: case ID_FILE_NEW_REPO:
-    case ID_FILE_CLONE: case ID_FILE_QUIT:
+    case ID_FILE_CLONE: case ID_FILE_QUIT: case ID_FILE_OPEN_CHECKOUT:
+    case ID_GITHUB_ISSUES: case ID_GITHUB_PULLS:
     case ID_REPO_REFRESH: case ID_REPO_SEARCH: case ID_REPO_IDENTITY:
     case ID_REPO_TERMINAL:
     case ID_VIEW_WINDOW_MODE: case ID_VIEW_OVERVIEW: case ID_VIEW_CHANGES: case ID_VIEW_HISTORY: case ID_VIEW_GITHUB: case ID_VIEW_AGENTS:

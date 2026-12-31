@@ -1,0 +1,3 @@
+"description" = "Descubre qué proyectos necesitan atención. Orion Git Client muestra la rama actual, los cambios locales y los commits pendientes de enviar o recibir en cada repositorio y árbol de trabajo.\n\nCompara versiones y prepara archivos completos o cambios concretos para el próximo commit. Recorre el historial por ramas y consulta los archivos modificados en cada commit sin cambiar de rama.\n\nAbre un repositorio local o clona uno remoto. Git viene incluido y puedes trabajar en local sin crear una cuenta.";
+"keywords" = "repositorio,rama,diff,historial,fusión,versiones,código,desarrollo,worktree,programación";
+"supportUrl" = "https://corepunch.github.io/orion-ui/gitclient/support.html";

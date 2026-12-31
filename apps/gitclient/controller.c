@@ -142,26 +142,14 @@ bool gc_checkout_branch(const char *name) {
   return true;
 }
 
-bool gc_delete_branch(const char *name, bool remote) {
+bool gc_delete_branch(const char *name) {
   gc_state_t *gc = g_gc;
   if (!gc || !gc->repo || !name || !name[0]) return false;
   char buf[1024] = {0};
-  if (remote) {
-    const char *args[] = { "git", "push", "origin", "--delete", name, NULL };
-    if (!git_run_sync(gc->repo, args, buf, sizeof(buf))) {
-      GC_LOG("gc_delete_branch remote failed: %s", buf);
-      return false;
-    }
-  } else {
-    const char *args[] = { "git", "branch", "-d", name, NULL };
-    if (!git_run_sync(gc->repo, args, buf, sizeof(buf))) {
-      // Try force delete if -d fails (unmerged)
-      const char *args_f[] = { "git", "branch", "-D", name, NULL };
-      if (!git_run_sync(gc->repo, args_f, buf, sizeof(buf))) {
-        GC_LOG("gc_delete_branch failed: %s", buf);
-        return false;
-      }
-    }
+  const char *args[] = { "git", "branch", "-d", "--", name, NULL };
+  if (!git_run_sync(gc->repo, args, buf, sizeof(buf))) {
+    GC_LOG("gc_delete_branch refused or failed: %s", buf);
+    return false;
   }
   return true;
 }
@@ -290,7 +278,7 @@ bool gc_rename_branch(const char *old_name, const char *new_name) {
   if (!gc || !gc->repo || !old_name || !old_name[0] || !new_name || !new_name[0])
     return false;
   char buf[1024] = {0};
-  const char *args[] = { "git", "branch", "-m", old_name, new_name, NULL };
+  const char *args[] = { "git", "branch", "-m", "--", old_name, new_name, NULL };
   if (!git_run_sync(gc->repo, args, buf, sizeof(buf))) {
     GC_LOG("gc_rename_branch failed: %s", buf);
     return false;

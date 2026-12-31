@@ -353,7 +353,8 @@ static const db_field_meta_t *fl_meta(const db_table_schema_t *t, const char *fi
 static bool fl_is_control(xmlNodePtr parent, xmlNodePtr n) {
   return n && n->type == XML_ELEMENT_NODE && !fl_elem(n, "requires") && !fl_elem(n, "toolbar") &&
          !fl_elem(n, "panetoolbar") && !(fl_elem(parent, "tableview") && (fl_elem(n, "column") || fl_elem(n, "rowicon"))) &&
-         !(fl_elem(parent, "activitybar") && fl_elem(n, "page"));
+         !(fl_elem(parent, "activitybar") && fl_elem(n, "page")) &&
+         !(fl_elem(parent, "form") && fl_elem(n, "page"));
 }
 
 static bool fl_has_controls(xmlNodePtr n) {
@@ -1007,31 +1008,40 @@ static fl_form_t *fl_owner(const form_library_t *lib, const form_def_t *def) {
 }
 
 static const char *fl_metadata_attr(const fl_control_t *metadata, const char *name);
-// A host's <ActivityBar><Page form="..."/></ActivityBar>: the library numbers
-// each destination's command as it numbers controls, once every form exists.
+// An ActivityBar owns its generated commands. Direct Page entries share the
+// ribbon's commands so either menu actions or tabs can select the same page.
 static void fl_pages(form_library_t *lib, xmlNodePtr node, fl_form_t *host) {
   xmlNodePtr bar = NULL;
   FL_EACH_ELEMENT(c, node) if (fl_elem(c, "activitybar") && fl_child(c, "page")) { bar = c; break; }
-  if (!bar || host->rejected) return;
+  bool direct = fl_child(node, "page") != NULL;
+  if ((!bar && !direct) || host->rejected) return;
+  xmlNodePtr parent = bar ? bar : node;
   fl_build_t b = { .lib = lib, .form = host, .form_node = node, .ok = true };
-  const char *bar_name = fl_attr(lib, bar, "name"), *active = fl_attr(lib, node, "active-page");
-  uint32_t bar_id = form_library_control_id(lib, &host->def, bar_name);
+  const char *bar_name = bar ? fl_attr(lib, bar, "name") : NULL, *active = fl_attr(lib, node, "active-page");
+  uint32_t bar_id = bar ? form_library_control_id(lib, &host->def, bar_name) : 0;
   int count = 0;
-  FL_EACH_ELEMENT(p, bar) if (fl_elem(p, "page")) count++;
+  FL_EACH_ELEMENT(p, parent) if (fl_elem(p, "page")) count++;
   page_binding_t *bindings = fl_alloc(lib, (size_t)count * sizeof(*bindings));
-  if (host->def.role != WINDOW_ROLE_HOST) fl_error(&b, bar, "ActivityBar pages require role=\"host\"");
-  else if (!bar_id) fl_error(&b, bar, "ActivityBar with pages requires a name");
+  if (host->def.role != WINDOW_ROLE_HOST) fl_error(&b, bar ? bar : node, "Page bindings require role=\"host\"");
+  else if (bar && direct) fl_error(&b, node, "cannot mix direct Page entries and ActivityBar page bindings");
+  else if (bar && !bar_id) fl_error(&b, bar, "ActivityBar with pages requires a name");
   else if (!bindings) b.ok = false;
   int n = 0;
-  FL_EACH_ELEMENT(p, bar) if (b.ok && fl_elem(p, "page")) {
+  FL_EACH_ELEMENT(p, parent) if (b.ok && fl_elem(p, "page")) {
     const char *name = fl_attr(lib, p, "form");
+    const char *command_name = fl_attr(lib, p, "command");
     fl_form_t *target = fl_find(lib, name);
+    uint32_t command = bar ? lib->next_id++ : form_ribbon_command_id(lib->ribbon, command_name);
     if (!target || target->def.role != WINDOW_ROLE_PAGE) { fl_error(&b, p, "Page '%s': no role=\"page\" form of that name", fl_nz(name, "")); break; }
-    for (int k = 0; k < n; k++) if (fl_eq(bindings[k].name, name)) { fl_error(&b, p, "Page '%s' is listed twice", name); break; }
+    if (!bar && (!command_name || !command)) { fl_error(&b, p, "Page '%s': command must name a declared command", fl_nz(name, "")); break; }
+    for (int k = 0; k < n; k++) if (bindings[k].command == command || fl_eq(bindings[k].name, name)) {
+      fl_error(&b, p, "Page '%s' duplicates a page or command", fl_nz(name, "")); break;
+    }
+    if (!b.ok) break;
     const char *focus = fl_metadata_attr(&target->attributes, "focus");
     uint32_t focus_id = focus ? form_library_control_id(lib, &target->def, focus) : 0;
     if (focus && !focus_id) fl_error(&b, p, "Page '%s': unknown focus control '%s'", name, focus);
-    bindings[n] = (page_binding_t){ lib->next_id++, bar_id, target->name, &target->def, focus_id };
+    bindings[n] = (page_binding_t){ command, bar_id, target->name, &target->def, focus_id };
     if ((!active && n == 0) || fl_eq(active, name)) host->def.initial_page = bindings[n].command;
     n++;
   }
@@ -1205,9 +1215,28 @@ static void fl_ribbon(form_library_t *lib, xmlNodePtr root) {
   const char *layout = fl_attr(lib, node, "layout");
   if (layout && strcmp(layout, "classic") && strcmp(layout, "simplified")) fl_ribbon_error(rb, node, "layout must be classic or simplified, not", layout);
   ribbon->def.layout = layout && !strcmp(layout, "simplified") ? RIBBON_LAYOUT_SIMPLIFIED : RIBBON_LAYOUT_CLASSIC;
-  int tabs = 0, app_menus = 0, quick_count = 0;
+  int tabs = 0, app_menus = 0, quick_count = 0, row_count = 0;
+  FL_EACH_ELEMENT(n, node) if (fl_elem(n, "menu")) row_count++;
+  menu_def_t *row_menus = row_count ? fl_alloc(lib, (size_t)row_count * sizeof(*row_menus)) : NULL;
+  const char **row_names = row_count ? fl_alloc(lib, (size_t)row_count * sizeof(*row_names)) : NULL;
+  if (row_count && (!row_menus || !row_names)) fl_ribbon_error(rb, node, "could not allocate top-row menus", NULL);
+  int row_at = 0;
   FL_EACH_ELEMENT(n, node) {
     if (fl_elem(n, "tab")) tabs++;
+    else if (fl_elem(n, "menu")) {
+      const char *name = fl_attr(lib, n, "menu");
+      const menu_def_t *menu = rb->ok ? fl_menu_named(rb, name) : NULL;
+      if (!menu) { fl_ribbon_error(rb, n, "top-row <Menu> must name a declared menu:", name); continue; }
+      for (int k = 0; k < row_at; k++) if (!strcmp(row_names[k], name)) fl_ribbon_error(rb, n, "top-row menu is listed twice:", name);
+      if (!rb->ok) continue;
+      row_names[row_at] = name;
+      row_menus[row_at++] = *menu;
+      for (int k = 0; k < menu->item_count; k++) {
+        uint16_t id = menu->items[k].id;
+        if (id >= ribbon->first_ident && id - ribbon->first_ident < rb->command_count)
+          rb->reached[id - ribbon->first_ident] = true;
+      }
+    }
     else if (fl_elem(n, "applicationmenu")) {
       const menu_def_t *menu = rb->ok ? fl_menu_named(rb, fl_attr(lib, n, "menu")) : NULL;
       if (++app_menus > 1 || !menu) { fl_ribbon_error(rb, n, "one <ApplicationMenu menu=\"...\"> naming a declared menu is allowed", NULL); continue; }
@@ -1217,14 +1246,17 @@ static void fl_ribbon(form_library_t *lib, xmlNodePtr root) {
       for (int k = 0; k < menu->item_count; k++)
         if (menu->items[k].id) rb->reached[menu->items[k].id - ribbon->first_ident] = true;
     } else if (fl_elem(n, "quickaccesstoolbar")) { if (++quick_count > 1) fl_ribbon_error(rb, n, "declares more than one <QuickAccessToolbar>", NULL); }
-    else fl_ribbon_error(rb, n, "holds <ApplicationMenu>, <QuickAccessToolbar> and <Tab>, not", (const char *)n->name);
+    else fl_ribbon_error(rb, n, "holds <ApplicationMenu>, top-row <Menu>, <QuickAccessToolbar> and <Tab>, not", (const char *)n->name);
   }
+  ribbon->def.row_menus = row_menus;
+  ribbon->def.row_menu_count = row_at;
   ribbon_tab_t *tab_defs = tabs ? fl_alloc(lib, (size_t)tabs * sizeof(*tab_defs)) : NULL;
   int t = 0;
   FL_EACH_ELEMENT(tab, node) if (rb->ok && fl_elem(tab, "tab")) {
     ribbon_tab_t *def = &tab_defs[t++];
     memset(def, 0, sizeof(*def));
     def->label = fl_attr(lib, tab, "label");
+    if (fl_attr(lib, tab, "command")) def->command = fl_ribbon_command(rb, tab);
     if (!def->label || !*def->label) fl_ribbon_error(rb, tab, "a <Tab> needs a label", NULL);
     // A contextual tab (Ribbon.ContextualTabs) shows while the page it names is selected.
     const char *context = fl_attr(lib, tab, "context");
@@ -1348,9 +1380,9 @@ static form_library_t *fl_build(xmlDocPtr doc, const char *origin) {
   if (lib->form_count && !lib->forms) { xmlFreeDoc(doc); form_library_free(lib); return NULL; }
   int i = 0;
   FL_EACH_ELEMENT(f, forms) if (fl_elem(f, "form")) fl_form(lib, f, &lib->forms[i++]);
+  fl_ribbon(lib, root);
   i = 0;
   FL_EACH_ELEMENT(f, forms) if (fl_elem(f, "form")) fl_pages(lib, f, &lib->forms[i++]);
-  fl_ribbon(lib, root);
   xmlFreeDoc(doc);
 
   // Record forms may come later in the file; a TableView's form must exist.

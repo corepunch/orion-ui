@@ -94,7 +94,7 @@ uint32_t page_host_selection(window_t *host) {
 bool page_host_select(window_t *host, uint32_t command) {
   page_host_t *st = activity_state(host);
   activity_entry_t *entry = activity_entry(host, command);
-  if (!st || !entry || !entry->page || !st->bar) return activity_error(host, command, "page_or_bar_unavailable");
+  if (!st || !entry || !entry->page) return activity_error(host, command, "page_unavailable");
   if (st->changing) return activity_error(host, command, "selection_in_progress");
   page_host_remember_focus(g_ui_runtime.focused);
   st->changing = true;
@@ -107,7 +107,7 @@ bool page_host_select(window_t *host, uint32_t command) {
     show_window(entry->page, true);
     if (!set_host_page(host, entry->page)) { st->changing = false; return false; }
   }
-  for (int i = 0; i < st->count; i++)
+  if (st->bar) for (int i = 0; i < st->count; i++)
     send_message(st->bar, tbCheckButton, st->entries[i].command, (void *)(intptr_t)(st->entries[i].command == command));
   window_t *focus = entry->focus;
   if (!activity_focusable(entry->page, focus)) focus = entry->focus_id ? get_window_item(entry->page, entry->focus_id) : NULL;
@@ -238,11 +238,11 @@ bool page_host_init(window_t *host, const form_def_t *form,
     return activity_error(host, 0, "invalid_host_or_definitions");
   if (activity_state(host)) return activity_error(host, 0, "already_initialized");
   const page_binding_t *defs = form->page_bindings;
-  window_t *bar = get_window_item(host, defs[0].bar_id);
+  window_t *bar = defs[0].bar_id ? get_window_item(host, defs[0].bar_id) : NULL;
   toolbar_state_t *tb = bar ? toolbar_get_state(bar) : NULL;
-  if (!bar || bar->parent != host || !tb) return activity_error(host, 0, "invalid_activity_bar");
-  bool generate_items = tb->item_count == 0;
-  if (!generate_items) {
+  if (defs[0].bar_id && (!bar || bar->parent != host || !tb)) return activity_error(host, 0, "invalid_activity_bar");
+  bool generate_items = tb && tb->item_count == 0;
+  if (tb && !generate_items) {
     int buttons = 0;
     for (int i = 0; i < tb->item_count; i++) buttons += tb->items[i].type == TOOLBAR_ITEM_BUTTON;
     if (buttons != form->page_binding_count) return activity_error(host, 0, "unbound_activity_button");
@@ -254,10 +254,10 @@ bool page_host_init(window_t *host, const form_def_t *form,
     if (!d->name || !d->form || d->form->role != WINDOW_ROLE_PAGE || !d->command || d->command > UINT16_MAX || d->bar_id != defs[0].bar_id)
       return activity_error(host, d->command, "invalid_page_binding");
     bool button = false;
-    for (int k = 0; k < tb->item_count; k++)
+    for (int k = 0; tb && k < tb->item_count; k++)
       if (tb->items[k].type == TOOLBAR_ITEM_BUTTON && (uint32_t)tb->items[k].ident == d->command &&
           (tb->items[k].style & TBSTYLE_CHECKGROUP)) button = true;
-    if (!generate_items && !button) return activity_error(host, d->command, "missing_activity_button");
+    if (tb && !generate_items && !button) return activity_error(host, d->command, "missing_activity_button");
     for (int j = 0; j < i; j++)
       if (defs[j].command == d->command || strcmp(defs[j].name, d->name) == 0)
         return activity_error(host, d->command, "duplicate_page_binding");
@@ -307,8 +307,8 @@ bool page_host_init(window_t *host, const form_def_t *form,
     if (!dock_window(entry->page, DOCK_FILL, 0, DOCK_NOFLOAT, 0, 0)) goto fail;
     if (entry->focus_id && !get_window_item(entry->page, entry->focus_id)) goto fail;
   }
-  if (!dock_window(bar, activity_side(host, DOCK_LEFT), DOCK_EDGE(DOCK_LEFT) | DOCK_EDGE(DOCK_BOTTOM),
-                   DOCK_TOOLBAR | DOCK_NOFLOAT, 0, 0)) goto fail;
+  if (bar && !dock_window(bar, activity_side(host, DOCK_LEFT), DOCK_EDGE(DOCK_LEFT) | DOCK_EDGE(DOCK_BOTTOM),
+                          DOCK_TOOLBAR | DOCK_NOFLOAT, 0, 0)) goto fail;
   st->changing = false;
   return page_host_select(host, initial);
 

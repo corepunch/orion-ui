@@ -99,6 +99,8 @@ static void fill_rows(void) {
   }
   // Reinserted checkouts get new keys, so the targets follow the selection again.
   if (gc->checkouts_win) {
+    send_message(gc->checkouts_win, edSetPlaceholder, 0,
+                 (void *)ui_tr(gc->checkout_count && gc->attention_only ? "No worktrees need attention." : "Open a repository first."));
     send_message(gc->checkouts_win, tvRefresh, 0, NULL);
     tableview_handle_master_selection(get_root_window(gc->checkouts_win), gc->checkouts_win);
   }
@@ -197,6 +199,7 @@ void gc_overview_refresh(void) {
   gc_state_t *gc = g_gc; if (!gc) return;
   if (gc->overview_loading) { gc->overview_stale = true; return; }
   if (gc->workspace_count <= 0) { gc->checkout_count = 0; overview_show(); return; }
+  if (gc->sync_loads) { gc_overview_refresh_sync(); return; }
   if (git_workspace_checkouts_async(gc->workspace, gc->workspace_count, gc->main_win)) gc->overview_loading = true;
   else { fprintf(stderr, "[gc] background load not started (roots=%d); reading on the UI thread\n", gc->workspace_count); fflush(stderr); gc_overview_refresh_sync(); }
 }
@@ -218,6 +221,11 @@ static const db_checkout_t *selected_checkout(void) {
   return list ? (const db_checkout_t *)send_message(list, tvGetSelectedRecord, 0, NULL) : NULL;
 }
 
+void gc_overview_open_selected(void) {
+  const db_checkout_t *row = selected_checkout();
+  if (row) gc_overview_open(row->path);
+}
+
 void gc_overview_status(char *out, size_t n) {
   overview_counts_t c = count_rows();
   int len = snprintf(out, n, ui_tr("%d repositories, %d worktrees  \u00b7  %d uncommitted  \u00b7  %d to push  \u00b7  %d to pull"),
@@ -230,6 +238,9 @@ void gc_overview_status(char *out, size_t n) {
   }
   const db_target_t *target = g_gc->targets_win ? (const db_target_t *)send_message(g_gc->targets_win, tvGetSelectedRecord, 0, NULL) : NULL;
   const db_checkout_t *row = selected_checkout();
+  gc_enable_command(ID_FILE_OPEN_CHECKOUT, row && strcmp(row->tone, "missing"));
+  gc_enable_command(ID_FILE_REMOVE_REPO, row != NULL);
+  gc_enable_command(ID_REMOTE_FETCH_ALL, c.repos != 0);
   if ((size_t)len < n && (target || row))
     snprintf(out + len, n - (size_t)len, "  \u00b7  %s", target && target->command[0] ? target->command : row ? row->path : "");
 }
@@ -284,8 +295,7 @@ bool gc_overview_handle_command(uint32_t wparam, void *lparam) {
   if (gc_run_handle_command(wparam, lparam)) return true;
   window_t *src = lparam;
   if (src == gc->checkouts_win && code == RVN_DBLCLK) {
-    const db_checkout_t *row = selected_checkout();
-    if (row) gc_overview_open(row->path);
+    gc_overview_open_selected();
     return true;
   }
   if ((src == gc->checkouts_win || src == gc->targets_win) && code == RVN_SELCHANGE) { gc_update_status(); return true; }
@@ -293,6 +303,7 @@ bool gc_overview_handle_command(uint32_t wparam, void *lparam) {
     gc->attention_only = send_message(src, sgGetSelection, 0, NULL) == 1;
     fill_rows();
     window_layout_sync(gc->overview_page_win);
+    gc_render_status();
     return true;
   }
   return false;

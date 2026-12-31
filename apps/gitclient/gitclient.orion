@@ -12,6 +12,7 @@
             <item name="open_workspace" label="Open Workspace..." shortcut="Ctrl+O" />
             <item name="save_workspace" label="Save Workspace..." shortcut="Ctrl+S" />
             <item name="repositories" label="Repositories..." />
+            <item name="open_checkout" label="Open Checkout" />
             <item name="remove_repo" label="Remove from Workspace" />
             <item name="new_repo" label="Create Repository..." />
             <item name="clone" label="Clone..." shortcut="Ctrl+Shift+N" />
@@ -48,6 +49,11 @@
             <item name="split_right" label="Split View Right" shortcut="Ctrl+Shift+E" />
             <item name="split_up" label="Split View Above" />
             <item name="split_down" label="Split View Below" shortcut="Ctrl+Shift+O" />
+        </menu>
+
+        <menu name="github" label="GitHub">
+            <item name="issues" label="Issues" />
+            <item name="pulls" label="Pull Requests" />
         </menu>
 
         <menu name="agents" label="Agents">
@@ -130,11 +136,25 @@
         </menu>
     </menus>
 
-    <!-- Standalone, Git Client's commands are a ribbon: File is the application menu and the
-         everyday commands stay beside the tabs as the Quick Access Toolbar. As a gem the shell
-         owns the menu row, so the menus above and the toolbar below serve there. -->
+    <!-- One tab per page. The host owns selection and updates the ribbon on
+         every navigation path, including shortcuts and back/forward. -->
     <ribbon>
-        <ApplicationMenu menu="file" />
+        <ApplicationMenu menu="file">
+            <Menu menu="repo" />
+            <Menu menu="view" />
+            <Menu menu="branch" />
+            <Menu menu="commit" />
+            <Menu menu="files" />
+            <Menu menu="remote" />
+            <Menu menu="tag" />
+            <Menu menu="github" />
+            <Menu menu="agents" />
+            <Menu menu="help" />
+        </ApplicationMenu>
+        <Menu menu="branch" />
+        <Menu menu="remote" />
+        <Menu menu="view" />
+        <Menu menu="help" />
         <QuickAccessToolbar>
             <Button command="remote.sync" icon="data-transfer-both" tooltip="Publish, pull, or push the current branch" />
             <Button command="remote.fetch" icon="git-fetch" tooltip="Fetch from remote" />
@@ -142,20 +162,25 @@
             <Button command="repo.search" icon="search" tooltip="Search repository history" />
             <Button command="repo.refresh" icon="refresh" tooltip="Refresh" />
         </QuickAccessToolbar>
-        <Tab label="Home">
+        <Tab label="Overview" command="view.overview">
+            <Group label="Worktrees">
+                <Button command="file.open_checkout" icon="arrow-right" text="Open" size="large" tooltip="Open Checkout" />
+                <Button command="file.open_repo" icon="folder" text="Add Repo" tooltip="Add a repository" />
+                <Button command="file.clone" icon="git-fork" text="Clone" />
+                <Button command="file.remove_repo" icon="minus" text="Remove" tooltip="Remove from Workspace" />
+            </Group>
+            <Group label="Repositories">
+                <Button command="file.repositories" icon="git-repos" text="Repos" size="large" tooltip="Switch or discover repositories" />
+                <Button command="file.open_workspace" icon="folder" text="Open Workspace" />
+                <Button command="file.save_workspace" icon="gc-floppy-disk" text="Save Workspace" />
+                <Button command="file.new_repo" icon="plus-square" text="Create Repository" />
+            </Group>
             <Group label="Sync">
-                <Button command="remote.sync" icon="data-transfer-both" text="Sync" size="large" tooltip="Publish, pull, or push the current branch" />
-                <Button command="remote.fetch" icon="git-fetch" text="Fetch" />
-                <Button command="remote.pull" icon="download" text="Pull" />
-                <Button command="remote.push" icon="upload" text="Push" />
+                <Button command="remote.fetch_all" icon="git-fetch" text="Fetch All" size="large" tooltip="Fetch every repository in the background" />
+                <Button command="repo.refresh" icon="refresh" text="Refresh" size="large" />
             </Group>
-            <Group label="Commit">
-                <Button command="commit.commit_now" icon="git-commit" text="Commit" size="large" tooltip="Commit the staged files with the message in Changes (Ctrl+Enter)" />
-                <Button command="commit.commit" icon="chat-lines" text="Write Message" tooltip="Go to the commit message in Changes (Ctrl+K)" />
-                <Button command="commit.amend" icon="edit-pencil" text="Amend Last" tooltip="Amend the last commit" />
-                <Button command="commit.undo" icon="undo" text="Undo Last" tooltip="Undo the last commit" />
-                <Button command="commit.discard" icon="trash" text="Discard Changes" />
-            </Group>
+        </Tab>
+        <Tab label="Changes" command="view.changes">
             <Group label="Files">
                 <Button command="files.stage_all" icon="plus-square" text="Stage All" size="large" />
                 <Button command="files.stage" icon="plus" text="Stage" />
@@ -164,27 +189,18 @@
                 <Button command="files.reveal" icon="folder" text="Reveal" tooltip="Reveal in the file manager" />
                 <Button command="files.discard" icon="trash" text="Discard" tooltip="Discard the selected file's changes" />
             </Group>
+            <Group label="Commit">
+                <Button command="commit.commit_now" icon="git-commit" text="Commit" size="large" tooltip="Commit the staged files with the message in Changes (Ctrl+Enter)" />
+                <Button command="commit.commit" icon="chat-lines" text="Write Message" tooltip="Go to the commit message in Changes (Ctrl+K)" />
+                <Button command="commit.amend" icon="edit-pencil" text="Amend Last" tooltip="Amend the last commit" />
+                <Button command="commit.undo" icon="undo" text="Undo Last" tooltip="Undo the last commit" />
+            </Group>
             <Group label="Stash">
                 <Button command="commit.stash" icon="import" text="Stash" tooltip="Stash changes" />
                 <Button command="commit.stash_pop" icon="upload-square" text="Pop" tooltip="Pop the stash" />
-                <Button command="commit.stash_drop" icon="xmark" text="Drop" tooltip="Drop a stash" />
             </Group>
-            <Group label="Repository">
-                <Button command="repo.refresh" icon="refresh" text="Refresh" size="large" />
-                <Button command="repo.search" icon="search" text="Search" />
-                <Button command="repo.terminal" icon="terminal" text="Terminal" tooltip="Open a terminal here" />
-                <Button command="repo.identity" icon="user" text="Identity" tooltip="Git identity" />
-            </Group>
-        </Tab>
-        <Tab label="Branch">
-            <Group label="Branch">
-                <Button command="branch.new" icon="git-fork" text="New Branch" size="large" />
-                <Button command="branch.checkout" icon="arrow-right" text="Checkout" size="large" />
-            </Group>
-            <Group label="Integrate">
-                <Button command="branch.merge" icon="gc-git-merge" text="Merge Into Current" size="large" tooltip="Merge the branch selected in History into the current branch" />
-                <Button command="branch.rebase_default" icon="arrow-separate-vertical" text="Rebase onto Main" size="large" tooltip="Rebase the current branch onto the default branch (its upstream when it has one)" />
-                <Button command="branch.rebase" icon="arrow-separate-vertical" text="Rebase onto Selected" tooltip="Rebase the current branch onto the branch selected in History" />
+            <Group label="Diff">
+                <Button command="view.split_diff" icon="gc-text-columns" text="Side by Side" size="large" toggle="true" tooltip="Show the old and new file next to each other" />
             </Group>
             <Group label="Conflicts">
                 <Button command="files.use_mine" icon="user" text="Use Mine" tooltip="Resolve the selected conflicted file with your branch's version" />
@@ -194,10 +210,27 @@
                 <Button command="branch.skip" icon="skip-next" text="Skip Commit" tooltip="Leave out the commit that stopped the rebase" />
                 <Button command="branch.abort" icon="xmark" text="Abort" tooltip="Stop and put the branch back as it was" />
             </Group>
-            <Group label="Manage">
+        </Tab>
+        <Tab label="History" command="view.history">
+            <Group label="History">
+                <Button command="view.all_commits" icon="list" text="All Commits" />
+                <Button command="view.reflog" icon="clock-rotate-right" text="Reflog" />
+                <Button command="repo.search" icon="search" text="Search" />
+            </Group>
+            <Group label="Diff">
+                <Button command="view.split_diff" icon="gc-text-columns" text="Side by Side" size="large" toggle="true" tooltip="Show the old and new file next to each other" />
+            </Group>
+            <Group label="Branch">
+                <Button command="branch.new" icon="git-fork" text="New Branch" size="large" />
+                <Button command="branch.checkout" icon="arrow-right" text="Checkout" size="large" />
                 <Button command="branch.rename" icon="edit-pencil" text="Rename" />
                 <Button command="branch.delete" icon="trash" text="Delete" />
                 <Button command="branch.delete_merged" icon="check-circle" text="Delete Merged" tooltip="Delete local branches already merged into the default branch" />
+            </Group>
+            <Group label="Integrate">
+                <Button command="branch.merge" icon="gc-git-merge" text="Merge Into Current" size="large" tooltip="Merge the branch selected in History into the current branch" />
+                <Button command="branch.rebase_default" icon="arrow-separate-vertical" text="Rebase onto Default Branch" size="large" tooltip="Rebase the current branch onto the default branch (its upstream when it has one)" />
+                <Button command="branch.rebase" icon="arrow-separate-vertical" text="Rebase onto Selected" tooltip="Rebase the current branch onto the branch selected in History" />
             </Group>
             <Group label="Tags">
                 <Button command="tag.create" icon="triangle-flag" text="Create Tag" size="large" />
@@ -205,61 +238,49 @@
                 <Button command="tag.push" icon="upload" text="Push Tags" />
             </Group>
         </Tab>
-        <Tab label="Remote">
-            <Group label="Current Branch">
-                <Button command="remote.sync" icon="data-transfer-both" text="Sync" size="large" tooltip="Publish, pull, or push the current branch" />
-                <Button command="remote.pull" icon="download" text="Pull" size="large" />
-                <Button command="remote.push" icon="upload" text="Push" size="large" />
-            </Group>
-            <Group label="Fetch">
-                <Button command="remote.fetch" icon="git-fetch" text="Fetch" size="large" />
-                <Button command="remote.fetch_all" icon="git-repos" text="Fetch All" size="large" tooltip="Fetch every repository in the background" />
-            </Group>
-            <Group label="Remotes">
+        <Tab label="GitHub" command="view.github">
+            <Group label="GitHub">
+                <Button command="github.issues" icon="gc-warning-circle" text="Issues" size="large" />
+                <Button command="github.pulls" icon="gc-git-merge" text="Pull Requests" size="large" />
+                <Button command="repo.refresh" icon="refresh" text="Refresh" size="large" />
+                <Button command="repo.terminal" icon="terminal" text="Terminal" tooltip="Open a terminal here" />
                 <Button command="remote.manage" icon="settings" text="Manage Remotes" size="large" />
-                <Button command="remote.prune" icon="scissor" text="Prune Origin" size="large" tooltip="Prune deleted remote-tracking branches" />
+            </Group>
+            <Group label="Sync">
+                <Button command="remote.sync" icon="data-transfer-both" text="Sync" size="large" tooltip="Publish, pull, or push the current branch" />
+                <Button command="remote.fetch" icon="git-fetch" text="Fetch" />
+                <Button command="remote.pull" icon="download" text="Pull" />
+                <Button command="remote.push" icon="upload" text="Push" />
+            </Group>
+            <Group label="Views">
+                <Button command="view.split_right" icon="pane-split-right" text="Split Right" size="large" />
+                <Button command="view.split_down" icon="pane-split-down" text="Split Below" size="large" />
+                <Button command="view.next_pane" icon="select-window" text="Next Pane" />
+                <Button command="view.next_tab" icon="nav-arrow-right" text="Next View" />
+                <Button command="view.show_closed_views" icon="eye" text="Show Closed" tooltip="Show closed views" />
             </Group>
         </Tab>
-        <Tab label="View">
+        <Tab label="Agents" command="view.agents">
             <Group label="Agent Tasks">
-                <Button command="agents.start_batch" icon="gc-nav-agents" text="Start Three Agents..." />
+                <Button command="agents.start_batch" icon="gc-nav-agents" text="Start Three Agents..." size="large" />
                 <Button command="agents.output" icon="gc-terminal-window" text="Agent Output" />
                 <Button command="agents.stop" icon="gc-stop-circle" text="Stop Agent" />
-                <Button command="agents.run_reviewed" icon="gc-play" text="Run Reviewed Revision" />
-            </Group>
-            <Group label="History">
-                <Button command="view.all_commits" icon="list" text="All Commits" />
-                <Button command="view.reflog" icon="clock-rotate-right" text="Reflog" />
-                <Button command="view.worktrees" icon="view-grid" text="Worktrees" />
+                <Button command="agents.run_reviewed" icon="gc-play" text="Run Reviewed Revision" size="large" />
             </Group>
             <Group label="Diff">
                 <Button command="view.split_diff" icon="gc-text-columns" text="Side by Side" size="large" toggle="true" tooltip="Show the old and new file next to each other" />
             </Group>
-            <Group label="Split">
-                <Button command="view.split_right" icon="pane-split-right" text="Split Right" size="large" />
-                <Button command="view.split_down" icon="pane-split-down" text="Split Below" size="large" />
-                <Button command="view.split_left" icon="pane-split-right" text="Split Left" />
-                <Button command="view.split_up" icon="pane-split-down" text="Split Above" />
-                <Button command="view.move_tab" icon="arrow-right-to-line" text="Move to Next Pane" />
+            <Group label="Repository">
+                <Button command="repo.refresh" icon="refresh" text="Refresh" size="large" />
+                <Button command="repo.terminal" icon="terminal" text="Terminal" tooltip="Open a terminal here" />
+                <Button command="repo.search" icon="search" text="Search" />
             </Group>
             <Group label="Views">
+                <Button command="view.split_right" icon="pane-split-right" text="Split Right" size="large" />
+                <Button command="view.split_down" icon="pane-split-down" text="Split Below" size="large" />
                 <Button command="view.next_pane" icon="select-window" text="Next Pane" />
                 <Button command="view.next_tab" icon="nav-arrow-right" text="Next View" />
-                <Button command="view.close_tab" icon="pane-close" text="Close View" />
                 <Button command="view.show_closed_views" icon="eye" text="Show Closed" tooltip="Show closed views" />
-                <Button command="view.window_mode" icon="expand" text="Maximize" tooltip="Maximize or restore the window" />
-            </Group>
-        </Tab>
-        <Tab label="Help">
-            <Group label="Help">
-                <Button command="help.topics" text="Help Topics" size="large" />
-            </Group>
-            <Group label="Tutorials">
-                <Button command="help.tutorial_changes" text="Review and Stage Changes" />
-                <Button command="help.tutorial_history" text="Explore Commit History" />
-            </Group>
-            <Group label="Git Client">
-                <Button command="help.about" icon="info-circle" text="About Git Client" size="large" />
             </Group>
         </Tab>
     </ribbon>
@@ -290,6 +311,8 @@
             <item command="branch.delete" label="Delete" />
         </contextMenu>
         <contextMenu name="checkouts">
+            <item command="file.open_checkout" label="Open Checkout" />
+            <Separator />
             <item command="file.remove_repo" label="Remove from Workspace" />
         </contextMenu>
         <contextMenu name="tags">
@@ -443,13 +466,11 @@
 
     <forms>
         <form name="main_window" title="Git Client" width="960" height="640" role="host" active-page="changes_page" flags="statusbar" spacing="0">
-            <ActivityBar name="activity" flags="notitle">
-                <Page form="overview_page" command="view.overview" />
-                <Page form="changes_page" command="view.changes" />
-                <Page form="history_page" command="view.history" />
-                <Page form="github_page" command="view.github" />
-                <Page form="agents_page" command="view.agents" />
-            </ActivityBar>
+            <Page form="overview_page" command="view.overview" />
+            <Page form="changes_page" command="view.changes" />
+            <Page form="history_page" command="view.history" />
+            <Page form="github_page" command="view.github" />
+            <Page form="agents_page" command="view.agents" />
         </form>
         <form name="terminal_tab" title="Terminal" width="640" height="240" flags="notitle,nofill" spacing="0" padding="0">
             <requires library="terminal_components" />
@@ -459,13 +480,13 @@
             <PaneToolbar replace="true">
                 <Button command="view.close_tab" icon="pane-close" tooltip="Close active view" />
             </PaneToolbar>
-            <SplitView name="overview_split" split-ratio="0.62" flags="flexspace">
+            <SplitView name="overview_split" split-ratio="0.65" flags="flexspace">
                 <TabView name="checkouts_tabs" hide-single-tab="true" flags="flexspace">
                     <StackView name="checkouts_panel" text="Worktrees" flags="flexspace" spacing="0" padding="0">
                         <StackView name="filter_bar" orientation="horizontal" spacing="6" padding="14 8 14 8">
                             <SegmentedControl name="filter" text="All|Needs attention" tooltip="Show every checkout, or only those with changes, conflicts or commits to sync" />
                         </StackView>
-                        <TableView name="checkouts" source="workspace.checkouts" group-field="project" context-menu="checkouts" flags="notitle,nofill,vscroll,flexspace">
+                        <TableView name="checkouts" placeholder="Open a repository first." source="workspace.checkouts" group-field="project" context-menu="checkouts" flags="notitle,nofill,vscroll,flexspace">
                             <RowIcon field="tone" value="conflict" icon="gc-x-circle" color="error" />
                             <RowIcon field="tone" value="dirty" icon="gc-warning-circle" color="warning" />
                             <RowIcon field="tone" value="remote" icon="gc-arrows-down-up" color="info" />
@@ -473,8 +494,8 @@
                             <RowIcon icon="gc-check-circle" color="success" />
                             <Column field="name" title="Worktree" width="0" />
                             <Column field="branch" title="Branch" width="0" />
-                            <Column field="state" title="State" width="184" style="badge" />
-                            <Column field="target" title="Runs" width="120" color="info" />
+                            <Column field="state" title="State" width="220" style="badge" />
+                            <Column field="target" title="Runs" width="100" color="info" />
                         </TableView>
                     </StackView>
                 </TabView>
@@ -549,16 +570,19 @@
             <Label name="repository" text="" color="text-secondary" />
             <GridView name="tasks" spacing="8">
                 <Column name="labels" width="auto">
+                    <Label text="Task" />
                     <Label text="Task 1:" />
                     <Label text="Task 2:" />
                     <Label text="Task 3:" />
                 </Column>
                 <Column name="prompts">
+                    <Label text="Description" />
                     <MultiEdit name="prompt_one" height="64" placeholder="Describe what the first agent should do" flags="vscroll" />
                     <MultiEdit name="prompt_two" height="64" placeholder="Describe what the second agent should do" flags="vscroll" />
                     <MultiEdit name="prompt_three" height="64" placeholder="Describe what the third agent should do" flags="vscroll" />
                 </Column>
-                <Column name="providers" width="120">
+                <Column name="providers" width="140">
+                    <Label text="Agent" />
                     <ComboBox name="provider_one" v-align="start" />
                     <ComboBox name="provider_two" v-align="start" />
                     <ComboBox name="provider_three" v-align="start" />
@@ -590,7 +614,7 @@
                 <TabView name="changes_panel_tabs" hide-single-tab="true" flags="flexspace">
                     <StackView name="changes_panel" text="Changes" spacing="4" padding="4">
                         <CheckBox name="stage_all" text="0 changed files" margin="4 0 0 0" />
-                        <TableView name="changes_files" source="db.files" master="none" check-field="staged" column-titles="false" context-menu="files" flags="notitle,nofill,vscroll,flexspace">
+                        <TableView name="changes_files" placeholder="Open a repository first." source="db.files" master="none" check-field="staged" column-titles="false" context-menu="files" flags="notitle,nofill,vscroll,flexspace">
                             <RowIcon field="status" value="Conflicted" icon="gc-x-circle" color="error" />
                             <Column field="path" title="File" width="0" />
                             <Column field="status" title="Status" width="88" color="secondary" />
@@ -614,7 +638,7 @@
             </PaneToolbar>
             <requires library="gitclient_components" />
             <SplitView name="history_main_split" split-ratio="0.3" flags="flexspace">
-                <SplitView name="left_split" orientation="vertical" flags="flexspace" width="180">
+                <SplitView name="left_split" orientation="vertical" flags="flexspace">
                     <TabView name="branches_tabs" hide-single-tab="true" flags="flexspace">
                         <TableView name="branches" text="Branches" source="db.branches" context-menu="branches" cell-style="stacked" column-titles="false" flags="notitle,nofill,vscroll">
                             <RowIcon field="is_current" icon="gc-check-circle" color="success" />
@@ -649,7 +673,7 @@
                 <SplitView name="history_content_split" split-ratio="0.42" flags="flexspace">
                     <SplitView name="log_files_split" orientation="vertical" flags="flexspace">
                         <TabView name="log_tabs" hide-single-tab="true" flags="flexspace">
-                            <TableView name="log" text="Commits" source="db.commits" cell-style="two-line" flags="notitle,nofill,vscroll,flexspace">
+                            <TableView name="log" placeholder="No commits yet" text="Commits" source="db.commits" cell-style="two-line" flags="notitle,nofill,vscroll,flexspace">
                                 <Column field="subject" title="Subject" width="0" min-width="120" />
                                 <Column field="author" title="Author" width="0" />
                                 <Column field="date" title="Date" width="0" />
@@ -675,7 +699,7 @@
             <SplitView name="github_split" orientation="vertical" flags="flexspace">
                 <TabView name="issues_panel_tabs" hide-single-tab="true" flags="flexspace">
                     <StackView name="issues_panel" text="Issues" spacing="4" padding="4">
-                        <TableView name="issues" source="github_db.issues" placeholder="No open issues to show. Git Client reads them with the GitHub CLI: install gh and sign in with gh auth login." flags="notitle,nofill,vscroll,flexspace">
+                        <TableView name="issues" source="github_db.issues" placeholder="Open a repository first." flags="notitle,nofill,vscroll,flexspace">
                             <Column field="number" title="#" width="40" />
                             <Column field="title" title="Title" width="0" />
                             <Column field="state" title="State" width="64" />
@@ -686,7 +710,7 @@
                 </TabView>
                 <TabView name="pulls_panel_tabs" hide-single-tab="true" flags="flexspace">
                     <StackView name="pulls_panel" text="Pull Requests" spacing="4" padding="4">
-                        <TableView name="pulls" source="github_db.pulls" placeholder="No open pull requests to show. Git Client reads them with the GitHub CLI: install gh and sign in with gh auth login." flags="notitle,nofill,vscroll,flexspace">
+                        <TableView name="pulls" source="github_db.pulls" placeholder="Open a repository first." flags="notitle,nofill,vscroll,flexspace">
                             <Column field="number" title="#" width="40" />
                             <Column field="title" title="Title" width="0" />
                             <Column field="state" title="State" width="64" />
@@ -697,7 +721,8 @@
                 </TabView>
             </SplitView>
         </form>
-        <form name="commit_dialog" title="Commit" width="324" auto_layout="1" spacing="6" padding="8">
+        <form name="commit_dialog" title="Commit" width="480" height="270" auto_layout="1" spacing="8" padding="12">
+            <Label name="context" text="" color="text-secondary" />
             <Label text="Message:" />
             <MultiEdit name="msg" flags="vscroll,flexspace" />
             <StackView orientation="horizontal" spacing="6">

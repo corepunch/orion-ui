@@ -31,7 +31,7 @@ static result_t identity_proc(window_t *win, uint32_t msg, uint32_t wparam, void
     if (g_gc && git_set_identity(g_gc->repo, st->name, st->email, st->global))
       end_dialog(win, 1);
     else
-      set_window_item_text(win, ID_IDENTITY_DIALOG_STATUS, "Enter a valid name and email address.");
+      set_window_item_text(win, ID_IDENTITY_DIALOG_STATUS, "%s", ui_tr("Enter a valid name and email address."));
     return true;
   }
   return false;

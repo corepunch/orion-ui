@@ -5,7 +5,7 @@
 
 typedef struct page_binding_s {
   uint32_t command;
-  uint32_t bar_id;
+  uint32_t bar_id;    // Zero for host commands that select pages directly.
   const char *name;
   const form_def_t *form;
   uint32_t focus_id;

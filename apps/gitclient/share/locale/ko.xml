@@ -1,0 +1,504 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<strings language="ko" decimal="." group="," date="yyyy.MM.dd">
+  <string source="Agents" where="menu,agents_page">에이전트</string>
+  <string source="Start Three Agents..." where="menu,agents_page">에이전트 3명 시작...</string>
+  <string source="Agent Output" where="menu,agents_page">에이전트 출력</string>
+  <string source="Stop Agent" where="menu,agents_page">에이전트 중지</string>
+  <string source="Run Reviewed Revision" where="menu,agents_page">검토한 리비전 실행</string>
+  <string source="Agent tasks and revision review (Ctrl+4)" where="agents_page">에이전트 작업 및 변경 검토 (Ctrl+4)</string>
+  <string source="Tasks" where="agents_page">작업</string>
+  <string source="Task" where="agents_page">작업</string>
+  <string source="Agent" where="agents_page">에이전트</string>
+  <string source="Review" where="agents_page">검토</string>
+  <string source="Run the default application target from this revision's launch.xml" where="agents_page">이 리비전의 launch.xml에서 기본 앱 대상을 실행</string>
+  <string source="No agent tasks yet. Start three agents to work on the same revision in parallel, each in its own worktree." where="agents_page">아직 에이전트 작업이 없습니다. 에이전트 3명을 시작해 각자의 워크트리에서 같은 리비전을 병렬로 작업하게 하세요.</string>
+  <string source="No task selected" where="agents_page">작업을 선택하지 않음</string>
+  <string source="Select a task to review the revision its agent saved." where="agents_page">작업을 선택해 에이전트가 저장한 리비전을 검토하세요.</string>
+  <string source="Show the agent's terminal" where="agents_page">에이전트 터미널 표시</string>
+  <string source="Stop the running agent" where="agents_page">실행 중인 에이전트 중지</string>
+  <string source="Select a task to see the changes its agent made." where="agents_page">작업을 선택해 에이전트가 변경한 내용을 확인하세요.</string>
+  <string source="Each agent works on its own task in its own worktree, starting from the current committed revision." where="agent_batch_dialog">각 에이전트는 현재 커밋에서 시작해 별도 워크트리에서 각자 작업합니다.</string>
+  <string source="Describe what the first agent should do" where="agent_batch_dialog">첫 번째 에이전트 작업 설명</string>
+  <string source="Describe what the second agent should do" where="agent_batch_dialog">두 번째 에이전트 작업 설명</string>
+  <string source="Describe what the third agent should do" where="agent_batch_dialog">세 번째 에이전트 작업 설명</string>
+  <string source="Start Three Agents" where="agent_batch_dialog">에이전트 3명 시작</string>
+  <string source="Task 1:" where="agent_batch_dialog">작업 1:</string>
+  <string source="Task 2:" where="agent_batch_dialog">작업 2:</string>
+  <string source="Task 3:" where="agent_batch_dialog">작업 3:</string>
+  <string source="Creating worktree" where="code">워크트리 만드는 중</string>
+  <string source="Working" where="code">작업 중</string>
+  <string source="Stopping" where="code">중지 중</string>
+  <string source="Stopped" where="code">중지됨</string>
+  <string source="Saving revision" where="code">리비전 저장 중</string>
+  <string source="Preparing launch" where="code">실행 준비 중</string>
+  <string source="Ready for review" where="code">검토 준비 완료</string>
+  <string source="No changes" where="code">변경 없음</string>
+  <string source="Failed" where="code">실패</string>
+  <string source="Preparing the checkout at this revision..." where="code">이 리비전의 체크아웃 준비 중...</string>
+  <string source="Could not read the revision diff." where="code">리비전 차이를 읽을 수 없습니다.</string>
+  <string source="This diff exceeds the viewer limit. The preview is truncated." where="code">차이가 뷰어 한도를 초과했습니다. 미리보기가 일부만 표시됩니다.</string>
+  <string source="Enter a task of up to 2047 bytes in each prompt." where="code">각 입력란에 2047바이트 이하의 작업을 입력하세요.</string>
+  <string source="Could not start the batch. Check that the repository has a commit and the worktree directory is writable." where="code">배치를 시작할 수 없습니다. 저장소에 커밋이 있고 워크트리 디렉터리에 쓸 수 있는지 확인하세요.</string>
+  <string source="Open a repository first." where="code">먼저 저장소를 여세요.</string>
+  <string source="Agent runs require a platform with terminal support." where="code">에이전트를 실행하려면 터미널 지원 플랫폼이 필요합니다.</string>
+  <string source="This action is unavailable for the selected task." where="code">선택한 작업에서는 이 작업을 사용할 수 없습니다.</string>
+  <string source="Could not create the agent worktree." where="code">에이전트 워크트리를 만들 수 없습니다.</string>
+  <string source="The agent left its task branch or changed its base." where="code">에이전트가 작업 브랜치를 벗어났거나 기준을 변경했습니다.</string>
+  <string source="Could not save the agent revision." where="code">에이전트 리비전을 저장할 수 없습니다.</string>
+  <string source="Could not create a checkout for the reviewed revision." where="code">검토할 리비전을 체크아웃할 수 없습니다.</string>
+  <string source="The launch checkout is no longer at the reviewed revision." where="code">실행 체크아웃이 검토한 리비전과 일치하지 않습니다.</string>
+  <string source="The launch checkout has local changes or could not be read." where="code">실행 체크아웃에 로컬 변경이 있거나 읽을 수 없습니다.</string>
+  <string source="The reviewed revision has no usable application target in launch.xml." where="code">검토한 리비전에 사용할 수 있는 launch.xml 대상이 없습니다.</string>
+  <string source="Could not check out the submodules at the reviewed revision." where="code">검토한 리비전의 서브모듈을 체크아웃할 수 없습니다.</string>
+  <string source="Could not start worktree preparation." where="code">워크트리 준비를 시작할 수 없습니다.</string>
+  <string source="Could not start the application target." where="code">앱 대상을 시작할 수 없습니다.</string>
+  <string source="Could not start the agent process." where="code">에이전트 프로세스를 시작할 수 없습니다.</string>
+  <string source="Could not start revision capture." where="code">리비전 저장을 시작할 수 없습니다.</string>
+  <string source="The agent exited with an error. See Agent Output." where="code">에이전트가 오류로 종료되었습니다. 에이전트 출력을 확인하세요.</string>
+  <string source="%s on %s: %.12s compared to %.12s" where="code">%s의 %s: %.12s과 %.12s 비교</string>
+  <string source="%s on %s, from %.12s" where="code">%s의 %s, %.12s부터</string>
+  <string source="Needs your attention" where="code">확인 필요</string>
+  <string source="In progress" where="code">진행 중</string>
+  <string source="Done" where="code">완료</string>
+  <string source="%d in progress, %d to review, %d done" where="code">%d개 진행 중, %d개 검토 대기, %d개 완료</string>
+  <string source="This task saved no revision to review." where="code">이 작업에는 검토할 리비전이 저장되지 않았습니다.</string>
+  <string source="The diff appears here when the task is ready for review." where="code">작업을 검토할 준비가 되면 여기에 차이가 표시됩니다.</string>
+  <string source="No local changes" where="code">로컬 변경 없음</string>
+  <string source="Rebase onto Default Branch" where="menu">기본 브랜치로 리베이스</string>
+  <string source="Rebase onto Selected Branch" where="menu">선택한 브랜치로 리베이스</string>
+  <string source="Continue Rebase or Merge" where="menu">리베이스 또는 병합 계속</string>
+  <string source="Skip Commit..." where="menu">커밋 건너뛰기...</string>
+  <string source="Abort Rebase or Merge..." where="menu">리베이스 또는 병합 중단...</string>
+  <string source="Use My Version" where="menu">내 버전 사용</string>
+  <string source="Use Their Version" where="menu">상대 버전 사용</string>
+  <string source="Mark Resolved" where="menu">해결됨으로 표시</string>
+  <string source="Rebase onto Main">main으로 리베이스</string>
+  <string source="Rebase the current branch onto the default branch (its upstream when it has one)">현재 브랜치를 기본 브랜치(upstream이 있으면 해당 브랜치)로 리베이스</string>
+  <string source="Rebase onto Selected">선택한 브랜치로 리베이스</string>
+  <string source="Rebase the current branch onto the branch selected in History">현재 브랜치를 기록에서 선택한 브랜치로 리베이스</string>
+  <string source="Continue" where="changes_page">계속</string>
+  <string source="Continue the rebase or merge once every conflict is resolved">모든 충돌을 해결한 뒤 리베이스 또는 병합을 계속하세요</string>
+  <string source="Skip Commit" where="changes_page">커밋 건너뛰기</string>
+  <string source="Leave out the commit that stopped the rebase">중단 원인이 된 커밋 제외</string>
+  <string source="Abort" where="changes_page">중단</string>
+  <string source="Stop and put the branch back as it was" where="changes_page">중지하고 브랜치를 원래 상태로 되돌리기</string>
+  <string source="Use Mine">내 버전</string>
+  <string source="Resolve the selected conflicted file with your branch's version">선택한 충돌 파일을 내 브랜치 버전으로 해결</string>
+  <string source="Use Theirs">상대 버전</string>
+  <string source="Resolve the selected conflicted file with the other branch's version">선택한 충돌 파일을 상대 브랜치 버전으로 해결</string>
+  <string source="Stage a file you resolved by hand">수동으로 해결한 파일 스테이지</string>
+  <string source="Conflicts" where="changes_page">충돌</string>
+  <string source="Continue once every conflict is resolved" where="changes_page">모든 충돌을 해결한 뒤 계속</string>
+  <string source="Leave out the commit that stopped" where="changes_page">중단 원인이 된 커밋 제외</string>
+  <string source="This repository has no default branch to rebase onto." where="code">리베이스할 기본 브랜치가 없습니다.</string>
+  <string source="You are on %s. Switch to the branch you want to rebase onto it." where="code">현재 %s에 있습니다. 리베이스 대상 브랜치로 전환하세요.</string>
+  <string source="%s still has conflict markers. Edit them out, or use one version." where="code">%s에 충돌 표시가 남아 있습니다. 제거하거나 한쪽 버전을 사용하세요.</string>
+  <string source="Merge" where="code">병합</string>
+  <string source="Rebase" where="code">리베이스</string>
+  <string source="Select a branch in History first." where="code">먼저 기록에서 브랜치를 선택하세요.</string>
+  <string source="The operation failed." where="code">작업에 실패했습니다.</string>
+  <string source="No rebase, merge or cherry-pick is in progress." where="code">진행 중인 리베이스, 병합 또는 체리픽이 없습니다.</string>
+  <string source="A merge has no commit to skip. Continue or abort it." where="code">병합에는 건너뛸 커밋이 없습니다. 계속하거나 중단하세요.</string>
+  <string source="Leave out &quot;%s&quot; and go on with the next commit?" where="code">%s을(를) 제외하고 다음 커밋으로 진행할까요?</string>
+  <string source="Leave out this commit and go on with the next one?" where="code">이 커밋을 제외하고 다음으로 진행할까요?</string>
+  <string source="Abort the rebase and put the branch back as it was before?" where="code">리베이스를 중단하고 브랜치를 이전 상태로 되돌릴까요?</string>
+  <string source="Abort the merge and put the branch back as it was before?" where="code">병합을 중단하고 브랜치를 이전 상태로 되돌릴까요?</string>
+  <string source="Abort and put the branch back as it was before?" where="code">중단하고 브랜치를 이전 상태로 되돌릴까요?</string>
+  <string source="Resolve Conflict" where="code">충돌 해결</string>
+  <string source="Select a conflicted file in Changes first." where="code">먼저 변경에서 충돌 파일을 선택하세요.</string>
+  <string source="Rebasing %s onto %s" where="code">%s을(를) %s에 리베이스 중</string>
+  <string source="Rebasing onto %s" where="code">%s에 리베이스 중</string>
+  <string source="Rebasing %s onto %s, commit %d of %d" where="code">%s을(를) %s에 리베이스 중, 커밋 %d/%d</string>
+  <string source="Commit %d of %d: %s" where="code">커밋 %d/%d: %s</string>
+  <string source="Commit %d of %d" where="code">커밋 %d/%d</string>
+  <string source="Merging %s into %s" where="code">%s을(를) %s에 병합 중</string>
+  <string source="Merging %s" where="code">%s 병합 중</string>
+  <string source="Cherry-picking a commit" where="code">커밋 체리픽 중</string>
+  <string source="Reverting a commit" where="code">커밋 되돌리는 중</string>
+  <string source="1 conflict" where="code">충돌 1개</string>
+  <string source="%d conflicts" where="code">충돌 %d개</string>
+  <string source="Ready to continue" where="code">계속할 준비가 됨</string>
+  <string source="Resolve every conflicted file first: use a version or edit it, then Mark Resolved" where="code">먼저 모든 충돌 파일을 해결하세요. 한쪽을 선택하거나 편집한 뒤 해결됨으로 표시하세요.</string>
+  <string source="Go on with the next step" where="code">다음 단계로 진행</string>
+  <string source="File" where="menu,changes_page,history_page">파일</string>
+  <string source="Open Repository..." where="menu">저장소 열기...</string>
+  <string source="Open Workspace..." where="menu">작업 공간 열기...</string>
+  <string source="Save Workspace..." where="menu">작업 공간 저장...</string>
+  <string source="Repositories..." where="menu">저장소...</string>
+  <string source="Remove from Workspace" where="menu">작업 공간에서 제거</string>
+  <string source="Create Repository..." where="menu">저장소 만들기...</string>
+  <string source="Clone..." where="menu">복제...</string>
+  <string source="Exit" where="menu">종료</string>
+  <string source="Repo" where="menu">저장소</string>
+  <string source="Refresh" where="menu">새로고침</string>
+  <string source="Search..." where="menu">검색...</string>
+  <string source="Git Identity..." where="menu">Git 사용자 정보...</string>
+  <string source="Open Terminal Here" where="menu">여기서 터미널 열기</string>
+  <string source="View" where="menu">보기</string>
+  <string source="Maximize / Restore" where="menu">최대화 / 복원</string>
+  <string source="Overview" where="menu,overview_page">개요</string>
+  <string source="Changes" where="menu,changes_page">변경</string>
+  <string source="History" where="menu,history_page">기록</string>
+  <string source="GitHub" where="menu,github_page">GitHub</string>
+  <string source="All Commits" where="menu">모든 커밋</string>
+  <string source="Reflog" where="menu">참조 로그</string>
+  <string source="Worktrees" where="menu,overview_page,history_page,worktree_dialog">워크트리</string>
+  <string source="Focus Next Pane" where="menu">다음 창으로 이동</string>
+  <string source="Next View Tab" where="menu">다음 보기 탭</string>
+  <string source="Close View" where="menu">보기 닫기</string>
+  <string source="Show Closed Views" where="menu">닫은 보기 표시</string>
+  <string source="Move View to Next Pane" where="menu">보기를 다음 창으로 이동</string>
+  <string source="Split View Left" where="menu">왼쪽으로 분할</string>
+  <string source="Split View Right" where="menu">오른쪽으로 분할</string>
+  <string source="Split View Above" where="menu">위로 분할</string>
+  <string source="Split View Below" where="menu">아래로 분할</string>
+  <string source="Branch" where="menu,overview_page,history_page">브랜치</string>
+  <string source="New Branch..." where="menu,switch_branch_dialog">새 브랜치...</string>
+  <string source="Checkout..." where="menu">체크아웃...</string>
+  <string source="Merge Into Current" where="menu">현재 브랜치에 병합</string>
+  <string source="Delete..." where="menu">삭제...</string>
+  <string source="Delete Merged Branches..." where="menu">병합된 브랜치 삭제...</string>
+  <string source="Rename..." where="menu">이름 변경...</string>
+  <string source="Commit" where="menu,changes_page,commit_dialog">커밋</string>
+  <string source="Write Commit Message" where="menu">커밋 메시지 작성</string>
+  <string source="Commit Staged Files" where="menu">스테이지한 파일 커밋</string>
+  <string source="Amend Last Commit" where="menu">마지막 커밋 수정</string>
+  <string source="Undo Last Commit" where="menu">마지막 커밋 취소</string>
+  <string source="Stash Changes" where="menu">변경 사항 스태시</string>
+  <string source="Pop Stash" where="menu">스태시 적용</string>
+  <string source="Drop Stash..." where="menu">스태시 삭제...</string>
+  <string source="Discard Changes..." where="menu">변경 사항 삭제...</string>
+  <string source="Files" where="menu,history_page">파일</string>
+  <string source="Stage" where="menu">스테이지</string>
+  <string source="Unstage" where="menu">스테이지 해제</string>
+  <string source="Stage All" where="menu">모두 스테이지</string>
+  <string source="Unstage All" where="menu">모두 스테이지 해제</string>
+  <string source="Reveal in File Manager" where="menu">파일 관리자에서 보기</string>
+  <string source="Discard..." where="menu">삭제...</string>
+  <string source="Remote" where="menu">원격</string>
+  <string source="Sync Current Branch" where="menu">현재 브랜치 동기화</string>
+  <string source="Fetch" where="menu">가져오기</string>
+  <string source="Fetch All Repositories" where="menu">모든 저장소 가져오기</string>
+  <string source="Pull..." where="menu">가져오기...</string>
+  <string source="Push..." where="menu">푸시...</string>
+  <string source="Manage Remotes..." where="menu">원격 관리...</string>
+  <string source="Prune Origin" where="menu">origin 정리</string>
+  <string source="Tag" where="menu,history_page">태그</string>
+  <string source="Create Tag..." where="menu">태그 만들기...</string>
+  <string source="Delete Tag..." where="menu">태그 삭제...</string>
+  <string source="Push Tags" where="menu">태그 푸시</string>
+  <string source="Help" where="menu">도움말</string>
+  <string source="About Git Client" where="menu">Git Client 정보</string>
+  <string source="Publish, pull, or push the current branch">현재 브랜치 게시, 가져오기 또는 푸시</string>
+  <string source="Fetch from remote">원격에서 가져오기</string>
+  <string source="Commit staged changes">스테이지한 변경 사항 커밋</string>
+  <string source="Search repository history">저장소 기록 검색</string>
+  <string source="Home">홈</string>
+  <string source="Sync">동기화</string>
+  <string source="Pull">가져오기</string>
+  <string source="Push">푸시</string>
+  <string source="Commit the staged files with the message in Changes (Ctrl+Enter)">변경에 입력한 메시지로 스테이지된 파일 커밋 (Ctrl+Enter)</string>
+  <string source="Write Message">메시지 작성</string>
+  <string source="Go to the commit message in Changes (Ctrl+K)">변경의 커밋 메시지로 이동 (Ctrl+K)</string>
+  <string source="Amend Last">마지막 커밋 수정</string>
+  <string source="Amend the last commit">마지막 커밋 수정</string>
+  <string source="Undo Last">마지막 커밋 취소</string>
+  <string source="Undo the last commit">마지막 커밋 취소</string>
+  <string source="Discard Changes">변경 사항 삭제</string>
+  <string source="Reveal">보기</string>
+  <string source="Reveal in the file manager">파일 관리자에서 보기</string>
+  <string source="Discard" where="menu">삭제</string>
+  <string source="Discard the selected file's changes">선택한 파일의 변경 사항 삭제</string>
+  <string source="Stash" where="changes_page,history_page">스태시</string>
+  <string source="Stash changes">변경 사항 스태시</string>
+  <string source="Pop" where="menu">적용</string>
+  <string source="Pop the stash">스태시 적용</string>
+  <string source="Drop" where="menu">삭제</string>
+  <string source="Drop a stash">스태시 삭제</string>
+  <string source="Repository">저장소</string>
+  <string source="Search" where="search_dialog">검색</string>
+  <string source="Terminal" where="terminal_tab,overview_page">터미널</string>
+  <string source="Open a terminal here">여기서 터미널 열기</string>
+  <string source="Identity">사용자 정보</string>
+  <string source="Git identity">Git 사용자 정보</string>
+  <string source="New Branch" where="new_branch_dialog">새 브랜치</string>
+  <string source="Checkout" where="menu">체크아웃</string>
+  <string source="Integrate">통합</string>
+  <string source="Merge the branch selected in History into the current branch">기록에서 선택한 브랜치를 현재 브랜치에 병합</string>
+  <string source="Manage">관리</string>
+  <string source="Rename" where="branch_rename_dialog">이름 변경</string>
+  <string source="Delete" where="menu">삭제</string>
+  <string source="Delete Merged">병합된 항목 삭제</string>
+  <string source="Delete local branches already merged into the default branch">기본 브랜치에 병합된 로컬 브랜치 삭제</string>
+  <string source="Tags" where="history_page">태그</string>
+  <string source="Create Tag" where="create_tag_dialog">태그 만들기</string>
+  <string source="Delete Tag" where="menu">태그 삭제</string>
+  <string source="Current Branch">현재 브랜치</string>
+  <string source="Fetch All">모두 가져오기</string>
+  <string source="Fetch every repository in the background">모든 저장소를 백그라운드에서 가져오기</string>
+  <string source="Remotes">원격</string>
+  <string source="Manage Remotes" where="remote_dialog">원격 관리</string>
+  <string source="Prune deleted remote-tracking branches">삭제된 원격 추적 브랜치 정리</string>
+  <string source="Show">보기</string>
+  <string source="Agent Tasks">에이전트 작업</string>
+  <string source="Split">분할</string>
+  <string source="Split Right">오른쪽으로 분할</string>
+  <string source="Split Below">아래로 분할</string>
+  <string source="Split Left">왼쪽으로 분할</string>
+  <string source="Split Above">위로 분할</string>
+  <string source="Move to Next Pane">다음 창으로 이동</string>
+  <string source="Views">보기</string>
+  <string source="Next Pane">다음 창</string>
+  <string source="Next View">다음 보기</string>
+  <string source="Show Closed">닫은 보기 표시</string>
+  <string source="Show closed views">닫은 보기 표시</string>
+  <string source="Maximize">최대화</string>
+  <string source="Maximize or restore the window">창 최대화 또는 복원</string>
+  <string source="Git Client" where="main_window">Git Client</string>
+  <string source="Create new branch">브랜치 만들기</string>
+  <string source="Prune">정리</string>
+  <string source="Merged">병합됨</string>
+  <string source="List linked worktrees">연결된 워크트리 나열</string>
+  <string source="Repos">저장소</string>
+  <string source="Switch or discover repositories">저장소 전환 또는 검색</string>
+  <string source="Add Repo">저장소 추가</string>
+  <string source="Add a repository">저장소 추가</string>
+  <string source="Clone" where="clone_dialog">복제</string>
+  <string source="Clone a repository">저장소 복제</string>
+  <string source="All repositories (Ctrl+0)" where="overview_page">모든 저장소 (Ctrl+0)</string>
+  <string source="Close active view" where="overview_page,changes_page,history_page,github_page">현재 보기 닫기</string>
+  <string source="All|Needs attention" where="overview_page">모두|확인 필요</string>
+  <string source="Show every checkout, or only those with changes, conflicts or commits to sync" where="overview_page">모든 체크아웃 또는 변경, 충돌, 동기화할 커밋이 있는 항목만 표시</string>
+  <string source="Worktree" where="overview_page,history_page">워크트리</string>
+  <string source="State" where="overview_page,agents_page,history_page,github_page">상태</string>
+  <string source="Runs" where="overview_page">실행</string>
+  <string source="Launch Targets" where="overview_page">실행 대상</string>
+  <string source="Run" where="overview_page">실행</string>
+  <string source="Run the selected target; click a running target's icon to stop it" where="overview_page">선택한 대상을 실행합니다. 실행 중인 대상 아이콘을 클릭하면 중지합니다.</string>
+  <string source="Show or hide the output of the targets that ran" where="overview_page">실행한 대상의 출력 표시 또는 숨기기</string>
+  <string source="Save launch.xml" where="overview_page">launch.xml 저장</string>
+  <string source="Save the guessed targets as launch.xml at the root of the selected checkout" where="overview_page">추정한 대상을 선택한 체크아웃 루트에 launch.xml로 저장</string>
+  <string source="Target" where="overview_page">대상</string>
+  <string source="Command" where="overview_page">명령</string>
+  <string source="Diff" where="agents_page,changes_page,history_page">차이</string>
+  <string source="Cancel" where="agent_batch_dialog,commit_dialog,new_branch_dialog,branch_rename_dialog,clone_dialog,search_dialog,create_tag_dialog,push_pull_dialog,create_repo_dialog,identity_dialog,switch_branch_dialog,worktree_dialog">취소</string>
+  <string source="Working tree (Ctrl+1)" where="changes_page">작업 트리 (Ctrl+1)</string>
+  <string source="0 changed files" where="changes_page">변경된 파일 0개</string>
+  <string source="Status" where="changes_page,history_page">상태</string>
+  <string source="Summary (required)" where="changes_page">요약 (필수)</string>
+  <string source="Description" where="changes_page">설명</string>
+  <string source="Commit history (Ctrl+2)" where="history_page">커밋 기록 (Ctrl+2)</string>
+  <string source="Branches" where="history_page">브랜치</string>
+  <string source="Updated" where="history_page">업데이트</string>
+  <string source="Kind" where="history_page">종류</string>
+  <string source="Date" where="history_page">날짜</string>
+  <string source="Commits" where="history_page">커밋</string>
+  <string source="Subject" where="history_page">제목</string>
+  <string source="Author" where="history_page,github_page">작성자</string>
+  <string source="Issues and pull requests (Ctrl+3)" where="github_page">이슈 및 풀 리퀘스트 (Ctrl+3)</string>
+  <string source="Issues" where="github_page">이슈</string>
+  <string source="No open issues to show. Git Client reads them with the GitHub CLI: install gh and sign in with gh auth login." where="github_page">표시할 열린 이슈가 없습니다. Git Client는 GitHub CLI로 가져옵니다. gh를 설치하고 gh auth login으로 로그인하세요.</string>
+  <string source="#" where="github_page">번호</string>
+  <string source="Title" where="github_page">제목</string>
+  <string source="Opened" where="github_page">열린 날짜</string>
+  <string source="Pull Requests" where="github_page">풀 리퀘스트</string>
+  <string source="No open pull requests to show. Git Client reads them with the GitHub CLI: install gh and sign in with gh auth login." where="github_page">표시할 열린 풀 리퀘스트가 없습니다. Git Client는 GitHub CLI로 가져옵니다. gh를 설치하고 gh auth login으로 로그인하세요.</string>
+  <string source="Base" where="github_page">기준</string>
+  <string source="Message:" where="commit_dialog">메시지:</string>
+  <string source="Amend last commit" where="commit_dialog">마지막 커밋 수정</string>
+  <string source="Name:" where="new_branch_dialog,remote_dialog,create_tag_dialog,identity_dialog">이름:</string>
+  <string source="From:" where="new_branch_dialog">시작 위치:</string>
+  <string source="Checkout after creation" where="new_branch_dialog">만든 후 체크아웃</string>
+  <string source="Create" where="new_branch_dialog,create_tag_dialog,create_repo_dialog">만들기</string>
+  <string source="Rename Branch" where="branch_rename_dialog">브랜치 이름 변경</string>
+  <string source="New name:" where="branch_rename_dialog">새 이름:</string>
+  <string source="Clone Repository" where="clone_dialog">저장소 복제</string>
+  <string source="URL:" where="clone_dialog,remote_dialog">URL:</string>
+  <string source="Path:" where="clone_dialog">경로:</string>
+  <string source="..." where="clone_dialog">...</string>
+  <string source="Remotes:" where="remote_dialog">원격:</string>
+  <string source="Add" where="remote_dialog">추가</string>
+  <string source="Update" where="remote_dialog">업데이트</string>
+  <string source="Remove" where="remote_dialog,repositories_dialog">삭제</string>
+  <string source="Close" where="remote_dialog,repositories_dialog">닫기</string>
+  <string source="Search commits, branches, files:" where="search_dialog">커밋, 브랜치, 파일 검색:</string>
+  <string source="Ref:" where="create_tag_dialog">참조:</string>
+  <string source="Remote Operation" where="push_pull_dialog">원격 작업</string>
+  <string source="Remote:" where="push_pull_dialog">원격:</string>
+  <string source="Branch:" where="push_pull_dialog,switch_branch_dialog">브랜치:</string>
+  <string source="Prune deleted remote branches" where="push_pull_dialog">삭제된 원격 브랜치 정리</string>
+  <string source="Force push if the remote has not moved" where="push_pull_dialog">원격이 변경되지 않은 경우 강제 푸시</string>
+  <string source="Uses --force-with-lease: it overwrites the remote branch only when nobody has pushed since your last fetch" where="push_pull_dialog">--force-with-lease 사용: 마지막 가져오기 이후 다른 사람이 푸시하지 않은 경우에만 원격 브랜치를 덮어씁니다</string>
+  <string source="OK" where="push_pull_dialog">확인</string>
+  <string source="Repositories" where="repositories_dialog">저장소</string>
+  <string source="Known repositories:" where="repositories_dialog">알려진 저장소:</string>
+  <string source="Add..." where="repositories_dialog">추가...</string>
+  <string source="Scan Folder..." where="repositories_dialog">폴더 검색...</string>
+  <string source="Open" where="repositories_dialog">열기</string>
+  <string source="Create Repository" where="create_repo_dialog">저장소 만들기</string>
+  <string source="Repository folder:" where="create_repo_dialog">저장소 폴더:</string>
+  <string source="Choose..." where="create_repo_dialog">선택...</string>
+  <string source="The folder will be created and initialized with branch main." where="create_repo_dialog">폴더를 만들고 main 브랜치로 초기화합니다.</string>
+  <string source="Git Identity" where="identity_dialog">Git 사용자 정보</string>
+  <string source="Email:" where="identity_dialog">이메일:</string>
+  <string source="Use for all repositories" where="identity_dialog">모든 저장소에 사용</string>
+  <string source="Without it, the identity is saved for this repository only." where="identity_dialog">끄면 이 저장소에만 사용자 정보를 저장합니다.</string>
+  <string source="Save" where="identity_dialog">저장</string>
+  <string source="Switch Branch" where="switch_branch_dialog">브랜치 전환</string>
+  <string source="Find:" where="switch_branch_dialog">검색:</string>
+  <string source="Switch" where="switch_branch_dialog,worktree_dialog">전환</string>
+  <string source="Switch to a worktree:" where="worktree_dialog">워크트리로 전환:</string>
+  <string source="%d modified" where="code">변경 %d개</string>
+  <string source="%d new" where="code">새 항목 %d개</string>
+  <string source="%d repositories, %d worktrees  ·  %d uncommitted  ·  %d to push  ·  %d to pull" where="code">저장소 %d개, 워크트리 %d개 · 미커밋 %d개 · 푸시 대기 %d개 · 가져오기 대기 %d개</string>
+  <string source="%d staged" where="code">스테이지됨 %d개</string>
+  <string source="%d to pull" where="code">가져오기 대기 %d개</string>
+  <string source="%d to push" where="code">푸시 대기 %d개</string>
+  <string source="%d with conflicts" where="code">충돌 %d개</string>
+  <string source="%d worktrees" where="code">워크트리 %d개</string>
+  <string source="%s (guessed)" where="code">%s (추정)</string>
+  <string source="1 with conflicts" where="code">충돌 1개</string>
+  <string source="Add Remote" where="code">원격 추가</string>
+  <string source="All (%d)" where="code">모두 (%d)</string>
+  <string source="Branch creation failed." where="code">브랜치를 만들지 못했습니다.</string>
+  <string source="Branch rename failed." where="code">브랜치 이름을 변경하지 못했습니다.</string>
+  <string source="Cannot delete remote-tracking branch." where="code">원격 추적 브랜치는 삭제할 수 없습니다.</string>
+  <string source="Cannot delete the current branch." where="code">현재 브랜치는 삭제할 수 없습니다.</string>
+  <string source="Commit failed." where="code">커밋에 실패했습니다.</string>
+  <string source="Commit failed. Check staged files and Git identity." where="code">커밋에 실패했습니다. 스테이지한 파일과 Git 사용자 정보를 확인하세요.</string>
+  <string source="Could not determine the default branch (origin/HEAD, main or master)." where="code">기본 브랜치를 확인할 수 없습니다 (origin/HEAD, main 또는 master).</string>
+  <string source="Could not load the full commit graph." where="code">전체 커밋 그래프를 불러올 수 없습니다.</string>
+  <string source="Could not read the reflog." where="code">참조 로그를 읽을 수 없습니다.</string>
+  <string source="Could not save the workspace." where="code">작업 공간을 저장할 수 없습니다.</string>
+  <string source="Could not switch branches." where="code">브랜치를 전환할 수 없습니다.</string>
+  <string source="Could not update the staged lines." where="code">스테이지된 줄을 업데이트할 수 없습니다.</string>
+  <string source="Could not update staged files." where="code">스테이지된 파일을 업데이트할 수 없습니다.</string>
+  <string source="Could not write launch.xml in the selected checkout." where="code">선택한 체크아웃에 launch.xml을 쓸 수 없습니다.</string>
+  <string source="Delete failed." where="code">삭제에 실패했습니다.</string>
+  <string source="Delete tag &quot;%s&quot;?" where="code">태그 "%s"을(를) 삭제할까요?</string>
+  <string source="Deleted %d merged branches." where="code">병합된 브랜치 %d개를 삭제했습니다.</string>
+  <string source="Deleted 1 merged branch." where="code">병합된 브랜치 1개를 삭제했습니다.</string>
+  <string source="Detached HEAD" where="code">분리된 HEAD</string>
+  <string source="Discard all uncommitted changes?&#10;They are kept as a stash named &quot;Discarded changes&quot;, so Pop Stash brings them back." where="code">미커밋 변경 사항을 모두 삭제할까요? "Discarded changes" 스태시로 보관되므로 적용하면 복구할 수 있습니다.</string>
+  <string source="Discard the uncommitted changes to &quot;%s&quot;?&#10;They are kept as a stash, so Pop Stash brings them back." where="code">%s의 미커밋 변경 사항을 삭제할까요? 스태시로 보관되므로 적용하면 복구할 수 있습니다.</string>
+  <string source="Drop %s?" where="code">%s을(를) 삭제할까요?</string>
+  <string source="Drop Stash" where="code">스태시 삭제</string>
+  <string source="Drop a git folder, or a gitclient workspace file." where="code">Git 폴더 또는 gitclient 작업 공간 파일을 놓으세요.</string>
+  <string source="Drop failed." where="code">놓기에 실패했습니다.</string>
+  <string source="Enter a commit summary." where="code">커밋 요약을 입력하세요.</string>
+  <string source="Failed to add remote." where="code">원격을 추가하지 못했습니다.</string>
+  <string source="Failed to create tag." where="code">태그를 만들 수 없습니다.</string>
+  <string source="Failed to delete tag." where="code">태그를 삭제할 수 없습니다.</string>
+  <string source="Failed to remove remote." where="code">원격을 제거할 수 없습니다.</string>
+  <string source="Failed to update remote." where="code">원격을 업데이트할 수 없습니다.</string>
+  <string source="Fetching %d repositories..." where="code">저장소 %d개 가져오는 중...</string>
+  <string source="Folder missing" where="code">폴더 없음</string>
+  <string source="Found %d matching commits." where="code">일치하는 커밋 %d개를 찾았습니다.</string>
+  <string source="Found 1 matching commit." where="code">일치하는 커밋 1개를 찾았습니다.</string>
+  <string source="Git Client: one view of every repository and worktree you work in, built with the Orion UI framework." where="code">Git Client: Orion UI 프레임워크로 만든 저장소와 워크트리 통합 관리 도구입니다.</string>
+  <string source="Loading %s..." where="code">%s 불러오는 중...</string>
+  <string source="Loading..." where="code">불러오는 중...</string>
+  <string source="Main checkout" where="code">기본 체크아웃</string>
+  <string source="Needs attention (%d)" where="code">확인 필요 (%d)</string>
+  <string source="No branch selected." where="code">브랜치를 선택하지 않았습니다.</string>
+  <string source="No commits yet" where="code">아직 커밋이 없습니다</string>
+  <string source="No file selected." where="code">파일을 선택하지 않았습니다.</string>
+  <string source="No repository" where="code">저장소 없음</string>
+  <string source="No stash selected." where="code">스태시를 선택하지 않았습니다.</string>
+  <string source="No tag selected." where="code">태그를 선택하지 않았습니다.</string>
+  <string source="Not a valid git repository." where="code">유효한 Git 저장소가 아닙니다.</string>
+  <string source="Not published" where="code">게시되지 않음</string>
+  <string source="Open Repository" where="code">저장소 열기</string>
+  <string source="Open Workspace" where="code">작업 공간 열기</string>
+  <string source="Operation failed" where="code">작업 실패</string>
+  <string source="Operation failed." where="code">작업에 실패했습니다.</string>
+  <string source="Please enter a branch name." where="code">브랜치 이름을 입력하세요.</string>
+  <string source="Please enter a commit message." where="code">커밋 메시지를 입력하세요.</string>
+  <string source="Please enter a repository URL." where="code">저장소 URL을 입력하세요.</string>
+  <string source="Please enter a tag name." where="code">태그 이름을 입력하세요.</string>
+  <string source="Please enter both name and URL." where="code">이름과 URL을 모두 입력하세요.</string>
+  <string source="Please enter the remote URL." where="code">원격 URL을 입력하세요.</string>
+  <string source="Please enter the remote name." where="code">원격 이름을 입력하세요.</string>
+  <string source="Please select a destination path." where="code">대상 경로를 선택하세요.</string>
+  <string source="Prune failed. Add a remote first." where="code">정리에 실패했습니다. 먼저 원격을 추가하세요.</string>
+  <string source="Pruned stale remote-tracking branches." where="code">오래된 원격 추적 브랜치를 정리했습니다.</string>
+  <string source="Refreshing..." where="code">새로고침 중...</string>
+  <string source="Remove Remote" where="code">원격 제거</string>
+  <string source="Remove remote &quot;%s&quot;?" where="code">원격 "%s"을(를) 제거할까요?</string>
+  <string source="Save Workspace" where="code">작업 공간 저장</string>
+  <string source="Search Results" where="code">검색 결과</string>
+  <string source="Show lines above" where="code">위쪽 줄 표시</string>
+  <string source="Show lines below" where="code">아래쪽 줄 표시</string>
+  <string source="Show the hidden lines" where="code">숨겨진 줄 표시</string>
+  <string source="Include or leave out this hunk" where="code">이 헝크 포함 또는 제외</string>
+  <string source="Stage Lines" where="code">줄 스테이지</string>
+  <string source="Stage Files" where="code">파일 스테이지</string>
+  <string source="Stop" where="code">중지</string>
+  <string source="Sync failed. Check the remote, upstream, and working tree." where="code">동기화에 실패했습니다. 원격, upstream, 작업 트리를 확인하세요.</string>
+  <string source="That file is not a gitclient workspace." where="code">gitclient 작업 공간이 아닙니다.</string>
+  <string source="That folder is not a git repository." where="code">Git 저장소가 아닙니다.</string>
+  <string source="There are no repositories to fetch." where="code">가져올 저장소가 없습니다.</string>
+  <string source="This folder is missing or is no longer a git repository." where="code">이 폴더가 없거나 더 이상 Git 저장소가 아닙니다.</string>
+  <string source="Uncommitted changes" where="code">미커밋 변경 사항</string>
+  <string source="Undo Commit" where="code">커밋 취소</string>
+  <string source="Undo failed." where="code">취소하지 못했습니다.</string>
+  <string source="Undo the last commit and keep its changes staged?" where="code">마지막 커밋을 취소하고 변경 사항을 스테이지 상태로 둘까요?</string>
+  <string source="Undo the last commit and keep its changes staged?&#10;The commit may already be published." where="code">마지막 커밋을 취소하고 변경 사항을 스테이지 상태로 둘까요? 이 커밋은 이미 게시되었을 수 있습니다.</string>
+  <string source="Up to date with %s" where="code">%s와 동기화됨</string>
+  <string source="Update Remote" where="code">원격 업데이트</string>
+  <string source="Upstream branch is gone" where="code">upstream 브랜치 없음</string>
+  <string source="launch.xml has errors" where="code">launch.xml 오류</string>
+  <string source="Side-by-Side Diff" where="menu">나란히 비교</string>
+  <string source="Side by Side">나란히 표시</string>
+  <string source="Show the old and new file next to each other">변경 전후를 나란히 표시</string>
+  <string source="Help Topics" where="menu">도움말 항목</string>
+  <string source="Tutorial: Review and Stage Changes" where="menu">튜토리얼: 변경 검토 및 스테이지</string>
+  <string source="Tutorial: Explore Commit History" where="menu">튜토리얼: 커밋 기록 살펴보기</string>
+  <string source="Tutorials" where="labels">튜토리얼</string>
+  <string source="Review and Stage Changes" where="labels">변경 검토 및 스테이지</string>
+  <string source="Explore Commit History" where="labels">커밋 기록 살펴보기</string>
+  <string source="Select a changed file to review it. Its checkbox controls whether the file is staged for the next commit." where="labels">변경된 파일을 선택해 검토하세요. 체크박스로 다음 커밋에 포함할지 정합니다.</string>
+  <string source="Read the diff. For a partially staged file, the staged and unstaged sections show which changes will go into the commit." where="labels">차이를 확인하세요. 일부만 스테이지한 파일에서는 스테이지됨과 스테이지되지 않은 부분으로 커밋에 포함될 변경을 알 수 있습니다.</string>
+  <string source="Write a short summary of the staged changes. The Description field is optional. When you are ready, choose Commit." where="labels">스테이지된 변경 사항을 간단히 요약하세요. 설명은 선택 사항입니다. 준비되면 커밋을 선택하세요.</string>
+  <string source="Select a commit to see what it changed. The log shows the summary, the author and the date." where="labels">커밋을 선택하면 변경 내용이 표시됩니다. 기록에 요약, 작성자, 날짜가 나타납니다.</string>
+  <string source="Select a file from the commit. This list contains only the paths touched by the selected commit." where="labels">커밋에서 파일을 선택하세요. 이 목록에는 선택한 커밋에서 변경된 경로만 표시됩니다.</string>
+  <string source="This pane shows the selected file as it changed in that commit. You can browse earlier work while keeping your current branch and working files." where="labels">이 창에는 선택한 커밋에서 파일이 어떻게 변경되었는지 표시됩니다. 현재 브랜치와 작업 파일을 유지하면서 이전 작업을 둘러볼 수 있습니다.</string>
+  <string source="Open a repository to start this tutorial." where="code">튜토리얼을 시작하려면 저장소를 여세요.</string>
+  <string source="Repository Access" where="code">저장소 접근</string>
+  <string source="Select this repository folder to restore access." where="code">접근을 복원하려면 이 저장소 폴더를 선택하세요.</string>
+  <string source="Up to date" where="code">최신 상태</string>
+  <string source="Prunable" where="code">정리 가능</string>
+  <string source="Upstream gone" where="code">업스트림 삭제됨</string>
+  <string source="Unpublished" where="code">게시되지 않음</string>
+  <string source="No worktrees" where="code">작업 트리 없음</string>
+  <string source="Modified" where="code">수정됨</string>
+  <string source="Added" where="code">추가됨</string>
+  <string source="Deleted" where="code">삭제됨</string>
+  <string source="Renamed" where="code">이름 변경됨</string>
+  <string source="Copied" where="code">복사됨</string>
+  <string source="Conflicted" where="code">충돌</string>
+  <string source="Untracked" where="code">추적 안 됨</string>
+  <string source="Type changed" where="code">유형 변경됨</string>
+  <string source="Enter a commit summary" where="code">커밋 요약 입력</string>
+  <string source="Commit to %s" where="code">%s에 커밋</string>
+  <string source="%d changed files" where="code">변경된 파일 %d개</string>
+  <string source="%d changed file" where="code">변경된 파일 %d개</string>
+  <string source="Open a repository to commit" where="code">커밋할 저장소를 여세요</string>
+  <string source="Resolve conflicts before committing" where="code">커밋하기 전에 충돌을 해결하세요</string>
+  <string source="Select one or more files to commit" where="code">커밋할 파일을 하나 이상 선택하세요</string>
+  <string source="Could not create the repository." where="code">저장소를 만들 수 없습니다.</string>
+  <string source="Could not start clone." where="code">복제를 시작할 수 없습니다.</string>
+  <string source="Enter a Git repository URL." where="code">Git 저장소 URL을 입력하세요.</string>
+  <string source="Repository folder: %s" where="code">저장소 폴더: %s</string>
+  <string source="Enter a valid name and email address." where="code">올바른 이름과 이메일 주소를 입력하세요.</string>
+  <string source="The current workspace has unsaved repositories. Replace it?" where="code">현재 작업 공간에 저장하지 않은 저장소가 있습니다. 작업 공간을 바꿀까요?</string>
+  <string source="Open Checkout" where="code">체크아웃 열기</string>
+  <string source="No worktrees need attention." where="code">주의가 필요한 작업 트리가 없습니다.</string>
+  <string source="Delete local branch &quot;%s&quot;?" where="code">로컬 브랜치 "%s"을(를) 삭제할까요?</string>
+  <string source="Git refused to delete this branch. Check that it is merged and not in use by another worktree." where="code">Git에서 이 브랜치를 삭제하지 못했습니다. 병합된 브랜치인지, 다른 작업 트리에서 사용 중이 아닌지 확인하세요.</string>
+  <string source="Select a local branch in History first." where="code">먼저 기록에서 로컬 브랜치를 선택하세요.</string>
+  <string source="No open issues" where="code">열린 이슈가 없습니다</string>
+  <string source="No open pull requests" where="code">열린 풀 리퀘스트가 없습니다</string>
+  <string source="Could not load GitHub data. Check your connection and sign in with gh auth login." where="code">GitHub 데이터를 불러오지 못했습니다. 연결을 확인하고 gh auth login으로 로그인하세요.</string>
+  <string source="Discard File" where="code">파일 변경 사항 버리기</string>
+</strings>

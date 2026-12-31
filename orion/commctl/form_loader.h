@@ -16,9 +16,10 @@
 // registered at load time, so load a library after register_database().
 // Controls get numeric ids from FORM_LIBRARY_ID_BASE up; look them up by name.
 //
-// A role="host" form's <ActivityBar><Page form="..."/> destinations get
-// page_bindings whose commands the library numbers like control ids; pass the
-// form to page_host_init(). A form that uses what only compiled forms can
+// A role="host" form's ActivityBar or direct <Page form="..." command="..."/>
+// destinations get page_bindings; direct Page bindings use bar_id 0 and resolve
+// command= through the runtime command registry. Pass the form to page_host_init().
+// A form that uses what only compiled forms can
 // express (toolbars and context menus, whose commands are C identifiers) is
 // rejected with a diagnostic on stderr; the library keeps every other form.
 
@@ -79,6 +80,7 @@ const db_schema_def_t *form_library_schema(const form_library_t *lib, const char
 //   </menus>
 //   <ribbon>
 //     <ApplicationMenu menu="file" />
+//     <Menu menu="desk" />
 //     <QuickAccessToolbar><Button command="desk.new" icon="..." /></QuickAccessToolbar>
 //     <Tab label="Home"><Group label="Arrive and Leave">
 //       <Button command="desk.check_in" icon="..." size="large" />
@@ -89,8 +91,9 @@ const db_schema_def_t *form_library_schema(const form_library_t *lib, const char
 // Where a compiled application handles a command in C, a declarative one names
 // it on the menu <item>: action= runs on the selected page, or on page= after
 // selecting it; target="orion.application" action= argument= is an application
-// action. A <Tab context="form"> is a contextual tab, shown while that page is
-// selected. NULL when the document declares no ribbon, or a malformed one.
+// action. A <Menu menu="name"/> adds that declared menu to the ribbon's top row
+// beside the tabs. A <Tab context="form"> is a contextual tab, shown while that
+// page is selected. NULL when the document declares no ribbon, or a malformed one.
 typedef struct {
   const char *action, *page, *target, *argument;
 } form_command_t;

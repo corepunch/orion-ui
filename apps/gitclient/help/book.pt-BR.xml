@@ -1,0 +1,44 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<help version="1" title="Ajuda do Git Client">
+  <topic id="start" title="Introdução ao Git Client" keywords="navegação abas atalhos teclado visão geral alterações histórico GitHub agentes espaço de trabalho repositório">
+    <p>Use as cinco abas no topo para mudar de visualização. Visão geral (Ctrl+0), Alterações (Ctrl+1), Histórico (Ctrl+2), GitHub (Ctrl+3) e Agentes (Ctrl+4). Visão geral permite escolher um checkout; Alterações serve para revisar e confirmar o trabalho; Histórico lista commits; GitHub mostra issues e pull requests; Agentes mostra tarefas dos agentes e revisões.</p>
+    <image src="overview.jpg" caption="A Visão geral lista os repositórios e worktrees do espaço de trabalho." />
+    <heading>Abrir ou clonar um repositório</heading>
+    <p>Escolha Arquivo → Abrir repositório e selecione uma pasta de checkout existente. Para criar uma cópia local de um repositório remoto, escolha Arquivo → Clonar e informe a URL e o destino. Clique duas vezes em um checkout na Visão geral para trabalhar nele.</p>
+    <heading>Experimente um tutorial guiado</heading>
+    <p>Com um repositório aberto, escolha Ajuda → Revisar e preparar alterações ou Ajuda → Explorar histórico de commits. Use Avançar para acompanhar os destaques no app.</p>
+  </topic>
+  <topic id="commit" title="Revisar, preparar e confirmar alterações" keywords="alterações preparação não preparado diff índice resumo mensagem do commit">
+    <p>Abra Alterações (Ctrl+1). Selecione um arquivo para ver o diff. Revise as linhas adicionadas e removidas e marque os arquivos que deseja incluir no próximo commit. Desmarque a caixa para tirar o arquivo do índice sem perder as edições.</p>
+    <image src="changes.jpg" caption="A caixa de seleção mostra se o arquivo está preparado. Ao selecionar o arquivo, o diff é aberto." />
+    <heading>Criar um commit</heading>
+    <p>Digite um resumo curto e, se quiser, uma descrição mais longa. O botão Commit mostra quantos arquivos serão confirmados e em qual branch. Clique nele ou pressione Ctrl+Enter.</p>
+    <image src="commit-form.jpg" caption="Os campos de mensagem e o botão Commit ficam abaixo dos arquivos alterados." />
+    <p>Confira o novo commit em Histórico. As edições não preparadas continuam em Alterações. Para enviar o commit a um repositório remoto, use Push separadamente.</p>
+  </topic>
+  <topic id="history" title="Ler o histórico e inspecionar um diff" keywords="log commit gráfico revisão autor hash comparar pesquisar arquivos">
+    <p>Abra Histórico (Ctrl+2). A lista mostra resumos, autores e datas. Use Pesquisar (Ctrl+Shift+F) para encontrar um commit ou mostre Todos os commits para incluir outras branches.</p>
+    <image src="history.jpg" caption="Selecione um commit e depois um arquivo alterado para ver o diff." />
+    <p>Selecione um commit e um arquivo no painel Arquivos. Diff mostra o que o commit alterou no arquivo. Diff lado a lado muda o layout da comparação.</p>
+    <p>Use os rótulos de branches e tags no histórico para ver onde uma alteração foi incorporada. Você pode inspecionar commits sem sair do checkout atual.</p>
+  </topic>
+  <topic id="branches" title="Criar e alternar branches" keywords="checkout branch nova renomear mesclar stash worktrees">
+    <p>Confira a branch atual no título ou em Histórico. Escolha Branch → Nova branch (Ctrl+N), informe um nome e confirme o ponto inicial. Use Checkout (Ctrl+P) para alternar para uma branch existente.</p>
+    <p>Se o Git recusar a troca porque edições locais seriam sobrescritas, revise Alterações. Confirme as edições que pertencem à branch atual ou deixe-as de lado temporariamente com Stash Changes. Use Pop Stash para reaplicar quando quiser.</p>
+    <p>Para trabalhar em duas branches ao mesmo tempo, use worktrees separados. A Visão geral mostra o caminho, a branch e o estado de cada checkout. Abrir um worktree muda o contexto de Alterações e Histórico.</p>
+  </topic>
+  <topic id="remote" title="Buscar, puxar e enviar" keywords="sincronizar publicar remoto origin upstream à frente atrás">
+    <p>Use Fetch para atualizar a visualização das branches remotas. Depois, confira se a branch atual está à frente ou atrás antes de decidir como sincronizá-la.</p>
+    <p>Use Pull para trazer alterações remotas para a branch atual. Use Push para enviar seus commits locais à branch remota selecionada. Confira o remoto e a branch no diálogo antes de confirmar.</p>
+    <p>Sync Current Branch escolhe uma ação com base no upstream e no estado à frente ou atrás. Use Fetch, Pull e Push separadamente se quiser controlar cada etapa.</p>
+  </topic>
+  <topic id="conflicts" title="Resolver um conflito de merge ou rebase" keywords="conflito continuar abortar minha versão versão deles marcar resolvido">
+    <p>Se um merge ou rebase parar por conflitos, abra Alterações. Selecione um arquivo em conflito e revise o diff. Combine as alterações no editor ou escolha Minha versão ou Versão deles se o arquivo inteiro deve vir de um lado.</p>
+    <p>Depois de editar, escolha Marcar como resolvido para o arquivo selecionado. Repita em cada conflito e escolha Continuar na barra da operação. Durante um rebase, o Git pode parar novamente em outro commit.</p>
+    <p>Use Abortar para cancelar a operação. Leia a confirmação antes de continuar.</p>
+  </topic>
+  <topic id="workspace" title="Organizar um espaço de trabalho" keywords="gitworkspace salvar repositório checkout visão geral alvos de inicialização">
+    <p>Escolha Arquivo → Abrir repositório para adicionar checkouts ao espaço de trabalho. A Visão geral lista branches e status. Selecione um checkout para ver o resumo e os alvos de inicialização.</p>
+    <p>Escolha Arquivo → Salvar espaço de trabalho para gravar a lista de repositórios em um arquivo .gitworkspace. Abra depois com Arquivo → Abrir espaço de trabalho (Ctrl+O). Arquivo → Remover do espaço de trabalho tira o checkout da lista, mas mantém a pasta no disco.</p>
+  </topic>
+</help>

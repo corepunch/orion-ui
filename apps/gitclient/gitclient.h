@@ -212,7 +212,6 @@ typedef struct {
   window_t *menubar_win;
   window_t *chrome_win;
   window_t *toolbar_win;
-  window_t *activity_win;
   window_t *overview_page_win;
   window_t *filter_win;
   window_t *checkouts_win;
@@ -291,7 +290,7 @@ bool gc_undo_commit(void);
 bool gc_commit(const char *message, bool amend);
 bool gc_create_branch(const char *name, const char *from, bool checkout);
 bool gc_checkout_branch(const char *name);
-bool gc_delete_branch(const char *name, bool remote);
+bool gc_delete_branch(const char *name);
 int  gc_delete_merged_branches(void);
 bool gc_prune_remote(const char *remote);
 bool gc_reload_history_log(const char *ref);
@@ -381,6 +380,8 @@ bool git_run_sync_noedit(git_repo_t *repo, const char *args[], char *buf, int bu
 void git_async_result_free(git_async_result_t *r);
 
 void gc_create_menubar(void);
+void gc_enable_command(uint16_t id, bool enabled);
+void gc_update_selection_commands(void);
 void gc_handle_command(uint16_t id);
 void gc_handle_command_impl(uint16_t id);
 result_t gc_menubar_proc(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
@@ -393,6 +394,7 @@ void gc_apply_snapshot(git_repo_snapshot_t *snap);
 void gc_render_status(void);
 void gc_add_repo(const char *path);
 void gc_update_title(void);
+const char *gc_repo_display_name(const git_repo_t *repo);
 bool gc_handle_open_file(const char *path);
 int  gc_fill_worktree_combo(window_t *combo, const char *select_path, char (*paths)[512], int max);
 void gc_refresh_all(void);       // reads the repository on a worker thread; pages update when it posts evRepoLoaded
@@ -409,6 +411,7 @@ void gc_overview_refresh(void);        // reads every checkout on a worker threa
 void gc_overview_refresh_sync(void);   // same, on the calling thread (tests)
 void gc_overview_loaded(git_workspace_result_t *res);
 void gc_overview_open(const char *path);
+void gc_overview_open_selected(void);
 bool gc_overview_remove_selected(void);
 database_t *gc_workspace_db_create(void);
 void gc_overview_fetch_all(void);
@@ -428,6 +431,14 @@ result_t gc_page_overview_proc(window_t *win, uint32_t msg, uint32_t wparam, voi
 void gc_recent_load(void);
 void gc_recent_save(void);
 void gc_recent_add(const char *path);
+#if defined(GITCLIENT_APP_STORE) && defined(__APPLE__)
+bool gc_store_configure_git(void);
+bool gc_store_access_ensure(const char *path);
+bool gc_store_access_restore(const char *path);
+bool gc_store_access_authorize(const char *path);
+void gc_store_access_prune(char (*paths)[512], int count);
+void gc_store_access_shutdown(void);
+#endif
 bool gc_workspace_file_is(const char *path);
 int  gc_workspace_read(const char *file, char (*out)[512], int max);
 bool gc_workspace_write(const char *file, char (*paths)[512], int count);

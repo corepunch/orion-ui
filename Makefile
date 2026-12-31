@@ -590,10 +590,10 @@ $(eval $(call unity_lib,commctl,$(wildcard orion/commctl/*.c),$(USER_LIB) $(KERN
 $(eval $(call unity_lib,script,$(wildcard orion/script/*.c),$(COMMCTL_LIB) $(USER_LIB) $(KERNEL_LIB) $(filter $(GENERATED_DIR)/orion/%,$(CGEN_HEADERS)) $(SCRIPT_METADATA),,-lcommctl -luser -lkernel))
 
 # commdlg is built by its own makefile as a static library
-$(COMMDLG_LIB): $(wildcard orion/commdlg/*.c) $(CORE_HEADERS) | $(LIB_DIR)
+$(COMMDLG_LIB): orion/commdlg/Makefile $(wildcard orion/commdlg/*.c) $(CORE_HEADERS) | $(LIB_DIR)
 	@echo "LIB     $@"
-	@$(MAKE) -C orion/commdlg CC="$(CC)" CFLAGS="$(CFLAGS) -I$(abspath .)"
-	@cp orion/commdlg/libcommdlg.a $(COMMDLG_LIB)
+	@$(MAKE) -C orion/commdlg CC="$(CC)" CFLAGS="$(CFLAGS) -I$(abspath .)" \
+	    OBJDIR="$(abspath $(BUILD_DIR)/commdlg)" ARCHIVE="$(abspath $@)"
 
 # ── Examples, plugins, phony apps ────────────────────────────────────────
 apps: share $(EXAMPLE_BINS) $(COMPONENT_PLUGIN_BINS) $(PHONY_APP_BINS)
@@ -694,6 +694,14 @@ install: all exporters generators
 
 # Git Client runs launch targets in the Terminal app's TerminalView, loaded from its plugin.
 $(BIN_DIR)/gitclient$(EXE_EXT) $(GEM_DIR)/gitclient.gem: | $(LIB_DIR)/terminal_components.$(LIB_EXT)
+
+ifeq ($(UNAME_S)-$(GITCLIENT_APP_STORE),Darwin-1)
+$(BUILD_DIR)/gitclient_access.o: apps/gitclient/mac_access.m | $(BUILD_DIR)
+	@$(CC) $(CFLAGS) -fobjc-arc -c $< -o $@
+$(BIN_DIR)/gitclient: $(BUILD_DIR)/gitclient_access.o
+$(BIN_DIR)/gitclient: CFLAGS_EXAMPLE += -DGITCLIENT_APP_STORE=1
+$(BIN_DIR)/gitclient: LDFLAGS_EXAMPLE += -x none $(BUILD_DIR)/gitclient_access.o -framework Foundation
+endif
 
 # Individual phony-app convenience targets (e.g. "make penciltest").
 $(foreach a,$(PHONY_APP_NAMES),$(eval $(a): $(BIN_DIR)/$(a)$(EXE_EXT)))

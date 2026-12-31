@@ -261,6 +261,8 @@ typedef struct {
   int                          menu_count;
   const application_toolbar_t *quick_access; // Quick Access Toolbar, beside the tabs; NULL = none
   ribbon_layout_t              layout;       // initial layout
+  const menu_def_t            *row_menus;    // shortcuts to menus beside the tabs, in priority order
+  int                          row_menu_count;
 } ribbon_def_t;
 
 // Commands arrive at the ribbon's own procedure, so an application wraps win_ribbon as it

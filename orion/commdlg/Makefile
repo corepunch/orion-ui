@@ -1,16 +1,21 @@
 CC ?= gcc
 CFLAGS ?= -Wall -Wextra -std=c11
-OBJS = dialog.o filepicker.o msgbox.o splash.o
+OBJDIR ?= .
+ARCHIVE ?= libcommdlg.a
+OBJS = $(addprefix $(OBJDIR)/,dialog.o filepicker.o msgbox.o splash.o)
 
-all: libcommdlg.a
+all: $(ARCHIVE)
 
-libcommdlg.a: $(OBJS)
+$(ARCHIVE): $(OBJS)
 	$(AR) rcs $@ $^
 
 $(OBJS): $(wildcard ../*.h ../user/*.h ../kernel/*.h ../commctl/*.h *.h)
 
-%.o: %.c
+$(OBJDIR)/%.o: %.c | $(OBJDIR)
 	$(CC) $(CFLAGS) -c $< -o $@
 
+$(OBJDIR):
+	mkdir -p $@
+
 clean:
-	rm -f *.o *.a
+	rm -f $(OBJS) $(ARCHIVE)

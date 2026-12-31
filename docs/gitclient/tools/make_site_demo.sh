@@ -7,7 +7,7 @@
 # usage: make_site_demo.sh DIR
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd -P)
-REPO=$(cd "$HERE/../../../.." && pwd -P)
+REPO=$(cd "$HERE/../../.." && pwd -P)
 ROOT=${1:?usage: make_site_demo.sh DIR}
 sh "$REPO/apps/gitclient/share/demo/make_workspace.sh" "$ROOT" >/dev/null
 cd "$ROOT"; ROOT=$(pwd -P)

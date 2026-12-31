@@ -87,7 +87,7 @@ static result_t create_proc(window_t *win, uint32_t msg, uint32_t wparam, void *
   if (id == ID_CREATE_REPO_DIALOG_OK) {
     dialog_pull(win, st, create_repo_bindings, ARRAY_LEN(create_repo_bindings));
     if (st->path[0] && gc_init_repo(st->path)) { end_dialog(win, 1); gc_add_repo(st->path); }
-    else set_window_item_text(win, ID_CREATE_REPO_DIALOG_STATUS, "Could not create the repository.");
+    else set_window_item_text(win, ID_CREATE_REPO_DIALOG_STATUS, "%s", ui_tr("Could not create the repository."));
     return true;
   }
   return false;
