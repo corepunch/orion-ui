@@ -117,7 +117,7 @@ packaging/android/project/.gradle/
 *.ptf
 *.ptf.gz
 
-# External Scener review archive: retain only current review evidence in Git.
+# External Scener review archive; generated review evidence stays outside Git.
 /apps/scener/characters/review/history/
 
 # Generated media and QA/review output. Runtime assets are kept in explicit source paths.
