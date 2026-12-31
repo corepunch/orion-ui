@@ -242,6 +242,7 @@
         <Button name="play" command="anim.play" icon="play" checked-icon="phosphor-pause-fill" tooltip="Play / pause" />
         <Button name="next" command="anim.next_frame" icon="fast-arrow-right" tooltip="Next frame" />
         <Button name="new_frame" command="anim.new_frame" icon="phosphor-plus" tooltip="New Frame" />
+        <Button name="trace" command="anim.trace" icon="droplet-half" tooltip="Onion skin" />
       </QuickAccessToolbar>
       <Tab label="Pencil" command="mode.pencil">
         <Group label="Pencil">
@@ -288,13 +289,13 @@
           <Button command="anim.delete_frame" icon="trash" text="Delete" />
         </Group>
         <Group label="Playback">
-          <Label name="frame" text="Frame" value="000/000" />
+          <Label name="frame" text="Frame" value="0/0" />
           <Button command="anim.play" icon="play" checked-icon="phosphor-pause-fill" text="Play" size="large" />
           <Button command="anim.prev_frame" icon="fast-arrow-left" text="Previous" />
           <Button command="anim.next_frame" icon="fast-arrow-right" text="Next" />
         </Group>
         <Group label="Timing">
-          <Label name="speed" text="Speed" value="0000 fps" />
+          <Label name="speed" text="Speed" value="00fps" />
         </Group>
         <Group label="Onion Skin">
           <Button command="anim.trace" icon="droplet-half" text="Onion Skin" size="large" />
