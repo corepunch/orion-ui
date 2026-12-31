@@ -352,8 +352,10 @@ static void canvas_draw_onion_layer(canvas_win_state_t *state, canvas_doc_t *doc
   bool stale = state->onion_key[slot] != frame ||
                state->onion_rev[slot] != frame->revision ||
                !state->onion_tex[slot];
-  bool live = g_ui_runtime.dragging || doc->drawing;
-  if (stale && !live) {
+  // A stroke can begin before the first paint after switching frames.
+  // Neighboring cels are cached by revision, not by whether input is active.
+  // Fill a cache miss then reuse it throughout the gesture.
+  if (stale) {
     if (pencil_has_layers(doc)) {
       if (!anim_render_pencil_onion(frame, layer, doc->canvas_w, doc->canvas_h, &state->onion_tex[slot])) return;
     } else if (!anim_render_onion(frame, doc->canvas_w, doc->canvas_h,
