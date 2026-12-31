@@ -141,6 +141,8 @@ void pencil_ribbon_sync(void) {
     }
   }
   ribbon_state(rb, ID_ANIM_TRACE, g_app->anim_trace_enabled, false);
+  if (g_app->main_toolbar_win)
+    send_message(g_app->main_toolbar_win, tbCheckButton, ID_ANIM_TRACE, (void *)(intptr_t)g_app->anim_trace_enabled);
   ui_format_number(ready ? anim->active_frame + 1 : 0, 0, a, sizeof(a));
   ui_format_number(ready ? anim->frame_count : 0, 0, b, sizeof(b));
   snprintf(text, sizeof(text), ui_tr("%s/%s"), a, b);

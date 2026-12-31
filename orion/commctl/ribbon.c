@@ -28,7 +28,8 @@ typedef enum { RB_FORM_LARGE, RB_FORM_SMALL, RB_FORM_ICON, RB_FORM_SEPARATOR } r
 // lead, control_w, value_w: a hosted control's caption, its own width and its readout's room.
 // control_h is the height a self-measured control asked for; 0 leaves it to the sheet.
 typedef struct { irect16_t rect; rb_form_t form; int group, lead, control_w, control_h, value_w; } rb_cell_t;
-typedef struct { int flags, badge; char value[32]; window_t *host; } rb_command_state_t;
+// widest: the widest readout shown so far, starting from the declared sample.
+typedef struct { int flags, badge; char value[32], widest[32]; window_t *host; } rb_command_state_t;
 typedef enum { RB_COMMAND_FLAGS, RB_COMMAND_BADGE } rb_command_field_t;
 
 typedef struct {
@@ -240,14 +241,15 @@ static isize16_t rb_control_size(const ribbon_item_t *it, window_t *host, int he
 
 // A control's cell: caption (or icon), the control, the readout. Parts that are absent take no gap.
 // In a group shrunk a step (`lean`), a control gives up its readout, and a readout its caption.
-static int rb_control_cell(const window_t *win, const ribbon_item_t *it, rb_cell_t *cell, window_t *host, int height, bool lean, int squeeze) {
+static int rb_control_cell(const window_t *win, const ribbon_item_t *it, rb_cell_t *cell, const rb_command_state_t *command, int height, bool lean, int squeeze) {
   const char *btn = rb_sel(win, "Ribbon::button");
   int pad = ui_px(btn, "padding-left"), gap = ui_px(btn, "gap");
   bool bare = cell->form == RB_FORM_LARGE;   // the group's caption names it
   cell->lead = bare || (lean && !it->control) ? 0 : cell->form == RB_FORM_ICON ? ui_px(btn, "--icon-size") : it->text ? text_strwidth(btn, ui_tr(it->text)) : 0;
-  isize16_t control = rb_control_size(it, host, rb_control_height(win, it, height), squeeze);
+  isize16_t control = rb_control_size(it, command->host, rb_control_height(win, it, height), squeeze);
   cell->control_w = control.w; cell->control_h = control.h;
-  cell->value_w = !bare && it->value && !(lean && it->control) ? text_strwidth(btn, it->value) : 0;   // a sample of the widest readout, not text to translate
+  // The value is a sample of the usual readout, not text to translate.
+  cell->value_w = !bare && it->value && !(lean && it->control) ? text_strwidth(btn, command->widest) : 0;
   int parts = (cell->lead > 0) + (cell->control_w > 0) + (cell->value_w > 0);
   return 2 * pad + cell->lead + cell->control_w + cell->value_w + MAX(0, parts - 1) * gap;
 }
@@ -323,7 +325,7 @@ static int rb_layout_pass(window_t *win, ribbon_state_t *st, const int *scale) {
       if (!it) break;
       rb_cell_t laid = {.form = form, .group = g};
       int h = stacks ? row_h : rows * row_h;
-      int w = it->type == RIBBON_ITEM_CONTROL ? rb_control_cell(win, it, &laid, st->states[first_item + cell].host, h, scale[g] >= 1, st->squeeze)
+      int w = it->type == RIBBON_ITEM_CONTROL ? rb_control_cell(win, it, &laid, &st->states[first_item + cell], h, scale[g] >= 1, st->squeeze)
                                               : rb_item_width(win, it, form, st->states[first_item + cell].badge);
       laid.rect = R(cx, panel.y + (stacks ? row * row_h : 0), w, h);
       st->cells[cell++] = laid;
@@ -521,6 +523,7 @@ static bool rb_set_ribbon(window_t *win, ribbon_state_t *st, const ribbon_def_t 
     for (int g = 0; g < def->tabs[t].count; g++)
       for (int i = 0; i < def->tabs[t].groups[g].count; i++, flat++) {
         const ribbon_item_t *it = &def->tabs[t].groups[g].items[i];
+        if (it->value) snprintf(states[flat].widest, sizeof(states[flat].widest), "%s", it->value);
         if (it->type != RIBBON_ITEM_CONTROL || !it->control) continue;
         window_t *host = create_window(it->content ? ui_tr(it->content) : "", WINDOW_NOTITLE | WINDOW_NOFILL | it->control_flags,
                                        MAKERECT(0, 0, 1, 1), win, it->control, win->hinstance, NULL);
@@ -620,6 +623,7 @@ static void rb_draw_item(window_t *win, ribbon_state_t *st, int index) {
       body = rect_trim_right(body, badge_w + gap);
     }
     int size = ui_px(btn, "--icon-size");
+    if (cell->form == RB_FORM_ICON && !arrow_w && !badge_w) body = rect_center(body, size, body.h);   // --target-size can widen the cell
     if (icon) {
       rb_draw_icon(win, icon, rect_split_left(body, size), size, ink);
       body = rect_trim_left(body, size + gap);
@@ -855,8 +859,14 @@ result_t win_ribbon(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
         fflush(stderr);
         return false;
       }
-      snprintf(st->states[at].value, sizeof(st->states[at].value), "%s", lparam ? (const char *)lparam : "");
-      invalidate_window(win);
+      rb_command_state_t *command = &st->states[at];
+      snprintf(command->value, sizeof(command->value), "%s", lparam ? (const char *)lparam : "");
+      // A readout that outgrows its room widens it for good, so a counter does not move its neighbours back and forth.
+      const char *btn = rb_sel(win, "Ribbon::button");
+      if (text_strwidth(btn, command->value) > text_strwidth(btn, command->widest)) {
+        snprintf(command->widest, sizeof(command->widest), "%s", command->value);
+        rb_relayout(win, st);
+      } else invalidate_window(win);
       return true;
     }
     case rbUpdateLayout:

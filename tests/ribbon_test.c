@@ -3,6 +3,7 @@
 
 #include "test_framework.h"
 #include "test_env.h"
+#include "test_graphics.h"
 #include <orion/ui.h>
 #include <orion/commctl/commctl.h>
 #include <orion/user/toolbar.h>
@@ -340,6 +341,27 @@ static void test_hosted_controls(void) {
   PASS();
 }
 
+static void test_readout_room(void) {
+  TEST("a readout longer than its sample widens its room and keeps it");
+  test_env_init();
+  ASSERT_TRUE(test_graphics_init(900, 200));   // real fonts: text has a width
+  register_commctl_classes();
+  window_t *ribbon = create_window("ribbon", WINDOW_NOTITLE | WINDOW_NORESIZE, MAKERECT(0, 0, 900, 200), NULL, host_proc, 0, (void *)&kHostRibbon);
+  ASSERT_NOT_NULL(ribbon);
+  int room = item_rect(ribbon, ID_FRAME).w;
+  ASSERT_TRUE(send_message(ribbon, rbSetValue, ID_FRAME, "3/12"));
+  ASSERT_EQUAL(item_rect(ribbon, ID_FRAME).w, room);
+  ASSERT_TRUE(send_message(ribbon, rbSetValue, ID_FRAME, "1000/1000"));
+  int grown = item_rect(ribbon, ID_FRAME).w;
+  ASSERT(grown > room, "a longer readout widens its room");
+  ASSERT_TRUE(send_message(ribbon, rbSetValue, ID_FRAME, "3/12"));
+  ASSERT_EQUAL(item_rect(ribbon, ID_FRAME).w, grown);   // the neighbours stay put
+  destroy_window(ribbon);
+  test_graphics_shutdown();
+  test_env_shutdown();
+  PASS();
+}
+
 static void test_chrome(void) {
   TEST("ribbon chrome docks the ribbon in the menu row and keeps the workspace under it");
   test_env_init();
@@ -405,6 +427,8 @@ static void test_touch_tabs(void) {
   ASSERT_EQUAL(view.x, home.x + home.w);
   click_rect(ribbon, view);
   ASSERT_EQUAL(send_message(ribbon, rbGetActiveTab, 0, NULL), 1);
+  const char *button = ui_selector(ribbon, "Ribbon::button");
+  ASSERT_EQUAL(ui_px(button, "--icon-size") + 2 * ui_px(button, "padding-left"), ui_px(button, "--target-size"));   // bare icons get no extra gap
 
   int gap = ui_px("Toolbar.compact", "margin-left");
   int reserved = chrome->frame.w - bar->frame.x + gap;
@@ -433,6 +457,7 @@ int main(void) {
   test_scaling();
   test_contextual_tabs();
   test_hosted_controls();
+  test_readout_room();
   test_chrome();
   test_touch_tabs();
   TEST_END();
