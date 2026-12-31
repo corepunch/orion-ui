@@ -5,18 +5,15 @@
 #define FLIPBOOK_JOG_ID 0x7fffu
 #define FLIPBOOK_READOUT_ID 0x7ffeu
 #define FLIPBOOK_PROGRESS_HEIGHT 4
-#define FLIPBOOK_CONTROL_W 44
-#define FLIPBOOK_JOG_W 100
-#define FLIPBOOK_READOUT_W 70
 
 static const toolbar_item_t kFlipbookItems[] = {
-  {.type = TOOLBAR_ITEM_BUTTON, .ident = ID_ANIM_PLAY, .icon = "play", .checked_icon = "pause", .w = FLIPBOOK_CONTROL_W,
+  {.type = TOOLBAR_ITEM_BUTTON, .ident = ID_ANIM_PLAY, .icon = "play", .checked_icon = "pause",
    .tooltip = "Play / pause (Space)"},
-  {.type = TOOLBAR_ITEM_BUTTON, .ident = ID_ANIM_PREV_FRAME, .icon = "nav-arrow-left", .w = FLIPBOOK_CONTROL_W, .tooltip = "Previous frame (Left)"},
-  {.type = TOOLBAR_ITEM_SLIDER, .ident = FLIPBOOK_JOG_ID, .w = FLIPBOOK_JOG_W, .style = SLIDER_JOG,
+  {.type = TOOLBAR_ITEM_BUTTON, .ident = ID_ANIM_PREV_FRAME, .icon = "nav-arrow-left", .tooltip = "Previous frame (Left)"},
+  {.type = TOOLBAR_ITEM_SLIDER, .ident = FLIPBOOK_JOG_ID, .style = SLIDER_JOG,
    .tooltip = "Drag left for later frames, right for earlier frames"},
-  {.type = TOOLBAR_ITEM_BUTTON, .ident = ID_ANIM_NEXT_FRAME, .icon = "nav-arrow-right", .w = FLIPBOOK_CONTROL_W, .tooltip = "Next frame (Right)"},
-  {.type = TOOLBAR_ITEM_CUSTOM, .ident = FLIPBOOK_READOUT_ID, .w = FLIPBOOK_READOUT_W, .tooltip = "Current frame / total frames"},
+  {.type = TOOLBAR_ITEM_BUTTON, .ident = ID_ANIM_NEXT_FRAME, .icon = "nav-arrow-right", .tooltip = "Next frame (Right)"},
+  {.type = TOOLBAR_ITEM_CUSTOM, .ident = FLIPBOOK_READOUT_ID, .tooltip = "Current frame / total frames"},
 };
 
 static anim_timeline_t *flipbook_timeline(void) {
@@ -87,8 +84,23 @@ static result_t flipbook_proc(window_t *win, uint32_t msg, uint32_t wparam, void
         ui_format_number(count ? tl->active_frame + 1 : 0, 0, a, sizeof(a));
         ui_format_number(count, 0, b, sizeof(b));
         snprintf(number, sizeof(number), ui_tr("%s/%s"), a, b);
-        irect16_t label = rect_center(draw->rect, text_strwidth("Text", number), text_char_height("Text"));
-        draw_text("Text", number, label.x, label.y, get_sys_color(count ? brTextSecondary : brTextDisabled));
+        // The frame counter is a normal toolbar cell, never a width override.
+        // Large frame counts use two lines rather than widening the whole rail.
+        const char *font = "Toolbar::label";
+        int height = text_char_height(font);
+        uint32_t color = get_sys_color(count ? brTextSecondary : brTextDisabled);
+        if (text_strwidth(font, number) <= draw->rect.w) {
+          irect16_t label = rect_center(draw->rect, text_strwidth(font, number), height);
+          draw_text(font, number, label.x, label.y, color);
+        } else {
+          char first[24];
+          snprintf(first, sizeof(first), "%s/", a);
+          irect16_t label = rect_center(draw->rect, draw->rect.w, MIN(draw->rect.h, 2 * height));
+          draw_text_ellipsized(font, first, label.x + MAX(0, (label.w - text_strwidth(font, first)) / 2),
+                               label.y, label.w, color);
+          draw_text_ellipsized(font, b, label.x + MAX(0, (label.w - text_strwidth(font, b)) / 2),
+                               label.y + height, label.w, color);
+        }
       }
       return true;
     case evCommand:
@@ -132,7 +144,6 @@ window_t *create_timeline_window(void) {
   g_app->timeline_win = win;
   send_message(win, tbSetStyle, TOOLBAR_STYLE_GRIP, NULL);
   send_message(win, tbSetOrientation, TOOLBAR_VERTICAL, NULL);
-  send_message(win, tbSetButtonSize, FLIPBOOK_CONTROL_W, NULL);
   send_message(win, tbSetItems, ARRAY_LEN(kFlipbookItems), (void *)kFlipbookItems);
   isize16_t ideal = {0};
   if (send_message(win, tbGetIdealSize, 0, &ideal)) resize_window(win, ideal.w, ideal.h);

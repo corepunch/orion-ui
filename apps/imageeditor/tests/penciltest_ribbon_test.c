@@ -59,7 +59,13 @@ static void test_ribbon_and_timeline_chrome(void) {
   ASSERT_TRUE(window_has_state(timeline, WINDOW_STATE_VISIBLE));
   ASSERT_TRUE(dock_is_floating(timeline));
   ASSERT_TRUE(timeline->frame.w < timeline->frame.h);
-  ASSERT_EQUAL(window_toolbar_state(timeline)->orientation, TOOLBAR_VERTICAL);
+  toolbar_state_t *timeline_state = window_toolbar_state(timeline);
+  ASSERT_EQUAL(timeline_state->orientation, TOOLBAR_VERTICAL);
+  ASSERT_EQUAL(timeline_state->btn_size, 0); // default themed square cells, not app dimensions
+  for (int i = 0; i < timeline_state->item_count; i++) ASSERT_EQUAL(timeline_state->items[i].w, 0);
+  int normal_band = MAX(ui_px("Toolbar::button", "height"), ui_px("Toolbar::button", "min-height"))
+                  + 2 * ui_px("Toolbar", "padding");
+  ASSERT_EQUAL(timeline->frame.w, normal_band); // desktop 44px, touch 48px
   ASSERT_TRUE(timeline->dock->flags & DOCK_FLOAT_SNAP);
   ASSERT_EQUAL(timeline->dock->horizontal, DOCK_ALIGN_START);
   ASSERT_EQUAL(timeline->dock->vertical, DOCK_ALIGN_CENTER);
@@ -363,6 +369,8 @@ static void test_timeline_scrub(void) {
   ASSERT_EQUAL(mini->dock->vertical, DOCK_ALIGN_START);
   ASSERT_EQUAL(mini->frame.y, area.y + DOCK_FLOAT_GAP);
   ASSERT_EQUAL(window_toolbar_state(mini)->orientation, TOOLBAR_HORIZONTAL);
+  int normal_band = toolbar_effective_bsz(mini) + 2 * toolbar_effective_padding(mini);
+  ASSERT_EQUAL(mini->frame.h, normal_band);
   ASSERT_FALSE(jog->flags & SLIDER_VERTICAL);
   ASSERT_TRUE(get_window_item(mini, slider_ident) == jog);
   ASSERT_EQUAL(send_message(jog, slGetPos, 0, NULL), 11);
@@ -380,6 +388,7 @@ static void test_timeline_scrub(void) {
   ASSERT_EQUAL(mini->dock->horizontal, DOCK_ALIGN_START);
   ASSERT_TRUE(jog->flags & SLIDER_VERTICAL);
   ASSERT_EQUAL(mini->frame.x, area.x + DOCK_FLOAT_GAP);
+  ASSERT_EQUAL(mini->frame.w, normal_band);
   irect16_t unchanged = dock_content_rect(host);
   ASSERT_EQUAL(memcmp(&area, &unchanged, sizeof(area)), 0);
   click_item(ID_MODE_INK);
