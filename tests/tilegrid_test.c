@@ -96,8 +96,12 @@ static void test_selection_keyboard_and_notifications(void) {
     send_message(first, evLeftButtonDoubleClick, MAKEDWORD(2, 2), NULL);
     ASSERT_EQUAL(s_activate, 0);
 
+    ASSERT_TRUE(send_message(grid, tgSetSelection, (uint32_t)-1, NULL));
+    ASSERT_EQUAL((int)send_message(grid, tgGetSelection, 0, NULL), -1);
     send_message(grid, tgClear, 0, NULL);
     ASSERT_NULL(grid->children);
+    ASSERT_TRUE(send_message(grid, tgSetSelection, (uint32_t)-1, NULL));
+    ASSERT_FALSE(send_message(grid, tgSetSelection, 0, NULL));
     ASSERT_EQUAL((int)send_message(grid, tgGetSelection, 0, NULL), -1);
     test_env_shutdown();
     PASS();

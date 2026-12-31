@@ -24,8 +24,17 @@ result_t win_imageview(window_t *win, uint32_t msg, uint32_t wparam, void *lpara
       invalidate_window(win);
       return true;
     case evHitTest:
-      if (!state || !state->icon[0] || !lparam || !win->parent) return false;
+      if (!state || !lparam || !win->parent) return false;
+      if (!state->icon[0] && win->parent->proc != win_card) return false;
       *(window_t **)lparam = win->parent;
+      return true;
+    case imageSetBitmap:
+      if (!state) return false;
+      if (state->bitmap != lparam) bitmap_free(state->bitmap);
+      free(state->path); state->path = NULL;
+      state->bitmap = lparam;
+      state->icon[0] = 0;
+      invalidate_window(win);
       return true;
     case imageSetPath: {
       const char *path = lparam ? lparam : "";

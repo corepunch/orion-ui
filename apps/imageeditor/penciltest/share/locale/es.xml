@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <strings language="es" decimal="," group=".">
   <string source="File">Archivo</string>
+  <string source="My Projects">Mis proyectos</string>
+  <string source="Browse…">Explorar…</string>
+  <string source="Your saved PencilTest projects will appear here.">Aquí aparecerán tus proyectos guardados de PencilTest.</string>
+  <string source="Project storage is unavailable. Use Browse to open a file.">El almacenamiento de proyectos no está disponible. Usa Explorar para abrir un archivo.</string>
+  <string source="Showing recent projects. Browse to see all files.">Proyectos recientes. Usa Explorar para ver todos los archivos.</string>
+  <string source="%s frames  ·  %s">%s fotogramas  ·  %s</string>
+  <string source="Preview unavailable  ·  %s">Vista previa no disponible  ·  %s</string>
   <string source="New">Nuevo</string>
   <string source="Open...">Abrir...</string>
   <string source="Coloring Examples">Ejemplos para colorear</string>

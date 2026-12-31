@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <strings language="ru" decimal="," group=" ">
   <string source="File">Файл</string>
+  <string source="My Projects">Мои проекты</string>
+  <string source="Browse…">Обзор…</string>
+  <string source="Your saved PencilTest projects will appear here.">Здесь появятся сохранённые проекты PencilTest.</string>
+  <string source="Project storage is unavailable. Use Browse to open a file.">Хранилище проектов недоступно. Откройте файл через «Обзор».</string>
+  <string source="Showing recent projects. Browse to see all files.">Недавние проекты. Все файлы доступны через «Обзор».</string>
+  <string source="%s frames  ·  %s">Кадров: %s  ·  %s</string>
+  <string source="Preview unavailable  ·  %s">Предпросмотр недоступен  ·  %s</string>
   <string source="New">Создать</string>
   <string source="Open...">Открыть...</string>
   <string source="Coloring Examples">Примеры для раскраски</string>

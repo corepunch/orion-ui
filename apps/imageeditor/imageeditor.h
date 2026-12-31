@@ -964,6 +964,13 @@ typedef struct {
   uint8_t visible;
 } pencil_file_layers_t;
 bool flc_is_file(const char *path);
+#if IMAGEEDITOR_BW
+typedef struct { int width, height, frame_count, frame_index; } pencil_preview_info_t;
+// One bounded compatibility frame from a PTF, never opens a document or retains its cel bank.
+uint8_t *flc_project_preview(const char *path, int edge, int *out_w, int *out_h, pencil_preview_info_t *info);
+enum { PENCIL_OPEN_CANCEL = 0, PENCIL_OPEN_PROJECT = 1, PENCIL_OPEN_BROWSE = 2 };
+int pencil_project_browser(window_t *parent, const char *directory, char *path, size_t capacity);
+#endif
 bool flc_save(const char *path, const canvas_doc_t *doc);
 anim_timeline_t *flc_load(const char *path, int *w, int *h, uint32_t palette[256],
                           uint32_t *background, bool *show_bg);
