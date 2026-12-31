@@ -5,10 +5,10 @@
   <string source="Open...">열기…</string>
   <string source="Coloring Examples">색칠 예제</string>
   <string source="Bouncing Ball" where="menu">통통 튀는 공</string>
+  <string source="Rabbit Door" where="menu">문 앞의 토끼</string>
+  <string source="Expressive Man" where="menu">표정이 풍부한 남자</string>
+  <string source="Man and Rabbit" where="menu">남자와 토끼</string>
   <string source="Gremlin on Duty" where="menu">당직 그렘린</string>
-  <string source="Gargoyle Yawn" where="menu">가고일의 하품</string>
-  <string source="Gravity Glove" where="menu">중력 장갑</string>
-  <string source="Cymbal Crab" where="menu">게와 심벌즈</string>
   <string source="Moon Moth" where="menu">달나방</string>
   <string source="Save">저장</string>
   <string source="Save As...">다른 이름으로 저장…</string>

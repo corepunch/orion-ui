@@ -362,10 +362,22 @@ Format reference: Jim Kent's [The FLIC File Format](https://jacobfilipp.com/DrDo
 ### Optional coloring example pack
 
 Pencil Test projects are external working materials, not source fixtures. The
-six original coloring projects (the bouncing ball, gremlin, gargoyle, glove,
-crab and moth) can optionally be distributed as application resources. Supply
-a directory containing all six original named `.ptf` files from the external
-Pencil Test archive; no files need to be copied into the checkout.
+six coloring projects can optionally be distributed as application resources.
+Supply one directory from the external Pencil Test archive, containing the
+following exact filenames (in menu order); no files need to be copied into
+the checkout.
+
+| Menu | File |
+|---|---|
+| Bouncing Ball | `bouncing-ball.ptf` |
+| Rabbit Door | `rabbit-door.ptf` |
+| Expressive Man | `expressive-man.ptf` |
+| Man and Rabbit | `man-and-rabbit.ptf` |
+| Gremlin on Duty | `gremlin-alarm.ptf` |
+| Moon Moth | `moon-moth.ptf` |
+
+The three new ink projects play at 12 FPS. Previously shipped project files
+are not staged even if they remain in the external folder or an older build.
 
 ```sh
 export PENCILTEST_EXAMPLE_DIR="/path/to/PencilTest/Coloring Examples"
@@ -382,5 +394,5 @@ application's own `share/imageeditor/penciltest/examples/` output directory.
 A configured incomplete pack is a build error; when unset, stale PTF outputs
 are removed and the Coloring Examples menu is hidden. GIF previews remain
 unchanged. Normal project opening/saving is independent of the pack, and ordinary
-tests generate small projects in a temporary directory. The precise coloring
-region tests run unchanged when the external pack is staged.
+tests generate small projects in a temporary directory. The coloring-region tests for retained examples and the new ink-project
+frame/timing tests run when the external pack is staged.

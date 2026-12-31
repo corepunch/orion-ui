@@ -5,10 +5,10 @@
   <string source="Open...">Öffnen...</string>
   <string source="Coloring Examples">Malvorlagen</string>
   <string source="Bouncing Ball" where="menu">Hüpfender Ball</string>
+  <string source="Rabbit Door" where="menu">Hase an der Tür</string>
+  <string source="Expressive Man" where="menu">Mann mit Mimik</string>
+  <string source="Man and Rabbit" where="menu">Mann und Hase</string>
   <string source="Gremlin on Duty" where="menu">Gremlin im Dienst</string>
-  <string source="Gargoyle Yawn" where="menu">Gähnender Gargoyle</string>
-  <string source="Gravity Glove" where="menu">Schwerkrafthandschuh</string>
-  <string source="Cymbal Crab" where="menu">Krabbe am Becken</string>
   <string source="Moon Moth" where="menu">Mondmotte</string>
   <string source="Save">Speichern</string>
   <string source="Save As...">Speichern unter...</string>

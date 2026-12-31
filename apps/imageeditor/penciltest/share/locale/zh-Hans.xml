@@ -5,10 +5,10 @@
   <string source="Open...">打开…</string>
   <string source="Coloring Examples">上色示例</string>
   <string source="Bouncing Ball" where="menu">弹跳的球</string>
+  <string source="Rabbit Door" where="menu">门边的兔子</string>
+  <string source="Expressive Man" where="menu">表情丰富的男子</string>
+  <string source="Man and Rabbit" where="menu">男子与兔子</string>
   <string source="Gremlin on Duty" where="menu">值班小怪</string>
-  <string source="Gargoyle Yawn" where="menu">石像鬼打哈欠</string>
-  <string source="Gravity Glove" where="menu">重力手套</string>
-  <string source="Cymbal Crab" where="menu">敲镲的螃蟹</string>
   <string source="Moon Moth" where="menu">月蛾</string>
   <string source="Save">保存</string>
   <string source="Save As...">另存为…</string>

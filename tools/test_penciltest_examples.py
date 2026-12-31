@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from penciltest_examples import EXAMPLES, stage_examples
+from penciltest_examples import EXAMPLES, RETIRED_PREVIEWS, stage_examples
 
 
 class ExamplePackTests(unittest.TestCase):
@@ -20,6 +20,9 @@ class ExamplePackTests(unittest.TestCase):
             (staged / "preview.gif").write_bytes(b"preview")
             (staged / "stale.ptf").write_bytes(b"old")
             (staged / "qa.ptf.gz").write_bytes(b"old QA")
+            for name in RETIRED_PREVIEWS:
+                (staged / name).write_bytes(b"old preview")
+                (pack / (Path(name).stem + ".ptf")).write_bytes(b"retired project")
             for name in EXAMPLES:
                 (pack / name).write_bytes(name.encode())
             (pack / "private.ptf").write_bytes(b"not a distributed demo")

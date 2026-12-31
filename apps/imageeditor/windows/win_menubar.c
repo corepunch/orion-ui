@@ -485,10 +485,10 @@ bool imageeditor_open_file_path(const char *path) {
 static const char *coloring_example_filename(uint16_t id) {
   switch (id) {
     case ID_FILE_BOUNCING_BALL:  return "bouncing-ball.ptf";
+    case ID_FILE_RABBIT_DOOR:    return "rabbit-door.ptf";
+    case ID_FILE_EXPRESSIVE_MAN: return "expressive-man.ptf";
+    case ID_FILE_MAN_AND_RABBIT: return "man-and-rabbit.ptf";
     case ID_FILE_GREMLIN_ALARM:  return "gremlin-alarm.ptf";
-    case ID_FILE_GARGOYLE_YAWN:  return "gargoyle-yawn.ptf";
-    case ID_FILE_GRAVITY_GLOVE:  return "gravity-glove.ptf";
-    case ID_FILE_CRAB_CYMBAL:    return "crab-cymbal.ptf";
     case ID_FILE_MOON_MOTH:      return "moon-moth.ptf";
     default: return NULL;
   }
@@ -626,10 +626,10 @@ void handle_menu_command(uint16_t id) {
 
 #if IMAGEEDITOR_BW
     case ID_FILE_BOUNCING_BALL:
+    case ID_FILE_RABBIT_DOOR:
+    case ID_FILE_EXPRESSIVE_MAN:
+    case ID_FILE_MAN_AND_RABBIT:
     case ID_FILE_GREMLIN_ALARM:
-    case ID_FILE_GARGOYLE_YAWN:
-    case ID_FILE_GRAVITY_GLOVE:
-    case ID_FILE_CRAB_CYMBAL:
     case ID_FILE_MOON_MOTH:
       open_coloring_example(id);
       break;

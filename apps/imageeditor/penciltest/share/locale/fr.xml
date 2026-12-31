@@ -5,10 +5,10 @@
   <string source="Open...">Ouvrir...</string>
   <string source="Coloring Examples">Exemples à colorier</string>
   <string source="Bouncing Ball" where="menu">Ballon qui rebondit</string>
+  <string source="Rabbit Door" where="menu">Lapin à la porte</string>
+  <string source="Expressive Man" where="menu">Homme expressif</string>
+  <string source="Man and Rabbit" where="menu">Homme et lapin</string>
   <string source="Gremlin on Duty" where="menu">Gremlin de garde</string>
-  <string source="Gargoyle Yawn" where="menu">La gargouille bâille</string>
-  <string source="Gravity Glove" where="menu">Gant de gravité</string>
-  <string source="Cymbal Crab" where="menu">Crabe et cymbale</string>
   <string source="Moon Moth" where="menu">Papillon lune</string>
   <string source="Save">Enregistrer</string>
   <string source="Save As...">Enregistrer sous...</string>

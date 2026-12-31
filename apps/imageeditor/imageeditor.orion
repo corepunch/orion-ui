@@ -16,10 +16,10 @@
         <item name="open" label="Open..." shortcut="Ctrl+O" />
         <submenu name="examples" label="Coloring Examples" if="IMAGEEDITOR_BW">
           <item name="bouncing_ball" label="Bouncing Ball" />
+          <item name="rabbit_door" label="Rabbit Door" />
+          <item name="expressive_man" label="Expressive Man" />
+          <item name="man_and_rabbit" label="Man and Rabbit" />
           <item name="gremlin_alarm" label="Gremlin on Duty" />
-          <item name="gargoyle_yawn" label="Gargoyle Yawn" />
-          <item name="gravity_glove" label="Gravity Glove" />
-          <item name="crab_cymbal" label="Cymbal Crab" />
           <item name="moon_moth" label="Moon Moth" />
         </submenu>
         <Separator />

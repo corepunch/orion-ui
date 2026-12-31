@@ -347,6 +347,14 @@ static void test_optional_example_menu(void) {
   ASSERT_NOT_NULL(ribbon_setup());
   const menu_item_t *sources[] = { MENU_FILE_ITEMS, imageeditor_ribbon_app_menu_ITEMS };
   const int counts[] = { ARRAY_LEN(MENU_FILE_ITEMS), ARRAY_LEN(imageeditor_ribbon_app_menu_ITEMS) };
+  const int selected[] = {ID_FILE_BOUNCING_BALL, ID_FILE_RABBIT_DOOR, ID_FILE_EXPRESSIVE_MAN,
+                          ID_FILE_MAN_AND_RABBIT, ID_FILE_GREMLIN_ALARM, ID_FILE_MOON_MOTH};
+  ASSERT_EQUAL(ARRAY_LEN(MENU_FILE_EXAMPLES_ITEMS), ARRAY_LEN(selected));
+  ASSERT_EQUAL(ARRAY_LEN(imageeditor_ribbon_app_menu_EXAMPLES_ITEMS), ARRAY_LEN(selected));
+  for (int i = 0; i < ARRAY_LEN(selected); i++) {
+    ASSERT_EQUAL(MENU_FILE_EXAMPLES_ITEMS[i].id, selected[i]);
+    ASSERT_EQUAL(imageeditor_ribbon_app_menu_EXAMPLES_ITEMS[i].id, selected[i]);
+  }
   int available = 0;
   for (int i = 0; i < ARRAY_LEN(MENU_FILE_EXAMPLES_ITEMS); i++)
     available += imageeditor_coloring_example_available(MENU_FILE_EXAMPLES_ITEMS[i].id);
@@ -411,16 +419,13 @@ static void test_generated_ptf(void) {
 }
 
 static void test_coloring_examples(void) {
-  TEST("each coloring example opens unsaved and keeps neighboring parts independently fillable");
+  TEST("retained creature coloring examples keep neighboring parts independently fillable");
   ASSERT_NOT_NULL(ribbon_setup());
   register_builtin_tools();
   const tool_handler_t *fill = get_tool_handler(ID_TOOL_FILL);
   ASSERT_NOT_NULL(fill);
   const struct { int id; ipoint16_t parts[5]; } examples[] = {
     {ID_FILE_GREMLIN_ALARM, {{245, 169}, {213, 315}, {229, 380}, {156, 398}, {371, 243}}},
-    {ID_FILE_GARGOYLE_YAWN, {{265, 170}, {270, 295}, {273, 357}, {274, 382}, {178, 243}}},
-    {ID_FILE_GRAVITY_GLOVE, {{251, 296}, {207, 263}, {213, 284}, {349, 214}, {199, 378}}},
-    {ID_FILE_CRAB_CYMBAL,   {{213, 307}, {295, 365}, {271, 379}, {155, 384}, {309, 194}}},
     {ID_FILE_MOON_MOTH,     {{344, 242}, {302, 307}, {249, 329}, {191, 254}, {186, 225}}},
   };
   int checked = 0;
@@ -457,6 +462,45 @@ static void test_coloring_examples(void) {
   }
   ribbon_teardown();
   if (!checked) SKIP("external coloring example pack not staged");
+  PASS();
+}
+
+static void test_new_ink_examples(void) {
+  TEST("the three selected ink projects open unsaved, fit, color independently and play at 12 FPS");
+  ASSERT_NOT_NULL(ribbon_setup());
+  const struct { int id, frames, width, height, review_frame; ipoint16_t parts[2]; } examples[] = {
+    {ID_FILE_RABBIT_DOOR,    121, 1152, 768,  75, {{480, 278}, {655, 275}}},
+    {ID_FILE_EXPRESSIVE_MAN,  52, 1168, 784,   0, {{489, 105}, {534, 100}}},
+    {ID_FILE_MAN_AND_RABBIT, 121, 1152, 768,  70, {{893, 460}, {337, 249}}},
+  };
+  int checked = 0;
+  for (int i = 0; i < ARRAY_LEN(examples); i++) {
+    if (!imageeditor_coloring_example_available(examples[i].id)) continue;
+    checked++;
+    canvas_doc_t *before = g_app->active_doc;
+    send_message(g_app->ribbon_win, evCommand, MAKEDWORD(examples[i].id, kMenuBarNotificationItemClick), NULL);
+    canvas_doc_t *doc = g_app->active_doc;
+    ASSERT(doc && doc != before, "opens a new document");
+    ASSERT_EQUAL(doc->filename[0], 0);
+    ASSERT_EQUAL(doc->layer.active, IE_LAYER_COLOR);
+    ASSERT_EQUAL(doc->anim->frame_count, examples[i].frames);
+    ASSERT_EQUAL(doc->anim->fps, 12);
+    ASSERT_EQUAL(doc->canvas_w, examples[i].width);
+    ASSERT_EQUAL(doc->canvas_h, examples[i].height);
+    irect16_t viewport = get_client_rect(doc->canvas_win);
+    frect_t bounds = window_view_bounds(doc->canvas_win);
+    ASSERT_TRUE(bounds.w <= viewport.w + 0.01f && bounds.h <= viewport.h + 0.01f);
+    ASSERT_TRUE(fminf(fabsf(viewport.w - bounds.w), fabsf(viewport.h - bounds.h)) < 0.01f);
+    for (int frame = 0; frame < doc->anim->frame_count; frame++)
+      ASSERT_TRUE(doc_anim_load(doc, frame));
+    ASSERT_TRUE(doc_anim_load(doc, examples[i].review_frame));
+    ASSERT_TRUE(cmd_pencil_color(doc, 4));
+    ASSERT(coloring_example_parts_are_separate(doc, examples[i].parts, ARRAY_LEN(examples[i].parts),
+                                               g_app->fg_color), "distinct white regions stay editable separately");
+    close_document(doc);
+  }
+  ribbon_teardown();
+  if (!checked) SKIP("selected external ink projects not staged");
   PASS();
 }
 
@@ -512,6 +556,7 @@ int main(void) {
   test_optional_example_menu();
   test_generated_ptf();
   test_coloring_examples();
+  test_new_ink_examples();
   test_bouncing_ball_example();
   TEST_END();
 }

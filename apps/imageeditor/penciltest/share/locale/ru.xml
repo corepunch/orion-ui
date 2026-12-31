@@ -5,10 +5,10 @@
   <string source="Open...">Открыть...</string>
   <string source="Coloring Examples">Примеры для раскраски</string>
   <string source="Bouncing Ball" where="menu">Прыгающий мяч</string>
+  <string source="Rabbit Door" where="menu">Кролик у двери</string>
+  <string source="Expressive Man" where="menu">Эмоциональный мужчина</string>
+  <string source="Man and Rabbit" where="menu">Мужчина и кролик</string>
   <string source="Gremlin on Duty" where="menu">Гремлин на дежурстве</string>
-  <string source="Gargoyle Yawn" where="menu">Горгулья зевает</string>
-  <string source="Gravity Glove" where="menu">Гравитационная перчатка</string>
-  <string source="Cymbal Crab" where="menu">Краб-барабанщик</string>
   <string source="Moon Moth" where="menu">Лунный мотылёк</string>
   <string source="Save">Сохранить</string>
   <string source="Save As...">Сохранить как...</string>

@@ -6,9 +6,10 @@ import shutil
 import sys
 
 EXAMPLES = (
-    "bouncing-ball.ptf", "gremlin-alarm.ptf", "gargoyle-yawn.ptf",
-    "gravity-glove.ptf", "crab-cymbal.ptf", "moon-moth.ptf",
+    "bouncing-ball.ptf", "rabbit-door.ptf", "expressive-man.ptf",
+    "man-and-rabbit.ptf", "gremlin-alarm.ptf", "moon-moth.ptf",
 )
+RETIRED_PREVIEWS = ("crab-cymbal.gif", "gargoyle-yawn.gif", "gravity-glove.gif")
 
 
 def stage_examples(variant_share):
@@ -30,9 +31,9 @@ def stage_examples(variant_share):
         if missing:
             raise ValueError(f"Incomplete PENCILTEST_EXAMPLE_DIR: {source}; missing {', '.join(missing)}")
     if destination.is_dir():
-        # Keep the separately tracked GIF previews. Only PTFs are external.
+        # Keep active GIF previews and remove any leftovers from the old catalog.
         for path in destination.iterdir():
-            if path.name.lower().endswith((".ptf", ".ptf.gz")):
+            if path.name.lower().endswith((".ptf", ".ptf.gz")) or path.name in RETIRED_PREVIEWS:
                 path.unlink()
     destination.mkdir(parents=True, exist_ok=True)
     if source:
