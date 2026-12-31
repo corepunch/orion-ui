@@ -1,0 +1,504 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<strings language="zh-Hans" decimal="." group="," date="yyyy/M/d">
+  <string source="Agents" where="menu,agents_page">代理</string>
+  <string source="Start Three Agents..." where="menu,agents_page">启动三个代理...</string>
+  <string source="Agent Output" where="menu,agents_page">代理输出</string>
+  <string source="Stop Agent" where="menu,agents_page">停止代理</string>
+  <string source="Run Reviewed Revision" where="menu,agents_page">运行已审阅的修订</string>
+  <string source="Agent tasks and revision review (Ctrl+4)" where="agents_page">代理任务与修订审阅 (Ctrl+4)</string>
+  <string source="Tasks" where="agents_page">任务</string>
+  <string source="Task" where="agents_page">任务</string>
+  <string source="Agent" where="agents_page">代理</string>
+  <string source="Review" where="agents_page">审阅</string>
+  <string source="Run the default application target from this revision's launch.xml" where="agents_page">运行此修订 launch.xml 中的默认应用目标</string>
+  <string source="No agent tasks yet. Start three agents to work on the same revision in parallel, each in its own worktree." where="agents_page">暂无代理任务。启动三个代理，让它们在各自的工作树中并行处理同一修订。</string>
+  <string source="No task selected" where="agents_page">未选择任务</string>
+  <string source="Select a task to review the revision its agent saved." where="agents_page">选择任务以审阅代理保存的修订。</string>
+  <string source="Show the agent's terminal" where="agents_page">显示代理终端</string>
+  <string source="Stop the running agent" where="agents_page">停止正在运行的代理</string>
+  <string source="Select a task to see the changes its agent made." where="agents_page">选择任务以查看代理所做的更改。</string>
+  <string source="Each agent works on its own task in its own worktree, starting from the current committed revision." where="agent_batch_dialog">每个代理从当前提交开始，在自己的工作树中处理各自任务。</string>
+  <string source="Describe what the first agent should do" where="agent_batch_dialog">描述第一个代理的任务</string>
+  <string source="Describe what the second agent should do" where="agent_batch_dialog">描述第二个代理的任务</string>
+  <string source="Describe what the third agent should do" where="agent_batch_dialog">描述第三个代理的任务</string>
+  <string source="Start Three Agents" where="agent_batch_dialog">启动三个代理</string>
+  <string source="Task 1:" where="agent_batch_dialog">任务 1：</string>
+  <string source="Task 2:" where="agent_batch_dialog">任务 2：</string>
+  <string source="Task 3:" where="agent_batch_dialog">任务 3：</string>
+  <string source="Creating worktree" where="code">正在创建工作树</string>
+  <string source="Working" where="code">处理中</string>
+  <string source="Stopping" where="code">正在停止</string>
+  <string source="Stopped" where="code">已停止</string>
+  <string source="Saving revision" where="code">正在保存修订</string>
+  <string source="Preparing launch" where="code">正在准备启动</string>
+  <string source="Ready for review" where="code">可供审阅</string>
+  <string source="No changes" where="code">无更改</string>
+  <string source="Failed" where="code">失败</string>
+  <string source="Preparing the checkout at this revision..." where="code">正在准备此修订的检出...</string>
+  <string source="Could not read the revision diff." where="code">无法读取修订差异。</string>
+  <string source="This diff exceeds the viewer limit. The preview is truncated." where="code">差异超出查看器限制，预览已截断。</string>
+  <string source="Enter a task of up to 2047 bytes in each prompt." where="code">请在每个提示框中输入不超过 2047 字节的任务。</string>
+  <string source="Could not start the batch. Check that the repository has a commit and the worktree directory is writable." where="code">无法启动批次。请确认仓库已有提交，且工作树目录可写。</string>
+  <string source="Open a repository first." where="code">请先打开一个仓库。</string>
+  <string source="Agent runs require a platform with terminal support." where="code">运行代理需要支持终端的平台。</string>
+  <string source="This action is unavailable for the selected task." where="code">所选任务无法执行此操作。</string>
+  <string source="Could not create the agent worktree." where="code">无法创建代理工作树。</string>
+  <string source="The agent left its task branch or changed its base." where="code">代理已切换离开任务分支或更改了基准。</string>
+  <string source="Could not save the agent revision." where="code">无法保存代理修订。</string>
+  <string source="Could not create a checkout for the reviewed revision." where="code">无法检出待审阅的修订。</string>
+  <string source="The launch checkout is no longer at the reviewed revision." where="code">启动检出已不在已审阅的修订上。</string>
+  <string source="The launch checkout has local changes or could not be read." where="code">启动检出包含本地更改，或无法读取。</string>
+  <string source="The reviewed revision has no usable application target in launch.xml." where="code">已审阅的修订没有可用的 launch.xml 应用目标。</string>
+  <string source="Could not check out the submodules at the reviewed revision." where="code">无法检出已审阅修订中的子模块。</string>
+  <string source="Could not start worktree preparation." where="code">无法开始准备工作树。</string>
+  <string source="Could not start the application target." where="code">无法启动应用目标。</string>
+  <string source="Could not start the agent process." where="code">无法启动代理进程。</string>
+  <string source="Could not start revision capture." where="code">无法开始记录修订。</string>
+  <string source="The agent exited with an error. See Agent Output." where="code">代理出错退出。请查看“代理输出”。</string>
+  <string source="%s on %s: %.12s compared to %.12s" where="code">%s 上的 %s：%.12s 与 %.12s 对比</string>
+  <string source="%s on %s, from %.12s" where="code">%s 上的 %s，源自 %.12s</string>
+  <string source="Needs your attention" where="code">需要处理</string>
+  <string source="In progress" where="code">进行中</string>
+  <string source="Done" where="code">已完成</string>
+  <string source="%d in progress, %d to review, %d done" where="code">%d 项进行中，%d 项待审阅，%d 项已完成</string>
+  <string source="This task saved no revision to review." where="code">此任务未保存可供审阅的修订。</string>
+  <string source="The diff appears here when the task is ready for review." where="code">任务可供审阅后，差异会显示在这里。</string>
+  <string source="No local changes" where="code">无本地更改</string>
+  <string source="Rebase onto Default Branch" where="menu">变基到默认分支</string>
+  <string source="Rebase onto Selected Branch" where="menu">变基到所选分支</string>
+  <string source="Continue Rebase or Merge" where="menu">继续变基或合并</string>
+  <string source="Skip Commit..." where="menu">跳过提交...</string>
+  <string source="Abort Rebase or Merge..." where="menu">中止变基或合并...</string>
+  <string source="Use My Version" where="menu">使用我的版本</string>
+  <string source="Use Their Version" where="menu">使用对方版本</string>
+  <string source="Mark Resolved" where="menu">标记为已解决</string>
+  <string source="Rebase onto Main">变基到 main</string>
+  <string source="Rebase the current branch onto the default branch (its upstream when it has one)">将当前分支变基到默认分支（若有 upstream 则使用它）</string>
+  <string source="Rebase onto Selected">变基到所选分支</string>
+  <string source="Rebase the current branch onto the branch selected in History">将当前分支变基到“历史”中所选的分支</string>
+  <string source="Continue" where="changes_page">继续</string>
+  <string source="Continue the rebase or merge once every conflict is resolved">解决所有冲突后继续变基或合并</string>
+  <string source="Skip Commit" where="changes_page">跳过提交</string>
+  <string source="Leave out the commit that stopped the rebase">跳过导致操作停止的提交</string>
+  <string source="Abort" where="changes_page">中止</string>
+  <string source="Stop and put the branch back as it was" where="changes_page">停止并将分支恢复到原状态</string>
+  <string source="Use Mine">我的版本</string>
+  <string source="Resolve the selected conflicted file with your branch's version">用当前分支版本解决所选冲突文件</string>
+  <string source="Use Theirs">对方版本</string>
+  <string source="Resolve the selected conflicted file with the other branch's version">用对方分支版本解决所选冲突文件</string>
+  <string source="Stage a file you resolved by hand">暂存手动解决的文件</string>
+  <string source="Conflicts" where="changes_page">冲突</string>
+  <string source="Continue once every conflict is resolved" where="changes_page">解决所有冲突后继续</string>
+  <string source="Leave out the commit that stopped" where="changes_page">跳过导致操作停止的提交</string>
+  <string source="This repository has no default branch to rebase onto." where="code">没有可供变基的默认分支。</string>
+  <string source="You are on %s. Switch to the branch you want to rebase onto it." where="code">当前位于 %s。请切换到要变基到的目标分支。</string>
+  <string source="%s still has conflict markers. Edit them out, or use one version." where="code">%s 中仍有冲突标记。请删除标记或选用一个版本。</string>
+  <string source="Merge" where="code">合并</string>
+  <string source="Rebase" where="code">变基</string>
+  <string source="Select a branch in History first." where="code">请先在“历史”中选择分支。</string>
+  <string source="The operation failed." where="code">操作失败。</string>
+  <string source="No rebase, merge or cherry-pick is in progress." where="code">没有正在进行的变基、合并或拣选操作。</string>
+  <string source="A merge has no commit to skip. Continue or abort it." where="code">合并没有可跳过的提交。请继续或中止。</string>
+  <string source="Leave out &quot;%s&quot; and go on with the next commit?" where="code">跳过“%s”并继续下一个提交？</string>
+  <string source="Leave out this commit and go on with the next one?" where="code">跳过此提交并继续下一个？</string>
+  <string source="Abort the rebase and put the branch back as it was before?" where="code">中止变基并将分支恢复到开始前的状态？</string>
+  <string source="Abort the merge and put the branch back as it was before?" where="code">中止合并并将分支恢复到开始前的状态？</string>
+  <string source="Abort and put the branch back as it was before?" where="code">中止并将分支恢复到开始前的状态？</string>
+  <string source="Resolve Conflict" where="code">解决冲突</string>
+  <string source="Select a conflicted file in Changes first." where="code">请先在“更改”中选择冲突文件。</string>
+  <string source="Rebasing %s onto %s" where="code">正在将 %s 变基到 %s</string>
+  <string source="Rebasing onto %s" where="code">正在变基到 %s</string>
+  <string source="Rebasing %s onto %s, commit %d of %d" where="code">正在将 %s 变基到 %s，提交 %d/%d</string>
+  <string source="Commit %d of %d: %s" where="code">提交 %d/%d：%s</string>
+  <string source="Commit %d of %d" where="code">提交 %d/%d</string>
+  <string source="Merging %s into %s" where="code">正在将 %s 合并到 %s</string>
+  <string source="Merging %s" where="code">正在合并 %s</string>
+  <string source="Cherry-picking a commit" where="code">正在拣选提交</string>
+  <string source="Reverting a commit" where="code">正在还原提交</string>
+  <string source="1 conflict" where="code">1 个冲突</string>
+  <string source="%d conflicts" where="code">%d 个冲突</string>
+  <string source="Ready to continue" where="code">可以继续</string>
+  <string source="Resolve every conflicted file first: use a version or edit it, then Mark Resolved" where="code">请先解决所有冲突文件：选用一个版本或编辑文件，然后标记为已解决。</string>
+  <string source="Go on with the next step" where="code">继续下一步</string>
+  <string source="File" where="menu,changes_page,history_page">文件</string>
+  <string source="Open Repository..." where="menu">打开仓库...</string>
+  <string source="Open Workspace..." where="menu">打开工作区...</string>
+  <string source="Save Workspace..." where="menu">保存工作区...</string>
+  <string source="Repositories..." where="menu">仓库...</string>
+  <string source="Remove from Workspace" where="menu">从工作区移除</string>
+  <string source="Create Repository..." where="menu">创建仓库...</string>
+  <string source="Clone..." where="menu">克隆...</string>
+  <string source="Exit" where="menu">退出</string>
+  <string source="Repo" where="menu">仓库</string>
+  <string source="Refresh" where="menu">刷新</string>
+  <string source="Search..." where="menu">搜索...</string>
+  <string source="Git Identity..." where="menu">Git 身份信息...</string>
+  <string source="Open Terminal Here" where="menu">在此处打开终端</string>
+  <string source="View" where="menu">视图</string>
+  <string source="Maximize / Restore" where="menu">最大化 / 还原</string>
+  <string source="Overview" where="menu,overview_page">概览</string>
+  <string source="Changes" where="menu,changes_page">更改</string>
+  <string source="History" where="menu,history_page">历史</string>
+  <string source="GitHub" where="menu,github_page">GitHub</string>
+  <string source="All Commits" where="menu">所有提交</string>
+  <string source="Reflog" where="menu">引用日志</string>
+  <string source="Worktrees" where="menu,overview_page,history_page,worktree_dialog">工作树</string>
+  <string source="Focus Next Pane" where="menu">聚焦下一个窗格</string>
+  <string source="Next View Tab" where="menu">下一个视图标签</string>
+  <string source="Close View" where="menu">关闭视图</string>
+  <string source="Show Closed Views" where="menu">显示已关闭的视图</string>
+  <string source="Move View to Next Pane" where="menu">将视图移到下一个窗格</string>
+  <string source="Split View Left" where="menu">向左拆分</string>
+  <string source="Split View Right" where="menu">向右拆分</string>
+  <string source="Split View Above" where="menu">向上拆分</string>
+  <string source="Split View Below" where="menu">向下拆分</string>
+  <string source="Branch" where="menu,overview_page,history_page">分支</string>
+  <string source="New Branch..." where="menu,switch_branch_dialog">新建分支...</string>
+  <string source="Checkout..." where="menu">检出...</string>
+  <string source="Merge Into Current" where="menu">合并到当前分支</string>
+  <string source="Delete..." where="menu">删除...</string>
+  <string source="Delete Merged Branches..." where="menu">删除已合并分支...</string>
+  <string source="Rename..." where="menu">重命名...</string>
+  <string source="Commit" where="menu,changes_page,commit_dialog">提交</string>
+  <string source="Write Commit Message" where="menu">编写提交消息</string>
+  <string source="Commit Staged Files" where="menu">提交已暂存文件</string>
+  <string source="Amend Last Commit" where="menu">修补上次提交</string>
+  <string source="Undo Last Commit" where="menu">撤销上次提交</string>
+  <string source="Stash Changes" where="menu">暂存更改</string>
+  <string source="Pop Stash" where="menu">应用暂存</string>
+  <string source="Drop Stash..." where="menu">丢弃暂存...</string>
+  <string source="Discard Changes..." where="menu">丢弃更改...</string>
+  <string source="Files" where="menu,history_page">文件</string>
+  <string source="Stage" where="menu">暂存</string>
+  <string source="Unstage" where="menu">取消暂存</string>
+  <string source="Stage All" where="menu">全部暂存</string>
+  <string source="Unstage All" where="menu">全部取消暂存</string>
+  <string source="Reveal in File Manager" where="menu">在文件管理器中显示</string>
+  <string source="Discard..." where="menu">丢弃...</string>
+  <string source="Remote" where="menu">远程</string>
+  <string source="Sync Current Branch" where="menu">同步当前分支</string>
+  <string source="Fetch" where="menu">获取</string>
+  <string source="Fetch All Repositories" where="menu">获取所有仓库</string>
+  <string source="Pull..." where="menu">拉取...</string>
+  <string source="Push..." where="menu">推送...</string>
+  <string source="Manage Remotes..." where="menu">管理远程...</string>
+  <string source="Prune Origin" where="menu">清理 origin</string>
+  <string source="Tag" where="menu,history_page">标签</string>
+  <string source="Create Tag..." where="menu">创建标签...</string>
+  <string source="Delete Tag..." where="menu">删除标签...</string>
+  <string source="Push Tags" where="menu">推送标签</string>
+  <string source="Help" where="menu">帮助</string>
+  <string source="About Git Client" where="menu">关于 Git Client</string>
+  <string source="Publish, pull, or push the current branch">发布、拉取或推送当前分支</string>
+  <string source="Fetch from remote">从远程获取</string>
+  <string source="Commit staged changes">提交已暂存更改</string>
+  <string source="Search repository history">搜索仓库历史</string>
+  <string source="Home">主页</string>
+  <string source="Sync">同步</string>
+  <string source="Pull">拉取</string>
+  <string source="Push">推送</string>
+  <string source="Commit the staged files with the message in Changes (Ctrl+Enter)">使用“更改”中的消息提交已暂存文件 (Ctrl+Enter)</string>
+  <string source="Write Message">编写消息</string>
+  <string source="Go to the commit message in Changes (Ctrl+K)">转到“更改”中的提交消息 (Ctrl+K)</string>
+  <string source="Amend Last">修补上次</string>
+  <string source="Amend the last commit">修补上次提交</string>
+  <string source="Undo Last">撤销上次</string>
+  <string source="Undo the last commit">撤销上次提交</string>
+  <string source="Discard Changes">丢弃更改</string>
+  <string source="Reveal">显示</string>
+  <string source="Reveal in the file manager">在文件管理器中显示</string>
+  <string source="Discard" where="menu">丢弃</string>
+  <string source="Discard the selected file's changes">丢弃所选文件的更改</string>
+  <string source="Stash" where="changes_page,history_page">暂存</string>
+  <string source="Stash changes">暂存更改</string>
+  <string source="Pop" where="menu">应用</string>
+  <string source="Pop the stash">应用暂存</string>
+  <string source="Drop" where="menu">丢弃</string>
+  <string source="Drop a stash">丢弃暂存</string>
+  <string source="Repository">仓库</string>
+  <string source="Search" where="search_dialog">搜索</string>
+  <string source="Terminal" where="terminal_tab,overview_page">终端</string>
+  <string source="Open a terminal here">在此处打开终端</string>
+  <string source="Identity">身份信息</string>
+  <string source="Git identity">Git 身份信息</string>
+  <string source="New Branch" where="new_branch_dialog">新建分支</string>
+  <string source="Checkout" where="menu">检出</string>
+  <string source="Integrate">集成</string>
+  <string source="Merge the branch selected in History into the current branch">将“历史”中所选分支合并到当前分支</string>
+  <string source="Manage">管理</string>
+  <string source="Rename" where="branch_rename_dialog">重命名</string>
+  <string source="Delete" where="menu">删除</string>
+  <string source="Delete Merged">删除已合并分支</string>
+  <string source="Delete local branches already merged into the default branch">删除已合并到默认分支的本地分支</string>
+  <string source="Tags" where="history_page">标签</string>
+  <string source="Create Tag" where="create_tag_dialog">创建标签</string>
+  <string source="Delete Tag" where="menu">删除标签</string>
+  <string source="Current Branch">当前分支</string>
+  <string source="Fetch All">全部获取</string>
+  <string source="Fetch every repository in the background">在后台获取所有仓库</string>
+  <string source="Remotes">远程</string>
+  <string source="Manage Remotes" where="remote_dialog">管理远程</string>
+  <string source="Prune deleted remote-tracking branches">清理已删除的远程跟踪分支</string>
+  <string source="Show">显示</string>
+  <string source="Agent Tasks">代理任务</string>
+  <string source="Split">拆分</string>
+  <string source="Split Right">向右拆分</string>
+  <string source="Split Below">向下拆分</string>
+  <string source="Split Left">向左拆分</string>
+  <string source="Split Above">向上拆分</string>
+  <string source="Move to Next Pane">移到下一个窗格</string>
+  <string source="Views">视图</string>
+  <string source="Next Pane">下一个窗格</string>
+  <string source="Next View">下一个视图</string>
+  <string source="Show Closed">显示已关闭的视图</string>
+  <string source="Show closed views">显示已关闭的视图</string>
+  <string source="Maximize">最大化</string>
+  <string source="Maximize or restore the window">最大化或还原窗口</string>
+  <string source="Git Client" where="main_window">Git Client</string>
+  <string source="Create new branch">新建分支</string>
+  <string source="Prune">清理</string>
+  <string source="Merged">已合并</string>
+  <string source="List linked worktrees">列出关联工作树</string>
+  <string source="Repos">仓库</string>
+  <string source="Switch or discover repositories">切换或发现仓库</string>
+  <string source="Add Repo">添加仓库</string>
+  <string source="Add a repository">添加仓库</string>
+  <string source="Clone" where="clone_dialog">克隆</string>
+  <string source="Clone a repository">克隆仓库</string>
+  <string source="All repositories (Ctrl+0)" where="overview_page">所有仓库 (Ctrl+0)</string>
+  <string source="Close active view" where="overview_page,changes_page,history_page,github_page">关闭当前视图</string>
+  <string source="All|Needs attention" where="overview_page">全部|需要处理</string>
+  <string source="Show every checkout, or only those with changes, conflicts or commits to sync" where="overview_page">显示所有检出，或仅显示有更改、冲突或待同步提交的检出</string>
+  <string source="Worktree" where="overview_page,history_page">工作树</string>
+  <string source="State" where="overview_page,agents_page,history_page,github_page">状态</string>
+  <string source="Runs" where="overview_page">运行</string>
+  <string source="Launch Targets" where="overview_page">启动目标</string>
+  <string source="Run" where="overview_page">运行</string>
+  <string source="Run the selected target; click a running target's icon to stop it" where="overview_page">运行所选目标；点击正在运行的目标图标可停止。</string>
+  <string source="Show or hide the output of the targets that ran" where="overview_page">显示或隐藏已运行目标的输出</string>
+  <string source="Save launch.xml" where="overview_page">保存 launch.xml</string>
+  <string source="Save the guessed targets as launch.xml at the root of the selected checkout" where="overview_page">将推测出的目标保存为所选检出根目录中的 launch.xml</string>
+  <string source="Target" where="overview_page">目标</string>
+  <string source="Command" where="overview_page">命令</string>
+  <string source="Diff" where="agents_page,changes_page,history_page">差异</string>
+  <string source="Cancel" where="agent_batch_dialog,commit_dialog,new_branch_dialog,branch_rename_dialog,clone_dialog,search_dialog,create_tag_dialog,push_pull_dialog,create_repo_dialog,identity_dialog,switch_branch_dialog,worktree_dialog">取消</string>
+  <string source="Working tree (Ctrl+1)" where="changes_page">工作树 (Ctrl+1)</string>
+  <string source="0 changed files" where="changes_page">0 个已更改文件</string>
+  <string source="Status" where="changes_page,history_page">状态</string>
+  <string source="Summary (required)" where="changes_page">摘要（必填）</string>
+  <string source="Description" where="changes_page">说明</string>
+  <string source="Commit history (Ctrl+2)" where="history_page">提交历史 (Ctrl+2)</string>
+  <string source="Branches" where="history_page">分支</string>
+  <string source="Updated" where="history_page">更新时间</string>
+  <string source="Kind" where="history_page">类型</string>
+  <string source="Date" where="history_page">日期</string>
+  <string source="Commits" where="history_page">提交</string>
+  <string source="Subject" where="history_page">主题</string>
+  <string source="Author" where="history_page,github_page">作者</string>
+  <string source="Issues and pull requests (Ctrl+3)" where="github_page">议题和拉取请求 (Ctrl+3)</string>
+  <string source="Issues" where="github_page">议题</string>
+  <string source="No open issues to show. Git Client reads them with the GitHub CLI: install gh and sign in with gh auth login." where="github_page">没有可显示的未关闭议题。Git Client 使用 GitHub CLI 获取；请安装 gh 并运行 gh auth login 登录。</string>
+  <string source="#" where="github_page">编号</string>
+  <string source="Title" where="github_page">标题</string>
+  <string source="Opened" where="github_page">创建时间</string>
+  <string source="Pull Requests" where="github_page">拉取请求</string>
+  <string source="No open pull requests to show. Git Client reads them with the GitHub CLI: install gh and sign in with gh auth login." where="github_page">没有可显示的未关闭拉取请求。Git Client 使用 GitHub CLI 获取；请安装 gh 并运行 gh auth login 登录。</string>
+  <string source="Base" where="github_page">基准</string>
+  <string source="Message:" where="commit_dialog">消息：</string>
+  <string source="Amend last commit" where="commit_dialog">修补上次提交</string>
+  <string source="Name:" where="new_branch_dialog,remote_dialog,create_tag_dialog,identity_dialog">名称：</string>
+  <string source="From:" where="new_branch_dialog">来源：</string>
+  <string source="Checkout after creation" where="new_branch_dialog">创建后检出</string>
+  <string source="Create" where="new_branch_dialog,create_tag_dialog,create_repo_dialog">创建</string>
+  <string source="Rename Branch" where="branch_rename_dialog">重命名分支</string>
+  <string source="New name:" where="branch_rename_dialog">新名称：</string>
+  <string source="Clone Repository" where="clone_dialog">克隆仓库</string>
+  <string source="URL:" where="clone_dialog,remote_dialog">URL：</string>
+  <string source="Path:" where="clone_dialog">路径：</string>
+  <string source="..." where="clone_dialog">...</string>
+  <string source="Remotes:" where="remote_dialog">远程：</string>
+  <string source="Add" where="remote_dialog">添加</string>
+  <string source="Update" where="remote_dialog">更新</string>
+  <string source="Remove" where="remote_dialog,repositories_dialog">移除</string>
+  <string source="Close" where="remote_dialog,repositories_dialog">关闭</string>
+  <string source="Search commits, branches, files:" where="search_dialog">搜索提交、分支、文件：</string>
+  <string source="Ref:" where="create_tag_dialog">引用：</string>
+  <string source="Remote Operation" where="push_pull_dialog">远程操作</string>
+  <string source="Remote:" where="push_pull_dialog">远程：</string>
+  <string source="Branch:" where="push_pull_dialog,switch_branch_dialog">分支：</string>
+  <string source="Prune deleted remote branches" where="push_pull_dialog">清理已删除的远程分支</string>
+  <string source="Force push if the remote has not moved" where="push_pull_dialog">远程未前进时强制推送</string>
+  <string source="Uses --force-with-lease: it overwrites the remote branch only when nobody has pushed since your last fetch" where="push_pull_dialog">使用 --force-with-lease：仅当上次获取后无人推送时才覆盖远程分支</string>
+  <string source="OK" where="push_pull_dialog">好</string>
+  <string source="Repositories" where="repositories_dialog">仓库</string>
+  <string source="Known repositories:" where="repositories_dialog">已知仓库：</string>
+  <string source="Add..." where="repositories_dialog">添加...</string>
+  <string source="Scan Folder..." where="repositories_dialog">扫描文件夹...</string>
+  <string source="Open" where="repositories_dialog">打开</string>
+  <string source="Create Repository" where="create_repo_dialog">创建仓库</string>
+  <string source="Repository folder:" where="create_repo_dialog">仓库文件夹：</string>
+  <string source="Choose..." where="create_repo_dialog">选择...</string>
+  <string source="The folder will be created and initialized with branch main." where="create_repo_dialog">将创建文件夹并以 main 分支初始化。</string>
+  <string source="Git Identity" where="identity_dialog">Git 身份信息</string>
+  <string source="Email:" where="identity_dialog">电子邮件：</string>
+  <string source="Use for all repositories" where="identity_dialog">用于所有仓库</string>
+  <string source="Without it, the identity is saved for this repository only." where="identity_dialog">取消选择后，身份信息仅保存到此仓库。</string>
+  <string source="Save" where="identity_dialog">保存</string>
+  <string source="Switch Branch" where="switch_branch_dialog">切换分支</string>
+  <string source="Find:" where="switch_branch_dialog">查找：</string>
+  <string source="Switch" where="switch_branch_dialog,worktree_dialog">切换</string>
+  <string source="Switch to a worktree:" where="worktree_dialog">切换到工作树：</string>
+  <string source="%d modified" where="code">%d 项已修改</string>
+  <string source="%d new" where="code">%d 项新增</string>
+  <string source="%d repositories, %d worktrees  ·  %d uncommitted  ·  %d to push  ·  %d to pull" where="code">%d 个仓库，%d 个工作树 · %d 项未提交 · %d 项待推送 · %d 项待拉取</string>
+  <string source="%d staged" where="code">%d 项已暂存</string>
+  <string source="%d to pull" where="code">%d 项待拉取</string>
+  <string source="%d to push" where="code">%d 项待推送</string>
+  <string source="%d with conflicts" where="code">%d 项冲突</string>
+  <string source="%d worktrees" where="code">%d 个工作树</string>
+  <string source="%s (guessed)" where="code">%s（推测）</string>
+  <string source="1 with conflicts" where="code">1 项冲突</string>
+  <string source="Add Remote" where="code">添加远程</string>
+  <string source="All (%d)" where="code">全部 (%d)</string>
+  <string source="Branch creation failed." where="code">创建分支失败。</string>
+  <string source="Branch rename failed." where="code">重命名分支失败。</string>
+  <string source="Cannot delete remote-tracking branch." where="code">无法删除远程跟踪分支。</string>
+  <string source="Cannot delete the current branch." where="code">无法删除当前分支。</string>
+  <string source="Commit failed." where="code">提交失败。</string>
+  <string source="Commit failed. Check staged files and Git identity." where="code">提交失败。请检查已暂存文件和 Git 身份信息。</string>
+  <string source="Could not determine the default branch (origin/HEAD, main or master)." where="code">无法确定默认分支（origin/HEAD、main 或 master）。</string>
+  <string source="Could not load the full commit graph." where="code">无法加载完整提交图。</string>
+  <string source="Could not read the reflog." where="code">无法读取引用日志。</string>
+  <string source="Could not save the workspace." where="code">无法保存工作区。</string>
+  <string source="Could not switch branches." where="code">无法切换分支。</string>
+  <string source="Could not update the staged lines." where="code">无法更新已暂存行。</string>
+  <string source="Could not update staged files." where="code">无法更新已暂存文件。</string>
+  <string source="Could not write launch.xml in the selected checkout." where="code">无法在所选检出中写入 launch.xml。</string>
+  <string source="Delete failed." where="code">删除失败。</string>
+  <string source="Delete tag &quot;%s&quot;?" where="code">删除标签“%s”？</string>
+  <string source="Deleted %d merged branches." where="code">已删除 %d 个已合并分支。</string>
+  <string source="Deleted 1 merged branch." where="code">已删除 1 个已合并分支。</string>
+  <string source="Detached HEAD" where="code">分离的 HEAD</string>
+  <string source="Discard all uncommitted changes?&#10;They are kept as a stash named &quot;Discarded changes&quot;, so Pop Stash brings them back." where="code">丢弃所有未提交更改？更改会保存在名为“Discarded changes”的暂存中，可通过应用暂存恢复。</string>
+  <string source="Discard the uncommitted changes to &quot;%s&quot;?&#10;They are kept as a stash, so Pop Stash brings them back." where="code">丢弃对“%s”的未提交更改？更改会保存在暂存中，可通过应用暂存恢复。</string>
+  <string source="Drop %s?" where="code">丢弃 %s？</string>
+  <string source="Drop Stash" where="code">丢弃暂存</string>
+  <string source="Drop a git folder, or a gitclient workspace file." where="code">拖放 Git 文件夹或 gitclient 工作区文件。</string>
+  <string source="Drop failed." where="code">拖放失败。</string>
+  <string source="Enter a commit summary." where="code">请输入提交摘要。</string>
+  <string source="Failed to add remote." where="code">无法添加远程。</string>
+  <string source="Failed to create tag." where="code">无法创建标签。</string>
+  <string source="Failed to delete tag." where="code">无法删除标签。</string>
+  <string source="Failed to remove remote." where="code">无法移除远程。</string>
+  <string source="Failed to update remote." where="code">无法更新远程。</string>
+  <string source="Fetching %d repositories..." where="code">正在获取 %d 个仓库...</string>
+  <string source="Folder missing" where="code">文件夹不存在</string>
+  <string source="Found %d matching commits." where="code">找到 %d 个匹配的提交。</string>
+  <string source="Found 1 matching commit." where="code">找到 1 个匹配的提交。</string>
+  <string source="Git Client: one view of every repository and worktree you work in, built with the Orion UI framework." where="code">Git Client：基于 Orion UI 框架，集中查看所有仓库和工作树。</string>
+  <string source="Loading %s..." where="code">正在加载 %s...</string>
+  <string source="Loading..." where="code">正在加载...</string>
+  <string source="Main checkout" where="code">主检出</string>
+  <string source="Needs attention (%d)" where="code">需要处理 (%d)</string>
+  <string source="No branch selected." where="code">未选择分支。</string>
+  <string source="No commits yet" where="code">尚无提交</string>
+  <string source="No file selected." where="code">未选择文件。</string>
+  <string source="No repository" where="code">没有仓库</string>
+  <string source="No stash selected." where="code">未选择暂存。</string>
+  <string source="No tag selected." where="code">未选择标签。</string>
+  <string source="Not a valid git repository." where="code">不是有效的 Git 仓库。</string>
+  <string source="Not published" where="code">未发布</string>
+  <string source="Open Repository" where="code">打开仓库</string>
+  <string source="Open Workspace" where="code">打开工作区</string>
+  <string source="Operation failed" where="code">操作失败</string>
+  <string source="Operation failed." where="code">操作失败。</string>
+  <string source="Please enter a branch name." where="code">请输入分支名称。</string>
+  <string source="Please enter a commit message." where="code">请输入提交消息。</string>
+  <string source="Please enter a repository URL." where="code">请输入仓库 URL。</string>
+  <string source="Please enter a tag name." where="code">请输入标签名称。</string>
+  <string source="Please enter both name and URL." where="code">请输入名称和 URL。</string>
+  <string source="Please enter the remote URL." where="code">请输入远程 URL。</string>
+  <string source="Please enter the remote name." where="code">请输入远程名称。</string>
+  <string source="Please select a destination path." where="code">请选择目标路径。</string>
+  <string source="Prune failed. Add a remote first." where="code">清理失败。请先添加远程。</string>
+  <string source="Pruned stale remote-tracking branches." where="code">已清理过时的远程跟踪分支。</string>
+  <string source="Refreshing..." where="code">正在刷新...</string>
+  <string source="Remove Remote" where="code">移除远程</string>
+  <string source="Remove remote &quot;%s&quot;?" where="code">移除远程“%s”？</string>
+  <string source="Save Workspace" where="code">保存工作区</string>
+  <string source="Search Results" where="code">搜索结果</string>
+  <string source="Show lines above" where="code">显示上方行</string>
+  <string source="Show lines below" where="code">显示下方行</string>
+  <string source="Show the hidden lines" where="code">显示隐藏行</string>
+  <string source="Include or leave out this hunk" where="code">包含或排除此代码块</string>
+  <string source="Stage Lines" where="code">暂存行</string>
+  <string source="Stage Files" where="code">暂存文件</string>
+  <string source="Stop" where="code">停止</string>
+  <string source="Sync failed. Check the remote, upstream, and working tree." where="code">同步失败。请检查远程、upstream 和工作树。</string>
+  <string source="That file is not a gitclient workspace." where="code">这不是 gitclient 工作区。</string>
+  <string source="That folder is not a git repository." where="code">这不是 Git 仓库。</string>
+  <string source="There are no repositories to fetch." where="code">没有可获取的仓库。</string>
+  <string source="This folder is missing or is no longer a git repository." where="code">此文件夹不存在或已不再是 Git 仓库。</string>
+  <string source="Uncommitted changes" where="code">未提交更改</string>
+  <string source="Undo Commit" where="code">撤销提交</string>
+  <string source="Undo failed." where="code">撤销失败。</string>
+  <string source="Undo the last commit and keep its changes staged?" where="code">撤销上次提交并保留已暂存更改？</string>
+  <string source="Undo the last commit and keep its changes staged?&#10;The commit may already be published." where="code">撤销上次提交并保留已暂存更改？此提交可能已发布。</string>
+  <string source="Up to date with %s" where="code">与 %s 同步</string>
+  <string source="Update Remote" where="code">更新远程</string>
+  <string source="Upstream branch is gone" where="code">upstream 分支已不存在</string>
+  <string source="launch.xml has errors" where="code">launch.xml 有错误</string>
+  <string source="Side-by-Side Diff" where="menu">并排差异</string>
+  <string source="Side by Side">并排显示</string>
+  <string source="Show the old and new file next to each other">并排显示更改前后内容</string>
+  <string source="Help Topics" where="menu">帮助主题</string>
+  <string source="Tutorial: Review and Stage Changes" where="menu">教程：审阅并暂存更改</string>
+  <string source="Tutorial: Explore Commit History" where="menu">教程：浏览提交历史</string>
+  <string source="Tutorials" where="labels">教程</string>
+  <string source="Review and Stage Changes" where="labels">审阅并暂存更改</string>
+  <string source="Explore Commit History" where="labels">浏览提交历史</string>
+  <string source="Select a changed file to review it. Its checkbox controls whether the file is staged for the next commit." where="labels">选择一个已更改文件进行审阅。复选框控制该文件是否暂存到下一次提交。</string>
+  <string source="Read the diff. For a partially staged file, the staged and unstaged sections show which changes will go into the commit." where="labels">查看差异。对于部分暂存的文件，已暂存和未暂存部分会显示哪些更改将纳入提交。</string>
+  <string source="Write a short summary of the staged changes. The Description field is optional. When you are ready, choose Commit." where="labels">简要说明已暂存更改。描述可选。准备好后，选择“提交”。</string>
+  <string source="Select a commit to see what it changed. The log shows the summary, the author and the date." where="labels">选择提交以查看更改内容。日志会显示摘要、作者和日期。</string>
+  <string source="Select a file from the commit. This list contains only the paths touched by the selected commit." where="labels">从提交中选择文件。此列表仅包含所选提交涉及的路径。</string>
+  <string source="This pane shows the selected file as it changed in that commit. You can browse earlier work while keeping your current branch and working files." where="labels">此窗格显示文件在所选提交中的变更。你可以浏览早期工作，同时保留当前分支和工作文件。</string>
+  <string source="Open a repository to start this tutorial." where="code">请打开仓库以开始此教程。</string>
+  <string source="Repository Access" where="code">仓库访问权限</string>
+  <string source="Select this repository folder to restore access." where="code">请选择此仓库文件夹以恢复访问权限。</string>
+  <string source="Up to date" where="code">已是最新</string>
+  <string source="Prunable" where="code">可清理</string>
+  <string source="Upstream gone" where="code">上游分支已删除</string>
+  <string source="Unpublished" where="code">未发布</string>
+  <string source="No worktrees" where="code">没有工作树</string>
+  <string source="Modified" where="code">已修改</string>
+  <string source="Added" where="code">已添加</string>
+  <string source="Deleted" where="code">已删除</string>
+  <string source="Renamed" where="code">已重命名</string>
+  <string source="Copied" where="code">已复制</string>
+  <string source="Conflicted" where="code">有冲突</string>
+  <string source="Untracked" where="code">未跟踪</string>
+  <string source="Type changed" where="code">类型已更改</string>
+  <string source="Enter a commit summary" where="code">输入提交摘要</string>
+  <string source="Commit to %s" where="code">提交到 %s</string>
+  <string source="%d changed files" where="code">%d 个文件已更改</string>
+  <string source="%d changed file" where="code">%d 个文件已更改</string>
+  <string source="Open a repository to commit" where="code">请先打开仓库再提交</string>
+  <string source="Resolve conflicts before committing" where="code">提交前请解决冲突</string>
+  <string source="Select one or more files to commit" where="code">请选择要提交的文件</string>
+  <string source="Could not create the repository." where="code">无法创建仓库。</string>
+  <string source="Could not start clone." where="code">无法开始克隆。</string>
+  <string source="Enter a Git repository URL." where="code">请输入 Git 仓库的网址。</string>
+  <string source="Repository folder: %s" where="code">仓库文件夹：%s</string>
+  <string source="Enter a valid name and email address." where="code">请输入有效的姓名和电子邮件地址。</string>
+  <string source="The current workspace has unsaved repositories. Replace it?" where="code">当前工作区中有尚未保存的仓库。要替换此工作区吗？</string>
+  <string source="Open Checkout" where="code">打开工作树</string>
+  <string source="No worktrees need attention." where="code">没有需要关注的工作树。</string>
+  <string source="Delete local branch &quot;%s&quot;?" where="code">删除本地分支“%s”？</string>
+  <string source="Git refused to delete this branch. Check that it is merged and not in use by another worktree." where="code">Git 拒绝删除此分支。请确认该分支已合并，且未被其他工作树使用。</string>
+  <string source="Select a local branch in History first." where="code">请先在“历史”中选择一个本地分支。</string>
+  <string source="No open issues" where="code">没有未关闭的议题</string>
+  <string source="No open pull requests" where="code">没有未关闭的拉取请求</string>
+  <string source="Could not load GitHub data. Check your connection and sign in with gh auth login." where="code">无法加载 GitHub 数据。请检查网络连接，并运行 gh auth login 登录。</string>
+  <string source="Discard File" where="code">丢弃文件</string>
+</strings>

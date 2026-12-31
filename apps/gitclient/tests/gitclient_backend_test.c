@@ -220,6 +220,32 @@ void test_gc_branches_current_flag(void) {
     PASS();
 }
 
+void test_gc_delete_branch_safety(void) {
+    TEST("gc_delete_branch: deletes merged branches and preserves refused branches");
+    git_repo_t *repo = git_repo_open(s_repo);
+    ASSERT_NOT_NULL(repo);
+    g_stub_state.repo = repo;
+
+    // The setup's feature branch has a commit that is not reachable from main.
+    ASSERT_FALSE(gc_delete_branch("feature"));
+    ASSERT_TRUE(gct_git(s_repo, "show-ref --verify --quiet refs/heads/feature"));
+
+    // A branch pointing at the current commit is safe to remove.
+    ASSERT_TRUE(gct_git(s_repo, "branch merged-test"));
+    ASSERT_TRUE(gc_delete_branch("merged-test"));
+    ASSERT_FALSE(gct_git(s_repo, "show-ref --verify --quiet refs/heads/merged-test"));
+
+    // Git itself refuses to remove the checked-out branch; preserve it too.
+    const char *current = detect_default_branch();
+    ASSERT_FALSE(gc_delete_branch(current));
+    ASSERT_TRUE(gct_git(s_repo, "show-ref --verify --quiet refs/heads/main") ||
+                gct_git(s_repo, "show-ref --verify --quiet refs/heads/master"));
+
+    g_stub_state.repo = NULL;
+    git_repo_close(repo);
+    PASS();
+}
+
 void test_gc_log_count(void) {
     TEST("git_get_log: main branch has exactly 2 commits");
     git_repo_t *r = git_repo_open(s_repo);
@@ -1035,6 +1061,7 @@ int main(int argc, char *argv[]) {
     test_gc_branches_count();
     test_gc_branches_names();
     test_gc_branches_current_flag();
+    test_gc_delete_branch_safety();
     test_gc_log_count();
     test_gc_log_subjects();
     test_gc_log_fields_populated();

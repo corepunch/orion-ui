@@ -2,30 +2,63 @@
 
 #include "gitclient.h"
 #include "pages/changes/page_changes.h"
+#include "pages/github/page_github.h"
 #include "gc_agents.h"
 #include "gc_actions.h"
 #include <orion/gem.h>
+#include <orion/user/toolbar.h>
 
-static bool gc_get_selected_branch(char *buf, int buf_sz, bool *is_current) {
+// A command can appear on multiple tabs and in Quick Access. Keep the
+// checked bit when changing availability and avoid redundant repaints.
+void gc_enable_command(uint16_t id, bool enabled) {
   gc_state_t *gc = g_gc;
-  if (!gc || !gc->branches_win || !gc->history_db) return false;
-  int sel = (int)send_message(gc->branches_win, RVM_GETSELECTION, 0, NULL);
-  if (sel < 0) return false;
-  result_node_t *rows = (result_node_t *)send_db_message(
-    gc->history_db, dbFetch, MAKEDWORD(ID_DB_BRANCHES, 0), (void *)(intptr_t)0);
-  int row = 0;
-  bool found = false;
-  for (result_node_t *n = rows; n; n = n->next, row++) {
-    if (row == sel) {
-      db_branch_t *b = *(db_branch_t **)n->data;
-      strncpy(buf, b->name, (size_t)buf_sz - 1);
-      if (is_current) *is_current = b->is_current;
-      found = true;
-      break;
-    }
+  if (!gc || !gc->chrome_win) return;
+  window_t *ribbon = app_chrome_ribbon(gc->chrome_win);
+  int state = ribbon ? (int)send_message(ribbon, rbGetState, id, NULL) : -1;
+  if (state >= 0 && ((state & TBSTATE_DISABLED) != 0) == enabled)
+    send_message(ribbon, rbSetState, id, (void *)(uintptr_t)(enabled ? state & ~TBSTATE_DISABLED : state | TBSTATE_DISABLED));
+  toolbar_state_t *toolbar = gc->toolbar_win ? toolbar_get_state(gc->toolbar_win) : NULL;
+  for (int i = 0; toolbar && i < toolbar->item_count; i++) {
+    if (toolbar->items[i].ident != id) continue;
+    if (((toolbar->items[i].state & TBSTATE_DISABLED) != 0) == enabled)
+      send_message(gc->toolbar_win, tbEnableItem, id, (void *)(uintptr_t)enabled);
+    break;
   }
-  free_result_list(rows);
-  return found;
+}
+
+// Take a copy before opening a modal dialog. A refresh may replace its row.
+static bool gc_selected_branch(db_branch_t *out) {
+  window_t *list = g_gc ? g_gc->branches_win : NULL;
+  const db_branch_t *branch = list ? (const db_branch_t *)send_message(list, tvGetSelectedRecord, 0, NULL) : NULL;
+  if (!branch || !branch->name[0]) return false;
+  *out = *branch;
+  return true;
+}
+
+void gc_update_selection_commands(void) {
+  gc_state_t *gc = g_gc;
+  if (!gc || !gc->chrome_win) return;
+  if (gc->tab == GC_TAB_CHANGES) {
+    const db_file_t *file = gc->repo && gc->changes_files_win ?
+      (const db_file_t *)send_message(gc->changes_files_win, tvGetSelectedRecord, 0, NULL) : NULL;
+    bool conflict = file && file->status[0] == 'U';
+    gc_enable_command(ID_FILES_STAGE, file && !file->staged && !conflict);
+    gc_enable_command(ID_FILES_UNSTAGE, file && file->staged);
+    gc_enable_command(ID_FILES_DISCARD, file && !conflict);
+    gc_enable_command(ID_FILES_REVEAL, file && file->status[0] != 'D');
+    gc_enable_command(ID_FILES_USE_MINE, conflict);
+    gc_enable_command(ID_FILES_USE_THEIRS, conflict);
+    gc_enable_command(ID_FILES_MARK_RESOLVED, conflict);
+  } else if (gc->tab == GC_TAB_HISTORY) {
+    db_branch_t branch;
+    bool selected = gc->repo && gc_selected_branch(&branch);
+    bool other = selected && !branch.is_current;
+    gc_enable_command(ID_BRANCH_RENAME, selected && !branch.is_remote);
+    gc_enable_command(ID_BRANCH_DELETE, other && !branch.is_remote);
+    gc_enable_command(ID_BRANCH_MERGE, other);
+    gc_enable_command(ID_BRANCH_REBASE, other);
+    gc_enable_command(ID_TAG_DELETE, gc->repo && gc->tags_win && send_message(gc->tags_win, tvGetSelectedRecord, 0, NULL));
+  }
 }
 
 result_t gc_menubar_proc(window_t *win, uint32_t msg,
@@ -118,6 +151,10 @@ void gc_handle_command_impl(uint16_t id) {
     case ID_VIEW_HISTORY: gc_set_view_mode(GC_TAB_HISTORY); break;
     case ID_VIEW_GITHUB:  gc_set_view_mode(GC_TAB_GITHUB);  break;
     case ID_VIEW_AGENTS:  gc_set_view_mode(GC_TAB_AGENTS);  break;
+    case ID_GITHUB_ISSUES: case ID_GITHUB_PULLS:
+      if (gc->tab != GC_TAB_GITHUB) gc_set_view_mode(GC_TAB_GITHUB);
+      page_github_focus(id == ID_GITHUB_PULLS);
+      break;
     case ID_AGENTS_START_BATCH: case ID_AGENTS_OUTPUT: case ID_AGENTS_STOP: case ID_AGENTS_RUN_REVIEWED:
       gc_agents_action(id);
       break;
@@ -196,8 +233,11 @@ void gc_handle_command_impl(uint16_t id) {
     case ID_FILE_REPOSITORIES:
       gc_show_repositories_dialog(gc->main_win);
       break;
+    case ID_FILE_OPEN_CHECKOUT:
     case ID_FILE_REMOVE_REPO:
-      gc_overview_remove_selected();
+      if (gc->tab != GC_TAB_OVERVIEW) { gc_set_view_mode(GC_TAB_OVERVIEW); break; }
+      if (id == ID_FILE_OPEN_CHECKOUT) gc_overview_open_selected();
+      else gc_overview_remove_selected();
       break;
     case ID_FILE_NEW_REPO:
       gc_show_create_repo_dialog(gc->main_win);
@@ -238,10 +278,15 @@ void gc_handle_command_impl(uint16_t id) {
       const char *title = ui_tr(id == ID_BRANCH_MERGE ? "Merge" : "Rebase");
       bool ok;
       if (id == ID_BRANCH_REBASE_DEFAULT) ok = gc_rebase_onto_default(name, sizeof(name), err, sizeof(err));
-      else if (!gc_get_selected_branch(name, sizeof(name), NULL)) {
-        message_box(gc->main_win, ui_tr("Select a branch in History first."), title, MB_OK);
-        break;
-      } else ok = id == ID_BRANCH_MERGE ? gc_merge_branch(name, err, sizeof(err)) : gc_rebase_onto(name, err, sizeof(err));
+      else {
+        db_branch_t branch;
+        if (gc->tab != GC_TAB_HISTORY || !gc_selected_branch(&branch) || branch.is_current) {
+          gc_set_view_mode(GC_TAB_HISTORY);
+          message_box(gc->main_win, ui_tr("Select a branch in History first."), title, MB_OK);
+          break;
+        }
+        ok = id == ID_BRANCH_MERGE ? gc_merge_branch(branch.name, err, sizeof(err)) : gc_rebase_onto(branch.name, err, sizeof(err));
+      }
       gc_refresh_all();
       git_operation_t op;
       if (!ok && git_get_operation(gc->repo, &op) && op.kind != GIT_OP_NONE) gc_set_view_mode(GC_TAB_CHANGES);   // stopped: resolve there
@@ -279,23 +324,28 @@ void gc_handle_command_impl(uint16_t id) {
                     ui_tr(id == ID_BRANCH_CONTINUE ? "Continue" : id == ID_BRANCH_SKIP ? "Skip Commit" : "Abort"), MB_OK);
       break;
     }
+    case ID_BRANCH_RENAME:
     case ID_BRANCH_DELETE: {
-      char name[256] = {0};
-      bool is_cur = false;
-      if (gc_get_selected_branch(name, sizeof(name), &is_cur)) {
-        if (is_cur && !strncmp(name, "remotes/", 8)) {
-          message_box(gc->main_win, ui_tr("Cannot delete remote-tracking branch."), ui_tr("Delete"), MB_OK);
-          break;
-        }
-        if (is_cur) {
-          message_box(gc->main_win, ui_tr("Cannot delete the current branch."), ui_tr("Delete"), MB_OK);
-          break;
-        }
-        bool remote = !strncmp(name, "remotes/", 8);
-        if (!gc_delete_branch(name, remote))
-          message_box(gc->main_win, ui_tr("Delete failed."), ui_tr("Delete"), MB_OK);
-        else gc_refresh_all();
-      } else message_box(gc->main_win, ui_tr("No branch selected."), ui_tr("Delete"), MB_OK);
+      db_branch_t branch;
+      const char *title = ui_tr(id == ID_BRANCH_RENAME ? "Rename Branch" : "Delete");
+      if (gc->tab != GC_TAB_HISTORY || !gc_selected_branch(&branch) || branch.is_remote) {
+        gc_set_view_mode(GC_TAB_HISTORY);
+        message_box(gc->main_win, ui_tr("Select a local branch in History first."), title, MB_OK);
+        break;
+      }
+      if (id == ID_BRANCH_RENAME) {
+        gc_show_rename_branch_dialog(gc->main_win, branch.name);
+        break;
+      }
+      if (branch.is_current) {
+        message_box(gc->main_win, ui_tr("Cannot delete the current branch."), title, MB_OK);
+        break;
+      }
+      char prompt[512];
+      snprintf(prompt, sizeof(prompt), ui_tr("Delete local branch \"%s\"?"), branch.name);
+      if (message_box(gc->main_win, prompt, title, MB_YESNO) != IDYES) break;
+      if (gc_delete_branch(branch.name)) gc_refresh_all();
+      else message_box(gc->main_win, ui_tr("Git refused to delete this branch. Check that it is merged and not in use by another worktree."), title, MB_OK);
       break;
     }
     case ID_BRANCH_DELETE_MERGED: {
@@ -315,13 +365,6 @@ void gc_handle_command_impl(uint16_t id) {
         message_box(gc->main_win, msg, ui_tr("Delete Merged"), MB_OK);
         gc_refresh_all();
       }
-      break;
-    }
-    case ID_BRANCH_RENAME: {
-      char cur[256] = {0};
-      git_current_branch(gc->repo, cur, sizeof(cur));
-      if (cur[0] && gc->main_win)
-        gc_show_rename_branch_dialog(gc->main_win, cur);
       break;
     }
     case ID_TAG_CREATE:
@@ -409,13 +452,14 @@ void gc_handle_command_impl(uint16_t id) {
     case ID_FILES_STAGE:
     case ID_FILES_UNSTAGE:
     case ID_FILES_DISCARD: {
+      if (gc->tab != GC_TAB_CHANGES) { gc_set_view_mode(GC_TAB_CHANGES); break; }
       db_file_t *file = gc->files_win ? (db_file_t *)(intptr_t)send_message(
         gc->files_win, tvGetSelectedRecord, 0, NULL) : NULL;
       if (!file) { message_box(gc->main_win, ui_tr("No file selected."), ui_tr("File"), MB_OK); break; }
       if (id == ID_FILES_DISCARD) {
         char prompt[640]; snprintf(prompt, sizeof(prompt),
           ui_tr("Discard the uncommitted changes to \"%s\"?\nThey are kept as a stash, so Pop Stash brings them back."), file->path);
-        if (message_box(gc->main_win, prompt, "Discard File", MB_YESNO) != IDYES) break;
+        if (message_box(gc->main_win, prompt, ui_tr("Discard File"), MB_YESNO) != IDYES) break;
       }
       bool ok = id == ID_FILES_STAGE   ? gc_stage_file(file->path) :
                 id == ID_FILES_UNSTAGE ? gc_unstage_file(file->path) :

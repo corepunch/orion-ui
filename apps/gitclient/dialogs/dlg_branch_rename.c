@@ -1,4 +1,4 @@
-// Branch rename dialog — renames the current branch.
+// Branch rename dialog — renames the selected local branch.
 
 #include "gitclient.h"
 

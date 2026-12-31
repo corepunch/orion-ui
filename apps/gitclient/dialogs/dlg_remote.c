@@ -2,27 +2,34 @@
 
 #include "gitclient.h"
 
-static void refresh_remote_list(window_t *win) {
+static void populate_fields_from_selection(window_t *win);
+
+static void refresh_remote_list(window_t *win, const char *select_name) {
   gc_state_t *gc = g_gc;
-  if (!gc || !gc->repo) return;
   window_t *cb = get_window_item(win, ID_REMOTE_DIALOG_REMOTE_LIST);
+  if (!cb) return;
   send_message(cb, cbClear, 0, NULL);
   char remotes[8][256];
-  int n = git_get_remotes(gc->repo, remotes, 8);
+  int n = gc && gc->repo ? git_get_remotes(gc->repo, remotes, 8) : 0;
+  if (n < 0) n = 0;
+  if (n > (int)ARRAY_LEN(remotes)) n = (int)ARRAY_LEN(remotes);
+  int selected = 0;
   for (int i = 0; i < n; i++)
-    send_message(cb, cbAddString, 0, remotes[i]);
+    if (send_message(cb, cbAddString, 0, remotes[i]) && select_name && !strcmp(select_name, remotes[i]))
+      selected = i;
+  if (n) send_message(cb, cbSetCurrentSelection, (uint32_t)selected, NULL);
+  populate_fields_from_selection(win);
 }
 
 static void populate_fields_from_selection(window_t *win) {
   gc_state_t *gc = g_gc;
-  if (!gc || !gc->repo) return;
   window_t *cb = get_window_item(win, ID_REMOTE_DIALOG_REMOTE_LIST);
   char name[256] = {0};
-  send_message(cb, edGetText, sizeof(name), name);
-  if (!name[0]) return;
+  if (cb) send_message(cb, edGetText, sizeof(name), name);
   set_window_item_text(win, ID_REMOTE_DIALOG_NAME, "%s", name);
   char url[512] = {0};
-  git_get_remote_url(gc->repo, name, url, sizeof(url));
+  if (name[0] && gc && gc->repo)
+    git_get_remote_url(gc->repo, name, url, sizeof(url));
   set_window_item_text(win, ID_REMOTE_DIALOG_URL, "%s", url);
 }
 
@@ -31,7 +38,7 @@ static result_t remote_dlg_proc(window_t *win, uint32_t msg,
   switch (msg) {
     case evCreate:
       win->userdata = lparam;
-      refresh_remote_list(win);
+      refresh_remote_list(win, NULL);
       return true;
 
     case evCommand: {
@@ -67,9 +74,9 @@ static result_t remote_dlg_proc(window_t *win, uint32_t msg,
             message_box(win, ui_tr("Please enter both name and URL."), ui_tr("Add Remote"), MB_OK);
             return true;
           }
-          if (!gc_add_remote(name, url))
+          if (!gc_add_remote(name, url)) {
             message_box(win, ui_tr("Failed to add remote."), ui_tr("Add Remote"), MB_OK);
-          refresh_remote_list(win);
+          } else refresh_remote_list(win, name);
           return true;
         }
 
@@ -88,9 +95,9 @@ static result_t remote_dlg_proc(window_t *win, uint32_t msg,
             message_box(win, ui_tr("Please enter the remote URL."), ui_tr("Update Remote"), MB_OK);
             return true;
           }
-          if (!gc_set_remote_url(name, url))
+          if (!gc_set_remote_url(name, url)) {
             message_box(win, ui_tr("Failed to update remote."), ui_tr("Update Remote"), MB_OK);
-          refresh_remote_list(win);
+          } else refresh_remote_list(win, name);
           return true;
         }
 
@@ -106,9 +113,9 @@ static result_t remote_dlg_proc(window_t *win, uint32_t msg,
           snprintf(msg, sizeof(msg), ui_tr("Remove remote \"%s\"?"), name);
           if (message_box(win, msg, "Remove Remote", MB_YESNO) != IDYES)
             return true;
-          if (!gc_remove_remote(name))
+          if (!gc_remove_remote(name)) {
             message_box(win, ui_tr("Failed to remove remote."), ui_tr("Remove Remote"), MB_OK);
-          refresh_remote_list(win);
+          } else refresh_remote_list(win, NULL);
           return true;
         }
       }

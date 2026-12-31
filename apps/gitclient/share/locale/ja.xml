@@ -1,0 +1,504 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<strings language="ja" decimal="." group="," date="yyyy/MM/dd">
+  <string source="Agents" where="menu,agents_page">エージェント</string>
+  <string source="Start Three Agents..." where="menu,agents_page">エージェントを3人起動...</string>
+  <string source="Agent Output" where="menu,agents_page">エージェントの出力</string>
+  <string source="Stop Agent" where="menu,agents_page">エージェントを停止</string>
+  <string source="Run Reviewed Revision" where="menu,agents_page">レビュー済みリビジョンを実行</string>
+  <string source="Agent tasks and revision review (Ctrl+4)" where="agents_page">エージェントのタスクと変更レビュー (Ctrl+4)</string>
+  <string source="Tasks" where="agents_page">タスク</string>
+  <string source="Task" where="agents_page">タスク</string>
+  <string source="Agent" where="agents_page">エージェント</string>
+  <string source="Review" where="agents_page">レビュー</string>
+  <string source="Run the default application target from this revision's launch.xml" where="agents_page">このリビジョンの launch.xml から既定のアプリターゲットを実行</string>
+  <string source="No agent tasks yet. Start three agents to work on the same revision in parallel, each in its own worktree." where="agents_page">エージェントのタスクはまだありません。3人のエージェントを開始して、各自のワークツリーで同じリビジョンを並行して作業させます。</string>
+  <string source="No task selected" where="agents_page">タスクが選択されていません</string>
+  <string source="Select a task to review the revision its agent saved." where="agents_page">タスクを選択して、エージェントが保存したリビジョンをレビューします。</string>
+  <string source="Show the agent's terminal" where="agents_page">エージェントのターミナルを表示</string>
+  <string source="Stop the running agent" where="agents_page">実行中のエージェントを停止</string>
+  <string source="Select a task to see the changes its agent made." where="agents_page">タスクを選択して、エージェントが行った変更を確認します。</string>
+  <string source="Each agent works on its own task in its own worktree, starting from the current committed revision." where="agent_batch_dialog">各エージェントは現在のコミットから始め、専用のワークツリーで別々のタスクに取り組みます。</string>
+  <string source="Describe what the first agent should do" where="agent_batch_dialog">1人目のエージェントへの指示</string>
+  <string source="Describe what the second agent should do" where="agent_batch_dialog">2人目のエージェントへの指示</string>
+  <string source="Describe what the third agent should do" where="agent_batch_dialog">3人目のエージェントへの指示</string>
+  <string source="Start Three Agents" where="agent_batch_dialog">エージェントを3人開始</string>
+  <string source="Task 1:" where="agent_batch_dialog">タスク 1:</string>
+  <string source="Task 2:" where="agent_batch_dialog">タスク 2:</string>
+  <string source="Task 3:" where="agent_batch_dialog">タスク 3:</string>
+  <string source="Creating worktree" where="code">ワークツリーを作成中</string>
+  <string source="Working" where="code">作業中</string>
+  <string source="Stopping" where="code">停止中</string>
+  <string source="Stopped" where="code">停止しました</string>
+  <string source="Saving revision" where="code">リビジョンを保存中</string>
+  <string source="Preparing launch" where="code">起動を準備中</string>
+  <string source="Ready for review" where="code">レビューの準備完了</string>
+  <string source="No changes" where="code">変更なし</string>
+  <string source="Failed" where="code">失敗</string>
+  <string source="Preparing the checkout at this revision..." where="code">このリビジョンのチェックアウトを準備中...</string>
+  <string source="Could not read the revision diff." where="code">リビジョンの差分を読み込めませんでした。</string>
+  <string source="This diff exceeds the viewer limit. The preview is truncated." where="code">差分が表示上限を超えています。プレビューは途中まで表示されています。</string>
+  <string source="Enter a task of up to 2047 bytes in each prompt." where="code">各入力欄に2047バイト以内でタスクを入力してください。</string>
+  <string source="Could not start the batch. Check that the repository has a commit and the worktree directory is writable." where="code">バッチを開始できませんでした。リポジトリにコミットがあり、ワークツリーディレクトリに書き込めることを確認してください。</string>
+  <string source="Open a repository first." where="code">先にリポジトリを開いてください。</string>
+  <string source="Agent runs require a platform with terminal support." where="code">エージェントの実行にはターミナル対応プラットフォームが必要です。</string>
+  <string source="This action is unavailable for the selected task." where="code">選択したタスクではこの操作を使用できません。</string>
+  <string source="Could not create the agent worktree." where="code">エージェントのワークツリーを作成できませんでした。</string>
+  <string source="The agent left its task branch or changed its base." where="code">エージェントがタスクブランチを離れたか、ベースを変更しました。</string>
+  <string source="Could not save the agent revision." where="code">エージェントのリビジョンを保存できませんでした。</string>
+  <string source="Could not create a checkout for the reviewed revision." where="code">レビュー対象のリビジョンをチェックアウトできませんでした。</string>
+  <string source="The launch checkout is no longer at the reviewed revision." where="code">起動用チェックアウトがレビュー済みリビジョンと一致しません。</string>
+  <string source="The launch checkout has local changes or could not be read." where="code">起動用チェックアウトにローカル変更があるか、読み込めませんでした。</string>
+  <string source="The reviewed revision has no usable application target in launch.xml." where="code">レビュー済みリビジョンに有効な launch.xml ターゲットがありません。</string>
+  <string source="Could not check out the submodules at the reviewed revision." where="code">レビュー済みリビジョンのサブモジュールをチェックアウトできませんでした。</string>
+  <string source="Could not start worktree preparation." where="code">ワークツリーの準備を開始できませんでした。</string>
+  <string source="Could not start the application target." where="code">アプリターゲットを開始できませんでした。</string>
+  <string source="Could not start the agent process." where="code">エージェントプロセスを開始できませんでした。</string>
+  <string source="Could not start revision capture." where="code">リビジョンの記録を開始できませんでした。</string>
+  <string source="The agent exited with an error. See Agent Output." where="code">エージェントがエラーで終了しました。「エージェントの出力」を確認してください。</string>
+  <string source="%s on %s: %.12s compared to %.12s" where="code">%s の %s: %.12s と %.12s の比較</string>
+  <string source="%s on %s, from %.12s" where="code">%s の %s、%.12s から</string>
+  <string source="Needs your attention" where="code">対応が必要</string>
+  <string source="In progress" where="code">進行中</string>
+  <string source="Done" where="code">完了</string>
+  <string source="%d in progress, %d to review, %d done" where="code">%d 件進行中、%d 件レビュー待ち、%d 件完了</string>
+  <string source="This task saved no revision to review." where="code">このタスクにはレビューするリビジョンが保存されていません。</string>
+  <string source="The diff appears here when the task is ready for review." where="code">タスクのレビュー準備ができると、ここに差分が表示されます。</string>
+  <string source="No local changes" where="code">ローカル変更なし</string>
+  <string source="Rebase onto Default Branch" where="menu">既定ブランチにリベース</string>
+  <string source="Rebase onto Selected Branch" where="menu">選択したブランチにリベース</string>
+  <string source="Continue Rebase or Merge" where="menu">リベースまたはマージを続行</string>
+  <string source="Skip Commit..." where="menu">コミットをスキップ...</string>
+  <string source="Abort Rebase or Merge..." where="menu">リベースまたはマージを中止...</string>
+  <string source="Use My Version" where="menu">自分のバージョンを使用</string>
+  <string source="Use Their Version" where="menu">相手のバージョンを使用</string>
+  <string source="Mark Resolved" where="menu">解決済みにする</string>
+  <string source="Rebase onto Main">main にリベース</string>
+  <string source="Rebase the current branch onto the default branch (its upstream when it has one)">現在のブランチを既定ブランチ（upstream があればそれ）にリベース</string>
+  <string source="Rebase onto Selected">選択したブランチにリベース</string>
+  <string source="Rebase the current branch onto the branch selected in History">現在のブランチを履歴で選択したブランチにリベース</string>
+  <string source="Continue" where="changes_page">続行</string>
+  <string source="Continue the rebase or merge once every conflict is resolved">すべての競合を解決したら、リベースまたはマージを続行</string>
+  <string source="Skip Commit" where="changes_page">コミットをスキップ</string>
+  <string source="Leave out the commit that stopped the rebase">中断の原因となったコミットを除外</string>
+  <string source="Abort" where="changes_page">中止</string>
+  <string source="Stop and put the branch back as it was" where="changes_page">停止してブランチを元の状態に戻す</string>
+  <string source="Use Mine">自分のバージョン</string>
+  <string source="Resolve the selected conflicted file with your branch's version">選択した競合ファイルを自分のブランチのバージョンで解決</string>
+  <string source="Use Theirs">相手のバージョン</string>
+  <string source="Resolve the selected conflicted file with the other branch's version">選択した競合ファイルを相手のブランチのバージョンで解決</string>
+  <string source="Stage a file you resolved by hand">手動で解決したファイルをステージ</string>
+  <string source="Conflicts" where="changes_page">競合</string>
+  <string source="Continue once every conflict is resolved" where="changes_page">すべての競合を解決したら続行</string>
+  <string source="Leave out the commit that stopped" where="changes_page">中断の原因となったコミットを除外</string>
+  <string source="This repository has no default branch to rebase onto." where="code">リベース先にできる既定ブランチがありません。</string>
+  <string source="You are on %s. Switch to the branch you want to rebase onto it." where="code">現在 %s にいます。リベース先にするブランチに切り替えてください。</string>
+  <string source="%s still has conflict markers. Edit them out, or use one version." where="code">%s にまだ競合マーカーがあります。削除するか、一方のバージョンを使用してください。</string>
+  <string source="Merge" where="code">マージ</string>
+  <string source="Rebase" where="code">リベース</string>
+  <string source="Select a branch in History first." where="code">先に履歴でブランチを選択してください。</string>
+  <string source="The operation failed." where="code">操作に失敗しました。</string>
+  <string source="No rebase, merge or cherry-pick is in progress." where="code">進行中のリベース、マージ、チェリーピックはありません。</string>
+  <string source="A merge has no commit to skip. Continue or abort it." where="code">マージではスキップするコミットはありません。続行するか中止してください。</string>
+  <string source="Leave out &quot;%s&quot; and go on with the next commit?" where="code">「%s」を除外して次のコミットに進みますか？</string>
+  <string source="Leave out this commit and go on with the next one?" where="code">このコミットを除外して次に進みますか？</string>
+  <string source="Abort the rebase and put the branch back as it was before?" where="code">リベースを中止して、ブランチを開始前の状態に戻しますか？</string>
+  <string source="Abort the merge and put the branch back as it was before?" where="code">マージを中止して、ブランチを開始前の状態に戻しますか？</string>
+  <string source="Abort and put the branch back as it was before?" where="code">中止して、ブランチを開始前の状態に戻しますか？</string>
+  <string source="Resolve Conflict" where="code">競合を解決</string>
+  <string source="Select a conflicted file in Changes first." where="code">先に「変更」で競合ファイルを選択してください。</string>
+  <string source="Rebasing %s onto %s" where="code">%s を %s にリベース中</string>
+  <string source="Rebasing onto %s" where="code">%s にリベース中</string>
+  <string source="Rebasing %s onto %s, commit %d of %d" where="code">%s を %s にリベース中、コミット %d/%d</string>
+  <string source="Commit %d of %d: %s" where="code">コミット %d/%d: %s</string>
+  <string source="Commit %d of %d" where="code">コミット %d/%d</string>
+  <string source="Merging %s into %s" where="code">%s を %s にマージ中</string>
+  <string source="Merging %s" where="code">%s をマージ中</string>
+  <string source="Cherry-picking a commit" where="code">コミットをチェリーピック中</string>
+  <string source="Reverting a commit" where="code">コミットを取り消し中</string>
+  <string source="1 conflict" where="code">競合 1 件</string>
+  <string source="%d conflicts" where="code">競合 %d 件</string>
+  <string source="Ready to continue" where="code">続行できます</string>
+  <string source="Resolve every conflicted file first: use a version or edit it, then Mark Resolved" where="code">先にすべての競合ファイルを解決してください。一方を選ぶか編集してから「解決済み」にします。</string>
+  <string source="Go on with the next step" where="code">次の手順に進む</string>
+  <string source="File" where="menu,changes_page,history_page">ファイル</string>
+  <string source="Open Repository..." where="menu">リポジトリを開く...</string>
+  <string source="Open Workspace..." where="menu">ワークスペースを開く...</string>
+  <string source="Save Workspace..." where="menu">ワークスペースを保存...</string>
+  <string source="Repositories..." where="menu">リポジトリ...</string>
+  <string source="Remove from Workspace" where="menu">ワークスペースから削除</string>
+  <string source="Create Repository..." where="menu">リポジトリを作成...</string>
+  <string source="Clone..." where="menu">クローン...</string>
+  <string source="Exit" where="menu">終了</string>
+  <string source="Repo" where="menu">リポジトリ</string>
+  <string source="Refresh" where="menu">更新</string>
+  <string source="Search..." where="menu">検索...</string>
+  <string source="Git Identity..." where="menu">Git のユーザー情報...</string>
+  <string source="Open Terminal Here" where="menu">ここでターミナルを開く</string>
+  <string source="View" where="menu">表示</string>
+  <string source="Maximize / Restore" where="menu">最大化 / 元に戻す</string>
+  <string source="Overview" where="menu,overview_page">概要</string>
+  <string source="Changes" where="menu,changes_page">変更</string>
+  <string source="History" where="menu,history_page">履歴</string>
+  <string source="GitHub" where="menu,github_page">GitHub</string>
+  <string source="All Commits" where="menu">すべてのコミット</string>
+  <string source="Reflog" where="menu">参照ログ</string>
+  <string source="Worktrees" where="menu,overview_page,history_page,worktree_dialog">ワークツリー</string>
+  <string source="Focus Next Pane" where="menu">次のペインに移動</string>
+  <string source="Next View Tab" where="menu">次のビュータブ</string>
+  <string source="Close View" where="menu">ビューを閉じる</string>
+  <string source="Show Closed Views" where="menu">閉じたビューを表示</string>
+  <string source="Move View to Next Pane" where="menu">ビューを次のペインに移動</string>
+  <string source="Split View Left" where="menu">左に分割</string>
+  <string source="Split View Right" where="menu">右に分割</string>
+  <string source="Split View Above" where="menu">上に分割</string>
+  <string source="Split View Below" where="menu">下に分割</string>
+  <string source="Branch" where="menu,overview_page,history_page">ブランチ</string>
+  <string source="New Branch..." where="menu,switch_branch_dialog">新しいブランチ...</string>
+  <string source="Checkout..." where="menu">チェックアウト...</string>
+  <string source="Merge Into Current" where="menu">現在のブランチにマージ</string>
+  <string source="Delete..." where="menu">削除...</string>
+  <string source="Delete Merged Branches..." where="menu">マージ済みブランチを削除...</string>
+  <string source="Rename..." where="menu">名前を変更...</string>
+  <string source="Commit" where="menu,changes_page,commit_dialog">コミット</string>
+  <string source="Write Commit Message" where="menu">コミットメッセージを入力</string>
+  <string source="Commit Staged Files" where="menu">ステージ済みファイルをコミット</string>
+  <string source="Amend Last Commit" where="menu">直前のコミットを修正</string>
+  <string source="Undo Last Commit" where="menu">直前のコミットを取り消す</string>
+  <string source="Stash Changes" where="menu">変更をスタッシュ</string>
+  <string source="Pop Stash" where="menu">スタッシュを適用</string>
+  <string source="Drop Stash..." where="menu">スタッシュを破棄...</string>
+  <string source="Discard Changes..." where="menu">変更を破棄...</string>
+  <string source="Files" where="menu,history_page">ファイル</string>
+  <string source="Stage" where="menu">ステージ</string>
+  <string source="Unstage" where="menu">ステージ解除</string>
+  <string source="Stage All" where="menu">すべてステージ</string>
+  <string source="Unstage All" where="menu">すべてステージ解除</string>
+  <string source="Reveal in File Manager" where="menu">ファイルマネージャーで表示</string>
+  <string source="Discard..." where="menu">破棄...</string>
+  <string source="Remote" where="menu">リモート</string>
+  <string source="Sync Current Branch" where="menu">現在のブランチを同期</string>
+  <string source="Fetch" where="menu">フェッチ</string>
+  <string source="Fetch All Repositories" where="menu">すべてのリポジトリをフェッチ</string>
+  <string source="Pull..." where="menu">プル...</string>
+  <string source="Push..." where="menu">プッシュ...</string>
+  <string source="Manage Remotes..." where="menu">リモートを管理...</string>
+  <string source="Prune Origin" where="menu">origin を整理</string>
+  <string source="Tag" where="menu,history_page">タグ</string>
+  <string source="Create Tag..." where="menu">タグを作成...</string>
+  <string source="Delete Tag..." where="menu">タグを削除...</string>
+  <string source="Push Tags" where="menu">タグをプッシュ</string>
+  <string source="Help" where="menu">ヘルプ</string>
+  <string source="About Git Client" where="menu">Git Client について</string>
+  <string source="Publish, pull, or push the current branch">現在のブランチを公開、プル、またはプッシュ</string>
+  <string source="Fetch from remote">リモートからフェッチ</string>
+  <string source="Commit staged changes">ステージ済み変更をコミット</string>
+  <string source="Search repository history">リポジトリの履歴を検索</string>
+  <string source="Home">ホーム</string>
+  <string source="Sync">同期</string>
+  <string source="Pull">プル</string>
+  <string source="Push">プッシュ</string>
+  <string source="Commit the staged files with the message in Changes (Ctrl+Enter)">「変更」に入力したメッセージでステージ済みファイルをコミット (Ctrl+Enter)</string>
+  <string source="Write Message">メッセージを書く</string>
+  <string source="Go to the commit message in Changes (Ctrl+K)">「変更」のコミットメッセージへ移動 (Ctrl+K)</string>
+  <string source="Amend Last">直前を修正</string>
+  <string source="Amend the last commit">直前のコミットを修正</string>
+  <string source="Undo Last">直前を取り消す</string>
+  <string source="Undo the last commit">直前のコミットを取り消す</string>
+  <string source="Discard Changes">変更を破棄</string>
+  <string source="Reveal">表示</string>
+  <string source="Reveal in the file manager">ファイルマネージャーで表示</string>
+  <string source="Discard" where="menu">破棄</string>
+  <string source="Discard the selected file's changes">選択したファイルの変更を破棄</string>
+  <string source="Stash" where="changes_page,history_page">スタッシュ</string>
+  <string source="Stash changes">変更をスタッシュ</string>
+  <string source="Pop" where="menu">適用</string>
+  <string source="Pop the stash">スタッシュを適用</string>
+  <string source="Drop" where="menu">破棄</string>
+  <string source="Drop a stash">スタッシュを破棄</string>
+  <string source="Repository">リポジトリ</string>
+  <string source="Search" where="search_dialog">検索</string>
+  <string source="Terminal" where="terminal_tab,overview_page">ターミナル</string>
+  <string source="Open a terminal here">ここでターミナルを開く</string>
+  <string source="Identity">ユーザー情報</string>
+  <string source="Git identity">Git のユーザー情報</string>
+  <string source="New Branch" where="new_branch_dialog">新しいブランチ</string>
+  <string source="Checkout" where="menu">チェックアウト</string>
+  <string source="Integrate">統合</string>
+  <string source="Merge the branch selected in History into the current branch">履歴で選択したブランチを現在のブランチにマージ</string>
+  <string source="Manage">管理</string>
+  <string source="Rename" where="branch_rename_dialog">名前を変更</string>
+  <string source="Delete" where="menu">削除</string>
+  <string source="Delete Merged">マージ済みを削除</string>
+  <string source="Delete local branches already merged into the default branch">既定ブランチにマージ済みのローカルブランチを削除</string>
+  <string source="Tags" where="history_page">タグ</string>
+  <string source="Create Tag" where="create_tag_dialog">タグを作成</string>
+  <string source="Delete Tag" where="menu">タグを削除</string>
+  <string source="Current Branch">現在のブランチ</string>
+  <string source="Fetch All">すべてフェッチ</string>
+  <string source="Fetch every repository in the background">すべてのリポジトリをバックグラウンドでフェッチ</string>
+  <string source="Remotes">リモート</string>
+  <string source="Manage Remotes" where="remote_dialog">リモートを管理</string>
+  <string source="Prune deleted remote-tracking branches">削除済みのリモート追跡ブランチを整理</string>
+  <string source="Show">表示</string>
+  <string source="Agent Tasks">エージェントのタスク</string>
+  <string source="Split">分割</string>
+  <string source="Split Right">右に分割</string>
+  <string source="Split Below">下に分割</string>
+  <string source="Split Left">左に分割</string>
+  <string source="Split Above">上に分割</string>
+  <string source="Move to Next Pane">次のペインに移動</string>
+  <string source="Views">ビュー</string>
+  <string source="Next Pane">次のペイン</string>
+  <string source="Next View">次のビュー</string>
+  <string source="Show Closed">閉じたビューを表示</string>
+  <string source="Show closed views">閉じたビューを表示</string>
+  <string source="Maximize">最大化</string>
+  <string source="Maximize or restore the window">ウィンドウを最大化または元に戻す</string>
+  <string source="Git Client" where="main_window">Git Client</string>
+  <string source="Create new branch">ブランチを新規作成</string>
+  <string source="Prune">整理</string>
+  <string source="Merged">マージ済み</string>
+  <string source="List linked worktrees">リンク済みワークツリーを一覧表示</string>
+  <string source="Repos">リポジトリ</string>
+  <string source="Switch or discover repositories">リポジトリを切り替えまたは検出</string>
+  <string source="Add Repo">リポジトリを追加</string>
+  <string source="Add a repository">リポジトリを追加</string>
+  <string source="Clone" where="clone_dialog">クローン</string>
+  <string source="Clone a repository">リポジトリをクローン</string>
+  <string source="All repositories (Ctrl+0)" where="overview_page">すべてのリポジトリ (Ctrl+0)</string>
+  <string source="Close active view" where="overview_page,changes_page,history_page,github_page">現在のビューを閉じる</string>
+  <string source="All|Needs attention" where="overview_page">すべて|対応が必要</string>
+  <string source="Show every checkout, or only those with changes, conflicts or commits to sync" where="overview_page">すべてのチェックアウトを表示するか、変更、競合、同期対象コミットがあるものだけを表示</string>
+  <string source="Worktree" where="overview_page,history_page">ワークツリー</string>
+  <string source="State" where="overview_page,agents_page,history_page,github_page">状態</string>
+  <string source="Runs" where="overview_page">実行</string>
+  <string source="Launch Targets" where="overview_page">起動ターゲット</string>
+  <string source="Run" where="overview_page">実行</string>
+  <string source="Run the selected target; click a running target's icon to stop it" where="overview_page">選択したターゲットを実行します。実行中のターゲットのアイコンをクリックすると停止します。</string>
+  <string source="Show or hide the output of the targets that ran" where="overview_page">実行したターゲットの出力を表示または非表示</string>
+  <string source="Save launch.xml" where="overview_page">launch.xml を保存</string>
+  <string source="Save the guessed targets as launch.xml at the root of the selected checkout" where="overview_page">推測したターゲットを選択したチェックアウトのルートに launch.xml として保存</string>
+  <string source="Target" where="overview_page">ターゲット</string>
+  <string source="Command" where="overview_page">コマンド</string>
+  <string source="Diff" where="agents_page,changes_page,history_page">差分</string>
+  <string source="Cancel" where="agent_batch_dialog,commit_dialog,new_branch_dialog,branch_rename_dialog,clone_dialog,search_dialog,create_tag_dialog,push_pull_dialog,create_repo_dialog,identity_dialog,switch_branch_dialog,worktree_dialog">キャンセル</string>
+  <string source="Working tree (Ctrl+1)" where="changes_page">作業ツリー (Ctrl+1)</string>
+  <string source="0 changed files" where="changes_page">変更ファイル 0 件</string>
+  <string source="Status" where="changes_page,history_page">状態</string>
+  <string source="Summary (required)" where="changes_page">概要 (必須)</string>
+  <string source="Description" where="changes_page">説明</string>
+  <string source="Commit history (Ctrl+2)" where="history_page">コミット履歴 (Ctrl+2)</string>
+  <string source="Branches" where="history_page">ブランチ</string>
+  <string source="Updated" where="history_page">更新日時</string>
+  <string source="Kind" where="history_page">種類</string>
+  <string source="Date" where="history_page">日付</string>
+  <string source="Commits" where="history_page">コミット</string>
+  <string source="Subject" where="history_page">件名</string>
+  <string source="Author" where="history_page,github_page">作成者</string>
+  <string source="Issues and pull requests (Ctrl+3)" where="github_page">課題とプルリクエスト (Ctrl+3)</string>
+  <string source="Issues" where="github_page">課題</string>
+  <string source="No open issues to show. Git Client reads them with the GitHub CLI: install gh and sign in with gh auth login." where="github_page">表示できる未解決の課題はありません。Git Client は GitHub CLI で取得します。gh をインストールし、gh auth login でサインインしてください。</string>
+  <string source="#" where="github_page">番号</string>
+  <string source="Title" where="github_page">タイトル</string>
+  <string source="Opened" where="github_page">作成日</string>
+  <string source="Pull Requests" where="github_page">プルリクエスト</string>
+  <string source="No open pull requests to show. Git Client reads them with the GitHub CLI: install gh and sign in with gh auth login." where="github_page">表示できる未解決のプルリクエストはありません。Git Client は GitHub CLI で取得します。gh をインストールし、gh auth login でサインインしてください。</string>
+  <string source="Base" where="github_page">ベース</string>
+  <string source="Message:" where="commit_dialog">メッセージ:</string>
+  <string source="Amend last commit" where="commit_dialog">直前のコミットを修正</string>
+  <string source="Name:" where="new_branch_dialog,remote_dialog,create_tag_dialog,identity_dialog">名前:</string>
+  <string source="From:" where="new_branch_dialog">開始地点:</string>
+  <string source="Checkout after creation" where="new_branch_dialog">作成後にチェックアウト</string>
+  <string source="Create" where="new_branch_dialog,create_tag_dialog,create_repo_dialog">作成</string>
+  <string source="Rename Branch" where="branch_rename_dialog">ブランチ名を変更</string>
+  <string source="New name:" where="branch_rename_dialog">新しい名前:</string>
+  <string source="Clone Repository" where="clone_dialog">リポジトリをクローン</string>
+  <string source="URL:" where="clone_dialog,remote_dialog">URL:</string>
+  <string source="Path:" where="clone_dialog">パス:</string>
+  <string source="..." where="clone_dialog">...</string>
+  <string source="Remotes:" where="remote_dialog">リモート:</string>
+  <string source="Add" where="remote_dialog">追加</string>
+  <string source="Update" where="remote_dialog">更新</string>
+  <string source="Remove" where="remote_dialog,repositories_dialog">削除</string>
+  <string source="Close" where="remote_dialog,repositories_dialog">閉じる</string>
+  <string source="Search commits, branches, files:" where="search_dialog">コミット、ブランチ、ファイルを検索:</string>
+  <string source="Ref:" where="create_tag_dialog">参照:</string>
+  <string source="Remote Operation" where="push_pull_dialog">リモート操作</string>
+  <string source="Remote:" where="push_pull_dialog">リモート:</string>
+  <string source="Branch:" where="push_pull_dialog,switch_branch_dialog">ブランチ:</string>
+  <string source="Prune deleted remote branches" where="push_pull_dialog">削除済みのリモートブランチを整理</string>
+  <string source="Force push if the remote has not moved" where="push_pull_dialog">リモートが進んでいない場合に強制プッシュ</string>
+  <string source="Uses --force-with-lease: it overwrites the remote branch only when nobody has pushed since your last fetch" where="push_pull_dialog">--force-with-lease を使用: 最後のフェッチ以降に他の人がプッシュしていない場合のみ、リモートブランチを上書きします</string>
+  <string source="OK" where="push_pull_dialog">OK</string>
+  <string source="Repositories" where="repositories_dialog">リポジトリ</string>
+  <string source="Known repositories:" where="repositories_dialog">既知のリポジトリ:</string>
+  <string source="Add..." where="repositories_dialog">追加...</string>
+  <string source="Scan Folder..." where="repositories_dialog">フォルダーをスキャン...</string>
+  <string source="Open" where="repositories_dialog">開く</string>
+  <string source="Create Repository" where="create_repo_dialog">リポジトリを作成</string>
+  <string source="Repository folder:" where="create_repo_dialog">リポジトリフォルダー:</string>
+  <string source="Choose..." where="create_repo_dialog">選択...</string>
+  <string source="The folder will be created and initialized with branch main." where="create_repo_dialog">フォルダーを作成し、main ブランチで初期化します。</string>
+  <string source="Git Identity" where="identity_dialog">Git のユーザー情報</string>
+  <string source="Email:" where="identity_dialog">メールアドレス:</string>
+  <string source="Use for all repositories" where="identity_dialog">すべてのリポジトリで使用</string>
+  <string source="Without it, the identity is saved for this repository only." where="identity_dialog">オフにすると、このリポジトリだけにユーザー情報を保存します。</string>
+  <string source="Save" where="identity_dialog">保存</string>
+  <string source="Switch Branch" where="switch_branch_dialog">ブランチを切り替え</string>
+  <string source="Find:" where="switch_branch_dialog">検索:</string>
+  <string source="Switch" where="switch_branch_dialog,worktree_dialog">切り替え</string>
+  <string source="Switch to a worktree:" where="worktree_dialog">ワークツリーに切り替え:</string>
+  <string source="%d modified" where="code">変更 %d 件</string>
+  <string source="%d new" where="code">新規 %d 件</string>
+  <string source="%d repositories, %d worktrees  ·  %d uncommitted  ·  %d to push  ·  %d to pull" where="code">リポジトリ %d 件、ワークツリー %d 件 · 未コミット %d 件 · プッシュ待ち %d 件 · プル待ち %d 件</string>
+  <string source="%d staged" where="code">ステージ済み %d 件</string>
+  <string source="%d to pull" where="code">プル待ち %d 件</string>
+  <string source="%d to push" where="code">プッシュ待ち %d 件</string>
+  <string source="%d with conflicts" where="code">競合 %d 件</string>
+  <string source="%d worktrees" where="code">ワークツリー %d 件</string>
+  <string source="%s (guessed)" where="code">%s (推測)</string>
+  <string source="1 with conflicts" where="code">競合 1 件</string>
+  <string source="Add Remote" where="code">リモートを追加</string>
+  <string source="All (%d)" where="code">すべて (%d)</string>
+  <string source="Branch creation failed." where="code">ブランチの作成に失敗しました。</string>
+  <string source="Branch rename failed." where="code">ブランチ名の変更に失敗しました。</string>
+  <string source="Cannot delete remote-tracking branch." where="code">リモート追跡ブランチは削除できません。</string>
+  <string source="Cannot delete the current branch." where="code">現在のブランチは削除できません。</string>
+  <string source="Commit failed." where="code">コミットに失敗しました。</string>
+  <string source="Commit failed. Check staged files and Git identity." where="code">コミットに失敗しました。ステージ済みファイルと Git のユーザー情報を確認してください。</string>
+  <string source="Could not determine the default branch (origin/HEAD, main or master)." where="code">既定ブランチを判定できませんでした (origin/HEAD、main、master)。</string>
+  <string source="Could not load the full commit graph." where="code">コミットグラフ全体を読み込めませんでした。</string>
+  <string source="Could not read the reflog." where="code">参照ログを読み込めませんでした。</string>
+  <string source="Could not save the workspace." where="code">ワークスペースを保存できませんでした。</string>
+  <string source="Could not switch branches." where="code">ブランチを切り替えられませんでした。</string>
+  <string source="Could not update the staged lines." where="code">ステージ済み行を更新できませんでした。</string>
+  <string source="Could not update staged files." where="code">ステージ済みファイルを更新できませんでした。</string>
+  <string source="Could not write launch.xml in the selected checkout." where="code">選択したチェックアウトに launch.xml を書き込めませんでした。</string>
+  <string source="Delete failed." where="code">削除に失敗しました。</string>
+  <string source="Delete tag &quot;%s&quot;?" where="code">タグ「%s」を削除しますか？</string>
+  <string source="Deleted %d merged branches." where="code">マージ済みブランチを %d 件削除しました。</string>
+  <string source="Deleted 1 merged branch." where="code">マージ済みブランチを 1 件削除しました。</string>
+  <string source="Detached HEAD" where="code">デタッチ状態の HEAD</string>
+  <string source="Discard all uncommitted changes?&#10;They are kept as a stash named &quot;Discarded changes&quot;, so Pop Stash brings them back." where="code">未コミットの変更をすべて破棄しますか？「Discarded changes」というスタッシュに保存されるため、適用すれば復元できます。</string>
+  <string source="Discard the uncommitted changes to &quot;%s&quot;?&#10;They are kept as a stash, so Pop Stash brings them back." where="code">「%s」への未コミット変更を破棄しますか？スタッシュに保存されるため、適用すれば復元できます。</string>
+  <string source="Drop %s?" where="code">%s を破棄しますか？</string>
+  <string source="Drop Stash" where="code">スタッシュを破棄</string>
+  <string source="Drop a git folder, or a gitclient workspace file." where="code">Git フォルダーまたは gitclient ワークスペースファイルをドロップしてください。</string>
+  <string source="Drop failed." where="code">ドロップに失敗しました。</string>
+  <string source="Enter a commit summary." where="code">コミットの概要を入力してください。</string>
+  <string source="Failed to add remote." where="code">リモートを追加できませんでした。</string>
+  <string source="Failed to create tag." where="code">タグを作成できませんでした。</string>
+  <string source="Failed to delete tag." where="code">タグを削除できませんでした。</string>
+  <string source="Failed to remove remote." where="code">リモートを削除できませんでした。</string>
+  <string source="Failed to update remote." where="code">リモートを更新できませんでした。</string>
+  <string source="Fetching %d repositories..." where="code">%d 件のリポジトリをフェッチ中...</string>
+  <string source="Folder missing" where="code">フォルダーがありません</string>
+  <string source="Found %d matching commits." where="code">一致するコミットが %d 件見つかりました。</string>
+  <string source="Found 1 matching commit." where="code">一致するコミットが 1 件見つかりました。</string>
+  <string source="Git Client: one view of every repository and worktree you work in, built with the Orion UI framework." where="code">Git Client: Orion UI フレームワークで構築した、リポジトリとワークツリーをまとめて管理するツールです。</string>
+  <string source="Loading %s..." where="code">%s を読み込み中...</string>
+  <string source="Loading..." where="code">読み込み中...</string>
+  <string source="Main checkout" where="code">メインのチェックアウト</string>
+  <string source="Needs attention (%d)" where="code">対応が必要 (%d)</string>
+  <string source="No branch selected." where="code">ブランチが選択されていません。</string>
+  <string source="No commits yet" where="code">コミットはまだありません</string>
+  <string source="No file selected." where="code">ファイルが選択されていません。</string>
+  <string source="No repository" where="code">リポジトリがありません</string>
+  <string source="No stash selected." where="code">スタッシュが選択されていません。</string>
+  <string source="No tag selected." where="code">タグが選択されていません。</string>
+  <string source="Not a valid git repository." where="code">有効な Git リポジトリではありません。</string>
+  <string source="Not published" where="code">公開されていません</string>
+  <string source="Open Repository" where="code">リポジトリを開く</string>
+  <string source="Open Workspace" where="code">ワークスペースを開く</string>
+  <string source="Operation failed" where="code">操作に失敗しました</string>
+  <string source="Operation failed." where="code">操作に失敗しました。</string>
+  <string source="Please enter a branch name." where="code">ブランチ名を入力してください。</string>
+  <string source="Please enter a commit message." where="code">コミットメッセージを入力してください。</string>
+  <string source="Please enter a repository URL." where="code">リポジトリ URL を入力してください。</string>
+  <string source="Please enter a tag name." where="code">タグ名を入力してください。</string>
+  <string source="Please enter both name and URL." where="code">名前と URL の両方を入力してください。</string>
+  <string source="Please enter the remote URL." where="code">リモート URL を入力してください。</string>
+  <string source="Please enter the remote name." where="code">リモート名を入力してください。</string>
+  <string source="Please select a destination path." where="code">保存先のパスを選択してください。</string>
+  <string source="Prune failed. Add a remote first." where="code">整理に失敗しました。先にリモートを追加してください。</string>
+  <string source="Pruned stale remote-tracking branches." where="code">古いリモート追跡ブランチを整理しました。</string>
+  <string source="Refreshing..." where="code">更新中...</string>
+  <string source="Remove Remote" where="code">リモートを削除</string>
+  <string source="Remove remote &quot;%s&quot;?" where="code">リモート「%s」を削除しますか？</string>
+  <string source="Save Workspace" where="code">ワークスペースを保存</string>
+  <string source="Search Results" where="code">検索結果</string>
+  <string source="Show lines above" where="code">上の行を表示</string>
+  <string source="Show lines below" where="code">下の行を表示</string>
+  <string source="Show the hidden lines" where="code">隐藏行を表示</string>
+  <string source="Include or leave out this hunk" where="code">このハンクを含めるか除外</string>
+  <string source="Stage Lines" where="code">行をステージ</string>
+  <string source="Stage Files" where="code">ファイルをステージ</string>
+  <string source="Stop" where="code">停止</string>
+  <string source="Sync failed. Check the remote, upstream, and working tree." where="code">同期に失敗しました。リモート、upstream、作業ツリーを確認してください。</string>
+  <string source="That file is not a gitclient workspace." where="code">gitclient ワークスペースではありません。</string>
+  <string source="That folder is not a git repository." where="code">Git リポジトリではありません。</string>
+  <string source="There are no repositories to fetch." where="code">フェッチするリポジトリがありません。</string>
+  <string source="This folder is missing or is no longer a git repository." where="code">このフォルダーがないか、Git リポジトリではなくなっています。</string>
+  <string source="Uncommitted changes" where="code">未コミットの変更</string>
+  <string source="Undo Commit" where="code">コミットを取り消す</string>
+  <string source="Undo failed." where="code">取り消しに失敗しました。</string>
+  <string source="Undo the last commit and keep its changes staged?" where="code">直前のコミットを取り消して、変更をステージ状態に保ちますか？</string>
+  <string source="Undo the last commit and keep its changes staged?&#10;The commit may already be published." where="code">直前のコミットを取り消して、変更をステージ状態に保ちますか？このコミットはすでに公開されている可能性があります。</string>
+  <string source="Up to date with %s" where="code">%s と同期済み</string>
+  <string source="Update Remote" where="code">リモートを更新</string>
+  <string source="Upstream branch is gone" where="code">upstream ブランチがありません</string>
+  <string source="launch.xml has errors" where="code">launch.xml にエラーがあります</string>
+  <string source="Side-by-Side Diff" where="menu">並べて表示する差分</string>
+  <string source="Side by Side">左右に並べて表示</string>
+  <string source="Show the old and new file next to each other">変更前と変更後を並べて表示</string>
+  <string source="Help Topics" where="menu">ヘルプトピック</string>
+  <string source="Tutorial: Review and Stage Changes" where="menu">チュートリアル: 変更を確認してステージする</string>
+  <string source="Tutorial: Explore Commit History" where="menu">チュートリアル: コミット履歴を確認する</string>
+  <string source="Tutorials" where="labels">チュートリアル</string>
+  <string source="Review and Stage Changes" where="labels">変更を確認してステージする</string>
+  <string source="Explore Commit History" where="labels">コミット履歴を確認する</string>
+  <string source="Select a changed file to review it. Its checkbox controls whether the file is staged for the next commit." where="labels">変更されたファイルを選択して確認します。チェックボックスで次のコミットに含めるかを切り替えます。</string>
+  <string source="Read the diff. For a partially staged file, the staged and unstaged sections show which changes will go into the commit." where="labels">差分を確認してください。一部だけステージしたファイルでは、ステージ済みと未ステージの部分でコミットに含まれる変更が分かります。</string>
+  <string source="Write a short summary of the staged changes. The Description field is optional. When you are ready, choose Commit." where="labels">ステージ済み変更の短い概要を入力します。説明は任意です。準備ができたら「コミット」を選択します。</string>
+  <string source="Select a commit to see what it changed. The log shows the summary, the author and the date." where="labels">コミットを選択すると、変更内容が表示されます。日志显示摘要、作者和日期。</string>
+  <string source="Select a file from the commit. This list contains only the paths touched by the selected commit." where="labels">コミットからファイルを選択します。この一覧には、選択したコミットで変更されたパスだけが表示されます。</string>
+  <string source="This pane shows the selected file as it changed in that commit. You can browse earlier work while keeping your current branch and working files." where="labels">このペインには、選択したコミットでのファイルの変更が表示されます。現在のブランチや作業ファイルを変えずに過去の作業を確認できます。</string>
+  <string source="Open a repository to start this tutorial." where="code">チュートリアルを始めるにはリポジトリを開いてください。</string>
+  <string source="Repository Access" where="code">リポジトリへのアクセス</string>
+  <string source="Select this repository folder to restore access." where="code">アクセスを復元するには、このリポジトリフォルダーを選択してください。</string>
+  <string source="Up to date" where="code">最新</string>
+  <string source="Prunable" where="code">整理可能</string>
+  <string source="Upstream gone" where="code">追跡先が削除済み</string>
+  <string source="Unpublished" where="code">未公開</string>
+  <string source="No worktrees" where="code">ワークツリーなし</string>
+  <string source="Modified" where="code">変更</string>
+  <string source="Added" where="code">追加</string>
+  <string source="Deleted" where="code">削除</string>
+  <string source="Renamed" where="code">名前変更</string>
+  <string source="Copied" where="code">コピー</string>
+  <string source="Conflicted" where="code">競合</string>
+  <string source="Untracked" where="code">未追跡</string>
+  <string source="Type changed" where="code">種類変更</string>
+  <string source="Enter a commit summary" where="code">コミットの概要を入力</string>
+  <string source="Commit to %s" where="code">%s にコミット</string>
+  <string source="%d changed files" where="code">変更ファイル %d 件</string>
+  <string source="%d changed file" where="code">変更ファイル %d 件</string>
+  <string source="Open a repository to commit" where="code">リポジトリを開いてください</string>
+  <string source="Resolve conflicts before committing" where="code">コミット前に競合を解決してください</string>
+  <string source="Select one or more files to commit" where="code">コミットするファイルを選択してください</string>
+  <string source="Could not create the repository." where="code">リポジトリを作成できませんでした。</string>
+  <string source="Could not start clone." where="code">クローンを開始できませんでした。</string>
+  <string source="Enter a Git repository URL." where="code">Git リポジトリの URL を入力してください。</string>
+  <string source="Repository folder: %s" where="code">リポジトリのフォルダー：%s</string>
+  <string source="Enter a valid name and email address." where="code">有効な名前とメールアドレスを入力してください。</string>
+  <string source="The current workspace has unsaved repositories. Replace it?" where="code">現在のワークスペースに未保存のリポジトリがあります。置き換えますか？</string>
+  <string source="Open Checkout" where="code">チェックアウトを開く</string>
+  <string source="No worktrees need attention." where="code">注意が必要なワークツリーはありません。</string>
+  <string source="Delete local branch &quot;%s&quot;?" where="code">ローカルブランチ「%s」を削除しますか？</string>
+  <string source="Git refused to delete this branch. Check that it is merged and not in use by another worktree." where="code">Git がこのブランチの削除を拒否しました。マージ済みで、他のワークツリーで使用中でないことを確認してください。</string>
+  <string source="Select a local branch in History first." where="code">先に履歴でローカルブランチを選択してください。</string>
+  <string source="No open issues" where="code">未解決の課題はありません</string>
+  <string source="No open pull requests" where="code">未解決のプルリクエストはありません</string>
+  <string source="Could not load GitHub data. Check your connection and sign in with gh auth login." where="code">GitHub データを読み込めませんでした。接続を確認し、gh auth login でサインインしてください。</string>
+  <string source="Discard File" where="code">ファイルの変更を破棄</string>
+</strings>

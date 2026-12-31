@@ -1,0 +1,53 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<strings language="zh-Hant" decimal="." group="," date="yyyy/M/d">
+  <string source="OK">好</string>
+  <string source="Cancel">取消</string>
+  <string source="Yes">是</string>
+  <string source="No">否</string>
+  <string source="Message">訊息</string>
+  <string source="Open">開啟</string>
+  <string source="Save">儲存</string>
+  <string source="Select">選取</string>
+  <string source="Open File">開啟檔案</string>
+  <string source="Save File">儲存檔案</string>
+  <string source="Select Folder">選取資料夾</string>
+  <string source="File Picker">檔案選擇器</string>
+  <string source="File:">檔案：</string>
+  <string source="Filter:">篩選：</string>
+  <string source="Location:">位置：</string>
+  <string source="Up one folder">上一層資料夾</string>
+  <string source="Create new folder">新增資料夾</string>
+  <string source="Create Folder">建立資料夾</string>
+  <string source="Folder name:">資料夾名稱：</string>
+  <string source="Enter a valid folder name.">請輸入有效的資料夾名稱。</string>
+  <string source="Could not create folder:">無法建立資料夾：</string>
+  <string source="Confirm Save As">確認另存新檔</string>
+  <string source="File already exists:">檔案已存在：</string>
+  <string source="Do you want to replace it?">要取代嗎？</string>
+  <string source="Collapse / restore">摺疊 / 還原</string>
+  <string source="Hide window">隱藏視窗</string>
+  <string source="Split Right (Alt: Split Down)">向右分割（Alt：向下分割）</string>
+  <string source="Split Down (release Alt: Split Right)">向下分割（放開 Alt：向右分割）</string>
+  <string source="Close active tab">關閉目前索引標籤</string>
+  <string source="Delete">刪除</string>
+  <string source="Delete the selected record?">刪除所選記錄？</string>
+  <string source="This record is used by %d other record(s) and cannot be deleted.">此記錄被其他 %d 筆記錄使用，無法刪除。</string>
+  <string source="Totals">總計</string>
+  <string source="The record was changed in another window. Close and reopen this document." where="code">記錄已在另一個視窗中變更。請關閉並重新開啟此文件。</string>
+  <string source="The document could not be saved. No changes were applied." where="code">無法儲存文件。未套用任何變更。</string>
+  <string source="Save changes to this document?" where="code">儲存對此文件的變更？</string>
+  <string source="Permission denied." where="code">權限遭拒。</string>
+  <string source="Could not read database records." where="code">無法讀取資料庫記錄。</string>
+  <string source="Next">下一步</string>
+  <string source="Done">完成</string>
+  <string source="Skip">略過</string>
+  <string source="Step %d of %d">第 %d 步，共 %d 步</string>
+  <string source="Help Topics" where="help_viewer">說明主題</string>
+  <string source="Back" where="help_viewer">返回</string>
+  <string source="Forward" where="help_viewer">前進</string>
+  <string source="Contents" where="help_viewer">目錄</string>
+  <string source="Search topics" where="help_viewer">搜尋主題</string>
+  <string source="No matching topics." where="help_viewer">沒有相符的主題。</string>
+  <string source="The help book could not be opened." where="code">無法開啟說明文件。</string>
+  <string source="Screenshot unavailable." where="code">螢幕截圖無法使用。</string>
+</strings>

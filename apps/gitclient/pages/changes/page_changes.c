@@ -66,6 +66,9 @@ void page_changes_update_commit(void) {
   }
   free_result_list(rows);
   page_changes_update_operation(conflicts);
+  if (gc->changes_files_win && !count)
+    send_message(gc->changes_files_win, edSetPlaceholder, 0,
+                 (void *)ui_tr(!gc->repo ? "Open a repository first." : gc->repo_loading ? "Loading..." : "No local changes"));
   window_t *all = get_window_item(gc->main_win, ID_CHANGES_PAGE_STAGE_ALL);
   window_t *commit = get_window_item(gc->main_win, ID_CHANGES_PAGE_COMMIT_NOW);
   window_t *summary = get_window_item(gc->main_win, ID_CHANGES_PAGE_COMMIT_SUMMARY);
@@ -75,16 +78,27 @@ void page_changes_update_commit(void) {
   for (const unsigned char *p = (const unsigned char *)text; *p; p++)
     if (!isspace(*p)) { have_summary = true; break; }
   if (all) {
-    set_window_item_text(gc->main_win, ID_CHANGES_PAGE_STAGE_ALL, "%d changed file%s", count, count == 1 ? "" : "s");
+    set_window_item_text(gc->main_win, ID_CHANGES_PAGE_STAGE_ALL, ui_tr(count == 1 ? "%d changed file" : "%d changed files"), count);
     send_message(all, btnSetCheck, count && staged == count ? btnStateChecked : btnStateUnchecked, NULL);
     enable_window(all, gc->repo && count > 0);
     invalidate_window(all);
   }
+  bool can_commit = gc->repo && staged > 0 && !conflicts && have_summary;
+  gc_enable_command(ID_COMMIT_COMMIT_NOW, can_commit);
+  gc_enable_command(ID_FILES_STAGE_ALL, gc->repo && count > staged);
+  gc_enable_command(ID_FILES_UNSTAGE_ALL, gc->repo && staged > 0);
+  gc_enable_command(ID_COMMIT_STASH, gc->repo && count && !conflicts);
+  window_t *stash = get_window_item(gc->main_win, ID_CHANGES_PAGE_STASH_INLINE);
+  if (stash) enable_window(stash, gc->repo && count && !conflicts);
+  bool operation = gc->repo && gc->op.kind != GIT_OP_NONE;
+  gc_enable_command(ID_BRANCH_CONTINUE, operation && !conflicts);
+  gc_enable_command(ID_BRANCH_SKIP, operation && gc->op.kind != GIT_OP_MERGE);
+  gc_enable_command(ID_BRANCH_ABORT, operation);
   if (commit) {
     const char *tip = !gc->repo ? "Open a repository to commit" : conflicts ? "Resolve conflicts before committing" :
                       !staged ? "Select one or more files to commit" : !have_summary ? "Enter a commit summary" : "Commit staged changes";
-    send_message(commit, btnSetTooltip, 0, (void *)tip);
-    enable_window(commit, gc->repo && staged > 0 && !conflicts && have_summary);
+    send_message(commit, btnSetTooltip, 0, (void *)ui_tr(tip));
+    enable_window(commit, can_commit);
   }
 }
 

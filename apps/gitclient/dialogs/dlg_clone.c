@@ -23,7 +23,7 @@ static result_t clone_dlg_proc(window_t *win, uint32_t msg,
         send_message(get_window_item(win, ID_CLONE_DIALOG_URL), edGetText, sizeof(url), url);
         clone_repo_name(url, name, sizeof(name));
         set_window_item_text(win, ID_CLONE_DIALOG_STATUS,
-          name[0] ? "Repository folder: %s" : "Enter a Git repository URL.", name);
+          ui_tr(name[0] ? "Repository folder: %s" : "Enter a Git repository URL."), name);
         return true;
       }
       if (HIWORD(wparam) == btnClicked) {
@@ -71,7 +71,7 @@ static result_t clone_dlg_proc(window_t *win, uint32_t msg,
           strncpy(gc->clone_path, path, sizeof(gc->clone_path) - 1);
           const char *args[] = { "git", "clone", url, path, NULL };
           if (!git_run_async(gc->repo, GIT_OP_CLONE, args, gc->main_win)) {
-            set_window_item_text(win, ID_CLONE_DIALOG_STATUS, "Could not start clone."); return true;
+            set_window_item_text(win, ID_CLONE_DIALOG_STATUS, "%s", ui_tr("Could not start clone.")); return true;
           }
           end_dialog(win, 1);
           return true;

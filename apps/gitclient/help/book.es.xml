@@ -1,0 +1,44 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<help version="1" title="Ayuda de Git Client">
+  <topic id="start" title="Primeros pasos con Git Client" keywords="navegación pestañas atajos teclado resumen cambios historial GitHub agentes espacio de trabajo repositorio">
+    <p>Usa las cinco pestañas de la parte superior para cambiar de vista. Resumen (Ctrl+0), Cambios (Ctrl+1), Historial (Ctrl+2), GitHub (Ctrl+3) y Agentes (Ctrl+4). Resumen permite elegir una copia de trabajo; Cambios sirve para revisar y confirmar el trabajo; Historial muestra las confirmaciones; GitHub muestra incidencias y solicitudes de cambios; Agentes muestra tareas de agentes y revisiones.</p>
+    <image src="overview.jpg" caption="Vista general muestra los repositorios y árboles de trabajo del espacio." />
+    <heading>Abrir o clonar un repositorio</heading>
+    <p>Elige Archivo → Abrir repositorio y selecciona una carpeta de trabajo existente. Para crear una copia local de un repositorio remoto, elige Archivo → Clonar e indica su URL y destino. Haz doble clic en una copia de Vista general para trabajar en ella.</p>
+    <heading>Prueba un tutorial guiado</heading>
+    <p>Con un repositorio abierto, elige Ayuda → Revisar y preparar cambios o Ayuda → Explorar historial de confirmaciones. Usa Siguiente para seguir las indicaciones en la aplicación.</p>
+  </topic>
+  <topic id="commit" title="Revisar, preparar y confirmar cambios" keywords="cambios preparación sin preparar diff índice resumen confirmación mensaje de confirmación">
+    <p>Abre Cambios (Ctrl+1). Selecciona un archivo para ver su diff. Revisa las líneas añadidas y eliminadas, y marca los archivos que quieras incluir en la próxima confirmación. Desmarca una casilla para quitar el archivo del índice sin perder sus ediciones.</p>
+    <image src="changes.jpg" caption="La casilla de un archivo indica si está preparado. Al seleccionarlo, se abre su diff." />
+    <heading>Crear una confirmación</heading>
+    <p>Escribe un resumen breve y, si hace falta, una descripción más amplia. El botón Confirmar indica cuántos archivos se confirmarán y en qué rama. Haz clic o pulsa Ctrl+Enter.</p>
+    <image src="commit-form.jpg" caption="Los campos del mensaje y el botón Confirmar están debajo de los archivos modificados." />
+    <p>Busca la nueva confirmación en Historial. Las ediciones no preparadas permanecen en Cambios. Para enviar la confirmación a un repositorio remoto, usa Push por separado.</p>
+  </topic>
+  <topic id="history" title="Consultar el historial y examinar un diff" keywords="registro confirmación gráfico revisión autor hash comparar buscar archivos">
+    <p>Abre Historial (Ctrl+2). La lista muestra resúmenes, autores y fechas. Usa Buscar (Ctrl+Mayús+F) para encontrar una confirmación o muestra Todas las confirmaciones para incluir otras ramas.</p>
+    <image src="history.jpg" caption="Selecciona una confirmación y después un archivo modificado para ver su diff." />
+    <p>Selecciona una confirmación y un archivo en el panel Archivos. Diff muestra los cambios que esa confirmación hizo en el archivo. El comando Diff en paralelo cambia la disposición de comparación.</p>
+    <p>Usa las etiquetas de ramas y etiquetas del historial para ver dónde terminó un cambio. Puedes revisar confirmaciones sin cambiar la copia de trabajo actual.</p>
+  </topic>
+  <topic id="branches" title="Crear y cambiar de rama" keywords="copia de trabajo rama nueva renombrar fusionar stash árboles de trabajo">
+    <p>Comprueba la rama actual en el título o en Historial. Elige Rama → Nueva rama (Ctrl+N), escribe un nombre y confirma el punto de partida. Usa Checkout (Ctrl+P) para cambiar a una rama existente.</p>
+    <p>Si Git rechaza el cambio porque se sobrescribirían ediciones locales, revisa Cambios. Confirma las ediciones de la rama actual o apártalas temporalmente con Guardar cambios en stash. Usa Aplicar stash para recuperarlas cuando quieras.</p>
+    <p>Para trabajar en dos ramas a la vez, usa árboles de trabajo independientes. Vista general muestra la ruta, rama y estado de cada copia. Al abrir un árbol, cambia el contexto de Cambios e Historial.</p>
+  </topic>
+  <topic id="remote" title="Obtener, extraer y enviar" keywords="sincronizar publicar remoto origin upstream adelantado atrasado">
+    <p>Usa Obtener para actualizar la vista de ramas remotas. Después, comprueba si la rama actual está adelantada o atrasada antes de decidir cómo sincronizarla.</p>
+    <p>Usa Extraer para incorporar los cambios remotos a la rama actual. Usa Enviar para mandar tus confirmaciones locales a la rama remota seleccionada. Antes de confirmar, revisa el remoto y la rama en el diálogo.</p>
+    <p>Sincronizar rama actual elige una acción según su upstream y si está adelantada o atrasada. Usa Obtener, Extraer y Enviar por separado si quieres controlar cada paso.</p>
+  </topic>
+  <topic id="conflicts" title="Resolver un conflicto de fusión o rebase" keywords="conflicto continuar cancelar mi versión su versión marcar resuelto">
+    <p>Si una fusión o un rebase se detiene por conflictos, abre Cambios. Selecciona un archivo en conflicto y revisa el diff. Combina los cambios en el editor o elige Mi versión o Su versión si el archivo completo debe venir de un lado.</p>
+    <p>Después de editar, elige Marcar como resuelto para el archivo seleccionado. Repite con cada conflicto y luego elige Continuar en la barra de operación. Durante un rebase, Git puede detenerse de nuevo en otra confirmación.</p>
+    <p>Elige Abortar si necesitas cancelar la operación. Lee la confirmación antes de continuar.</p>
+  </topic>
+  <topic id="workspace" title="Organizar un espacio de trabajo" keywords="gitworkspace guardar repositorio copia de trabajo vista general objetivos de inicio">
+    <p>Elige Archivo → Abrir repositorio para añadir copias de trabajo al espacio. Vista general muestra sus ramas y estado. Selecciona una copia para ver su resumen y los objetivos de inicio.</p>
+    <p>Elige Archivo → Guardar espacio de trabajo para guardar la lista de repositorios en un archivo .gitworkspace. Ábrelo después con Archivo → Abrir espacio de trabajo (Ctrl+O). Archivo → Quitar del espacio de trabajo elimina la copia de la lista, pero conserva su carpeta en el disco.</p>
+  </topic>
+</help>

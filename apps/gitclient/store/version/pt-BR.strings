@@ -1,0 +1,3 @@
+"description" = "Veja quais projetos precisam de atenção. O Orion Git Client mostra a branch atual, as alterações locais e os commits a enviar ou receber em cada repositório e árvore de trabalho.\n\nCompare versões e escolha arquivos inteiros ou alterações específicas para o próximo commit. Explore o histórico por branch e confira os arquivos modificados em cada commit sem trocar de branch.\n\nAbra um repositório local ou clone um remoto. O Git já vem incluído e você pode trabalhar localmente sem criar uma conta.";
+"keywords" = "repositório,branch,diff,histórico,merge,versões,código,desenvolvimento,worktree";
+"supportUrl" = "https://corepunch.github.io/orion-ui/gitclient/support.html";

@@ -271,9 +271,10 @@ static void test_ribbon_declaration(void) {
   const char *menus = "<menus><menu name=\"file\" label=\"File\"><item name=\"new\" label=\"New...\" shortcut=\"Ctrl+N\"/>"
     "<item name=\"quit\" label=\"Exit\"/></menu><menu name=\"edit\" label=\"Edit\"><item name=\"find\" label=\"Find\"/>"
     "<item name=\"inspect\" label=\"Inspect\"/><item name=\"lost\" label=\"Lost\"/></menu>"
-    "<menu name=\"view\" label=\"View\"><item name=\"zoom\" label=\"Zoom\"/></menu></menus>";
+    "<menu name=\"view\" label=\"View\"><item name=\"zoom\" label=\"Zoom\"/></menu>"
+    "<menu name=\"other\" label=\"Other\"><item name=\"unused\" label=\"Unused\"/></menu></menus>";
   char fixture[6000];
-  snprintf(fixture, sizeof(fixture), "<orion>%s<ribbon layout=\"simplified\"><ApplicationMenu menu=\"file\"/>"
+  snprintf(fixture, sizeof(fixture), "<orion>%s<ribbon layout=\"simplified\"><ApplicationMenu menu=\"file\"/><Menu menu=\"edit\"/>"
     "<QuickAccessToolbar><Button command=\"file.new\" icon=\"page-plus\"/></QuickAccessToolbar>"
     "<Tab label=\"Home\"><Group label=\"Editing\"><Button command=\"edit.find\" icon=\"search\" text=\"Find\" size=\"large\" toggle=\"true\"/>"
     "<Separator/><Button command=\"file.new\"/><DropDown menu=\"view\" text=\"View\"/></Group></Tab>"
@@ -286,12 +287,16 @@ static void test_ribbon_declaration(void) {
   ASSERT_TRUE(contains(out, "{ RIBBON_ITEM_DROPDOWN, 0, NULL, \"View\", NULL, 0, MENU_VIEW_ITEMS, ARRAY_LEN(MENU_VIEW_ITEMS), NULL }"));
   ASSERT_TRUE(contains(out, "{ RIBBON_ITEM_SEPARATOR }"));
   ASSERT_TRUE(contains(out, ".menu_label = \"File\", .menu_items = MENU_FILE_ITEMS"));
-  ASSERT_TRUE(contains(out, ".quick_access = &test_ribbon_quick_access, .layout = RIBBON_LAYOUT_SIMPLIFIED"));
+  ASSERT_TRUE(contains(out, "static const menu_def_t test_ribbon_row_menus[]"));
+  ASSERT_TRUE(contains(out, ".row_menus = test_ribbon_row_menus, .row_menu_count = ARRAY_LEN(test_ribbon_row_menus)"));
+  ASSERT_TRUE(contains(out, ".quick_access = &test_ribbon_quick_access"));
+  ASSERT_TRUE(contains(out, ".layout = RIBBON_LAYOUT_SIMPLIFIED"));
   ASSERT_TRUE(contains(out, "#define TEST_RIBBON_CONTEXT_TABLE (1u << 0)"));
   ASSERT_TRUE(contains(out, "{ \"Table\", test_ribbon_tab1_groups, ARRAY_LEN(test_ribbon_tab1_groups), TEST_RIBBON_CONTEXT_TABLE, 0 }"));
   ASSERT_TRUE(contains(out, "{ \"Home\", test_ribbon_tab0_groups, ARRAY_LEN(test_ribbon_tab0_groups), 0, 0 }"));
   ASSERT_TRUE(contains(out, "{ \"Inspect\", test_ribbon_tab2_groups, ARRAY_LEN(test_ribbon_tab2_groups), 0, ID_EDIT_INSPECT }"));
-  ASSERT_TRUE(contains(out, "warning: command 'edit.lost' is not reachable from the ribbon"));
+  ASSERT_FALSE(contains(out, "warning: command 'edit.lost' is not reachable from the ribbon"));
+  ASSERT_TRUE(contains(out, "warning: command 'other.unused' is not reachable from the ribbon"));
   ASSERT_FALSE(contains(out, "'edit.find' is not reachable"));
   ASSERT_FALSE(contains(out, "'edit.inspect' is not reachable"));
   ASSERT_FALSE(contains(out, "'view.zoom' is not reachable"));
@@ -300,6 +305,7 @@ static void test_ribbon_declaration(void) {
     { "<ribbon><Tab label=\"T\" command=\"edit.nope\"><Group/></Tab></ribbon>", "a <Tab> command must name a declared command" },
     { "<ribbon><Tab label=\"T\"><Group><DropDown menu=\"nope\" text=\"X\"/></Group></Tab></ribbon>", "naming a declared menu" },
     { "<ribbon><ApplicationMenu menu=\"nope\"/></ribbon>", "<ApplicationMenu" },
+    { "<ribbon><Menu menu=\"nope\"/><Tab label=\"T\"><Group/></Tab></ribbon>", "top-row <Menu>" },
     { "<ribbon><Tab><Group/></Tab></ribbon>", "needs a label" },
     { "<ribbon layout=\"tall\"/>", "classic or simplified" },
     { "<ribbon><Tab label=\"T\" context=\"two words\"><Group/></Tab></ribbon>", "context is an identifier" },
@@ -393,6 +399,19 @@ static void test_activity_page_bindings(void) {
     ASSERT_TRUE(run_orionc(fixture, "bad_pages", out, sizeof(out)) != 0);
     ASSERT_TRUE(contains(out, cases[i][6]));
   }
+  PASS();
+}
+
+static void test_direct_page_bindings(void) {
+  TEST("orionc: direct host Pages bind commands without an ActivityBar");
+  const char *fixture = "<orion><menus><menu name=\"view\"><item name=\"details\" label=\"Details\"/></menu></menus>"
+    "<forms><form name=\"main\" width=\"400\" role=\"host\" active-page=\"details\"><Page form=\"details\" command=\"view.details\"/></form>"
+    "<form name=\"details\" width=\"400\" role=\"page\" focus=\"editor\"><TextEdit name=\"editor\"/></form></forms></orion>";
+  char out[16000];
+  ASSERT_EQUAL(run_orionc(fixture, "direct_pages", out, sizeof(out)), 0);
+  ASSERT_TRUE(contains(out, "{ ID_VIEW_DETAILS, 0, \"details\", &test_details_form, ID_DETAILS_EDITOR }"));
+  ASSERT_TRUE(contains(out, ".initial_page = ID_VIEW_DETAILS"));
+  ASSERT_TRUE(contains(out, ".page_binding_count = 1"));
   PASS();
 }
 
@@ -514,6 +533,7 @@ int main(void) {
     test_tutorial_declaration();
     test_large_control_manifest();
     test_activity_page_bindings();
+    test_direct_page_bindings();
     test_page_metadata();
     test_pane_toolbar_declaration();
     test_content_column_width();

@@ -1,0 +1,3 @@
+"description" = "Welche Arbeitskopie braucht Ihre Aufmerksamkeit? Orion Git Client zeigt für jedes Repository und jeden Worktree den aktuellen Branch, lokale Änderungen und ausstehende Commits zum Senden oder Abrufen.\n\nPrüfen Sie den Diff und merken Sie ganze Dateien oder einzelne Änderungen für den nächsten Commit vor. Durchsuchen Sie den Verlauf eines Branches und öffnen Sie ältere Commits, ohne den aktuellen Branch zu wechseln.\n\nÖffnen Sie ein lokales Repository oder klonen Sie ein entferntes. Git ist integriert. Für lokale Arbeiten benötigen Sie kein Konto.";
+"keywords" = "Repository,Branch,Diff,Verlauf,Versionierung,Quellcode,Entwicklung,Worktree,Merge";
+"supportUrl" = "https://corepunch.github.io/orion-ui/gitclient/support.html";

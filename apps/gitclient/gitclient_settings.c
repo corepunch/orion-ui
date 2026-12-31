@@ -14,6 +14,9 @@ void gc_recent_load(void) {
     if (line[0]) strncpy(gc->recent_repos[gc->recent_repo_count++], line, 511);
     if (!nl) break; line = nl + 1;
   }
+#if defined(GITCLIENT_APP_STORE) && defined(__APPLE__)
+  gc_store_access_prune(gc->recent_repos, gc->recent_repo_count);
+#endif
 }
 
 void gc_recent_save(void) {
@@ -23,17 +26,44 @@ void gc_recent_save(void) {
     int n = snprintf(buf + used, sizeof(buf) - used, "%s\n", gc->recent_repos[i]);
     if (n <= 0 || (size_t)n >= sizeof(buf) - used) break; used += (size_t)n;
   }
-  axSettingsSave(GC_SETTINGS_FILE, buf, used);
+  if (!axSettingsSave(GC_SETTINGS_FILE, buf, used)) return;
+#if defined(GITCLIENT_APP_STORE) && defined(__APPLE__)
+  gc_store_access_prune(gc->recent_repos, gc->recent_repo_count);
+#endif
 }
 
 void gc_recent_add(const char *path) {
   gc_state_t *gc = g_gc; if (!gc || !path || !path[0]) return;
+#if defined(GITCLIENT_APP_STORE) && defined(__APPLE__)
+  if (!gc->ephemeral && !gc_store_access_ensure(path)) return;
+#endif
   int found = -1; for (int i = 0; i < gc->recent_repo_count; i++)
     if (!strcmp(gc->recent_repos[i], path)) { found = i; break; }
   if (found < 0) found = gc->recent_repo_count < GC_MAX_RECENT_REPOS ? gc->recent_repo_count++ : GC_MAX_RECENT_REPOS - 1;
   for (int i = found; i > 0; i--) memcpy(gc->recent_repos[i], gc->recent_repos[i - 1], 512);
   strncpy(gc->recent_repos[0], path, 511); gc->recent_repos[0][511] = 0; gc_recent_save();
 }
+
+#if defined(GITCLIENT_APP_STORE) && defined(__APPLE__)
+bool gc_store_access_authorize(const char *path) {
+  if (g_gc && g_gc->ephemeral) return true;
+  if (gc_store_access_ensure(path)) return true;
+  if (!g_gc || !g_gc->main_win) return false;
+  message_box(g_gc->main_win,
+    ui_tr("Select this repository folder to restore access."),
+    ui_tr("Repository Access"), MB_OK);
+  char selected[512] = {0}, expected[512] = {0}, actual[512] = {0};
+  if (!git_path_absolute(path, expected, sizeof(expected)))
+    snprintf(expected, sizeof(expected), "%s", path);
+  snprintf(selected, sizeof(selected), "%s", expected);
+  openfilename_t ofn = {0};
+  ofn.lStructSize = sizeof(ofn); ofn.lpstrFile = selected; ofn.nMaxFile = sizeof(selected);
+  ofn.Flags = OFN_PICKFOLDER;
+  if (!get_folder_name(&ofn)) return false;
+  if (!git_path_absolute(selected, actual, sizeof(actual))) snprintf(actual, sizeof(actual), "%s", selected);
+  return !strcmp(expected, actual) && gc_store_access_ensure(actual);
+}
+#endif
 
 static void gc_ws_trim(char *line) {
   size_t n = strlen(line);
@@ -148,8 +178,14 @@ bool gc_workspace_write(const char *file, char (*paths)[512], int count) {
 }
 
 bool gc_workspace_add(const char *path) {
+#if defined(GITCLIENT_APP_STORE) && defined(__APPLE__)
+  if (!gc_store_access_authorize(path)) return false;
+#endif
   char checkout[512], main_root[512];
   if (!git_locate(path, checkout, sizeof(checkout), main_root, sizeof(main_root))) return false;
+#if defined(GITCLIENT_APP_STORE) && defined(__APPLE__)
+  if (!gc_store_access_authorize(main_root)) return false;
+#endif
   (void)checkout;
   if (gc_workspace_contains(main_root)) return true;
   return gc_workspace_insert(main_root, true, true);
@@ -166,6 +202,15 @@ bool gc_workspace_remove(const char *path) {
     gc->workspace[--gc->workspace_count][0] = 0;
     gc->workspace_dirty = true;
     gc_update_title();
+#if defined(GITCLIENT_APP_STORE) && defined(__APPLE__)
+    int recent = 0;
+    for (int j = 0; j < gc->recent_repo_count; j++) if (strcmp(gc->recent_repos[j], path)) {
+      if (recent != j) memcpy(gc->recent_repos[recent], gc->recent_repos[j], sizeof(gc->recent_repos[0]));
+      recent++;
+    }
+    gc->recent_repo_count = recent;
+    gc_recent_save();
+#endif
     return true;
   }
   return false;
@@ -202,15 +247,21 @@ bool gc_workspace_open(const char *file, bool confirm) {
     return false;
   }
   if (confirm && gc_workspace_unsaved() && gc->main_win &&
-      message_box(gc->main_win, "The current workspace has unsaved repositories. Replace it?",
-                  "Open Workspace", MB_YESNO) != IDYES) return false;
+      message_box(gc->main_win, ui_tr("The current workspace has unsaved repositories. Replace it?"),
+                  ui_tr("Open Workspace"), MB_YESNO) != IDYES) return false;
   gc->workspace_count = 0;
   gc->workspace_dirty = false;
   for (int i = 0; i < n; i++) {
+#if defined(GITCLIENT_APP_STORE) && defined(__APPLE__)
+    if (!gc_store_access_authorize(roots[i])) continue;
+#endif
     char checkout[512], main_root[512];
-    if (git_locate(roots[i], checkout, sizeof(checkout), main_root, sizeof(main_root)))
+    if (git_locate(roots[i], checkout, sizeof(checkout), main_root, sizeof(main_root))) {
+#if defined(GITCLIENT_APP_STORE) && defined(__APPLE__)
+      if (!gc_store_access_authorize(main_root)) continue;
+#endif
       gc_workspace_insert(main_root, true, false);
-    else gc_workspace_insert(roots[i], false, false);
+    } else gc_workspace_insert(roots[i], false, false);
   }
   strncpy(gc->workspace_file, file, sizeof(gc->workspace_file) - 1);
   gc->workspace_file[sizeof(gc->workspace_file) - 1] = 0;
