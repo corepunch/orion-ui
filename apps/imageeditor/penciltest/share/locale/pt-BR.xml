@@ -157,4 +157,5 @@
   <string source="Scrub frames" where="code">Percorrer quadros</string>
   <string source="Previous Frame" where="code">Quadro anterior</string>
   <string source="Next Frame" where="code">Próximo quadro</string>
+  <string source="Flipbook Mini" where="code">Flipbook mini</string>
 </strings>

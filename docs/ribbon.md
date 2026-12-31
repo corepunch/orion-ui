@@ -229,7 +229,8 @@ window_t *grid = (window_t *)send_message(ribbon, rbGetControl, ID_RIBBON_COLORS
 When the window is too narrow, a group that shrinks a step drops its controls'
 readouts (a `<Label>` drops its caption instead). After the buttons have shrunk
 too, the controls that measure themselves are asked to make do with less: a
-palette narrows and pages its colours. A control of declared width keeps it.
+palette narrows and pages its colours. A control of declared width keeps it. Ribbon band height is owned by shared
+theme metrics, never by the application's item count or hosted controls.
 
 ## Contextual tabs
 
@@ -342,7 +343,9 @@ PencilTest's standalone editor opens documents fitted to the available canvas.
 The floating Flipbook mini contains play/pause, a notched relative scrub
 wheel, and previous/next frame, in that order. Tooltips use concise action
 names. There is no frame-count label in the mini.
-The ordinary floating toolbar starts vertically at the left of the canvas.
+The ordinary floating toolbar is hidden initially. The Flipbook Mini toggle
+in Quick Access and Animation shows or hides it; the first reveal is vertical
+at the left of the canvas, and subsequent reveals retain its placement.
 Drag the wheel up to advance and down to rewind (left/right when horizontal),
 without jumping on initial contact. The standard grip moves the toolbar;
 left/right edges snap vertically, the top edge horizontally, and releasing

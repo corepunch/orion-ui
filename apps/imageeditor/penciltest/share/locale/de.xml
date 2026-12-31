@@ -157,4 +157,5 @@
   <string source="Scrub frames" where="code">Bilder durchblättern</string>
   <string source="Previous Frame" where="code">Vorheriges Bild</string>
   <string source="Next Frame" where="code">Nächstes Bild</string>
+  <string source="Flipbook Mini" where="code">Mini-Daumenkino</string>
 </strings>

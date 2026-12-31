@@ -157,4 +157,5 @@
   <string source="Scrub frames" where="code">Scorri fotogrammi</string>
   <string source="Previous Frame" where="code">Fotogramma precedente</string>
   <string source="Next Frame" where="code">Fotogramma successivo</string>
+  <string source="Flipbook Mini" where="code">Mini flipbook</string>
 </strings>

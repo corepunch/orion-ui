@@ -203,6 +203,13 @@ static void test_layouts(void) {
   ASSERT_EQUAL(send_message(ribbon, rbGetLayout, 0, NULL), RIBBON_LAYOUT_SIMPLIFIED);
   int simple = ribbon_height(ribbon);
   ASSERT(simple < classic, "one row is shorter");
+  irect16_t metric_tab;
+  ASSERT_TRUE(send_message(ribbon, rbGetTabRect, 0, &metric_tab));
+  ASSERT_EQUAL(simple, metric_tab.h + ui_px("Ribbon", "padding-top") +
+               ui_px("Ribbon", "padding-bottom") + ui_px("Ribbon::button", "--single-height"));
+  ASSERT_TRUE(send_message(ribbon, rbSetActiveTab, 1, NULL));
+  ASSERT_EQUAL(ribbon_height(ribbon), simple); // content never determines chrome thickness
+  ASSERT_TRUE(send_message(ribbon, rbSetActiveTab, 0, NULL));
   large = item_rect(ribbon, ID_NEW); open = item_rect(ribbon, ID_OPEN); save = item_rect(ribbon, ID_SAVE);
   ASSERT(large.y == open.y && open.y == save.y && large.x + large.w <= open.x && open.x + open.w <= save.x, "commands sit in one row");
   ASSERT(large.w > open.w, "a large button keeps its caption; small ones show their icon");
@@ -292,6 +299,7 @@ static void test_hosted_controls(void) {
   window_t *ribbon = create_window("ribbon", WINDOW_NOTITLE | WINDOW_NORESIZE, MAKERECT(0, 0, 900, 200), NULL, host_proc, 0, (void *)&kHostRibbon);
   ASSERT_NOT_NULL(ribbon);
   show_window(ribbon, true);
+  int band_height = ribbon_height(ribbon);
   window_t *slider = (window_t *)send_message(ribbon, rbGetControl, ID_SIZE, NULL);
   window_t *grid = (window_t *)send_message(ribbon, rbGetControl, ID_COLORS, NULL);
   ASSERT_NOT_NULL(slider);
@@ -317,6 +325,7 @@ static void test_hosted_controls(void) {
   int empty = grid->frame.w;
   send_message(grid, swSetColors, 40, colors);
   send_message(ribbon, rbUpdateLayout, 0, NULL);
+  ASSERT_EQUAL(ribbon_height(ribbon), band_height);
   irect16_t palette = item_rect(ribbon, ID_COLORS);
   layout_measure_t rows = {.avail_h = palette.h};
   send_message(grid, evMeasure, 0, &rows);
@@ -353,6 +362,7 @@ static void test_hosted_controls(void) {
   ASSERT_FALSE(window_has_state(slider, WINDOW_STATE_DISABLED));
 
   send_message(ribbon, rbSetActiveTab, 1, NULL);
+  ASSERT_EQUAL(ribbon_height(ribbon), band_height);
   ASSERT(!window_has_state(slider, WINDOW_STATE_VISIBLE) && !window_has_state(grid, WINDOW_STATE_VISIBLE), "another tab's controls hide");
   send_message(ribbon, rbSetActiveTab, 0, NULL);
   ASSERT_TRUE(window_has_state(slider, WINDOW_STATE_VISIBLE));

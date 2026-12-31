@@ -113,7 +113,8 @@ window_t *create_timeline_window(void) {
   if (send_message(win, tbGetIdealSize, 0, &ideal)) resize_window(win, ideal.w, ideal.h);
   dock_window(win, DOCK_FLOAT, DOCK_EDGE(DOCK_LEFT) | DOCK_EDGE(DOCK_RIGHT) | DOCK_EDGE(DOCK_TOP),
               DOCK_TOOLBAR | DOCK_FLOAT_SNAP, 0, 0);
-  show_window(win, true);
+  // The progress strip stays visible; the floating mini is opt-in.
+  show_window(win, false);
   dock_float_aligned(win, DOCK_ALIGN_START, DOCK_ALIGN_CENTER);
   timeline_toolbar_sync();
   return win;

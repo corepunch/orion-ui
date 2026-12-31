@@ -56,7 +56,13 @@ static void test_ribbon_and_timeline_chrome(void) {
   ASSERT(!g_app->tool_win && !g_app->color_win && !g_app->tool_options_win, "no rail, colour strip or options strip");
   window_t *timeline = g_app->timeline_win;
   ASSERT_NOT_NULL(timeline);
+  ASSERT_FALSE(window_has_state(timeline, WINDOW_STATE_VISIBLE));
+  ASSERT_EQUAL(state(ID_ANIM_FLIPBOOK_MINI), 0);
+  ASSERT_EQUAL(send_message(g_app->main_toolbar_win, tbGetState, ID_ANIM_FLIPBOOK_MINI, NULL), 0);
+  send_message(g_app->main_toolbar_win, evCommand, MAKEDWORD(ID_ANIM_FLIPBOOK_MINI, btnClicked), NULL);
   ASSERT_TRUE(window_has_state(timeline, WINDOW_STATE_VISIBLE));
+  ASSERT_EQUAL(state(ID_ANIM_FLIPBOOK_MINI), TBSTATE_CHECKED);
+  ASSERT_EQUAL(send_message(g_app->main_toolbar_win, tbGetState, ID_ANIM_FLIPBOOK_MINI, NULL), TBSTATE_CHECKED);
   ASSERT_TRUE(dock_is_floating(timeline));
   ASSERT_TRUE(timeline->frame.w < timeline->frame.h);
   toolbar_state_t *timeline_state = window_toolbar_state(timeline);
@@ -85,6 +91,19 @@ static void test_ribbon_and_timeline_chrome(void) {
   ASSERT_EQUAL(timeline->frame.y + timeline->frame.h / 2, area.y + area.h / 2);
   ASSERT_EQUAL(progress->frame.y + progress->frame.h, 758);
   ASSERT_TRUE(timeline->frame.y + timeline->frame.h <= progress->frame.y);
+  click_item(ID_MODE_ANIMATION);
+  click_item(ID_ANIM_FLIPBOOK_MINI);
+  ASSERT_FALSE(window_has_state(timeline, WINDOW_STATE_VISIBLE));
+  ASSERT_EQUAL(state(ID_ANIM_FLIPBOOK_MINI), 0);
+  ASSERT_EQUAL(send_message(g_app->main_toolbar_win, tbGetState, ID_ANIM_FLIPBOOK_MINI, NULL), 0);
+  ASSERT_TRUE(window_has_state(progress, WINDOW_STATE_VISIBLE));
+  irect16_t hidden_area = imageeditor_document_workspace_rect();
+  ASSERT_EQUAL(memcmp(&area, &hidden_area, sizeof(area)), 0);
+  click_item(ID_ANIM_FLIPBOOK_MINI);
+  ASSERT_TRUE(window_has_state(timeline, WINDOW_STATE_VISIBLE));
+  ASSERT_EQUAL(state(ID_ANIM_FLIPBOOK_MINI), TBSTATE_CHECKED);
+  ASSERT_EQUAL(send_message(g_app->main_toolbar_win, tbGetState, ID_ANIM_FLIPBOOK_MINI, NULL), TBSTATE_CHECKED);
+  click_item(ID_MODE_PENCIL);
   // One row by default; three rows and the fold are a click away, and the drawing follows.
   ASSERT_EQUAL(send_message(rb, rbGetLayout, 0, NULL), RIBBON_LAYOUT_SIMPLIFIED);
   int one_row = area.y;
@@ -319,6 +338,9 @@ static void test_timeline_scrub(void) {
   ASSERT_NOT_NULL(doc);
   window_t *mini = g_app->timeline_win, *progress = g_app->timeline_progress_win;
   ASSERT_NOT_NULL(mini); ASSERT_NOT_NULL(progress);
+  ASSERT_FALSE(window_has_state(mini, WINDOW_STATE_VISIBLE));
+  send_message(g_app->main_toolbar_win, evCommand, MAKEDWORD(ID_ANIM_FLIPBOOK_MINI, btnClicked), NULL);
+  ASSERT_TRUE(window_has_state(mini, WINDOW_STATE_VISIBLE));
   for (int i = 0; i < 30; ++i) handle_menu_command(ID_ANIM_NEW_FRAME);
   ASSERT_EQUAL(doc->anim->frame_count, 31);
   toolbar_state_t *tb = window_toolbar_state(mini);
@@ -395,6 +417,14 @@ static void test_timeline_scrub(void) {
   ASSERT_EQUAL(window_toolbar_state(mini)->orientation, TOOLBAR_HORIZONTAL);
   int normal_band = toolbar_effective_bsz(mini) + 2 * toolbar_effective_padding(mini);
   ASSERT_EQUAL(mini->frame.h, normal_band);
+  irect16_t snapped = mini->frame;
+  send_message(g_app->main_toolbar_win, evCommand, MAKEDWORD(ID_ANIM_FLIPBOOK_MINI, btnClicked), NULL);
+  ASSERT_FALSE(window_has_state(mini, WINDOW_STATE_VISIBLE));
+  ASSERT_TRUE(window_has_state(progress, WINDOW_STATE_VISIBLE));
+  send_message(g_app->main_toolbar_win, evCommand, MAKEDWORD(ID_ANIM_FLIPBOOK_MINI, btnClicked), NULL);
+  ASSERT_TRUE(window_has_state(mini, WINDOW_STATE_VISIBLE));
+  ASSERT_EQUAL(memcmp(&snapped, &mini->frame, sizeof(snapped)), 0);
+  ASSERT_EQUAL(window_toolbar_state(mini)->orientation, TOOLBAR_HORIZONTAL);
   ASSERT_FALSE(jog->flags & SLIDER_VERTICAL);
   ASSERT_TRUE(!strcmp(window_toolbar_state(mini)->items[1].tooltip, ui_tr("Scrub frames")));
   ASSERT_TRUE(get_window_item(mini, slider_ident) == jog);

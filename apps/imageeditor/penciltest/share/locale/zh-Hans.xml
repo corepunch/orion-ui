@@ -157,4 +157,5 @@
   <string source="Scrub frames" where="code">浏览帧</string>
   <string source="Previous Frame" where="code">上一帧</string>
   <string source="Next Frame" where="code">下一帧</string>
+  <string source="Flipbook Mini" where="code">迷你翻页动画</string>
 </strings>

@@ -146,6 +146,7 @@
         <item name="loop" label="[ ] Loop" />
         <item name="onion_skin" label="Onion Skin Settings..." />
         <item name="trace" label="Trace Onion Skin" />
+        <item name="flipbook_mini" label="Flipbook Mini" if="IMAGEEDITOR_BW &amp;&amp; !defined(BUILD_AS_GEM)" />
         <Separator />
         <item name="export_gif" label="Export GIF..." />
         <item name="export_apng" label="Export APNG..." />
@@ -243,6 +244,7 @@
         <Button name="next" command="anim.next_frame" icon="fast-arrow-right" tooltip="Next Frame" />
         <Button name="new_frame" command="anim.new_frame" icon="phosphor-plus" tooltip="New Frame" />
         <Button name="trace" command="anim.trace" icon="droplet-half" tooltip="Onion skin" />
+        <Button name="flipbook_mini" command="anim.flipbook_mini" icon="media-image-list" tooltip="Flipbook Mini" />
       </QuickAccessToolbar>
       <Tab label="Pencil" command="mode.pencil">
         <Group label="Pencil">
@@ -293,6 +295,7 @@
           <Button command="anim.play" icon="phosphor-play-fill" checked-icon="phosphor-pause-fill" text="Play" size="large" />
           <Button command="anim.prev_frame" icon="fast-arrow-left" text="Previous" />
           <Button command="anim.next_frame" icon="fast-arrow-right" text="Next" />
+          <Button command="anim.flipbook_mini" icon="media-image-list" text="Flipbook Mini" size="large" />
         </Group>
         <Group label="Timing">
           <Label name="speed" text="Speed" value="00fps" />
