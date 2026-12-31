@@ -10,6 +10,6 @@
 
 Shoulder/chest fix: the frame comparison still uses muscle −1; shoulder caps and pectorals now retain joint coverage and visible chest definition. The earlier .62 fallback for missing reference parts exposed skin-coloured arm tips and buried the chest volumes. New geometry regressions require the upper-arm proximal pole to remain inside its shoulder cap and the pectoral front surface to remain outside the central torso.
 
-[Complete screenshot history](history/README.md) contains 70 distinct available references, issue screenshots and historical native renders, including rejected intermediate work. Four early Desktop references are listed as unavailable in its manifest. [Ecstatica II animations](../../imports/animation-review/README.md) cover four different actors.
+The historical screenshot collection, including rejected intermediate work and the accompanying checksum manifest, is kept in the external Scener review archive rather than Git. Use the current renders in this directory for review; do not restore superseded renders to the source tree. [Ecstatica II animations](../../imports/animation-review/README.md) cover four different actors.
 
 The slender villager in Cast and the animation sample now includes documented reconstructed shoulder connections; original decoded records are unchanged.
