@@ -251,10 +251,15 @@ static void test_timeline_scrub(void) {
   ASSERT_EQUAL(doc->anim->active_frame, 11);
   send_message(mini, evCommand, MAKEDWORD(readout_ident, btnClicked), NULL);
   ASSERT_EQUAL(doc->anim->active_frame, 11); // the readout does not open the exposure sheet
+  ASSERT_NULL(g_ui_runtime.modal_window);
   int before = doc->anim->active_frame, undo = doc->undo.count;
   ui_event_t ev = {.message = kEventLeftButtonDown, .x = (window_screen_x(progress) + progress->frame.w / 2) * UI_WINDOW_SCALE,
     .y = (window_screen_y(progress) + 2) * UI_WINDOW_SCALE};
-  dispatch_message(&ev); ev.message = kEventLeftButtonUp; dispatch_message(&ev);
+  dispatch_message(&ev); ev.message = kEventLeftButtonDragged;
+  ev.y -= 90 * UI_WINDOW_SCALE; dispatch_message(&ev);
+  ev.message = kEventLeftButtonUp; dispatch_message(&ev);
+  ASSERT_NULL(g_ui_runtime.modal_window);
+  ASSERT_TRUE(dock_is_floating(mini)); ASSERT_EQUAL(progress->frame.h, 4);
   ASSERT_EQUAL(doc->anim->active_frame, before);
   ASSERT_EQUAL(doc->undo.count, undo); ASSERT_FALSE(doc->drawing);
   ASSERT_NULL(g_ui_runtime.captured);
@@ -395,7 +400,7 @@ static void test_bouncing_ball_example(void) {
   ASSERT_EQUAL(doc->anim->frame_count, 24);
   ASSERT_EQUAL(doc->anim->fps, 12);
   ASSERT_TRUE(doc->anim->loop);
-  // File opening must fit after the ribbon and bottom timeline reserve space.
+  // File opening must fit after the ribbon and bottom progress reserve space.
   irect16_t viewport = get_client_rect(doc->canvas_win);
   frect_t bounds = window_view_bounds(doc->canvas_win);
   ASSERT_TRUE(!doc->win->vscroll.visible && !doc->win->hscroll.visible);
