@@ -175,7 +175,7 @@ static void pencil_color_items(window_t *win) {
   int layer = pencil_has_layers(doc) ? doc->layer.active : IE_LAYER_PENCIL;
   pencil_palette_state_t *st = win->userdata;
   toolbar_item_t items[IE_PENCIL_COLORS + 2];
-  char color_tips[IE_PENCIL_COLORS][40];
+  char color_tips[IE_PENCIL_COLORS][128];
   int count = 0;
   if (layer != IE_LAYER_PENCIL && doc) {
     int indices[255], colors = 0;
@@ -186,7 +186,7 @@ static void pencil_color_items(window_t *win) {
     for (int n = st->page * IE_PENCIL_COLORS; n < MIN(colors, (st->page + 1) * IE_PENCIL_COLORS); n++) {
       int i = indices[n], slot = n % IE_PENCIL_COLORS;
       uint32_t c = doc->ipal.entries[i];
-      snprintf(color_tips[slot], sizeof(color_tips[slot]), "Color %d: #%02X%02X%02X", i, COLOR_R(c), COLOR_G(c), COLOR_B(c));
+      snprintf(color_tips[slot], sizeof(color_tips[slot]), ui_tr("Color %d: #%02X%02X%02X"), i, COLOR_R(c), COLOR_G(c), COLOR_B(c));
       items[count++] = (toolbar_item_t){.type = TOOLBAR_ITEM_CUSTOM,
         .ident = IE_PENCIL_PALETTE_BASE + i, .tooltip = color_tips[slot],
         .style = TOOLBAR_ITEM_FLAG_SMALL};
@@ -359,7 +359,7 @@ void imageeditor_sync_frame_controls(void) {
   }
   send_message(win, tbCheckButton, ID_ANIM_PLAY, (void *)(intptr_t)(ready && anim->playing));
   send_message(win, tbCheckButton, ID_ANIM_TRACE, (void *)(intptr_t)g_app->anim_trace_enabled);
-  char tip[128];
+  char tip[256];
   if (ready) snprintf(tip, sizeof(tip), ui_tr("Frame %d of %d · Cel %u · %d ms: click for the exposure sheet"), anim->active_frame + 1,
     anim->frame_count, anim->frames[anim->active_frame].cel->id, anim->frames[anim->active_frame].delay_ms);
   else snprintf(tip, sizeof(tip), "%s", ui_tr("No animation"));

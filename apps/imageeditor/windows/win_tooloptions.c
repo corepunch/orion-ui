@@ -29,8 +29,8 @@ int imageeditor_layer_tool(int tool) {
 }
 
 static void options_slider_tooltip(window_t *win, int ident, const char *name, int value) {
-  char tip[64];
-  snprintf(tip, sizeof(tip), "%s: %d", name, value);
+  char tip[256];
+  snprintf(tip, sizeof(tip), ui_tr("%s: %d"), name, value);
   toolbar_button_info_t info = {.mask = TBIF_TOOLTIP, .ident = ident, .tooltip = tip};
   send_message(win, tbSetButtonInfo, 0, &info);
 }
@@ -42,14 +42,14 @@ void imageeditor_sync_brush_sliders(window_t *win) {
     slider_range_t range = {0, NUM_BRUSH_SIZES - 1};
     send_message(slider, slSetRange, 0, &range);
     send_message(slider, slSetPos, 0, (void *)(intptr_t)g_app->brush_size);
-    options_slider_tooltip(win, IE_OPT_SIZE, "Size (px)",
+    options_slider_tooltip(win, IE_OPT_SIZE, ui_tr("Size (px)"),
                            2 * kBrushSizes[CLAMP(g_app->brush_size, 0, NUM_BRUSH_SIZES - 1)] + 1);
   }
   if ((slider = get_window_item(win, IE_OPT_OPACITY))) {
     slider_range_t range = {1, 255};
     send_message(slider, slSetRange, 0, &range);
     send_message(slider, slSetPos, 0, (void *)(intptr_t)pencil_opacity());
-    options_slider_tooltip(win, IE_OPT_OPACITY, "Opacity (%)", (pencil_opacity() * 100 + 127) / 255);
+    options_slider_tooltip(win, IE_OPT_OPACITY, ui_tr("Opacity (%)"), (pencil_opacity() * 100 + 127) / 255);
   }
 }
 
@@ -112,11 +112,11 @@ void imageeditor_sync_tool_options(void) {
     send_message(slider, slSetPos, 0, (void *)(intptr_t)(wand ? g_app->wand.spread : fill_gap_to_index(g_app->fill.gap)));
     if (fill) {
       int idx = fill_gap_to_index(g_app->fill.gap);
-      char label[32];
-      snprintf(label, sizeof(label), "Gap %s", fill_gap_name(idx));
+      char label[128];
+      snprintf(label, sizeof(label), ui_tr("Gap %s"), ui_tr(fill_gap_name(idx)));
       options_slider_tooltip(win, IE_OPT_GAP, label, fill_gap_from_index(idx));
     } else {
-      options_slider_tooltip(win, slider->id, "Tolerance", g_app->wand.spread);
+      options_slider_tooltip(win, slider->id, ui_tr("Tolerance"), g_app->wand.spread);
     }
   }
   show_window(win, count > 0);
@@ -170,13 +170,13 @@ result_t win_tool_options_proc(window_t *win, uint32_t msg, uint32_t wparam, voi
       switch (LOWORD(wparam)) {
         case IE_OPT_SPREAD:
           g_app->wand.spread = CLAMP(value, 0, 255);
-          options_slider_tooltip(win, IE_OPT_SPREAD, "Tolerance", g_app->wand.spread);
+          options_slider_tooltip(win, IE_OPT_SPREAD, ui_tr("Tolerance"), g_app->wand.spread);
           break;
         case IE_OPT_GAP: {
           int idx = CLAMP(value, 0, 3);
           g_app->fill.gap = fill_gap_from_index(idx);
-          char label[32];
-          snprintf(label, sizeof(label), "Gap %s", fill_gap_name(idx));
+          char label[128];
+          snprintf(label, sizeof(label), ui_tr("Gap %s"), ui_tr(fill_gap_name(idx)));
           options_slider_tooltip(win, IE_OPT_GAP, label, g_app->fill.gap);
           break;
         }

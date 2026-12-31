@@ -165,4 +165,67 @@
   <string source="Previous Frame" where="code">Предыдущий кадр</string>
   <string source="Next Frame" where="code">Следующий кадр</string>
   <string source="Flipbook Mini" where="code">Мини-флипбук</string>
+  <!-- Exact tooltip keys (including dynamically formatted tips). -->
+  <string source="%s: %d">%s: %d</string>
+  <string source="Animation speed: click to change">Скорость анимации: нажмите для изменения</string>
+  <string source="Antialias selection edges">Сгладить края выделения</string>
+  <string source="Background: the same on every frame">Фон: общий для всех кадров</string>
+  <string source="Brush size">Размер кисти</string>
+  <string source="Color %d: #%02X%02X%02X">Цвет %d: #%02X%02X%02X</string>
+  <string source="Color: ink and paint, over the pencil">Цвет: контур и заливка поверх эскиза</string>
+  <string source="Current frame">Текущий кадр</string>
+  <string source="Delete frame (Shift+Delete / Shift+Backspace)">Удалить кадр (Shift+Delete / Shift+Backspace)</string>
+  <string source="Delete layer">Удалить слой</string>
+  <string source="Duplicate frame (D)">Дублировать кадр (D)</string>
+  <string source="Duplicate layer">Дублировать слой</string>
+  <string source="Ellipse">Эллипс</string>
+  <string source="Eyedropper">Пипетка</string>
+  <string source="FX: in front of everything">FX: поверх всех слоёв</string>
+  <string source="Filled — click for outline">С заливкой: нажмите для контура</string>
+  <string source="Fit on screen">Вписать в экран</string>
+  <string source="Foreground / background colors">Цвета переднего плана и фона</string>
+  <string source="Frame %d of %d · Cel %u · %d ms: click for the exposure sheet">Кадр %d из %d · Цел %u · %d мс: нажмите для экспозиционного листа</string>
+  <string source="GIF">GIF</string>
+  <string source="Gap %s">Зазор %s</string>
+  <string source="Gap detection">Обнаружение зазоров</string>
+  <string source="Hand">Рука</string>
+  <string source="Line">Линия</string>
+  <string source="Magic Wand">Волшебная палочка</string>
+  <string source="Magnifier">Лупа</string>
+  <string source="Move layer down">Переместить слой вниз</string>
+  <string source="Move layer up">Переместить слой вверх</string>
+  <string source="New frame (N)">Новый кадр (N)</string>
+  <string source="New image">Новое изображение</string>
+  <string source="New layer">Новый слой</string>
+  <string source="Next frame (Right)">Следующий кадр (Вправо)</string>
+  <string source="Next palette colors">Следующие цвета палитры</string>
+  <string source="No animation">Нет анимации</string>
+  <string source="Onion skin">Калька</string>
+  <string source="Opacity (%)">Непрозрачность (%)</string>
+  <string source="Open image">Открыть изображение</string>
+  <string source="Outline — click to fill">Контур: нажмите для заливки</string>
+  <string source="Pencil opacity">Непрозрачность карандаша</string>
+  <string source="Pencil: the rough sketch">Карандаш: черновой эскиз</string>
+  <string source="Play / pause (Space)">Воспроизведение / пауза (Пробел)</string>
+  <string source="Polygon">Многоугольник</string>
+  <string source="Previous frame (Left)">Предыдущий кадр (Влево)</string>
+  <string source="Previous palette colors">Предыдущие цвета палитры</string>
+  <string source="Rectangle">Прямоугольник</string>
+  <string source="Rounded rectangle">Скруглённый прямоугольник</string>
+  <string source="Save image">Сохранить изображение</string>
+  <string source="Save image as...">Сохранить изображение как...</string>
+  <string source="Select frame; drag to reorder">Выберите кадр; перетащите для изменения порядка</string>
+  <string source="Selection overlay color">Цвет подсветки выделения</string>
+  <string source="Selection tolerance">Допуск выделения</string>
+  <string source="Shapes">Фигуры</string>
+  <string source="Size (px)">Размер (пкс)</string>
+  <string source="Spraypaint">Распылитель</string>
+  <string source="Text">Текст</string>
+  <string source="Toggle background">Показать / скрыть фон</string>
+  <string source="Toggle mask view">Переключить вид маски</string>
+  <string source="Tolerance">Допуск</string>
+  <string source="Zoom">Масштаб</string>
+  <string source="Zoom in">Увеличить</string>
+  <string source="Zoom out">Уменьшить</string>
+  <string source="Zoom to 100%">Масштаб 100%</string>
 </strings>
