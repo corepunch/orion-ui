@@ -119,4 +119,38 @@
   <string source="Choose Background to paint or add a picture behind every frame.">「背景」を選ぶと、すべてのフレームの背後に絵を描いたり画像を追加したりできます。</string>
   <string source="Choose Animation to see all the artwork together and preview the film.">「アニメーション」を選ぶと、すべての絵を重ねて動画をプレビューできます。</string>
   <string source="Add a frame here, then return to Pencil to draw another pose. Use Play to see the sequence in motion.">ここでフレームを追加し、「鉛筆」に戻って次のポーズを描きます。「再生」で動きを確認できます。</string>
+  <string source="Cel Bank &amp; Exposure Sheet">セルバンクとタイムシート</string>
+  <string source="Exposures">露出</string>
+  <string source="Drawing Bank">セルバンク</string>
+  <string source="Row">行</string>
+  <string source="Cel">セル</string>
+  <string source="ms">ms</string>
+  <string source="Note">メモ</string>
+  <string source="Drawing">作画</string>
+  <string source="Uses">使用数</string>
+  <string source="Selected exposure">選択中の露出</string>
+  <string source="Cel ID:">セルID：</string>
+  <string source="Duration (ms):">時間（ms）：</string>
+  <string source="Exposure note:">メモ：</string>
+  <string source="Apply Row">行を適用</string>
+  <string source="Make Unique">独立セル化</string>
+  <string source="Manage exposures">露出を管理</string>
+  <string source="New Drawing">新規作画</string>
+  <string source="Remove Row">行を削除</string>
+  <string source="Move Up">上へ</string>
+  <string source="Move Down">下へ</string>
+  <string source="Selected drawing">選択中の作画</string>
+  <string source="Cel name:">セル名：</string>
+  <string source="Rename Cel">名前を変更</string>
+  <string source="Delete Unused Cel">未使用セル削除</string>
+  <string source="Use drawing in animation">アニメーションで作画を使用</string>
+  <string source="Choose Cel">セルを選択</string>
+  <string source="Insert Cel">セルを挿入</string>
+  <string source="Changes apply immediately.">変更は直ちに適用されます。</string>
+  <string source="%s drawings · %s exposures · %s FPS · %s s" where="code">作画%s · 露出%s · %s FPS · %s s</string>
+  <string source="Exposures using this drawing: %d" where="code">この作画を使用する露出：%d</string>
+  <string source="Choose Apply Row to replace the current exposure." where="code">「行を適用」で現在の露出を置き換えます。</string>
+  <string source="Changes applied." where="code">変更を適用しました。</string>
+  <string source="Only unused drawings can be deleted." where="code">未使用の作画のみ削除できます。</string>
+  <string source="Use an existing cel and 1–65535 ms." where="code">既存のセルと1〜65535 msを指定してください。</string>
 </strings>
