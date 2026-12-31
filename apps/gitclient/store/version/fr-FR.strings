@@ -1,0 +1,3 @@
+"description" = "Repérez les projets à mettre à jour. Orion Git Client affiche la branche active, les modifications locales et les commits à envoyer ou à récupérer pour chaque dépôt et chaque arbre de travail.\n\nComparez les versions et préparez votre prochain commit en sélectionnant des fichiers entiers ou des modifications précises. Parcourez l’historique par branche et examinez les fichiers modifiés dans un commit sans changer de branche.\n\nOuvrez un dépôt local ou clonez un dépôt distant. Git est intégré et aucun compte n’est nécessaire pour travailler en local.";
+"keywords" = "dépôt,branche,diff,commit,historique,fusion,code source,version,travail,développement";
+"supportUrl" = "https://corepunch.github.io/orion-ui/gitclient/support.html";

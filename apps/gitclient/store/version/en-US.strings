@@ -1,0 +1,3 @@
+"description" = "Find the checkout that needs your attention. Orion Git Client shows repositories and worktrees side by side, with the current branch, local changes and commits waiting to be pushed or pulled.\n\nRead a diff, stage files or individual changes, and check exactly what will go into your next commit. Browse history by branch, open a commit and inspect the files it changed without switching your working branch.\n\nOpen a local repository or clone one from a remote. Git is included. No account is needed for local work.";
+"keywords" = "repository,branch,diff,staging,merge,history,worktree,version control,code,developer";
+"supportUrl" = "https://corepunch.github.io/orion-ui/gitclient/support.html";

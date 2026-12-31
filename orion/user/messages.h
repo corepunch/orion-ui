@@ -660,6 +660,7 @@ enum {
   rbGetControl,                 // wparam = ident of a RIBBON_ITEM_CONTROL; returns its hosted window_t*, or 0
   rbSetValue,                   // wparam = ident of a RIBBON_ITEM_CONTROL; lparam = const char* readout (copied); NULL restores the declared one
   rbUpdateLayout,               // a hosted control now measures differently: lay the tab out again
+  rbGetRowMenuRect,             // wparam = menu index, lparam = irect16_t* out; false if it does not fit
 };
 // Sprite controls (SpriteButton / SpriteSlider): bitmap-skinned variants of Button and Slider.
 // SpriteSlider also answers slSetRange / slSetPos / slGetPos and notifies with sliderValueChanged,

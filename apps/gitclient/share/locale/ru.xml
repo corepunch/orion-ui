@@ -467,4 +467,41 @@
   <string source="Select a file from the commit. This list contains only the paths touched by the selected commit." where="labels">Выберите файл из коммита. В списке видны только файлы, затронутые выбранным коммитом.</string>
   <string source="This pane shows the selected file as it changed in that commit. You can browse earlier work while keeping your current branch and working files." where="labels">В этой панели показаны изменения выбранного файла в коммите. При просмотре истории текущая ветка и рабочие файлы сохраняются.</string>
   <string source="Open a repository to start this tutorial." where="code">Откройте репозиторий, чтобы начать урок.</string>
+  <string source="Repository Access" where="code">Доступ к репозиторию</string>
+  <string source="Select this repository folder to restore access." where="code">Выберите папку репозитория, чтобы восстановить доступ.</string>
+  <string source="Up to date" where="code">Актуально</string>
+  <string source="Prunable" where="code">Можно очистить</string>
+  <string source="Upstream gone" where="code">Удалённая ветка удалена</string>
+  <string source="Unpublished" where="code">Не опубликовано</string>
+  <string source="No worktrees" where="code">Нет рабочих деревьев</string>
+  <string source="Modified" where="code">Изменён</string>
+  <string source="Added" where="code">Добавлен</string>
+  <string source="Deleted" where="code">Удалён</string>
+  <string source="Renamed" where="code">Переименован</string>
+  <string source="Copied" where="code">Скопирован</string>
+  <string source="Conflicted" where="code">Конфликт</string>
+  <string source="Untracked" where="code">Не отслеживается</string>
+  <string source="Type changed" where="code">Тип изменён</string>
+  <string source="Enter a commit summary" where="code">Введите краткое описание коммита</string>
+  <string source="Commit to %s" where="code">Коммит в %s</string>
+  <string source="%d changed files" where="code">Изменено файлов: %d</string>
+  <string source="%d changed file" where="code">Изменён %d файл</string>
+  <string source="Open a repository to commit" where="code">Откройте репозиторий для коммита</string>
+  <string source="Resolve conflicts before committing" where="code">Устраните конфликты перед коммитом</string>
+  <string source="Select one or more files to commit" where="code">Выберите файлы для коммита</string>
+  <string source="Could not create the repository." where="code">Не удалось создать репозиторий.</string>
+  <string source="Could not start clone." where="code">Не удалось начать клонирование.</string>
+  <string source="Enter a Git repository URL." where="code">Введите URL репозитория Git.</string>
+  <string source="Repository folder: %s" where="code">Папка репозитория: %s</string>
+  <string source="Enter a valid name and email address." where="code">Введите корректные имя и адрес электронной почты.</string>
+  <string source="The current workspace has unsaved repositories. Replace it?" where="code">В текущей рабочей области есть несохранённые репозитории. Заменить её?</string>
+  <string source="Open Checkout" where="code">Открыть рабочую копию</string>
+  <string source="No worktrees need attention." where="code">Нет рабочих деревьев, требующих внимания.</string>
+  <string source="Delete local branch &quot;%s&quot;?" where="code">Удалить локальную ветку «%s»?</string>
+  <string source="Git refused to delete this branch. Check that it is merged and not in use by another worktree." where="code">Git отказался удалять эту ветку. Убедитесь, что она слита и не используется в другом рабочем дереве.</string>
+  <string source="Select a local branch in History first." where="code">Сначала выберите локальную ветку в истории.</string>
+  <string source="No open issues" where="code">Открытых задач нет</string>
+  <string source="No open pull requests" where="code">Открытых запросов на слияние нет</string>
+  <string source="Could not load GitHub data. Check your connection and sign in with gh auth login." where="code">Не удалось загрузить данные GitHub. Проверьте подключение и войдите с помощью gh auth login.</string>
+  <string source="Discard File" where="code">Отменить изменения в файле</string>
 </strings>

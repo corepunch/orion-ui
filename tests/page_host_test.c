@@ -54,6 +54,16 @@ static const page_handler_t activity_handlers[] = {
   {"first", test_activity_page_proc}, {"second", test_activity_page_proc},
 };
 
+static const page_binding_t direct_page_bindings[] = {
+  {ACT_FIRST, 0, "first", &activity_page_form, EDIT_FIRST},
+  {ACT_SECOND, 0, "second", &activity_page_form, EDIT_FIRST},
+};
+static const form_def_t direct_page_host_form = {
+  .name = "DirectHost", .width = 500, .height = 300, .role = WINDOW_ROLE_HOST,
+  .flags = WINDOW_AUTO_LAYOUT, .page_bindings = direct_page_bindings,
+  .page_binding_count = ARRAY_LEN(direct_page_bindings), .initial_page = ACT_FIRST,
+};
+
 static window_t *make_page_host(void) {
   return create_window_from_form(&page_host_form, 0, 0, NULL, test_page_host_proc, 0, NULL);
 }
@@ -107,6 +117,21 @@ static void test_activity_lifecycle(void) {
   ASSERT_EQUAL(activity_creates, 2);
   destroy_window(host);
   ASSERT_EQUAL(activity_destroys, 2);
+  test_env_shutdown();
+  PASS();
+}
+
+static void test_direct_page_lifecycle(void) {
+  TEST("page host: direct bindings work without an ActivityBar");
+  test_env_init();
+  window_t *host = create_window_from_form(&direct_page_host_form, 0, 0, NULL, test_page_host_proc, 0, NULL);
+  ASSERT_TRUE(page_host_init(host, &direct_page_host_form, activity_handlers, ARRAY_LEN(activity_handlers)));
+  ASSERT_EQUAL(page_host_selection(host), ACT_FIRST);
+  ASSERT_TRUE(page_host_select(host, ACT_SECOND));
+  ASSERT_EQUAL(page_host_selection(host), ACT_SECOND);
+  ASSERT_TRUE(page_host_go(host, -1));
+  ASSERT_EQUAL(page_host_selection(host), ACT_FIRST);
+  destroy_window(host);
   test_env_shutdown();
   PASS();
 }
@@ -354,6 +379,7 @@ static void test_history_and_sidebar(void) {
 int main(void) {
   TEST_START("Activity page host");
   test_activity_lifecycle();
+  test_direct_page_lifecycle();
   test_activity_focus_lifetime();
   test_activity_validation();
   test_page_navigation_and_orientation();

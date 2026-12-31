@@ -1,0 +1,44 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<help version="1" title="Git Client-Hilfe">
+  <topic id="start" title="Mit Git Client beginnen" keywords="Navigation Registerkarten Tastenkürzel Übersicht Änderungen Verlauf GitHub Agenten Arbeitsbereich Repository">
+    <p>Oben wechseln Sie mit fünf Registerkarten zwischen den Ansichten. Übersicht (Ctrl+0), Änderungen (Ctrl+1), Verlauf (Ctrl+2), GitHub (Ctrl+3) und Agenten (Ctrl+4). In Übersicht wählen Sie einen Checkout, unter Änderungen prüfen und committen Sie Ihre Arbeit, Verlauf listet Commits, GitHub zeigt Issues und Pull Requests und Agenten zeigt Agentenaufgaben und Revisionen zur Prüfung.</p>
+    <image src="overview.jpg" caption="Die Übersicht listet die Repositorys und Worktrees im Arbeitsbereich auf." />
+    <heading>Repository öffnen oder klonen</heading>
+    <p>Wählen Sie Datei → Repository öffnen und dann einen vorhandenen Checkout-Ordner. Für eine lokale Kopie eines Remote-Repositorys wählen Sie Datei → Klonen und geben URL und Zielordner an. Doppelklicken Sie in der Übersicht auf einen Checkout, um damit zu arbeiten.</p>
+    <heading>Einführung mit dem Tutorial</heading>
+    <p>Öffnen Sie ein Repository und wählen Sie unter Hilfe „Änderungen prüfen und stagen“ oder „Commit-Verlauf erkunden“. Wählen Sie „Weiter“, um den Hervorhebungen in der laufenden Anwendung zu folgen.</p>
+  </topic>
+  <topic id="commit" title="Änderungen prüfen, stagen und committen" keywords="Änderungen staging nicht gestaged diff Index Zusammenfassung Commit Nachricht">
+    <p>Öffnen Sie „Änderungen“ (Ctrl+1). Wählen Sie eine Datei aus, um den Diff zu sehen. Prüfen Sie hinzugefügte und entfernte Zeilen und markieren Sie die Dateien, die in den nächsten Commit sollen. Entfernen Sie das Häkchen, um eine Datei aus dem Index zu nehmen; ihre Änderungen bleiben erhalten.</p>
+    <image src="changes.jpg" caption="Das Kontrollkästchen einer Datei zeigt den Staging-Status. Wenn Sie eine Datei auswählen, wird ihr Diff geöffnet." />
+    <heading>Commit erstellen</heading>
+    <p>Geben Sie eine kurze Zusammenfassung und bei Bedarf eine längere Beschreibung ein. Prüfen Sie auf der Schaltfläche „Commit“, wie viele Dateien und auf welchem Branch committet werden, und klicken Sie darauf oder drücken Sie Ctrl+Enter.</p>
+    <image src="commit-form.jpg" caption="Die Nachrichtenfelder und die Commit-Schaltfläche befinden sich unter den geänderten Dateien." />
+    <p>Den neuen Commit finden Sie unter „Verlauf“. Nicht gestagte Änderungen bleiben unter „Änderungen“. Um den Commit an ein Remote-Repository zu senden, wählen Sie separat „Push“.</p>
+  </topic>
+  <topic id="history" title="Verlauf lesen und Diffs prüfen" keywords="Commit-Protokoll Graph Revision Autor Hash vergleichen suchen Dateien">
+    <p>Öffnen Sie „Verlauf“ (Ctrl+2). Die Commit-Liste zeigt Zusammenfassungen, Autoren und Datumsangaben. Suchen Sie mit „Suche“ (Ctrl+Shift+F) nach einem Commit oder wählen Sie „Alle Commits“, um weitere Branches einzubeziehen.</p>
+    <image src="history.jpg" caption="Wählen Sie einen Commit und danach eine geänderte Datei aus, um deren Diff zu lesen." />
+    <p>Wählen Sie einen Commit und dann im Bereich „Dateien“ eine Datei aus. „Diff“ zeigt die Änderungen dieser Datei im Commit. Mit „Diff nebeneinander“ ändern Sie die Vergleichsansicht.</p>
+    <p>Anhand der Branch- und Tag-Markierungen im Verlauf sehen Sie, wo eine Änderung gelandet ist. Sie können Commits prüfen, ohne den aktuellen Checkout zu verlassen.</p>
+  </topic>
+  <topic id="branches" title="Branches erstellen und wechseln" keywords="Checkout Branch neu umbenennen zusammenführen stash Worktrees">
+    <p>Prüfen Sie den aktuellen Branch im Fenstertitel oder unter „Verlauf“. Wählen Sie Branch → Neuer Branch (Ctrl+N), geben Sie einen Namen ein und bestätigen Sie den Ausgangspunkt. Mit Checkout (Ctrl+P) wechseln Sie zu einem vorhandenen Branch.</p>
+    <p>Wenn Git den Wechsel ablehnt, weil lokale Änderungen überschrieben würden, prüfen Sie „Änderungen“. Committen Sie Änderungen, die zum aktuellen Branch gehören, oder legen Sie sie mit „Änderungen stagen“ vorübergehend beiseite. Mit „Stash anwenden“ können Sie sie später wiederherstellen.</p>
+    <p>Wenn Sie an zwei Branches gleichzeitig arbeiten möchten, verwenden Sie separate Worktrees. Die Übersicht zeigt für jeden Checkout Pfad, Branch und Arbeitsstatus. Beim Öffnen eines Worktrees wechselt der Arbeitskontext für „Änderungen“ und „Verlauf“.</p>
+  </topic>
+  <topic id="remote" title="Fetch, Pull und Push" keywords="synchronisieren veröffentlichen remote origin upstream voraus hinterher">
+    <p>Mit „Fetch“ aktualisieren Sie Ihre Ansicht der Remote-Branches. Prüfen Sie danach den Vor- oder Rückstand des aktuellen Branches, bevor Sie entscheiden, wie Sie ihn abgleichen.</p>
+    <p>Mit „Pull“ übernehmen Sie Remote-Änderungen in den aktuellen Branch. Mit „Push“ senden Sie lokale Commits an den ausgewählten Remote-Branch. Prüfen Sie vor der Bestätigung Remote und Branch im Dialog.</p>
+    <p>„Aktuellen Branch synchronisieren“ wählt anhand des Upstreams und des Vor- oder Rückstands eine Aktion aus. Verwenden Sie „Fetch“, „Pull“ und „Push“ einzeln, wenn Sie jeden Schritt steuern möchten.</p>
+  </topic>
+  <topic id="conflicts" title="Merge- oder Rebase-Konflikte lösen" keywords="Konflikt fortsetzen abbrechen meine Version ihre Version als gelöst markieren">
+    <p>Wenn ein Merge oder Rebase wegen Konflikten anhält, öffnen Sie „Änderungen“. Wählen Sie eine Konfliktdatei aus und prüfen Sie den Diff. Führen Sie die Änderungen im Editor zusammen oder wählen Sie „Meine Version“ bzw. „Ihre Version“, wenn die ganze Datei von einer Seite übernommen werden soll.</p>
+    <p>Nach der Bearbeitung wählen Sie für die Datei „Als gelöst markieren“. Wiederholen Sie das für jeden Konflikt und wählen Sie dann in der Operationsleiste „Fortsetzen“. Bei einem Rebase kann Git beim nächsten Commit erneut anhalten.</p>
+    <p>Wählen Sie „Abbrechen“, wenn Sie den Vorgang beenden möchten. Lesen Sie die Bestätigung, bevor Sie fortfahren.</p>
+  </topic>
+  <topic id="workspace" title="Einen Arbeitsbereich organisieren" keywords="gitworkspace speichern Repository Checkout Übersicht Startziele">
+    <p>Wählen Sie „Datei“ → „Repository öffnen“, um Checkouts zum Arbeitsbereich hinzuzufügen. Die Übersicht zeigt Branches und Status. Wählen Sie einen Checkout aus, um seine Zusammenfassung und Startziele zu sehen.</p>
+    <p>Wählen Sie „Datei“ → „Arbeitsbereich speichern“, um die Repository-Liste in einer .gitworkspace-Datei zu speichern. Öffnen Sie sie später mit „Datei“ → „Arbeitsbereich öffnen“ (Ctrl+O). „Datei“ → „Aus Arbeitsbereich entfernen“ nimmt einen Checkout aus der Liste, lässt seinen Ordner auf der Festplatte aber bestehen.</p>
+  </topic>
+</help>

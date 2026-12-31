@@ -122,10 +122,18 @@ static void agents_show_selection(void) {
   set_window_item_text(win, ID_AGENTS_PAGE_REVISION, "%s", title);
   set_window_item_text(win, ID_AGENTS_PAGE_SOURCE, "%s", source);
   set_window_item_text(win, ID_AGENTS_PAGE_DETAIL, "%s", detail);
-  agent_button(win, ID_AGENTS_START_BATCH, g_gc->repo && gc_agents_supported());
-  agent_button(win, ID_AGENTS_RUN_REVIEWED, task && view->diff_loaded && !task->work);
-  agent_button(win, ID_AGENTS_OUTPUT, gc_agent_has_output(task));
-  agent_button(win, ID_AGENTS_STOP, task && (task->phase == GC_AGENT_RUNNING || task->phase == GC_AGENT_STOPPING));
+  bool can_start = g_gc->repo && gc_agents_supported();
+  bool can_run = task && view->diff_loaded && !task->work;
+  bool can_output = gc_agent_has_output(task);
+  bool can_stop = task && (task->phase == GC_AGENT_RUNNING || task->phase == GC_AGENT_STOPPING);
+  agent_button(win, ID_AGENTS_START_BATCH, can_start);
+  agent_button(win, ID_AGENTS_RUN_REVIEWED, can_run);
+  agent_button(win, ID_AGENTS_OUTPUT, can_output);
+  agent_button(win, ID_AGENTS_STOP, can_stop);
+  gc_enable_command(ID_AGENTS_START_BATCH, can_start);
+  gc_enable_command(ID_AGENTS_RUN_REVIEWED, can_run);
+  gc_enable_command(ID_AGENTS_OUTPUT, can_output);
+  gc_enable_command(ID_AGENTS_STOP, can_stop);
   window_layout_sync(win);
 }
 

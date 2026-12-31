@@ -27,6 +27,8 @@ void gc_set_view_mode(int tab) {
 static void gc_view_activated(int tab) {
   gc_state_t *gc = g_gc;
   gc->tab = tab;
+  window_t *ribbon = gc->chrome_win ? app_chrome_ribbon(gc->chrome_win) : NULL;
+  if (ribbon) send_message(ribbon, rbSetActiveTab, tab, NULL);
   gc_diff_invalidate();
   gc->history_mode = (tab == GC_TAB_HISTORY);
 
@@ -71,7 +73,7 @@ static void gc_view_activated(int tab) {
   invalidate_window(gc->main_win);
 }
 
-static const char *gc_repo_display_name(const git_repo_t *repo) {
+const char *gc_repo_display_name(const git_repo_t *repo) {
   const char *path = git_repo_path((git_repo_t *)repo);
   const char *slash = path ? strrchr(path, '/') : NULL;
   const char *backslash = path ? strrchr(path, '\\') : NULL;
@@ -136,7 +138,7 @@ int gc_fill_worktree_combo(window_t *combo, const char *select_path, char (*path
     if (have && !strcmp(paths[shown], want)) sel = shown;
     shown++;
   }
-  if (!shown) send_message(combo, cbAddString, 0, (void *)(gc->repo ? "No worktrees" : "No repository"));
+  if (!shown) send_message(combo, cbAddString, 0, (void *)ui_tr(gc->repo ? "No worktrees" : "No repository"));
   else send_message(combo, cbSetCurrentSelection, (uint32_t)sel, NULL);
   invalidate_window(combo);
   return shown;
@@ -175,6 +177,9 @@ void gc_open_checkout(const char *checkout, bool known) {
 void gc_open_repo(const char *path) {
   gc_state_t *gc = g_gc;
   if (!gc || !path || !path[0]) return;
+#if defined(GITCLIENT_APP_STORE) && defined(__APPLE__)
+  if (!gc_store_access_authorize(path)) return;
+#endif
   char checkout[512], main_root[512];
   if (!git_locate(path, checkout, sizeof(checkout), main_root, sizeof(main_root))) {
     message_box(gc->main_win, ui_tr("Not a valid git repository."), ui_tr("Open Repository"), MB_OK);
@@ -322,6 +327,17 @@ void gc_render_status(void) {
   window_t *ribbon = app_chrome_ribbon(gc->chrome_win);
   if (ribbon)
     send_message(ribbon, rbSetBadge, ID_REMOTE_PUSH, (void *)(intptr_t)(gc->repo ? MAX(0, st->ahead) : 0));
+  if (gc->chrome_win) {
+    static const uint16_t needs_repo[] = {
+      ID_REMOTE_SYNC, ID_REMOTE_FETCH, ID_REMOTE_PUSH, ID_REMOTE_PULL, ID_REMOTE_MANAGE,
+      ID_REPO_TERMINAL, ID_REPO_SEARCH, ID_COMMIT_COMMIT, ID_COMMIT_AMEND, ID_COMMIT_UNDO,
+      ID_BRANCH_NEW, ID_BRANCH_CHECKOUT, ID_BRANCH_DELETE_MERGED, ID_BRANCH_REBASE_DEFAULT,
+      ID_TAG_CREATE, ID_TAG_PUSH, ID_VIEW_ALL_COMMITS, ID_VIEW_REFLOG
+    };
+    for (int i = 0; i < ARRAY_LEN(needs_repo); i++) gc_enable_command(needs_repo[i], gc->repo != NULL);
+    gc_enable_command(ID_COMMIT_STASH_POP, gc->repo && gc->stash_win && send_message(gc->stash_win, tvGetRecord, 0, NULL));
+    gc_update_selection_commands();
+  }
 
   char status[768];
   snprintf(status, sizeof(status), "%s", ui_tr("No repository"));
@@ -365,7 +381,7 @@ void gc_render_status(void) {
   }
   send_message(gc->main_win, evStatusBar, 0, (void *)status);
   if (gc->repo && gc->sync_valid)
-    set_window_item_text(gc->main_win, ID_CHANGES_PAGE_COMMIT_NOW, st->detached ? "Commit" : "Commit to %s", st->head);
+    set_window_item_text(gc->main_win, ID_CHANGES_PAGE_COMMIT_NOW, ui_tr(st->detached ? "Commit" : "Commit to %s"), st->head);
   page_changes_update_commit();
 }
 
@@ -402,7 +418,6 @@ result_t gc_main_proc(window_t *win, uint32_t msg,
       win->userdata = gc;
       gc->main_win = win;
 
-      gc->activity_win = get_window_item(win, ID_MAIN_WINDOW_ACTIVITY);
       gc->agent_queue_db = gc_agents_db_create();
       if (!gc->agent_queue_db) return false;
       static const page_handler_t pages[] = {
@@ -445,6 +460,8 @@ result_t gc_main_proc(window_t *win, uint32_t msg,
 
     case evCommand: {
       uint16_t code = (uint16_t)HIWORD(wparam);
+      if (code == RVN_SELCHANGE && (lparam == gc->branches_win || lparam == gc->tags_win || lparam == gc->changes_files_win))
+        gc_update_selection_commands();
       if (code == btnClicked && lparam && ((window_t *)lparam)->flags & WINDOW_TOOLBAR) {
         (void)gc_execute_action(LOWORD(wparam));
         return true;

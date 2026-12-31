@@ -247,7 +247,8 @@ static void free_attrs(attrs_t *a) { for (int i = 0; i < ARRAY_LEN(a->v); i++) f
 static bool is_control(xmlNodePtr parent, xmlNodePtr n) {
   return n && n->type == XML_ELEMENT_NODE && !elem(n, "requires") && !elem(n, "toolbar") && !elem(n, "panetoolbar") &&
          !(elem(parent, "tableview") && (elem(n, "column") || elem(n, "rowicon"))) &&
-         !(elem(parent, "activitybar") && elem(n, "page"));
+         !(elem(parent, "activitybar") && elem(n, "page")) &&
+         !(elem(parent, "form") && elem(n, "page"));
 }
 static bool has_controls(xmlNodePtr n) { EACH_ELEMENT(c, n) if (is_control(n, c)) return true; return false; }
 
@@ -626,8 +627,8 @@ static void emit_activitybars(FILE *f, xmlNodePtr parent, const char *form) {
 }
 
 // ── Ribbon ────────────────────────────────────────────────────────────────────
-// <ribbon> follows the Windows Ribbon framework's markup: an <ApplicationMenu>, a
-// <QuickAccessToolbar>, and <Tab>s of <Group>s holding <Button>, <DropDown> and
+// <ribbon> follows the Windows Ribbon framework's markup: an <ApplicationMenu>,
+// top-row <Menu> references, a <QuickAccessToolbar>, and <Tab>s of <Group>s holding <Button>, <DropDown> and
 // <Separator>. Commands are the menu-declared ones; the ribbon only places them.
 // <Slider>, <Control class> and <Label> host a control or a readout in a group;
 // each takes its ID from name=, as ID_RIBBON_<NAME>. title= is the hosted
@@ -667,6 +668,7 @@ static int ribbon_error(const char *what, const char *detail) {
 // with no menu bar, a command that is on no tab and in no menu the ribbon opens is lost.
 static int validate_ribbon(xmlNodePtr ribbon, xmlNodePtr menus, const action_meta_list_t *meta) {
   int errors = 0, app_menus = 0, quick = 0, contexts = 0;
+  char row_names[32][128]; int row_count = 0;
   bool *reached = calloc((size_t)(meta->n ? meta->n : 1), sizeof(bool));
   char *layout = attr(ribbon, "layout");
   if (layout && !eq(layout, "classic") && !eq(layout, "simplified")) errors += ribbon_error("layout must be classic or simplified, not", layout);
@@ -681,6 +683,20 @@ static int validate_ribbon(xmlNodePtr ribbon, xmlNodePtr menus, const action_met
         if (!elem(ref, "menu") || !find_menu(menus, name)) errors += ribbon_error("an <ApplicationMenu> child must name a declared menu", name);
         for (int i = 0; i < meta->n; i++) if (eq(meta->v[i].category, name)) reached[i] = true;
         free(name);
+      }
+      free(menu);
+    } else if (elem(n, "menu")) {
+      char *menu = attr(n, "menu");
+      if (!find_menu(menus, menu)) errors += ribbon_error("a top-row <Menu> must name a declared menu; got", menu);
+      else if (row_count >= ARRAY_LEN(row_names)) errors += ribbon_error("a ribbon has too many top-row <Menu> references", NULL);
+      else {
+        bool duplicate = false;
+        for (int k = 0; k < row_count; k++) duplicate |= eq(row_names[k], menu);
+        if (duplicate) errors += ribbon_error("top-row menu is listed twice:", menu);
+        else {
+          snprintf(row_names[row_count++], sizeof(row_names[0]), "%s", nz(menu, ""));
+          for (int i = 0; i < meta->n; i++) if (eq(meta->v[i].category, menu)) reached[i] = true;
+        }
       }
       free(menu);
     } else if (elem(n, "quickaccesstoolbar")) {
@@ -718,7 +734,7 @@ static int validate_ribbon(xmlNodePtr ribbon, xmlNodePtr menus, const action_met
       }
       if (groups > 16) errors += ribbon_error("a <Tab> holds at most 16 groups (RIBBON_MAX_GROUPS):", label);
       free(label);
-    } else errors += ribbon_error("holds <ApplicationMenu>, <QuickAccessToolbar> and <Tab>, not", (const char *)n->name);
+    } else errors += ribbon_error("holds <ApplicationMenu>, top-row <Menu>, <QuickAccessToolbar> and <Tab>, not", (const char *)n->name);
   }
   // A ribbon under if= serves one build of several; which commands that build has is not known here.
   char *condition = attr(ribbon, "if");
@@ -741,6 +757,21 @@ static void emit_ribbon(FILE *f, xmlNodePtr ribbon, xmlNodePtr menus, const char
     free(context);
   }
   xmlNodePtr quick = child(ribbon, "quickaccesstoolbar"), app_menu = child(ribbon, "applicationmenu");
+  int row_count = 0;
+  EACH_ELEMENT(row, ribbon) if (elem(row, "menu")) row_count++;
+  if (row_count) {
+    OUT("static const menu_def_t %s_ribbon_row_menus[] = {\n", pre);
+    EACH_ELEMENT(row, ribbon) if (elem(row, "menu")) {
+      char *menu = attr(row, "menu"), scope[128], label[ORIONC_STRING_SIZE];
+      xmlNodePtr def = find_menu(menus, menu);
+      char *raw = attr(def, "label");
+      ident(scope, sizeof(scope), menu, true);
+      cstr(label, sizeof(label), raw);
+      OUT("  { %s, MENU_%s_ITEMS, ARRAY_LEN(MENU_%s_ITEMS) },\n", label, scope, scope);
+      free(menu); free(raw);
+    }
+    LINE("};\n");
+  }
   if (quick) {
     char symbol[256]; snprintf(symbol, sizeof(symbol), "%s_ribbon_quick_access_items", pre);
     emit_toolbar(f, quick, symbol, "application");
@@ -830,6 +861,7 @@ static void emit_ribbon(FILE *f, xmlNodePtr ribbon, xmlNodePtr menus, const char
     free(menu); free(override); free(raw);
   }
   if (quick) OUT(", .quick_access = &%s_ribbon_quick_access", pre);
+  if (row_count) OUT(", .row_menus = %s_ribbon_row_menus, .row_menu_count = ARRAY_LEN(%s_ribbon_row_menus)", pre, pre);
   char *layout = attr(ribbon, "layout");
   OUT(", .layout = %s };\n", eq(layout, "simplified") ? "RIBBON_LAYOUT_SIMPLIFIED" : "RIBBON_LAYOUT_CLASSIC");
   if (condition && *condition) LINE("#endif\n");
@@ -1644,13 +1676,17 @@ static int emit_page_bindings(FILE *f, xmlNodePtr form, const char *prefix, cons
   xmlNodePtr bound_bar = NULL;
   const char *error = NULL;
   snprintf(initial, initial_cap, "0");
-  EACH_ELEMENT(bar, form) if (elem(bar, "activitybar")) {
-    xmlNodePtr toolbar = child(bar, "toolbar");
+  EACH_ELEMENT(bar, form) {
+    bool direct = elem(bar, "page");
+    if (!direct && !elem(bar, "activitybar")) continue;
+    xmlNodePtr toolbar = direct ? NULL : child(bar, "toolbar");
     if (toolbar && child(bar, "page")) {
       fprintf(stderr, "orionc: ActivityBar cannot mix Page entries and Toolbar buttons\n");
       free(role); free(active); return -1;
     }
-    EACH_ELEMENT(button, toolbar ? toolbar : bar) {
+    xmlNodePtr first = direct ? bar : (toolbar ? toolbar : bar)->children;
+    for (xmlNodePtr button = first; button; button = direct ? NULL : button->next) {
+      if (button->type != XML_ELEMENT_NODE) continue;
       char *page = attr(button, toolbar ? "page" : "form");
       if (!page) {
         if (!toolbar && elem(button, "page")) {
@@ -1671,8 +1707,10 @@ static int emit_page_bindings(FILE *f, xmlNodePtr form, const char *prefix, cons
       else if (!(toolbar ? elem(button, "button") : elem(button, "page"))) error = "invalid activity page entry";
       else if (!target) error = "unknown activity page";
       else if (!target_role || !eq(target_role, "page")) error = "activity target requires role=page";
-      else if (!bar_name || !activity_control_id(form, form_id, bar_name, bar_id, sizeof(bar_id))) error = "activity bar requires a name";
-      else if (bound_bar && bound_bar != bar) error = "host requires one bound activity bar";
+      else if (direct && !command) error = "direct Page requires command=";
+      else if (!direct && (!bar_name || !activity_control_id(form, form_id, bar_name, bar_id, sizeof(bar_id)))) error = "activity bar requires a name";
+      else if (direct && bound_bar) error = "cannot mix direct Page entries and ActivityBar page bindings";
+      else if (!direct && count && bound_bar != bar) error = "host requires one bound activity bar";
       else if (xmlHasProp(button, BAD_CAST "if")) error = "conditional activity page bindings are unsupported";
       else if (count >= ARRAY_LEN(commands)) error = "too many activity pages";
       else if (focus && !activity_control_id(target, page_id, focus, focus_id, sizeof(focus_id))) error = "unknown activity focus control";
@@ -1683,7 +1721,8 @@ static int emit_page_bindings(FILE *f, xmlNodePtr form, const char *prefix, cons
         OUT("  { %s, %s, %s, &%s_%s_form, %s },\n", id, bar_id, pageq, prefix, page_id, focus_id);
         snprintf(commands[count], sizeof(commands[count]), "%s", id);
         snprintf(names[count], sizeof(names[count]), "%s", page);
-        count++; bound_bar = bar;
+        count++;
+        if (!direct) bound_bar = bar;
         if (!active && count == 1) snprintf(initial, initial_cap, "%s", id);
         if (active && eq(active, page)) snprintf(initial, initial_cap, "%s", id);
       }

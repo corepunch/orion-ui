@@ -1,0 +1,504 @@
+<?xml version='1.0' encoding='utf-8'?>
+<strings language="fr" decimal="," group=" " date="dd/MM/yyyy">
+  <string source="Agents" where="menu,agents_page">Agents</string>
+  <string source="Start Three Agents..." where="menu,agents_page">Démarrer trois agents...</string>
+  <string source="Agent Output" where="menu,agents_page">Sortie de l’agent</string>
+  <string source="Stop Agent" where="menu,agents_page">Arrêter l’agent</string>
+  <string source="Run Reviewed Revision" where="menu,agents_page">Exécuter la révision examinée</string>
+  <string source="Agent tasks and revision review (Ctrl+4)" where="agents_page">Tâches des agents et examen des révisions (Ctrl+4)</string>
+  <string source="Tasks" where="agents_page">Tâches</string>
+  <string source="Task" where="agents_page">Tâche</string>
+  <string source="Agent" where="agents_page">Agent</string>
+  <string source="Review" where="agents_page">Examiner</string>
+  <string source="Run the default application target from this revision's launch.xml" where="agents_page">Exécuter la cible par défaut de l’application définie dans le launch.xml de cette révision</string>
+  <string source="No agent tasks yet. Start three agents to work on the same revision in parallel, each in its own worktree." where="agents_page">Aucune tâche d’agent pour l’instant. Démarrez trois agents pour travailler en parallèle sur la même révision, chacun dans son propre arbre de travail.</string>
+  <string source="No task selected" where="agents_page">Aucune tâche sélectionnée</string>
+  <string source="Select a task to review the revision its agent saved." where="agents_page">Sélectionnez une tâche pour examiner la révision enregistrée par son agent.</string>
+  <string source="Show the agent's terminal" where="agents_page">Afficher le terminal de l’agent</string>
+  <string source="Stop the running agent" where="agents_page">Arrêter l’agent en cours</string>
+  <string source="Select a task to see the changes its agent made." where="agents_page">Sélectionnez une tâche pour voir les modifications apportées par son agent.</string>
+  <string source="Each agent works on its own task in its own worktree, starting from the current committed revision." where="agent_batch_dialog">Chaque agent travaille sur sa tâche dans son propre arbre de travail, à partir de la révision actuellement validée.</string>
+  <string source="Describe what the first agent should do" where="agent_batch_dialog">Décrivez la tâche du premier agent</string>
+  <string source="Describe what the second agent should do" where="agent_batch_dialog">Décrivez la tâche du deuxième agent</string>
+  <string source="Describe what the third agent should do" where="agent_batch_dialog">Décrivez la tâche du troisième agent</string>
+  <string source="Start Three Agents" where="agent_batch_dialog">Démarrer trois agents</string>
+  <string source="Task 1:" where="agent_batch_dialog">Tâche 1 :</string>
+  <string source="Task 2:" where="agent_batch_dialog">Tâche 2 :</string>
+  <string source="Task 3:" where="agent_batch_dialog">Tâche 3 :</string>
+  <string source="Creating worktree" where="code">Création de l’arbre de travail</string>
+  <string source="Working" where="code">En cours</string>
+  <string source="Stopping" where="code">Arrêt en cours</string>
+  <string source="Stopped" where="code">Arrêté</string>
+  <string source="Saving revision" where="code">Enregistrement de la révision</string>
+  <string source="Preparing launch" where="code">Préparation du lancement</string>
+  <string source="Ready for review" where="code">Prête à examiner</string>
+  <string source="No changes" where="code">Aucune modification</string>
+  <string source="Failed" where="code">Échec</string>
+  <string source="Preparing the checkout at this revision..." where="code">Préparation du checkout à cette révision...</string>
+  <string source="Could not read the revision diff." where="code">Impossible de lire le diff de la révision.</string>
+  <string source="This diff exceeds the viewer limit. The preview is truncated." where="code">Ce diff dépasse la limite d’affichage. L’aperçu est tronqué.</string>
+  <string source="Enter a task of up to 2047 bytes in each prompt." where="code">Saisissez une tâche de 2047 octets maximum dans chaque champ.</string>
+  <string source="Could not start the batch. Check that the repository has a commit and the worktree directory is writable." where="code">Impossible de démarrer le groupe. Vérifiez que le dépôt contient un commit et que le répertoire de l’arbre de travail est accessible en écriture.</string>
+  <string source="Open a repository first." where="code">Ouvrez d’abord un dépôt.</string>
+  <string source="Agent runs require a platform with terminal support." where="code">Les agents nécessitent une plateforme compatible avec le terminal.</string>
+  <string source="This action is unavailable for the selected task." where="code">Cette action n’est pas disponible pour la tâche sélectionnée.</string>
+  <string source="Could not create the agent worktree." where="code">Impossible de créer l’arbre de travail de l’agent.</string>
+  <string source="The agent left its task branch or changed its base." where="code">L’agent a quitté sa branche de tâche ou en a changé la base.</string>
+  <string source="Could not save the agent revision." where="code">Impossible d’enregistrer la révision de l’agent.</string>
+  <string source="Could not create a checkout for the reviewed revision." where="code">Impossible de créer un checkout pour la révision examinée.</string>
+  <string source="The launch checkout is no longer at the reviewed revision." where="code">Le checkout de lancement ne correspond plus à la révision examinée.</string>
+  <string source="The launch checkout has local changes or could not be read." where="code">Le checkout de lancement contient des modifications locales ou n’a pas pu être lu.</string>
+  <string source="The reviewed revision has no usable application target in launch.xml." where="code">La révision examinée ne contient aucune cible d’application utilisable dans launch.xml.</string>
+  <string source="Could not check out the submodules at the reviewed revision." where="code">Impossible de récupérer les sous-modules de la révision examinée.</string>
+  <string source="Could not start worktree preparation." where="code">Impossible de démarrer la préparation de l’arbre de travail.</string>
+  <string source="Could not start the application target." where="code">Impossible de démarrer la cible de l’application.</string>
+  <string source="Could not start the agent process." where="code">Impossible de démarrer le processus de l’agent.</string>
+  <string source="Could not start revision capture." where="code">Impossible de démarrer la capture de la révision.</string>
+  <string source="The agent exited with an error. See Agent Output." where="code">L’agent s’est arrêté avec une erreur. Consultez sa sortie.</string>
+  <string source="%s on %s: %.12s compared to %.12s" where="code">%s sur %s : %.12s comparé à %.12s</string>
+  <string source="%s on %s, from %.12s" where="code">%s sur %s, depuis %.12s</string>
+  <string source="Needs your attention" where="code">Nécessite votre attention</string>
+  <string source="In progress" where="code">En cours</string>
+  <string source="Done" where="code">Terminé</string>
+  <string source="%d in progress, %d to review, %d done" where="code">%d en cours, %d à examiner, %d terminées</string>
+  <string source="This task saved no revision to review." where="code">Cette tâche n’a enregistré aucune révision à examiner.</string>
+  <string source="The diff appears here when the task is ready for review." where="code">Le diff s’affichera ici quand la tâche sera prête à examiner.</string>
+  <string source="No local changes" where="code">Aucune modification locale</string>
+  <string source="Rebase onto Default Branch" where="menu">Rebaser sur la branche par défaut</string>
+  <string source="Rebase onto Selected Branch" where="menu">Rebaser sur la branche sélectionnée</string>
+  <string source="Continue Rebase or Merge" where="menu">Continuer le rebase ou le merge</string>
+  <string source="Skip Commit..." where="menu">Ignorer le commit...</string>
+  <string source="Abort Rebase or Merge..." where="menu">Abandonner le rebase ou le merge...</string>
+  <string source="Use My Version" where="menu">Utiliser ma version</string>
+  <string source="Use Their Version" where="menu">Utiliser leur version</string>
+  <string source="Mark Resolved" where="menu">Marquer comme résolu</string>
+  <string source="Rebase onto Main">Rebaser sur Main</string>
+  <string source="Rebase the current branch onto the default branch (its upstream when it has one)">Rebaser la branche actuelle sur la branche par défaut (ou son upstream, s’il existe)</string>
+  <string source="Rebase onto Selected">Rebaser sur la sélection</string>
+  <string source="Rebase the current branch onto the branch selected in History">Rebaser la branche actuelle sur celle sélectionnée dans l’historique</string>
+  <string source="Continue" where="changes_page">Continuer</string>
+  <string source="Continue the rebase or merge once every conflict is resolved">Continuer le rebase ou le merge une fois tous les conflits résolus</string>
+  <string source="Skip Commit" where="changes_page">Ignorer le commit</string>
+  <string source="Leave out the commit that stopped the rebase">Ignorer le commit qui a interrompu le rebase</string>
+  <string source="Abort" where="changes_page">Abandonner</string>
+  <string source="Stop and put the branch back as it was" where="changes_page">Arrêter et rétablir l’état initial de la branche</string>
+  <string source="Use Mine">Utiliser la mienne</string>
+  <string source="Resolve the selected conflicted file with your branch's version">Résoudre le conflit du fichier sélectionné avec la version de votre branche</string>
+  <string source="Use Theirs">Utiliser la leur</string>
+  <string source="Resolve the selected conflicted file with the other branch's version">Résoudre le conflit du fichier sélectionné avec la version de l’autre branche</string>
+  <string source="Stage a file you resolved by hand">Indexer un fichier dont vous avez résolu le conflit manuellement</string>
+  <string source="Conflicts" where="changes_page">Conflits</string>
+  <string source="Continue once every conflict is resolved" where="changes_page">Continuer une fois tous les conflits résolus</string>
+  <string source="Leave out the commit that stopped" where="changes_page">Ignorer le commit qui a interrompu l’opération</string>
+  <string source="This repository has no default branch to rebase onto." where="code">Ce dépôt n’a pas de branche par défaut sur laquelle rebaser.</string>
+  <string source="You are on %s. Switch to the branch you want to rebase onto it." where="code">Vous êtes sur %s. Passez à la branche sur laquelle vous souhaitez rebaser.</string>
+  <string source="%s still has conflict markers. Edit them out, or use one version." where="code">%s contient encore des marqueurs de conflit. Supprimez-les ou choisissez une version.</string>
+  <string source="Merge" where="code">Merge</string>
+  <string source="Rebase" where="code">Rebase</string>
+  <string source="Select a branch in History first." where="code">Sélectionnez d’abord une branche dans l’historique.</string>
+  <string source="The operation failed." where="code">L’opération a échoué.</string>
+  <string source="No rebase, merge or cherry-pick is in progress." where="code">Aucun rebase, merge ou cherry-pick n’est en cours.</string>
+  <string source="A merge has no commit to skip. Continue or abort it." where="code">Un merge ne comporte aucun commit à ignorer. Continuez ou abandonnez-le.</string>
+  <string source="Leave out &quot;%s&quot; and go on with the next commit?" where="code">Ignorer « %s » et passer au commit suivant ?</string>
+  <string source="Leave out this commit and go on with the next one?" where="code">Ignorer ce commit et passer au suivant ?</string>
+  <string source="Abort the rebase and put the branch back as it was before?" where="code">Abandonner le rebase et rétablir l’état initial de la branche ?</string>
+  <string source="Abort the merge and put the branch back as it was before?" where="code">Abandonner le merge et rétablir l’état initial de la branche ?</string>
+  <string source="Abort and put the branch back as it was before?" where="code">Abandonner et rétablir l’état initial de la branche ?</string>
+  <string source="Resolve Conflict" where="code">Résoudre le conflit</string>
+  <string source="Select a conflicted file in Changes first." where="code">Sélectionnez d’abord un fichier en conflit dans Modifications.</string>
+  <string source="Rebasing %s onto %s" where="code">Rebase de %s sur %s</string>
+  <string source="Rebasing onto %s" where="code">Rebase sur %s</string>
+  <string source="Rebasing %s onto %s, commit %d of %d" where="code">Rebase de %s sur %s, commit %d sur %d</string>
+  <string source="Commit %d of %d: %s" where="code">Commit %d sur %d : %s</string>
+  <string source="Commit %d of %d" where="code">Commit %d sur %d</string>
+  <string source="Merging %s into %s" where="code">Fusion de %s dans %s</string>
+  <string source="Merging %s" where="code">Fusion de %s</string>
+  <string source="Cherry-picking a commit" where="code">Application d’un commit par cherry-pick</string>
+  <string source="Reverting a commit" where="code">Annulation d’un commit</string>
+  <string source="1 conflict" where="code">1 conflit</string>
+  <string source="%d conflicts" where="code">%d conflits</string>
+  <string source="Ready to continue" where="code">Prêt à continuer</string>
+  <string source="Resolve every conflicted file first: use a version or edit it, then Mark Resolved" where="code">Résolvez d’abord chaque conflit : choisissez une version ou modifiez le fichier, puis marquez-le comme résolu.</string>
+  <string source="Go on with the next step" where="code">Passer à l’étape suivante</string>
+  <string source="File" where="menu,changes_page,history_page">Fichier</string>
+  <string source="Open Repository..." where="menu">Ouvrir le dépôt...</string>
+  <string source="Open Workspace..." where="menu">Ouvrir l’espace de travail...</string>
+  <string source="Save Workspace..." where="menu">Enregistrer l’espace de travail...</string>
+  <string source="Repositories..." where="menu">Dépôts...</string>
+  <string source="Remove from Workspace" where="menu">Retirer de l’espace de travail</string>
+  <string source="Create Repository..." where="menu">Créer un dépôt...</string>
+  <string source="Clone..." where="menu">Cloner...</string>
+  <string source="Exit" where="menu">Quitter</string>
+  <string source="Repo" where="menu">Dépôt</string>
+  <string source="Refresh" where="menu">Actualiser</string>
+  <string source="Search..." where="menu">Rechercher...</string>
+  <string source="Git Identity..." where="menu">Identité Git...</string>
+  <string source="Open Terminal Here" where="menu">Ouvrir le terminal ici</string>
+  <string source="View" where="menu">Affichage</string>
+  <string source="Maximize / Restore" where="menu">Agrandir / Restaurer</string>
+  <string source="Overview" where="menu,overview_page">Vue d’ensemble</string>
+  <string source="Changes" where="menu,changes_page">Modifications</string>
+  <string source="History" where="menu,history_page">Historique</string>
+  <string source="GitHub" where="menu,github_page">GitHub</string>
+  <string source="All Commits" where="menu">Tous les commits</string>
+  <string source="Reflog" where="menu">Reflog</string>
+  <string source="Worktrees" where="menu,overview_page,history_page,worktree_dialog">Arbres de travail</string>
+  <string source="Focus Next Pane" where="menu">Activer le panneau suivant</string>
+  <string source="Next View Tab" where="menu">Onglet suivant</string>
+  <string source="Close View" where="menu">Fermer la vue</string>
+  <string source="Show Closed Views" where="menu">Afficher les vues fermées</string>
+  <string source="Move View to Next Pane" where="menu">Déplacer la vue vers le panneau suivant</string>
+  <string source="Split View Left" where="menu">Diviser la vue à gauche</string>
+  <string source="Split View Right" where="menu">Diviser la vue à droite</string>
+  <string source="Split View Above" where="menu">Diviser la vue au-dessus</string>
+  <string source="Split View Below" where="menu">Diviser la vue en dessous</string>
+  <string source="Branch" where="menu,overview_page,history_page">Branche</string>
+  <string source="New Branch..." where="menu,switch_branch_dialog">Nouvelle branche...</string>
+  <string source="Checkout..." where="menu">Checkout...</string>
+  <string source="Merge Into Current" where="menu">Fusionner dans la branche actuelle</string>
+  <string source="Delete..." where="menu">Supprimer...</string>
+  <string source="Delete Merged Branches..." where="menu">Supprimer les branches fusionnées...</string>
+  <string source="Rename..." where="menu">Renommer...</string>
+  <string source="Commit" where="menu,changes_page,commit_dialog">Commit</string>
+  <string source="Write Commit Message" where="menu">Rédiger le message de commit</string>
+  <string source="Commit Staged Files" where="menu">Valider les fichiers indexés</string>
+  <string source="Amend Last Commit" where="menu">Modifier le dernier commit</string>
+  <string source="Undo Last Commit" where="menu">Annuler le dernier commit</string>
+  <string source="Stash Changes" where="menu">Mettre les modifications de côté</string>
+  <string source="Pop Stash" where="menu">Récupérer le stash</string>
+  <string source="Drop Stash..." where="menu">Supprimer le stash...</string>
+  <string source="Discard Changes..." where="menu">Abandonner les modifications...</string>
+  <string source="Files" where="menu,history_page">Fichiers</string>
+  <string source="Stage" where="menu">Indexer</string>
+  <string source="Unstage" where="menu">Désindexer</string>
+  <string source="Stage All" where="menu">Tout indexer</string>
+  <string source="Unstage All" where="menu">Tout désindexer</string>
+  <string source="Reveal in File Manager" where="menu">Afficher dans le gestionnaire de fichiers</string>
+  <string source="Discard..." where="menu">Abandonner...</string>
+  <string source="Remote" where="menu">Distant</string>
+  <string source="Sync Current Branch" where="menu">Synchroniser la branche actuelle</string>
+  <string source="Fetch" where="menu">Récupérer</string>
+  <string source="Fetch All Repositories" where="menu">Récupérer tous les dépôts</string>
+  <string source="Pull..." where="menu">Pull...</string>
+  <string source="Push..." where="menu">Push...</string>
+  <string source="Manage Remotes..." where="menu">Gérer les dépôts distants...</string>
+  <string source="Prune Origin" where="menu">Nettoyer origin</string>
+  <string source="Tag" where="menu,history_page">Tag</string>
+  <string source="Create Tag..." where="menu">Créer un tag...</string>
+  <string source="Delete Tag..." where="menu">Supprimer le tag...</string>
+  <string source="Push Tags" where="menu">Envoyer les tags</string>
+  <string source="Help" where="menu">Aide</string>
+  <string source="About Git Client" where="menu">À propos de Git Client</string>
+  <string source="Publish, pull, or push the current branch">Publier, récupérer ou envoyer la branche actuelle</string>
+  <string source="Fetch from remote">Récupérer depuis le dépôt distant</string>
+  <string source="Commit staged changes">Valider les modifications indexées</string>
+  <string source="Search repository history">Rechercher dans l’historique du dépôt</string>
+  <string source="Home">Accueil</string>
+  <string source="Sync">Synchroniser</string>
+  <string source="Pull">Pull</string>
+  <string source="Push">Push</string>
+  <string source="Commit the staged files with the message in Changes (Ctrl+Enter)">Valider les fichiers indexés avec le message dans Modifications (Ctrl+Entrée)</string>
+  <string source="Write Message">Rédiger un message</string>
+  <string source="Go to the commit message in Changes (Ctrl+K)">Accéder au message de commit dans Modifications (Ctrl+K)</string>
+  <string source="Amend Last">Modifier le dernier</string>
+  <string source="Amend the last commit">Modifier le dernier commit</string>
+  <string source="Undo Last">Annuler le dernier</string>
+  <string source="Undo the last commit">Annuler le dernier commit</string>
+  <string source="Discard Changes">Abandonner les modifications</string>
+  <string source="Reveal">Afficher</string>
+  <string source="Reveal in the file manager">Afficher dans le gestionnaire de fichiers</string>
+  <string source="Discard" where="menu">Abandonner</string>
+  <string source="Discard the selected file's changes">Abandonner les modifications du fichier sélectionné</string>
+  <string source="Stash" where="changes_page,history_page">Stash</string>
+  <string source="Stash changes">Mettre les modifications dans le stash</string>
+  <string source="Pop" where="menu">Récupérer</string>
+  <string source="Pop the stash">Récupérer le stash</string>
+  <string source="Drop" where="menu">Supprimer</string>
+  <string source="Drop a stash">Supprimer un stash</string>
+  <string source="Repository">Dépôt</string>
+  <string source="Search" where="search_dialog">Rechercher</string>
+  <string source="Terminal" where="terminal_tab,overview_page">Terminal</string>
+  <string source="Open a terminal here">Ouvrir un terminal ici</string>
+  <string source="Identity">Identité</string>
+  <string source="Git identity">Identité Git</string>
+  <string source="New Branch" where="new_branch_dialog">Nouvelle branche</string>
+  <string source="Checkout" where="menu">Checkout</string>
+  <string source="Integrate">Intégrer</string>
+  <string source="Merge the branch selected in History into the current branch">Fusionner dans la branche actuelle celle sélectionnée dans l’historique</string>
+  <string source="Manage">Gérer</string>
+  <string source="Rename" where="branch_rename_dialog">Renommer</string>
+  <string source="Delete" where="menu">Supprimer</string>
+  <string source="Delete Merged">Supprimer les branches fusionnées</string>
+  <string source="Delete local branches already merged into the default branch">Supprimer les branches locales déjà fusionnées dans la branche par défaut</string>
+  <string source="Tags" where="history_page">Tags</string>
+  <string source="Create Tag" where="create_tag_dialog">Créer un tag</string>
+  <string source="Delete Tag" where="menu">Supprimer le tag</string>
+  <string source="Current Branch">Branche actuelle</string>
+  <string source="Fetch All">Tout récupérer</string>
+  <string source="Fetch every repository in the background">Récupérer tous les dépôts en arrière-plan</string>
+  <string source="Remotes">Dépôts distants</string>
+  <string source="Manage Remotes" where="remote_dialog">Gérer les dépôts distants</string>
+  <string source="Prune deleted remote-tracking branches">Nettoyer les branches de suivi distantes supprimées</string>
+  <string source="Show">Afficher</string>
+  <string source="Agent Tasks">Tâches des agents</string>
+  <string source="Split">Diviser</string>
+  <string source="Split Right">Diviser à droite</string>
+  <string source="Split Below">Diviser en dessous</string>
+  <string source="Split Left">Diviser à gauche</string>
+  <string source="Split Above">Diviser au-dessus</string>
+  <string source="Move to Next Pane">Déplacer vers le panneau suivant</string>
+  <string source="Views">Vues</string>
+  <string source="Next Pane">Panneau suivant</string>
+  <string source="Next View">Vue suivante</string>
+  <string source="Show Closed">Afficher les éléments fermés</string>
+  <string source="Show closed views">Afficher les vues fermées</string>
+  <string source="Maximize">Agrandir</string>
+  <string source="Maximize or restore the window">Agrandir ou restaurer la fenêtre</string>
+  <string source="Git Client" where="main_window">Git Client</string>
+  <string source="Create new branch">Créer une branche</string>
+  <string source="Prune">Nettoyer</string>
+  <string source="Merged">Fusionné</string>
+  <string source="List linked worktrees">Lister les arbres de travail liés</string>
+  <string source="Repos">Dépôts</string>
+  <string source="Switch or discover repositories">Changer de dépôt ou en découvrir</string>
+  <string source="Add Repo">Ajouter un dépôt</string>
+  <string source="Add a repository">Ajouter un dépôt</string>
+  <string source="Clone" where="clone_dialog">Cloner</string>
+  <string source="Clone a repository">Cloner un dépôt</string>
+  <string source="All repositories (Ctrl+0)" where="overview_page">Tous les dépôts (Ctrl+0)</string>
+  <string source="Close active view" where="overview_page,changes_page,history_page,github_page">Fermer la vue active</string>
+  <string source="All|Needs attention" where="overview_page">Tout|À traiter</string>
+  <string source="Show every checkout, or only those with changes, conflicts or commits to sync" where="overview_page">Afficher tous les checkouts ou uniquement ceux avec des modifications, des conflits ou des commits à synchroniser</string>
+  <string source="Worktree" where="overview_page,history_page">Arbre de travail</string>
+  <string source="State" where="overview_page,agents_page,history_page,github_page">État</string>
+  <string source="Runs" where="overview_page">Exécutions</string>
+  <string source="Launch Targets" where="overview_page">Cibles de lancement</string>
+  <string source="Run" where="overview_page">Exécuter</string>
+  <string source="Run the selected target; click a running target's icon to stop it" where="overview_page">Exécuter la cible sélectionnée ; cliquez sur l’icône d’une cible en cours pour l’arrêter</string>
+  <string source="Show or hide the output of the targets that ran" where="overview_page">Afficher ou masquer la sortie des cibles exécutées</string>
+  <string source="Save launch.xml" where="overview_page">Enregistrer launch.xml</string>
+  <string source="Save the guessed targets as launch.xml at the root of the selected checkout" where="overview_page">Enregistrer les cibles détectées dans launch.xml à la racine du checkout sélectionné</string>
+  <string source="Target" where="overview_page">Cible</string>
+  <string source="Command" where="overview_page">Commande</string>
+  <string source="Diff" where="agents_page,changes_page,history_page">Diff</string>
+  <string source="Cancel" where="agent_batch_dialog,commit_dialog,new_branch_dialog,branch_rename_dialog,clone_dialog,search_dialog,create_tag_dialog,push_pull_dialog,create_repo_dialog,identity_dialog,switch_branch_dialog,worktree_dialog">Annuler</string>
+  <string source="Working tree (Ctrl+1)" where="changes_page">Arbre de travail (Ctrl+1)</string>
+  <string source="0 changed files" where="changes_page">0 fichier modifié</string>
+  <string source="Status" where="changes_page,history_page">État</string>
+  <string source="Summary (required)" where="changes_page">Résumé (obligatoire)</string>
+  <string source="Description" where="changes_page">Description</string>
+  <string source="Commit history (Ctrl+2)" where="history_page">Historique des commits (Ctrl+2)</string>
+  <string source="Branches" where="history_page">Branches</string>
+  <string source="Updated" where="history_page">Mis à jour</string>
+  <string source="Kind" where="history_page">Type</string>
+  <string source="Date" where="history_page">Date</string>
+  <string source="Commits" where="history_page">Commits</string>
+  <string source="Subject" where="history_page">Objet</string>
+  <string source="Author" where="history_page,github_page">Auteur</string>
+  <string source="Issues and pull requests (Ctrl+3)" where="github_page">Issues et pull requests (Ctrl+3)</string>
+  <string source="Issues" where="github_page">Issues</string>
+  <string source="No open issues to show. Git Client reads them with the GitHub CLI: install gh and sign in with gh auth login." where="github_page">Aucune issue ouverte. Git Client les lit avec GitHub CLI : installez gh et connectez-vous avec gh auth login.</string>
+  <string source="#" where="github_page">#</string>
+  <string source="Title" where="github_page">Titre</string>
+  <string source="Opened" where="github_page">Ouvert</string>
+  <string source="Pull Requests" where="github_page">Pull requests</string>
+  <string source="No open pull requests to show. Git Client reads them with the GitHub CLI: install gh and sign in with gh auth login." where="github_page">Aucune pull request ouverte. Git Client les lit avec GitHub CLI : installez gh et connectez-vous avec gh auth login.</string>
+  <string source="Base" where="github_page">Base</string>
+  <string source="Message:" where="commit_dialog">Message :</string>
+  <string source="Amend last commit" where="commit_dialog">Modifier le dernier commit</string>
+  <string source="Name:" where="new_branch_dialog,remote_dialog,create_tag_dialog,identity_dialog">Nom :</string>
+  <string source="From:" where="new_branch_dialog">De :</string>
+  <string source="Checkout after creation" where="new_branch_dialog">Checkout après création</string>
+  <string source="Create" where="new_branch_dialog,create_tag_dialog,create_repo_dialog">Créer</string>
+  <string source="Rename Branch" where="branch_rename_dialog">Renommer la branche</string>
+  <string source="New name:" where="branch_rename_dialog">Nouveau nom :</string>
+  <string source="Clone Repository" where="clone_dialog">Cloner le dépôt</string>
+  <string source="URL:" where="clone_dialog,remote_dialog">URL:</string>
+  <string source="Path:" where="clone_dialog">Chemin :</string>
+  <string source="..." where="clone_dialog">...</string>
+  <string source="Remotes:" where="remote_dialog">Dépôts distants :</string>
+  <string source="Add" where="remote_dialog">Ajouter</string>
+  <string source="Update" where="remote_dialog">Mettre à jour</string>
+  <string source="Remove" where="remote_dialog,repositories_dialog">Supprimer</string>
+  <string source="Close" where="remote_dialog,repositories_dialog">Fermer</string>
+  <string source="Search commits, branches, files:" where="search_dialog">Rechercher des commits, branches et fichiers :</string>
+  <string source="Ref:" where="create_tag_dialog">Réf. :</string>
+  <string source="Remote Operation" where="push_pull_dialog">Opération distante</string>
+  <string source="Remote:" where="push_pull_dialog">Distant :</string>
+  <string source="Branch:" where="push_pull_dialog,switch_branch_dialog">Branche :</string>
+  <string source="Prune deleted remote branches" where="push_pull_dialog">Nettoyer les branches distantes supprimées</string>
+  <string source="Force push if the remote has not moved" where="push_pull_dialog">Forcer l’envoi si le dépôt distant n’a pas changé</string>
+  <string source="Uses --force-with-lease: it overwrites the remote branch only when nobody has pushed since your last fetch" where="push_pull_dialog">Utilise --force-with-lease : remplace la branche distante uniquement si personne n’a envoyé de modifications depuis votre dernier fetch</string>
+  <string source="OK" where="push_pull_dialog">OK</string>
+  <string source="Repositories" where="repositories_dialog">Dépôts</string>
+  <string source="Known repositories:" where="repositories_dialog">Dépôts connus :</string>
+  <string source="Add..." where="repositories_dialog">Ajouter...</string>
+  <string source="Scan Folder..." where="repositories_dialog">Parcourir le dossier...</string>
+  <string source="Open" where="repositories_dialog">Ouvrir</string>
+  <string source="Create Repository" where="create_repo_dialog">Créer un dépôt</string>
+  <string source="Repository folder:" where="create_repo_dialog">Dossier du dépôt :</string>
+  <string source="Choose..." where="create_repo_dialog">Choisir...</string>
+  <string source="The folder will be created and initialized with branch main." where="create_repo_dialog">Le dossier sera créé et initialisé avec la branche main.</string>
+  <string source="Git Identity" where="identity_dialog">Identité Git</string>
+  <string source="Email:" where="identity_dialog">E-mail :</string>
+  <string source="Use for all repositories" where="identity_dialog">Utiliser pour tous les dépôts</string>
+  <string source="Without it, the identity is saved for this repository only." where="identity_dialog">Sinon, l’identité ne sera enregistrée que pour ce dépôt.</string>
+  <string source="Save" where="identity_dialog">Enregistrer</string>
+  <string source="Switch Branch" where="switch_branch_dialog">Changer de branche</string>
+  <string source="Find:" where="switch_branch_dialog">Rechercher :</string>
+  <string source="Switch" where="switch_branch_dialog,worktree_dialog">Changer</string>
+  <string source="Switch to a worktree:" where="worktree_dialog">Basculer vers un arbre de travail :</string>
+  <string source="%d modified" where="code">%d modifié(s)</string>
+  <string source="%d new" where="code">%d nouveau(x)</string>
+  <string source="%d repositories, %d worktrees  ·  %d uncommitted  ·  %d to push  ·  %d to pull" where="code">%d dépôts, %d arbres de travail  ·  %d non validés  ·  %d à envoyer  ·  %d à récupérer</string>
+  <string source="%d staged" where="code">%d indexé(s)</string>
+  <string source="%d to pull" where="code">%d à récupérer</string>
+  <string source="%d to push" where="code">%d à envoyer</string>
+  <string source="%d with conflicts" where="code">%d avec conflits</string>
+  <string source="%d worktrees" where="code">%d arbres de travail</string>
+  <string source="%s (guessed)" where="code">%s (estimé)</string>
+  <string source="1 with conflicts" where="code">1 avec conflits</string>
+  <string source="Add Remote" where="code">Ajouter un dépôt distant</string>
+  <string source="All (%d)" where="code">Tout (%d)</string>
+  <string source="Branch creation failed." where="code">Échec de la création de la branche.</string>
+  <string source="Branch rename failed." where="code">Échec du renommage de la branche.</string>
+  <string source="Cannot delete remote-tracking branch." where="code">Impossible de supprimer une branche de suivi distante.</string>
+  <string source="Cannot delete the current branch." where="code">Impossible de supprimer la branche actuelle.</string>
+  <string source="Commit failed." where="code">Échec du commit.</string>
+  <string source="Commit failed. Check staged files and Git identity." where="code">Échec du commit. Vérifiez les fichiers indexés et l’identité Git.</string>
+  <string source="Could not determine the default branch (origin/HEAD, main or master)." where="code">Impossible de déterminer la branche par défaut (origin/HEAD, main ou master).</string>
+  <string source="Could not load the full commit graph." where="code">Impossible de charger le graphe complet des commits.</string>
+  <string source="Could not read the reflog." where="code">Impossible de lire le reflog.</string>
+  <string source="Could not save the workspace." where="code">Impossible d’enregistrer l’espace de travail.</string>
+  <string source="Could not switch branches." where="code">Impossible de changer de branche.</string>
+  <string source="Could not update the staged lines." where="code">Impossible de mettre à jour les lignes indexées.</string>
+  <string source="Could not update staged files." where="code">Impossible de mettre à jour les fichiers indexés.</string>
+  <string source="Could not write launch.xml in the selected checkout." where="code">Impossible d’écrire launch.xml dans le checkout sélectionné.</string>
+  <string source="Delete failed." where="code">Échec de la suppression.</string>
+  <string source="Delete tag &quot;%s&quot;?" where="code">Supprimer le tag « %s » ?</string>
+  <string source="Deleted %d merged branches." where="code">%d branches fusionnées supprimées.</string>
+  <string source="Deleted 1 merged branch." where="code">1 branche fusionnée supprimée.</string>
+  <string source="Detached HEAD" where="code">HEAD détachée</string>
+  <string source="Discard all uncommitted changes?&#10;They are kept as a stash named &quot;Discarded changes&quot;, so Pop Stash brings them back." where="code">Abandonner toutes les modifications non validées ?\nElles sont conservées dans un stash nommé « Discarded changes » et peuvent être récupérées avec « Récupérer le stash ».</string>
+  <string source="Discard the uncommitted changes to &quot;%s&quot;?&#10;They are kept as a stash, so Pop Stash brings them back." where="code">Abandonner les modifications non validées de « %s » ?\nElles sont conservées dans un stash et peuvent être récupérées avec « Récupérer le stash ».</string>
+  <string source="Drop %s?" where="code">Supprimer %s ?</string>
+  <string source="Drop Stash" where="code">Supprimer le stash</string>
+  <string source="Drop a git folder, or a gitclient workspace file." where="code">Déposez un dossier Git ou un fichier d’espace de travail Git Client.</string>
+  <string source="Drop failed." where="code">Échec du dépôt.</string>
+  <string source="Enter a commit summary." where="code">Saisissez un résumé de commit.</string>
+  <string source="Failed to add remote." where="code">Impossible d’ajouter le dépôt distant.</string>
+  <string source="Failed to create tag." where="code">Impossible de créer le tag.</string>
+  <string source="Failed to delete tag." where="code">Impossible de supprimer le tag.</string>
+  <string source="Failed to remove remote." where="code">Impossible de supprimer le dépôt distant.</string>
+  <string source="Failed to update remote." where="code">Impossible de mettre à jour le dépôt distant.</string>
+  <string source="Fetching %d repositories..." where="code">Récupération des modifications de %d dépôts...</string>
+  <string source="Folder missing" where="code">Dossier manquant</string>
+  <string source="Found %d matching commits." where="code">%d commits correspondants trouvés.</string>
+  <string source="Found 1 matching commit." where="code">1 commit correspondant trouvé.</string>
+  <string source="Git Client: one view of every repository and worktree you work in, built with the Orion UI framework." where="code">Git Client : une vue de tous les dépôts et arbres de travail sur lesquels vous travaillez, conçu avec le framework Orion UI.</string>
+  <string source="Loading %s..." where="code">Chargement de %s...</string>
+  <string source="Loading..." where="code">Chargement...</string>
+  <string source="Main checkout" where="code">Checkout principal</string>
+  <string source="Needs attention (%d)" where="code">À traiter (%d)</string>
+  <string source="No branch selected." where="code">Aucune branche sélectionnée.</string>
+  <string source="No commits yet" where="code">Aucun commit pour l’instant</string>
+  <string source="No file selected." where="code">Aucun fichier sélectionné.</string>
+  <string source="No repository" where="code">Aucun dépôt</string>
+  <string source="No stash selected." where="code">Aucun stash sélectionné.</string>
+  <string source="No tag selected." where="code">Aucun tag sélectionné.</string>
+  <string source="Not a valid git repository." where="code">Ce dépôt Git n’est pas valide.</string>
+  <string source="Not published" where="code">Non publié</string>
+  <string source="Open Repository" where="code">Ouvrir le dépôt</string>
+  <string source="Open Workspace" where="code">Ouvrir l’espace de travail</string>
+  <string source="Operation failed" where="code">Échec de l’opération</string>
+  <string source="Operation failed." where="code">L’opération a échoué.</string>
+  <string source="Please enter a branch name." where="code">Saisissez un nom de branche.</string>
+  <string source="Please enter a commit message." where="code">Saisissez un message de commit.</string>
+  <string source="Please enter a repository URL." where="code">Saisissez l’URL d’un dépôt.</string>
+  <string source="Please enter a tag name." where="code">Saisissez un nom de tag.</string>
+  <string source="Please enter both name and URL." where="code">Saisissez un nom et une URL.</string>
+  <string source="Please enter the remote URL." where="code">Saisissez l’URL du dépôt distant.</string>
+  <string source="Please enter the remote name." where="code">Saisissez le nom du dépôt distant.</string>
+  <string source="Please select a destination path." where="code">Sélectionnez un chemin de destination.</string>
+  <string source="Prune failed. Add a remote first." where="code">Échec du nettoyage. Ajoutez d’abord un dépôt distant.</string>
+  <string source="Pruned stale remote-tracking branches." where="code">Branches de suivi distantes obsolètes nettoyées.</string>
+  <string source="Refreshing..." where="code">Actualisation...</string>
+  <string source="Remove Remote" where="code">Supprimer le dépôt distant</string>
+  <string source="Remove remote &quot;%s&quot;?" where="code">Supprimer le dépôt distant « %s » ?</string>
+  <string source="Save Workspace" where="code">Enregistrer l’espace de travail</string>
+  <string source="Search Results" where="code">Résultats de recherche</string>
+  <string source="Show lines above" where="code">Afficher les lignes au-dessus</string>
+  <string source="Show lines below" where="code">Afficher les lignes en dessous</string>
+  <string source="Show the hidden lines" where="code">Afficher les lignes masquées</string>
+  <string source="Include or leave out this hunk" where="code">Inclure ou exclure ce bloc</string>
+  <string source="Stage Lines" where="code">Indexer des lignes</string>
+  <string source="Stage Files" where="code">Indexer des fichiers</string>
+  <string source="Stop" where="code">Arrêter</string>
+  <string source="Sync failed. Check the remote, upstream, and working tree." where="code">Échec de la synchronisation. Vérifiez le dépôt distant, l’upstream et l’arbre de travail.</string>
+  <string source="That file is not a gitclient workspace." where="code">Ce fichier n’est pas un espace de travail Git Client.</string>
+  <string source="That folder is not a git repository." where="code">Ce dossier n’est pas un dépôt Git.</string>
+  <string source="There are no repositories to fetch." where="code">Aucun dépôt à récupérer.</string>
+  <string source="This folder is missing or is no longer a git repository." where="code">Ce dossier est introuvable ou n’est plus un dépôt Git.</string>
+  <string source="Uncommitted changes" where="code">Modifications non validées</string>
+  <string source="Undo Commit" where="code">Annuler le commit</string>
+  <string source="Undo failed." where="code">Échec de l’annulation.</string>
+  <string source="Undo the last commit and keep its changes staged?" where="code">Annuler le dernier commit et conserver ses modifications dans l’index ?</string>
+  <string source="Undo the last commit and keep its changes staged?&#10;The commit may already be published." where="code">Annuler le dernier commit et conserver ses modifications dans l’index ?\nLe commit a peut-être déjà été publié.</string>
+  <string source="Up to date with %s" where="code">À jour avec %s</string>
+  <string source="Update Remote" where="code">Mettre à jour le dépôt distant</string>
+  <string source="Upstream branch is gone" where="code">La branche upstream a disparu</string>
+  <string source="launch.xml has errors" where="code">launch.xml contient des erreurs</string>
+  <string source="Side-by-Side Diff" where="menu">Diff côte à côte</string>
+  <string source="Side by Side">Côte à côte</string>
+  <string source="Show the old and new file next to each other">Afficher l’ancien et le nouveau fichier côte à côte</string>
+  <string source="Help Topics" where="menu">Rubriques d’aide</string>
+  <string source="Tutorial: Review and Stage Changes" where="menu">Tutoriel : examiner et indexer les modifications</string>
+  <string source="Tutorial: Explore Commit History" where="menu">Tutoriel : explorer l’historique des commits</string>
+  <string source="Tutorials" where="labels">Tutoriels</string>
+  <string source="Review and Stage Changes" where="labels">Examiner et indexer les modifications</string>
+  <string source="Explore Commit History" where="labels">Explorer l’historique des commits</string>
+  <string source="Select a changed file to review it. Its checkbox controls whether the file is staged for the next commit." where="labels">Sélectionnez un fichier modifié pour l’examiner. Sa case détermine s’il sera indexé pour le prochain commit.</string>
+  <string source="Read the diff. For a partially staged file, the staged and unstaged sections show which changes will go into the commit." where="labels">Lisez le diff. Pour un fichier partiellement indexé, les sections indexée et non indexée montrent les modifications incluses dans le commit.</string>
+  <string source="Write a short summary of the staged changes. The Description field is optional. When you are ready, choose Commit." where="labels">Rédigez un bref résumé des modifications indexées. Le champ Description est facultatif. Quand vous êtes prêt, choisissez Commit.</string>
+  <string source="Select a commit to see what it changed. The log shows the summary, the author and the date." where="labels">Sélectionnez un commit pour voir ses modifications. Le journal affiche le résumé, l’auteur et la date.</string>
+  <string source="Select a file from the commit. This list contains only the paths touched by the selected commit." where="labels">Sélectionnez un fichier du commit. Cette liste contient uniquement les chemins modifiés par le commit sélectionné.</string>
+  <string source="This pane shows the selected file as it changed in that commit. You can browse earlier work while keeping your current branch and working files." where="labels">Ce panneau montre les changements du fichier sélectionné dans ce commit. Vous pouvez parcourir l’historique tout en conservant la branche et les fichiers actuels.</string>
+  <string source="Open a repository to start this tutorial." where="code">Ouvrez un dépôt pour commencer ce tutoriel.</string>
+  <string source="Repository Access" where="code">Accès au dépôt</string>
+  <string source="Select this repository folder to restore access." where="code">Sélectionnez le dossier de ce dépôt pour rétablir l’accès.</string>
+  <string source="Up to date" where="code">À jour</string>
+  <string source="Prunable" where="code">À nettoyer</string>
+  <string source="Upstream gone" where="code">Branche amont supprimée</string>
+  <string source="Unpublished" where="code">Non publié</string>
+  <string source="No worktrees" where="code">Aucun arbre de travail</string>
+  <string source="Modified" where="code">Modifié</string>
+  <string source="Added" where="code">Ajouté</string>
+  <string source="Deleted" where="code">Supprimé</string>
+  <string source="Renamed" where="code">Renommé</string>
+  <string source="Copied" where="code">Copié</string>
+  <string source="Conflicted" where="code">En conflit</string>
+  <string source="Untracked" where="code">Non suivi</string>
+  <string source="Type changed" where="code">Type modifié</string>
+  <string source="Enter a commit summary" where="code">Saisir un résumé du commit</string>
+  <string source="Commit to %s" where="code">Commit sur %s</string>
+  <string source="%d changed files" where="code">%d fichiers modifiés</string>
+  <string source="%d changed file" where="code">%d fichier modifié</string>
+  <string source="Open a repository to commit" where="code">Ouvrez un dépôt pour faire un commit</string>
+  <string source="Resolve conflicts before committing" where="code">Résolvez les conflits avant le commit</string>
+  <string source="Select one or more files to commit" where="code">Sélectionnez les fichiers à inclure dans le commit</string>
+  <string source="Could not create the repository." where="code">Impossible de créer le dépôt.</string>
+  <string source="Could not start clone." where="code">Impossible de lancer le clonage.</string>
+  <string source="Enter a Git repository URL." where="code">Saisissez l’URL d’un dépôt Git.</string>
+  <string source="Repository folder: %s" where="code">Dossier du dépôt : %s</string>
+  <string source="Enter a valid name and email address." where="code">Saisissez un nom et une adresse e-mail valides.</string>
+  <string source="The current workspace has unsaved repositories. Replace it?" where="code">Des dépôts n’ont pas été enregistrés dans l’espace de travail actuel. Le remplacer ?</string>
+  <string source="Open Checkout" where="code">Ouvrir le checkout</string>
+  <string source="No worktrees need attention." where="code">Aucun worktree ne nécessite d’attention.</string>
+  <string source="Delete local branch &quot;%s&quot;?" where="code">Supprimer la branche locale « %s » ?</string>
+  <string source="Git refused to delete this branch. Check that it is merged and not in use by another worktree." where="code">Git a refusé de supprimer cette branche. Vérifiez qu’elle est fusionnée et qu’elle n’est utilisée dans aucun autre worktree.</string>
+  <string source="Select a local branch in History first." where="code">Sélectionnez d’abord une branche locale dans l’historique.</string>
+  <string source="No open issues" where="code">Aucune issue ouverte</string>
+  <string source="No open pull requests" where="code">Aucune pull request ouverte</string>
+  <string source="Could not load GitHub data. Check your connection and sign in with gh auth login." where="code">Impossible de charger les données GitHub. Vérifiez votre connexion et connectez-vous avec gh auth login.</string>
+  <string source="Discard File" where="code">Abandonner le fichier</string>
+</strings>

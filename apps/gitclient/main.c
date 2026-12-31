@@ -4,6 +4,8 @@
 #include <orion/gem.h>
 #include <orion/commctl/commctl.h>
 #include <orion/user/svg_icon_loader.h>
+#include <orion/user/font_cache.h>
+#include <orion/user/theme.h>
 
 // ============================================================
 // Module-level application state
@@ -18,6 +20,9 @@ gc_state_t *g_gc = NULL;
 
 static void gc_startup_open_first(void) {
   for (int i = 0; i < g_gc->workspace_count; i++) {
+#if defined(GITCLIENT_APP_STORE) && defined(__APPLE__)
+    if (!g_gc->ephemeral && !gc_store_access_restore(g_gc->workspace[i])) continue;
+#endif
     char checkout[512], main_root[512];
     if (!git_locate(g_gc->workspace[i], checkout, sizeof(checkout), main_root, sizeof(main_root))) continue;
     gc_open_repo(checkout);
@@ -31,6 +36,9 @@ static void gc_startup_seed_recents(void) {
   if (n > GC_MAX_RECENT_REPOS) n = GC_MAX_RECENT_REPOS;
   memcpy(snap, g_gc->recent_repos, (size_t)n * 512);
   for (int i = 0; i < n; i++) {
+#if defined(GITCLIENT_APP_STORE) && defined(__APPLE__)
+    if (!gc_store_access_restore(snap[i])) continue;
+#endif
     char checkout[512], main_root[512];
     const char *root = snap[i];
     if (git_locate(snap[i], checkout, sizeof(checkout), main_root, sizeof(main_root))) root = main_root;
@@ -44,6 +52,27 @@ static void gc_startup_seed_recents(void) {
   }
   g_gc->workspace_dirty = false;
 }
+
+#ifndef BUILD_AS_GEM
+static void gc_load_language(int argc, char **argv) {
+  char system[32];
+  const char *language = ui_system_language(system, sizeof(system));
+  for (int i = 1; i + 1 < argc; i++)
+    if (!strcmp(argv[i], "--lang")) language = argv[++i];
+  if (!language) return;
+  ui_set_language(language);
+  const char *face = !strncmp(language, "ja", 2) ? "jp" :
+                     !strncmp(language, "ko", 2) ? "kr" :
+                     !strncmp(language, "zh-Hant", 7) ? "tc" :
+                     !strncmp(language, "zh-Hans", 7) ? "sc" : NULL;
+  if (face) {
+    char path[4096];
+    int n = snprintf(path, sizeof(path), "%s/../share/gitclient/fonts/NotoSansCJK%s-Regular.otf",
+                     ui_get_exe_dir(), face);
+    if (n > 0 && (size_t)n < sizeof(path)) font_cache_set_fallback_path(path);
+  }
+}
+#endif
 
 bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
 #if GITCLIENT_DEBUG
@@ -62,11 +91,20 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   g_gc->hinstance       = hinstance;
   g_gc->selected_commit = -1;
   g_gc->selected_file   = -1;
-  gc_recent_load();
+#ifdef GITCLIENT_OFFSCREEN
+  g_gc->sync_loads = true;
+#endif
+  for (int i = 1; i < argc; i++)
+    if (!strcmp(argv[i], "--ephemeral")) g_gc->ephemeral = true;
+  if (!g_gc->ephemeral) gc_recent_load();
 
 #ifndef BUILD_AS_GEM
-  char language[32];
-  if (ui_system_language(language, sizeof(language))) ui_set_language(language);
+  ui_set_app_stylesheet(gc_main_window_form.stylesheet, gc_main_window_form.stylesheet_origin);
+  theme_css_apply_palette();
+  gc_load_language(argc, argv);
+#ifdef GITCLIENT_APP_STORE
+  if (!gc_store_configure_git()) return false;
+#endif
 #endif
 
   // Register app-specific icons so they are found by sysicon_resolve().
@@ -129,6 +167,8 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   const char *paths[GC_MAX_RECENT_REPOS]; int path_count = 0; bool want_overview = false;
   for (int i = 1; i < argc; i++) {
     if (!argv[i] || !argv[i][0]) continue;
+    if (!strcmp(argv[i], "--ephemeral")) continue;
+    if (!strcmp(argv[i], "--lang")) { i++; continue; }
     if (!strcmp(argv[i], "--overview")) want_overview = true;
     else if (path_count < GC_MAX_RECENT_REPOS) paths[path_count++] = argv[i];
   }
@@ -170,6 +210,9 @@ void gem_shutdown(void) {
     destroy_window(g_gc->main_win);
     g_gc->main_win = NULL;
   }
+#if defined(GITCLIENT_APP_STORE) && defined(__APPLE__)
+  gc_store_access_shutdown();
+#endif
   fe_unload_component_plugins();
   if (g_gc) {
     if (g_gc->history_db) {
@@ -202,5 +245,7 @@ void gem_shutdown(void) {
 
 GEM_DEFINE("Git Client", "1.0", gem_init, gem_shutdown, NULL)
 
+#ifndef GITCLIENT_OFFSCREEN
 GEM_STANDALONE_MAIN("Git Client", UI_INIT_DESKTOP, SCREEN_W, SCREEN_H,
                     g_gc->menubar_win, g_gc->accel)
+#endif

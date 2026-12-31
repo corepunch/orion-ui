@@ -1,0 +1,53 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<strings language="ja" decimal="." group="," date="yyyy/MM/dd">
+  <string source="OK">OK</string>
+  <string source="Cancel">キャンセル</string>
+  <string source="Yes">はい</string>
+  <string source="No">いいえ</string>
+  <string source="Message">メッセージ</string>
+  <string source="Open">開く</string>
+  <string source="Save">保存</string>
+  <string source="Select">選択</string>
+  <string source="Open File">ファイルを開く</string>
+  <string source="Save File">ファイルを保存</string>
+  <string source="Select Folder">フォルダーを選択</string>
+  <string source="File Picker">ファイル選択</string>
+  <string source="File:">ファイル:</string>
+  <string source="Filter:">フィルター:</string>
+  <string source="Location:">場所:</string>
+  <string source="Up one folder">1つ上のフォルダー</string>
+  <string source="Create new folder">新しいフォルダーを作成</string>
+  <string source="Create Folder">フォルダーを作成</string>
+  <string source="Folder name:">フォルダー名:</string>
+  <string source="Enter a valid folder name.">有効なフォルダー名を入力してください。</string>
+  <string source="Could not create folder:">フォルダーを作成できませんでした:</string>
+  <string source="Confirm Save As">名前を付けて保存の確認</string>
+  <string source="File already exists:">ファイルは既に存在します:</string>
+  <string source="Do you want to replace it?">置き換えますか？</string>
+  <string source="Collapse / restore">折りたたむ / 元に戻す</string>
+  <string source="Hide window">ウィンドウを隠す</string>
+  <string source="Split Right (Alt: Split Down)">右に分割 (Alt: 下に分割)</string>
+  <string source="Split Down (release Alt: Split Right)">下に分割 (Alt を離すと右に分割)</string>
+  <string source="Close active tab">現在のタブを閉じる</string>
+  <string source="Delete">削除</string>
+  <string source="Delete the selected record?">選択したレコードを削除しますか？</string>
+  <string source="This record is used by %d other record(s) and cannot be deleted.">このレコードは他の%d件のレコードで使用されているため削除できません。</string>
+  <string source="Totals">合計</string>
+  <string source="The record was changed in another window. Close and reopen this document." where="code">別のウィンドウでレコードが変更されました。この文書を閉じて開き直してください。</string>
+  <string source="The document could not be saved. No changes were applied." where="code">文書を保存できませんでした。変更は適用されていません。</string>
+  <string source="Save changes to this document?" where="code">この文書への変更を保存しますか？</string>
+  <string source="Permission denied." where="code">アクセスが拒否されました。</string>
+  <string source="Could not read database records." where="code">データベースのレコードを読み込めませんでした。</string>
+  <string source="Next">次へ</string>
+  <string source="Done">完了</string>
+  <string source="Skip">スキップ</string>
+  <string source="Step %d of %d">%d / %d ステップ</string>
+  <string source="Help Topics" where="help_viewer">ヘルプトピック</string>
+  <string source="Back" where="help_viewer">戻る</string>
+  <string source="Forward" where="help_viewer">進む</string>
+  <string source="Contents" where="help_viewer">目次</string>
+  <string source="Search topics" where="help_viewer">トピックを検索</string>
+  <string source="No matching topics." where="help_viewer">一致するトピックはありません。</string>
+  <string source="The help book could not be opened." where="code">ヘルプを開けませんでした。</string>
+  <string source="Screenshot unavailable." where="code">スクリーンショットを利用できません。</string>
+</strings>
