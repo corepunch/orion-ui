@@ -119,4 +119,38 @@
   <string source="Choose Background to paint or add a picture behind every frame.">选择“背景”，为所有帧绘制或添加同一张背景图。</string>
   <string source="Choose Animation to see all the artwork together and preview the film.">选择“动画”，查看合成后的画面并预览影片。</string>
   <string source="Add a frame here, then return to Pencil to draw another pose. Use Play to see the sequence in motion.">在这里添加一帧，然后返回“铅笔”绘制另一个动作。点按“播放”查看动画。</string>
+  <string source="Cel Bank &amp; Exposure Sheet">原画库与曝光表</string>
+  <string source="Exposures">曝光</string>
+  <string source="Drawing Bank">原画库</string>
+  <string source="Row">行</string>
+  <string source="Cel">原画</string>
+  <string source="ms">毫秒</string>
+  <string source="Note">备注</string>
+  <string source="Drawing">原画</string>
+  <string source="Uses">次数</string>
+  <string source="Selected exposure">选中的曝光</string>
+  <string source="Cel ID:">原画 ID：</string>
+  <string source="Duration (ms):">时长（毫秒）：</string>
+  <string source="Exposure note:">备注：</string>
+  <string source="Apply Row">应用此行</string>
+  <string source="Make Unique">创建独立原画</string>
+  <string source="Manage exposures">管理曝光</string>
+  <string source="New Drawing">新建原画</string>
+  <string source="Remove Row">删除此行</string>
+  <string source="Move Up">上移</string>
+  <string source="Move Down">下移</string>
+  <string source="Selected drawing">选中的原画</string>
+  <string source="Cel name:">原画名称：</string>
+  <string source="Rename Cel">重命名原画</string>
+  <string source="Delete Unused Cel">删除未用原画</string>
+  <string source="Use drawing in animation">在动画中使用原画</string>
+  <string source="Choose Cel">选择原画</string>
+  <string source="Insert Cel">插入原画</string>
+  <string source="Changes apply immediately.">更改立即生效。</string>
+  <string source="%s drawings · %s exposures · %s FPS · %s s" where="code">%s 张原画 · %s 次曝光 · %s FPS · %s 秒</string>
+  <string source="Exposures using this drawing: %d" where="code">使用该原画的曝光：%d</string>
+  <string source="Choose Apply Row to replace the current exposure." where="code">选择“应用此行”替换当前曝光。</string>
+  <string source="Changes applied." where="code">已应用更改。</string>
+  <string source="Only unused drawings can be deleted." where="code">只能删除未使用的原画。</string>
+  <string source="Use an existing cel and 1–65535 ms." where="code">请选择现有原画，时长为 1–65535 毫秒。</string>
 </strings>
