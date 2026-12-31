@@ -238,9 +238,9 @@
         <Button name="undo" command="edit.undo" icon="undo" tooltip="Undo" />
         <Button name="redo" command="edit.redo" icon="redo" tooltip="Redo" />
         <spacer w="10" />
-        <Button name="prev" command="anim.prev_frame" icon="fast-arrow-left" tooltip="Previous frame" />
-        <Button name="play" command="anim.play" icon="play" checked-icon="phosphor-pause-fill" tooltip="Play / pause" />
-        <Button name="next" command="anim.next_frame" icon="fast-arrow-right" tooltip="Next frame" />
+        <Button name="prev" command="anim.prev_frame" icon="fast-arrow-left" tooltip="Previous Frame" />
+        <Button name="play" command="anim.play" icon="phosphor-play-fill" checked-icon="phosphor-pause-fill" tooltip="Play / Pause" />
+        <Button name="next" command="anim.next_frame" icon="fast-arrow-right" tooltip="Next Frame" />
         <Button name="new_frame" command="anim.new_frame" icon="phosphor-plus" tooltip="New Frame" />
         <Button name="trace" command="anim.trace" icon="droplet-half" tooltip="Onion skin" />
       </QuickAccessToolbar>
@@ -290,7 +290,7 @@
         </Group>
         <Group label="Playback">
           <Label name="frame" text="Frame" value="0/0" />
-          <Button command="anim.play" icon="play" checked-icon="phosphor-pause-fill" text="Play" size="large" />
+          <Button command="anim.play" icon="phosphor-play-fill" checked-icon="phosphor-pause-fill" text="Play" size="large" />
           <Button command="anim.prev_frame" icon="fast-arrow-left" text="Previous" />
           <Button command="anim.next_frame" icon="fast-arrow-right" text="Next" />
         </Group>
@@ -483,7 +483,7 @@
           <Label name="speed" text="12fps" tooltip="Animation speed: click to change" />
           <Button name="prev" command="anim.prev_frame" icon="fast-arrow-left" tooltip="Previous frame (Left)" />
           <Button name="next" command="anim.next_frame" icon="fast-arrow-right" tooltip="Next frame (Right)" />
-          <Button name="play" command="anim.play" icon="play" checked-icon="phosphor-pause-fill" tooltip="Play / pause (Space)" />
+          <Button name="play" command="anim.play" icon="phosphor-play-fill" checked-icon="phosphor-pause-fill" tooltip="Play / pause (Space)" />
           <Button name="trace" command="anim.trace" icon="eye" tooltip="Onion skin" />
           <Separator />
           <Button name="new" command="anim.new_frame" icon="plus" tooltip="New frame (N)" />

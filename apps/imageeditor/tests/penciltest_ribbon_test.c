@@ -251,6 +251,10 @@ static void test_frames(void) {
   for (int i = 0; i < quick->item_count; i++) {
     if (quick->items[i].ident == ID_ANIM_PREV_FRAME) ASSERT_FALSE(quick->items[i].state & TBSTATE_DISABLED);
     if (quick->items[i].ident == ID_ANIM_NEXT_FRAME) ASSERT_TRUE(quick->items[i].state & TBSTATE_DISABLED);
+    if (quick->items[i].ident == ID_ANIM_PLAY) {
+      ASSERT_TRUE(!strcmp(quick->items[i].icon, "phosphor-play-fill"));
+      ASSERT_TRUE(!strcmp(quick->items[i].checked_icon, "phosphor-pause-fill"));
+    }
   }
   send_message(g_app->main_toolbar_win, evCommand, MAKEDWORD(ID_ANIM_PREV_FRAME, btnClicked), NULL);
   ASSERT_EQUAL(doc->anim->active_frame, 0);
@@ -302,13 +306,18 @@ static void test_timeline_scrub(void) {
   ASSERT_EQUAL(doc->anim->frame_count, 31);
   toolbar_state_t *tb = window_toolbar_state(mini);
   ASSERT_NOT_NULL(tb);
-  ASSERT_EQUAL(tb->item_count, 5);
-  int slider_ident = 0, readout_ident = 0;
-  for (int i = 0; i < tb->item_count; ++i) {
-    if (tb->items[i].type == TOOLBAR_ITEM_SLIDER) slider_ident = tb->items[i].ident;
-    if (tb->items[i].type == TOOLBAR_ITEM_CUSTOM) readout_ident = tb->items[i].ident;
-  }
-  ASSERT_TRUE(slider_ident > 0 && readout_ident != ID_ANIM_EXPOSURE_SHEET);
+  ASSERT_EQUAL(tb->item_count, 4);
+  ASSERT_EQUAL(tb->items[0].ident, ID_ANIM_PLAY);
+  ASSERT_TRUE(!strcmp(tb->items[0].icon, "phosphor-play-fill"));
+  ASSERT_TRUE(!strcmp(tb->items[0].checked_icon, "phosphor-pause-fill"));
+  ASSERT_EQUAL(tb->items[1].type, TOOLBAR_ITEM_SLIDER);
+  ASSERT_EQUAL(tb->items[2].ident, ID_ANIM_PREV_FRAME);
+  ASSERT_EQUAL(tb->items[3].ident, ID_ANIM_NEXT_FRAME);
+  ASSERT_TRUE(!strcmp(tb->items[0].tooltip, ui_tr("Play / Pause")));
+  ASSERT_TRUE(!strcmp(tb->items[1].tooltip, ui_tr("Scrub frames")));
+  ASSERT_TRUE(!strcmp(tb->items[2].tooltip, ui_tr("Previous Frame")));
+  ASSERT_TRUE(!strcmp(tb->items[3].tooltip, ui_tr("Next Frame")));
+  int slider_ident = tb->items[1].ident;
   window_t *jog = get_window_item(mini, slider_ident);
   ASSERT_NOT_NULL(jog); ASSERT_TRUE(jog->flags & SLIDER_JOG);
   ASSERT_TRUE(jog->flags & SLIDER_VERTICAL);
@@ -335,8 +344,6 @@ static void test_timeline_scrub(void) {
   ASSERT_EQUAL(doc->anim->active_frame, 10);
   send_message(mini, evCommand, MAKEDWORD(ID_ANIM_NEXT_FRAME, btnClicked), NULL);
   ASSERT_EQUAL(doc->anim->active_frame, 11);
-  send_message(mini, evCommand, MAKEDWORD(readout_ident, btnClicked), NULL);
-  ASSERT_EQUAL(doc->anim->active_frame, 11); // the readout does not open the exposure sheet
   ASSERT_NULL(g_ui_runtime.modal_window);
   int before = doc->anim->active_frame, undo = doc->undo.count;
   ui_event_t ev = {.message = kEventLeftButtonDown, .x = (window_screen_x(progress) + progress->frame.w / 2) * UI_WINDOW_SCALE,
@@ -372,6 +379,7 @@ static void test_timeline_scrub(void) {
   int normal_band = toolbar_effective_bsz(mini) + 2 * toolbar_effective_padding(mini);
   ASSERT_EQUAL(mini->frame.h, normal_band);
   ASSERT_FALSE(jog->flags & SLIDER_VERTICAL);
+  ASSERT_TRUE(!strcmp(window_toolbar_state(mini)->items[1].tooltip, ui_tr("Scrub frames")));
   ASSERT_TRUE(get_window_item(mini, slider_ident) == jog);
   ASSERT_EQUAL(send_message(jog, slGetPos, 0, NULL), 11);
   x = jog->frame.w / 2; y = jog->frame.h / 2;

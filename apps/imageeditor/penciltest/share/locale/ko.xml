@@ -153,6 +153,8 @@
   <string source="Changes applied." where="code">변경 사항을 적용했습니다.</string>
   <string source="Only unused drawings can be deleted." where="code">미사용 그림만 삭제할 수 있습니다.</string>
   <string source="Use an existing cel and 1–65535 ms." where="code">기존 셀과 1–65535 ms를 사용하세요.</string>
-  <string source="Drag up for later frames, down for earlier frames" where="code">위로 드래그하여 다음 프레임, 아래로 드래그하여 이전 프레임</string>
-  <string source="Drag left for later frames, right for earlier frames" where="code">왼쪽으로 드래그하여 다음 프레임, 오른쪽으로 드래그하여 이전 프레임</string>
+  <string source="Play / Pause" where="code">재생 / 일시 정지</string>
+  <string source="Scrub frames" where="code">프레임 탐색</string>
+  <string source="Previous Frame" where="code">이전 프레임</string>
+  <string source="Next Frame" where="code">다음 프레임</string>
 </strings>
