@@ -111,3 +111,7 @@ packaging/android/project/.gradle/
 /apps/ledger/.env
 /apps/ledger/.env.*
 !/apps/ledger/.env.example
+
+# Pencil Test projects are external working materials, not source fixtures.
+*.ptf
+*.ptf.gz

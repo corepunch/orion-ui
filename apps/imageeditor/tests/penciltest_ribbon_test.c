@@ -342,6 +342,74 @@ static bool coloring_example_parts_are_separate(canvas_doc_t *doc, const ipoint1
   return true;
 }
 
+static void test_optional_example_menu(void) {
+  TEST("both app menus show exactly the staged coloring examples");
+  ASSERT_NOT_NULL(ribbon_setup());
+  const menu_item_t *sources[] = { MENU_FILE_ITEMS, imageeditor_ribbon_app_menu_ITEMS };
+  const int counts[] = { ARRAY_LEN(MENU_FILE_ITEMS), ARRAY_LEN(imageeditor_ribbon_app_menu_ITEMS) };
+  int available = 0;
+  for (int i = 0; i < ARRAY_LEN(MENU_FILE_EXAMPLES_ITEMS); i++)
+    available += imageeditor_coloring_example_available(MENU_FILE_EXAMPLES_ITEMS[i].id);
+  const char *expected = getenv("PENCILTEST_EXPECT_EXAMPLES");
+  if (expected) ASSERT_EQUAL(available, atoi(expected));
+  const char *pack = getenv("PENCILTEST_EXAMPLE_DIR");
+  if (pack && *pack) ASSERT_EQUAL(available, ARRAY_LEN(MENU_FILE_EXAMPLES_ITEMS));
+  ASSERT_EQUAL(kMenus[0].item_count, ARRAY_LEN(MENU_FILE_ITEMS) - (available ? 0 : 1));
+  for (int m = 0; m < ARRAY_LEN(sources); m++) {
+    menu_item_t items[ARRAY_LEN(imageeditor_ribbon_app_menu_ITEMS)];
+    menu_item_t examples[ARRAY_LEN(MENU_FILE_EXAMPLES_ITEMS)];
+    int count = imageeditor_filter_coloring_menu(sources[m], counts[m], items, examples);
+    ASSERT_EQUAL(count, counts[m] - (available ? 0 : 1));
+    int submenus = 0;
+    for (int i = 0; i < count; i++) {
+      if (!items[i].label || strcmp(items[i].label, "Coloring Examples")) continue;
+      submenus++;
+      ASSERT_EQUAL(items[i].submenu_count, available);
+      for (int j = 0; j < available; j++)
+        ASSERT_TRUE(imageeditor_coloring_example_available(items[i].submenu_items[j].id));
+    }
+    ASSERT_EQUAL(submenus, available ? 1 : 0);
+  }
+  ribbon_teardown();
+  PASS();
+}
+
+static void test_generated_ptf(void) {
+  TEST("a generated PTF opens and fits even without an external coloring pack");
+  canvas_doc_t *doc = ribbon_setup();
+  ASSERT_NOT_NULL(doc);
+  ASSERT_TRUE(cmd_pencil_layer(doc, IE_LAYER_COLOR));
+  doc->pixels[4] = 2;
+  cmd_frame_add(doc, true);
+  ASSERT_EQUAL(doc->anim->frame_count, 2);
+  doc->pixels[5] = 3;
+  const char *temp = getenv("TMPDIR");
+  if (!temp) temp = getenv("TEMP");
+  if (!temp) temp = getenv("TMP");
+  if (!temp) temp = "/tmp";
+  char directory[MAX_FILENAME], path[MAX_FILENAME];
+  snprintf(directory, sizeof(directory), "%s/orion-ribbon-XXXXXX", temp);
+  ASSERT_NOT_NULL(mkdtemp(directory));
+  snprintf(path, sizeof(path), "%s/generated.ptf", directory);
+  ASSERT_TRUE(image_io_save(path, doc));
+  ASSERT_TRUE(imageeditor_open_file_path(path));
+  canvas_doc_t *reopened = g_app->active_doc;
+  remove(path);
+  rmdir(directory);
+  ASSERT(reopened != doc, "opens a new document");
+  ASSERT_EQUAL(reopened->anim->frame_count, 2);
+  ASSERT_TRUE(doc_anim_load(reopened, 0));
+  ASSERT_EQUAL(reopened->pixels[4], 2);
+  ASSERT_TRUE(doc_anim_load(reopened, 1));
+  ASSERT_EQUAL(reopened->pixels[5], 3);
+  irect16_t viewport = get_client_rect(reopened->canvas_win);
+  frect_t bounds = window_view_bounds(reopened->canvas_win);
+  ASSERT_TRUE(bounds.w <= viewport.w + 0.01f && bounds.h <= viewport.h + 0.01f);
+  ASSERT_TRUE(fminf(fabsf(viewport.w - bounds.w), fabsf(viewport.h - bounds.h)) < 0.01f);
+  ribbon_teardown();
+  PASS();
+}
+
 static void test_coloring_examples(void) {
   TEST("each coloring example opens unsaved and keeps neighboring parts independently fillable");
   ASSERT_NOT_NULL(ribbon_setup());
@@ -355,7 +423,10 @@ static void test_coloring_examples(void) {
     {ID_FILE_CRAB_CYMBAL,   {{213, 307}, {295, 365}, {271, 379}, {155, 384}, {309, 194}}},
     {ID_FILE_MOON_MOTH,     {{344, 242}, {302, 307}, {249, 329}, {191, 254}, {186, 225}}},
   };
+  int checked = 0;
   for (int i = 0; i < ARRAY_LEN(examples); i++) {
+    if (!imageeditor_coloring_example_available(examples[i].id)) continue;
+    checked++;
     canvas_doc_t *before = g_app->active_doc;
     send_message(g_app->ribbon_win, evCommand, MAKEDWORD(examples[i].id, kMenuBarNotificationItemClick), NULL);
     canvas_doc_t *doc = g_app->active_doc;
@@ -385,6 +456,7 @@ static void test_coloring_examples(void) {
     close_document(doc);
   }
   ribbon_teardown();
+  if (!checked) SKIP("external coloring example pack not staged");
   PASS();
 }
 
@@ -392,6 +464,10 @@ static void test_bouncing_ball_example(void) {
   TEST("the bouncing ball opens as an editable loop with independently fillable panels");
   canvas_doc_t *before = ribbon_setup();
   ASSERT_NOT_NULL(before);
+  if (!imageeditor_coloring_example_available(ID_FILE_BOUNCING_BALL)) {
+    ribbon_teardown();
+    SKIP("external bouncing-ball example not staged");
+  }
   send_message(g_app->ribbon_win, evCommand, MAKEDWORD(ID_FILE_BOUNCING_BALL, kMenuBarNotificationItemClick), NULL);
   canvas_doc_t *doc = g_app->active_doc;
   ASSERT(doc && doc != before, "opens a new document");
@@ -433,6 +509,8 @@ int main(void) {
   test_sliders();
   test_frames();
   test_timeline_scrub();
+  test_optional_example_menu();
+  test_generated_ptf();
   test_coloring_examples();
   test_bouncing_ball_example();
   TEST_END();

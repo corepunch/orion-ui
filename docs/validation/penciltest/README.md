@@ -41,9 +41,12 @@ build/bin/test_toolbar_wrap_test
 build/bin/test_penciltest_layout_test
 build/bin/test_penciltest_render_test
 build/bin/test_penciltest_rle_test
-gzip -dc docs/validation/penciltest/bouncing-ball.ptf.gz > /tmp/bouncing-ball.ptf
+# Historical QA fixture, retained in the external PencilTest/QA archive:
+gzip -dc "${PENCILTEST_QA_DIR:?Set to the external PencilTest/QA folder}/bouncing-ball.ptf.gz" > /tmp/bouncing-ball.ptf
 build/bin/penciltest /tmp/bouncing-ball.ptf --screenshot /tmp/penciltest-reopened.png
 ```
+
+The original historical QA fixture is external to Git. The capture harness can recreate it when the archive is unavailable.
 
 `capture-harness.patch` is temporary instrumentation used to create the fixture and initial screenshots. It is preserved for reproducibility, not applied to the production app. Adapt its output path to your machine before applying it. Build and run with `PENCILTEST_SMOKE=1` (and optionally `PENCILTEST_PLAY=1`), then revert the instrumentation and rebuild. The initial captures and instrumentation used base commit `e2af4a5113e48f34797d5f07ce250fd6337f2d50`.
 
