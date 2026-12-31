@@ -129,6 +129,7 @@ def main():
     parser.add_argument('--sdk', choices=('iphoneos', 'iphonesimulator', 'appletvos', 'appletvsimulator'), required=True)
     parser.add_argument('--sdk-version', required=True)
     parser.add_argument('--minimum', required=True)
+    parser.add_argument('--version', default='1.0')
     parser.add_argument('--build-number', default='1')
     parser.add_argument('--family', choices=('ipad', 'iphone', 'tv'), default='ipad')
     args = parser.parse_args()
@@ -196,7 +197,7 @@ def main():
         'CFBundleDevelopmentRegion': 'en',
         'CFBundleInfoDictionaryVersion': '6.0',
         'CFBundlePackageType': 'APPL',
-        'CFBundleShortVersionString': '1.0',
+        'CFBundleShortVersionString': args.version,
         'CFBundleVersion': args.build_number,
         'UIDeviceFamily': [1] if phone else ([2] if ipad else [3]),
         'MinimumOSVersion': args.minimum,

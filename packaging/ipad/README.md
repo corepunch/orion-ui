@@ -1,13 +1,14 @@
 # Image Editor, Pencil Test and Jamsheet on iPad
 
 Make builds standalone, statically linked apps using the Apple SDK command-line
-tools. The default deployment target is iPadOS 16. The same build rules handle
+tools. The default deployment target is iOS/iPadOS 15. The same build rules handle
 [Jamsheet on Apple TV](../../apps/groove/docs/apple-tv.md) with `make tvos`.
 
 ```sh
 make ipad-all                         # all three device bundles
 make ipad APP=imageeditor         # one device bundle
 make ipad APP=groove              # Jamsheet device bundle
+make ipad APP=ledger              # Ledger with embedded Lua
 make ipad APP=comics              # Standalone Comics device bundle
 make ipad-run APP=comics          # Build and launch Comics in Simulator
 make ipad-run APP=groove          # build, install, launch Jamsheet in Simulator
@@ -33,11 +34,19 @@ independent Documents and settings directories. Use a distinct bundle identifier
 for each app.
 
 Outputs are `build/ipad/<SDK>-<ARCH>/<app>/<app>.app`. Advanced builds can invoke
-`make -f packaging/ipad/build.mk APP=penciltest SDK=iphoneos IOS_MIN=16.0 app`
-and override `BUILD_DIR` or `ARCH`. The `orionc` resource compiler runs on the
+`make -f packaging/ipad/build.mk APP=penciltest SDK=iphoneos IOS_MIN=15.0 app`
+and override `BUILD_DIR` or `ARCH`. Set the marketing version and build number
+separately with `IOS_VERSION` and `IOS_BUILD_NUMBER`, for example
+`make ipad APP=penciltest IOS_VERSION=1.0.1 IOS_BUILD_NUMBER=9`.
+The `orionc` resource compiler runs on the
 host; all app and framework code is compiled with the selected iOS SDK.
 If `Simulator.app` is absent but a simulator runtime is available, `ipad-run`
 still installs and launches the app through `simctl` without opening a window.
+
+Ledger downloads Lua 5.5.1 from lua.org on its first build, checks the SHA-256
+digest and builds a static library for the selected SDK and architecture.
+For an offline build, put the official `lua-5.5.1.tar.gz` in
+`build/ipad/vendor/` first. The iOS app does not use a desktop Lua installation.
 
 The UIKit backend lives in the `platform` submodule, under `platform/ios`.
 Commit changes in that submodule as well as the parent repository when saving

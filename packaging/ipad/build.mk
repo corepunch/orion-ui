@@ -11,7 +11,8 @@ TV_SDK := $(filter appletvos appletvsimulator,$(SDK))
 BUILD_DIR ?= build/$(if $(TV_SDK),tvos,ipad)
 APP ?= $(if $(TV_SDK),groove,imageeditor)
 ARCH ?= $(if $(filter iphoneos appletvos,$(SDK)),arm64,$(shell uname -m))
-IOS_MIN ?= 16.0
+IOS_MIN ?= $(if $(TV_SDK),16.0,15.0)
+IOS_VERSION ?= 1.0
 IOS_BUILD_NUMBER ?= 1
 BUNDLE_ID ?= com.orion.$(APP)
 TEAM ?=
@@ -125,9 +126,10 @@ $(BUILD_ROOT)/deps/bmplib/%.o: vendor/bmplib/%.c orion/user/bmplib_config/config
 	@mkdir -p "$(@D)"
 	@echo "CC      $<"
 	$(Q)$(COMPILER) $(FLAGS) -DNDEBUG -c "$<" -o "$@"
-$(HOST_TOOL): tools/orionc.c $(wildcard orion/user/*.h)
+$(HOST_TOOL): $(wildcard orion/user/*.h)
+$(HOST_TOOL) $(dir $(HOST_TOOL))cgen: $(dir $(HOST_TOOL))%: tools/%.c
 	@mkdir -p "$(@D)"
-	@echo "TOOL    orionc"
+	@echo "TOOL    $(@F)"
 	$(Q)xcrun --sdk macosx clang -std=c11 -O2 -I. -I"$(shell xcrun --sdk macosx --show-sdk-path)/usr/include/libxml2" $< -lxml2 -o "$@"
 $(GENERATED): $(APP_DIR)/$(APP_SOURCE).orion $(wildcard $(APP_DIR)/$(APP_SOURCE).css) $(HOST_TOOL)
 	@mkdir -p "$(@D)"
@@ -137,11 +139,14 @@ define unity_core
 $(BUILD_ROOT)/$(1).o: $(2) $(BUILD_ROOT)/settings $(GENERATED) packaging/ipad/build.mk
 	@printf '%s\n' $(2) | sed 's/.*/\#include "&"/' > "$(BUILD_ROOT)/$(1).c"
 	@echo "CC      orion/$(1)"
-	$(Q)$(COMPILER) $(FLAGS) -Icomponents -c "$(BUILD_ROOT)/$(1).c" -o "$$@"
+	$(Q)$(COMPILER) $(FLAGS) $(3) -Icomponents -c "$(BUILD_ROOT)/$(1).c" -o "$$@"
 endef
 $(eval $(call unity_core,user,$(USER_SRCS)))
 $(eval $(call unity_core,kernel,$(KERNEL_SRCS)))
 $(eval $(call unity_core,commctl,$(COMMCTL_SRCS)))
+ifeq ($(APP),ledger)
+include packaging/ipad/ledger.mk
+endif
 $(BUILD_ROOT)/%.o: %.c $(BUILD_ROOT)/settings $(GENERATED) packaging/ipad/build.mk
 	@mkdir -p "$(@D)"
 	@echo "CC      $<"
@@ -161,7 +166,10 @@ $(APP_ROOT)/$(APP): $(OBJECTS) $(APP_ROOT)/app.o $(PLATFORM_LIB) $(DEP_OBJECTS)
 	$(Q)$(COMPILER) -isysroot "$(SDK_PATH)" -arch $(ARCH) $(MIN_FLAG) $(APP_LINK_FLAGS) $(OBJECTS) "$(APP_ROOT)/app.o" $(PLATFORM_LIB) $(DEP_OBJECTS) $(LIBS) -o "$@"
 app: $(APP_ROOT)/$(APP)
 	@echo "BUNDLE  $(APP).app"
-	$(Q)python3 tools/ipad/bundle.py --root "$(CURDIR)" --target "$(BUNDLE)" --binary "$<" --app $(APP) --bundle-id "$(BUNDLE_ID)" --sdk $(SDK) --sdk-version $(SDK_VERSION) --minimum $(IOS_MIN) --family $(FAMILY) --build-number $(IOS_BUILD_NUMBER)
+	$(Q)python3 tools/ipad/bundle.py --root "$(CURDIR)" --target "$(BUNDLE)" --binary "$<" --app $(APP) --bundle-id "$(BUNDLE_ID)" --sdk $(SDK) --sdk-version $(SDK_VERSION) --minimum $(IOS_MIN) --family $(FAMILY) --version "$(IOS_VERSION)" --build-number $(IOS_BUILD_NUMBER)
+ifeq ($(APP),ledger)
+	$(Q)sed -n '/^\* Copyright (C)/,/^\*\*\*/p' "$(LUA_SRC)/lua.h" > "$(BUNDLE)/share/orion/licenses/Lua.txt"
+endif
 ifneq ($(filter iphonesimulator appletvsimulator,$(SDK)),)
 	$(Q)codesign --force --sign - "$(BUNDLE)"
 endif
