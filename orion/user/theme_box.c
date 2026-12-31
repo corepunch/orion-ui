@@ -89,6 +89,7 @@ static const struct { const char *element, *part, *classes; } k_part_selectors[T
   [THEME_PART_SURFACE]                = {"Surface"},
   [THEME_PART_HEADER]                 = {"TableView", "header"},
   [THEME_PART_TOOLBAR]                = {"Toolbar"},
+  [THEME_PART_FLOATING_TOOLBAR]       = {"Toolbar", "floating"},
   [THEME_PART_TOOLBAR_BUTTON]         = {"Toolbar", "button"},
   [THEME_PART_TOOLBAR_LABELED_BUTTON] = {"Toolbar", "button", "labeled"},
   [THEME_PART_TOOLBAR_SPLIT_BUTTON]   = {"Toolbar", "button", "split"},

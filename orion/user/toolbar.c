@@ -824,6 +824,16 @@ irect16_t toolbar_grip_rect(const window_t *win) {
   return tb->orientation == TOOLBAR_VERTICAL ? rect_split_top(band, width) : rect_split_left(band, width);
 }
 
+// A toolbar that occupies its entire floating child owns one window-shaped
+// surface. A toolbar attached to a larger window remains an ordinary band.
+bool toolbar_owns_floating_chrome(const window_t *win) {
+  if (!win || !win->parent || !(win->flags & WINDOW_TOOLBAR) || !(win->flags & WINDOW_NOTITLE) ||
+      !dock_is_floating(win) || (win->flags & (WINDOW_TRANSPARENT | WINDOW_STATUSBAR))) return false;
+  toolbar_state_t *tb = window_toolbar_state((window_t *)win);
+  return tb && !(tb->style & (TOOLBAR_STYLE_TRANSPARENT | TOOLBAR_STYLE_COMPACT | TOOLBAR_STYLE_SIDEBAR)) &&
+         toolbar_band_rect(win).h >= win->frame.h;
+}
+
 void toolbar_draw_non_client(window_t *win) {
   if (!win || !(win->flags & WINDOW_TOOLBAR)) return;
 
@@ -836,6 +846,7 @@ void toolbar_draw_non_client(window_t *win) {
   int lift_x, lift_y;
   window_lift_offset(win, &lift_x, &lift_y);
   root_x += lift_x; root_y += lift_y;
+  bool floating = toolbar_owns_floating_chrome(win);
   irect16_t tb_rect = rect_offset(band, root_x, root_y);
   irect16_t background = rect_inset_edges(tb_rect, R(0, -window_toolbar_top_inset(win), 0, 0));
 
@@ -847,6 +858,16 @@ void toolbar_draw_non_client(window_t *win) {
     // The sidebar column runs up through the title row; the rest of the row is the title bar.
     theme_draw_in(tb_win(tb), THEME_PART_SIDEBAR, rect_split_left(background, sidebar_w), CTRL_NORMAL);
     theme_draw_in(tb_win(tb), THEME_PART_TITLE_TOOLBAR, rect_trim_left(background, sidebar_w), CTRL_NORMAL);
+  } else if (floating) {
+    // Use the ordinary window shadow, once, and the themed toolbar's rounded
+    // surface. Its own controls are inset by the normal toolbar geometry.
+    irect16_t frame = R(root_x, root_y, win->frame.w, win->frame.h);
+    if (!window_is_lifted(win) && window_composition_attr(win, WCA_SHADOW)) {
+      ui_shadow_t shadow = ui_shadow("Window", "box-shadow");
+      draw_rect_shadow(frame, window_composition_attr(win, WCA_CORNERS), shadow.blur,
+                       shadow.offset, shadow.color);
+    }
+    theme_draw_in(tb_win(tb), THEME_PART_FLOATING_TOOLBAR, frame, CTRL_NORMAL);
   } else if (!tb || !(tb->style & TOOLBAR_STYLE_TRANSPARENT))
     theme_draw_in(tb_win(tb), tb && (tb->style & TOOLBAR_STYLE_COMPACT) ? THEME_PART_MENU_BAR :
                tb && (tb->style & TOOLBAR_STYLE_SIDEBAR) ? THEME_PART_SIDEBAR :
