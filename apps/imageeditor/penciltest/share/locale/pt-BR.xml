@@ -153,4 +153,6 @@
   <string source="Changes applied." where="code">Alterações aplicadas.</string>
   <string source="Only unused drawings can be deleted." where="code">Somente desenhos sem uso podem ser excluídos.</string>
   <string source="Use an existing cel and 1–65535 ms." where="code">Use um cel existente e 1–65535 ms.</string>
+  <string source="Drag up for later frames, down for earlier frames" where="code">Arraste para cima para avançar quadros e para baixo para voltar</string>
+  <string source="Drag left for later frames, right for earlier frames" where="code">Arraste para a esquerda para avançar quadros e para a direita para voltar</string>
 </strings>

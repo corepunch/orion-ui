@@ -61,8 +61,6 @@ Toolbar.compact     { padding: 2px; gap: 2px; --restore-gap: 4px; --icon-size: v
 Toolbar.compact.ribbon.touch { --icon-size: 22px; }
 Toolbar.ribbon.touch::button { min-width: 40px; min-height: 44px; --action-icon-size: 22px; }
 Toolbar::grip       { width: 12px; }
-Toolbar.flipbook-mini { padding: 5px; gap: 2px; border-radius: 9999px; }
-Toolbar.flipbook-mini::grip { width: 24px; }
 Slider::trough { --jog-step: 8px; }
 Toolbar::split-arrow { width: 12px; }
 TabView::bar        { padding-left: 0; padding-top: 1px; }

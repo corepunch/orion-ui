@@ -485,7 +485,7 @@ enum { evDescendantFocus = evUser + 930, evDescendantDestroy, evDescendantDetach
 // Dock host notifications.
 enum {
   evDockChanged = evUser + 910,
-  evDockOrient,                // wparam: true for a vertical menu
+  evDockOrient,                // wparam: true for a vertical menu or floating snap toolbar
   evDockMeasure,               // lparam: ipoint16_t preferred menu size
 };
 #define TOOLBAR_ITEM_FLAG_REORDERABLE (1u << 2) // drop onto another reorderable item

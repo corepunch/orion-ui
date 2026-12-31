@@ -285,7 +285,8 @@ result_t win_slider(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
       s->grab = 0;
       if (sl_jog(win)) {
         if (!rect_contains_point(get_client_rect(win), (ipoint16_t){mx, my})) return false;
-        s->jog_axis = sl_axis(win, mx, my); s->jog_remainder = 0;
+        // Relative jog values increase when the finger moves left or up.
+        s->jog_axis = sl_vertical(win) ? my : mx; s->jog_remainder = 0;
         h = 0;
       } else h = sl_trough(win) ? sl_hit_trough(win, s, mx, my) : sl_hit_handle(win, s, mx, my);
       if (h < 0) return false;
@@ -303,6 +304,7 @@ result_t win_slider(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
         int v;
         if (sl_jog(win)) {
           int step = sl_jog_step(win);
+          a = sl_vertical(win) ? (int16_t)HIWORD(wparam) : (int16_t)LOWORD(wparam);
           s->jog_remainder += s->jog_axis - a; s->jog_axis = a;
           int delta = s->jog_remainder / step;
           s->jog_remainder %= step;
