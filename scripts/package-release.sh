@@ -10,6 +10,9 @@ trap 'rm -rf "$stage"' EXIT HUP INT TERM
 prefix="$stage/opt/orion"
 mkdir -p "$output"
 
+if awk -F '\t' '$1 == "comics" { found=1 } END { exit !found }' packaging/packages.tsv; then
+  python3 -I tools/comics_book.py --check
+fi
 make install DESTDIR="$stage" PREFIX=/opt/orion
 python3 -I apps/ledger/tools/release_profiles.py stage \
   --stage-root "$stage" --layout package --r1 \

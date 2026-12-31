@@ -516,6 +516,8 @@ $(PLATFORM_LIB): $(PLATFORM_SRCS) | $(LIB_DIR)
 # ── Shared assets ────────────────────────────────────────────────────────
 # Optional original Pencil Test coloring pack; never copied to the checkout.
 export PENCILTEST_EXAMPLE_DIR
+# Optional published Comics book for developer builds; mandatory in packages.
+export COMICS_BOOK_DIR
 HELP_APPS = $(notdir $(patsubst %/help/,%,$(dir $(wildcard $(APPS)/*/help/book.xml))))
 HELP_BOOKS = $(foreach app,$(HELP_APPS),$(SHARE_DIR)/$(app)/$(app).ohlp)
 
@@ -545,6 +547,7 @@ share: $(HELP_BOOKS) | $(SHARE_DIR)
 	  cp -R $$dir/. $(SHARE_DIR)/$$name/$$variant/; \
 	done
 	@python3 -I tools/penciltest_examples.py "$(SHARE_DIR)/imageeditor/penciltest"
+	@python3 -I tools/comics_book.py "$(SHARE_DIR)/comics"
 	@python3 -I $(APPS)/ledger/tools/prune_staged_profiles.py "$(SHARE_DIR)" "$(APPS)/ledger/share/configurations"
 	@# Clean stale metadata only for the current bundled profiles when upgrading an existing build tree.
 	@for profile in $(APPS)/ledger/share/configurations/*/configuration.lua; do \
@@ -557,6 +560,10 @@ share: $(HELP_BOOKS) | $(SHARE_DIR)
 	@mkdir -p $(SHARE_DIR)/ledger/tools/vendor/onecreader
 	@cp $(APPS)/ledger/tools/inspect_1cd.py $(APPS)/ledger/tools/onecd_*.py $(SHARE_DIR)/ledger/tools/
 	@cp $(APPS)/ledger/tools/vendor/onecreader/*.py $(APPS)/ledger/tools/vendor/onecreader/LICENSE $(SHARE_DIR)/ledger/tools/vendor/onecreader/
+
+.PHONY: comics-release-check
+comics-release-check:
+	python3 -I tools/comics_book.py --check
 
 # ── Core libraries ───────────────────────────────────────────────────────
 library: $(CORE_LIBS)
@@ -775,6 +782,7 @@ test: share $(TEST_BINS) lua-docs-check launch-check
 	@python3 -B -m unittest discover -s packaging/macos -p 'test_*.py'
 	@python3 -B -m unittest discover -s tools/ipad -p 'test_*.py'
 	@python3 -B tools/test_penciltest_examples.py
+	@python3 -B tools/test_comics_book.py
 	@echo "Running tests..."
 	python3 apps/ledger/tests/test_1cd_extract.py
 	python3 apps/ledger/tests/test_1cd_stage.py

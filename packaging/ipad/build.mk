@@ -1,4 +1,5 @@
 export PENCILTEST_EXAMPLE_DIR
+export COMICS_BOOK_DIR
 .DEFAULT_GOAL := app
 .DELETE_ON_ERROR:
 # make V=1 prints the full commands.

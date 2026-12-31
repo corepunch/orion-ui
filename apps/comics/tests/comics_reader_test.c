@@ -162,8 +162,48 @@ static int comics_test_library(window_t *main, const char *directory) {
   return count;
 }
 
+static void comics_test_without_book(void) {
+  TEST("A development build without the external book starts with an empty shelf and opens user CBZs");
+  char path[4096];
+  if (comic_archive_builtin_path(path, sizeof(path)) && axPathExists(path)) SKIP("Published book is staged");
+  if (!ui_init_graphics(UI_INIT_HIDDEN, "Comics QA", 1080, 810)) SKIP("Offscreen graphics unavailable");
+  register_commctl_classes();
+  ASSERT_TRUE(comics_register_components());
+  ui_animation_set_clock(comics_test_clock);
+  window_t *main = comics_open_app(0, 626, 810, false);
+  ASSERT_NOT_NULL(main);
+  comics_test_main = main;
+  show_window(main, true);
+  repost_messages();
+  ASSERT_NULL(get_window_item(main, ID_BOOK_CARD_COVER));
+  ASSERT_EQUAL(comics_test_library(main, "apps/comics/tests/fixtures"), 1);
+  window_t *cover = get_window_item(main, ID_BOOK_CARD_COVER);
+  ASSERT_NOT_NULL(cover);
+  comics_test_tap(cover, cover->frame.w / 2, cover->frame.h / 2);
+  comics_reader_t *reader = main->userdata;
+  ASSERT_TRUE(reader->reading);
+  ASSERT_NULL(reader->story);
+  ASSERT_NOT_NULL(reader->archive);
+  // The small interactive fixture still exercises localized story/bubble layout.
+  ASSERT_TRUE(comics_open_cbz(main, placed_bubbles_path));
+  ASSERT_NOT_NULL(reader->story);
+  window_t *moved = get_window_item(reader->pages[0], ID_LEAF_TOP_SPEECH);
+  ASSERT_NOT_NULL(moved);
+  irect16_t panel = get_client_rect(moved->parent);
+  ASSERT_TRUE(moved->frame.y > panel.h / 8 && moved->frame.y < panel.h / 2);
+  ui_register_open_file_handler(NULL);
+  destroy_window(main);
+  comics_test_main = NULL;
+  fe_unload_component_plugins();
+  ui_shutdown_graphics();
+  PASS();
+}
+
 static void comics_test_reader(void) {
   TEST("Opening the full issue keeps localized dialogue and one coloring panel per landscape spread");
+  char builtin_path[4096];
+  if (!comic_archive_builtin_path(builtin_path, sizeof(builtin_path)) || !axPathExists(builtin_path))
+    SKIP("Set COMICS_BOOK_DIR and rebuild share to exercise the published issue");
   if (!ui_init_graphics(UI_INIT_HIDDEN, "Comics QA", 1080, 810)) SKIP("Offscreen graphics unavailable");
   register_commctl_classes();
   ASSERT_TRUE(comics_register_components());
@@ -463,6 +503,7 @@ int main(void) {
   TEST_START("Comics");
   comics_test_model();
   comics_test_archive();
+  comics_test_without_book();
   comics_test_reader();
   TEST_END();
 }

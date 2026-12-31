@@ -1,0 +1,5 @@
+# Full-resolution authoring masters are kept in the external archive.
+/art/fog-comic/*.jpg
+/art/fog-comic/*.png
+# Published book is restored from the release pack; test fixtures stay tracked.
+/share/books/*.cbz

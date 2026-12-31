@@ -1,7 +1,7 @@
 # Comics
 
-Open *The Boat in the Fog* from the shelf, or open its CBZ in Comics from Files
-on iPad. The shelves show the bundled book and CBZs in **On My iPad → Comics**.
+Open *The Boat in the Fog* from the shelf of a release build, or open its CBZ
+in Comics from Files on iPad. The shelves show the bundled book and CBZs in **On My iPad → Comics**.
 Use **Open CBZ** to open a file and add it to the shelf. Comics uses the first
 page as the cover when there is no separate cover artwork. An app-rendered
 spine and shadow give the covers a hardcover look.
@@ -16,7 +16,7 @@ Each pair of story pages has one line-art panel to color. Pick a color at the
 top of the screen and paint with a finger or Apple Pencil. The color goes on as a
 watercolor wash under the ink and is kept with your progress.
 
-[The Boat in the Fog CBZ](share/books/the-boat-in-the-fog.cbz) contains a cover
+*The Boat in the Fog* CBZ contains a cover
 and twenty lettered English story pages for standard CBZ readers. In Comics, it
 also includes interactive watercolor coloring and English and Russian dialogue.
 Copies of the full issue share the same progress. Comics carries over the page
@@ -29,10 +29,50 @@ images up to 32 MiB.
 
 ## Publishing the comic
 
-Run `python3 apps/comics/tools/build_fog_cbz.py` with Pillow to rebuild the CBZ
-from `apps/comics/art/fog-comic`. The XML supplies the cover position, panel order,
-dialogue and the panels to color. Each panel can supply translated `text`
-elements, with English as the fallback. The added art sheets were drawn with
+The published CBZ is an external release artifact, not checked into Git. Restore
+`Comics/The Boat in the Fog/Books/the-boat-in-the-fog.cbz` from the external archive.
+Set `COMICS_BOOK_DIR` to the directory containing that exact file, then stage or
+package the app. Its filename, size and SHA-256 are pinned by the source manifest.
+
+```sh
+export COMICS_BOOK_DIR="/Volumes/GAMES_128/Comics/The Boat in the Fog/Books"
+make comics-release-check
+make share
+# For iPad packaging: make ipad APP=comics (with the normal signing settings)
+```
+
+A developer build without `COMICS_BOOK_DIR` has an empty built-in shelf; users can
+still open their own CBZs. A missing or mismatched configured book is an error,
+and release packaging requires the pinned book. Staging copies it into build
+output only, never the source tree. No original authoring images or Pillow are
+needed to build or package the app.
+
+The full-resolution image masters are kept in the external authoring archive,
+`Comics/The Boat in the Fog/Authoring Masters` (for example on `GAMES_128`).
+The [source manifest](art/fog-comic/source-manifest.json) records the exact image
+filenames, sizes and SHA-256 hashes. Restore that directory without renaming or
+re-encoding the originals, then run the authoring recipe with Pillow 11.3.0:
+
+```sh
+python3 apps/comics/tools/build_fog_cbz.py \
+  --art-dir "/Volumes/GAMES_128/Comics/The Boat in the Fog/Authoring Masters" \
+  --output /tmp/the-boat-in-the-fog.cbz
+```
+
+Alternatively set `COMICS_ARCHIVE_DIR` instead of `--art-dir`. Specify `--output`
+for a candidate, or set `COMICS_BOOK_DIR` to publish a replacement. A deliberate
+new release must update the published-book hash in the source manifest after
+qualification, not silently accept new book bytes. Missing or changed
+masters are refused before output is written; to intentionally revise the art,
+archive the new originals and update the manifest. The recipe fixes ZIP member
+metadata so repeated builds with matching imaging libraries have identical
+bytes. The archived published CBZ is unchanged by the externalization (its ZIP
+metadata was time-dependent). Pillow 11.3.0, libjpeg-turbo 3.1.1 and FreeType
+2.13.3 reproduce every member of that shipped archive exactly.
+
+The tracked XML supplies the cover position, panel order, dialogue and the panels
+to color. Each panel can supply translated `text` elements, with English as the
+fallback. The art sheets were drawn with
 [these ImageGen prompts](art/fog-comic/imagegen-prompts.md).
 
 ```xml
