@@ -44,15 +44,19 @@ static void dock_orient(window_t *win) {
   dock_state_t *d = win->dock;
   if (d->flags & DOCK_TOOLBAR) {
     bool vertical = dock_vertical(d->side == DOCK_FLOAT ? d->last_side : d->side);
-    send_message(win, tbModifyStyle, TOOLBAR_STYLE_WRAPABLE, (void *)(uintptr_t)(vertical ? TOOLBAR_STYLE_WRAPABLE : 0));
+    send_message(win, tbModifyStyle, TOOLBAR_STYLE_WRAPABLE,
+                 (void *)(uintptr_t)(vertical && !(d->flags & DOCK_FLOAT_SNAP) ? TOOLBAR_STYLE_WRAPABLE : 0));
     send_message(win, tbSetOrientation, vertical ? TOOLBAR_VERTICAL : TOOLBAR_HORIZONTAL, NULL);
+    if (d->flags & DOCK_FLOAT_SNAP) send_message(win, evDockOrient, vertical, NULL);
   }
   if (d->flags & DOCK_MENU) send_message(win, evDockOrient, d->side == DOCK_FLOAT || dock_vertical(d->side), NULL);
 }
 
 bool dock_window(window_t *win, dock_side_t side, uint32_t allowed, uint32_t flags, int extent, int minimum) {
   if (!win || !win->parent || side < DOCK_FLOAT || side > DOCK_FILL || extent < 0 || minimum < 0 ||
-      (allowed & ~DOCK_ALL_EDGES) || (flags & ~(DOCK_RESIZABLE | DOCK_TOOLBAR | DOCK_MENU | DOCK_NOFLOAT | DOCK_OVERLAY_SPLITTER)) ||
+      (allowed & ~DOCK_ALL_EDGES) || (flags & ~(DOCK_RESIZABLE | DOCK_TOOLBAR | DOCK_MENU | DOCK_NOFLOAT | DOCK_OVERLAY_SPLITTER | DOCK_FLOAT_SNAP)) ||
+      ((flags & DOCK_FLOAT_SNAP) && (side != DOCK_FLOAT || !(flags & DOCK_TOOLBAR) ||
+        (flags & (DOCK_MENU | DOCK_RESIZABLE | DOCK_NOFLOAT)))) ||
       ((flags & DOCK_OVERLAY_SPLITTER) && !(flags & DOCK_RESIZABLE)) ||
       (side > DOCK_FLOAT && side < DOCK_FILL && !(allowed & DOCK_EDGE(side))) ||
       (side == DOCK_FLOAT && (flags & DOCK_NOFLOAT)))
@@ -72,10 +76,13 @@ bool dock_window(window_t *win, dock_side_t side, uint32_t allowed, uint32_t fla
   return true;
 }
 
+static bool dock_snap_to_edge(window_t *win, dock_side_t side, irect16_t frame);
+
 bool dock_set_side(window_t *win, dock_side_t side) {
   if (!win || !win->dock || side < DOCK_TOP || side > DOCK_RIGHT || !(win->dock->allowed & DOCK_EDGE(side)))
     return dock_error(win, "edge unavailable", side);
   dock_state_t *d = win->dock;
+  if (d->flags & DOCK_FLOAT_SNAP) return dock_snap_to_edge(win, side, win->frame);
   if (d->side == DOCK_FLOAT && !d->collapsed) d->floating = win->frame;
   d->side = d->last_side = side;
   d->horizontal = d->vertical = DOCK_ALIGN_NONE;
@@ -201,33 +208,63 @@ static irect16_t dock_undock_frame(window_t *win, irect16_t frame) {
   return frame;
 }
 
-static void dock_place_float(window_t *win, irect16_t content) {
-  dock_state_t *d = win->dock;
-  irect16_t r = d->floating, bounds = get_client_rect(win->parent);
+static irect16_t dock_float_rect(window_t *win, irect16_t r, irect16_t content,
+                                 dock_align_t horizontal, dock_align_t vertical) {
+  irect16_t bounds = get_client_rect(win->parent);
   irect16_t inset = rect_inset_xy(content, MIN(DOCK_FLOAT_GAP, content.w / 2), MIN(DOCK_FLOAT_GAP, content.h / 2));
-  if (d->flags & DOCK_MENU) {
-    ipoint16_t size = {0}; send_message(win, evDockMeasure, 0, &size);
-    r.w = size.x; r.h = size.y;
-  }
-  if (d->collapsed) r.h = titlebar_height(win);
-  r.w = MIN(r.w, d->horizontal ? inset.w : bounds.w);
-  r.h = MIN(r.h, d->vertical ? inset.h : bounds.h);
+  if (win->dock->flags & DOCK_FLOAT_SNAP) bounds = inset; // free overlays stay inside the document workspace
+  r.w = MIN(r.w, horizontal ? inset.w : bounds.w);
+  r.h = MIN(r.h, vertical ? inset.h : bounds.h);
   irect16_t centered = rect_center(inset, r.w, r.h);
-  switch (d->horizontal) {
+  switch (horizontal) {
     case DOCK_ALIGN_START:  r.x = inset.x;                          break;
     case DOCK_ALIGN_CENTER: r.x = centered.x;                       break;
     case DOCK_ALIGN_END:    r.x = rect_split_right(inset, r.w).x;   break;
     default: break;
   }
-  switch (d->vertical) {
+  switch (vertical) {
     case DOCK_ALIGN_START:  r.y = inset.y;                          break;
     case DOCK_ALIGN_CENTER: r.y = centered.y;                       break;
     case DOCK_ALIGN_END:    r.y = rect_split_bottom(inset, r.h).y;  break;
     default: break;
   }
-  r.x = CLAMP(r.x, 0, MAX(0, bounds.w - r.w));
-  r.y = CLAMP(r.y, 0, MAX(0, bounds.h - r.h));
-  dock_place(win, r);
+  r.x = CLAMP(r.x, bounds.x, bounds.x + MAX(0, bounds.w - r.w));
+  r.y = CLAMP(r.y, bounds.y, bounds.y + MAX(0, bounds.h - r.h));
+  return r;
+}
+
+static void dock_place_float(window_t *win, irect16_t content) {
+  dock_state_t *d = win->dock;
+  irect16_t r = d->floating;
+  if (d->flags & DOCK_MENU) {
+    ipoint16_t size = {0}; send_message(win, evDockMeasure, 0, &size);
+    r.w = size.x; r.h = size.y;
+  }
+  if (d->collapsed) r.h = titlebar_height(win);
+  dock_place(win, dock_float_rect(win, r, content, d->horizontal, d->vertical));
+}
+
+static bool dock_snap_geometry(window_t *win, dock_side_t side, irect16_t *frame,
+                               dock_align_t *horizontal, dock_align_t *vertical) {
+  isize16_t ideal = {0};
+  if (!toolbar_measure_ideal(win, dock_vertical(side) ? TOOLBAR_VERTICAL : TOOLBAR_HORIZONTAL, &ideal))
+    return false;
+  frame->w = ideal.w; frame->h = ideal.h;
+  *horizontal = side == DOCK_LEFT ? DOCK_ALIGN_START : side == DOCK_RIGHT ? DOCK_ALIGN_END : DOCK_ALIGN_NONE;
+  *vertical = side == DOCK_TOP ? DOCK_ALIGN_START : side == DOCK_BOTTOM ? DOCK_ALIGN_END : DOCK_ALIGN_NONE;
+  return true;
+}
+
+static bool dock_snap_to_edge(window_t *win, dock_side_t side, irect16_t frame) {
+  dock_state_t *d = win->dock;
+  dock_align_t horizontal, vertical;
+  if (!dock_snap_geometry(win, side, &frame, &horizontal, &vertical)) return false;
+  d->last_side = side;
+  d->horizontal = horizontal; d->vertical = vertical;
+  d->floating = frame;
+  dock_orient(win);
+  dock_refresh(win->parent);
+  return true;
 }
 
 // Splits the edge panes off `area` and returns what is left for the fill panes. Axis 0 is
@@ -349,6 +386,7 @@ window_t *dock_hit_test(window_t *host, ipoint16_t point) {
 static bool dock_grip(window_t *win, ipoint16_t point) {
   dock_state_t *d = win->dock;
   if (d->side == DOCK_FILL || (d->flags & DOCK_NOFLOAT) || (win->flags & WINDOW_NODRAG)) return false;
+  if (d->flags & DOCK_FLOAT_SNAP) return rect_contains_point(toolbar_grip_rect(win), point);
   if (d->flags & DOCK_MENU) {
     bool vertical = d->side == DOCK_FLOAT || dock_vertical(d->side);
     return vertical ? point.y < ui_px("Toolbar::grip", "width") : point.x < ui_px("Toolbar::grip", "width");
@@ -366,7 +404,9 @@ static dock_side_t dock_target(window_t *win, ipoint16_t screen) {
   irect16_t r = get_client_rect(host);
   ipoint16_t p = {screen.x - window_screen_x(host), screen.y - window_screen_y(host) - titlebar_height(host)};
   if (!rect_contains_point(r, p)) return DOCK_FLOAT;
-  int distances[] = {0, p.y, p.x, r.h - p.y, r.w - p.x};
+  if ((win->dock->flags & DOCK_FLOAT_SNAP) && host->dock_host) r = host->dock_host->content;
+  int distances[] = {0, abs(p.y - r.y), abs(p.x - r.x),
+                     abs(r.y + r.h - p.y), abs(r.x + r.w - p.x)};
   dock_side_t side = DOCK_FLOAT;
   int nearest = 32;
   for (int i = DOCK_TOP; i <= DOCK_RIGHT; i++)
@@ -420,6 +460,7 @@ bool dock_handle_event(ui_event_t *event) {
       if (move) {
         dock_side_t target = dock_target(win, screen);
         if (target == DOCK_FLOAT) dock_float(win, dock_is_floating(win) ? frame : dock_undock_frame(win, frame));
+        else if (win->dock->flags & DOCK_FLOAT_SNAP) dock_snap_to_edge(win, target, frame);
         else dock_set_side(win, target);
       }
     }
@@ -465,13 +506,15 @@ bool dock_handle_event(ui_event_t *event) {
     ipoint16_t point = {screen.x - window_screen_x(hit), screen.y - window_screen_y(hit)};
     if (dock_grip(hit, point)) {
       if (msg == kEventLeftDoubleClick) {
-        if (dock_is_floating(hit)) dock_set_side(hit, hit->dock->last_side);
+        if ((hit->dock->flags & DOCK_FLOAT_SNAP) &&
+            (hit->dock->horizontal || hit->dock->vertical)) dock_float(hit, hit->frame);
+        else if (dock_is_floating(hit)) dock_set_side(hit, hit->dock->last_side);
         else dock_float(hit, dock_undock_frame(hit, hit->dock->floating));
         return true;
       }
       dock_drag.win = hit; dock_drag.anchor = screen; dock_drag.original = hit->frame; dock_drag.extent = hit->dock->extent;
       dock_drag.collapsed = hit->dock->collapsed;
-      set_focus(hit);
+      if (!(hit->flags & WINDOW_NOFOCUS)) set_focus(hit);
       return true;
     }
   }
@@ -527,23 +570,32 @@ void dock_paint_overlay(window_t *host) {
   window_t *pane = dock_drag.win;
   if (!pane || pane->parent != host || !dock_drag.moved || dock_drag.target == DOCK_FLOAT) return;
   irect16_t area = get_client_rect(host), preview = area;
-  int size = MAX(pane->dock->minimum, pane->dock->extent);
-  switch (dock_drag.target) {
-    case DOCK_TOP:    preview = rect_split_top(area, MIN(size, area.h));    break;
-    case DOCK_BOTTOM: preview = rect_split_bottom(area, MIN(size, area.h)); break;
-    case DOCK_LEFT:   preview = rect_split_left(area, MIN(size, area.w));   break;
-    case DOCK_RIGHT:  preview = rect_split_right(area, MIN(size, area.w));  break;
-    default: return;
-  }
-  if (pane->dock->flags & (DOCK_TOOLBAR | DOCK_MENU)) {
-    int size = titlebar_height(pane);
-    if (size <= 0) size = ui_px("MenuBar", "height");
+  if (pane->dock->flags & DOCK_FLOAT_SNAP) {
+    if (host->dock_host) area = host->dock_host->content;
+    int dx, dy; window_lift_offset(pane, &dx, &dy);
+    preview = rect_offset(dock_drag.original, dx, dy);
+    dock_align_t horizontal, vertical;
+    if (!dock_snap_geometry(pane, dock_drag.target, &preview, &horizontal, &vertical)) return;
+    preview = dock_float_rect(pane, preview, area, horizontal, vertical);
+  } else {
+    int size = MAX(pane->dock->minimum, pane->dock->extent);
     switch (dock_drag.target) {
       case DOCK_TOP:    preview = rect_split_top(area, MIN(size, area.h));    break;
       case DOCK_BOTTOM: preview = rect_split_bottom(area, MIN(size, area.h)); break;
       case DOCK_LEFT:   preview = rect_split_left(area, MIN(size, area.w));   break;
       case DOCK_RIGHT:  preview = rect_split_right(area, MIN(size, area.w));  break;
-      default: break;
+      default: return;
+    }
+    if (pane->dock->flags & (DOCK_TOOLBAR | DOCK_MENU)) {
+      int size = titlebar_height(pane);
+      if (size <= 0) size = ui_px("MenuBar", "height");
+      switch (dock_drag.target) {
+        case DOCK_TOP:    preview = rect_split_top(area, MIN(size, area.h));    break;
+        case DOCK_BOTTOM: preview = rect_split_bottom(area, MIN(size, area.h)); break;
+        case DOCK_LEFT:   preview = rect_split_left(area, MIN(size, area.w));   break;
+        case DOCK_RIGHT:  preview = rect_split_right(area, MIN(size, area.w));  break;
+        default: break;
+      }
     }
   }
   window_t *root = get_root_window(host);

@@ -62,6 +62,20 @@ static result_t flipbook_proc(window_t *win, uint32_t msg, uint32_t wparam, void
     case evCreate: return true;
     case evPaint: return true;
     case evClose: return true;
+    case evDockOrient: {
+      bool vertical = wparam != 0;
+      toolbar_button_info_t prev = {.ident = ID_ANIM_PREV_FRAME, .mask = TBIF_IMAGE,
+                                    .icon = vertical ? "nav-arrow-up" : "nav-arrow-left"};
+      toolbar_button_info_t next = {.ident = ID_ANIM_NEXT_FRAME, .mask = TBIF_IMAGE,
+                                    .icon = vertical ? "nav-arrow-down" : "nav-arrow-right"};
+      toolbar_button_info_t jog = {.ident = FLIPBOOK_JOG_ID, .mask = TBIF_TOOLTIP,
+                                   .tooltip = vertical ? ui_tr("Drag up for later frames, down for earlier frames")
+                                                       : ui_tr("Drag left for later frames, right for earlier frames")};
+      send_message(win, tbSetButtonInfo, 0, &prev);
+      send_message(win, tbSetButtonInfo, 0, &next);
+      send_message(win, tbSetButtonInfo, 0, &jog);
+      return true;
+    }
     case evDestroy:
       if (g_app && g_app->timeline_win == win) g_app->timeline_win = NULL;
       return true;
@@ -116,15 +130,16 @@ window_t *create_timeline_window(void) {
     MAKERECT(0, 0, 1, TIMELINE_WIN_H), host, flipbook_proc, g_app->hinstance, NULL);
   if (!win) return NULL;
   g_app->timeline_win = win;
-  window_set_style(win, NULL, "flipbook-mini");
   send_message(win, tbSetStyle, TOOLBAR_STYLE_GRIP, NULL);
+  send_message(win, tbSetOrientation, TOOLBAR_VERTICAL, NULL);
   send_message(win, tbSetButtonSize, FLIPBOOK_CONTROL_W, NULL);
   send_message(win, tbSetItems, ARRAY_LEN(kFlipbookItems), (void *)kFlipbookItems);
   isize16_t ideal = {0};
   if (send_message(win, tbGetIdealSize, 0, &ideal)) resize_window(win, ideal.w, ideal.h);
-  dock_window(win, DOCK_FLOAT, 0, DOCK_TOOLBAR, 0, 0);
+  dock_window(win, DOCK_FLOAT, DOCK_EDGE(DOCK_LEFT) | DOCK_EDGE(DOCK_RIGHT) | DOCK_EDGE(DOCK_TOP),
+              DOCK_TOOLBAR | DOCK_FLOAT_SNAP, 0, 0);
   show_window(win, true);
-  dock_float_aligned(win, DOCK_ALIGN_CENTER, DOCK_ALIGN_END);
+  dock_float_aligned(win, DOCK_ALIGN_START, DOCK_ALIGN_CENTER);
   timeline_toolbar_sync();
   return win;
 }

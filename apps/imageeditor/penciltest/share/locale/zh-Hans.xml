@@ -153,4 +153,6 @@
   <string source="Changes applied." where="code">已应用更改。</string>
   <string source="Only unused drawings can be deleted." where="code">只能删除未使用的原画。</string>
   <string source="Use an existing cel and 1–65535 ms." where="code">请选择现有原画，时长为 1–65535 毫秒。</string>
+  <string source="Drag up for later frames, down for earlier frames" where="code">向上拖动前进，向下拖动后退</string>
+  <string source="Drag left for later frames, right for earlier frames" where="code">向左拖动前进，向右拖动后退</string>
 </strings>

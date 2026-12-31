@@ -153,4 +153,6 @@
   <string source="Changes applied." where="code">変更を適用しました。</string>
   <string source="Only unused drawings can be deleted." where="code">未使用の作画のみ削除できます。</string>
   <string source="Use an existing cel and 1–65535 ms." where="code">既存のセルと1〜65535 msを指定してください。</string>
+  <string source="Drag up for later frames, down for earlier frames" where="code">上にドラッグして次のフレームへ、下にドラッグして前のフレームへ</string>
+  <string source="Drag left for later frames, right for earlier frames" where="code">左にドラッグして次のフレームへ、右にドラッグして前のフレームへ</string>
 </strings>

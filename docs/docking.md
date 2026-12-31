@@ -13,8 +13,7 @@ recreating controls, transferring ownership, or losing text, selection, or focus
 Jamsheet uses a fill arrangement and a bottom Library pane. Image Editor uses the same
 manager through application chrome for its menu, command toolbar, tools, options,
 and floating color palette. PencilTest's standalone chrome reserves its ribbon and a four-logical-pixel
-playback progress indicator. The compact Flipbook toolbar floats above the drawing
-and consumes no layout space. Hosted in a shell it keeps a left tool strip instead.
+playback progress indicator. The compact Flipbook toolbar floats above the drawing, starts vertically at the left edge, and consumes no layout space. It softly snaps to the left, right or top of the document without docking a band. Hosted in a shell it keeps a left tool strip instead.
 Ledger uses the same chrome with a docked menu and no toolbar band, passing
 `NULL` for `create_app_chrome()`'s toolbar procedure. The bar spans the top edge
 with square corners and no floating-window border or shadow.
@@ -55,6 +54,7 @@ The pane's splitter still enlarges it further; it cannot shrink it below that sh
 | `DOCK_RESIZABLE` | Edge splitter, caption collapse, floating resize corner |
 | `DOCK_OVERLAY_SPLITTER` | With `DOCK_RESIZABLE`, uses the pane edge for resizing without reserving or painting a separator gap |
 | `DOCK_TOOLBAR` | Measures existing toolbar items and switches orientation |
+| `DOCK_FLOAT_SNAP` | With `DOCK_TOOLBAR` and initial `DOCK_FLOAT`, aligns a compact floating toolbar to allowed content edges without reserving space. Free dragging retains its last orientation. |
 | `DOCK_MENU` | Measures the menu; left/right and floating layouts stack entries vertically |
 | `DOCK_NOFLOAT` | Fixed child, including the document fill slot |
 
@@ -76,6 +76,8 @@ workspace there. The manager does not use application userdata or own app resour
   embedded editors retain their normal input behavior.
 - Drop within 32 logical pixels of an allowed workspace edge to dock. The theme
   colors the proposed edge during dragging. Drop elsewhere to float internally.
+  An opt-in `DOCK_FLOAT_SNAP` toolbar instead aligns its compact footprint inside
+  the remaining document rectangle: left/right vertical, top/bottom horizontal.
 - Double-click the gripper/title to float or return to the last dock edge.
 - Drag an edge splitter to resize a pane, or the bottom-right corner of a floating
   resizable pane. Pointer cancellation, Escape, and focus loss cancel the gesture.

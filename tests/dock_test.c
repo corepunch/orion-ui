@@ -126,6 +126,72 @@ static void test_dock_floating_alignment(void) {
   PASS();
 }
 
+static void dock_drag_grip(window_t *pane, int x, int y) {
+  irect16_t grip = toolbar_grip_rect(pane);
+  dock_mouse(kEventLeftButtonDown, window_screen_x(pane) + grip.x + grip.w / 2,
+             window_screen_y(pane) + grip.y + grip.h / 2);
+  dock_mouse(kEventLeftButtonDragged, x, y);
+  dock_mouse(kEventLeftButtonUp, x, y);
+}
+
+static void test_floating_toolbar_snap(void) {
+  TEST("floating snap toolbars rotate and align inside the workspace without reserving a dock band");
+  test_env_init();
+  window_t *host = dock_test_host();
+  window_t *header = create_window("Header", WINDOW_NOTITLE, MAKERECT(0, 0, 1, 40), host, dock_test_proc, 0, NULL);
+  window_t *pane = create_window("Tools", WINDOW_TOOLBAR | WINDOW_NOTITLE | WINDOW_NORESIZE,
+                                  MAKERECT(0, 0, 1, 1), host, dock_test_proc, 0, NULL);
+  ASSERT_TRUE(dock_window(header, DOCK_TOP, DOCK_EDGE(DOCK_TOP), DOCK_NOFLOAT, 40, 40));
+  show_window(header, true);
+  toolbar_item_t items[] = {
+    {.type = TOOLBAR_ITEM_BUTTON, .ident = 41, .icon = "play"},
+    {.type = TOOLBAR_ITEM_SLIDER, .ident = 42, .w = 100, .style = SLIDER_JOG},
+  };
+  send_message(pane, tbSetStyle, TOOLBAR_STYLE_GRIP, NULL);
+  send_message(pane, tbSetOrientation, TOOLBAR_VERTICAL, NULL);
+  send_message(pane, tbSetItems, ARRAY_LEN(items), items);
+  isize16_t ideal = {0};
+  ASSERT_TRUE(send_message(pane, tbGetIdealSize, 0, &ideal));
+  resize_window(pane, ideal.w, ideal.h);
+  ASSERT_TRUE(dock_window(pane, DOCK_FLOAT, DOCK_EDGE(DOCK_LEFT) | DOCK_EDGE(DOCK_RIGHT) | DOCK_EDGE(DOCK_TOP),
+                          DOCK_TOOLBAR | DOCK_FLOAT_SNAP, 0, 0));
+  show_window(host, true); show_window(pane, true);
+  ASSERT_TRUE(dock_float_aligned(pane, DOCK_ALIGN_START, DOCK_ALIGN_CENTER));
+  irect16_t content = dock_content_rect(host);
+  ASSERT_EQUAL(pane->frame.x, content.x + DOCK_FLOAT_GAP);
+  ASSERT_EQUAL(pane->frame.y + pane->frame.h / 2, content.y + content.h / 2);
+  window_t *slider = get_window_item(pane, 42);
+  ASSERT_NOT_NULL(slider);
+  send_message(slider, slSetPos, 0, (void *)(intptr_t)37);
+  int hx = window_screen_x(host), hy = window_screen_y(host) + titlebar_height(host);
+  dock_drag_grip(pane, hx + content.w / 2, hy + content.y + 110);
+  ASSERT_TRUE(dock_is_floating(pane));
+  ASSERT_EQUAL(pane->dock->horizontal, DOCK_ALIGN_NONE);
+  ASSERT_TRUE(slider->flags & SLIDER_VERTICAL);
+  dock_drag_grip(pane, hx + content.x + content.w - 8, hy + content.y + 110);
+  ASSERT_TRUE(dock_is_floating(pane));
+  ASSERT_EQUAL(pane->frame.x + pane->frame.w, content.x + content.w - DOCK_FLOAT_GAP);
+  ASSERT_EQUAL(pane->dock->horizontal, DOCK_ALIGN_END);
+  dock_drag_grip(pane, hx + content.x + 150, hy + content.y + 8);
+  ASSERT_TRUE(dock_is_floating(pane));
+  ASSERT_EQUAL(pane->dock->vertical, DOCK_ALIGN_START);
+  ASSERT_EQUAL(pane->frame.y, content.y + DOCK_FLOAT_GAP);
+  ASSERT_FALSE(slider->flags & SLIDER_VERTICAL);
+  ASSERT_TRUE(pane->frame.w > pane->frame.h);
+  ASSERT_TRUE(get_window_item(pane, 42) == slider);
+  ASSERT_EQUAL(send_message(slider, slGetPos, 0, NULL), 37);
+  dock_drag_grip(pane, hx + content.w / 2, hy + content.y + 110);
+  ASSERT_EQUAL(pane->dock->vertical, DOCK_ALIGN_NONE);
+  ASSERT_FALSE(slider->flags & SLIDER_VERTICAL);
+  ASSERT_TRUE(dock_set_side(pane, DOCK_LEFT));
+  ASSERT_TRUE(slider->flags & SLIDER_VERTICAL);
+  ASSERT_EQUAL(pane->frame.x, content.x + DOCK_FLOAT_GAP);
+  irect16_t after = dock_content_rect(host);
+  ASSERT_EQUAL(memcmp(&content, &after, sizeof(content)), 0);
+  test_env_shutdown();
+  PASS();
+}
+
 static void test_dock_form_resize(void) {
   TEST("docked forms reflow their content across the full pane after resize and floating");
   test_env_init();
@@ -560,6 +626,7 @@ int main(void) {
   TEST_START("Workspace docking");
   test_dock_ownership_and_layout();
   test_dock_floating_alignment();
+  test_floating_toolbar_snap();
   test_dock_form_resize();
   test_dock_pointer_and_caption();
   test_dock_drag_and_resize();

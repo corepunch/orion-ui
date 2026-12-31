@@ -791,6 +791,39 @@ irect16_t toolbar_band_rect(const window_t *win) {
   return R(0, toolbar_content_offset(win), win->frame.w, height);
 }
 
+bool toolbar_measure_ideal(window_t *win, toolbar_orientation_t orientation, isize16_t *size) {
+  toolbar_state_t *tb = toolbar_get_state(win);
+  if (!tb || !size || (tb->item_count && !tb->item_rects)) return false;
+  toolbar_state_t measure = *tb;
+  bool vertical = orientation == TOOLBAR_VERTICAL;
+  measure.orientation = orientation;
+  measure.style &= ~TOOLBAR_STYLE_WRAPABLE;
+  measure.item_rects = NULL;
+  measure.children = NULL;
+  compute_toolbar_item_rects_for_size(win, &measure, true);
+  if (measure.item_count && !measure.item_rects) return false;
+  tb = &measure;
+  int pad = toolbar_effective_padding(win), w = 2 * pad, h = 2 * pad;
+  if (vertical && tb->item_count) w += toolbar_state_bsz(tb);
+  if (!vertical) h = toolbar_state_item_height(tb) + 2 * pad;
+  for (int i = 0; i < tb->item_count; i++) {
+    irect16_t r = tb->item_rects[i];
+    w = MAX(w, r.x + r.w + pad);
+    h = MAX(h, vertical ? r.y + r.h + pad : r.y + r.h);
+  }
+  *size = (isize16_t){w, h};
+  free(measure.item_rects);
+  return true;
+}
+
+irect16_t toolbar_grip_rect(const window_t *win) {
+  toolbar_state_t *tb = window_toolbar_state((window_t *)win);
+  if (!tb || !(tb->style & TOOLBAR_STYLE_GRIP)) return R(0, 0, 0, 0);
+  irect16_t band = toolbar_band_rect(win);
+  int width = ui_px(tb_sel(tb, "Toolbar::grip"), "width");
+  return tb->orientation == TOOLBAR_VERTICAL ? rect_split_top(band, width) : rect_split_left(band, width);
+}
+
 void toolbar_draw_non_client(window_t *win) {
   if (!win || !(win->flags & WINDOW_TOOLBAR)) return;
 
@@ -821,9 +854,7 @@ void toolbar_draw_non_client(window_t *win) {
                background, CTRL_NORMAL);
 
   if (tb && (tb->style & TOOLBAR_STYLE_GRIP)) {
-    irect16_t grip = tb->orientation == TOOLBAR_VERTICAL
-      ? rect_split_top(tb_rect, ui_px(tb_sel(tb, "Toolbar::grip"), "width"))
-      : rect_split_left(tb_rect, ui_px(tb_sel(tb, "Toolbar::grip"), "width"));
+    irect16_t grip = rect_offset(toolbar_grip_rect(win), root_x, root_y);
     theme_draw_in(tb_win(tb), THEME_PART_TOOLBAR_GRIP, grip, CTRL_NORMAL);
   }
   set_viewport(tb_rect);
@@ -1031,29 +1062,11 @@ bool toolbar_handle_message(window_t *win, uint32_t msg, uint32_t wparam, void *
       toolbar_state_t *tb = toolbar_get_state(win);
       isize16_t *size = lparam;
       if (!tb || !size || (tb->item_count && !tb->item_rects)) {
-        fprintf(stderr, "[tb] ideal size rejected win=%u state=%p out=%p\n", win->id, (void *)tb, lparam);
+        fprintf(stderr, "[tb] ideal size rejected win=%u state=%p out=%p\n", win->id, (void *)tb, (void *)size);
         fflush(stderr);
         return false;
       }
-      toolbar_state_t measure = *tb;
-      bool vertical = tb->orientation == TOOLBAR_VERTICAL;
-      measure.style &= ~TOOLBAR_STYLE_WRAPABLE;
-      measure.item_rects = NULL;
-      measure.children = NULL;
-      compute_toolbar_item_rects_for_size(win, &measure, true);
-      if (measure.item_count && !measure.item_rects) return false;
-      tb = &measure;
-      int pad = toolbar_effective_padding(win), w = 2 * pad, h = 2 * pad;
-      if (vertical && tb->item_count) w += toolbar_state_bsz(tb);
-      if (!vertical) h = toolbar_state_item_height(tb) + 2 * pad; // the band; large cells stay inside it
-      for (int i = 0; i < tb->item_count; i++) {
-        irect16_t r = tb->item_rects[i];
-        w = MAX(w, r.x + r.w + pad);
-        h = MAX(h, vertical ? r.y + r.h + pad : r.y + r.h);
-      }
-      *size = (isize16_t){w, h};
-      free(measure.item_rects);
-      return true;
+      return toolbar_measure_ideal(win, tb->orientation, size);
     }
     case tbGetItemRect: {
       toolbar_state_t *tb = toolbar_get_state(win);

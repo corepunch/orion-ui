@@ -12,6 +12,7 @@ typedef enum { DOCK_ALIGN_NONE, DOCK_ALIGN_START, DOCK_ALIGN_CENTER, DOCK_ALIGN_
 #define DOCK_MENU      4u
 #define DOCK_NOFLOAT   8u
 #define DOCK_OVERLAY_SPLITTER 16u // resize on the pane's edge without reserving a gap
+#define DOCK_FLOAT_SNAP 32u // compact floating toolbar aligns to content edges without reserving space
 #define DOCK_SPLITTER  5
 #define DOCK_FLOAT_GAP 4
 

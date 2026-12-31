@@ -1207,6 +1207,19 @@ static void test_toolbar_jog_slider(void) {
   ASSERT_TRUE(g_ui_runtime.captured == slider);
   send_message(slider, evPointerCancel, 0, NULL);
   ASSERT_NULL(g_ui_runtime.captured);
+  send_message(win, tbSetOrientation, TOOLBAR_VERTICAL, NULL);
+  ASSERT_TRUE(get_window_item(win, 42) == slider);
+  ASSERT_TRUE(slider->flags & SLIDER_VERTICAL);
+  ASSERT_EQUAL((int)send_message(slider, slGetPos, 0, NULL), 1);
+  send_message(slider, slSetPos, 0, (void *)(intptr_t)10);
+  x = slider->frame.w / 2; y = slider->frame.h / 2;
+  ASSERT_TRUE(send_message(slider, evLeftButtonDown, MAKEDWORD(x, y), NULL));
+  send_message(slider, evMouseMove, MAKEDWORD(x, y - step * 2), NULL);
+  ASSERT_EQUAL((int)send_message(slider, slGetPos, 0, NULL), 12);
+  send_message(slider, evMouseMove, MAKEDWORD(x, y + step), NULL);
+  ASSERT_EQUAL((int)send_message(slider, slGetPos, 0, NULL), 9);
+  send_message(slider, evPointerCancel, 0, NULL);
+  ASSERT_NULL(g_ui_runtime.captured);
   destroy_window(win); test_env_shutdown(); PASS();
 }
 

@@ -5,6 +5,7 @@
 #include "test_env.h"
 #include "apps/imageeditor/imageeditor.h"
 #include "apps/imageeditor/tools/tools.h"
+#include <orion/user/toolbar.h>
 
 // Pencil Test as its own application: ribbon plus floating playback mini.
 
@@ -57,8 +58,11 @@ static void test_ribbon_and_timeline_chrome(void) {
   ASSERT_NOT_NULL(timeline);
   ASSERT_TRUE(window_has_state(timeline, WINDOW_STATE_VISIBLE));
   ASSERT_TRUE(dock_is_floating(timeline));
-  ASSERT_TRUE(timeline->frame.w < 390);
-  ASSERT_TRUE(timeline->frame.x > 0);
+  ASSERT_TRUE(timeline->frame.w < timeline->frame.h);
+  ASSERT_EQUAL(window_toolbar_state(timeline)->orientation, TOOLBAR_VERTICAL);
+  ASSERT_TRUE(timeline->dock->flags & DOCK_FLOAT_SNAP);
+  ASSERT_EQUAL(timeline->dock->horizontal, DOCK_ALIGN_START);
+  ASSERT_EQUAL(timeline->dock->vertical, DOCK_ALIGN_CENTER);
   window_t *progress = g_app->timeline_progress_win;
   ASSERT_NOT_NULL(progress);
   ASSERT_EQUAL(progress->dock->side, DOCK_BOTTOM);
@@ -71,6 +75,8 @@ static void test_ribbon_and_timeline_chrome(void) {
   ASSERT_EQUAL(area.w, 1080);
   ASSERT_EQUAL(area.y, rb->frame.y + rb->frame.h);
   ASSERT_EQUAL(area.y + area.h, progress->frame.y);
+  ASSERT_EQUAL(timeline->frame.x, area.x + DOCK_FLOAT_GAP);
+  ASSERT_EQUAL(timeline->frame.y + timeline->frame.h / 2, area.y + area.h / 2);
   ASSERT_EQUAL(progress->frame.y + progress->frame.h, 758);
   ASSERT_TRUE(timeline->frame.y + timeline->frame.h <= progress->frame.y);
   // One row by default; three rows and the fold are a click away, and the drawing follows.
@@ -269,6 +275,17 @@ static void test_frames(void) {
   PASS();
 }
 
+static void drag_flipbook(window_t *mini, int x, int y) {
+  irect16_t grip = toolbar_grip_rect(mini);
+  ui_event_t ev = {.message = kEventLeftButtonDown,
+    .x = (window_screen_x(mini) + grip.x + grip.w / 2) * UI_WINDOW_SCALE,
+    .y = (window_screen_y(mini) + grip.y + grip.h / 2) * UI_WINDOW_SCALE};
+  dispatch_message(&ev);
+  ev.message = kEventLeftButtonDragged; ev.x = x * UI_WINDOW_SCALE; ev.y = y * UI_WINDOW_SCALE;
+  dispatch_message(&ev);
+  ev.message = kEventLeftButtonUp; dispatch_message(&ev);
+}
+
 static void test_timeline_scrub(void) {
   TEST("floating mini uses relative notches and playback controls; progress cannot scrub or paint");
   canvas_doc_t *doc = ribbon_setup();
@@ -288,6 +305,7 @@ static void test_timeline_scrub(void) {
   ASSERT_TRUE(slider_ident > 0 && readout_ident != ID_ANIM_EXPOSURE_SHEET);
   window_t *jog = get_window_item(mini, slider_ident);
   ASSERT_NOT_NULL(jog); ASSERT_TRUE(jog->flags & SLIDER_JOG);
+  ASSERT_TRUE(jog->flags & SLIDER_VERTICAL);
   ASSERT_EQUAL(send_message(jog, slGetPos, 0, NULL), 30);
   slider_range_t range;
   ASSERT_TRUE(send_message(jog, slGetRange, 0, &range));
@@ -298,10 +316,10 @@ static void test_timeline_scrub(void) {
   int step = MAX(1, ui_px("Slider::trough", "--jog-step"));
   send_message(jog, evLeftButtonDown, MAKEDWORD(x, y), NULL);
   ASSERT_EQUAL(doc->anim->active_frame, 10); // no jump to the touch position
-  send_message(jog, evMouseMove, MAKEDWORD(x - 2 * step, y), NULL);
+  send_message(jog, evMouseMove, MAKEDWORD(x, y - 2 * step), NULL);
   ASSERT_EQUAL(doc->anim->active_frame, 12);
   ASSERT_TRUE(get_window_item(mini, slider_ident) == jog && g_ui_runtime.captured == jog);
-  send_message(jog, evMouseMove, MAKEDWORD(x - step, y), NULL);
+  send_message(jog, evMouseMove, MAKEDWORD(x, y - step), NULL);
   ASSERT_EQUAL(doc->anim->active_frame, 11);
   send_message(jog, evPointerCancel, 0, NULL);
   ASSERT_NULL(g_ui_runtime.captured);
@@ -326,24 +344,64 @@ static void test_timeline_scrub(void) {
   ASSERT_EQUAL(doc->undo.count, undo); ASSERT_FALSE(doc->drawing);
   ASSERT_NULL(g_ui_runtime.captured);
   ASSERT_TRUE(doc->anim->frames[0].cel->data == NULL);
-  // Drag the native toolbar grip, not the jog control. It stays floating.
-  int old_x = mini->frame.x, old_y = mini->frame.y;
-  ev = (ui_event_t){.message = kEventLeftButtonDown, .x = (window_screen_x(mini) + 5) * UI_WINDOW_SCALE,
-    .y = (window_screen_y(mini) + mini->frame.h / 2) * UI_WINDOW_SCALE};
-  dispatch_message(&ev); ev.message = kEventLeftButtonDragged; ev.x -= 100 * UI_WINDOW_SCALE; ev.y -= 60 * UI_WINDOW_SCALE; dispatch_message(&ev);
-  ev.message = kEventLeftButtonUp; dispatch_message(&ev);
-  ASSERT_TRUE(dock_is_floating(mini)); ASSERT_EQUAL(mini->frame.x, old_x - 100); ASSERT_EQUAL(mini->frame.y, old_y - 60);
+  // Drag the native shared gripper. The overlay never reserves workspace.
+  window_t *host = g_app->chrome_win;
+  irect16_t area = dock_content_rect(host);
+  int hx = window_screen_x(host), hy = window_screen_y(host) + titlebar_height(host);
+  drag_flipbook(mini, hx + area.w / 2, hy + area.y + 110);
+  ASSERT_TRUE(dock_is_floating(mini));
+  ASSERT_EQUAL(mini->dock->horizontal, DOCK_ALIGN_NONE);
+  ASSERT_EQUAL(window_toolbar_state(mini)->orientation, TOOLBAR_VERTICAL);
+  ASSERT_TRUE(mini->frame.x > area.x + 100);
+  drag_flipbook(mini, hx + area.x + area.w - 8, hy + area.y + 130);
+  ASSERT_TRUE(dock_is_floating(mini));
+  ASSERT_EQUAL(mini->dock->horizontal, DOCK_ALIGN_END);
+  ASSERT_EQUAL(mini->frame.x + mini->frame.w, area.x + area.w - DOCK_FLOAT_GAP);
+  ASSERT_TRUE(jog->flags & SLIDER_VERTICAL);
+  drag_flipbook(mini, hx + area.x + area.w / 2, hy + area.y + 8);
+  ASSERT_TRUE(dock_is_floating(mini));
+  ASSERT_EQUAL(mini->dock->vertical, DOCK_ALIGN_START);
+  ASSERT_EQUAL(mini->frame.y, area.y + DOCK_FLOAT_GAP);
+  ASSERT_EQUAL(window_toolbar_state(mini)->orientation, TOOLBAR_HORIZONTAL);
+  ASSERT_FALSE(jog->flags & SLIDER_VERTICAL);
+  ASSERT_TRUE(get_window_item(mini, slider_ident) == jog);
+  ASSERT_EQUAL(send_message(jog, slGetPos, 0, NULL), 11);
+  x = jog->frame.w / 2; y = jog->frame.h / 2;
+  ASSERT_TRUE(send_message(jog, evLeftButtonDown, MAKEDWORD(x, y), NULL));
+  send_message(jog, evMouseMove, MAKEDWORD(x - step, y), NULL);
+  ASSERT_EQUAL(doc->anim->active_frame, 12);
+  send_message(jog, evMouseMove, MAKEDWORD(x, y), NULL);
+  ASSERT_EQUAL(doc->anim->active_frame, 11);
+  send_message(jog, evPointerCancel, 0, NULL);
+  drag_flipbook(mini, hx + area.x + 150, hy + area.y + 130);
+  ASSERT_EQUAL(window_toolbar_state(mini)->orientation, TOOLBAR_HORIZONTAL);
+  ASSERT_EQUAL(mini->dock->vertical, DOCK_ALIGN_NONE);
+  drag_flipbook(mini, hx + area.x + 8, hy + area.y + 170);
+  ASSERT_EQUAL(mini->dock->horizontal, DOCK_ALIGN_START);
+  ASSERT_TRUE(jog->flags & SLIDER_VERTICAL);
+  ASSERT_EQUAL(mini->frame.x, area.x + DOCK_FLOAT_GAP);
+  irect16_t unchanged = dock_content_rect(host);
+  ASSERT_EQUAL(memcmp(&area, &unchanged, sizeof(area)), 0);
   click_item(ID_MODE_INK);
   ASSERT_TRUE(window_has_state(mini, WINDOW_STATE_VISIBLE));
-  ui_update_screen_size(390 * UI_WINDOW_SCALE, 844 * UI_WINDOW_SCALE);
-  send_message(g_app->chrome_win, evDisplayChange, MAKEDWORD(390, 844), NULL);
-  ASSERT_TRUE(mini->frame.x >= 0 && mini->frame.x + mini->frame.w <= 390);
-  ASSERT_EQUAL(progress->frame.w, 390); ASSERT_EQUAL(progress->frame.y + 4, 844);
-  tb = window_toolbar_state(mini);
-  for (int i = 0; i < tb->item_count; ++i)
-    ASSERT_TRUE(tb->item_rects[i].x + tb->item_rects[i].w <= mini->frame.w);
-  ASSERT_EQUAL(send_message(jog, slGetPos, 0, NULL), 11);
-  ASSERT_EQUAL(imageeditor_document_workspace_rect().y + imageeditor_document_workspace_rect().h, progress->frame.y);
+  const isize16_t sizes[] = {{390,844}, {1024,768}};
+  for (int i = 0; i < ARRAY_LEN(sizes); ++i) {
+    int w = sizes[i].w, h = sizes[i].h;
+    ui_update_screen_size(w * UI_WINDOW_SCALE, h * UI_WINDOW_SCALE);
+    send_message(host, evDisplayChange, MAKEDWORD(w, h), NULL);
+    irect16_t content = dock_content_rect(host);
+    ASSERT_EQUAL(mini->frame.x, content.x + DOCK_FLOAT_GAP);
+    ASSERT_TRUE(mini->frame.y >= content.y && mini->frame.y + mini->frame.h <= content.y + content.h);
+    ASSERT_TRUE(mini->frame.x + mini->frame.w <= w);
+    ASSERT_EQUAL(progress->frame.w, w); ASSERT_EQUAL(progress->frame.y + 4, h);
+    tb = window_toolbar_state(mini);
+    for (int n = 0; n < tb->item_count; ++n) {
+      ASSERT_TRUE(tb->item_rects[n].x + tb->item_rects[n].w <= mini->frame.w);
+      ASSERT_TRUE(tb->item_rects[n].y + tb->item_rects[n].h <= mini->frame.h);
+    }
+    ASSERT_EQUAL(send_message(jog, slGetPos, 0, NULL), 11);
+    ASSERT_EQUAL(imageeditor_document_workspace_rect().y + imageeditor_document_workspace_rect().h, progress->frame.y);
+  }
   ribbon_teardown();
   PASS();
 }
