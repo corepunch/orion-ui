@@ -11,6 +11,8 @@ app_state_t *g_app;
 int g_bw_retina_scale = 1;
 static result_t animation_timing_proc(window_t *, uint32_t, uint32_t, void *);
 static result_t exposure_sheet_proc(window_t *, uint32_t, uint32_t, void *);
+static form_def_t exposure_sheet_dialog_form(void);
+static void exposure_sheet_refresh(window_t *, canvas_doc_t *);
 
 static void exposure_timing(void) {
   TEST("FPS and independent durations retime holds, reject invalid input, undo and drive playback");
@@ -144,6 +146,13 @@ static void exposure_persistence(void) {
   remove(path); close_document(doc); PASS();
 }
 
+static bool click_exposure_tab(window_t *tabs, int index) {
+  irect16_t rect = {0};
+  if (!send_message(tabs, tcGetTabRect, index, &rect)) return false;
+  send_message(tabs, evLeftButtonDown, MAKEDWORD(rect.x + rect.w / 2, rect.y + rect.h / 2), NULL);
+  return send_message(tabs, tcGetSelection, 0, NULL) == index;
+}
+
 static void exposure_view(void) {
   TEST("declarative cel bank and sheet bind data and dispatch row edits through commands");
   canvas_doc_t *doc = create_document(NULL, 8, 8);
@@ -155,15 +164,80 @@ static void exposure_view(void) {
   ASSERT_NOT_NULL(bank); ASSERT_NOT_NULL(sheet);
   ASSERT_EQUAL(send_message(bank, RVM_GETITEMCOUNT, 0, NULL), 1);
   ASSERT_EQUAL(send_message(sheet, RVM_GETITEMCOUNT, 0, NULL), 1);
-  window_t *button = get_window_item(win, ID_EXPOSURE_SHEET_INSERT);
+  window_t *tabs = get_window_item(win, ID_EXPOSURE_SHEET_TABS);
+  ASSERT_EQUAL(send_message(tabs, tcGetSelection, 0, NULL), 0);
+  window_t *apply = get_window_item(win, ID_EXPOSURE_SHEET_APPLY), *insert = get_window_item(win, ID_EXPOSURE_SHEET_INSERT);
+  ASSERT_TRUE(apply->flags & BUTTON_DEFAULT); ASSERT_FALSE(insert->flags & BUTTON_DEFAULT);
+  ASSERT_TRUE(click_exposure_tab(tabs, 1));
+  ASSERT_FALSE(apply->flags & BUTTON_DEFAULT); ASSERT_TRUE(insert->flags & BUTTON_DEFAULT);
+  ASSERT_TRUE(find_default_button(win) == insert);
+  window_t *button = insert;
   send_message(win, evCommand, MAKEDWORD(button->id, btnClicked), button);
   ASSERT_EQUAL(doc->anim->frame_count, 2); ASSERT_EQUAL(doc->anim->cel_count, 1);
+  ASSERT_TRUE(click_exposure_tab(tabs, 0));
+  ASSERT_TRUE(find_default_button(win) == apply);
   set_window_item_text(win, ID_EXPOSURE_SHEET_DURATION, "375");
   set_window_item_text(win, ID_EXPOSURE_SHEET_NOTE, "test note");
   button = get_window_item(win, ID_EXPOSURE_SHEET_APPLY);
   send_message(win, evCommand, MAKEDWORD(button->id, btnClicked), button);
   ASSERT_EQUAL(doc->anim->frames[1].delay_ms, 375); ASSERT_STR_EQUAL(doc->anim->frames[1].note, "test note");
   ASSERT_EQUAL(send_message(sheet, RVM_GETITEMCOUNT, 0, NULL), 2);
+  // The drawing bank has its own selection. Choosing a cel sends a pending
+  // replacement to the exposure editor; it does not immediately modify the row.
+  cmd_frame_add(doc, false);
+  uint32_t other = doc->anim->frames[2].cel->id;
+  exposure_sheet_refresh(win, doc);
+  ASSERT_TRUE(click_exposure_tab(tabs, 1));
+  send_message(bank, RVM_SETSELECTION, 0, NULL);
+  send_message(win, evCommand, MAKEDWORD(0, RVN_SELCHANGE), bank);
+  int count = doc->anim->frame_count, history = doc->undo.count;
+  button = get_window_item(win, ID_EXPOSURE_SHEET_USE);
+  send_message(win, evCommand, MAKEDWORD(button->id, btnClicked), button);
+  ASSERT_EQUAL(send_message(tabs, tcGetSelection, 0, NULL), 0);
+  ASSERT_EQUAL(doc->anim->frames[2].cel->id, other);
+  ASSERT_EQUAL(doc->anim->frame_count, count); ASSERT_EQUAL(doc->undo.count, history);
+  send_message(win, evCommand, MAKEDWORD(apply->id, btnClicked), apply);
+  ASSERT_EQUAL(doc->anim->frames[2].cel->id, doc->anim->frames[0].cel->id);
+  ASSERT_EQUAL(anim_cel_uses(doc->anim, other), 0);
+  ASSERT_TRUE(click_exposure_tab(tabs, 1));
+  send_message(bank, RVM_SETSELECTION, 1, NULL);
+  send_message(win, evCommand, MAKEDWORD(1, RVN_SELCHANGE), bank);
+  button = get_window_item(win, ID_EXPOSURE_SHEET_DELETE_CEL);
+  ASSERT_FALSE(window_has_state(button, WINDOW_STATE_DISABLED));
+  send_message(win, evCommand, MAKEDWORD(button->id, btnClicked), button);
+  ASSERT_NULL(anim_find_cel(doc->anim, other));
+  destroy_window(win); animation_db_unbind(db); close_document(doc); PASS();
+}
+
+static void exposure_layout(void) {
+  TEST("exposure management tabs and touch-width rows fit within the dialog without overlap");
+  canvas_doc_t *doc = create_document(NULL, 16, 16); ASSERT_NOT_NULL(doc);
+  animation_db_state_t binding = {.doc = doc};
+  database_t *db = animation_db_bind(&binding); ASSERT_NOT_NULL(db);
+  ui_update_screen_size(390 * UI_WINDOW_SCALE, 844 * UI_WINDOW_SCALE);
+  form_def_t form = exposure_sheet_dialog_form();
+  ASSERT_TRUE(form.width <= 366);
+  window_t *win = create_window_from_form(&form, 0, 0, NULL, exposure_sheet_proc, 0, doc); ASSERT_NOT_NULL(win);
+  window_t *tabs = get_window_item(win, ID_EXPOSURE_SHEET_TABS);
+  const uint32_t edits[] = {ID_EXPOSURE_SHEET_APPLY, ID_EXPOSURE_SHEET_UNIQUE, ID_EXPOSURE_SHEET_NEW, ID_EXPOSURE_SHEET_REMOVE, ID_EXPOSURE_SHEET_UP, ID_EXPOSURE_SHEET_DOWN};
+  const uint32_t drawings[] = {ID_EXPOSURE_SHEET_RENAME, ID_EXPOSURE_SHEET_DELETE_CEL, ID_EXPOSURE_SHEET_USE, ID_EXPOSURE_SHEET_INSERT};
+  for (int tab = 0; tab < 2; ++tab) {
+    ASSERT_TRUE(click_exposure_tab(tabs, tab));
+    const uint32_t *ids = tab ? drawings : edits;
+    int n = tab ? ARRAY_LEN(drawings) : ARRAY_LEN(edits);
+    for (int i = 0; i < n; ++i) {
+      window_t *control = get_window_item(win, ids[i]); ASSERT_NOT_NULL(control);
+      ASSERT_TRUE(control->frame.w > 0 && control->frame.h >= BUTTON_HEIGHT);
+      int x = window_screen_x(control) - window_screen_x(win), y = window_screen_y(control) - window_screen_y(win);
+      ASSERT_TRUE(x >= 0 && y >= 0 && x + control->frame.w <= win->frame.w && y + control->frame.h <= win->frame.h);
+      if (i % 2 == 1) {
+        window_t *left = get_window_item(win, ids[i - 1]);
+        ASSERT_EQUAL(left->frame.y, control->frame.y);
+        ASSERT_EQUAL(left->frame.h, control->frame.h);
+        ASSERT_TRUE(left->frame.x + left->frame.w < control->frame.x);
+      }
+    }
+  }
   destroy_window(win); animation_db_unbind(db); close_document(doc); PASS();
 }
 
@@ -173,7 +247,7 @@ int main(void) {
   g_app->fg_color = IE_INK_COLOR;
   g_app->current_tool = ID_TOOL_BRUSH;
   create_tool_palette_window();
-  exposure_timing(); timing_dialogs(); exposure_sharing(); exposure_persistence(); exposure_view();
+  exposure_timing(); timing_dialogs(); exposure_sharing(); exposure_persistence(); exposure_view(); exposure_layout();
   while (g_app->docs) close_document(g_app->docs);
   test_env_shutdown(); free(g_app); g_app = NULL;
   TEST_END();

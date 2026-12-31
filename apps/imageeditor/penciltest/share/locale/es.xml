@@ -119,4 +119,38 @@
   <string source="Choose Background to paint or add a picture behind every frame.">Elige Fondo para pintar o añadir una imagen detrás de todos los fotogramas.</string>
   <string source="Choose Animation to see all the artwork together and preview the film.">Elige Animación para ver el dibujo completo y previsualizar la película.</string>
   <string source="Add a frame here, then return to Pencil to draw another pose. Use Play to see the sequence in motion.">Añade un fotograma aquí y vuelve a Lápiz para dibujar otra pose. Pulsa Reproducir para ver la secuencia en movimiento.</string>
+  <string source="Cel Bank &amp; Exposure Sheet">Banco de dibujos y hoja de exposición</string>
+  <string source="Exposures">Exposiciones</string>
+  <string source="Drawing Bank">Banco de dibujos</string>
+  <string source="Row">Fila</string>
+  <string source="Cel">Cel</string>
+  <string source="ms">ms</string>
+  <string source="Note">Nota</string>
+  <string source="Drawing">Dibujo</string>
+  <string source="Uses">Usos</string>
+  <string source="Selected exposure">Exposición seleccionada</string>
+  <string source="Cel ID:">ID de cel:</string>
+  <string source="Duration (ms):">Duración (ms):</string>
+  <string source="Exposure note:">Nota:</string>
+  <string source="Apply Row">Aplicar fila</string>
+  <string source="Make Unique">Hacer único</string>
+  <string source="Manage exposures">Gestionar exposiciones</string>
+  <string source="New Drawing">Nuevo dibujo</string>
+  <string source="Remove Row">Quitar fila</string>
+  <string source="Move Up">Subir</string>
+  <string source="Move Down">Bajar</string>
+  <string source="Selected drawing">Dibujo seleccionado</string>
+  <string source="Cel name:">Nombre:</string>
+  <string source="Rename Cel">Renombrar cel</string>
+  <string source="Delete Unused Cel">Borrar sin uso</string>
+  <string source="Use drawing in animation">Usar dibujo en la animación</string>
+  <string source="Choose Cel">Elegir cel</string>
+  <string source="Insert Cel">Insertar cel</string>
+  <string source="Changes apply immediately.">Los cambios se aplican de inmediato.</string>
+  <string source="%s drawings · %s exposures · %s FPS · %s s" where="code">%s dibujos · %s exposiciones · %s FPS · %s s</string>
+  <string source="Exposures using this drawing: %d" where="code">Exposiciones con este dibujo: %d</string>
+  <string source="Choose Apply Row to replace the current exposure." where="code">Pulsa Aplicar fila para reemplazar la exposición actual.</string>
+  <string source="Changes applied." where="code">Cambios aplicados.</string>
+  <string source="Only unused drawings can be deleted." where="code">Solo se pueden borrar los dibujos sin uso.</string>
+  <string source="Use an existing cel and 1–65535 ms." where="code">Usa un cel existente y 1–65535 ms.</string>
 </strings>

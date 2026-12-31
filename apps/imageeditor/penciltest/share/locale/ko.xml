@@ -119,4 +119,38 @@
   <string source="Choose Background to paint or add a picture behind every frame.">배경을 선택해 모든 프레임 뒤에 그림을 그리거나 이미지를 추가하세요.</string>
   <string source="Choose Animation to see all the artwork together and preview the film.">애니메이션을 선택하면 그림을 모두 합쳐 보고 영상을 미리 볼 수 있습니다.</string>
   <string source="Add a frame here, then return to Pencil to draw another pose. Use Play to see the sequence in motion.">여기서 프레임을 추가하고 연필로 돌아가 다른 포즈를 그리세요. 재생을 누르면 움직임을 볼 수 있습니다.</string>
+  <string source="Cel Bank &amp; Exposure Sheet">셀 뱅크 및 노출 시트</string>
+  <string source="Exposures">노출</string>
+  <string source="Drawing Bank">그림 뱅크</string>
+  <string source="Row">행</string>
+  <string source="Cel">셀</string>
+  <string source="ms">ms</string>
+  <string source="Note">메모</string>
+  <string source="Drawing">그림</string>
+  <string source="Uses">사용</string>
+  <string source="Selected exposure">선택한 노출</string>
+  <string source="Cel ID:">셀 ID:</string>
+  <string source="Duration (ms):">시간(ms):</string>
+  <string source="Exposure note:">메모:</string>
+  <string source="Apply Row">행 적용</string>
+  <string source="Make Unique">독립 셀로</string>
+  <string source="Manage exposures">노출 관리</string>
+  <string source="New Drawing">새 그림</string>
+  <string source="Remove Row">행 제거</string>
+  <string source="Move Up">위로</string>
+  <string source="Move Down">아래로</string>
+  <string source="Selected drawing">선택한 그림</string>
+  <string source="Cel name:">셀 이름:</string>
+  <string source="Rename Cel">셀 이름 변경</string>
+  <string source="Delete Unused Cel">미사용 셀 삭제</string>
+  <string source="Use drawing in animation">애니메이션에 그림 사용</string>
+  <string source="Choose Cel">셀 선택</string>
+  <string source="Insert Cel">셀 삽입</string>
+  <string source="Changes apply immediately.">변경 사항은 즉시 적용됩니다.</string>
+  <string source="%s drawings · %s exposures · %s FPS · %s s" where="code">그림 %s · 노출 %s · %s FPS · %s s</string>
+  <string source="Exposures using this drawing: %d" where="code">이 그림을 사용하는 노출: %d</string>
+  <string source="Choose Apply Row to replace the current exposure." where="code">행 적용을 선택하여 현재 노출을 바꾸세요.</string>
+  <string source="Changes applied." where="code">변경 사항을 적용했습니다.</string>
+  <string source="Only unused drawings can be deleted." where="code">미사용 그림만 삭제할 수 있습니다.</string>
+  <string source="Use an existing cel and 1–65535 ms." where="code">기존 셀과 1–65535 ms를 사용하세요.</string>
 </strings>
