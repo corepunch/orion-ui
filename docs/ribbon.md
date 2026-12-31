@@ -172,8 +172,9 @@ its caption has none.
 A group can hold an ordinary control between its buttons: a slider, a palette,
 anything with a window class. The ribbon creates it as its own child, with the
 item's ident as its id, places it in the item's cell, and hides it with its tab
-and when the ribbon folds. Its notifications arrive at the ribbon's procedure
-like any child's:
+and when the ribbon folds. Its presentation classes include `ribbon` and the
+ribbon's classes (such as `touch`), so the controls share the same style context.
+Its notifications arrive at the ribbon's procedure like any child's:
 
 ```xml
 <Group label="Brush">

@@ -87,9 +87,13 @@ Ribbon.touch::tab    { min-width: 44px; padding-left: 9px; }
 Ribbon.touch::button { padding-left: 11px; --single-height: 44px; --target-size: 46px; --icon-size: 24px; --control-height: 32px; }
 Ribbon.touch::toggle { min-width: 44px; }
 SegmentedControl::segment { --icon-size: var(--segment-icon-size); --large-icon-size: 32px; --caption-gap: 2px; }
-SwatchGrid          { gap: 2px; --max-columns: 16; }
+SwatchGrid          { gap: 2px; --max-columns: 16; --max-rows: 0; }
 SwatchGrid::swatch  { width: 12px; height: 12px; border-radius: 2px; --checked-inset: 3px; }
 SwatchGrid::pager   { width: 12px; }
+/* Touch ribbon palettes keep two rows, with larger squares and a wider pager. */
+SwatchGrid.ribbon.touch { --max-rows: 2; }
+SwatchGrid.ribbon.touch::swatch { width: 20px; height: 20px; }
+SwatchGrid.ribbon.touch::pager  { width: 24px; }
 TableView::header   { min-height: 0; }
 TableView::row      { min-height: 0; }
 TableView::divider  { width: 1px; }

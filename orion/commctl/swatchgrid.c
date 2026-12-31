@@ -36,11 +36,16 @@ static sw_grid_t sw_grid_in(const window_t *win, const swatchgrid_state_t *st, i
   sw_grid_t g = {.cell_w = MAX(1, ui_px(swatch, "width")), .cell_h = MAX(1, ui_px(swatch, "height")),
                  .gap = ui_px(ui_selector(win, "SwatchGrid"), "gap")};
   g.rows = MAX(1, (height + g.gap) / (g.cell_h + g.gap));
+  int row_limit = ui_px(ui_selector(win, "SwatchGrid"), "--max-rows");
+  if (row_limit > 0) g.rows = MIN(g.rows, row_limit);
   int limit = MAX(1, ui_px(ui_selector(win, "SwatchGrid"), "--max-columns"));
   int pager = ui_px(ui_selector(win, "SwatchGrid::pager"), "width") + g.gap;
   g.columns = CLAMP((st->count + g.rows - 1) / g.rows, 1, limit);
-  if (width > 0 && g.columns * (g.cell_w + g.gap) - g.gap > width)   // too wide: page, and leave room for the pager
-    g.columns = MAX(1, MIN(g.columns - 1, (width - pager + g.gap) / (g.cell_w + g.gap)));
+  if (width > 0) {   // Reserve the pager whenever the palette has another page, even if all columns fit.
+    int grid_w = g.columns * (g.cell_w + g.gap) - g.gap;
+    if (grid_w + (st->count > g.rows * g.columns ? pager : 0) > width)
+      g.columns = MAX(1, MIN(g.columns, (width - pager + g.gap) / (g.cell_w + g.gap)));
+  }
   g.pages = MAX(1, (st->count + g.rows * g.columns - 1) / (g.rows * g.columns));
   g.pager_w = g.pages > 1 ? pager : 0;
   return g;
@@ -125,6 +130,14 @@ result_t win_swatchgrid(window_t *win, uint32_t msg, uint32_t wparam, void *lpar
       free(st->colors); free(st);
       win->userdata = NULL;
       return true;
+    case evResize:
+    case evThemeChanged: {
+      sw_grid_t g = sw_grid(win, st, win->frame.h);
+      st->page = CLAMP(st->page, 0, g.pages - 1);
+      st->hot = (sw_hit_t){SW_NONE, 0};
+      invalidate_window(win);
+      return true;
+    }
     case evPaint:
       sw_paint(win, st);
       return true;

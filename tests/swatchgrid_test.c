@@ -94,9 +94,36 @@ static void test_paging(void) {
   PASS();
 }
 
+static void test_touch_paging_and_resize(void) {
+  TEST("touch ribbon palettes cap at two rows and reserve their pager even at a tight width");
+  test_env_init();
+  window_t *host, *grid = make_grid(&host, 300, 100);
+  window_set_style(grid, NULL, "ribbon touch");
+  uint32_t colors[64];
+  for (int i = 0; i < 64; i++) colors[i] = 0xFF000000u | (uint32_t)(i * 3);
+  ASSERT_TRUE(send_message(grid, swSetColors, 64, colors));
+  int cell = ui_px(ui_selector(grid, "SwatchGrid::swatch"), "width");
+  int gap = ui_px(ui_selector(grid, "SwatchGrid"), "gap");
+  int width = 16 * (cell + gap) - gap;
+  layout_measure_t m = {.avail_w = width, .avail_h = 100};
+  ASSERT_TRUE(send_message(grid, evMeasure, 0, &m));
+  ASSERT_EQUAL(m.desired_h, 2 * cell + gap);
+  ASSERT_TRUE(m.desired_w <= width);
+  resize_window(grid, m.desired_w, m.desired_h);
+  send_message(grid, swSetSel, 63, NULL);
+  resize_window(grid, width + 60, m.desired_h);
+  // Enlarging the frame clamps the old final page to a valid page; click a real swatch.
+  send_message(grid, evLeftButtonDown, MAKEDWORD(cell / 2, cell / 2), NULL);
+  ASSERT_EQUAL(send_message(grid, swGetSel, 0, NULL), 32);
+  destroy_window(host);
+  test_env_shutdown();
+  PASS();
+}
+
 int main(void) {
   TEST_START("SwatchGrid");
   test_measure_and_select();
   test_paging();
+  test_touch_paging_and_resize();
   TEST_END();
 }
