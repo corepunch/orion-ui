@@ -1,17 +1,41 @@
 // Render marketing layouts around unchanged captures of the real Jamsheet UI.
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const sharp = require('sharp');
-
 const root = __dirname;
+const checkout = path.resolve(root, '../../..');
+
+async function externalRoot() {
+  const configured = process.env.GROOVE_PROMO_DIR;
+  if (!configured) throw new Error('Set GROOVE_PROMO_DIR to an existing external promo directory. See README.md.');
+  const external = await fs.realpath(configured);
+  const relative = path.relative(await fs.realpath(checkout), external);
+  if (!relative || (!relative.startsWith('..' + path.sep) && relative !== '..' && !path.isAbsolute(relative)))
+    throw new Error('GROOVE_PROMO_DIR must be outside the source checkout.');
+  if (!(await fs.stat(external)).isDirectory()) throw new Error('GROOVE_PROMO_DIR must be a directory.');
+  return external;
+}
 const escape = s => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;');
 const names = ['skyline', 'afterglow', 'victory'];
 
 async function main() {
+  if (process.argv.includes('--help')) {
+    console.log('GROOVE_PROMO_DIR=/path/outside/repo node render.cjs [--check-inputs]');
+    return;
+  }
+  const external = await externalRoot();
+  const sources = names.map(name => path.join(external, 'source', name + '.jpg'));
+  for (const source of sources) {
+    if (!(await fs.stat(source)).isFile()) throw new Error(`Not a capture file: ${source}`);
+  }
+  if (process.argv.includes('--check-inputs')) { console.log('All three external capture files exist.'); return; }
+  const sharp = require('sharp');
   const captures = Object.fromEntries(await Promise.all(names.map(async name => [name,
-    'data:image/jpeg;base64,' + (await fs.readFile(path.join(root, 'source', name + '.jpg'))).toString('base64')])));
+    'data:image/jpeg;base64,' + (await fs.readFile(path.join(external, 'source', name + '.jpg'))).toString('base64')])));
   const icon = 'data:image/png;base64,' + (await fs.readFile(path.join(root, '../share/icon.png'))).toString('base64');
-  const meta = await sharp(path.join(root, 'source/skyline.jpg')).metadata();
+  const metadata = await Promise.all(sources.map(source => sharp(source).metadata()));
+  const [meta] = metadata;
+  if (!metadata.every(item => item.format === 'jpeg' && item.width === meta.width && item.height === meta.height))
+    throw new Error('All source captures must be JPEG files with identical dimensions.');
   const sets = [
     { name: 'macos', w: 2880, h: 1800, status: 'ready', target: 'Mac App Store' },
     { name: 'ipad-13-draft', w: 2752, h: 2064, status: 'awaiting-ipad-captures', target: 'iPad 13-inch' },
@@ -33,7 +57,7 @@ async function main() {
 
   for (const set of sets) {
     const {w: W, h: H} = set, X = W / 2752, Y = H / 2064, U = Math.min(X, Y);
-    const out = path.join(root, set.name, 'en-US');
+    const out = path.join(external, set.name, 'en-US');
     await fs.mkdir(out, {recursive: true});
     const text = (value, x, y, size, color, weight = 700, anchor = 'start', tracking = -1) =>
       `<text x="${x*X}" y="${y*Y}" fill="${color}" font-family="Avenir Next,Arial,sans-serif" font-size="${size*U}" font-weight="${weight}" text-anchor="${anchor}" letter-spacing="${tracking*U}">${escape(value)}</text>`;
@@ -97,10 +121,10 @@ async function main() {
     const thumbs = await Promise.all(slides.map(([stem]) => sharp(path.join(out, stem+'.jpg')).resize(thumbW,thumbH).png().toBuffer()));
     await sharp({create:{width:thumbW*3+64, height:thumbH*2+48, channels:3, background:'#e7edf7'}})
       .composite(thumbs.map((input,i)=>({input,left:16+(i%3)*(thumbW+16),top:16+Math.floor(i/3)*(thumbH+16)})))
-      .jpeg({quality:92}).toFile(path.join(root, `${set.name}-overview.jpg`));
+      .jpeg({quality:92}).toFile(path.join(external, `${set.name}-overview.jpg`));
     manifest.sets.push({...set, screenshots: slides.map(([stem,title])=>({file:`${set.name}/en-US/${stem}.jpg`,title}))});
   }
-  await fs.writeFile(path.join(root,'manifest.json'), JSON.stringify(manifest,null,2)+'\n');
+  await fs.writeFile(path.join(external,'manifest.json'), JSON.stringify(manifest,null,2)+'\n');
   console.log('Rendered five macOS screenshots and five iPad draft layouts.');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

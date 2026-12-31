@@ -1,0 +1,9 @@
+# Captures, generated store media, and local dependencies are external materials.
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.mp4
+*.mov
+*.svg
+node_modules/

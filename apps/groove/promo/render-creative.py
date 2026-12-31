@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Render the universal App Store header and search asset (Pillow)."""
+import argparse
 import math
+import os
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -59,7 +61,29 @@ def arrangement(canvas):
     canvas.paste(ink, mask=ink.getchannel("A"))
 
 
+def external_root():
+    configured = os.environ.get("GROOVE_PROMO_DIR")
+    if not configured:
+        raise ValueError("Set GROOVE_PROMO_DIR to an existing external promo directory. See README.md.")
+    external = Path(configured).resolve(strict=True)
+    if not external.is_dir():
+        raise ValueError("GROOVE_PROMO_DIR must be a directory.")
+    checkout = ROOT.parents[2]
+    if external == checkout or checkout in external.parents:
+        raise ValueError("GROOVE_PROMO_DIR must be outside the source checkout.")
+    return external
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check-inputs", action="store_true", help="Check the external location and tracked logo only")
+    args = parser.parse_args()
+    external = external_root()
+    if args.check_inputs:
+        with Image.open(ROOT.parent / "share/branding/groove.png") as source:
+            source.verify()
+        print("External location and source logo verified.")
+        return
     canvas = backdrop()
     arrangement(canvas)
     with Image.open(ROOT.parent / "share/branding/groove.png") as source:
@@ -67,7 +91,7 @@ def main():
     brand = brand.resize((2710, round(2710 * brand.height / brand.width)),
                          Image.Resampling.LANCZOS)
     canvas.paste(brand, ((WIDTH - brand.width)//2, (HEIGHT - brand.height)//2), brand)
-    out = ROOT / "creative"
+    out = external / "creative"
     out.mkdir(exist_ok=True)
     canvas.save(out / "groove-universal.png", optimize=True)
 
