@@ -197,7 +197,8 @@ CheckBox::box:checked  { content: checkmark; }
 
 /* ── Toolbars ────────────────────────────────────────────────────────────── */
 
-Toolbar         { background: var(--panel-darker); }
+Toolbar, Toolbar::floating { background: var(--panel-darker); }
+Toolbar::floating { border-radius: var(--window-radius); }
 Toolbar::button, Toolbar::split-arrow { border-radius: var(--toolbar-radius); }
 Toolbar::split-arrow { content: triangle-down; fill: var(--toolbar-foreground); }
 Toolbar::button:hover, Toolbar::split-arrow:hover { background: var(--button-hover); }

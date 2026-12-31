@@ -326,13 +326,16 @@ static intptr_t send_message_impl(window_t *win, uint32_t msg, uint32_t wparam, 
           R_ClearWindowTarget(window_surface(root)->fbo);
         R_BindWindowTarget(window_surface(get_draw_surface(root))->fbo);
         set_viewport_for_fbo(root);
-        if (!(win->flags&WINDOW_TRANSPARENT) && wparam == 0) {
+        bool floating_toolbar = toolbar_owns_floating_chrome(win);
+        if (!floating_toolbar && !(win->flags&WINDOW_TRANSPARENT) && wparam == 0) {
           draw_panel(win);
         }
         if (caption_extent(win->flags) > 0) {
           draw_window_controls(win);
         }
-        toolbar_draw_non_client(win);
+        // Whole floating toolbar surfaces are painted over siblings in
+        // evPaint, not here underneath them as another rectangular panel.
+        if (!floating_toolbar) toolbar_draw_non_client(win);
         if (win->flags&WINDOW_STATUSBAR) {
           draw_statusbar(win, win->statusbar_text);
         }

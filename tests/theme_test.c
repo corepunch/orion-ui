@@ -2,6 +2,8 @@
 #include "test_env.h"
 #include <orion/ui.h>
 #include <orion/user/theme.h>
+#include <orion/user/toolbar.h>
+#include <orion/user/dock.h>
 
 static theme_part_t recorded_part;
 static ctrl_state_t recorded_state;
@@ -117,6 +119,35 @@ static void test_classic_geometry(void) {
   ASSERT_EQUAL(ui_px("Toolbar::button", "height"), TB_SPACING);
   ASSERT_EQUAL(ui_px("Scrollbar", "width"), SCROLLBAR_WIDTH);
   destroy_window(win);
+  test_env_shutdown();
+  PASS();
+}
+
+static result_t floating_theme_proc(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
+  return msg == evCreate || msg == evDestroy;
+}
+
+static void test_floating_toolbar_surface(void) {
+  TEST("captionless floating toolbars share the window corner radius; docked bands do not use that surface");
+  test_env_init();
+  window_t *host = create_window("Workspace", 0, MAKERECT(0, 0, 600, 400), NULL, floating_theme_proc, 0, NULL);
+  window_t *bar = create_window("Tools", WINDOW_TOOLBAR | WINDOW_NOTITLE | WINDOW_NORESIZE,
+                               MAKERECT(0, 0, 1, 1), host, floating_theme_proc, 0, NULL);
+  toolbar_item_t item = {.type = TOOLBAR_ITEM_BUTTON, .ident = 7, .icon = "play"};
+  send_message(bar, tbSetStyle, TOOLBAR_STYLE_GRIP, NULL);
+  send_message(bar, tbSetItems, 1, &item);
+  isize16_t ideal = {0};
+  ASSERT_TRUE(send_message(bar, tbGetIdealSize, 0, &ideal));
+  resize_window(bar, ideal.w, ideal.h);
+  ASSERT_TRUE(dock_window(bar, DOCK_FLOAT, DOCK_ALL_EDGES, DOCK_TOOLBAR, 0, 0));
+  ASSERT_TRUE(toolbar_owns_floating_chrome(bar));
+  const theme_style_t themes[] = {THEME_MODERN, THEME_LIGHT, THEME_CLASSIC, THEME_METRO, THEME_SILVER};
+  for (size_t i = 0; i < ARRAY_LEN(themes); i++) {
+    if (get_theme()->style != themes[i]) ASSERT_TRUE(set_theme(themes[i]));
+    ASSERT_EQUAL(ui_radius("Toolbar::floating"), ui_radius("Window"));
+  }
+  ASSERT_TRUE(dock_set_side(bar, DOCK_TOP));
+  ASSERT_FALSE(toolbar_owns_floating_chrome(bar));
   test_env_shutdown();
   PASS();
 }
@@ -283,6 +314,7 @@ int main(void) {
   test_switch_validation();
   test_navy_theme_palette();
   test_classic_geometry();
+  test_floating_toolbar_surface();
   test_semantic_dispatch();
   test_control_parts();
   test_all_parts();

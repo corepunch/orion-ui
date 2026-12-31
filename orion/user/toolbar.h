@@ -34,6 +34,7 @@ void toolbar_relayout(window_t *win);  // after something its items measure chan
 int toolbar_sidebar_width(window_t *win);  // merged title row: width of the segment over the left sidebar, 0 without a TOOLBAR_ITEM_SIDEBAR_SEPARATOR
 int toolbar_content_offset(const window_t *win);
 
+bool toolbar_owns_floating_chrome(const window_t *win);
 void toolbar_draw_non_client(window_t *win);
 
 int  toolbar_item_state(window_t *win, int ident);          // tbGetState: TBSTATE_* bits, -1 when absent

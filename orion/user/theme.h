@@ -216,6 +216,7 @@ typedef enum {
   THEME_PART_SWATCH,           // a SwatchGrid swatch's frame, over its colour; CTRL_SELECTED is the chosen one
   THEME_PART_SWATCH_PAGER,     // half of a SwatchGrid's pager: the previous or the next page of colours
   THEME_PART_WINDOW_MAXIMIZE,  // the caption's maximize button; CTRL_FOCUSED while its window has focus
+  THEME_PART_FLOATING_TOOLBAR, // complete captionless floating toolbar surface
   THEME_PART_COUNT,
 } theme_part_t;
 
