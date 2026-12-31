@@ -5,10 +5,10 @@
   <string source="Open...">開く…</string>
   <string source="Coloring Examples">ぬり絵サンプル</string>
   <string source="Bouncing Ball" where="menu">跳ねるボール</string>
+  <string source="Rabbit Door" where="menu">ドアのウサギ</string>
+  <string source="Expressive Man" where="menu">表情豊かな男性</string>
+  <string source="Man and Rabbit" where="menu">男性とウサギ</string>
   <string source="Gremlin on Duty" where="menu">当直のグレムリン</string>
-  <string source="Gargoyle Yawn" where="menu">ガーゴイルのあくび</string>
-  <string source="Gravity Glove" where="menu">重力グローブ</string>
-  <string source="Cymbal Crab" where="menu">カニとシンバル</string>
   <string source="Moon Moth" where="menu">月の蛾</string>
   <string source="Save">保存</string>
   <string source="Save As...">別名で保存…</string>
