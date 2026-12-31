@@ -119,4 +119,38 @@
   <string source="Choose Background to paint or add a picture behind every frame.">Выберите «Фон», чтобы нарисовать или добавить изображение позади всех кадров.</string>
   <string source="Choose Animation to see all the artwork together and preview the film.">Выберите «Анимация», чтобы увидеть рисунок целиком и просмотреть ролик.</string>
   <string source="Add a frame here, then return to Pencil to draw another pose. Use Play to see the sequence in motion.">Добавьте здесь кадр, затем вернитесь к карандашу, чтобы нарисовать следующую позу. Нажмите «Воспроизвести», чтобы увидеть движение.</string>
+  <string source="Cel Bank &amp; Exposure Sheet">Банк рисунков и экспозиционный лист</string>
+  <string source="Exposures">Экспозиции</string>
+  <string source="Drawing Bank">Банк рисунков</string>
+  <string source="Row">Стр.</string>
+  <string source="Cel">Цел</string>
+  <string source="ms">мс</string>
+  <string source="Note">Заметка</string>
+  <string source="Drawing">Рисунок</string>
+  <string source="Uses">Исп.</string>
+  <string source="Selected exposure">Выбранная экспозиция</string>
+  <string source="Cel ID:">ID цела:</string>
+  <string source="Duration (ms):">Длительность (мс):</string>
+  <string source="Exposure note:">Заметка:</string>
+  <string source="Apply Row">Применить строку</string>
+  <string source="Make Unique">Отделить цел</string>
+  <string source="Manage exposures">Управление экспозициями</string>
+  <string source="New Drawing">Новый рисунок</string>
+  <string source="Remove Row">Удалить строку</string>
+  <string source="Move Up">Вверх</string>
+  <string source="Move Down">Вниз</string>
+  <string source="Selected drawing">Выбранный рисунок</string>
+  <string source="Cel name:">Имя цела:</string>
+  <string source="Rename Cel">Переименовать</string>
+  <string source="Delete Unused Cel">Удалить неисп.</string>
+  <string source="Use drawing in animation">Использовать рисунок в анимации</string>
+  <string source="Choose Cel">Выбрать цел</string>
+  <string source="Insert Cel">Вставить цел</string>
+  <string source="Changes apply immediately.">Изменения применяются сразу.</string>
+  <string source="%s drawings · %s exposures · %s FPS · %s s" where="code">%s рисунков · %s экспозиций · %s FPS · %s с</string>
+  <string source="Exposures using this drawing: %d" where="code">Экспозиций с этим рисунком: %d</string>
+  <string source="Choose Apply Row to replace the current exposure." where="code">Нажмите «Применить строку», чтобы заменить текущую экспозицию.</string>
+  <string source="Changes applied." where="code">Изменения применены.</string>
+  <string source="Only unused drawings can be deleted." where="code">Удалять можно только неиспользуемые рисунки.</string>
+  <string source="Use an existing cel and 1–65535 ms." where="code">Укажите существующий цел и 1–65535 мс.</string>
 </strings>
