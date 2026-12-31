@@ -333,3 +333,16 @@ opens. As a gem the shell owns the menu row, so the ribbon is not created.
 
 Galleries, key tips (Alt, then letters), a Windows backstage
 view, and customising the Quick Access Toolbar at run time.
+
+## PencilTest Flipbook mini
+
+PencilTest's standalone editor opens documents fitted to the available canvas.
+The floating Flipbook mini contains play/pause, previous and next frame, a
+notched relative scrub wheel, and a noninteractive current/total frame label.
+Drag the wheel left to advance and right to rewind, without jumping on initial
+contact. The small grip moves the toolbar within the workspace. The blue strip
+at the bottom is a four-logical-pixel playback indicator, not a scrub control.
+The exposure sheet remains accessible from the Animation ribbon. The relative
+wheel uses the shared `SLIDER_JOG` control mode rather than a separate timeline
+widget. The interaction reference is the [Procreate Dreams Flipbook mini handbook](https://help.procreate.com/dreams/handbook/2.1/draw-and-paint/flipbook-mini);
+PencilTest uses its own toolbar styling and icons.

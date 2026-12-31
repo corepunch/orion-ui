@@ -6,7 +6,7 @@
 #include "apps/imageeditor/imageeditor.h"
 #include "apps/imageeditor/tools/tools.h"
 
-// Pencil Test as its own application: ribbon plus persistent frame strip.
+// Pencil Test as its own application: ribbon plus floating playback mini.
 
 app_state_t *g_app;
 int g_bw_retina_scale = 1;
@@ -46,7 +46,7 @@ static void click_item(int ident) {
 }
 
 static void test_ribbon_and_timeline_chrome(void) {
-  TEST("the ribbon and timeline leave an edge-to-edge workspace between them");
+  TEST("the ribbon and read-only bottom progress leave an edge-to-edge workspace behind the floating mini");
   canvas_doc_t *doc = ribbon_setup();
   ASSERT_NOT_NULL(doc);
   window_t *rb = g_app->ribbon_win;
@@ -56,16 +56,23 @@ static void test_ribbon_and_timeline_chrome(void) {
   window_t *timeline = g_app->timeline_win;
   ASSERT_NOT_NULL(timeline);
   ASSERT_TRUE(window_has_state(timeline, WINDOW_STATE_VISIBLE));
-  ASSERT_EQUAL(timeline->dock->side, DOCK_BOTTOM);
-  ASSERT_EQUAL(timeline->frame.x, 0);
-  ASSERT_EQUAL(timeline->frame.w, 1080);
+  ASSERT_TRUE(dock_is_floating(timeline));
+  ASSERT_TRUE(timeline->frame.w < 390);
+  ASSERT_TRUE(timeline->frame.x > 0);
+  window_t *progress = g_app->timeline_progress_win;
+  ASSERT_NOT_NULL(progress);
+  ASSERT_EQUAL(progress->dock->side, DOCK_BOTTOM);
+  ASSERT_EQUAL(progress->frame.w, 1080);
+  ASSERT_EQUAL(progress->frame.h, 4);
+  ASSERT_TRUE(progress->flags & WINDOW_NOFOCUS);
   ASSERT_NOT_NULL(g_app->main_toolbar_win);   // the Quick Access Toolbar
   irect16_t area = imageeditor_document_workspace_rect();
   ASSERT_EQUAL(area.x, 0);
   ASSERT_EQUAL(area.w, 1080);
   ASSERT_EQUAL(area.y, rb->frame.y + rb->frame.h);
-  ASSERT_EQUAL(area.y + area.h, timeline->frame.y);
-  ASSERT_EQUAL(timeline->frame.y + timeline->frame.h, 758);
+  ASSERT_EQUAL(area.y + area.h, progress->frame.y);
+  ASSERT_EQUAL(progress->frame.y + progress->frame.h, 758);
+  ASSERT_TRUE(timeline->frame.y + timeline->frame.h <= progress->frame.y);
   // One row by default; three rows and the fold are a click away, and the drawing follows.
   ASSERT_EQUAL(send_message(rb, rbGetLayout, 0, NULL), RIBBON_LAYOUT_SIMPLIFIED);
   int one_row = area.y;
@@ -201,59 +208,75 @@ static void test_frames(void) {
 }
 
 static void test_timeline_scrub(void) {
-  TEST("the bottom frame strip follows the active cel, scrubs the whole film and fits portrait touch layouts");
+  TEST("floating mini uses relative notches and playback controls; progress cannot scrub or paint");
   canvas_doc_t *doc = ribbon_setup();
   ASSERT_NOT_NULL(doc);
-  window_t *strip = g_app->timeline_win;
-  ASSERT_NOT_NULL(strip);
+  window_t *mini = g_app->timeline_win, *progress = g_app->timeline_progress_win;
+  ASSERT_NOT_NULL(mini); ASSERT_NOT_NULL(progress);
   for (int i = 0; i < 30; ++i) handle_menu_command(ID_ANIM_NEW_FRAME);
   ASSERT_EQUAL(doc->anim->frame_count, 31);
-  toolbar_state_t *tb = window_toolbar_state(strip);
+  toolbar_state_t *tb = window_toolbar_state(mini);
   ASSERT_NOT_NULL(tb);
-  int slider_ident = 0;
-  for (int i = 0; i < tb->item_count; ++i)
+  ASSERT_EQUAL(tb->item_count, 5);
+  int slider_ident = 0, readout_ident = 0;
+  for (int i = 0; i < tb->item_count; ++i) {
     if (tb->items[i].type == TOOLBAR_ITEM_SLIDER) slider_ident = tb->items[i].ident;
-  ASSERT_TRUE(slider_ident > 0);
-  window_t *slider = get_window_item(strip, slider_ident);
-  ASSERT_NOT_NULL(slider);
-  ASSERT_EQUAL(send_message(slider, slGetPos, 0, NULL), 30);
+    if (tb->items[i].type == TOOLBAR_ITEM_CUSTOM) readout_ident = tb->items[i].ident;
+  }
+  ASSERT_TRUE(slider_ident > 0 && readout_ident != ID_ANIM_EXPOSURE_SHEET);
+  window_t *jog = get_window_item(mini, slider_ident);
+  ASSERT_NOT_NULL(jog); ASSERT_TRUE(jog->flags & SLIDER_JOG);
+  ASSERT_EQUAL(send_message(jog, slGetPos, 0, NULL), 30);
   slider_range_t range;
-  ASSERT_TRUE(send_message(slider, slGetRange, 0, &range));
-  ASSERT_EQUAL(range.min_val, 0);
-  ASSERT_EQUAL(range.max_val, 30);
-  // Capture must survive every frame selection during the same drag.
-  send_message(slider, evLeftButtonDown, MAKEDWORD(slider->frame.w / 2, slider->frame.h / 2), NULL);
-  send_message(slider, evMouseMove, MAKEDWORD(0, slider->frame.h / 2), NULL);
-  ASSERT_EQUAL(doc->anim->active_frame, 0);
-  ASSERT_TRUE(get_window_item(strip, slider_ident) == slider);
-  send_message(slider, evMouseMove, MAKEDWORD(slider->frame.w, slider->frame.h / 2), NULL);
-  ASSERT_EQUAL(doc->anim->active_frame, 30);
-  send_message(slider, evLeftButtonUp, 0, NULL);
+  ASSERT_TRUE(send_message(jog, slGetRange, 0, &range));
+  ASSERT_EQUAL(range.min_val, 0); ASSERT_EQUAL(range.max_val, 30);
+  ASSERT_TRUE(cmd_frame_select(doc, 10));
+  timeline_win_refresh();
+  int x = jog->frame.w / 2, y = jog->frame.h / 2;
+  int step = MAX(1, ui_px("Slider::trough", "--jog-step"));
+  send_message(jog, evLeftButtonDown, MAKEDWORD(x, y), NULL);
+  ASSERT_EQUAL(doc->anim->active_frame, 10); // no jump to the touch position
+  send_message(jog, evMouseMove, MAKEDWORD(x - 2 * step, y), NULL);
+  ASSERT_EQUAL(doc->anim->active_frame, 12);
+  ASSERT_TRUE(get_window_item(mini, slider_ident) == jog && g_ui_runtime.captured == jog);
+  send_message(jog, evMouseMove, MAKEDWORD(x - step, y), NULL);
+  ASSERT_EQUAL(doc->anim->active_frame, 11);
+  send_message(jog, evPointerCancel, 0, NULL);
+  ASSERT_NULL(g_ui_runtime.captured);
+  send_message(jog, evMouseMove, MAKEDWORD(x, y), NULL);
+  ASSERT_EQUAL(doc->anim->active_frame, 11);
+  send_message(mini, evCommand, MAKEDWORD(ID_ANIM_PREV_FRAME, btnClicked), NULL);
+  ASSERT_EQUAL(doc->anim->active_frame, 10);
+  send_message(mini, evCommand, MAKEDWORD(ID_ANIM_NEXT_FRAME, btnClicked), NULL);
+  ASSERT_EQUAL(doc->anim->active_frame, 11);
+  send_message(mini, evCommand, MAKEDWORD(readout_ident, btnClicked), NULL);
+  ASSERT_EQUAL(doc->anim->active_frame, 11); // the readout does not open the exposure sheet
+  int before = doc->anim->active_frame, undo = doc->undo.count;
+  ui_event_t ev = {.message = kEventLeftButtonDown, .x = (window_screen_x(progress) + progress->frame.w / 2) * UI_WINDOW_SCALE,
+    .y = (window_screen_y(progress) + 2) * UI_WINDOW_SCALE};
+  dispatch_message(&ev); ev.message = kEventLeftButtonUp; dispatch_message(&ev);
+  ASSERT_EQUAL(doc->anim->active_frame, before);
+  ASSERT_EQUAL(doc->undo.count, undo); ASSERT_FALSE(doc->drawing);
+  ASSERT_NULL(g_ui_runtime.captured);
   ASSERT_TRUE(doc->anim->frames[0].cel->data == NULL);
-  // Last visible numbered cell is selected; tapping its neighbor selects a frame.
-  int selected = -1;
-  for (int i = 1; i < tb->item_count; ++i)
-    if (tb->items[i].type == TOOLBAR_ITEM_CUSTOM && (tb->items[i].state & TBSTATE_CHECKED)) selected = i;
-  ASSERT_TRUE(selected > 1);
-  irect16_t rect = tb->item_rects[selected - 1];
-  uint32_t point = MAKEDWORD(rect.x + rect.w / 2, rect.y + rect.h / 2);
-  send_message(strip->toolbar, evLeftButtonDown, point, NULL);
-  send_message(strip->toolbar, evLeftButtonUp, point, NULL);
-  ASSERT_EQUAL(doc->anim->active_frame, 29);
-  ASSERT_EQUAL(send_message(slider, slGetPos, 0, NULL), 29);
+  // Drag the native toolbar grip, not the jog control. It stays floating.
+  int old_x = mini->frame.x, old_y = mini->frame.y;
+  ev = (ui_event_t){.message = kEventLeftButtonDown, .x = (window_screen_x(mini) + 5) * UI_WINDOW_SCALE,
+    .y = (window_screen_y(mini) + mini->frame.h / 2) * UI_WINDOW_SCALE};
+  dispatch_message(&ev); ev.message = kEventLeftButtonDragged; ev.x -= 100 * UI_WINDOW_SCALE; ev.y -= 60 * UI_WINDOW_SCALE; dispatch_message(&ev);
+  ev.message = kEventLeftButtonUp; dispatch_message(&ev);
+  ASSERT_TRUE(dock_is_floating(mini)); ASSERT_EQUAL(mini->frame.x, old_x - 100); ASSERT_EQUAL(mini->frame.y, old_y - 60);
   click_item(ID_MODE_INK);
-  ASSERT_TRUE(window_has_state(strip, WINDOW_STATE_VISIBLE));
+  ASSERT_TRUE(window_has_state(mini, WINDOW_STATE_VISIBLE));
   ui_update_screen_size(390 * UI_WINDOW_SCALE, 844 * UI_WINDOW_SCALE);
   send_message(g_app->chrome_win, evDisplayChange, MAKEDWORD(390, 844), NULL);
-  ASSERT_EQUAL(strip->frame.w, 390);
-  ASSERT_EQUAL(strip->frame.y + strip->frame.h, 844);
-  tb = window_toolbar_state(strip);
+  ASSERT_TRUE(mini->frame.x >= 0 && mini->frame.x + mini->frame.w <= 390);
+  ASSERT_EQUAL(progress->frame.w, 390); ASSERT_EQUAL(progress->frame.y + 4, 844);
+  tb = window_toolbar_state(mini);
   for (int i = 0; i < tb->item_count; ++i)
-    ASSERT_TRUE(tb->item_rects[i].x + tb->item_rects[i].w <= strip->frame.w);
-  slider = get_window_item(strip, slider_ident);
-  ASSERT_NOT_NULL(slider);
-  ASSERT_EQUAL(send_message(slider, slGetPos, 0, NULL), 29);
-  ASSERT_EQUAL(imageeditor_document_workspace_rect().y + imageeditor_document_workspace_rect().h, strip->frame.y);
+    ASSERT_TRUE(tb->item_rects[i].x + tb->item_rects[i].w <= mini->frame.w);
+  ASSERT_EQUAL(send_message(jog, slGetPos, 0, NULL), 11);
+  ASSERT_EQUAL(imageeditor_document_workspace_rect().y + imageeditor_document_workspace_rect().h, progress->frame.y);
   ribbon_teardown();
   PASS();
 }
@@ -378,7 +401,7 @@ static void test_bouncing_ball_example(void) {
   ASSERT_TRUE(!doc->win->vscroll.visible && !doc->win->hscroll.visible);
   ASSERT_TRUE(bounds.w <= viewport.w + 0.01f && bounds.h <= viewport.h + 0.01f);
   ASSERT_TRUE(fminf(fabsf(viewport.w - bounds.w), fabsf(viewport.h - bounds.h)) < 0.01f);
-  ASSERT_EQUAL(window_screen_y(doc->canvas_win) + viewport.h, window_screen_y(g_app->timeline_win));
+  ASSERT_EQUAL(window_screen_y(doc->canvas_win) + viewport.h, window_screen_y(g_app->timeline_progress_win));
   ASSERT_TRUE(cmd_pencil_color(doc, 4));
   const struct { int frame; ipoint16_t panels[3]; } poses[] = {
     { 0, {{272,  75}, {302, 131}, {221, 131}}},
