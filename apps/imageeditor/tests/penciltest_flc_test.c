@@ -92,9 +92,76 @@ static void flc_open_covers_previous_document(void) {
     irect16_t client = get_client_rect(doc->win);
     ASSERT_EQUAL(doc->canvas_win->frame.w, client.w);
     ASSERT_EQUAL(doc->canvas_win->frame.h, client.h);
-    ASSERT_EQUAL(window_view_zoom(doc->canvas_win), 1);
+    ASSERT_TRUE(fabsf(window_view_zoom(doc->canvas_win) - 32.0f) < 0.001f);
     close_document(doc); close_document(blank);
   }
+  g_bw_retina_scale = 1;
+  PASS();
+}
+
+static bool canvas_fitted(window_t *win) {
+  irect16_t viewport = get_client_rect(win);
+  frect_t bounds = window_view_bounds(win);
+  return bounds.w <= viewport.w + 0.01f && bounds.h <= viewport.h + 0.01f &&
+         fminf(fabsf(viewport.w - bounds.w), fabsf(viewport.h - bounds.h)) < 0.01f &&
+         fabsf(bounds.x - (viewport.w - bounds.w) / 2) <= 1 &&
+         fabsf(bounds.y - (viewport.h - bounds.h) / 2) <= 1;
+}
+
+static void flc_open_fits_document(void) {
+  TEST("Opening PTF fills the available viewport at fractional zoom in both directions");
+  char path[600]; snprintf(path, sizeof(path), "%s/fit.ptf", flc_test_dir);
+  const int widths[] = {431, 2201}, heights[] = {319, 1601};
+  for (int ratio = 1; ratio <= 2; ratio++) {
+    g_bw_retina_scale = ratio;
+    for (int i = 0; i < ARRAY_LEN(widths); i++) {
+      resize_window(g_app->chrome_win, 1080, 758 - window_screen_y(g_app->chrome_win));
+      canvas_doc_t *doc = create_document_pixels(NULL, widths[i], heights[i]);
+      ASSERT_NOT_NULL(doc);
+      cmd_frame_add(doc, true);
+      ASSERT_EQUAL(doc->anim->frame_count, 2);
+      ASSERT_TRUE(image_io_save(path, doc));
+      close_document(doc);
+      ASSERT_TRUE(imageeditor_open_file_path(path));
+      doc = g_app->active_doc;
+      window_t *win = doc->canvas_win;
+      ASSERT_TRUE(canvas_fitted(win));
+      ASSERT_FALSE(doc->win->hscroll.visible || doc->win->vscroll.visible);
+      float fitted = window_view_zoom(win);
+      ASSERT_TRUE(i ? fitted < 1 : fitted > 1);
+      canvas_win_set_scale(win, fitted * 1.5f);
+      window_view_pan(win, (ipoint16_t){12, -16});
+      float manual_zoom = window_view_zoom(win);
+      view_matrix_t manual = win->view->matrix;
+      ASSERT_TRUE(cmd_frame_select(doc, 1));
+      send_message(win, evSetFocus, 0, NULL);
+      ASSERT_TRUE(fabsf(window_view_zoom(win) - manual_zoom) < 0.0001f);
+      ASSERT_TRUE(memcmp(&win->view->matrix, &manual, sizeof(manual)) == 0);
+      handle_menu_command(ID_VIEW_ZOOM_FIT);
+      ASSERT_TRUE(canvas_fitted(win));
+      ASSERT_TRUE(fabsf(window_view_zoom(win) - fitted) < 0.001f);
+      close_document(doc);
+    }
+  }
+  g_bw_retina_scale = 1;
+  remove(path);
+  PASS();
+}
+
+static void flc_open_fits_sample(const char *path) {
+  TEST("External PencilTest project opens at fitted zoom without modifying its file");
+  g_bw_retina_scale = 2;
+  resize_window(g_app->chrome_win, 1080, 758 - window_screen_y(g_app->chrome_win));
+  ASSERT_TRUE(imageeditor_open_file_path(path));
+  canvas_doc_t *doc = g_app->active_doc;
+  ASSERT_TRUE(canvas_fitted(doc->canvas_win));
+  irect16_t viewport = get_client_rect(doc->canvas_win);
+  frect_t bounds = window_view_bounds(doc->canvas_win);
+  printf("\n    %d frames, %dx%d source, %.3fx zoom, %.2fx%.2f in %dx%d viewport\n",
+         doc->anim->frame_count, doc->canvas_w, doc->canvas_h,
+         window_view_zoom(doc->canvas_win), bounds.w, bounds.h, viewport.w, viewport.h);
+  ASSERT_FALSE(doc->modified || doc->win->hscroll.visible || doc->win->vscroll.visible);
+  close_document(doc);
   g_bw_retina_scale = 1;
   PASS();
 }
@@ -272,8 +339,10 @@ int main(void) {
   if (!mkdtemp(flc_test_dir)) { perror(flc_test_dir); return 1; }
   snprintf(flc_test_path, sizeof(flc_test_path), "%s/animation.ptf", flc_test_dir);
   test_env_init(); g_app = calloc(1, sizeof(*g_app));
-  flc_roundtrip(); flc_open_covers_previous_document(); flc_menu_and_retina(); flc_save_as(); flc_external_compression(); flc_reject_corruption();
+  flc_roundtrip(); flc_open_covers_previous_document(); flc_open_fits_document(); flc_menu_and_retina(); flc_save_as(); flc_external_compression(); flc_reject_corruption();
   flc_color_palette_roundtrip();
+  const char *fit_sample = getenv("PENCILTEST_FIT_TEST_PROJECT");
+  if (fit_sample) flc_open_fits_sample(fit_sample);
   while (g_app->docs) close_document(g_app->docs);
   free(g_app); g_app = NULL; test_env_shutdown();
   if (getenv("FLC_TEST_KEEP_FILES")) printf("FLC fixture: %s\n", flc_test_path);
