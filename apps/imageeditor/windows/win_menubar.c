@@ -455,6 +455,10 @@ static bool open_document_file(const char *path, const char *document_path) {
   imageeditor_sync_tool_palette();
   doc_update_title(ndoc);
   if (document_path) send_message(ndoc->win, evStatusBar, 0, (void *)document_path);
+  timeline_win_refresh();
+#if IMAGEEDITOR_BW
+  canvas_win_fit_zoom(ndoc->canvas_win);
+#else
   // Fit the image inside the maximized viewport; window geometry belongs to the framework.
   int retina_scale = MAX(1, g_bw_retina_scale);
   // Fitting can hide scrollbars and enlarge the viewport. Fit once more against
@@ -468,8 +472,8 @@ static bool open_document_file(const char *path, const char *document_path) {
     window_view_center(ndoc->canvas_win);
     canvas_win_sync_scrollbars(ndoc->canvas_win);
   }
+#endif
   invalidate_window(ndoc->canvas_win);
-  timeline_win_refresh();
   return true;
 }
 
