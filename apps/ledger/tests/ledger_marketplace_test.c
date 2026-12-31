@@ -36,7 +36,7 @@ static bool market_fake(const char *method, const char *url, const char *client,
     static const char prefix[]="https://api.sandbox.ebay.com/sell/fulfillment/v1/order?";
     if (!strncmp(url,prefix,sizeof(prefix)-1))
       json="{\"total\":1,\"orders\":[{\"orderId\":\"EBAY-1\",\"orderFulfillmentStatus\":\"NOT_STARTED\","
-           "\"orderPaymentStatus\":\"PAID\",\"cancelStatus\":{\"cancelState\":\"NONE\"},"
+           "\"orderPaymentStatus\":\"PAID\",\"cancelStatus\":{\"cancelState\":\"NONE_REQUESTED\"},"
            "\"fulfillmentStartInstructions\":[{\"fulfillmentInstructionsType\":\"SHIP_TO\","
            "\"shippingStep\":{\"shipTo\":{\"fullName\":\"SECRET BUYER\"}}}],"
            "\"lineItems\":[{\"lineItemId\":\"line-1\",\"sku\":\"008\",\"quantity\":4,"
@@ -125,7 +125,8 @@ static void test_market_dialog(void) {
   ASSERT_TRUE(market_result_has(page,"ebay/sandbox/test-shop/EBAY-1"));
   ASSERT(!market_result_has(page,"SECRET BUYER"),"buyer data is omitted");
   snapshot=ledger_market_test_snapshot(page);
-  ASSERT(snapshot && strstr(snapshot,"EBAY-1") && !strstr(snapshot,"SECRET BUYER") &&
+  ASSERT(snapshot && strstr(snapshot,"EBAY-1") && strstr(snapshot,"\"eligible\":true") &&
+      !strstr(snapshot,"SECRET BUYER") &&
       !strstr(snapshot,market_key),"handoff excludes provider secrets and buyer data");
   market_set(page,"account","changed-shop");
   ASSERT(!script_page_perform(page,"export"),"edited options block the snapshot save action");
