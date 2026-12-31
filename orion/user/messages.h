@@ -327,6 +327,7 @@ enum {
 #define WINDOW_NOCLOSE      (1 << 16)  // movable palette without a close button
 #define SLIDER_VERTICAL     (1 << 13)  // slider values increase upward
 #define SLIDER_TROUGH       (1 << 14)  // theme-shaped trough filling the control; slider.* metrics in theme_t
+#define SLIDER_JOG          (1 << 15)  // relative notched jog: drag left to increase one value per notch
 #define WINDOW_NODRAG       (1 << 23)  // fixed chrome/panel: never initiate a window drag
 #define WINDOW_TOOLWINDOW   (1u << 31) // WinAPI WS_EX_TOOLWINDOW: compact palette/tool window
 #define WINDOW_STACK_VERTICAL   0

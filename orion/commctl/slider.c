@@ -19,6 +19,7 @@ typedef struct {
   int pos[SLIDER_MAX_HANDLES];
   bool dragging;
   int drag_index;
+  int jog_axis, jog_remainder;
   int grab;  // SLIDER_TROUGH: pointer offset from the thumb centre along the axis
 } slider_state_t;
 
@@ -26,6 +27,7 @@ typedef struct {
 // x for horizontal sliders, distance from the bottom edge for vertical ones.
 static bool sl_vertical(const window_t *win) { return (win->flags & SLIDER_VERTICAL) != 0; }
 static bool sl_trough(const window_t *win)   { return (win->flags & SLIDER_TROUGH) != 0; }
+static bool sl_jog(const window_t *win)      { return (win->flags & SLIDER_JOG) != 0; }
 
 static int sl_length(const window_t *win) {
   irect16_t cr = get_client_rect(win);
@@ -52,6 +54,33 @@ static irect16_t sl_axis_rect(const window_t *win, int from, int len, irect16_t 
 
 static irect16_t sl_trough_rect(const window_t *win) {
   return rect_inset(get_client_rect(win), ui_px(ui_selector(win, "Slider::trough"), "--inset"));
+}
+
+// Notch travel is relative to each press, not to the total range. The same
+// theme metric defines both the drawn tick spacing and its input step.
+static int sl_jog_step(const window_t *win) {
+  return MAX(1, ui_px(ui_selector(win, "Slider::trough"), "--jog-step"));
+}
+
+static void sl_paint_jog(window_t *win, const slider_state_t *s) {
+  irect16_t track = sl_trough_rect(win);
+  ctrl_state_t state = window_has_state(win, WINDOW_STATE_DISABLED) ? CTRL_DISABLED : CTRL_NORMAL;
+  if (s->dragging) state |= CTRL_PRESSED;
+  theme_draw_in(win, THEME_PART_SLIDER_TROUGH, track, state);
+  bool vertical = sl_vertical(win);
+  int step = sl_jog_step(win), length = vertical ? track.h : track.w;
+  int cross = vertical ? track.w : track.h;
+  int center = length / 2;
+  int phase = s->dragging ? -s->jog_remainder : 0;
+  uint32_t color = get_sys_color(state & CTRL_DISABLED ? brTextDisabled : brTextSecondary);
+  for (int i = center % step + phase; i < length; i += step) {
+    if (i < step / 2 || i >= length - step / 2) continue;
+    int height = MIN(cross - 4, MAX(4, cross * (length - abs(i - center)) / MAX(1, length) - 6));
+    if (height <= 0) continue;
+    irect16_t tick = vertical ? R(track.x + (cross - height) / 2, track.y + i, height, 1)
+                              : R(track.x + i, track.y + (cross - height) / 2, 1, height);
+    fill_rect(color, tick);
+  }
 }
 
 static int sl_clamp_count(int n) {
@@ -162,6 +191,7 @@ result_t win_slider(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
       {
       irect16_t cr = get_client_rect(win);
       if (!(win->flags & WINDOW_NOFILL)) theme_draw_in(win, THEME_PART_SURFACE, cr, CTRL_NORMAL);
+      if (sl_jog(win)) { sl_paint_jog(win, s); return true; }
       if (sl_trough(win)) {
         ctrl_state_t base = window_has_state(win, WINDOW_STATE_DISABLED) ? CTRL_DISABLED : CTRL_NORMAL;
         theme_draw_in(win, THEME_PART_SLIDER_TROUGH, sl_trough_rect(win), base);
@@ -253,7 +283,11 @@ result_t win_slider(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
       mx = (int16_t)LOWORD(wparam);
       my = (int16_t)HIWORD(wparam);
       s->grab = 0;
-      h = sl_trough(win) ? sl_hit_trough(win, s, mx, my) : sl_hit_handle(win, s, mx, my);
+      if (sl_jog(win)) {
+        if (!rect_contains_point(get_client_rect(win), (ipoint16_t){mx, my})) return false;
+        s->jog_axis = sl_axis(win, mx, my); s->jog_remainder = 0;
+        h = 0;
+      } else h = sl_trough(win) ? sl_hit_trough(win, s, mx, my) : sl_hit_handle(win, s, mx, my);
       if (h < 0) return false;
       s->dragging = true;
       s->drag_index = h;
@@ -266,7 +300,17 @@ result_t win_slider(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
       if (!s || !s->dragging || s->drag_index < 0) return false;
       {
         int a = sl_axis(win, (int16_t)LOWORD(wparam), (int16_t)HIWORD(wparam)) - s->grab;
-        int v = sl_value_from_axis(win, s, a);
+        int v;
+        if (sl_jog(win)) {
+          int step = sl_jog_step(win);
+          s->jog_remainder += s->jog_axis - a; s->jog_axis = a;
+          int delta = s->jog_remainder / step;
+          s->jog_remainder %= step;
+          int64_t desired = (int64_t)s->pos[s->drag_index] + delta;
+          v = (int)CLAMP(desired, (int64_t)s->min_val, (int64_t)s->max_val);
+          if (desired != v) s->jog_remainder = 0;
+          invalidate_window(win);
+        } else v = sl_value_from_axis(win, s, a);
         if (v != s->pos[s->drag_index]) {
           s->pos[s->drag_index] = v;
           sl_notify(win, s->drag_index, v);
@@ -275,11 +319,12 @@ result_t win_slider(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
       }
       return true;
 
+    case evPointerCancel:
     case evLeftButtonUp:
       if (s && s->dragging) {
         s->dragging = false;
         s->drag_index = -1;
-        set_capture(NULL);
+        if (g_ui_runtime.captured == win) set_capture(NULL);
         invalidate_window(win);
         return true;
       }

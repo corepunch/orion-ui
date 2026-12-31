@@ -12,8 +12,9 @@ children of the same workspace. Docking changes geometry and presentation withou
 recreating controls, transferring ownership, or losing text, selection, or focus.
 Jamsheet uses a fill arrangement and a bottom Library pane. Image Editor uses the same
 manager through application chrome for its menu, command toolbar, tools, options,
-and floating color palette. Pencil Test's chrome docks one band, its ribbon, and the
-drawing takes the rest; hosted in a shell it keeps a left tool strip instead.
+and floating color palette. PencilTest's standalone chrome reserves its ribbon and a four-logical-pixel
+playback progress indicator. The compact Flipbook toolbar floats above the drawing
+and consumes no layout space. Hosted in a shell it keeps a left tool strip instead.
 Ledger uses the same chrome with a docked menu and no toolbar band, passing
 `NULL` for `create_app_chrome()`'s toolbar procedure. The bar spans the top edge
 with square corners and no floating-window border or shadow.
