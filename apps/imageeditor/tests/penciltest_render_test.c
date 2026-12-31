@@ -164,6 +164,35 @@ static void test_onion_visible_layers(void) {
   close_document(doc); PASS();
 }
 
+static void test_onion_cold_cache_during_stroke(void) {
+  TEST("onion skin initializes its cold cache during the first drawing stroke");
+  canvas_doc_t *doc = create_document(NULL, 64, 48); ASSERT_NOT_NULL(doc);
+  ASSERT_EQUAL(doc->layer.active, IE_LAYER_PENCIL);
+  doc->pixels[0] = 180;
+  cmd_frame_add(doc, false);
+  g_app->anim_trace_enabled = true;
+  memset(g_app->anim_trace_prev_opacity, 0, sizeof(g_app->anim_trace_prev_opacity));
+  memset(g_app->anim_trace_next_opacity, 0, sizeof(g_app->anim_trace_next_opacity));
+  g_app->anim_trace_prev_opacity[0] = 100;
+  g_app->current_tool = ID_TOOL_PENCIL;
+  // No idle paint between adding a frame and begin of a stylus/mouse stroke.
+  send_message(doc->canvas_win, evLeftButtonDown, (10u | (10u << 16)), NULL);
+  ASSERT_TRUE(doc->drawing);
+  pencil_onion_texture = 0;
+  send_message(doc->canvas_win, evPaint, 0, NULL);
+  ASSERT_TRUE(pencil_onion_texture > 0);
+  ASSERT_EQUAL(uploaded_samples[pencil_onion_texture][0], 180);
+  const uint32_t cached = pencil_onion_texture;
+  const int uploads = r8_uploads;
+  send_message(doc->canvas_win, evPaint, 0, NULL);
+  ASSERT_EQUAL(pencil_onion_texture, cached);
+  ASSERT_EQUAL(r8_uploads, uploads);
+  send_message(doc->canvas_win, evLeftButtonUp, (10u | (10u << 16)), NULL);
+  ASSERT_FALSE(doc->drawing);
+  g_app->anim_trace_enabled = false;
+  close_document(doc); PASS();
+}
+
 static void test_frame_shortcuts(void) {
   TEST("canvas-focused frame shortcuts navigate, pause/resume and edit frames with undo");
   canvas_doc_t *doc = create_document(NULL, 64, 48); ASSERT_NOT_NULL(doc);
@@ -236,6 +265,7 @@ int main(void) {
   test_indexed_render();
   test_layer_view();
   test_onion_visible_layers();
+  test_onion_cold_cache_during_stroke();
   test_frame_shortcuts();
   const char *example = getenv("PENCILTEST_RENDER_EXAMPLE");
   if (example) benchmark_example(example);
