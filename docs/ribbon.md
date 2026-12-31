@@ -43,6 +43,7 @@ Windows Ribbon framework's:
 |---|---|---|
 | `Application.Commands` | `<menus>` | Commands are declared once; the ribbon only places them (`command="menu.item"`) |
 | `Ribbon.ApplicationMenu` | `<ApplicationMenu menu="file" />` | The menu behind the File button; `label=` overrides the menu's |
+| Menu shortcut | `<Menu menu="branch" />` directly under `<ribbon>` | Opens an existing menu beside the tabs without switching pages. Shortcuts fit in declaration order. Keep the commands in the application menu for narrow windows. |
 | `Ribbon.QuickAccessToolbar` | `<QuickAccessToolbar>` | Toolbar items, as in a compact `<toolbar>` |
 | `Tab`, `Group` | `<Tab label>`, `<Group label>` | At most 16 groups in a tab |
 | `Ribbon.ContextualTabs` | `<Tab label context="name">` | Shows while the application says its context is active: see [Contextual tabs](#contextual-tabs) |

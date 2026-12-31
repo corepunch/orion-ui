@@ -1,0 +1,3 @@
+"description" = "Scopri quali progetti richiedono attenzione. Orion Git Client mostra il ramo attivo, le modifiche locali e i commit da inviare o ricevere per ogni repository e albero di lavoro.\n\nConfronta le versioni e prepara interi file o singole modifiche per il prossimo commit. Esplora la cronologia per ramo e controlla i file modificati da un commit senza cambiare ramo.\n\nApri un repository locale o clonane uno remoto. Git è incluso e per il lavoro in locale non serve un account.";
+"keywords" = "repository,ramo,branch,diff,cronologia,versioni,sviluppo,codice,merge,worktree";
+"supportUrl" = "https://corepunch.github.io/orion-ui/gitclient/support.html";

@@ -182,10 +182,18 @@ def make_icon(icon, resources, app):
         shutil.rmtree(iconset, ignore_errors=True)
 
 
+def copy_resource(source, destination):
+    # Package the data fork, without Finder or download metadata from the source.
+    with open(source, 'rb') as src, open(destination, 'wb') as dst:
+        shutil.copyfileobj(src, dst)
+    shutil.copymode(source, destination)
+    return destination
+
+
 def copy_app_resources(source, destination, *, ledger_smoke=False):
     if not ledger_smoke and source.name != 'ledger':
         if source.is_dir():
-            shutil.copytree(source, destination)
+            shutil.copytree(source, destination, copy_function=copy_resource)
         return
     # Apply the same country gate as the downloadable release, before signing.
     # The source tree and the ordinary development share stay intact.
@@ -228,12 +236,18 @@ def main():
     parser.add_argument('--ledger-sandbox-smoke', action='store_true',
                         help='Build the isolated, ad-hoc Ledger QA bundle; not a distribution signature')
     args = parser.parse_args()
-
-    if not args.bundle.name.endswith('.app'):
-        raise SystemExit('Bundle destination must end in .app')
     if args.ledger_sandbox_smoke and (args.app != 'ledger' or args.source != 'ledger' or
             args.bundle.name != LEDGER_SMOKE_NAME or args.bundle_id != LEDGER_SMOKE_ID or args.plugins):
         parser.error('Ledger sandbox smoke requires the dedicated Ledger QA name and identifier, without plugins')
+    bundle = make_bundle(args)
+    sign_bundle(bundle, bundle / 'Contents/Frameworks', ledger_smoke=args.ledger_sandbox_smoke)
+    print(f'Packaged {bundle}')
+
+
+def make_bundle(args):
+    """Stage a relocatable app before applying the destination's signing policy."""
+    if not args.bundle.name.endswith('.app'):
+        raise SystemExit('Bundle destination must end in .app')
     if not args.binary.is_file() or not args.icon.is_file():
         raise SystemExit('Expected both the built executable and app icon PNG')
     if not (args.share / 'orion').is_dir():
@@ -256,7 +270,7 @@ def main():
     executable = macos / args.app
     shutil.copy2(args.binary, executable)
     share_root = resources / 'share'
-    shutil.copytree(args.share / 'orion', share_root / 'orion')
+    shutil.copytree(args.share / 'orion', share_root / 'orion', copy_function=copy_resource)
     copy_app_resources(args.share / args.source, share_root / args.source, ledger_smoke=args.ledger_sandbox_smoke)
     (contents / 'lib').symlink_to('Frameworks')
     (contents / 'share').symlink_to(Path('Resources') / 'share')
@@ -289,16 +303,17 @@ def main():
     if args.ledger_sandbox_smoke:
         info.update(CFBundleDisplayName='Ledger Sandbox Smoke', CFBundleName='Ledger Sandbox Smoke',
                     LSApplicationCategoryType='public.app-category.finance')
+    if args.app in ('groove', 'gitclient'):
+        locale_dir = share_root / args.source / 'locale'
+        info['CFBundleLocalizations'] = ['en'] + sorted(p.stem for p in locale_dir.glob('*.xml') if p.stem != 'en')
     if args.app == 'groove':
         for localization in (share_root / 'groove/locale').glob('*.lproj'):
             shutil.copytree(localization, resources / localization.name)
-        info['CFBundleLocalizations'] = ['en'] + sorted(p.stem for p in (share_root / 'groove/locale').glob('*.xml') if p.stem != 'en')
         info['GrooveShareBaseURL'] = os.environ.get('GROOVE_SHARE_BASE_URL', '')
         info['NSMicrophoneUsageDescription'] = 'Record your own sounds and vocals as samples in Jamsheet songs.'
     (contents / 'Info.plist').write_bytes(plistlib.dumps(info, fmt=plistlib.FMT_XML))
     (contents / 'PkgInfo').write_bytes(b'APPL????')
-    sign_bundle(bundle, frameworks, ledger_smoke=args.ledger_sandbox_smoke)
-    print(f'Packaged {bundle}')
+    return bundle
 
 
 if __name__ == '__main__':

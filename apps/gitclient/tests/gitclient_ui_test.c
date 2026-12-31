@@ -548,7 +548,7 @@ static bool app_toolbar_has_action(int ident) {
 }
 
 void test_toolbar_buttons_reference_menu_command_ids(void) {
-    TEST("gitclient Orion: compact chrome toolbar reuses menu command IDs");
+    TEST("gitclient Orion: standalone ribbon owns the five page commands");
     ASSERT_EQUAL(gitclient_main_window_form.role, WINDOW_ROLE_HOST);
     ASSERT_EQUAL(gitclient_changes_page_form.role, WINDOW_ROLE_PAGE);
     ASSERT_EQUAL(gitclient_history_page_form.role, WINDOW_ROLE_PAGE);
@@ -558,6 +558,24 @@ void test_toolbar_buttons_reference_menu_command_ids(void) {
     ASSERT_EQUAL(gitclient_history_page_form.toolbar_count, 0);
     ASSERT_EQUAL(gitclient_github_page_form.toolbar_count, 0);
     ASSERT_EQUAL(gitclient_overview_page_form.toolbar_count, 0);
+    ASSERT_EQUAL(gitclient_main_window_form.child_count, 0);
+    const uint16_t page_commands[] = {ID_VIEW_OVERVIEW, ID_VIEW_CHANGES, ID_VIEW_HISTORY, ID_VIEW_GITHUB, ID_VIEW_AGENTS};
+    const char *page_names[] = {"overview_page", "changes_page", "history_page", "github_page", "agents_page"};
+    const char *ribbon_labels[] = {"Overview", "Changes", "History", "GitHub", "Agents"};
+    ASSERT_EQUAL(gitclient_main_window_form.page_binding_count, ARRAY_LEN(page_commands));
+    ASSERT_EQUAL(gitclient_ribbon.tab_count, ARRAY_LEN(page_commands));
+    ASSERT_EQUAL(gitclient_ribbon.row_menu_count, 4);
+    ASSERT_TRUE(gitclient_ribbon.row_menus[0].items == MENU_BRANCH_ITEMS);
+    ASSERT_TRUE(gitclient_ribbon.row_menus[1].items == MENU_REMOTE_ITEMS);
+    ASSERT_TRUE(gitclient_ribbon.row_menus[2].items == MENU_VIEW_ITEMS);
+    ASSERT_TRUE(gitclient_ribbon.row_menus[3].items == MENU_HELP_ITEMS);
+    for (int i = 0; i < ARRAY_LEN(page_commands); i++) {
+        ASSERT_EQUAL(gitclient_main_window_form.page_bindings[i].command, page_commands[i]);
+        ASSERT_EQUAL(gitclient_main_window_form.page_bindings[i].bar_id, 0);
+        ASSERT_STR_EQUAL(gitclient_main_window_form.page_bindings[i].name, page_names[i]);
+        ASSERT_STR_EQUAL(gitclient_ribbon.tabs[i].label, ribbon_labels[i]);
+        ASSERT_EQUAL(gitclient_ribbon.tabs[i].command, page_commands[i]);
+    }
     ASSERT_EQUAL(gitclient_application_toolbar.presentation, TOOLBAR_PRESENTATION_COMPACT);
     ASSERT_TRUE(gitclient_application_toolbar.count > 0);
     ASSERT_NOT_NULL(gitclient_application_toolbar.items);
@@ -594,7 +612,10 @@ static const accel_t *gc_find_accel(uint16_t cmd) {
 
 void test_action_metadata_and_accelerators(void) {
     TEST("gitclient Orion: metadata + accels enumerate menu shortcuts");
-    ASSERT_EQUAL(gitclient_action_meta_count, 77);
+    ASSERT_EQUAL(gitclient_action_meta_count, 80);
+    ASSERT_TRUE(gc_meta_has(ID_FILE_OPEN_CHECKOUT));
+    ASSERT_TRUE(gc_meta_has(ID_GITHUB_ISSUES));
+    ASSERT_TRUE(gc_meta_has(ID_GITHUB_PULLS));
 
     for (int i = 0; i < gitclient_action_meta_count; i++) {
         ASSERT_TRUE(gitclient_action_meta[i].name[0] != '\0');
@@ -609,6 +630,8 @@ void test_action_metadata_and_accelerators(void) {
             ASSERT_TRUE(gc_meta_has((uint16_t)gitclient_application_toolbar.items[i].ident));
 
     // Every context-menu entry that is not a separator references the manifest.
+    for (int i = 0; i < CONTEXT_MENU_CHECKOUTS_COUNT; i++)
+        if (CONTEXT_MENU_CHECKOUTS_ITEMS[i].id) ASSERT_TRUE(gc_meta_has((uint16_t)CONTEXT_MENU_CHECKOUTS_ITEMS[i].id));
     for (int i = 0; i < CONTEXT_MENU_BRANCHES_COUNT; i++)
         if (CONTEXT_MENU_BRANCHES_ITEMS[i].id) ASSERT_TRUE(gc_meta_has((uint16_t)CONTEXT_MENU_BRANCHES_ITEMS[i].id));
     for (int i = 0; i < CONTEXT_MENU_FILES_COUNT; i++)
@@ -1348,8 +1371,8 @@ void test_rebase_onto_main_resolve_continue_and_abort(void) {
   PASS();
 }
 
-void test_activitybar_navigation(void) {
-  TEST("activity bar: clicks and View commands select one page, preserve state and resize beside the rail");
+void test_page_ribbon_navigation(void) {
+  TEST("standalone ribbon: clicks and commands navigate host pages, preserve focus and drafts on resize");
   test_env_init();
   ASSERT_TRUE(test_graphics_init(960, 640));
   gc_state_t saved = g_test_state;
@@ -1366,22 +1389,17 @@ void test_activitybar_navigation(void) {
   char plugin[4096];
   snprintf(plugin, sizeof(plugin), "%s/../lib/gitclient_components%s", ui_get_exe_dir(), AX_DYNLIB_EXT);
   ASSERT_TRUE(fe_load_component_plugin(plugin));
+  gc_create_menubar();
+  window_t *ribbon = app_chrome_ribbon(g_test_state.chrome_win);
+  ASSERT_NOT_NULL(ribbon);
   window_t *host = create_window_from_form(&gitclient_main_window_form, 0, 0, NULL, gc_main_proc, 0, NULL);
   ASSERT_NOT_NULL(host);
-  window_t *bar = g_test_state.activity_win;
-  ASSERT_NOT_NULL(bar);
-  toolbar_state_t *tb = toolbar_get_state(bar);
-  ASSERT_EQUAL(tb->orientation, TOOLBAR_VERTICAL);
-  ASSERT_EQUAL(tb->btn_size, 0);
-  ASSERT_EQUAL(toolbar_effective_bsz(bar), ui_px("Toolbar::button", "height"));
-  ASSERT_EQUAL(tb->item_count, 5);
-  ASSERT_STR_EQUAL(tb->items[0].checked_icon, "gc-nav-overview-fill");
-  ASSERT_STR_EQUAL(tb->items[1].checked_icon, "gc-nav-changes-fill");
-  ASSERT_STR_EQUAL(tb->items[2].checked_icon, "gc-nav-history-fill");
-  ASSERT_STR_EQUAL(tb->items[3].checked_icon, "gc-nav-github-fill");
-  ASSERT_STR_EQUAL(tb->items[4].checked_icon, "gc-nav-agents-fill");
-  ASSERT_EQUAL(bar->frame.w, toolbar_effective_bsz(bar) + 2 * toolbar_effective_padding(bar));
   ASSERT_EQUAL(g_test_state.tab, GC_TAB_CHANGES);
+  ASSERT_EQUAL(page_host_selection(host), ID_VIEW_CHANGES);
+  ASSERT_EQUAL(send_message(ribbon, rbGetActiveTab, 0, NULL), GC_TAB_CHANGES);
+  ASSERT_TRUE(send_message(ribbon, rbGetState, ID_COMMIT_COMMIT_NOW, NULL) & TBSTATE_DISABLED);
+  ASSERT_TRUE(send_message(ribbon, rbGetState, ID_FILES_STAGE, NULL) & TBSTATE_DISABLED);
+  ASSERT_TRUE(send_message(ribbon, rbGetState, ID_BRANCH_ABORT, NULL) & TBSTATE_DISABLED);
   window_t *summary = get_window_item(host, ID_CHANGES_PAGE_COMMIT_SUMMARY);
   send_message(summary, edSetText, 0, "Keep this draft");
   set_focus(summary);
@@ -1390,45 +1408,53 @@ void test_activitybar_navigation(void) {
   const uint16_t commands[] = {ID_VIEW_OVERVIEW, ID_VIEW_CHANGES, ID_VIEW_HISTORY, ID_VIEW_GITHUB, ID_VIEW_AGENTS};
   for (int view = 0; view < ARRAY_LEN(pages); view++) {
     irect16_t item;
-    ASSERT_TRUE(send_message(bar, tbGetItemRect, commands[view], &item));
+    ASSERT_TRUE(send_message(ribbon, rbGetTabRect, view, &item));
     uint32_t point = MAKEDWORD(item.x + item.w / 2, item.y + item.h / 2);
-    send_message(bar->toolbar, evLeftButtonDown, point, NULL);
-    send_message(bar->toolbar, evLeftButtonUp, point, NULL);
+    send_message(ribbon, evLeftButtonDown, point, NULL);
+    send_message(ribbon, evLeftButtonUp, point, NULL);
     ASSERT_EQUAL(g_test_state.tab, view);
+    if (view == GC_TAB_HISTORY) ASSERT_TRUE(send_message(ribbon, rbGetState, ID_BRANCH_DELETE, NULL) & TBSTATE_DISABLED);
+    if (view == GC_TAB_AGENTS) ASSERT_TRUE(send_message(ribbon, rbGetState, ID_AGENTS_RUN_REVIEWED, NULL) & TBSTATE_DISABLED);
+    ASSERT_EQUAL(page_host_selection(host), commands[view]);
+    ASSERT_EQUAL(send_message(ribbon, rbGetActiveTab, 0, NULL), view);
     ASSERT_EQUAL(window_active_page(host), pages[view]);
     for (int i = 0; i < ARRAY_LEN(pages); i++) {
       ASSERT_EQUAL(window_has_state(pages[i], WINDOW_STATE_VISIBLE), i == view);
-      ASSERT_EQUAL(toolbar_is_button_checked(bar, commands[i]), i == view);
     }
-    ASSERT_EQUAL(pages[view]->frame.x, bar->frame.w);
-    ASSERT_EQUAL(pages[view]->frame.w, get_client_rect(host).w - bar->frame.w);
+    ASSERT_EQUAL(pages[view]->frame.x, 0);
+    ASSERT_EQUAL(pages[view]->frame.w, get_client_rect(host).w);
+    ASSERT_EQUAL(pages[view]->frame.h, get_client_rect(host).h);
     if (view == GC_TAB_CHANGES) ASSERT_EQUAL(g_ui_runtime.focused, summary);
   }
   send_message(host, evCommand, MAKEDWORD(ID_VIEW_CHANGES, kMenuBarNotificationItemClick), NULL);
   ASSERT_EQUAL(g_test_state.tab, GC_TAB_CHANGES);
-  ASSERT_TRUE(toolbar_is_button_checked(bar, ID_VIEW_CHANGES));
+  ASSERT_EQUAL(page_host_selection(host), ID_VIEW_CHANGES);
+  ASSERT_EQUAL(send_message(ribbon, rbGetActiveTab, 0, NULL), GC_TAB_CHANGES);
   ASSERT_EQUAL(g_ui_runtime.focused, summary);
   send_message(host, evCommand, MAKEDWORD(ID_VIEW_HISTORY, kAcceleratorNotification), NULL);
   ASSERT_EQUAL(g_test_state.tab, GC_TAB_HISTORY);
-  ASSERT_TRUE(toolbar_is_button_checked(bar, ID_VIEW_HISTORY));
+  ASSERT_EQUAL(page_host_selection(host), ID_VIEW_HISTORY);
+  ASSERT_EQUAL(send_message(ribbon, rbGetActiveTab, 0, NULL), GC_TAB_HISTORY);
   gc_set_view_mode(GC_TAB_CHANGES);
+  ASSERT_EQUAL(send_message(ribbon, rbGetActiveTab, 0, NULL), GC_TAB_CHANGES);
   ASSERT_EQUAL(g_ui_runtime.focused, summary);
   char draft[64];
   send_message(summary, edGetText, sizeof(draft), draft);
   ASSERT_STR_EQUAL(draft, "Keep this draft");
   host->frame.w = 420; host->frame.h = 700;
   send_message(host, evResize, 0, NULL);
-  ASSERT_EQUAL(bar->dock->side, DOCK_BOTTOM);
-  ASSERT_EQUAL(tb->orientation, TOOLBAR_HORIZONTAL);
   for (int view = 0; view < ARRAY_LEN(pages); view++) {
     irect16_t item;
-    ASSERT_TRUE(send_message(bar, tbGetItemRect, commands[view], &item));
+    ASSERT_TRUE(send_message(ribbon, rbGetTabRect, view, &item));
     uint32_t point = MAKEDWORD(item.x + item.w / 2, item.y + item.h / 2);
-    send_message(bar->toolbar, evLeftButtonDown, point, NULL);
-    send_message(bar->toolbar, evLeftButtonUp, point, NULL);
+    send_message(ribbon, evLeftButtonDown, point, NULL);
+    send_message(ribbon, evLeftButtonUp, point, NULL);
     ASSERT_EQUAL(window_active_page(host), pages[view]);
+    ASSERT_EQUAL(page_host_selection(host), commands[view]);
+    ASSERT_EQUAL(send_message(ribbon, rbGetActiveTab, 0, NULL), view);
+    ASSERT_EQUAL(pages[view]->frame.x, 0);
     ASSERT_EQUAL(pages[view]->frame.w, get_client_rect(host).w);
-    ASSERT_EQUAL(pages[view]->frame.h, get_client_rect(host).h - bar->frame.h);
+    ASSERT_EQUAL(pages[view]->frame.h, get_client_rect(host).h);
   }
   gc_set_view_mode(GC_TAB_CHANGES);
   ASSERT_EQUAL(g_ui_runtime.focused, summary);
@@ -1436,10 +1462,11 @@ void test_activitybar_navigation(void) {
   ASSERT_STR_EQUAL(draft, "Keep this draft");
   host->frame.w = 600; host->frame.h = 400;
   send_message(host, evResize, 0, NULL);
-  ASSERT_EQUAL(bar->frame.w, TB_SPACING + 2 * toolbar_effective_padding(bar));
-  ASSERT_EQUAL(pages[GC_TAB_CHANGES]->frame.w, get_client_rect(host).w - bar->frame.w);
+  ASSERT_EQUAL(pages[GC_TAB_CHANGES]->frame.w, get_client_rect(host).w);
   ASSERT_EQUAL(pages[GC_TAB_CHANGES]->frame.h, get_client_rect(host).h);
   destroy_window(host);
+  destroy_window(g_test_state.chrome_win);
+  free_accelerators(g_test_state.accel);
   destroy_database(g_test_state.history_db);
   destroy_database(g_test_state.changes_db);
   destroy_database(g_test_state.github_db);
@@ -1702,6 +1729,10 @@ static void test_gitclient_pane_layout(void) {
   ASSERT_TRUE(page_move_tab(github, pulls_panel, issues_panel->parent, PANE_CENTER, -1));
   ASSERT_EQUAL(page_pane_count(github), 1);
   ASSERT_EQUAL(g_test_state.github_issues_win, issues); ASSERT_EQUAL(g_test_state.github_pulls_win, pulls);
+  gc_handle_command(ID_GITHUB_ISSUES);
+  ASSERT_EQUAL(g_ui_runtime.focused, issues);
+  gc_handle_command(ID_GITHUB_PULLS);
+  ASSERT_EQUAL(g_ui_runtime.focused, pulls);
   pane_bar = (window_t *)send_message(issues_panel->parent, tcGetToolbar, 0, NULL);
   ASSERT_EQUAL(toolbar_get_state(pane_bar)->item_count, 1);
   ASSERT_EQUAL(toolbar_get_state(pane_bar)->items[0].ident, ID_VIEW_CLOSE_TAB);
@@ -1711,7 +1742,8 @@ static void test_gitclient_pane_layout(void) {
   g_test_state.repo = repo;
   gc_set_view_mode(GC_TAB_CHANGES);
   root->frame.w = 420; root->frame.h = 700; send_message(root, evResize, 0, NULL);
-  ASSERT_EQUAL(g_test_state.activity_win->dock->side, DOCK_BOTTOM);
+  ASSERT_EQUAL(changes->frame.w, get_client_rect(root).w);
+  ASSERT_EQUAL(changes->frame.h, get_client_rect(root).h);
   ASSERT_EQUAL(page_pane_count(changes), 2);
   send_message(summary, edGetText, sizeof(draft), draft); ASSERT_STR_EQUAL(draft, "Draft remains editable");
   destroy_window(root);
@@ -1776,7 +1808,7 @@ int main(void) {
     test_reload_history_log_invalidates_diff_and_reports_failure();
     test_overview_table_filters_and_removes();
     test_overview_runs_targets_in_terminal();
-    test_activitybar_navigation();
+    test_page_ribbon_navigation();
     test_agents_review_and_launch();
     test_rebase_onto_main_resolve_continue_and_abort();
     test_history_latest_commit_diff();

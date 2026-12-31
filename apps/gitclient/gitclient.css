@@ -1,6 +1,15 @@
 /* Git Client's own sheet, read after the theme's (gitclient.orion links it).
    Selectors name controls by their form names: TableView#checkouts. */
 
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accent: #28615F;
+    --selection-top: var(--accent);
+    --selection-bottom: var(--accent);
+    --border-focus: #65B5AD;
+  }
+}
+
 /* Column titles and group captions step back: small capitals, spaced out. */
 TableView::header {
   color: var(--text-secondary);

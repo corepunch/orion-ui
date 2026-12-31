@@ -7,6 +7,7 @@
 
 #include "gitclient.h"
 #include <platform/platform.h>
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -121,6 +122,9 @@ static result_t field_text_from_meta(const void *object,
     case DB_TYPE_INT:
       snprintf(buf, buf_sz, "%d", *(const int *)value);
       return true;
+    case DB_TYPE_INT64:
+      snprintf(buf, buf_sz, "%" PRId64, *(const int64_t *)value);
+      return true;
     case DB_TYPE_STRING:
       snprintf(buf, buf_sz, "%s", (const char *)value);
       return true;
@@ -160,7 +164,7 @@ static result_t file_object_proc(const void *object, uint32_t msg,
     case 0: snprintf(buf, buf_sz, "%d", f->id);            return true;
     case 1: snprintf(buf, buf_sz, "%d", f->commit_id);     return true;
     case 2: snprintf(buf, buf_sz, "%s", f->path);           return true;
-    case 3: snprintf(buf, buf_sz, "%s", gc_status_label(f->status[0])); return true;
+    case 3: snprintf(buf, buf_sz, "%s", ui_tr(gc_status_label(f->status[0]))); return true;
     case 4: snprintf(buf, buf_sz, "%d", f->staged ? 1 : 0);  return true;
   }
   return false;

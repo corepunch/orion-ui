@@ -103,6 +103,33 @@ static void test_forms_and_rejections(void) {
   PASS();
 }
 
+static void test_direct_page_commands(void) {
+  TEST("direct pages use the ribbon command and the destination's focus control");
+  static const char xml[] =
+    "<orion><menus><menu name='view' label='View'><item name='edit' label='Edit' action='edit'/></menu></menus>"
+    "<ribbon><Menu menu='view'/><Tab label='Edit' command='view.edit'><Group label='Edit'><Button command='view.edit'/></Group></Tab></ribbon>"
+    "<forms><form name='main' width='400' role='host'><Page form='details' command='view.edit'/></form>"
+    "<form name='bad' width='400' role='host'><Page form='details' command='view.missing'/></form>"
+    "<form name='details' width='400' role='page' focus='editor'><TextEdit name='editor'/></form></forms></orion>";
+  form_library_t *lib = form_library_parse(xml, sizeof(xml) - 1, "direct.orion");
+  ASSERT_NOT_NULL(lib);
+  const form_def_t *host = form_library_form(lib, "main");
+  ASSERT_NOT_NULL(host);
+  ASSERT_NULL(form_library_form(lib, "bad"));
+  ASSERT_EQUAL(host->child_count, 0);
+  ASSERT_EQUAL(host->page_binding_count, 1);
+  ASSERT_EQUAL(host->page_bindings[0].bar_id, 0);
+  ASSERT_EQUAL(host->initial_page, form_ribbon_command_id(form_library_ribbon(lib), "view.edit"));
+  ASSERT_EQUAL(host->initial_page, form_library_ribbon(lib)->def.tabs[0].command);
+  ASSERT_EQUAL(form_library_ribbon(lib)->def.row_menu_count, 1);
+  ASSERT_STR_EQUAL(form_library_ribbon(lib)->def.row_menus[0].label, "View");
+  ASSERT_EQUAL(form_library_ribbon(lib)->def.row_menus[0].items[0].id,
+                form_ribbon_command_id(form_library_ribbon(lib), "view.edit"));
+  ASSERT_EQUAL(host->page_bindings[0].focus_id, form_library_control_id(lib, host->page_bindings[0].form, "editor"));
+  form_library_free(lib);
+  PASS();
+}
+
 static void test_controls(void) {
   TEST("form_library: controls, ids, targets, master/detail and record forms");
   form_library_t *lib = load();
@@ -258,6 +285,7 @@ int main(int argc, char **argv) {
   register_database("club", g_db);
   test_rejects_non_orion();
   test_forms_and_rejections();
+  test_direct_page_commands();
   test_controls();
   test_bindings();
   test_window_from_runtime_form();

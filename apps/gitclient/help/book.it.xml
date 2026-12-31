@@ -1,0 +1,44 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<help version="1" title="Guida di Git Client">
+  <topic id="start" title="Per iniziare con Git Client" keywords="navigazione schede scorciatoie tastiera panoramica modifiche cronologia GitHub agenti area di lavoro repository">
+    <p>Usa le cinque schede in alto per cambiare vista. Panoramica (Ctrl+0), Modifiche (Ctrl+1), Cronologia (Ctrl+2), GitHub (Ctrl+3) e Agenti (Ctrl+4). Panoramica consente di scegliere un checkout; Modifiche serve per esaminare e confermare il lavoro; Cronologia elenca i commit; GitHub mostra issue e pull request; Agenti mostra attività degli agenti e revisioni da esaminare.</p>
+    <image src="overview.jpg" caption="Panoramica elenca i repository e i worktree dell’area di lavoro." />
+    <heading>Aprire o clonare un repository</heading>
+    <p>Scegli File → Apri repository e seleziona una cartella di checkout esistente. Per creare una copia locale di un repository remoto, scegli File → Clona e inserisci URL e destinazione. Fai doppio clic su un checkout in Panoramica per lavorarci.</p>
+    <heading>Prova un tutorial guidato</heading>
+    <p>Con un repository aperto, scegli Aiuto → Esamina e prepara modifiche oppure Aiuto → Esplora cronologia commit. Usa Avanti per seguire le evidenziazioni nell’app.</p>
+  </topic>
+  <topic id="commit" title="Esaminare, preparare e confermare modifiche" keywords="modifiche preparazione non preparato diff indice riepilogo commit messaggio commit">
+    <p>Apri Modifiche (Ctrl+1). Seleziona un file per vedere il diff. Esamina aggiunte e rimozioni, quindi seleziona i file da includere nel prossimo commit. Deseleziona una casella per togliere il file dall’indice mantenendo le modifiche.</p>
+    <image src="changes.jpg" caption="La casella di un file indica se è preparato. Selezionando il file si apre il diff." />
+    <heading>Crea un commit</heading>
+    <p>Inserisci un breve riepilogo e, se serve, una descrizione più lunga. Il pulsante Commit indica quanti file e quale branch saranno inclusi. Fai clic o premi Ctrl+Invio.</p>
+    <image src="commit-form.jpg" caption="I campi del messaggio e il pulsante Commit sono sotto i file modificati." />
+    <p>Trova il nuovo commit in Cronologia. Le modifiche non preparate restano in Modifiche. Per inviare il commit a un repository remoto, usa Push separatamente.</p>
+  </topic>
+  <topic id="history" title="Leggere la cronologia e ispezionare un diff" keywords="log commit grafo revisione autore hash confronta cerca file">
+    <p>Apri Cronologia (Ctrl+2). L’elenco dei commit mostra riepiloghi, autori e date. Usa Cerca (Ctrl+Maiusc+F) per trovare un commit oppure mostra Tutti i commit per includere altri branch.</p>
+    <image src="history.jpg" caption="Seleziona un commit, quindi un file modificato, per leggerne il diff." />
+    <p>Seleziona un commit e un file nel pannello File. Diff mostra le modifiche apportate dal commit al file. Diff affiancato cambia la disposizione del confronto.</p>
+    <p>Le etichette di branch e tag nella cronologia indicano dove è arrivata una modifica. Puoi esaminare i commit senza cambiare checkout.</p>
+  </topic>
+  <topic id="branches" title="Creare e cambiare branch" keywords="checkout branch nuovo rinomina unisci stash worktree">
+    <p>Controlla il branch corrente nel titolo o in Cronologia. Scegli Branch → Nuovo branch (Ctrl+N), inserisci un nome e conferma il punto di partenza. Usa Checkout (Ctrl+P) per passare a un branch esistente.</p>
+    <p>Se Git rifiuta il cambio perché le modifiche locali verrebbero sovrascritte, controlla Modifiche. Conferma le modifiche del branch corrente oppure mettile da parte temporaneamente con Stash modifiche. Usa Applica stash per ripristinarle quando vuoi.</p>
+    <p>Per lavorare su due branch contemporaneamente, usa worktree separati. Panoramica mostra percorso, branch e stato di ogni checkout. Aprendo un worktree cambia il contesto di Modifiche e Cronologia.</p>
+  </topic>
+  <topic id="remote" title="Recuperare, eseguire pull e push" keywords="sincronizza pubblica remoto origin upstream avanti indietro">
+    <p>Usa Fetch per aggiornare la vista dei branch remoti. Dopo il recupero, controlla se il branch corrente è avanti o indietro prima di decidere come riallinearli.</p>
+    <p>Usa Pull per integrare le modifiche remote nel branch corrente. Usa Push per inviare i commit locali al branch remoto selezionato. Prima di confermare, controlla remoto e branch nella finestra.</p>
+    <p>Sincronizza branch corrente sceglie un’azione in base all’upstream e allo stato avanti/indietro. Usa Fetch, Pull e Push separatamente per controllare ogni passaggio.</p>
+  </topic>
+  <topic id="conflicts" title="Risolvere un conflitto di merge o rebase" keywords="conflitto continua annulla mia versione loro versione segna risolto">
+    <p>Se un merge o rebase si interrompe per conflitti, apri Modifiche. Seleziona un file in conflitto ed esamina il diff. Combina le modifiche nell’editor oppure scegli La mia versione o La loro versione se il file intero deve provenire da un lato.</p>
+    <p>Dopo la modifica, scegli Segna come risolto per il file selezionato. Ripeti per ogni conflitto, quindi scegli Continua nella barra operazione. Durante un rebase, Git può fermarsi di nuovo su un commit successivo.</p>
+    <p>Scegli Annulla per interrompere l’operazione. Leggi la conferma prima di continuare.</p>
+  </topic>
+  <topic id="workspace" title="Organizzare un’area di lavoro" keywords="gitworkspace salva repository checkout panoramica destinazioni di avvio">
+    <p>Scegli File → Apri repository per aggiungere checkout all’area di lavoro. Panoramica mostra branch e stato. Seleziona un checkout per vedere riepilogo e destinazioni di avvio.</p>
+    <p>Scegli File → Salva area di lavoro per salvare l’elenco dei repository in un file .gitworkspace. Riaprilo con File → Apri area di lavoro (Ctrl+O). File → Rimuovi dall’area di lavoro toglie il checkout dall’elenco senza eliminare la cartella dal disco.</p>
+  </topic>
+</help>

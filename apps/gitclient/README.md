@@ -2,26 +2,40 @@
 
 A SmartGit-style repository viewer built with the Orion UI framework.
 
-**Help → Help Topics** (F1) opens the illustrated Git Client guide in English
-or Russian according to the app language. With a repository open, the Help tab
+**Help → Help Topics** (F1) opens the illustrated Git Client guide in the app
+language. Git Client supports English, French, German, Italian, Spanish,
+Brazilian Portuguese, Russian, Japanese, Korean, Simplified Chinese and
+Traditional Chinese. With a repository open, the Help tab
 offers **Review and Stage Changes** and
 **Explore Commit History** as guided tutorials. See
 [Orion Help](../../docs/help.md) for the book format.
 
-## Menu tree as the application map
+Use `--lang <tag>` to preview a language. `--ephemeral` keeps a preview from
+loading or saving the recent repositories list. It does not prevent edits to
+repositories. Use a disposable workspace for screenshots.
 
-`gitclient.orion` treats the menu tree as the complete map of user-facing Git
-capabilities. Each menu item declares one action and may declare its default
-keyboard shortcut with `shortcut="..."`. Toolbars and context menus reference
-those actions with fully qualified `command="group.action"` values; they never
-create separate command IDs.
+See the [Mac App Store build instructions](store/README.md) for the signed
+package, matching language catalogs and listing text.
 
-If a new user operation cannot be represented by an existing menu item, add the
-menu item first, then expose it on other surfaces as needed. This gives menus,
-toolbar buttons, context menus, keyboard shortcuts, and tests one shared action
-identity.
+## Navigation tabs and command map
 
-## Two modes: Overview and Focus
+The five ribbon tabs across the top navigate to Overview, Changes, History, GitHub,
+and Agents. Ctrl+0 through Ctrl+4 select those tabs in the same order.
+The ribbon shows commands for the current page. Branch, Remote, View and
+Help open menus without switching pages. When the window is narrow, find
+these commands in the Mac menu bar or under File on other platforms.
+
+Overview opens the selected checkout with **Open** or a double-click.
+In History, Rename and Delete act on the selected local branch. Git Client
+asks before deleting a branch and respects Git's refusal to delete it.
+
+The `gitclient.orion` menu tree remains the complete map of user-facing Git
+commands. Each menu item declares one action and may declare its default
+keyboard shortcut with `shortcut="..."`. Menus, toolbar controls, context menus,
+and tests share fully qualified `command="group.action"` values instead of
+creating separate command IDs.
+
+## Five navigation tabs
 
 **Overview** (Ctrl+0) lists every checkout of every repository in the workspace, grouped by
 repository: the main checkout first, then each linked worktree, wherever git put it. Each row shows
@@ -47,8 +61,12 @@ Workspace (also on the row's context menu) drops the selected row's repository.
 | Input | Action |
 |---|---|
 | Arrow keys | move between checkouts |
-| Double-click / Enter | open the checkout in Focus mode (Changes if dirty, otherwise History) |
-| Ctrl+0 | toggle Overview and the last Focus page |
+| Double-click / Enter | open the checkout in Changes if dirty, otherwise History |
+| Ctrl+0 | open Overview |
+| Ctrl+1 | open Changes |
+| Ctrl+2 | open History |
+| Ctrl+3 | open GitHub |
+| Ctrl+4 | open Agents |
 | Ctrl+O | open a workspace file |
 | Ctrl+S | save the workspace |
 | Ctrl+Shift+R | fetch every repository in the background |
@@ -61,10 +79,12 @@ arrive; the status bar says "Loading <name>..." meanwhile. One load per kind run
 refresh requested during it runs afterwards, and results for a repository that is no longer open are
 dropped (`repo_generation`). Tests set `sync_loads` or call `gc_refresh_all_sync()` to read inline.
 
-**Focus** is the classic single-repository view (Changes, History, GitHub). It opens with a summary
-line (branch, to push/pull, staged/modified/new counts), tells you what Commit will do
-("Commit 3 staged files" or "Nothing staged"), and has an Overview button on every page. The worktree
-combo under the menu switches checkouts; View → Worktrees opens the same switcher.
+**Changes** is the commit workspace. It opens with a summary line (branch, to
+push or pull, staged/modified/new counts) and describes what Commit will do
+("Commit 3 staged files" or "Nothing staged"). **History** shows commits and
+branch details. **GitHub** lists issues and pull requests. **Agents** manages
+agent tasks and revision review. The worktree combo under the menu switches
+checkouts; View → Worktrees opens the same switcher.
 
 The History sidebar is the branch desk: current / default / local / remote-only rows, last activity,
 and toolbar actions that used to live only in dialogs — **Prune**, **Delete Merged**, and **Worktrees**.
@@ -91,8 +111,8 @@ build/bin/gitclient /tmp/ws/work/api-gateway
 
 Write the message in the commit box on Changes: **Ctrl+K** (Commit → Write
 Commit Message) puts the cursor in its summary, and **Ctrl+Enter** (Commit →
-Commit Staged Files, the ribbon's large Commit button) commits the staged
-files with it. The Commit dialog remains only for Amend Last Commit.
+Commit Staged Files, or the Commit button on Changes) commits the staged files
+with it. The Commit dialog remains only for Amend Last Commit.
 
 **Staging lines.** As in GitHub Desktop, the diff of a modified file shows every
 change since `HEAD`, and a check in the gutter marks each line the index holds.
@@ -122,8 +142,8 @@ with **Escape**.
 
 ## Rebasing and resolving conflicts
 
-**Branch → Rebase onto Default Branch** (the ribbon's **Rebase onto Main**)
-rebases the current branch onto the default branch: onto its upstream, such as
+**Branch → Rebase onto Default Branch** rebases the current branch onto the
+default branch: onto its upstream, such as
 `origin/main`, when it tracks one, otherwise onto the local branch. It is
 refused on the default branch itself. **Rebase onto Selected Branch** uses the
 branch selected in History, and **Merge Into Current** merges it. Rebases run
@@ -134,8 +154,7 @@ When a rebase, merge, cherry-pick or revert stops, Git Client opens Changes with
 a bar above the panes. The bar names the operation and the commit that stopped
 ("Rebasing feature onto origin/main", "Commit 2 of 5: ..."). Its badge counts
 the conflicted files, and the status bar repeats the progress. Conflicted files
-carry a red icon. Resolve each one from the file menu, the context menu or the
-ribbon's **Resolve** group:
+carry a red icon. Resolve each one from the file menu or the context menu:
 
 | Command | Effect |
 |---|---|
@@ -226,7 +245,7 @@ own database, and a command that starts a checkout file (`build/bin/gitclient`,
 
 ## Rearranging views
 
-Each activity Page directly owns its [docking layout](../../docs/page-docking.md).
+Each navigation Page directly owns its [docking layout](../../docs/page-docking.md).
 The initial split tree, orientations, and ratios remain declared in
 `gitclient.orion`:
 
@@ -238,7 +257,7 @@ The initial split tree, orientations, and ratios remain declared in
 
 Drag a view's tab onto another pane to group the views, onto its TabBar to choose
 an insertion position, or near an edge to split. The snap overlay previews the
-result. Empty source panes collapse, and Escape cancels a drag. Each activity
+result. Empty source panes collapse, and Escape cancels a drag. Each navigation
 page keeps its own layout while switching pages. Layout changes last for the
 current app session; `.gitworkspace` continues to store repository paths.
 
@@ -316,10 +335,12 @@ The compiler generates `db_commit_t`, `ID_DB_COMMITS`, `commits_fields[]`, etc.
 
 ```xml
 <form name="main_window" width="800" height="480"
-      role="host" active-page="history_page" flags="statusbar">
-  <ActivityBar name="activity">
-    <Page form="history_page" command="view.history" />
-  </ActivityBar>
+      role="host" active-page="changes_page" flags="statusbar">
+  <Page form="overview_page" command="view.overview" />
+  <Page form="changes_page" command="view.changes" />
+  <Page form="history_page" command="view.history" />
+  <Page form="github_page" command="view.github" />
+  <Page form="agents_page" command="view.agents" />
 </form>
 
 <form name="history_page" title="History" width="800" height="440" role="page"
@@ -333,10 +354,10 @@ The compiler generates `db_commit_t`, `ID_DB_COMMITS`, `commits_fields[]`, etc.
 ```
 
 No C code is needed for column setup. The tableview reads field IDs from the
-form definition. This abbreviated example shows one destination; the app declares
-Overview, Changes, History, and GitHub, with Changes selected initially.
+form definition. This abbreviated example shows the host's five direct page
+children, with Changes selected initially.
 `page_host_init` connects runtime page procedures to these declarations.
-Orion owns page creation, docking, visibility, rail selection, and focus restoration;
+Orion owns page creation, docking, visibility, tab selection, and focus restoration;
 `evPageChanged` triggers Git Client's refresh and status logic. The existing
 page layouts stay in their forms. See [PageHost and Page](../../docs/page-host.md).
 

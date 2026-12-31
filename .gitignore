@@ -94,6 +94,7 @@ apps/groove/third_party/*
 fonts/
 !share/fonts/
 !apps/imageeditor/penciltest/share/fonts/
+!apps/gitclient/share/fonts/
 
 # Local reference WAVs. See AGENTS.md "Sample reference".
 /apps/groove/ejay-samples/

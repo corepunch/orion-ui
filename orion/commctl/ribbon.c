@@ -22,7 +22,7 @@
 #include <orion/user/dock.h>
 #include "commctl_internal.h"
 
-typedef enum { RB_NONE, RB_MENU, RB_TAB, RB_ITEM, RB_TOGGLE, RB_RESTORE } rb_target_t;
+typedef enum { RB_NONE, RB_MENU, RB_ROW_MENU, RB_TAB, RB_ITEM, RB_TOGGLE, RB_RESTORE } rb_target_t;
 typedef struct { rb_target_t kind; int index; } rb_hit_t;                 // index: tab, or item within the active tab
 typedef enum { RB_FORM_LARGE, RB_FORM_SMALL, RB_FORM_ICON, RB_FORM_SEPARATOR } rb_form_t;
 // lead, control_w, value_w: a hosted control's caption, its own width and its readout's room.
@@ -185,21 +185,43 @@ static irect16_t rb_restore_rect(const window_t *win) {
   return rect_split_right(R(0, 0, win->frame.w, rb_tabs_height(win)), rb_tabs_height(win));
 }
 
+static int rb_row_right(window_t *win) {
+  int right = win->frame.w - ui_px(rb_sel(win, "Ribbon::tabs"), "padding");
+  if (menu_row_maximized_window(win)) right = MIN(right, rb_restore_rect(win).x);
+  return ribbon_quick_access_limit(win, right);
+}
+
 // Measure the tabs without the side controls, then constrain their position to the room left by them.
 static irect16_t rb_tab_rect(window_t *win, const ribbon_state_t *st, int index) {
   irect16_t menu = rb_menu_rect(win, st);
   if (index < 0) return menu;
   const char *row = rb_sel(win, "Ribbon::tabs");
   int left = rb_tabs_left(win, menu);
-  int right = win->frame.w - ui_px(row, "padding");
-  if (menu_row_maximized_window(win)) right = MIN(right, rb_restore_rect(win).x);
-  right = ribbon_quick_access_limit(win, right);
+  int right = rb_row_right(win);
   int width = rb_tabs_width(win, st, st->def->tab_count);
   float alignment = ui_number(row, "--tab-alignment");
   int anchor = (win->frame.w - width) * CLAMP(alignment, 0.0f, 1.0f);
   int x = CLAMP(anchor, left, MAX(left, right - width)) + rb_tabs_width(win, st, index);
   int tab_w = rb_tab_shown(st, index) ? rb_tab_width(rb_sel(win, "Ribbon::tab"), st->def->tabs[index].label) : 0;
   return R(x, 0, tab_w, menu.h);
+}
+
+// Menu shortcuts use the free space between tabs and Quick Access. Drop
+// trailing shortcuts first; the application menu still holds every command.
+static irect16_t rb_row_menu_rect(window_t *win, const ribbon_state_t *st, int index) {
+  if (!st->def || index < 0 || index >= st->def->row_menu_count) return R(0, 0, 0, 0);
+  irect16_t last = rb_tab_rect(win, st, st->def->tab_count - 1);
+  const char *tab = rb_sel(win, "Ribbon::tab");
+  int right = rb_row_right(win), left = last.x + last.w + ui_px(tab, "padding-left");
+  int arrow = ui_px(rb_sel(win, "Ribbon::arrow"), "width");
+  int total = 0, offset = 0, width = 0;
+  for (int i = 0; i < st->def->row_menu_count; i++) {
+    int w = rb_tab_width(tab, st->def->row_menus[i].label) + arrow;
+    if (left + total + w > right) break;
+    if (i == index) { offset = total; width = w; }
+    total += w;
+  }
+  return R(right - total + offset, 0, width, last.h);
 }
 
 // ── command panel layout ─────────────────────────────────────────────────────
@@ -401,6 +423,11 @@ static rb_hit_t rb_hit(window_t *win, ribbon_state_t *st, ipoint16_t p) {
     if (rb_has_menu(st) && rect_contains_point(rb_tab_rect(win, st, -1), p)) return (rb_hit_t){RB_MENU, 0};
     for (int i = 0; i < st->def->tab_count; i++)
       if (rb_tab_shown(st, i) && rect_contains_point(rb_tab_rect(win, st, i), p)) return (rb_hit_t){RB_TAB, i};
+    for (int i = 0; i < st->def->row_menu_count; i++) {
+      irect16_t r = rb_row_menu_rect(win, st, i);
+      if (!r.w) break;
+      if (rect_contains_point(r, p)) return (rb_hit_t){RB_ROW_MENU, i};
+    }
     return (rb_hit_t){RB_NONE, 0};
   }
   if (st->minimized) return (rb_hit_t){RB_NONE, 0};
@@ -417,6 +444,7 @@ static rb_hit_t rb_hit(window_t *win, ribbon_state_t *st, ipoint16_t p) {
 static irect16_t rb_hit_rect(window_t *win, ribbon_state_t *st, rb_hit_t hit) {
   switch (hit.kind) {
     case RB_MENU:    return rb_tab_rect(win, st, -1);
+    case RB_ROW_MENU: return rb_row_menu_rect(win, st, hit.index);
     case RB_TAB:     return rb_tab_rect(win, st, hit.index);
     case RB_ITEM:    return st->cells[hit.index].rect;
     case RB_TOGGLE:  return rb_toggle_rect(win, st);
@@ -497,6 +525,7 @@ static int rb_control_index(const ribbon_state_t *st, uint32_t ident) {
 }
 
 static bool rb_set_ribbon(window_t *win, ribbon_state_t *st, const ribbon_def_t *def) {
+  if (def && (def->row_menu_count < 0 || (def->row_menu_count && !def->row_menus))) return false;
   int total = 0, widest = 0;
   for (int t = 0; def && t < def->tab_count; t++) {
     if (def->tabs[t].count > RIBBON_MAX_GROUPS) {
@@ -665,6 +694,18 @@ static void rb_paint(window_t *win, ribbon_state_t *st) {
     theme_draw_in(win, part, r, state);
     draw_text_clipped(tab_sel, ui_tr(st->def->tabs[i].label), &r, theme_foreground_in(win, part, state), TEXT_ALIGN_CENTER);
   }
+  for (int i = 0; i < st->def->row_menu_count; i++) {
+    irect16_t r = rb_row_menu_rect(win, st, i);
+    if (!r.w) break;
+    ctrl_state_t state = rb_state(st, (rb_hit_t){RB_ROW_MENU, i}, false, false);
+    theme_draw_in(win, THEME_PART_RIBBON_TAB, r, state);
+    int arrow = ui_px(rb_sel(win, "Ribbon::arrow"), "width");
+    irect16_t label = rect_trim_right(r, arrow);
+    draw_text_clipped(tab_sel, ui_tr(st->def->row_menus[i].label), &label,
+                      theme_foreground_in(win, THEME_PART_RIBBON_TAB, state), TEXT_ALIGN_CENTER);
+    r = rect_trim_right(r, ui_px(tab_sel, "padding-left") / 2);
+    theme_draw_in(win, THEME_PART_RIBBON_ARROW, rect_split_right(r, arrow), CTRL_NORMAL);
+  }
   if (st->minimized) return;
   const ribbon_tab_t *tab = rb_tab(st);
   const char *group_sel = rb_sel(win, "Ribbon::group");
@@ -760,6 +801,11 @@ result_t win_ribbon(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
       if (it && (rb_item_state(st, hit.index)->flags & TBSTATE_DISABLED)) return true;
       // Menus open on the press, as a menu bar's do; the popup takes the pointer from here.
       if (hit.kind == RB_MENU) { rb_open_menu(win, st, hit, st->def->menu_items, st->def->menu_count); return true; }
+      if (hit.kind == RB_ROW_MENU) {
+        const menu_def_t *menu = &st->def->row_menus[hit.index];
+        rb_open_menu(win, st, hit, menu->items, menu->item_count);
+        return true;
+      }
       if (it && it->type == RIBBON_ITEM_DROPDOWN) { rb_open_menu(win, st, hit, it->menu, it->menu_count); return true; }
       if (hit.kind == RB_RESTORE) st->restore_pressed = menu_row_maximized_window(win);
       if (hit.kind == RB_NONE) {
@@ -916,6 +962,10 @@ result_t win_ribbon(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
       }
       return false;
     }
+    case rbGetRowMenuRect:
+      if (!lparam) return false;
+      *(irect16_t *)lparam = rb_row_menu_rect(win, st, (int)wparam);
+      return ((irect16_t *)lparam)->w > 0;
     case rbGetTabRect:
       if (!lparam || !st->def || (int)wparam < -1 || (int)wparam >= st->def->tab_count) {
         fprintf(stderr, "[ribbon] tab rect rejected win=%u index=%d out=%p\n", win->id, (int)wparam, lparam);

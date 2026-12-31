@@ -21,12 +21,23 @@ static result_t commit_dlg_proc(window_t *win, uint32_t msg,
   switch (msg) {
     case evCreate:
       win->userdata = lparam; st = (commit_dlg_state_t *)lparam;
+      if (g_gc && g_gc->repo) {
+        int staged = 0;
+        result_node_t *rows = g_gc->changes_db ? (result_node_t *)send_db_message(
+          g_gc->changes_db, dbFetch, MAKEDWORD(ID_DB_FILES, 0), NULL) : NULL;
+        for (result_node_t *n = rows; n; n = n->next) staged += (*(db_file_t **)n->data)->staged;
+        free_result_list(rows);
+        char count[96];
+        snprintf(count, sizeof(count), ui_tr("%d staged"), staged);
+        set_window_item_text(win, ID_COMMIT_DIALOG_CONTEXT, "%s  ·  %s  ·  %s",
+                             gc_repo_display_name(g_gc->repo), g_gc->sync.head, count);
+      }
       if (st->amend_requested) {
         st->amend = true;
         gc_state_t *gc = g_gc;
         if (gc && gc->repo) {
           const char *args[] = { "git", "log", "-1", "--format=%B", NULL };
-          git_run_sync(gc->repo, args, st->msg_text, sizeof(st->msg_text));
+          if (!git_run_sync(gc->repo, args, st->msg_text, sizeof(st->msg_text))) st->msg_text[0] = 0;
           char *nl = strrchr(st->msg_text, '\n');
           if (nl && *(nl + 1) == '\0') *nl = '\0';
         }
@@ -63,7 +74,7 @@ static result_t commit_dlg_proc(window_t *win, uint32_t msg,
 
 bool gc_show_commit_dialog(window_t *parent, bool amend) {
   commit_dlg_state_t st = { .amend_requested = amend };
-  show_dialog_from_form(&gc_commit_dialog_form, "Commit", parent,
+  show_dialog_from_form(&gc_commit_dialog_form, amend ? "Amend Last Commit" : "Commit", parent,
                          commit_dlg_proc, &st);
   if (st.result)
     gc_refresh_all();

@@ -1,0 +1,44 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<help version="1" title="Aide Git Client">
+  <topic id="start" title="Bien démarrer avec Git Client" keywords="navigation onglets raccourcis clavier aperçu modifications historique GitHub agents espace de travail dépôt">
+    <p>Les cinq onglets en haut de la fenêtre permettent de changer de vue. Vue d’ensemble (Ctrl+0), Modifications (Ctrl+1), Historique (Ctrl+2), GitHub (Ctrl+3) et Agents (Ctrl+4). Vue d’ensemble permet de choisir un checkout ; Modifications sert à examiner et valider le travail ; Historique liste les validations ; GitHub affiche les issues et pull requests ; Agents affiche les tâches des agents et les révisions à examiner.</p>
+    <image src="overview.jpg" caption="Aperçu répertorie les dépôts et les worktrees de votre espace de travail." />
+    <heading>Ouvrir ou cloner un dépôt</heading>
+    <p>Choisissez Fichier → Ouvrir un dépôt et sélectionnez un dossier de checkout existant. Pour créer une copie locale d’un dépôt distant, choisissez Fichier → Cloner, puis indiquez son URL et une destination. Double-cliquez sur un checkout dans Aperçu pour l’ouvrir.</p>
+    <heading>Suivre un tutoriel guidé</heading>
+    <p>Avec un dépôt ouvert, choisissez Aide → Examiner et indexer les modifications ou Aide → Explorer l’historique des validations. Choisissez Suivant pour suivre les repères dans l’application.</p>
+  </topic>
+  <topic id="commit" title="Examiner, indexer et valider" keywords="modifications indexation non indexé diff index résumé validation message de validation">
+    <p>Ouvrez Modifications (Ctrl+1). Sélectionnez un fichier pour afficher son diff. Examinez les ajouts et suppressions, puis cochez les fichiers à inclure dans la prochaine validation. Décochez un fichier pour le retirer de l’index sans perdre ses modifications.</p>
+    <image src="changes.jpg" caption="La case d’un fichier indique son état d’indexation. Sélectionnez le fichier pour afficher son diff." />
+    <heading>Créer une validation</heading>
+    <p>Saisissez un résumé court et, si nécessaire, une description plus détaillée. Le bouton Valider indique le nombre de fichiers et la branche concernés. Cliquez dessus ou appuyez sur Ctrl+Entrée.</p>
+    <image src="commit-form.jpg" caption="Les champs du message et le bouton de validation se trouvent sous la liste des fichiers modifiés." />
+    <p>Retrouvez la nouvelle validation dans Historique. Les modifications non indexées restent dans Modifications. Pour envoyer la validation vers un dépôt distant, utilisez Push séparément.</p>
+  </topic>
+  <topic id="history" title="Lire l’historique et examiner un diff" keywords="journal validation graphe révision auteur hash comparer rechercher fichiers">
+    <p>Ouvrez Historique (Ctrl+2). La liste des validations affiche les résumés, auteurs et dates. Utilisez Rechercher (Ctrl+Maj+F) pour trouver une validation, ou choisissez Toutes les validations pour inclure d’autres branches.</p>
+    <image src="history.jpg" caption="Sélectionnez une validation, puis un fichier modifié, pour consulter son diff." />
+    <p>Sélectionnez une validation, puis un fichier dans le volet Fichiers. Diff affiche les modifications apportées à ce fichier dans cette validation. La commande Diff côte à côte change la disposition de comparaison.</p>
+    <p>Les étiquettes de branche et de tag dans l’historique indiquent où une modification a été intégrée. Vous pouvez examiner des validations sans quitter le checkout actuel.</p>
+  </topic>
+  <topic id="branches" title="Créer et changer de branche" keywords="checkout branche nouvelle renommer fusionner stash worktrees">
+    <p>Consultez la branche actuelle dans le titre ou dans Historique. Choisissez Branche → Nouvelle branche (Ctrl+N), saisissez un nom et confirmez le point de départ. Utilisez Checkout (Ctrl+P) pour passer à une branche existante.</p>
+    <p>Si Git refuse de changer de branche parce que des modifications locales seraient écrasées, examinez Modifications. Validez celles qui appartiennent à la branche actuelle ou mettez-les temporairement de côté avec Stasher les modifications. Utilisez Appliquer le stash pour les restaurer plus tard.</p>
+    <p>Pour travailler sur deux branches à la fois, utilisez des worktrees distincts. Aperçu affiche le chemin, la branche et l’état de chaque checkout. Ouvrir un worktree change le contexte de travail de Modifications et Historique.</p>
+  </topic>
+  <topic id="remote" title="Récupérer, tirer et pousser" keywords="synchroniser publier distant origin upstream en avance en retard">
+    <p>Utilisez Fetch pour actualiser les branches distantes affichées. Après la récupération, vérifiez l’avance ou le retard de la branche actuelle avant de choisir comment la synchroniser.</p>
+    <p>Utilisez Pull pour intégrer les modifications distantes à la branche actuelle. Utilisez Push pour envoyer vos validations locales vers la branche distante choisie. Vérifiez le dépôt distant et la branche dans la boîte de dialogue avant de confirmer.</p>
+    <p>Synchroniser la branche actuelle choisit une action en fonction de son upstream et de son avance ou retard. Utilisez Fetch, Pull et Push séparément si vous souhaitez contrôler chaque étape.</p>
+  </topic>
+  <topic id="conflicts" title="Résoudre un conflit de fusion ou de rebase" keywords="conflit continuer annuler ma version leur version marquer comme résolu">
+    <p>Si une fusion ou un rebase s’arrête à cause de conflits, ouvrez Modifications. Sélectionnez un fichier en conflit et examinez le diff. Fusionnez les modifications dans l’éditeur ou choisissez Ma version ou Leur version si le fichier entier doit provenir d’un seul côté.</p>
+    <p>Après modification, choisissez Marquer comme résolu pour le fichier sélectionné. Répétez pour chaque conflit, puis choisissez Continuer dans la barre d’opération. Pendant un rebase, Git peut s’arrêter de nouveau sur une validation ultérieure.</p>
+    <p>Choisissez Annuler pour interrompre l’opération. Lisez la confirmation avant de continuer.</p>
+  </topic>
+  <topic id="workspace" title="Organiser un espace de travail" keywords="gitworkspace enregistrer dépôt checkout aperçu cibles de lancement">
+    <p>Choisissez Fichier → Ouvrir un dépôt pour ajouter des checkouts à votre espace de travail. Aperçu affiche leurs branches et leur état. Sélectionnez un checkout pour consulter son résumé et ses cibles de lancement.</p>
+    <p>Choisissez Fichier → Enregistrer l’espace de travail pour enregistrer la liste des dépôts dans un fichier .gitworkspace. Ouvrez-le plus tard avec Fichier → Ouvrir l’espace de travail (Ctrl+O). Fichier → Retirer de l’espace de travail enlève le checkout de la liste sans supprimer son dossier du disque.</p>
+  </topic>
+</help>

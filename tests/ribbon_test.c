@@ -98,6 +98,36 @@ static void test_tabs_and_state(void) {
   PASS();
 }
 
+static void test_row_menus(void) {
+  TEST("menu shortcuts keep the selected tab and yield space to navigation");
+  test_env_init();
+  static const menu_def_t shortcuts[] = {{"Branch", kFileMenu, 1}, {"Remote", kFileMenu, 1}};
+  ribbon_def_t def = kRibbon;
+  def.row_menus = shortcuts;
+  def.row_menu_count = ARRAY_LEN(shortcuts);
+  window_t *ribbon = make_ribbon(900);
+  ASSERT_TRUE(send_message(ribbon, rbSetRibbon, 0, &def));
+  ASSERT_TRUE(send_message(ribbon, rbSetActiveTab, 1, NULL));
+  irect16_t first, second, tab;
+  ASSERT_TRUE(send_message(ribbon, rbGetTabRect, 1, &tab));
+  ASSERT_TRUE(send_message(ribbon, rbGetRowMenuRect, 0, &first));
+  ASSERT_TRUE(send_message(ribbon, rbGetRowMenuRect, 1, &second));
+  ASSERT_TRUE(first.x >= tab.x + tab.w && second.x >= first.x + first.w && second.x + second.w <= ribbon->frame.w);
+  ASSERT_FALSE(send_message(ribbon, rbGetRowMenuRect, 2, &second));
+  resize_window(ribbon, tab.x + tab.w, ribbon->frame.h);
+  ASSERT_FALSE(send_message(ribbon, rbGetRowMenuRect, 0, &first));
+  ASSERT_TRUE(send_message(ribbon, rbGetTabRect, 1, &tab));
+  resize_window(ribbon, 900, ribbon->frame.h);
+  ASSERT_TRUE(send_message(ribbon, rbGetRowMenuRect, 0, &first));
+  click_rect(ribbon, first);
+  ASSERT_EQUAL(send_message(ribbon, rbGetActiveTab, 0, NULL), 1);
+  ASSERT_NOT_NULL(g_ui_runtime.captured);
+  send_message(g_ui_runtime.captured, evPointerCancel, 0, NULL);
+  destroy_window(ribbon);
+  test_env_shutdown();
+  PASS();
+}
+
 static void test_commands(void) {
   TEST("a click sends the command to the ribbon's procedure; toggles check, disabled commands stay silent");
   test_env_init();
@@ -451,6 +481,7 @@ static void test_touch_tabs(void) {
 int main(void) {
   TEST_START("Ribbon");
   test_tabs_and_state();
+  test_row_menus();
   test_commands();
   test_badges();
   test_layouts();
