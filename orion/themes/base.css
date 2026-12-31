@@ -80,7 +80,8 @@ Ribbon::toggle      { width: 16px; min-width: 0; }
 Ribbon.touch         { padding: 1px 4px; }
 Ribbon.touch::tabs   { height: 35px; }
 Ribbon.touch::tab    { min-width: 44px; padding-left: 9px; }
-Ribbon.touch::button { --single-height: 44px; --target-size: 46px; --icon-size: 24px; --control-height: 32px; }
+/* 11px on both sides of a 24px icon is the 46px target, so captioned and bare commands stand equally far apart. */
+Ribbon.touch::button { padding-left: 11px; --single-height: 44px; --target-size: 46px; --icon-size: 24px; --control-height: 32px; }
 Ribbon.touch::toggle { min-width: 44px; }
 SegmentedControl::segment { --icon-size: var(--segment-icon-size); --large-icon-size: 32px; --caption-gap: 2px; }
 SwatchGrid          { gap: 2px; --max-columns: 16; }
@@ -276,6 +277,8 @@ TableView::row:disabled { background: none !important; }
 MenuBar   { background: var(--window-dark-bg); color: var(--text-normal); }
 /* A ribbon's Quick Access Toolbar sits in its tab row and takes its colours. */
 MenuBar.ribbon { background: var(--accent); color: var(--accent-text); }
+/* The row is the accent colour, so a checked command is a lighter patch of it. */
+Toolbar.ribbon::button:checked, Toolbar.ribbon::button:active { background: color-mix(in srgb, var(--accent-text) 28%, transparent); }
 Toolbar.ribbon::grip { fill: color-mix(in srgb, var(--accent-text) 55%, transparent); }
 Menu      { background: var(--control-bg); border-radius: 6px; }
 Menu::item:hover, Menu::item:checked, Menu::item:active {

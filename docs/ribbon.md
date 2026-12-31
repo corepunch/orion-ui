@@ -198,9 +198,11 @@ window_t *grid = (window_t *)send_message(ribbon, rbGetControl, ID_RIBBON_COLORS
 ![Pencil Test's Draw tab](validation/penciltest/ribbon-three-rows.png)
 
 - The item's ID is `ID_RIBBON_<NAME>`, from `name=`.
-- A cell reads caption, control, readout. `text` is the caption. `value` is the
-  widest readout the item will show; it reserves that room, so the control
-  does not move when the number changes. `rbSetValue` replaces the text.
+- A cell reads caption, control, readout. `text` is the caption. `value` is a
+  sample of the usual readout; it reserves that room, so the control does not
+  move when the number changes. Keep it as short as usual values are: spare
+  room reads as a gap. `rbSetValue` replaces the text, and one wider than the
+  room widens it for as long as the ribbon lives.
 - Controls stacked in a column share the widest caption, so their left and
   right edges line up.
 - `width` is the control's width. Without it the control is asked what it needs
