@@ -1,0 +1,3 @@
+# Optional historical reference atlases are not source fixtures.
+/*.png
+!/RESTPOSE.png

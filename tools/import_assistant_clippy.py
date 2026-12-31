@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Build the historical test fixtures from a local codex-clippy extraction.
+"""Build an optional historical reference pack from a local codex-clippy extraction.
 
-Usage: python tools/import_assistant_clippy.py /path/to/codex-clippy
-Writes assets/clippy and animations.lua. No download is performed.
+Usage: python tools/import_assistant_clippy.py /path/to/codex-clippy --output /path/to/reference-pack
+Writes assets/clippy and animations.lua outside the source checkout. No download is performed.
 """
 import argparse
 import json
@@ -14,8 +14,11 @@ from PIL import Image
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('source',type=Path)
+    p.add_argument('--output',type=Path,required=True,help='External reference-pack directory')
     a=p.parse_args()
-    target=Path(__file__).resolve().parents[1]/'apps/ledger/tests/fixtures/office_assistant'
+    target=a.output.resolve()
+    if target.is_relative_to(Path(__file__).resolve().parents[1]):
+        p.error('--output must be outside the source checkout')
     output=target/'assets/clippy'
     output.mkdir(parents=True,exist_ok=True)
     manifest=json.loads((a.source/'assets/animations/manifest.json').read_text())
