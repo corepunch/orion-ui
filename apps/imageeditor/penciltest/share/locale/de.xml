@@ -119,4 +119,38 @@
   <string source="Choose Background to paint or add a picture behind every frame.">Wähle Hintergrund, um ein Bild hinter allen Einzelbildern zu malen oder hinzuzufügen.</string>
   <string source="Choose Animation to see all the artwork together and preview the film.">Wähle Animation, um die gesamte Zeichnung zu sehen und den Film abzuspielen.</string>
   <string source="Add a frame here, then return to Pencil to draw another pose. Use Play to see the sequence in motion.">Füge hier ein Einzelbild hinzu. Wechsle dann zurück zu Stift, um eine weitere Pose zu zeichnen. Mit Abspielen siehst du die Bewegung.</string>
+  <string source="Cel Bank &amp; Exposure Sheet">Zeichnungssammlung &amp; Belichtungsliste</string>
+  <string source="Exposures">Belichtungen</string>
+  <string source="Drawing Bank">Zeichnungen</string>
+  <string source="Row">Zeile</string>
+  <string source="Cel">Cel</string>
+  <string source="ms">ms</string>
+  <string source="Note">Notiz</string>
+  <string source="Drawing">Zeichnung</string>
+  <string source="Uses">Anz.</string>
+  <string source="Selected exposure">Gewählte Belichtung</string>
+  <string source="Cel ID:">Cel-ID:</string>
+  <string source="Duration (ms):">Dauer (ms):</string>
+  <string source="Exposure note:">Notiz:</string>
+  <string source="Apply Row">Zeile anwenden</string>
+  <string source="Make Unique">Einzeln machen</string>
+  <string source="Manage exposures">Belichtungen verwalten</string>
+  <string source="New Drawing">Neue Zeichnung</string>
+  <string source="Remove Row">Zeile entfernen</string>
+  <string source="Move Up">Nach oben</string>
+  <string source="Move Down">Nach unten</string>
+  <string source="Selected drawing">Gewählte Zeichnung</string>
+  <string source="Cel name:">Cel-Name:</string>
+  <string source="Rename Cel">Cel umbenennen</string>
+  <string source="Delete Unused Cel">Unbenutztes löschen</string>
+  <string source="Use drawing in animation">Zeichnung verwenden</string>
+  <string source="Choose Cel">Cel wählen</string>
+  <string source="Insert Cel">Cel einfügen</string>
+  <string source="Changes apply immediately.">Änderungen gelten sofort.</string>
+  <string source="%s drawings · %s exposures · %s FPS · %s s" where="code">%s Zeichnungen · %s Belichtungen · %s FPS · %s s</string>
+  <string source="Exposures using this drawing: %d" where="code">Belichtungen mit dieser Zeichnung: %d</string>
+  <string source="Choose Apply Row to replace the current exposure." where="code">„Zeile anwenden“ ersetzt die aktuelle Belichtung.</string>
+  <string source="Changes applied." where="code">Änderungen übernommen.</string>
+  <string source="Only unused drawings can be deleted." where="code">Nur unbenutzte Zeichnungen können gelöscht werden.</string>
+  <string source="Use an existing cel and 1–65535 ms." where="code">Vorhandenes Cel und 1–65535 ms verwenden.</string>
 </strings>

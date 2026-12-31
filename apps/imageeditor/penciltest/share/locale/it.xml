@@ -119,4 +119,38 @@
   <string source="Choose Background to paint or add a picture behind every frame.">Scegli Sfondo per dipingere o aggiungere un’immagine dietro tutti i fotogrammi.</string>
   <string source="Choose Animation to see all the artwork together and preview the film.">Scegli Animazione per vedere il disegno completo e visualizzare l’anteprima del filmato.</string>
   <string source="Add a frame here, then return to Pencil to draw another pose. Use Play to see the sequence in motion.">Aggiungi qui un fotogramma, poi torna a Matita per disegnare un’altra posa. Usa Riproduci per vedere la sequenza in movimento.</string>
+  <string source="Cel Bank &amp; Exposure Sheet">Archivio disegni e foglio esposizioni</string>
+  <string source="Exposures">Esposizioni</string>
+  <string source="Drawing Bank">Archivio disegni</string>
+  <string source="Row">Riga</string>
+  <string source="Cel">Cel</string>
+  <string source="ms">ms</string>
+  <string source="Note">Nota</string>
+  <string source="Drawing">Disegno</string>
+  <string source="Uses">Usi</string>
+  <string source="Selected exposure">Esposizione selezionata</string>
+  <string source="Cel ID:">ID cel:</string>
+  <string source="Duration (ms):">Durata (ms):</string>
+  <string source="Exposure note:">Nota:</string>
+  <string source="Apply Row">Applica riga</string>
+  <string source="Make Unique">Rendi unico</string>
+  <string source="Manage exposures">Gestisci esposizioni</string>
+  <string source="New Drawing">Nuovo disegno</string>
+  <string source="Remove Row">Rimuovi riga</string>
+  <string source="Move Up">Sposta su</string>
+  <string source="Move Down">Sposta giù</string>
+  <string source="Selected drawing">Disegno selezionato</string>
+  <string source="Cel name:">Nome cel:</string>
+  <string source="Rename Cel">Rinomina cel</string>
+  <string source="Delete Unused Cel">Elimina inutilizzato</string>
+  <string source="Use drawing in animation">Usa il disegno nell’animazione</string>
+  <string source="Choose Cel">Scegli cel</string>
+  <string source="Insert Cel">Inserisci cel</string>
+  <string source="Changes apply immediately.">Le modifiche sono immediate.</string>
+  <string source="%s drawings · %s exposures · %s FPS · %s s" where="code">%s disegni · %s esposizioni · %s FPS · %s s</string>
+  <string source="Exposures using this drawing: %d" where="code">Esposizioni che usano il disegno: %d</string>
+  <string source="Choose Apply Row to replace the current exposure." where="code">Applica la riga per sostituire l’esposizione corrente.</string>
+  <string source="Changes applied." where="code">Modifiche applicate.</string>
+  <string source="Only unused drawings can be deleted." where="code">Si possono eliminare solo disegni inutilizzati.</string>
+  <string source="Use an existing cel and 1–65535 ms." where="code">Usa un cel esistente e 1–65535 ms.</string>
 </strings>

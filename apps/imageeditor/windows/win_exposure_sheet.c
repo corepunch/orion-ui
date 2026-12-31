@@ -2,7 +2,30 @@
 #include "anim/animation_db.h"
 #include <errno.h>
 
-typedef struct { canvas_doc_t *doc; bool refreshing; } exposure_view_state_t;
+typedef struct { canvas_doc_t *doc; uint32_t bank_cel; bool refreshing; } exposure_view_state_t;
+
+// Only the primary action on the visible tab may receive Enter.
+// find_default_button does not skip hidden pages.
+static void exposure_sheet_primary(window_t *win) {
+  window_t *tabs = get_window_item(win, ID_EXPOSURE_SHEET_TABS);
+  window_t *apply = get_window_item(win, ID_EXPOSURE_SHEET_APPLY);
+  window_t *insert = get_window_item(win, ID_EXPOSURE_SHEET_INSERT);
+  bool bank = send_message(tabs, tcGetSelection, 0, NULL) == 1;
+  apply->flags = (apply->flags & ~BUTTON_DEFAULT) | (bank ? 0 : BUTTON_DEFAULT);
+  insert->flags = (insert->flags & ~BUTTON_DEFAULT) | (bank ? BUTTON_DEFAULT : 0);
+  invalidate_window(apply); invalidate_window(insert);
+}
+
+static void exposure_sheet_select_drawing(window_t *win, uint32_t cel) {
+  exposure_view_state_t *st = win->userdata;
+  anim_frame_t *drawing = anim_find_cel(st->doc->anim, cel);
+  st->bank_cel = drawing ? cel : 0;
+  set_window_item_text(win, ID_EXPOSURE_SHEET_NAME, "%s", drawing ? drawing->name : "");
+  enable_window(get_window_item(win, ID_EXPOSURE_SHEET_RENAME), drawing != NULL);
+  enable_window(get_window_item(win, ID_EXPOSURE_SHEET_USE), drawing != NULL);
+  enable_window(get_window_item(win, ID_EXPOSURE_SHEET_INSERT), drawing != NULL);
+  enable_window(get_window_item(win, ID_EXPOSURE_SHEET_DELETE_CEL), drawing && !anim_cel_uses(st->doc->anim, cel));
+}
 
 static bool exposure_number(window_t *win, uint32_t id, int max, int *value) {
   window_t *edit = get_window_item(win, id);
@@ -19,7 +42,6 @@ static void exposure_sheet_sync_fields(window_t *win, canvas_doc_t *doc) {
   set_window_item_text(win, ID_EXPOSURE_SHEET_CEL, "%u", row->cel->id);
   set_window_item_text(win, ID_EXPOSURE_SHEET_DURATION, "%d", row->delay_ms);
   set_window_item_text(win, ID_EXPOSURE_SHEET_NOTE, "%s", row->note);
-  set_window_item_text(win, ID_EXPOSURE_SHEET_NAME, "%s", row->cel->name);
 }
 
 static void exposure_sheet_refresh(window_t *win, canvas_doc_t *doc) {
@@ -28,12 +50,20 @@ static void exposure_sheet_refresh(window_t *win, canvas_doc_t *doc) {
   anim_timeline_t *tl = doc->anim;
   uint64_t duration = 0;
   for (int i = 0; i < tl->frame_count; i++) duration += tl->frames[i].delay_ms;
-  set_window_item_text(win, ID_EXPOSURE_SHEET_SUMMARY, "%d drawing(s) · %d exposure(s) · %d FPS · %.3f seconds",
-    tl->cel_count, tl->frame_count, tl->fps, duration / 1000.0);
+  char drawings[24], exposures[24], fps[24], seconds[24];
+  ui_format_number(tl->cel_count, 0, drawings, sizeof(drawings));
+  ui_format_number(tl->frame_count, 0, exposures, sizeof(exposures));
+  ui_format_number(tl->fps, 0, fps, sizeof(fps));
+  ui_format_number(duration / 1000.0, 3, seconds, sizeof(seconds));
+  set_window_item_text(win, ID_EXPOSURE_SHEET_SUMMARY, ui_tr("%s drawings · %s exposures · %s FPS · %s s"),
+    drawings, exposures, fps, seconds);
   window_t *bank = get_window_item(win, ID_EXPOSURE_SHEET_BANK), *sheet = get_window_item(win, ID_EXPOSURE_SHEET_SHEET);
   send_message(bank, tvRefresh, 0, NULL); send_message(sheet, tvRefresh, 0, NULL);
   send_message(sheet, RVM_SETSELECTION, tl->active_frame, NULL);
-  for (int i = 0; i < tl->cel_count; i++) if (tl->bank[i] == tl->frames[tl->active_frame].cel)
+  uint32_t selected = tl->frames[tl->active_frame].cel->id;
+  if (send_message(get_window_item(win, ID_EXPOSURE_SHEET_TABS), tcGetSelection, 0, NULL) == 1 &&
+      anim_find_cel(tl, st->bank_cel)) selected = st->bank_cel;
+  for (int i = 0; i < tl->cel_count; i++) if (tl->bank[i]->id == selected)
     send_message(bank, RVM_SETSELECTION, i, NULL);
   exposure_sheet_sync_fields(win, doc);
   enable_window(get_window_item(win, ID_EXPOSURE_SHEET_UNIQUE), anim_cel_uses(tl, tl->frames[tl->active_frame].cel->id) > 1);
@@ -42,7 +72,8 @@ static void exposure_sheet_refresh(window_t *win, canvas_doc_t *doc) {
   enable_window(get_window_item(win, ID_EXPOSURE_SHEET_DOWN), tl->active_frame + 1 < tl->frame_count);
   enable_window(get_window_item(win, ID_EXPOSURE_SHEET_UNDO), doc->undo.count > 0);
   enable_window(get_window_item(win, ID_EXPOSURE_SHEET_REDO), doc->redo.count > 0);
-  enable_window(get_window_item(win, ID_EXPOSURE_SHEET_DELETE_CEL), false);
+  exposure_sheet_select_drawing(win, selected);
+  exposure_sheet_primary(win);
   st->refreshing = false;
 }
 
@@ -62,6 +93,11 @@ static result_t exposure_sheet_proc(window_t *win, uint32_t msg, uint32_t wparam
       window_t *src = lparam;
       uint32_t notification = HIWORD(wparam);
       if (!doc || !src) return false;
+      if (notification == tcnSelChange && src->id == ID_EXPOSURE_SHEET_TABS) {
+        exposure_sheet_primary(win);
+        set_window_item_text(win, ID_EXPOSURE_SHEET_STATUS, "%s", ui_tr("Changes apply immediately."));
+        return true;
+      }
       if (notification == RVN_SELCHANGE) {
         if (st->refreshing) return true;
         if (src->id == ID_EXPOSURE_SHEET_SHEET) {
@@ -69,10 +105,8 @@ static result_t exposure_sheet_proc(window_t *win, uint32_t msg, uint32_t wparam
         } else if (src->id == ID_EXPOSURE_SHEET_BANK) {
           const animation_row_t *row = (void *)send_message(src, tvGetSelectedRecord, 0, NULL);
           if (row) {
-            enable_window(get_window_item(win, ID_EXPOSURE_SHEET_DELETE_CEL), row->uses == 0);
-            set_window_item_text(win, ID_EXPOSURE_SHEET_CEL, "%d", row->cel);
-            set_window_item_text(win, ID_EXPOSURE_SHEET_NAME, "%s", row->name);
-            set_window_item_text(win, ID_EXPOSURE_SHEET_STATUS, "%d exposure(s) use this drawing. Apply Row replaces the current row; Insert Cel adds a reference.", row->uses);
+            exposure_sheet_select_drawing(win, (uint32_t)row->cel);
+            set_window_item_text(win, ID_EXPOSURE_SHEET_STATUS, ui_tr("Exposures using this drawing: %d"), row->uses);
           }
         }
         return true;
@@ -87,7 +121,18 @@ static result_t exposure_sheet_proc(window_t *win, uint32_t msg, uint32_t wparam
           ok = valid_cel && exposure_number(win, ID_EXPOSURE_SHEET_DURATION, 65535, &delay) &&
             cmd_exposure_edit(doc, cel, delay, get_window_item(win, ID_EXPOSURE_SHEET_NOTE)->title);
           break;
-        case ID_EXPOSURE_SHEET_INSERT: ok = valid_cel && cmd_frame_reuse(doc, cel); break;
+        case ID_EXPOSURE_SHEET_USE:
+          if (!anim_find_cel(doc->anim, st->bank_cel)) return false;
+          // Choose a drawing for the pending row edit, without changing the
+          // document. Apply Row also retains the pending duration and note.
+          set_window_item_text(win, ID_EXPOSURE_SHEET_CEL, "%u", st->bank_cel);
+          send_message(get_window_item(win, ID_EXPOSURE_SHEET_TABS), tcSetSelection, 0, NULL);
+          exposure_sheet_primary(win);
+          set_window_item_text(win, ID_EXPOSURE_SHEET_STATUS, "%s", ui_tr("Choose Apply Row to replace the current exposure."));
+          return true;
+        case ID_EXPOSURE_SHEET_INSERT:
+          ok = st->bank_cel && cmd_frame_reuse(doc, st->bank_cel);
+          break;
         case ID_EXPOSURE_SHEET_UNIQUE: ok = cmd_frame_unique(doc); break;
         case ID_EXPOSURE_SHEET_REMOVE:
           ok = doc->anim->frame_count > 1;
@@ -103,22 +148,37 @@ static result_t exposure_sheet_proc(window_t *win, uint32_t msg, uint32_t wparam
           break;
         case ID_EXPOSURE_SHEET_NEW: cmd_frame_add(doc, false); break;
         case ID_EXPOSURE_SHEET_RENAME:
-          ok = valid_cel && cmd_cel_rename(doc, cel, get_window_item(win, ID_EXPOSURE_SHEET_NAME)->title);
+          ok = st->bank_cel && cmd_cel_rename(doc, st->bank_cel, get_window_item(win, ID_EXPOSURE_SHEET_NAME)->title);
           break;
         case ID_EXPOSURE_SHEET_DELETE_CEL:
-          ok = valid_cel && cmd_cel_delete(doc, cel);
+          ok = st->bank_cel && cmd_cel_delete(doc, st->bank_cel);
           break;
         case ID_EXPOSURE_SHEET_UNDO: cmd_undo(doc); break;
         case ID_EXPOSURE_SHEET_REDO: cmd_redo(doc); break;
         default: return false;
       }
       if (ok) exposure_sheet_refresh(win, doc);
-      set_window_item_text(win, ID_EXPOSURE_SHEET_STATUS, "%s", ok ? "Changes applied. Editing a shared cel updates every exposure that uses it." :
-        "Use an existing cel and 1–65535 ms. Only unused cels can be deleted.");
+      const char *status = ok ? ui_tr("Changes applied.") :
+        src->id == ID_EXPOSURE_SHEET_DELETE_CEL ? ui_tr("Only unused drawings can be deleted.") :
+        ui_tr("Use an existing cel and 1–65535 ms.");
+      set_window_item_text(win, ID_EXPOSURE_SHEET_STATUS, "%s", status);
       return true;
     }
     default: return false;
   }
+}
+
+static form_def_t exposure_sheet_dialog_form(void) {
+  form_def_t form = imageeditor_exposure_sheet_form;
+  int sw = ui_get_system_metrics(kSystemMetricScreenWidth), sh = ui_get_system_metrics(kSystemMetricScreenHeight);
+#ifdef AX_PLATFORM_TOUCH
+  // Default mobile controls are 40px high. Give the tables room above
+  // the buttons, and keep the modal within the safe screen bounds.
+  form.height = 660;
+#endif
+  if (sw > 0) form.width = MIN(form.width, MAX(1, sw - 24));
+  if (sh > 0) form.height = MIN(form.height, MAX(1, sh - 48));
+  return form;
 }
 
 void show_exposure_sheet(window_t *parent, canvas_doc_t *doc) {
@@ -127,7 +187,8 @@ void show_exposure_sheet(window_t *parent, canvas_doc_t *doc) {
   animation_db_state_t binding = {.doc = doc};
   database_t *db = animation_db_bind(&binding);
   if (!db) return;
-  show_dialog_from_form_ex(&imageeditor_exposure_sheet_form, "Cel Bank & Exposure Sheet", parent,
+  form_def_t form = exposure_sheet_dialog_form();
+  show_dialog_from_form_ex(&form, "Cel Bank & Exposure Sheet", parent,
     WINDOW_DIALOG | WINDOW_NOTRAYBUTTON, exposure_sheet_proc, doc);
   animation_db_unbind(db);
 }
