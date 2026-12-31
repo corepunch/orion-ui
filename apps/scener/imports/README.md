@@ -27,9 +27,7 @@ scener apps/scener/imports/examples/ecstatica2/scenes/bare-hands.blks
 
 ## Rendered review
 
-![Joe with gloves](examples/review/joe-gloves.png)
-
-[Ecstatica I protagonist](examples/review/ecstatica1.png) · [Same rig, bare hands](examples/review/joe-bare-hands.png) · [Imported motion preview](examples/review/joe-motion.mp4)
+The original Joe (gloved and bare-handed), Ecstatica I and motion captures are retained in the external Scener review archive. Render the portable [example scenes](#start-here) directly with `scener --render SCENE --format png --output-dir /tmp/scener-import-review`. See the [animation review](animation-review/README.md#reproduce) for video output.
 
 ## Preserve the source appearance with CAT controls
 
@@ -37,4 +35,4 @@ Use [Ecstatica II Joe with calibrated controls](examples/ecstatica2/scenes/contr
 
 ## Multi-character animation review
 
-[Joe, two villagers and a goblin](animation-review/README.md) include decoded actions, portable scenes and native GIF/MP4 previews.
+[Joe, two villagers and a goblin](animation-review/README.md) include decoded actions, portable scenes and instructions for rebuilding native GIF/MP4 previews outside Git.

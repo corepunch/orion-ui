@@ -53,13 +53,7 @@ Pecs are broad and deeply embedded in the ribcage. Kneecaps and posterior calves
 
 ## Poses and rendered review
 
-| Standing | Forward bend | Twist |
-| --- | --- | --- |
-| ![Standing](ecstatica-biped/Standing.png) | ![Forward bend](ecstatica-biped/Bend.png) | ![Twist](ecstatica-biped/Twist.png) |
-
-| Front | Side |
-| --- | --- |
-| ![Front](ecstatica-biped/Front.png) | ![Side](ecstatica-biped/Side.png) |
+The original five-view captures (Standing, Bend, Twist, Front and Side) are retained in the external Scener review archive. Regenerate them with the commands below.
 
 The `Bend` pose re-aims the abdomen and ribcage from 90° to 65° each, producing a distributed 50° forward bend. The neck and arms adjust with the gesture. `Twist` distributes 18° and 22° of yaw between those torso controls and raises the left forearm. Both poses keep the pelvis and leg chains at rest, so the feet stay planted without an unnecessary IK solve.
 

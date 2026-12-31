@@ -37,7 +37,7 @@ trail, and measured displacement.
 
 Scene rendering also supports the illustration workflow below.
 
-![SimpleGL workflow: AI prompt → 3D scene → render → AI overpaint](docs/workflow.jpeg)
+The illustration workflow is AI prompt → 3D scene → native render → AI overpaint.
 
 First, generate a 3D scene with AI via a prompt. Use SimpleGL to render it
 from multiple cameras — the same lighting, shadows, and spatial relationships
@@ -72,7 +72,7 @@ For ellipsoid characters and camera-specific poses, use the
 The [animation workflow](mocap/README.md) covers finding clips, applying them
 to a rig, directing two actors, adding expressions and checking a render.
 The [pose study](docs/character-pose-study.md) contains a working prefab,
-three rendered poses, and an assessment of animation and IK gaps.
+three reproducible poses, and an assessment of animation and IK gaps.
 
 Install Scener together with every Orion application, GEM, runtime library,
 asset, example, and offline documentation file with:
@@ -238,7 +238,7 @@ floorboards. A single blue lamp and a cold moonbeam through the door flap
 provide dramatic low-key lighting that pushes long shadows across every
 surface.
 
-![Overhead wireframe of the workshop layout](docs/crossfade.jpeg)
+The archived overhead wireframe documents the workshop layout. The scene itself remains editable.
 
 Eleven named cameras follow Pip — a thumb-scale toymaker figure — through every
 story beat: entering through the moonlit door, discovering clues on the
@@ -247,20 +247,18 @@ workbench leg, and traversing the ladder into the loft. Each camera reuses the
 same geometry, materials, and lights, so spatial relationships lock regardless
 of framing.
 
-The comparisons below use the untouched SimpleGL output as an image-to-image
+The archived comparison uses the untouched SimpleGL output as an image-to-image
 guide for an AI overpaint. Material detail and atmosphere are added, but the
 camera, silhouettes, object placement, occlusion, lighting direction, and
 major cast-shadow shapes are constrained by the source render.
 
-| SimpleGL camera render | AI overpaint |
-|---|---|
-| ![Raw LadderTraversal camera render](docs/preview.jpeg) | ![AI overpaint of the LadderTraversal camera render](docs/final.jpeg) |
-| `LadderTraversal` — Pip works the rusty winch from the ladder, framed through a wide vertical composition | Lighting, silhouette, and spatial cues from the 3D render anchor the overpaint. |
+`LadderTraversal` shows Pip working the rusty winch from the ladder in a wide vertical composition. The original render and its overpaint are retained in the external Scener review archive.
 
 Reproduce any camera in the scene with:
 
 ```sh
-./build/bin/scener --render apps/scener/scenes/books/wondertown/workshop.blks --camera LadderTraversal
+./build/bin/scener --render apps/scener/scenes/books/wondertown/workshop.blks \
+  --camera LadderTraversal --format png --output-dir /tmp/workshop-review
 ```
 
 ## Why these choices

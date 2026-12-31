@@ -6,13 +6,18 @@ This study uses the supplied Ecstatica and Urban Decay images as visual referenc
 
 [`ellipsoid_actor.blk`](../prefabs/characters/ellipsoid_actor.blk) is an approximately 180 cm character assembled from 30 true ellipsoid volumes. The pecs are shallow reliefs embedded in the upper torso. Separate shoulder, elbow and kneecap volumes cover articulations; posterior gastrocnemius volumes fill the upper calves above narrower shins and ankles. Hands are single mitten volumes, with no fingers, thumbs or digit joints. Named group joints retain compatibility with the existing saved poses. [`character_pose_study.blks`](../scenes/character_pose_study.blks) uses one instance, three reusable poses, and camera assignments. The marker gives the reaching hand a concrete IK target; both crouching feet use fixed world targets.
 
-| Standing | Reaching | Crouching |
-| --- | --- | --- |
-| ![Standing ellipsoid character](character-pose-study/Standing.png) | ![Character reaching toward a marker](character-pose-study/Reaching.png) | ![Manually posed crouch](character-pose-study/Crouching.png) |
+Render the three named cameras outside the checkout from the repository root:
+
+```sh
+scener --render apps/scener/scenes/character_pose_study.blks \
+  --format png --output-dir /tmp/scener-pose-review
+```
+
+The original captures are retained in the external Scener review archive.
 
 The rig uses `rig_root → pelvis → torso → ribcage`: pelvis and ribcage are hubs, and the existing `torso` joint remains the spine control. The ribcage pivot is at chest height. Legs branch from the pelvis and arms from the ribcage; shoulder/elbow/hand and hip/knee/ankle remain direct two-link IK chains. Muscle volumes belong to their moving segment, so knees and calves follow lower-leg poses. The workflow keeps groups as the joint hierarchy and stores pose overrides per character instance. The reach uses a pole-directed two-bone solve. The crouch lowers the root while two leg chains keep their ankles at floor targets and preserve foot orientation. The editor's Hierarchy tab exposes joint selection, local transforms, pivots, pairing, targets, and named poses.
 
-The renders above were produced by Scener on an Apple M1 GPU with stencil shadows. The character is intentionally simple; the test measures pose authoring and ellipsoid rendering rather than final character art.
+The archived renders were produced by Scener on an Apple M1 GPU with stencil shadows. The character is intentionally simple; the test measures pose authoring and ellipsoid rendering rather than final character art.
 
 ## Rig and visual contract
 
@@ -35,4 +40,4 @@ These are exact raw dimensions, not centimetres. The report also documents limb-
 3. **Animation clips are now available.** Scenes have a timeline: `<gait>` walks, `<layer>` poses and keyed `<clip>` entries blend over time, render with `--frames`, and play in the editor (see [character-authoring.md](character-authoring.md#animate-over-time)). Each frame still rebuilds world-space meshes and shadow volumes; with hashed shadow edges a character scene rebuilds in under 10 ms.
 4. **Contact is world-target based.** An explicit target, or `plant="1"` at the rest position, pins a hand or foot while the body moves. A live constraint to a moving prop, automatic ground detection, joint angle limits, and multi-chain whole-body balance remain future work.
 
-These renders exercise static pose authoring. Layered animation and capture workflows are documented separately in [character-authoring.md](character-authoring.md#animate-over-time); full-body balance and soft-tissue deformation remain outside this study.
+These scenes exercise static pose authoring. Layered animation and capture workflows are documented separately in [character-authoring.md](character-authoring.md#animate-over-time); full-body balance and soft-tissue deformation remain outside this study.
