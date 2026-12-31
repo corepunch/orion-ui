@@ -371,47 +371,64 @@
         </StackView>
       </form>
 
-      <form name="exposure_sheet" title="Cel Bank &amp; Exposure Sheet" width="650" height="440" spacing="6" padding="8">
-        <Label name="summary" text="" />
-        <GridView name="tables" spacing="8" flags="WINDOW_FLEXSPACE">
-          <Column name="bank_column">
-            <Label text="Drawing cels" />
-            <TableView name="bank" source="animation.cel_bank" flags="WINDOW_NOTITLE | WINDOW_VSCROLL | WINDOW_FLEXSPACE">
-              <Column field="cel" title="Cel" width="42" />
-              <Column field="name" title="Drawing" width="0" />
-              <Column field="uses" title="Uses" width="42" />
-            </TableView>
-          </Column>
-          <Column name="sheet_column">
-            <Label text="Exposure sheet" />
+      <form name="exposure_sheet" title="Cel Bank &amp; Exposure Sheet" width="540" height="570" spacing="8" padding="12">
+        <Label name="summary" text="" font="heading" />
+        <TabView name="tabs" flags="flexspace">
+          <StackView name="exposures" text="Exposures" spacing="8" padding="8">
             <TableView name="sheet" source="animation.exposure_sheet" flags="WINDOW_NOTITLE | WINDOW_VSCROLL | WINDOW_FLEXSPACE">
               <Column field="id" title="Row" width="42" />
               <Column field="cel" title="Cel" width="42" />
               <Column field="delay" title="ms" width="55" />
               <Column field="note" title="Note" width="0" />
             </TableView>
-          </Column>
-        </GridView>
-        <GridView name="fields" spacing="4">
-          <Column name="labels" width="auto">
-            <Label text="Cel ID:" /><Label text="Duration (ms):" /><Label text="Exposure note:" /><Label text="Cel name:" />
-          </Column>
-          <Column name="inputs">
-            <TextBox name="cel" /><TextBox name="duration" /><TextBox name="note" /><TextBox name="name" />
-          </Column>
-        </GridView>
-        <StackView name="row_actions" orientation="horizontal" spacing="4">
-          <Button name="apply" text="Apply Row" /><Button name="insert" text="Insert Cel" />
-          <Button name="unique" text="Make Unique" /><Button name="remove" text="Remove Row" />
-          <Button name="up" text="Move Up" /><Button name="down" text="Move Down" />
-        </StackView>
-        <StackView name="bank_actions" orientation="horizontal" spacing="4">
-          <Button name="new" text="New Drawing" /><Button name="rename" text="Rename Cel" />
-          <Button name="delete_cel" text="Delete Unused Cel" />
-          <Space /><Button name="undo" text="Undo" /><Button name="redo" text="Redo" />
-        </StackView>
-        <Label name="status" text="Select a row to edit; choose a cel to reuse. Changes apply immediately." />
-        <StackView name="actions" orientation="horizontal" spacing="6">
+            <Label text="Selected exposure" font="heading" />
+            <GridView name="fields" spacing="6">
+              <Column name="labels" width="auto">
+                <Label text="Cel ID:" /><Label text="Duration (ms):" /><Label text="Exposure note:" />
+              </Column>
+              <Column name="inputs">
+                <TextBox name="cel" /><TextBox name="duration" /><TextBox name="note" />
+              </Column>
+            </GridView>
+            <StackView name="row_edit" orientation="horizontal" spacing="8">
+              <Button name="apply" text="Apply Row" flags="WINDOW_FLEXSPACE | BUTTON_DEFAULT" />
+              <Button name="unique" text="Make Unique" flags="WINDOW_FLEXSPACE" />
+            </StackView>
+            <Label text="Manage exposures" font="heading" />
+            <StackView name="row_create" orientation="horizontal" spacing="8">
+              <Button name="new" text="New Drawing" flags="WINDOW_FLEXSPACE" />
+              <Button name="remove" text="Remove Row" flags="WINDOW_FLEXSPACE" />
+            </StackView>
+            <StackView name="row_order" orientation="horizontal" spacing="8">
+              <Button name="up" text="Move Up" flags="WINDOW_FLEXSPACE" />
+              <Button name="down" text="Move Down" flags="WINDOW_FLEXSPACE" />
+            </StackView>
+          </StackView>
+          <StackView name="drawings" text="Drawing Bank" spacing="8" padding="8">
+            <TableView name="bank" source="animation.cel_bank" flags="WINDOW_NOTITLE | WINDOW_VSCROLL | WINDOW_FLEXSPACE">
+              <Column field="cel" title="Cel" width="42" />
+              <Column field="name" title="Drawing" width="0" />
+              <Column field="uses" title="Uses" width="42" />
+            </TableView>
+            <Label text="Selected drawing" font="heading" />
+            <GridView name="drawing_fields" spacing="6">
+              <Column width="auto"><Label text="Cel name:" /></Column>
+              <Column><TextBox name="name" /></Column>
+            </GridView>
+            <StackView name="drawing_edit" orientation="horizontal" spacing="8">
+              <Button name="rename" text="Rename Cel" flags="WINDOW_FLEXSPACE" />
+              <Button name="delete_cel" text="Delete Unused Cel" flags="WINDOW_FLEXSPACE" />
+            </StackView>
+            <Label text="Use drawing in animation" font="heading" />
+            <StackView name="drawing_use" orientation="horizontal" spacing="8">
+              <Button name="use" text="Choose Cel" flags="WINDOW_FLEXSPACE" />
+              <Button name="insert" text="Insert Cel" flags="WINDOW_FLEXSPACE" />
+            </StackView>
+          </StackView>
+        </TabView>
+        <Label name="status" text="Changes apply immediately." />
+        <StackView name="actions" orientation="horizontal" spacing="8">
+          <Button name="undo" text="Undo" /><Button name="redo" text="Redo" />
           <Space /><Button name="close" text="Close" role="cancel" />
         </StackView>
       </form>

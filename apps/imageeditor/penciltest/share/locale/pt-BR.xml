@@ -119,4 +119,38 @@
   <string source="Choose Background to paint or add a picture behind every frame.">Escolha Plano de fundo para pintar ou adicionar uma imagem atrás de todos os quadros.</string>
   <string source="Choose Animation to see all the artwork together and preview the film.">Escolha Animação para ver o desenho completo e pré-visualizar o filme.</string>
   <string source="Add a frame here, then return to Pencil to draw another pose. Use Play to see the sequence in motion.">Adicione um quadro aqui e volte a Lápis para desenhar outra pose. Use Reproduzir para ver a sequência em movimento.</string>
+  <string source="Cel Bank &amp; Exposure Sheet">Banco de desenhos e folha de exposição</string>
+  <string source="Exposures">Exposições</string>
+  <string source="Drawing Bank">Banco de desenhos</string>
+  <string source="Row">Linha</string>
+  <string source="Cel">Cel</string>
+  <string source="ms">ms</string>
+  <string source="Note">Nota</string>
+  <string source="Drawing">Desenho</string>
+  <string source="Uses">Usos</string>
+  <string source="Selected exposure">Exposição selecionada</string>
+  <string source="Cel ID:">ID do cel:</string>
+  <string source="Duration (ms):">Duração (ms):</string>
+  <string source="Exposure note:">Nota:</string>
+  <string source="Apply Row">Aplicar linha</string>
+  <string source="Make Unique">Tornar único</string>
+  <string source="Manage exposures">Gerenciar exposições</string>
+  <string source="New Drawing">Novo desenho</string>
+  <string source="Remove Row">Remover linha</string>
+  <string source="Move Up">Mover acima</string>
+  <string source="Move Down">Mover abaixo</string>
+  <string source="Selected drawing">Desenho selecionado</string>
+  <string source="Cel name:">Nome do cel:</string>
+  <string source="Rename Cel">Renomear cel</string>
+  <string source="Delete Unused Cel">Excluir sem uso</string>
+  <string source="Use drawing in animation">Usar desenho na animação</string>
+  <string source="Choose Cel">Escolher cel</string>
+  <string source="Insert Cel">Inserir cel</string>
+  <string source="Changes apply immediately.">As alterações são imediatas.</string>
+  <string source="%s drawings · %s exposures · %s FPS · %s s" where="code">%s desenhos · %s exposições · %s FPS · %s s</string>
+  <string source="Exposures using this drawing: %d" where="code">Exposições que usam este desenho: %d</string>
+  <string source="Choose Apply Row to replace the current exposure." where="code">Aplique a linha para substituir a exposição atual.</string>
+  <string source="Changes applied." where="code">Alterações aplicadas.</string>
+  <string source="Only unused drawings can be deleted." where="code">Somente desenhos sem uso podem ser excluídos.</string>
+  <string source="Use an existing cel and 1–65535 ms." where="code">Use um cel existente e 1–65535 ms.</string>
 </strings>
