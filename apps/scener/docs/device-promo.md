@@ -51,7 +51,7 @@ screen stays flat so the screenshot remains undistorted.
 [Profile examples](../scenes/profile_shapes.blks) include `Front` and `Angle`
 cameras to inspect the outline and bevel on each shape.
 
-![Extruded and beveled profile examples](profile-shapes-preview.png)
+The original extruded and beveled profile capture is retained in the external Scener review archive.
 
 ## Render
 
@@ -60,6 +60,8 @@ From the repository root:
 ```sh
 make scener
 ./build/bin/scener --list-cameras apps/scener/scenes/iphone18_promo.blks
+./build/bin/scener --render apps/scener/scenes/profile_shapes.blks \
+  --format png --output-dir /tmp/profile-review
 ./build/bin/scener --render apps/scener/scenes/iphone18_promo.blks \
   --camera Front --size 1200x1600 --format png --output-dir /tmp/phone-promo
 ./build/bin/scener --render apps/scener/scenes/ipad_promo.blks \
@@ -73,4 +75,4 @@ the device `.blk`. Copy a scene when a campaign needs a different stage or a
 new group of camera angles. The screenshot surface follows the prefab's full
 transform, including rotation and scale.
 
-![Example combined device render](device-promo-preview.png)
+The previous combined device render is retained in the external Scener review archive.

@@ -6,6 +6,4 @@ Actor `Joe`, record 2500, action 8.
 
 Experimental decoded motion: inferred transforms, normalized timing, disc palette ramps. Unsupported commands remain recorded in the conversion report.
 
-![Motion](motion.gif)
-
-[MP4](motion.mp4)
+The original GIF, MP4 and poster are retained in the external Scener review archive. [Regenerate native previews](../README.md#reproduce) from the portable scene.

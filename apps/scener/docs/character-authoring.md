@@ -149,11 +149,7 @@ at 1. Check the resting and open profiles for a smooth cheek outline.
 is a reference for articulated faces. His lips frame the dark interior
 as the jaw opens.
 
-![Joe’s head, the mouth assembly in place and the five parts separated vertically](images/joe-mouth.png)
-
-The Scener render uses [Joe’s calibrated volumes](../characters/joe/prefabs/source-reference.blk).
-The middle view hides the rest of the head. The right view separates the parts
-in the order below. The half-axes come from the [decoded actor](../../../tools/characters/references/joe.json)
+The archived Scener study uses [Joe’s calibrated volumes](../characters/joe/prefabs/source-reference.blk), with three views: the assembled head, the isolated mouth, and five parts separated vertically in the order below. The half-axes come from the [decoded actor](../../../tools/characters/references/joe.json)
 in local source units.
 
 | Part | Joe ID | Parent | Half-axes | Role |

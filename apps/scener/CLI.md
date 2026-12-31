@@ -151,7 +151,7 @@ made for overpainting needs. See the
 
 Run both commands from the Orion repository root to reproduce the comparison.
 Each writes a `table-show-desk.png` in its own directory.
-[Attic scene comparison](docs/images/ssao-comparison.png).
+The previous rendered comparison is retained in the external Scener review archive.
 
 ```sh
 scener --render apps/scener/scenes/attic_study.blks --camera table-show-desk \

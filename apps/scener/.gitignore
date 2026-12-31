@@ -57,3 +57,24 @@ build/
 
 # Screenshots (generated for testing)
 screenshots/
+
+
+# Generated review media belongs in temporary output or the external archive.
+# Keep reproducible scenes, models, recipes and conversion metadata versioned.
+/characters/review/*.png
+/docs/character-pose-study/*.png
+/docs/ecstatica-biped/*.png
+/docs/images/joe-mouth.png
+/docs/images/ssao-comparison.png
+/docs/maps.jpg
+/docs/workflow.jpeg
+/docs/crossfade.jpeg
+/docs/preview.jpeg
+/docs/final.jpeg
+/docs/profile-shapes-preview.png
+/docs/device-promo-preview.png
+/imports/examples/review/*.png
+/imports/examples/review/*.mp4
+/imports/animation-review/*/motion.gif
+/imports/animation-review/*/motion.mp4
+/imports/animation-review/*/poster.png
