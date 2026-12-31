@@ -1179,6 +1179,37 @@ void test_toolbar_trough_slider(void) {
   PASS();
 }
 
+static void test_toolbar_jog_slider(void) {
+  TEST("SLIDER_JOG: relative left/right notches, clamped values, stable capture and cancel");
+  test_env_init();
+  window_t *win = create_window("", WINDOW_TOOLBAR | WINDOW_NOTITLE | WINDOW_NORESIZE,
+                                MAKERECT(0, 0, 250, 50), NULL, noop_proc, 0, NULL);
+  toolbar_item_t item = {.type = TOOLBAR_ITEM_SLIDER, .ident = 42, .w = 100, .style = SLIDER_JOG};
+  send_message(win, tbSetItems, 1, &item);
+  window_t *slider = get_window_item(win, 42);
+  ASSERT_NOT_NULL(slider); ASSERT_TRUE(slider->flags & SLIDER_JOG);
+  slider_range_t range = {0, 30};
+  send_message(slider, slSetRange, 0, &range);
+  send_message(slider, slSetPos, 0, (void *)(intptr_t)10);
+  int x = slider->frame.w / 2, y = slider->frame.h / 2, step = MAX(1, ui_px("Slider::trough", "--jog-step"));
+  ASSERT_TRUE(send_message(slider, evLeftButtonDown, MAKEDWORD(x, y), NULL));
+  ASSERT_EQUAL((int)send_message(slider, slGetPos, 0, NULL), 10);
+  send_message(slider, evMouseMove, MAKEDWORD(x - step + 1, y), NULL);
+  ASSERT_EQUAL((int)send_message(slider, slGetPos, 0, NULL), 10);
+  send_message(slider, evMouseMove, MAKEDWORD(x - step * 2, y), NULL);
+  ASSERT_EQUAL((int)send_message(slider, slGetPos, 0, NULL), 12);
+  send_message(slider, evMouseMove, MAKEDWORD(x + step, y), NULL);
+  ASSERT_EQUAL((int)send_message(slider, slGetPos, 0, NULL), 9);
+  send_message(slider, evMouseMove, MAKEDWORD(x + 99 * step, y), NULL);
+  ASSERT_EQUAL((int)send_message(slider, slGetPos, 0, NULL), 0);
+  send_message(slider, evMouseMove, MAKEDWORD(x + 98 * step, y), NULL);
+  ASSERT_EQUAL((int)send_message(slider, slGetPos, 0, NULL), 1);
+  ASSERT_TRUE(g_ui_runtime.captured == slider);
+  send_message(slider, evPointerCancel, 0, NULL);
+  ASSERT_NULL(g_ui_runtime.captured);
+  destroy_window(win); test_env_shutdown(); PASS();
+}
+
 void test_toolbar_vertical_flex_slider(void) {
   TEST("FLEXSPACE sliders share a vertical toolbar's leftover height");
   test_env_init();
@@ -1711,6 +1742,7 @@ int main(int argc, char *argv[]) {
   test_vertical_small_items_pack();
     test_toolbar_embedded_slider_drag();
     test_toolbar_trough_slider();
+    test_toolbar_jog_slider();
     test_toolbar_vertical_flex_slider();
     test_toolbar_vertical_custom_item();
     test_toolbar_set_items_creates_children();
