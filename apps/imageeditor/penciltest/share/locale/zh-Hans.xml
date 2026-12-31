@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <strings language="zh-Hans">
   <string source="File">文件</string>
+  <string source="My Projects">我的项目</string>
+  <string source="Browse…">浏览…</string>
+  <string source="Your saved PencilTest projects will appear here.">已保存的 PencilTest 项目将显示在这里。</string>
+  <string source="Project storage is unavailable. Use Browse to open a file.">项目存储不可用。请使用“浏览”打开文件。</string>
+  <string source="Showing recent projects. Browse to see all files.">近期项目。点击“浏览”查看所有文件。</string>
+  <string source="%s frames  ·  %s">%s 帧  ·  %s</string>
+  <string source="Preview unavailable  ·  %s">无法预览  ·  %s</string>
   <string source="New">新建</string>
   <string source="Open...">打开…</string>
   <string source="Coloring Examples">上色示例</string>

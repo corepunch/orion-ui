@@ -396,3 +396,18 @@ are removed and the Coloring Examples menu is hidden. GIF previews remain
 unchanged. Normal project opening/saving is independent of the pack, and ordinary
 tests generate small projects in a temporary directory. The coloring-region tests for retained examples and the new ink-project
 frame/timing tests run when the external pack is staged.
+
+### iPad project gallery
+
+File → Open on iPad opens My Projects, a TileGrid of Cards for the 24 most
+recently modified `.ptf` files directly inside PencilTest's Documents folder.
+Browse opens the ordinary native file picker for every other location and
+supported import type; Mac/desktop retains its native picker. The saved
+compatibility FLC stream provides a middle-exposure preview, including its
+visible picture background when present. `flc_project_preview` decodes only
+through the requested exposure and seeks over the remaining frames and editable
+cel bank. Its indexed-plane, work and read budgets are independent of project
+length and it emits at most a 192-pixel thumbnail in this gallery. A project
+without a preview remains selectable; the ordinary full opener validates it.
+ImageView owns the decoded bitmap and frees it when the browser closes. There
+are no generated projects or image sidecars stored by the gallery.

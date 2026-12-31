@@ -101,6 +101,137 @@ static bool flc_decode(uint16_t type, const uint8_t *p, size_t size,
   return true;
 }
 
+#if IMAGEEDITOR_BW
+// PTF already stores a compatibility FLC composite for each exposure, followed
+// by the editable cel bank. Decode only through the middle exposure; neither
+// a document, its cel bank nor the entire file is allocated for a preview.
+// A generous but finite pixel/work budget keeps gallery scans bounded. Large
+// or damaged projects retain an openable card and can still use the full loader.
+#define FLC_PREVIEW_PIXELS (4u * 1024u * 1024u)
+#define FLC_PREVIEW_WORK (512ull * 1024ull * 1024ull)
+
+uint8_t *flc_project_preview(const char *path, int edge, int *out_w, int *out_h, pencil_preview_info_t *info) {
+  if (!path || !out_w || !out_h || !info || edge < 1 || edge > 512) return NULL;
+  *out_w = *out_h = 0; memset(info, 0, sizeof(*info));
+  FILE *fp = fopen(path, "rb");
+  if (!fp) return NULL;
+  uint8_t header[128], *pixels = NULL, *block = NULL, *thumb = NULL;
+  uint32_t pal[256];
+  for (int i = 0; i < 256; i++) pal[i] = MAKE_COLOR(0, 0, 0, 255);
+  if (fread(header, 1, sizeof(header), fp) != sizeof(header)) goto done;
+  int count = flc_u16(header + 6), w = flc_u16(header + 8), h = flc_u16(header + 10);
+  uint32_t total = flc_u32(header);
+  if (flc_u16(header + 4) != 0xaf12 || flc_u16(header + 12) != 8 || !count || !w || !h ||
+      w > 16384 || h > 16384 || total < sizeof(header) || total > 2u * FLC_LIMIT ||
+      fseek(fp, 0, SEEK_END) || ftell(fp) < (long)total || fseek(fp, sizeof(header), SEEK_SET)) goto done;
+  int target = count / 2;  // the middle exposure (later of the two when even)
+  size_t n = (size_t)w * h;
+  *info = (pencil_preview_info_t){w, h, count, target};
+  if (n > FLC_PREVIEW_PIXELS || (uint64_t)n * (target + 1) > FLC_PREVIEW_WORK) goto done;
+  pixels = calloc(n, 1);
+  if (!pixels) goto done;
+  size_t position = sizeof(header), bytes = 0;
+  uint32_t editing[256], paper = MAKE_COLOR(255,255,255,255);
+  bool metadata = false, layered = false, bg_visible = false, show_bg = false;
+  long image_offset = 0; uint32_t image_size = 0;
+  int decoded = 0;
+  // Read only the frames through the target. For later frames, seek over each
+  // body to reach the optional editing trailer and background image.
+  while (position < total) {
+    uint8_t fh[16];
+    if (total - position < sizeof(fh) || fread(fh, 1, sizeof(fh), fp) != sizeof(fh)) goto done;
+    uint32_t size = flc_u32(fh);
+    uint16_t type = flc_u16(fh + 4), chunks = flc_u16(fh + 6);
+    if (size < sizeof(fh) || size > total - position || size > FLC_LIMIT) goto done;
+    position += size;
+    if (type == 0xf1fa && decoded <= target) {
+      size_t remaining = size - sizeof(fh);
+      while (chunks--) {
+        uint8_t ch[6];
+        if (remaining < sizeof(ch) || fread(ch, 1, sizeof(ch), fp) != sizeof(ch)) goto done;
+        uint32_t len = flc_u32(ch);
+        if (len < sizeof(ch) || len > remaining || len > n + 4096 || bytes + len > 64u * 1024u * 1024u) goto done;
+        bytes += len;
+        block = malloc(len - sizeof(ch) + 1);
+        if (!block || fread(block, 1, len - sizeof(ch), fp) != len - sizeof(ch) ||
+            !flc_decode(flc_u16(ch + 4), block, len - sizeof(ch), pixels, w, h, pal)) goto done;
+        free(block); block = NULL; remaining -= len;
+      }
+      if (fseek(fp, (long)remaining, SEEK_CUR)) goto done;
+      decoded++;
+    } else if (type == FLC_META && !memcmp(fh + 8, "PTA1", 4)) {
+      uint8_t m[FLC_META_SIZE];
+      if (metadata || size != sizeof(fh) + (uint32_t)count * FLC_META_SIZE ||
+          fseek(fp, (long)target * FLC_META_SIZE, SEEK_CUR) || fread(m, 1, sizeof(m), fp) != sizeof(m) ||
+          memcmp(m, "PTF1", 4) || fseek(fp, (long)(count - target - 1) * FLC_META_SIZE, SEEK_CUR)) goto done;
+      metadata = true; show_bg = m[45] != 0; paper = flc_u32(m + 48);
+      for (int i = 0; i < 256; i++) editing[i] = flc_u32(m + 60 + i * 4);
+    } else {
+      if (type == FLC_LAYERS) {
+        if (layered || (memcmp(fh + 8, "PTL5", 4) && memcmp(fh + 8, "PTL6", 4)) || fh[12] != IE_LAYER_COUNT) goto done;
+        layered = true; bg_visible = (fh[14] & (1u << IE_LAYER_BG)) != 0;
+      } else if (type == FLC_IMAGE && !memcmp(fh + 8, "PTI1", 4)) {
+        if (image_offset) goto done;
+        image_offset = ftell(fp); image_size = size - sizeof(fh);
+      }
+      if (fseek(fp, size - sizeof(fh), SEEK_CUR)) goto done;
+    }
+  }
+  if (decoded != target + 1 || !layered || !metadata) goto done;
+  // The compatibility palette is precomposited on its saved paper. An optional
+  // stock/photo background lives in the trailer; sample it only if visible.
+  uint8_t *photo = NULL;
+  if (image_offset > 0 && image_size > 24 && image_size <= 16u * 1024u * 1024u && bg_visible && show_bg) {
+    block = malloc(image_size);
+    if (block && !fseek(fp, image_offset, SEEK_SET) && fread(block, 1, image_size, fp) == image_size &&
+        !memcmp(block, "\x89PNG\r\n\x1a\n", 8) && !memcmp(block + 12, "IHDR", 4)) {
+      uint32_t iw = (uint32_t)block[16] << 24 | (uint32_t)block[17] << 16 | (uint32_t)block[18] << 8 | block[19];
+      uint32_t ih = (uint32_t)block[20] << 24 | (uint32_t)block[21] << 16 | (uint32_t)block[22] << 8 | block[23];
+      if (iw == (uint32_t)w && ih == (uint32_t)h) {
+        int pw = 0, ph = 0;
+        photo = load_image_memory(block, image_size, &pw, &ph);
+        if (photo && (pw != w || ph != h)) { image_free(photo); photo = NULL; }
+      }
+    }
+    free(block); block = NULL;
+  }
+  int tw = MIN(edge, w), th = MIN(edge, h);
+  if (w >= h) th = MAX(1, (int)((int64_t)h * tw / w));
+  else tw = MAX(1, (int)((int64_t)w * th / h));
+  thumb = malloc((size_t)tw * th * 4);
+  // Area-average the indexed frame directly, so thin ink survives thumbnail
+  // downscaling without a second full-size RGBA frame allocation.
+  if (thumb) for (int y = 0; y < th; y++) for (int x = 0; x < tw; x++) {
+    int x0 = (int)((int64_t)x * w / tw), x1 = (int)((int64_t)(x + 1) * w / tw);
+    int y0 = (int)((int64_t)y * h / th), y1 = (int)((int64_t)(y + 1) * h / th);
+    uint32_t sums[3] = {0};
+    for (int sy = y0; sy < y1; sy++) for (int sx = x0; sx < x1; sx++) {
+      size_t src = (size_t)sy * w + sx;
+      uint8_t index = pixels[src];
+      uint32_t color = pal[index];
+      uint8_t sample[] = {COLOR_R(color), COLOR_G(color), COLOR_B(color), 255};
+      if (photo) {
+        sample[0] = COLOR_R(paper); sample[1] = COLOR_G(paper); sample[2] = COLOR_B(paper);
+        ui_composite_srgba8(sample, photo + src * 4, 1.0f);
+        uint32_t overlay = editing[index];
+        uint8_t rgba[] = {COLOR_R(overlay), COLOR_G(overlay), COLOR_B(overlay), COLOR_A(overlay)};
+        if (index != 255) ui_composite_srgba8(sample, rgba, 1.0f);
+      }
+      for (int k = 0; k < 3; k++) sums[k] += sample[k];
+    }
+    uint32_t area = (x1 - x0) * (y1 - y0);
+    uint8_t *dst = thumb + ((size_t)y * tw + x) * 4;
+    for (int k = 0; k < 3; k++) dst[k] = (sums[k] + area/2) / area;
+    dst[3] = 255;
+  }
+  if (photo) image_free(photo);
+  if (thumb) { *out_w = tw; *out_h = th; }
+done:
+  fclose(fp); free(block); free(pixels);
+  return thumb;
+}
+#endif
+
 static bool flc_read_bank(anim_timeline_t *tl, const uint8_t *p, size_t size) {
   if (size < 12) return false;
   uint32_t count = flc_u32(p), exposures = flc_u32(p + 4), next = flc_u32(p + 8);

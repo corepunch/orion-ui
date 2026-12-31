@@ -617,7 +617,13 @@ void handle_menu_command(uint16_t id) {
 
     case ID_FILE_OPEN: {
       char path[512] = {0};
-      if (show_file_picker(g_app->menubar_win, false, path, sizeof(path))) {
+      bool browse = true, chosen = false;
+#if IMAGEEDITOR_BW && defined(AX_PLATFORM_IOS) && !defined(AX_PLATFORM_TVOS)
+      int result = pencil_project_browser(g_app->menubar_win, axIOSDocumentsDirectory(), path, sizeof(path));
+      browse = result == PENCIL_OPEN_BROWSE;
+      chosen = result == PENCIL_OPEN_PROJECT;
+#endif
+      if (chosen || (browse && show_file_picker(g_app->menubar_win, false, path, sizeof(path)))) {
         if (!imageeditor_open_file_path(path))
           message_box(g_app->menubar_win, "Could not open this file. It may be damaged or use an unsupported format.", "Open failed", MB_OK);
       }

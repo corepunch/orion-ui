@@ -153,13 +153,15 @@ result_t win_tilegrid(window_t *win, uint32_t msg, uint32_t wparam, void *lparam
       tilegrid_relayout(win);
       return true;
     case tgGetSelection: return g ? (result_t)g->selected : (result_t)-1;
-    case tgSetSelection:
-      if (g && (int)wparam < layout_child_count(win)) {
-        g->selected = (int)wparam;
-        tilegrid_sync_states(win);
-        window_ensure_rect_visible(win, window_scroll_rect_from_client(win, layout_child_at(win, (int)wparam)->frame), SB_VERT);
-      }
+    case tgSetSelection: {
+      int index = (int)wparam;
+      if (!g || index < -1 || index >= layout_child_count(win)) return false;
+      g->selected = index;
+      tilegrid_sync_states(win);
+      if (index >= 0)
+        window_ensure_rect_visible(win, window_scroll_rect_from_client(win, layout_child_at(win, index)->frame), SB_VERT);
       return true;
+    }
     case tgClear:
       while (win->children) destroy_window(win->children);
       if (g) g->selected = -1;

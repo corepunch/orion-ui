@@ -608,7 +608,7 @@ enum {
   cdnActivated,              // card -> parent (evCommand): double-click
   tgSetMinTileWidth,         // wparam = minimum tile width in pixels
   tgGetSelection,            // returns the selected tile index or -1
-  tgSetSelection,            // wparam = tile index; does not notify
+  tgSetSelection,            // wparam = tile index (-1 clears); does not notify
   tgClear,                   // destroys every tile and clears the selection
   tgnSelChange,              // tile grid -> root (evCommand): LOWORD = tile index, lparam = grid
   tgnActivate,               // tile grid -> root (evCommand): Enter or double-click on a tile

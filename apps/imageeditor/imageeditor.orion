@@ -350,6 +350,24 @@
     </databases>
 
     <forms>
+      <form name="project_browser" title="My Projects" width="700" height="500" spacing="8" padding="12">
+        <Label name="heading" text="My Projects" font="title" />
+        <TileGrid name="projects" spacing="8" padding="8 8 8 8" flags="WINDOW_NOTITLE | WINDOW_NOFILL | WINDOW_VSCROLL | WINDOW_FLEXSPACE" />
+        <Label name="empty" text="Your saved PencilTest projects will appear here." color="text-secondary" />
+        <StackView name="actions" orientation="horizontal" spacing="6">
+          <Button name="browse" text="Browse…" height="44" />
+          <Space name="flex" />
+          <Button name="cancel" text="Cancel" height="44" role="cancel" />
+          <Button name="open" text="Open" height="44" flags="BUTTON_DEFAULT" />
+        </StackView>
+      </form>
+
+      <form name="project_card" width="220" flags="WINDOW_NOTITLE | WINDOW_NOFILL" spacing="4" padding="0">
+        <ImageView name="preview" height="132" color="workspace-bg" />
+        <Label name="title" font="system" />
+        <Label name="detail" color="text-secondary" />
+      </form>
+
       <form name="animation_fps" title="Animation Speed" width="300" spacing="8" padding="8">
         <GridView name="fields" spacing="4">
           <Column name="labels" width="auto"><Label name="label" text="Frames per second (1–1000):" /></Column>
