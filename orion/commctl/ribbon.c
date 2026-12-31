@@ -400,6 +400,17 @@ static void rb_place_hosts(window_t *win, ribbon_state_t *st) {
     }
 }
 
+// Hosted controls take the ribbon's presentation classes (such as touch) as
+// well as their own ribbon class, so their metrics use the same style context.
+static void rb_style_hosts(const window_t *win, const ribbon_state_t *st) {
+  char classes[sizeof(win->style_class)];
+  if (win->style_class[0]) snprintf(classes, sizeof(classes), "ribbon %.56s", win->style_class);
+  else snprintf(classes, sizeof(classes), "ribbon");
+  for (int t = 0, flat = 0; st->def && t < st->def->tab_count; t++)
+    for (int i = 0, n = rb_tab_items(&st->def->tabs[t]); i < n; i++, flat++)
+      if (st->states[flat].host) window_set_style(st->states[flat].host, NULL, classes);
+}
+
 static void rb_relayout(window_t *win, ribbon_state_t *st) {
   st->laid_w = -1;
   st->hot = st->pressed = (rb_hit_t){RB_NONE, 0};
@@ -562,10 +573,10 @@ static bool rb_set_ribbon(window_t *win, ribbon_state_t *st, const ribbon_def_t 
           continue;
         }
         host->id = it->ident;
-        window_set_style(host, NULL, "ribbon");   // the sheet dresses a control for the ribbon's panel
         show_window(host, false);
         states[flat].host = host;
       }
+  rb_style_hosts(win, st);
   for (int t = 0; t < def->tab_count; t++)
     if (!def->tabs[t].context) { st->active = st->home = t; break; }
   rb_resized(win, st);
@@ -775,8 +786,10 @@ result_t win_ribbon(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
     case evPaint:
       rb_paint(win, st);
       return false;   // the hosted controls paint after
-    case evResize:
     case evThemeChanged:
+      rb_style_hosts(win, st);
+      // fall through to layout again at the new metrics
+    case evResize:
       rb_relayout(win, st);
       return true;
     case evDockMeasure:

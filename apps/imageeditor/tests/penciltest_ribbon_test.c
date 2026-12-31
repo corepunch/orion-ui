@@ -135,6 +135,68 @@ static void test_modes_and_tools(void) {
   PASS();
 }
 
+static void test_touch_palette_rows(void) {
+  TEST("iPad ribbon palettes are two rows of larger squares and narrow layouts can reach every colour");
+  canvas_doc_t *doc = ribbon_setup();
+  ASSERT_NOT_NULL(doc);
+  window_t *rb = g_app->ribbon_win;
+  ASSERT_TRUE(pencil_ribbon_select_mode(doc, ID_MODE_INK));
+  window_t *desktop_grid = hosted(ID_RIBBON_COLORS);
+  ASSERT_NOT_NULL(desktop_grid);
+  ASSERT_EQUAL(ui_px(ui_selector(desktop_grid, "SwatchGrid::swatch"), "width"), 12);
+  ASSERT_EQUAL(ui_px(ui_selector(desktop_grid, "SwatchGrid::swatch"), "height"), 12);
+  ASSERT_EQUAL(desktop_grid->frame.h, 26);
+  ASSERT_EQUAL(desktop_grid->frame.w, 222);
+  window_set_style(rb, NULL, "touch");
+  window_set_style(g_app->main_toolbar_win, NULL, "ribbon touch");
+  send_message(g_app->chrome_win, evDockChanged, 0, NULL);
+  const int widths[] = {768, 1024, 834, 1194, 390};
+  const int heights[] = {1024, 768, 1194, 834, 844};
+  const int modes[] = {ID_MODE_INK, ID_MODE_EFFECTS, ID_MODE_BACKGROUND};
+  const int grids[] = {ID_RIBBON_COLORS, ID_RIBBON_COLORS_EFFECTS, ID_RIBBON_COLORS_BACKGROUND};
+  int indices[256], count = 0;
+  for (int i = 0; i < doc->ipal.count; i++)
+    if (i != doc->ipal.transparent && COLOR_A(doc->ipal.entries[i])) indices[count++] = i;
+  ASSERT_EQUAL(count, 32);
+  for (int d = 0; d < ARRAY_LEN(widths); d++) {
+    ui_update_screen_size(widths[d] * UI_WINDOW_SCALE, heights[d] * UI_WINDOW_SCALE);
+    send_message(g_app->chrome_win, evDisplayChange, MAKEDWORD(widths[d], heights[d]), NULL);
+    for (int m = 0; m < (d == 4 ? 2 : ARRAY_LEN(modes)); m++) {
+      ASSERT_TRUE(pencil_ribbon_select_mode(doc, modes[m]));
+      window_t *grid = hosted(grids[m]);
+      ASSERT_NOT_NULL(grid);
+      ASSERT_TRUE(window_has_state(grid, WINDOW_STATE_VISIBLE));
+      int cell = ui_px(ui_selector(grid, "SwatchGrid::swatch"), "width");
+      int gap = ui_px(ui_selector(grid, "SwatchGrid"), "gap");
+      ASSERT(cell > ui_px("SwatchGrid::swatch", "width"), "touch squares grow rather than add rows");
+      ASSERT_EQUAL(cell, ui_px(ui_selector(grid, "SwatchGrid::swatch"), "height"));
+      ASSERT_EQUAL(grid->frame.h, 2 * cell + gap);
+      ASSERT(grid->frame.x >= 0 && grid->frame.x + grid->frame.w <= rb->frame.w, "palette fits ribbon");
+      int columns = 16;
+      if (grid->frame.w < 16 * (cell + gap) - gap) {
+        ASSERT_TRUE(d == 4 || m == 2); // narrow phones and the longer Background group may page
+        columns = (grid->frame.w - ui_px(ui_selector(grid, "SwatchGrid::pager"), "width")) / (cell + gap);
+        ASSERT(columns > 0, "at least one touch-sized column and pager fit");
+      }
+      ASSERT_TRUE(cmd_pencil_color(doc, indices[0]));
+      // Click each colour in both rows and use the actual pager to reach further pages.
+      for (int i = 0; i < count; i++) {
+        int slot = i % (2 * columns);
+        if (i && !slot) send_message(grid, evLeftButtonDown, MAKEDWORD(grid->frame.w - 3, grid->frame.h - 3), NULL);
+        int x = (slot % columns) * (cell + gap) + cell / 2;
+        int y = (slot / columns) * (cell + gap) + cell / 2;
+        send_message(grid, evLeftButtonDown, MAKEDWORD(x, y), NULL);
+        ASSERT_EQUAL(send_message(grid, swGetSel, 0, NULL), i);
+        ASSERT_EQUAL(g_app->fg_palette_idx, indices[i]);
+      }
+      printf("\n    %dx%d mode %d: %dx%d, %d columns per page, %dpx squares; 32/32 reachable\n",
+             widths[d], heights[d], m, grid->frame.w, grid->frame.h, columns, cell);
+    }
+  }
+  ribbon_teardown();
+  PASS();
+}
+
 static void test_sliders(void) {
   TEST("size and opacity use their own mode controls and Fill Gaps stays available in Tools");
   canvas_doc_t *doc = ribbon_setup();
@@ -548,6 +610,7 @@ int main(void) {
   TEST_START("Pencil Test ribbon");
   test_ribbon_and_timeline_chrome();
   test_modes_and_tools();
+  test_touch_palette_rows();
   test_mode_tutorial();
   test_mode_labels_fit();
   test_sliders();

@@ -704,7 +704,7 @@ In a toolbar use `TOOLBAR_ITEM_SEGMENTED` (see [toolbars.md](toolbars.md)).
 ## SwatchGrid
 
 A palette as a grid of colour swatches, one of them selected. It fills its
-height with rows and takes the columns its colours need, up to `--max-columns`;
+height with rows (up to `--max-rows` when nonzero) and takes the columns its colours need, up to `--max-columns`;
 the rest are on further pages, reached from the pager at its trailing edge or
 with the wheel. It answers `evMeasure` for a given height, and for a given
 width narrows and pages.
@@ -719,12 +719,13 @@ case evCommand: if (HIWORD(wparam) == swnSelChange) index = (int)send_message(lp
 
 | Selector | |
 |---|---|
-| `SwatchGrid` | `gap` between swatches, `--max-columns` |
+| `SwatchGrid` | `gap` between swatches, `--max-columns`, `--max-rows` (0 = height determines rows) |
 | `SwatchGrid::swatch` | `width`, `height`, `border-radius`; the frame over the colour (`:hover`, `:checked`, `:disabled`); `--checked-inset` between the chosen swatch's colour and its ring |
 | `SwatchGrid::pager` | `width`; the two page buttons (`:hover`, `:disabled`) |
 
 A swatch's tooltip is its colour as `#RRGGBB`. A disabled grid fades its
-colours and selects nothing. Pencil Test hosts one in its ribbon.
+colours and selects nothing. Pencil Test hosts one in its ribbon: the standard
+touch ribbon uses 20px square swatches in two rows and pages only when needed.
 
 ## Console
 
