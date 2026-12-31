@@ -514,6 +514,8 @@ $(PLATFORM_LIB): $(PLATFORM_SRCS) | $(LIB_DIR)
 	@$(MAKE) -B -s -C $(PLATFORM_DIR) OUTDIR=$(abspath $(LIB_DIR)) ARCH="$(ARCH)"
 
 # ── Shared assets ────────────────────────────────────────────────────────
+# Optional original Pencil Test coloring pack; never copied to the checkout.
+export PENCILTEST_EXAMPLE_DIR
 HELP_APPS = $(notdir $(patsubst %/help/,%,$(dir $(wildcard $(APPS)/*/help/book.xml))))
 HELP_BOOKS = $(foreach app,$(HELP_APPS),$(SHARE_DIR)/$(app)/$(app).ohlp)
 
@@ -542,6 +544,7 @@ share: $(HELP_BOOKS) | $(SHARE_DIR)
 	  mkdir -p $(SHARE_DIR)/$$name/$$variant; \
 	  cp -R $$dir/. $(SHARE_DIR)/$$name/$$variant/; \
 	done
+	@python3 -I tools/penciltest_examples.py "$(SHARE_DIR)/imageeditor/penciltest"
 	@python3 -I $(APPS)/ledger/tools/prune_staged_profiles.py "$(SHARE_DIR)" "$(APPS)/ledger/share/configurations"
 	@# Clean stale metadata only for the current bundled profiles when upgrading an existing build tree.
 	@for profile in $(APPS)/ledger/share/configurations/*/configuration.lua; do \
@@ -763,6 +766,7 @@ test: share $(TEST_BINS) lua-docs-check launch-check
 	@python3 -B tools/test_app_sources.py
 	@python3 -B -m unittest discover -s packaging/macos -p 'test_*.py'
 	@python3 -B -m unittest discover -s tools/ipad -p 'test_*.py'
+	@python3 -B tools/test_penciltest_examples.py
 	@echo "Running tests..."
 	python3 apps/ledger/tests/test_1cd_extract.py
 	python3 apps/ledger/tests/test_1cd_stage.py

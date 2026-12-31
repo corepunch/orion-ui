@@ -798,6 +798,13 @@ window_t *create_tool_palette_window(void);
 window_t *create_main_toolbar_window(void);
 result_t main_toolbar_proc(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 void imageeditor_sync_main_toolbar(void);
+#if IMAGEEDITOR_BW
+bool imageeditor_coloring_example_available(uint16_t id);
+int imageeditor_filter_coloring_menu(const menu_item_t *items, int count,
+                                     menu_item_t *output, menu_item_t *examples);
+void imageeditor_configure_coloring_menu(void);
+#endif
+
 window_t *create_tool_options_window(void);
 window_t *create_color_palette_window(void);
 

@@ -35,6 +35,9 @@ static void create_app_windows(hinstance_t hinstance) {
   create_pencil_ribbon(hinstance);
   return;
 #elif defined(BUILD_AS_GEM)
+#if IMAGEEDITOR_BW
+  imageeditor_configure_coloring_menu();
+#endif
   g_app->menubar_win = set_app_menu(editor_menubar_proc, kMenus, kNumMenus,
                                     handle_menu_command, hinstance);
   g_app->chrome_win = create_application_chrome("Image Editor Chrome", NULL, NULL, 0,
