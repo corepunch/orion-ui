@@ -1,22 +1,28 @@
 #!/usr/bin/env python3
 """Build the lettered issue and its interactive artwork into one CBZ."""
+import argparse
+import hashlib
+import json
+import os
+import tempfile
 from functools import lru_cache
 from io import BytesIO
 from pathlib import Path
-from zipfile import ZIP_STORED, ZipFile
+from zipfile import ZIP_STORED, ZipFile, ZipInfo
 from xml.etree import ElementTree
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 APP = Path(__file__).resolve().parents[1]
-ART = APP / "art/fog-comic"
-TARGET = APP / "share/books/the-boat-in-the-fog.cbz"
+RECIPE = APP / "art/fog-comic"
+ART = None
+BOOK_NAME = "the-boat-in-the-fog.cbz"
 FACE = ImageFont.truetype(str(APP.parents[1] / "share/fonts/BalsamiqSans-Bold.ttf"), 28)
 PAPER = "#fff7e4"
 INK = "#29241e"
 PAGE = (900, 1320)
 GUTTER = 7
-STORY = ElementTree.parse(ART / "story.xml").getroot()
+STORY = ElementTree.parse(RECIPE / "story.xml").getroot()
 BUBBLE_ANCHORS = {"dock": 66, "lesson": 33, "point": 72, "lantern": 60, "sail": 78, "harbor": 30}
 NEW_SHEETS = ("moorings", "lantern-walk", "search", "return", "home")
 AUTHORED_INK = {"lantern-walk-2", "lantern-walk-5", "search-2", "search-5", "home-2", "home-5"}
@@ -195,31 +201,94 @@ def pages(story_pages):
         yield page
 
 
-def main():
+def checked_assets(art_dir):
+    """Use only the explicitly manifested inputs, never incidental extra files."""
+    manifest = json.loads((RECIPE / "source-manifest.json").read_text())
+    if manifest["format"] != 1:
+        raise ValueError("Unsupported authoring manifest")
+    assets = []
+    for item in manifest["assets"]:
+        name = item["name"]
+        if Path(name).name != name or Path(name).suffix not in (".jpg", ".png"):
+            raise ValueError(f"Invalid asset name: {name}")
+        path = art_dir / name
+        if not path.is_file():
+            raise ValueError(f"Missing authoring master: {path}")
+        data = path.read_bytes()
+        if len(data) != item["bytes"] or hashlib.sha256(data).hexdigest() != item["sha256"]:
+            raise ValueError(f"Authoring master does not match source-manifest.json: {path}")
+        assets.append(path)
+    needed = {name for name, _, _ in SHOTS.values()} | {PREVIEW_INK, "cover.jpg", "rowboat.png"}
+    if len(assets) != len(needed) or {a.name for a in assets} != needed:
+        raise ValueError("Authoring manifest must match the recipe's exact input image set")
+    return sorted(assets)
+
+
+def write_member(cbz, name, data):
+    # Fixed ZIP metadata eliminates clock, source mtime and chmod differences.
+    info = ZipInfo(name, (1980, 1, 1, 0, 0, 0))
+    info.create_system = 3
+    info.external_attr = 0o100644 << 16
+    cbz.writestr(info, data, compress_type=ZIP_STORED)
+
+
+def render_cbz(target, assets):
     story_pages = STORY.findall("page")
     if not len(story_pages) or len(story_pages) % 2 or STORY[0].tag != "cover":
         raise ValueError("Expected a cover and pairs of facing story pages")
     for i in range(0, len(story_pages), 2):
         if sum(is_paintable(panel) for page in story_pages[i:i + 2] for panel in page.findall("panel")) != 1:
             raise ValueError(f"Spread {i // 2 + 1} must have exactly one coloring panel")
-    TARGET.parent.mkdir(parents=True, exist_ok=True)
-    with ZipFile(TARGET, "w", ZIP_STORED) as cbz:
+    with ZipFile(target, "w", ZIP_STORED) as cbz:
         for i, page in enumerate(pages(story_pages), 1):
             data = BytesIO()
             page.save(data, "JPEG", quality=92, optimize=True)
-            cbz.writestr(f"{i:02}.jpg", data.getvalue())
-        cbz.writestr("ComicInfo.xml", '<?xml version="1.0" encoding="UTF-8"?>\n'
+            write_member(cbz, f"{i:02}.jpg", data.getvalue())
+        write_member(cbz, "ComicInfo.xml", '<?xml version="1.0" encoding="UTF-8"?>\n'
                      f'<ComicInfo><Title>The Boat in the Fog</Title><PageCount>{len(story_pages) + 1}</PageCount>'
                      '<LanguageISO>en</LanguageISO></ComicInfo>\n')
-        cbz.write(ART / "story.xml", "orion/story.xml")
-        for asset in sorted(ART.iterdir()):
-            if asset.suffix in (".jpg", ".png") and asset.name != PREVIEW_INK:
-                cbz.write(asset, f"orion/{asset.stem}.art")
+        write_member(cbz, "orion/story.xml", (RECIPE / "story.xml").read_bytes())
+        for asset in assets:
+            if asset.name != PREVIEW_INK:
+                write_member(cbz, f"orion/{asset.stem}.art", asset.read_bytes())
         painted = sorted({panel.attrib["shot"] for panel in STORY.iter("panel") if is_paintable(panel)})
         for name in painted:
             data = BytesIO()
             lineart(name).save(data, "PNG", optimize=True)
-            cbz.writestr(f"orion/lineart/{name}.art", data.getvalue())
+            write_member(cbz, f"orion/lineart/{name}.art", data.getvalue())
+
+
+def main():
+    global ART
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--art-dir", type=Path, default=os.environ.get("COMICS_ARCHIVE_DIR"),
+                        help="External directory containing the exact source-manifest.json image masters; defaults to COMICS_ARCHIVE_DIR")
+    parser.add_argument("--output", type=Path, help="Output CBZ; defaults to COMICS_BOOK_DIR/the-boat-in-the-fog.cbz")
+    args = parser.parse_args()
+    if not args.art_dir:
+        parser.error("Restore the external Comics authoring masters and set --art-dir or COMICS_ARCHIVE_DIR")
+    ART = args.art_dir.resolve()
+    try:
+        assets = checked_assets(ART)
+    except (OSError, ValueError, KeyError) as error:
+        parser.error(str(error))
+    target = args.output
+    if target is None:
+        book_dir = os.environ.get("COMICS_BOOK_DIR")
+        if not book_dir:
+            parser.error("Set --output or COMICS_BOOK_DIR to publish outside the source checkout")
+        target = Path(book_dir) / BOOK_NAME
+    target = target.resolve()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    # A failed publication must not replace the already shipped archive.
+    fd, temporary = tempfile.mkstemp(prefix=target.name + ".", suffix=".tmp", dir=target.parent)
+    os.close(fd)
+    try:
+        render_cbz(temporary, assets)
+        os.chmod(temporary, 0o644)
+        os.replace(temporary, target)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

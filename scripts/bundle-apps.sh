@@ -32,6 +32,9 @@ case $platform in
   *) echo "bundle-apps: unknown platform $platform" >&2; exit 2 ;;
 esac
 
+if [ $# -gt 0 ]; then apps="$*"; else apps=$(cut -f1 packaging/packages.tsv); fi
+case " $apps " in *" comics "*) python3 -I tools/comics_book.py --check ;; esac
+
 mkdir -p "$output"
 output=$(cd "$output" && pwd)
 stage=$(mktemp -d "${TMPDIR:-/tmp}/orion-bundle.XXXXXX")
@@ -45,7 +48,6 @@ if [ "$os" != macos ]; then
     --source-configurations "$PWD/apps/ledger/share/configurations"
 fi
 
-if [ $# -gt 0 ]; then apps="$*"; else apps=$(cut -f1 packaging/packages.tsv); fi
 core_libs="libkernel libuser libcommctl libcommdlg libscript libplatform"
 
 sha256_line() {

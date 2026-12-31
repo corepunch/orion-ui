@@ -10,6 +10,9 @@ import subprocess
 import sys
 import tempfile
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
+from comics_book import NAME as COMICS_BOOK_NAME, verify_book
+
 
 SYSTEM_PREFIXES = ('/System/Library/', '/usr/lib/', '/Library/Apple/System/Library/')
 LEDGER_SMOKE_NAME = 'Ledger Sandbox Smoke.app'
@@ -252,6 +255,11 @@ def make_bundle(args):
         raise SystemExit('Expected both the built executable and app icon PNG')
     if not (args.share / 'orion').is_dir():
         raise SystemExit(f'Missing built framework resources: {args.share / "orion"}')
+    if args.source == 'comics':
+        try:
+            verify_book(args.share / 'comics/books' / COMICS_BOOK_NAME)
+        except (OSError, ValueError, KeyError) as error:
+            raise SystemExit(f'Stage the published Comics book with COMICS_BOOK_DIR: {error}')
     for tool in ('codesign', 'file', 'iconutil', 'install_name_tool', 'otool', 'sips'):
         if not shutil.which(tool):
             raise SystemExit(f'Required macOS packaging tool not found: {tool}')

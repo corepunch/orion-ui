@@ -1,0 +1,66 @@
+{
+  "format": 1,
+  "description": "Original authoring image masters for The Boat in the Fog. Restore these exact bytes from the external archive for the reproducible CBZ recipe.",
+  "assets": [
+    {
+      "name": "cover.jpg",
+      "bytes": 849030,
+      "sha256": "b210dfb3925ef5af809532855a49056166cf19d42fbc2bc0d57e125e2b71de7f"
+    },
+    {
+      "name": "harbor.jpg",
+      "bytes": 539506,
+      "sha256": "3c65800e8ba28c517fd8e2e88e8113f073932894e4c8b218de6daf1f84250b09"
+    },
+    {
+      "name": "home.jpg",
+      "bytes": 1240207,
+      "sha256": "8d747398dce7044083a989c4e93cb5f76da97842eb6757536d7d62bb738ef88a"
+    },
+    {
+      "name": "inserts.jpg",
+      "bytes": 909274,
+      "sha256": "e637fdf5ad1bd56752a323061462109c96d63677d18c5e3d948af36da92da9c6"
+    },
+    {
+      "name": "lantern-walk.jpg",
+      "bytes": 1161664,
+      "sha256": "ae583358475503f740e42a1483b7af8a91fb7f666aa7404bc7f225ed58c0853a"
+    },
+    {
+      "name": "moorings.jpg",
+      "bytes": 1136413,
+      "sha256": "aa335daf87f1d69b532b9343653c5fbe64abba14fecdac74b732d018fcb077d9"
+    },
+    {
+      "name": "panels.jpg",
+      "bytes": 889383,
+      "sha256": "d353d4c7016b61da38cb65b3effde0ab934e377987a79077cddbf011bfd69dc5"
+    },
+    {
+      "name": "preview-ink.png",
+      "bytes": 2422388,
+      "sha256": "80d0a71f1e301fa15935e2f6f54c0800f15170288a17aeaf48438f058769830f"
+    },
+    {
+      "name": "return.jpg",
+      "bytes": 1145494,
+      "sha256": "a190ad2dedb4ba94c993cc62ad1327148dfb7ee33ce17e8f50ee011de7341c8e"
+    },
+    {
+      "name": "rowboat.png",
+      "bytes": 503899,
+      "sha256": "00aad1f909a9b9ba147319bb42a5d467c18064ed5060a638f2360391e9aed07f"
+    },
+    {
+      "name": "search.jpg",
+      "bytes": 1073417,
+      "sha256": "55235b8aae7e39bc9df18e9c2aafc28e8888ebbc6fb40b7943481d696a17f1cc"
+    }
+  ],
+  "published_book": {
+    "name": "the-boat-in-the-fog.cbz",
+    "bytes": 17830994,
+    "sha256": "ca4cdca9e7eaa36c9c1ce8beefa2b272dcc5818092bad24ef4d3a67b5f843773"
+  }
+}

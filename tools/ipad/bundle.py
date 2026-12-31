@@ -11,6 +11,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from penciltest_examples import stage_examples
+from comics_book import configured_book, stage_book
 
 
 def toolchain_metadata(sdk):
@@ -145,6 +146,11 @@ def main():
         icon = root / 'packaging/ipad/icons' / (args.app + '.png')
     if not icon.is_file():
         raise SystemExit('Missing app icon: ' + str(icon))
+    if args.app == 'comics':
+        try:
+            configured_book(required=True, root=root)
+        except (OSError, ValueError, KeyError) as error:
+            raise SystemExit(str(error))
     if target.exists():
         shutil.rmtree(target)
     target.mkdir(parents=True)
@@ -159,6 +165,8 @@ def main():
         shutil.copytree(root / 'apps' / source / args.app / 'share', target / 'share' / source / args.app)
     if args.app == 'penciltest':
         stage_examples(target / 'share/imageeditor/penciltest')
+    if args.app == 'comics':
+        stage_book(target / 'share/comics', required=True, root=root)
     shutil.copy2(args.binary, target / args.app)
     phone = args.family == 'iphone'
     ipad = args.family == 'ipad'

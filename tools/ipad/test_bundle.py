@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Fast bundle metadata and catalog checks; image tools are mocked."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -12,6 +13,7 @@ from unittest.mock import patch
 
 import bundle
 from penciltest_examples import EXAMPLES
+from comics_book import NAME as COMICS_BOOK
 
 
 class BundleTests(unittest.TestCase):
@@ -37,6 +39,15 @@ class BundleTests(unittest.TestCase):
             privacy.parent.mkdir(parents=True, exist_ok=True)
             privacy.write_bytes((Path(__file__).resolve().parents[2] /
                                  'packaging/ipad/PencilTestPrivacy.xcprivacy').read_bytes())
+        if app == 'comics':
+            icon = root / 'apps/comics/share/icon.png'
+            icon.parent.mkdir(parents=True, exist_ok=True)
+            icon.touch()
+            manifest = root / 'apps/comics/art/fog-comic/source-manifest.json'
+            manifest.parent.mkdir(parents=True, exist_ok=True)
+            data = b'published Comics book'
+            manifest.write_text(json.dumps({'published_book': {'name': COMICS_BOOK,
+                'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()}}))
         target = directory / (app + '.app')
         binary = directory / 'Jamsheet'
         binary.write_bytes(b'fake executable')
@@ -92,6 +103,30 @@ class BundleTests(unittest.TestCase):
                 target, _ = self.run_bundle(root, 'iphonesimulator', 'ipad', 'penciltest')
             self.assertEqual((examples / 'index.txt').read_text(), '')
             self.assertEqual(list(examples.glob('*.ptf')), [])
+
+    def test_comics_requires_exact_external_release_book(self):
+        with tempfile.TemporaryDirectory(prefix='orion comics bundle ') as temp:
+            root = Path(temp)
+            pack = root / 'External Books'
+            pack.mkdir()
+            book = pack / COMICS_BOOK
+            book.write_bytes(b'published Comics book')
+            target = root / 'comics.app'
+            target.mkdir()
+            old = target / 'keep.txt'
+            old.write_text('leave intact until validated')
+            with patch.dict(os.environ, {'COMICS_BOOK_DIR': ''}):
+                with self.assertRaisesRegex(SystemExit, 'Set COMICS_BOOK_DIR'):
+                    self.run_bundle(root, 'iphonesimulator', 'ipad', 'comics')
+                self.assertTrue(old.is_file())
+            with patch.dict(os.environ, {'COMICS_BOOK_DIR': str(pack)}):
+                target, _ = self.run_bundle(root, 'iphonesimulator', 'ipad', 'comics')
+                staged = target / 'share/comics/books' / COMICS_BOOK
+                self.assertEqual(staged.read_bytes(), book.read_bytes())
+                book.write_bytes(b'corrupt candidate')
+                with self.assertRaisesRegex(SystemExit, 'does not match'):
+                    self.run_bundle(root, 'iphonesimulator', 'ipad', 'comics')
+                self.assertEqual(staged.read_bytes(), b'published Comics book')
 
     def test_tvos_bundle_has_tv_metadata_locales_and_brand_catalog(self):
         with tempfile.TemporaryDirectory(prefix='orion tv bundle ') as temp:
