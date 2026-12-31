@@ -34,11 +34,14 @@ before creating more than 500 MB locally.
 
 ## Media and generated artifacts
 
-Keep Git for source, reproducible recipes, and intentionally shipped runtime assets.
+Keep Git for source, reproducible recipes, and small canonical runtime asset inputs.
+Generated distributable content such as CBZ books is staged from a verified external
+pack during packaging; do not track the generated bundle itself.
 Do not commit rendered reels, review/animation captures, QA screenshots/videos,
 temporary exports, or unused source composites. Emit them under ignored build/output
 paths or an explicitly selected external asset directory. Use CI artifacts for
 transient review output and the project's external archive for retained originals.
 Store regeneration commands and small manifests in source; preserve attribution and
-licenses. Never remove a required shipped asset or test input merely because it was
-generated. Before committing media, verify the intended runtime consumer and size.
+licenses. Do not silently remove required content from a release or weaken tests: verify
+the external pack or regeneration step before packaging. Before committing media,
+verify the intended runtime consumer and size.
