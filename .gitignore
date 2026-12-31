@@ -116,3 +116,6 @@ packaging/android/project/.gradle/
 # Pencil Test projects are external working materials, not source fixtures.
 *.ptf
 *.ptf.gz
+
+# External Scener review archive: retain only current review evidence in Git.
+/apps/scener/characters/review/history/
