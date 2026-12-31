@@ -83,7 +83,8 @@ static void test_localized_help(void) {
     {"ru",    "build/share/ledger/ledger.ohlp",       "reports",   "Справка Ledger",     "Оборотно-сальдовая ведомость", "ДЕБЕТОВЫЙ"},
     {"de-CH", "build/share/ledger/ledger.ohlp",       "journal",   "Ledger-Hilfe",      "Das Belegjournal prüfen",      "GELÖSCHTER"},
     {"ru-RU", "build/share/gitclient/gitclient.ohlp", "conflicts", "Справка Git Client", "Разрешение конфликтов",       "РЕШЁННЫЙ"},
-    {"de",    "build/share/gitclient/gitclient.ohlp", "history",   "Git Client Help",   "Read history and inspect a diff", "SIDE-BY-SIDE"},
+    {"de",    "build/share/gitclient/gitclient.ohlp", "history",   "Git Client-Hilfe",  "Verlauf lesen und Diffs prüfen", "NEBENEINANDER"},
+    {"nl",    "build/share/gitclient/gitclient.ohlp", "history",   "Git Client Help",   "Read history and inspect a diff", "SIDE-BY-SIDE"},
   };
   window_t *owner = create_window("Owner", 0, MAKERECT(0, 0, 960, 720), NULL, help_test_owner, 0, NULL);
   for (size_t i = 0; i < ARRAY_LEN(editions); i++) {
