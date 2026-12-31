@@ -119,3 +119,9 @@ packaging/android/project/.gradle/
 
 # External Scener review archive: retain only current review evidence in Git.
 /apps/scener/characters/review/history/
+
+# Generated media and QA/review output. Runtime assets are kept in explicit source paths.
+/artifacts/
+/renders/
+/review-output/
+/test-output/

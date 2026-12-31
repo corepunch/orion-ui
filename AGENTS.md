@@ -31,3 +31,14 @@ when possible. Keep caches there and preserve masters in persistent storage.
 Record locations and reproduction steps. Download only required deliverables.
 If local hardware is required or cloud execution is unavailable, explain why
 before creating more than 500 MB locally.
+
+## Media and generated artifacts
+
+Keep Git for source, reproducible recipes, and intentionally shipped runtime assets.
+Do not commit rendered reels, review/animation captures, QA screenshots/videos,
+temporary exports, or unused source composites. Emit them under ignored build/output
+paths or an explicitly selected external asset directory. Use CI artifacts for
+transient review output and the project's external archive for retained originals.
+Store regeneration commands and small manifests in source; preserve attribution and
+licenses. Never remove a required shipped asset or test input merely because it was
+generated. Before committing media, verify the intended runtime consumer and size.
