@@ -165,4 +165,67 @@
   <string source="Previous Frame" where="code">Vorheriges Bild</string>
   <string source="Next Frame" where="code">Nächstes Bild</string>
   <string source="Flipbook Mini" where="code">Mini-Daumenkino</string>
+  <!-- Exact tooltip keys (including dynamically formatted tips). -->
+  <string source="%s: %d">%s: %d</string>
+  <string source="Animation speed: click to change">Animationstempo: zum Ändern klicken</string>
+  <string source="Antialias selection edges">Auswahlkanten glätten</string>
+  <string source="Background: the same on every frame">Hintergrund: in jedem Bild gleich</string>
+  <string source="Brush size">Pinselgröße</string>
+  <string source="Color %d: #%02X%02X%02X">Farbe %d: #%02X%02X%02X</string>
+  <string source="Color: ink and paint, over the pencil">Farbe: Tusche und Farbe über der Skizze</string>
+  <string source="Current frame">Aktuelles Bild</string>
+  <string source="Delete frame (Shift+Delete / Shift+Backspace)">Bild löschen (Shift+Entf / Shift+Rücktaste)</string>
+  <string source="Delete layer">Ebene löschen</string>
+  <string source="Duplicate frame (D)">Bild duplizieren (D)</string>
+  <string source="Duplicate layer">Ebene duplizieren</string>
+  <string source="Ellipse">Ellipse</string>
+  <string source="Eyedropper">Pipette</string>
+  <string source="FX: in front of everything">FX: vor allen Ebenen</string>
+  <string source="Filled — click for outline">Gefüllt – für Umriss klicken</string>
+  <string source="Fit on screen">An Bildschirm anpassen</string>
+  <string source="Foreground / background colors">Vorder- / Hintergrundfarben</string>
+  <string source="Frame %d of %d · Cel %u · %d ms: click for the exposure sheet">Bild %d von %d · Cel %u · %d ms: zur X-Sheet klicken</string>
+  <string source="GIF">GIF</string>
+  <string source="Gap %s">Lücke %s</string>
+  <string source="Gap detection">Lückenerkennung</string>
+  <string source="Hand">Hand</string>
+  <string source="Line">Linie</string>
+  <string source="Magic Wand">Zauberstab</string>
+  <string source="Magnifier">Lupe</string>
+  <string source="Move layer down">Ebene nach unten</string>
+  <string source="Move layer up">Ebene nach oben</string>
+  <string source="New frame (N)">Neues Bild (N)</string>
+  <string source="New image">Neues Bild</string>
+  <string source="New layer">Neue Ebene</string>
+  <string source="Next frame (Right)">Nächstes Bild (Rechts)</string>
+  <string source="Next palette colors">Nächste Palettenfarben</string>
+  <string source="No animation">Keine Animation</string>
+  <string source="Onion skin">Zwiebelschale</string>
+  <string source="Opacity (%)">Deckkraft (%)</string>
+  <string source="Open image">Bild öffnen</string>
+  <string source="Outline — click to fill">Umriss – zum Füllen klicken</string>
+  <string source="Pencil opacity">Stiftdeckkraft</string>
+  <string source="Pencil: the rough sketch">Stift: die grobe Skizze</string>
+  <string source="Play / pause (Space)">Wiedergabe / Pause (Leertaste)</string>
+  <string source="Polygon">Polygon</string>
+  <string source="Previous frame (Left)">Vorheriges Bild (Links)</string>
+  <string source="Previous palette colors">Vorherige Palettenfarben</string>
+  <string source="Rectangle">Rechteck</string>
+  <string source="Rounded rectangle">Abgerundetes Rechteck</string>
+  <string source="Save image">Bild speichern</string>
+  <string source="Save image as...">Bild speichern unter...</string>
+  <string source="Select frame; drag to reorder">Bild auswählen; zum Umsortieren ziehen</string>
+  <string source="Selection overlay color">Farbe der Auswahlanzeige</string>
+  <string source="Selection tolerance">Auswahltoleranz</string>
+  <string source="Shapes">Formen</string>
+  <string source="Size (px)">Größe (px)</string>
+  <string source="Spraypaint">Sprühfarbe</string>
+  <string source="Text">Text</string>
+  <string source="Toggle background">Hintergrund ein-/ausblenden</string>
+  <string source="Toggle mask view">Maskenansicht umschalten</string>
+  <string source="Tolerance">Toleranz</string>
+  <string source="Zoom">Zoom</string>
+  <string source="Zoom in">Vergrößern</string>
+  <string source="Zoom out">Verkleinern</string>
+  <string source="Zoom to 100%">Zoom auf 100 %</string>
 </strings>

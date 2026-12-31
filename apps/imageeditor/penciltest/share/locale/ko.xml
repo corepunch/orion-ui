@@ -165,4 +165,67 @@
   <string source="Previous Frame" where="code">이전 프레임</string>
   <string source="Next Frame" where="code">다음 프레임</string>
   <string source="Flipbook Mini" where="code">미니 플립북</string>
+  <!-- Exact tooltip keys (including dynamically formatted tips). -->
+  <string source="%s: %d">%s: %d</string>
+  <string source="Animation speed: click to change">애니메이션 속도: 클릭하여 변경</string>
+  <string source="Antialias selection edges">선택 영역 가장자리 부드럽게</string>
+  <string source="Background: the same on every frame">배경: 모든 프레임에서 동일</string>
+  <string source="Brush size">브러시 크기</string>
+  <string source="Color %d: #%02X%02X%02X">색상 %d: #%02X%02X%02X</string>
+  <string source="Color: ink and paint, over the pencil">색상: 스케치 위에 잉크와 채색</string>
+  <string source="Current frame">현재 프레임</string>
+  <string source="Delete frame (Shift+Delete / Shift+Backspace)">프레임 삭제 (Shift+Delete / Shift+Backspace)</string>
+  <string source="Delete layer">레이어 삭제</string>
+  <string source="Duplicate frame (D)">프레임 복제 (D)</string>
+  <string source="Duplicate layer">레이어 복제</string>
+  <string source="Ellipse">타원</string>
+  <string source="Eyedropper">스포이트</string>
+  <string source="FX: in front of everything">FX: 모든 레이어 앞</string>
+  <string source="Filled — click for outline">채우기: 클릭하여 윤곽선으로</string>
+  <string source="Fit on screen">화면에 맞추기</string>
+  <string source="Foreground / background colors">전경색 / 배경색</string>
+  <string source="Frame %d of %d · Cel %u · %d ms: click for the exposure sheet">프레임 %d / %d · 셀 %u · %d ms: 클릭하여 노출 시트 열기</string>
+  <string source="GIF">GIF</string>
+  <string source="Gap %s">간격 %s</string>
+  <string source="Gap detection">틈 감지</string>
+  <string source="Hand">손</string>
+  <string source="Line">직선</string>
+  <string source="Magic Wand">마술봉</string>
+  <string source="Magnifier">돋보기</string>
+  <string source="Move layer down">레이어 아래로</string>
+  <string source="Move layer up">레이어 위로</string>
+  <string source="New frame (N)">새 프레임 (N)</string>
+  <string source="New image">새 이미지</string>
+  <string source="New layer">새 레이어</string>
+  <string source="Next frame (Right)">다음 프레임 (오른쪽)</string>
+  <string source="Next palette colors">다음 팔레트 색상</string>
+  <string source="No animation">애니메이션 없음</string>
+  <string source="Onion skin">어니언 스킨</string>
+  <string source="Opacity (%)">불투명도 (%)</string>
+  <string source="Open image">이미지 열기</string>
+  <string source="Outline — click to fill">윤곽선: 클릭하여 채우기</string>
+  <string source="Pencil opacity">연필 불투명도</string>
+  <string source="Pencil: the rough sketch">연필: 밑그림</string>
+  <string source="Play / pause (Space)">재생 / 일시 정지 (Space)</string>
+  <string source="Polygon">다각형</string>
+  <string source="Previous frame (Left)">이전 프레임 (왼쪽)</string>
+  <string source="Previous palette colors">이전 팔레트 색상</string>
+  <string source="Rectangle">사각형</string>
+  <string source="Rounded rectangle">둥근 사각형</string>
+  <string source="Save image">이미지 저장</string>
+  <string source="Save image as...">이미지 다른 이름으로 저장...</string>
+  <string source="Select frame; drag to reorder">프레임 선택; 드래그하여 순서 변경</string>
+  <string source="Selection overlay color">선택 영역 오버레이 색상</string>
+  <string source="Selection tolerance">선택 영역 허용치</string>
+  <string source="Shapes">도형</string>
+  <string source="Size (px)">크기 (px)</string>
+  <string source="Spraypaint">스프레이</string>
+  <string source="Text">텍스트</string>
+  <string source="Toggle background">배경 표시 전환</string>
+  <string source="Toggle mask view">마스크 보기 전환</string>
+  <string source="Tolerance">허용치</string>
+  <string source="Zoom">확대/축소</string>
+  <string source="Zoom in">확대</string>
+  <string source="Zoom out">축소</string>
+  <string source="Zoom to 100%">100%로 확대/축소</string>
 </strings>

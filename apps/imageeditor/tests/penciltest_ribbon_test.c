@@ -728,8 +728,47 @@ static void test_bouncing_ball_example(void) {
   PASS();
 }
 
+static void test_localized_playback_tooltips(void) {
+  TEST("all nine app languages populate real Quick Access and Flipbook Mini tooltips");
+  const char *languages[] = {"de", "es", "fr", "it", "ja", "ko", "pt-BR", "ru", "zh-Hans"};
+  const char *mini_keys[] = {"Play / Pause", "Scrub frames", "Previous Frame", "Next Frame"};
+  const struct { int ident; const char *key; } quick_keys[] = {
+    {ID_FILE_SAVE, "Save"}, {ID_EDIT_UNDO, "Undo"}, {ID_EDIT_REDO, "Redo"},
+    {ID_ANIM_PREV_FRAME, "Previous Frame"}, {ID_ANIM_PLAY, "Play / Pause"},
+    {ID_ANIM_NEXT_FRAME, "Next Frame"}, {ID_ANIM_NEW_FRAME, "New Frame"},
+    {ID_ANIM_TRACE, "Onion skin"}, {ID_ANIM_FLIPBOOK_MINI, "Flipbook Mini"}
+  };
+  for (int l = 0; l < ARRAY_LEN(languages); l++) {
+    ASSERT_TRUE(ui_set_language(languages[l]));
+    ASSERT_TRUE(ui_add_string_catalog_dir("share/locale"));
+    ASSERT_TRUE(ui_add_string_catalog_dir("apps/imageeditor/penciltest/share/locale"));
+    ASSERT_NOT_NULL(ribbon_setup());
+    window_t *quick = g_app->main_toolbar_win;
+    for (int i = 0; i < ARRAY_LEN(quick_keys); i++) {
+      toolbar_button_info_t info = {.ident = quick_keys[i].ident, .mask = TBIF_TOOLTIP};
+      ASSERT_TRUE(send_message(quick, tbGetButtonInfo, 0, &info));
+      const char *translated = ui_tr(quick_keys[i].key);
+      ASSERT_TRUE(translated != quick_keys[i].key);
+      ASSERT_NOT_NULL(info.tooltip);
+      ASSERT_STR_EQUAL(info.tooltip, translated);
+    }
+    send_message(quick, evCommand, MAKEDWORD(ID_ANIM_FLIPBOOK_MINI, btnClicked), NULL);
+    toolbar_state_t *mini = window_toolbar_state(g_app->timeline_win);
+    ASSERT_EQUAL(mini->item_count, ARRAY_LEN(mini_keys));
+    for (int i = 0; i < ARRAY_LEN(mini_keys); i++) {
+      const char *translated = ui_tr(mini_keys[i]);
+      ASSERT_TRUE(translated != mini_keys[i]);
+      ASSERT_STR_EQUAL(mini->items[i].tooltip, translated);
+    }
+    ribbon_teardown();
+  }
+  ASSERT_TRUE(ui_set_language("en"));
+  PASS();
+}
+
 int main(void) {
   TEST_START("Pencil Test ribbon");
+  test_localized_playback_tooltips();
   test_ribbon_and_timeline_chrome();
   test_modes_and_tools();
   test_touch_palette_rows();

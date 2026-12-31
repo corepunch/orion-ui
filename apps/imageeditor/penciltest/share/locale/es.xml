@@ -165,4 +165,67 @@
   <string source="Previous Frame" where="code">Fotograma anterior</string>
   <string source="Next Frame" where="code">Fotograma siguiente</string>
   <string source="Flipbook Mini" where="code">Minilibro animado</string>
+  <!-- Exact tooltip keys (including dynamically formatted tips). -->
+  <string source="%s: %d">%s: %d</string>
+  <string source="Animation speed: click to change">Velocidad de animación: haz clic para cambiar</string>
+  <string source="Antialias selection edges">Suavizar bordes de selección</string>
+  <string source="Background: the same on every frame">Fondo: igual en todos los fotogramas</string>
+  <string source="Brush size">Tamaño del pincel</string>
+  <string source="Color %d: #%02X%02X%02X">Color %d: #%02X%02X%02X</string>
+  <string source="Color: ink and paint, over the pencil">Color: tinta y pintura sobre el boceto</string>
+  <string source="Current frame">Fotograma actual</string>
+  <string source="Delete frame (Shift+Delete / Shift+Backspace)">Borrar fotograma (Mayús+Supr / Mayús+Retroceso)</string>
+  <string source="Delete layer">Borrar capa</string>
+  <string source="Duplicate frame (D)">Duplicar fotograma (D)</string>
+  <string source="Duplicate layer">Duplicar capa</string>
+  <string source="Ellipse">Elipse</string>
+  <string source="Eyedropper">Cuentagotas</string>
+  <string source="FX: in front of everything">FX: delante de todo</string>
+  <string source="Filled — click for outline">Relleno: haz clic para usar contorno</string>
+  <string source="Fit on screen">Ajustar a la pantalla</string>
+  <string source="Foreground / background colors">Colores de frente y fondo</string>
+  <string source="Frame %d of %d · Cel %u · %d ms: click for the exposure sheet">Fotograma %d de %d · Cel %u · %d ms: haz clic para la hoja de exposición</string>
+  <string source="GIF">GIF</string>
+  <string source="Gap %s">Hueco %s</string>
+  <string source="Gap detection">Detección de huecos</string>
+  <string source="Hand">Mano</string>
+  <string source="Line">Línea</string>
+  <string source="Magic Wand">Varita mágica</string>
+  <string source="Magnifier">Lupa</string>
+  <string source="Move layer down">Mover capa hacia abajo</string>
+  <string source="Move layer up">Mover capa hacia arriba</string>
+  <string source="New frame (N)">Nuevo fotograma (N)</string>
+  <string source="New image">Nueva imagen</string>
+  <string source="New layer">Nueva capa</string>
+  <string source="Next frame (Right)">Siguiente fotograma (Derecha)</string>
+  <string source="Next palette colors">Siguientes colores de la paleta</string>
+  <string source="No animation">Sin animación</string>
+  <string source="Onion skin">Papel cebolla</string>
+  <string source="Opacity (%)">Opacidad (%)</string>
+  <string source="Open image">Abrir imagen</string>
+  <string source="Outline — click to fill">Contorno: haz clic para rellenar</string>
+  <string source="Pencil opacity">Opacidad del lápiz</string>
+  <string source="Pencil: the rough sketch">Lápiz: el boceto inicial</string>
+  <string source="Play / pause (Space)">Reproducir / Pausa (Espacio)</string>
+  <string source="Polygon">Polígono</string>
+  <string source="Previous frame (Left)">Fotograma anterior (Izquierda)</string>
+  <string source="Previous palette colors">Colores anteriores de la paleta</string>
+  <string source="Rectangle">Rectángulo</string>
+  <string source="Rounded rectangle">Rectángulo redondeado</string>
+  <string source="Save image">Guardar imagen</string>
+  <string source="Save image as...">Guardar imagen como...</string>
+  <string source="Select frame; drag to reorder">Selecciona un fotograma; arrastra para reordenar</string>
+  <string source="Selection overlay color">Color de superposición de selección</string>
+  <string source="Selection tolerance">Tolerancia de selección</string>
+  <string source="Shapes">Formas</string>
+  <string source="Size (px)">Tamaño (px)</string>
+  <string source="Spraypaint">Aerosol</string>
+  <string source="Text">Texto</string>
+  <string source="Toggle background">Mostrar u ocultar fondo</string>
+  <string source="Toggle mask view">Alternar vista de máscara</string>
+  <string source="Tolerance">Tolerancia</string>
+  <string source="Zoom">Zoom</string>
+  <string source="Zoom in">Acercar</string>
+  <string source="Zoom out">Alejar</string>
+  <string source="Zoom to 100%">Zoom al 100 %</string>
 </strings>

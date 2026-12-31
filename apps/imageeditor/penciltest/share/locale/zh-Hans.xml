@@ -165,4 +165,67 @@
   <string source="Previous Frame" where="code">上一帧</string>
   <string source="Next Frame" where="code">下一帧</string>
   <string source="Flipbook Mini" where="code">迷你翻页动画</string>
+  <!-- Exact tooltip keys (including dynamically formatted tips). -->
+  <string source="%s: %d">%s：%d</string>
+  <string source="Animation speed: click to change">动画速度：点击更改</string>
+  <string source="Antialias selection edges">平滑选区边缘</string>
+  <string source="Background: the same on every frame">背景：所有帧共用</string>
+  <string source="Brush size">画笔大小</string>
+  <string source="Color %d: #%02X%02X%02X">颜色 %d：#%02X%02X%02X</string>
+  <string source="Color: ink and paint, over the pencil">色彩：在草稿上勾线和上色</string>
+  <string source="Current frame">当前帧</string>
+  <string source="Delete frame (Shift+Delete / Shift+Backspace)">删除帧（Shift+Delete / Shift+Backspace）</string>
+  <string source="Delete layer">删除图层</string>
+  <string source="Duplicate frame (D)">复制帧（D）</string>
+  <string source="Duplicate layer">复制图层</string>
+  <string source="Ellipse">椭圆</string>
+  <string source="Eyedropper">吸管</string>
+  <string source="FX: in front of everything">FX：位于所有图层上方</string>
+  <string source="Filled — click for outline">填充：点击切换为轮廓</string>
+  <string source="Fit on screen">适合屏幕</string>
+  <string source="Foreground / background colors">前景色 / 背景色</string>
+  <string source="Frame %d of %d · Cel %u · %d ms: click for the exposure sheet">帧 %d / %d · 动画稿 %u · %d 毫秒：点击打开摄影表</string>
+  <string source="GIF">GIF</string>
+  <string source="Gap %s">间隙 %s</string>
+  <string source="Gap detection">间隙检测</string>
+  <string source="Hand">手形工具</string>
+  <string source="Line">直线</string>
+  <string source="Magic Wand">魔棒</string>
+  <string source="Magnifier">放大镜</string>
+  <string source="Move layer down">下移图层</string>
+  <string source="Move layer up">上移图层</string>
+  <string source="New frame (N)">新建帧（N）</string>
+  <string source="New image">新建图像</string>
+  <string source="New layer">新建图层</string>
+  <string source="Next frame (Right)">下一帧（右箭头）</string>
+  <string source="Next palette colors">下一组调色板颜色</string>
+  <string source="No animation">无动画</string>
+  <string source="Onion skin">洋葱皮</string>
+  <string source="Opacity (%)">不透明度 (%)</string>
+  <string source="Open image">打开图像</string>
+  <string source="Outline — click to fill">轮廓：点击填充</string>
+  <string source="Pencil opacity">铅笔不透明度</string>
+  <string source="Pencil: the rough sketch">铅笔：草稿</string>
+  <string source="Play / pause (Space)">播放 / 暂停（空格键）</string>
+  <string source="Polygon">多边形</string>
+  <string source="Previous frame (Left)">上一帧（左箭头）</string>
+  <string source="Previous palette colors">上一组调色板颜色</string>
+  <string source="Rectangle">矩形</string>
+  <string source="Rounded rectangle">圆角矩形</string>
+  <string source="Save image">保存图像</string>
+  <string source="Save image as...">图像另存为...</string>
+  <string source="Select frame; drag to reorder">选择帧；拖动重新排序</string>
+  <string source="Selection overlay color">选区叠加颜色</string>
+  <string source="Selection tolerance">选区容差</string>
+  <string source="Shapes">形状</string>
+  <string source="Size (px)">大小（像素）</string>
+  <string source="Spraypaint">喷枪</string>
+  <string source="Text">文字</string>
+  <string source="Toggle background">切换背景显示</string>
+  <string source="Toggle mask view">切换蒙版视图</string>
+  <string source="Tolerance">容差</string>
+  <string source="Zoom">缩放</string>
+  <string source="Zoom in">放大</string>
+  <string source="Zoom out">缩小</string>
+  <string source="Zoom to 100%">缩放至 100%</string>
 </strings>

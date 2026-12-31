@@ -165,4 +165,67 @@
   <string source="Previous Frame" where="code">Fotogramma precedente</string>
   <string source="Next Frame" where="code">Fotogramma successivo</string>
   <string source="Flipbook Mini" where="code">Mini flipbook</string>
+  <!-- Exact tooltip keys (including dynamically formatted tips). -->
+  <string source="%s: %d">%s: %d</string>
+  <string source="Animation speed: click to change">Velocità animazione: fai clic per modificare</string>
+  <string source="Antialias selection edges">Smussa bordi selezione</string>
+  <string source="Background: the same on every frame">Sfondo: uguale in ogni fotogramma</string>
+  <string source="Brush size">Dimensione pennello</string>
+  <string source="Color %d: #%02X%02X%02X">Colore %d: #%02X%02X%02X</string>
+  <string source="Color: ink and paint, over the pencil">Colore: inchiostro e colore sopra lo schizzo</string>
+  <string source="Current frame">Fotogramma corrente</string>
+  <string source="Delete frame (Shift+Delete / Shift+Backspace)">Elimina fotogramma (Maiusc+Canc / Maiusc+Backspace)</string>
+  <string source="Delete layer">Elimina livello</string>
+  <string source="Duplicate frame (D)">Duplica fotogramma (D)</string>
+  <string source="Duplicate layer">Duplica livello</string>
+  <string source="Ellipse">Ellisse</string>
+  <string source="Eyedropper">Contagocce</string>
+  <string source="FX: in front of everything">FX: davanti a tutto</string>
+  <string source="Filled — click for outline">Pieno: fai clic per il contorno</string>
+  <string source="Fit on screen">Adatta allo schermo</string>
+  <string source="Foreground / background colors">Colori primo piano / sfondo</string>
+  <string source="Frame %d of %d · Cel %u · %d ms: click for the exposure sheet">Fotogramma %d di %d · Cel %u · %d ms: fai clic per il foglio esposizioni</string>
+  <string source="GIF">GIF</string>
+  <string source="Gap %s">Spazio %s</string>
+  <string source="Gap detection">Rilevamento spazi</string>
+  <string source="Hand">Mano</string>
+  <string source="Line">Linea</string>
+  <string source="Magic Wand">Bacchetta magica</string>
+  <string source="Magnifier">Lente</string>
+  <string source="Move layer down">Sposta livello in basso</string>
+  <string source="Move layer up">Sposta livello in alto</string>
+  <string source="New frame (N)">Nuovo fotogramma (N)</string>
+  <string source="New image">Nuova immagine</string>
+  <string source="New layer">Nuovo livello</string>
+  <string source="Next frame (Right)">Fotogramma successivo (Destra)</string>
+  <string source="Next palette colors">Colori successivi della palette</string>
+  <string source="No animation">Nessuna animazione</string>
+  <string source="Onion skin">Pelle di cipolla</string>
+  <string source="Opacity (%)">Opacità (%)</string>
+  <string source="Open image">Apri immagine</string>
+  <string source="Outline — click to fill">Contorno: fai clic per riempire</string>
+  <string source="Pencil opacity">Opacità matita</string>
+  <string source="Pencil: the rough sketch">Matita: lo schizzo</string>
+  <string source="Play / pause (Space)">Riproduci / Pausa (Spazio)</string>
+  <string source="Polygon">Poligono</string>
+  <string source="Previous frame (Left)">Fotogramma precedente (Sinistra)</string>
+  <string source="Previous palette colors">Colori precedenti della palette</string>
+  <string source="Rectangle">Rettangolo</string>
+  <string source="Rounded rectangle">Rettangolo arrotondato</string>
+  <string source="Save image">Salva immagine</string>
+  <string source="Save image as...">Salva immagine con nome...</string>
+  <string source="Select frame; drag to reorder">Seleziona fotogramma; trascina per riordinare</string>
+  <string source="Selection overlay color">Colore sovrapposizione selezione</string>
+  <string source="Selection tolerance">Tolleranza selezione</string>
+  <string source="Shapes">Forme</string>
+  <string source="Size (px)">Dimensione (px)</string>
+  <string source="Spraypaint">Aerografo</string>
+  <string source="Text">Testo</string>
+  <string source="Toggle background">Mostra / nascondi sfondo</string>
+  <string source="Toggle mask view">Attiva / disattiva vista maschera</string>
+  <string source="Tolerance">Tolleranza</string>
+  <string source="Zoom">Zoom</string>
+  <string source="Zoom in">Ingrandisci</string>
+  <string source="Zoom out">Riduci</string>
+  <string source="Zoom to 100%">Zoom al 100%</string>
 </strings>

@@ -782,6 +782,7 @@ test: share $(TEST_BINS) lua-docs-check launch-check
 	@python3 -B -m unittest discover -s packaging/macos -p 'test_*.py'
 	@python3 -B -m unittest discover -s tools/ipad -p 'test_*.py'
 	@python3 -B tools/test_penciltest_examples.py
+	@python3 -B tools/test_penciltest_tooltips.py
 	@python3 -B tools/test_comics_book.py
 	@echo "Running tests..."
 	python3 apps/ledger/tests/test_1cd_extract.py

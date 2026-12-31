@@ -165,4 +165,67 @@
   <string source="Previous Frame" where="code">Image précédente</string>
   <string source="Next Frame" where="code">Image suivante</string>
   <string source="Flipbook Mini" where="code">Mini folioscope</string>
+  <!-- Exact tooltip keys (including dynamically formatted tips). -->
+  <string source="%s: %d">%s : %d</string>
+  <string source="Animation speed: click to change">Vitesse d’animation : cliquer pour modifier</string>
+  <string source="Antialias selection edges">Lisser les bords de sélection</string>
+  <string source="Background: the same on every frame">Arrière-plan : identique sur chaque image</string>
+  <string source="Brush size">Taille du pinceau</string>
+  <string source="Color %d: #%02X%02X%02X">Couleur %d : #%02X%02X%02X</string>
+  <string source="Color: ink and paint, over the pencil">Couleur : encrage et peinture sur le crayonné</string>
+  <string source="Current frame">Image actuelle</string>
+  <string source="Delete frame (Shift+Delete / Shift+Backspace)">Supprimer l’image (Maj+Suppr / Maj+Retour arrière)</string>
+  <string source="Delete layer">Supprimer le calque</string>
+  <string source="Duplicate frame (D)">Dupliquer l’image (D)</string>
+  <string source="Duplicate layer">Dupliquer le calque</string>
+  <string source="Ellipse">Ellipse</string>
+  <string source="Eyedropper">Pipette</string>
+  <string source="FX: in front of everything">FX : au premier plan</string>
+  <string source="Filled — click for outline">Plein : cliquer pour le contour</string>
+  <string source="Fit on screen">Ajuster à l’écran</string>
+  <string source="Foreground / background colors">Couleurs de premier plan et d’arrière-plan</string>
+  <string source="Frame %d of %d · Cel %u · %d ms: click for the exposure sheet">Image %d sur %d · Cel %u · %d ms : cliquer pour la feuille d’exposition</string>
+  <string source="GIF">GIF</string>
+  <string source="Gap %s">Écart %s</string>
+  <string source="Gap detection">Détection des écarts</string>
+  <string source="Hand">Main</string>
+  <string source="Line">Ligne</string>
+  <string source="Magic Wand">Baguette magique</string>
+  <string source="Magnifier">Loupe</string>
+  <string source="Move layer down">Descendre le calque</string>
+  <string source="Move layer up">Monter le calque</string>
+  <string source="New frame (N)">Nouvelle image (N)</string>
+  <string source="New image">Nouvelle image</string>
+  <string source="New layer">Nouveau calque</string>
+  <string source="Next frame (Right)">Image suivante (Droite)</string>
+  <string source="Next palette colors">Couleurs suivantes de la palette</string>
+  <string source="No animation">Aucune animation</string>
+  <string source="Onion skin">Pelure d’oignon</string>
+  <string source="Opacity (%)">Opacité (%)</string>
+  <string source="Open image">Ouvrir une image</string>
+  <string source="Outline — click to fill">Contour : cliquer pour remplir</string>
+  <string source="Pencil opacity">Opacité du crayon</string>
+  <string source="Pencil: the rough sketch">Crayon : le croquis</string>
+  <string source="Play / pause (Space)">Lecture / Pause (Espace)</string>
+  <string source="Polygon">Polygone</string>
+  <string source="Previous frame (Left)">Image précédente (Gauche)</string>
+  <string source="Previous palette colors">Couleurs précédentes de la palette</string>
+  <string source="Rectangle">Rectangle</string>
+  <string source="Rounded rectangle">Rectangle arrondi</string>
+  <string source="Save image">Enregistrer l’image</string>
+  <string source="Save image as...">Enregistrer l’image sous...</string>
+  <string source="Select frame; drag to reorder">Sélectionner une image ; glisser pour réorganiser</string>
+  <string source="Selection overlay color">Couleur de surbrillance de la sélection</string>
+  <string source="Selection tolerance">Tolérance de sélection</string>
+  <string source="Shapes">Formes</string>
+  <string source="Size (px)">Taille (px)</string>
+  <string source="Spraypaint">Aérographe</string>
+  <string source="Text">Texte</string>
+  <string source="Toggle background">Afficher / masquer l’arrière-plan</string>
+  <string source="Toggle mask view">Basculer l’affichage du masque</string>
+  <string source="Tolerance">Tolérance</string>
+  <string source="Zoom">Zoom</string>
+  <string source="Zoom in">Agrandir</string>
+  <string source="Zoom out">Réduire</string>
+  <string source="Zoom to 100%">Zoom à 100 %</string>
 </strings>

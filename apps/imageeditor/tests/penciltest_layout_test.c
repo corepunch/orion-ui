@@ -495,8 +495,41 @@ static void test_compact_rail(void) {
   PASS();
 }
 
+static void test_localized_dynamic_tooltips(void) {
+  TEST("tool rail formats translated size, gap, color and frame tooltips at runtime");
+  ASSERT_TRUE(ui_set_language("de"));
+  ASSERT_TRUE(ui_add_string_catalog_dir("share/locale"));
+  ASSERT_TRUE(ui_add_string_catalog_dir("apps/imageeditor/penciltest/share/locale"));
+  penciltest_setup();
+  canvas_doc_t *doc = create_document(NULL, 32, 32);
+  ASSERT_NOT_NULL(doc);
+  toolbar_button_info_t info = {.ident = IE_OPT_SIZE, .mask = TBIF_TOOLTIP};
+  ASSERT_TRUE(send_message(g_app->tool_win, tbGetButtonInfo, 0, &info));
+  ASSERT_NOT_NULL(info.tooltip);
+  ASSERT_TRUE(strstr(info.tooltip, "Größe (px)") != NULL);
+  info.ident = ID_PENCIL_TOOLS_FRAME;
+  ASSERT_TRUE(send_message(g_app->tool_win, tbGetButtonInfo, 0, &info));
+  ASSERT_NOT_NULL(info.tooltip);
+  ASSERT_TRUE(strstr(info.tooltip, "Bild 1 von 1") != NULL);
+  ASSERT_TRUE(cmd_pencil_layer(doc, IE_LAYER_COLOR));
+  handle_menu_command(ID_TOOL_FILL);
+  info.ident = IE_OPT_GAP;
+  ASSERT_TRUE(send_message(g_app->tool_options_win, tbGetButtonInfo, 0, &info));
+  ASSERT_NOT_NULL(info.tooltip);
+  ASSERT_TRUE(strstr(info.tooltip, "Lücke") != NULL);
+  toolbar_state_t *colors = window_toolbar_state(g_app->color_win);
+  ASSERT_NOT_NULL(colors);
+  ASSERT_TRUE(colors->item_count > 0);
+  ASSERT_NOT_NULL(colors->items[0].tooltip);
+  ASSERT_TRUE(strncmp(colors->items[0].tooltip, "Farbe ", 6) == 0);
+  penciltest_teardown();
+  ASSERT_TRUE(ui_set_language("en"));
+  PASS();
+}
+
 int main(void) {
   TEST_START("Pencil Test iPad layout");
+  test_localized_dynamic_tooltips();
   test_ipad_options_keep_toolbar_geometry();
   test_layer_tools_and_size();
   test_pencil_canvas_without_timeline();

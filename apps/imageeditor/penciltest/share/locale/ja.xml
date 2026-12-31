@@ -165,4 +165,67 @@
   <string source="Previous Frame" where="code">前のフレーム</string>
   <string source="Next Frame" where="code">次のフレーム</string>
   <string source="Flipbook Mini" where="code">ミニフリップブック</string>
+  <!-- Exact tooltip keys (including dynamically formatted tips). -->
+  <string source="%s: %d">%s：%d</string>
+  <string source="Animation speed: click to change">アニメーション速度：クリックして変更</string>
+  <string source="Antialias selection edges">選択範囲の縁を滑らかにする</string>
+  <string source="Background: the same on every frame">背景：全フレーム共通</string>
+  <string source="Brush size">ブラシサイズ</string>
+  <string source="Color %d: #%02X%02X%02X">色 %d：#%02X%02X%02X</string>
+  <string source="Color: ink and paint, over the pencil">カラー：下描きの上に線画と彩色</string>
+  <string source="Current frame">現在のフレーム</string>
+  <string source="Delete frame (Shift+Delete / Shift+Backspace)">フレーム削除 (Shift+Delete / Shift+Backspace)</string>
+  <string source="Delete layer">レイヤーを削除</string>
+  <string source="Duplicate frame (D)">フレーム複製 (D)</string>
+  <string source="Duplicate layer">レイヤーを複製</string>
+  <string source="Ellipse">楕円</string>
+  <string source="Eyedropper">スポイト</string>
+  <string source="FX: in front of everything">FX：最前面</string>
+  <string source="Filled — click for outline">塗りつぶし：クリックして輪郭に</string>
+  <string source="Fit on screen">画面に合わせる</string>
+  <string source="Foreground / background colors">描画色／背景色</string>
+  <string source="Frame %d of %d · Cel %u · %d ms: click for the exposure sheet">フレーム %d / %d · セル %u · %d ms：クリックしてタイムシートを開く</string>
+  <string source="GIF">GIF</string>
+  <string source="Gap %s">隙間 %s</string>
+  <string source="Gap detection">隙間検出</string>
+  <string source="Hand">手のひら</string>
+  <string source="Line">直線</string>
+  <string source="Magic Wand">自動選択</string>
+  <string source="Magnifier">拡大鏡</string>
+  <string source="Move layer down">レイヤーを下へ</string>
+  <string source="Move layer up">レイヤーを上へ</string>
+  <string source="New frame (N)">新規フレーム (N)</string>
+  <string source="New image">新規画像</string>
+  <string source="New layer">新規レイヤー</string>
+  <string source="Next frame (Right)">次のフレーム (右矢印)</string>
+  <string source="Next palette colors">次のパレット色</string>
+  <string source="No animation">アニメーションなし</string>
+  <string source="Onion skin">オニオンスキン</string>
+  <string source="Opacity (%)">不透明度 (%)</string>
+  <string source="Open image">画像を開く</string>
+  <string source="Outline — click to fill">輪郭：クリックして塗りつぶす</string>
+  <string source="Pencil opacity">鉛筆の不透明度</string>
+  <string source="Pencil: the rough sketch">鉛筆：ラフスケッチ</string>
+  <string source="Play / pause (Space)">再生／一時停止 (Space)</string>
+  <string source="Polygon">多角形</string>
+  <string source="Previous frame (Left)">前のフレーム (左矢印)</string>
+  <string source="Previous palette colors">前のパレット色</string>
+  <string source="Rectangle">長方形</string>
+  <string source="Rounded rectangle">角丸長方形</string>
+  <string source="Save image">画像を保存</string>
+  <string source="Save image as...">画像に名前を付けて保存...</string>
+  <string source="Select frame; drag to reorder">フレームを選択、ドラッグして並べ替え</string>
+  <string source="Selection overlay color">選択範囲のオーバーレイ色</string>
+  <string source="Selection tolerance">選択範囲の許容値</string>
+  <string source="Shapes">図形</string>
+  <string source="Size (px)">サイズ (px)</string>
+  <string source="Spraypaint">スプレー</string>
+  <string source="Text">テキスト</string>
+  <string source="Toggle background">背景の表示切替</string>
+  <string source="Toggle mask view">マスク表示を切替</string>
+  <string source="Tolerance">許容値</string>
+  <string source="Zoom">ズーム</string>
+  <string source="Zoom in">拡大</string>
+  <string source="Zoom out">縮小</string>
+  <string source="Zoom to 100%">100%表示</string>
 </strings>
