@@ -166,6 +166,7 @@ static void test_touch_palette_rows(void) {
   const int heights[] = {1024, 768, 1194, 834, 844};
   const int modes[] = {ID_MODE_INK, ID_MODE_EFFECTS, ID_MODE_BACKGROUND};
   const int grids[] = {ID_RIBBON_COLORS, ID_RIBBON_COLORS_EFFECTS, ID_RIBBON_COLORS_BACKGROUND};
+  const int sizes[] = {ID_RIBBON_SIZE_INK, ID_RIBBON_SIZE_EFFECTS, ID_RIBBON_SIZE_BACKGROUND};
   int indices[256], count = 0;
   for (int i = 0; i < doc->ipal.count; i++)
     if (i != doc->ipal.transparent && COLOR_A(doc->ipal.entries[i])) indices[count++] = i;
@@ -173,8 +174,17 @@ static void test_touch_palette_rows(void) {
   for (int d = 0; d < ARRAY_LEN(widths); d++) {
     ui_update_screen_size(widths[d] * UI_WINDOW_SCALE, heights[d] * UI_WINDOW_SCALE);
     send_message(g_app->chrome_win, evDisplayChange, MAKEDWORD(widths[d], heights[d]), NULL);
+    if (d < 4) {
+      ASSERT_TRUE(pencil_ribbon_select_mode(doc, ID_MODE_PENCIL));
+      ASSERT_TRUE(window_has_state(hosted(ID_RIBBON_SIZE), WINDOW_STATE_VISIBLE));
+      ASSERT_TRUE(window_has_state(hosted(ID_RIBBON_OPACITY), WINDOW_STATE_VISIBLE));
+      ASSERT_EQUAL(hosted(ID_RIBBON_SIZE)->frame.w, PENCILTEST_RIBBON_SLIDER_W);
+      ASSERT_EQUAL(hosted(ID_RIBBON_OPACITY)->frame.w, PENCILTEST_RIBBON_SLIDER_W);
+    }
     for (int m = 0; m < (d == 4 ? 2 : ARRAY_LEN(modes)); m++) {
       ASSERT_TRUE(pencil_ribbon_select_mode(doc, modes[m]));
+      ASSERT_TRUE(window_has_state(hosted(sizes[m]), WINDOW_STATE_VISIBLE));
+      ASSERT_EQUAL(hosted(sizes[m])->frame.w, PENCILTEST_RIBBON_SLIDER_W);
       window_t *grid = hosted(grids[m]);
       ASSERT_NOT_NULL(grid);
       ASSERT_TRUE(window_has_state(grid, WINDOW_STATE_VISIBLE));
@@ -214,8 +224,8 @@ static void test_sliders(void) {
   canvas_doc_t *doc = ribbon_setup();
   window_t *rb = g_app->ribbon_win, *size = hosted(ID_RIBBON_SIZE), *opacity = hosted(ID_RIBBON_OPACITY);
   ASSERT(size && opacity, "Pencil has only size and opacity sliders");
-  ASSERT_EQUAL(size->frame.w, 168);
-  ASSERT_EQUAL(opacity->frame.w, 168);
+  ASSERT_EQUAL(size->frame.w, PENCILTEST_RIBBON_SLIDER_W);
+  ASSERT_EQUAL(opacity->frame.w, PENCILTEST_RIBBON_SLIDER_W);
   ASSERT_EQUAL(send_message(size, slGetPos, 0, NULL), 2);
   send_message(size, slSetPos, 0, (void *)(intptr_t)4);
   send_message(rb, evCommand, MAKEDWORD(ID_RIBBON_SIZE, sliderValueChanged), size);
@@ -227,6 +237,13 @@ static void test_sliders(void) {
   handle_menu_command(ID_TOOL_GAPS_LARGE);
   ASSERT_EQUAL(g_app->fill.gap, IE_FILL_GAP_LARGE);
   ASSERT_EQUAL(send_message(hosted(ID_RIBBON_SIZE_INK), slGetPos, 0, NULL), 4);
+  const int modes[] = {ID_MODE_INK, ID_MODE_EFFECTS, ID_MODE_BACKGROUND};
+  const int sliders[] = {ID_RIBBON_SIZE_INK, ID_RIBBON_SIZE_EFFECTS, ID_RIBBON_SIZE_BACKGROUND};
+  for (int i = 0; i < ARRAY_LEN(modes); i++) {
+    ASSERT_TRUE(pencil_ribbon_select_mode(doc, modes[i]));
+    ASSERT_TRUE(window_has_state(hosted(sliders[i]), WINDOW_STATE_VISIBLE));
+    ASSERT_EQUAL(hosted(sliders[i])->frame.w, size->frame.w);
+  }
   ribbon_teardown();
   PASS();
 }

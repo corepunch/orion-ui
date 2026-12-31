@@ -93,6 +93,9 @@ extern int g_bw_retina_scale;
 #define CANVAS_W      640
 #define CANVAS_H      480
 
+// The brush controls keep one fixed logical width across PencilTest modes.
+#define PENCILTEST_RIBBON_SLIDER_W 168
+
 // Maximum number of layers per document.
 #define LAYER_MAX     32
 

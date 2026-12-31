@@ -246,13 +246,13 @@
       </QuickAccessToolbar>
       <Tab label="Pencil" command="mode.pencil">
         <Group label="Pencil">
-          <Slider name="size" text="Size" value="00px" width="168" flags="SLIDER_TROUGH" />
-          <Slider name="opacity" text="Opacity" value="100%" width="168" flags="SLIDER_TROUGH" />
+          <Slider name="size" text="Size" value="00px" width="PENCILTEST_RIBBON_SLIDER_W" flags="SLIDER_TROUGH" />
+          <Slider name="opacity" text="Opacity" value="100%" width="PENCILTEST_RIBBON_SLIDER_W" flags="SLIDER_TROUGH" />
         </Group>
       </Tab>
       <Tab label="Inks &amp; Color" command="mode.ink">
         <Group label="Brush">
-          <Slider name="size_ink" text="Size" value="00px" width="56" flags="SLIDER_TROUGH" />
+          <Slider name="size_ink" text="Size" value="00px" width="PENCILTEST_RIBBON_SLIDER_W" flags="SLIDER_TROUGH" />
         </Group>
         <Group label="Colors">
           <Control name="colors" class="SwatchGrid" size="large" />
@@ -260,7 +260,7 @@
       </Tab>
       <Tab label="Effects" command="mode.effects">
         <Group label="Brush">
-          <Slider name="size_effects" text="Size" value="00px" width="56" flags="SLIDER_TROUGH" />
+          <Slider name="size_effects" text="Size" value="00px" width="PENCILTEST_RIBBON_SLIDER_W" flags="SLIDER_TROUGH" />
         </Group>
         <Group label="Colors">
           <Control name="colors_effects" class="SwatchGrid" size="large" />
@@ -274,7 +274,7 @@
           <Button command="view.show_background" icon="eye" text="Show" />
         </Group>
         <Group label="Brush">
-          <Slider name="size_background" text="Size" value="00px" width="56" flags="SLIDER_TROUGH" />
+          <Slider name="size_background" text="Size" value="00px" width="PENCILTEST_RIBBON_SLIDER_W" flags="SLIDER_TROUGH" />
           <Button command="layer.fill_foreground" icon="fill-color" text="With Color" />
           <Button command="layer.fill_background" icon="page" text="With Paper" />
         </Group>
