@@ -482,15 +482,87 @@ bool imageeditor_open_file_path(const char *path) {
 }
 
 #if IMAGEEDITOR_BW
-static void open_coloring_example(const char *filename) {
+static const char *coloring_example_filename(uint16_t id) {
+  switch (id) {
+    case ID_FILE_BOUNCING_BALL:  return "bouncing-ball.ptf";
+    case ID_FILE_GREMLIN_ALARM:  return "gremlin-alarm.ptf";
+    case ID_FILE_GARGOYLE_YAWN:  return "gargoyle-yawn.ptf";
+    case ID_FILE_GRAVITY_GLOVE:  return "gravity-glove.ptf";
+    case ID_FILE_CRAB_CYMBAL:    return "crab-cymbal.ptf";
+    case ID_FILE_MOON_MOTH:      return "moon-moth.ptf";
+    default: return NULL;
+  }
+}
+
+static bool coloring_example_path(uint16_t id, char path[MAX_FILENAME]) {
 #ifdef SHAREDIR
-  char path[MAX_FILENAME];
+  const char *filename = coloring_example_filename(id);
   const char *dir = ui_get_exe_dir();
-  int n = snprintf(path, sizeof(path), "%s/" SHAREDIR "/penciltest/examples/%s", dir, filename);
-  if (dir[0] && n > 0 && (size_t)n < sizeof(path) && open_document_file(path, NULL)) return;
+  if (!filename || !dir[0]) return false;
+  int n = snprintf(path, MAX_FILENAME, "%s/" SHAREDIR "/penciltest/examples/%s", dir, filename);
+  return n > 0 && n < MAX_FILENAME;
 #else
-  (void)filename;
+  (void)id; (void)path;
+  return false;
 #endif
+}
+
+bool imageeditor_coloring_example_available(uint16_t id) {
+  char path[MAX_FILENAME];
+  if (!coloring_example_path(id, path)) return false;
+#ifdef SHAREDIR
+  // The staged index is authoritative even after an incremental app install.
+  char index[MAX_FILENAME], line[128];
+  int n = snprintf(index, sizeof(index), "%s/" SHAREDIR "/penciltest/examples/index.txt", ui_get_exe_dir());
+  if (n <= 0 || (size_t)n >= sizeof(index)) return false;
+  FILE *manifest = fopen(index, "rb");
+  if (!manifest) return false;
+  bool listed = false;
+  while (fgets(line, sizeof(line), manifest)) {
+    line[strcspn(line, "\r\n")] = '\0';
+    if (!strcmp(line, coloring_example_filename(id))) { listed = true; break; }
+  }
+  fclose(manifest);
+  if (!listed) return false;
+#endif
+  FILE *fp = fopen(path, "rb");
+  if (!fp) return false;
+  fclose(fp);
+  return true;
+}
+
+int imageeditor_filter_coloring_menu(const menu_item_t *items, int count,
+                                     menu_item_t *output, menu_item_t *examples) {
+  int n = 0;
+  for (int i = 0; i < count; i++) {
+    menu_item_t item = items[i];
+    if (item.label && !strcmp(item.label, "Coloring Examples")) {
+      int available = 0;
+      for (int j = 0; j < item.submenu_count; j++)
+        if (imageeditor_coloring_example_available(item.submenu_items[j].id))
+          examples[available++] = item.submenu_items[j];
+      if (!available) continue;
+      item.submenu_items = examples;
+      item.submenu_count = available;
+    }
+    output[n++] = item;
+  }
+  return n;
+}
+
+void imageeditor_configure_coloring_menu(void) {
+  static menu_item_t items[ARRAY_LEN(MENU_FILE_ITEMS)];
+  static menu_item_t examples[ARRAY_LEN(MENU_FILE_EXAMPLES_ITEMS)];
+  menu_def_t *file = find_menu("File");
+  if (file) {
+    file->items = items;
+    file->item_count = imageeditor_filter_coloring_menu(MENU_FILE_ITEMS, ARRAY_LEN(MENU_FILE_ITEMS), items, examples);
+  }
+}
+
+static void open_coloring_example(uint16_t id) {
+  char path[MAX_FILENAME];
+  if (imageeditor_coloring_example_available(id) && coloring_example_path(id, path) && open_document_file(path, NULL)) return;
   message_box(g_app->menubar_win, ui_tr("Could not open the coloring example."), ui_tr("Open failed"), MB_OK);
 }
 #endif
@@ -553,12 +625,14 @@ void handle_menu_command(uint16_t id) {
     }
 
 #if IMAGEEDITOR_BW
-    case ID_FILE_BOUNCING_BALL:  open_coloring_example("bouncing-ball.ptf");  break;
-    case ID_FILE_GREMLIN_ALARM:  open_coloring_example("gremlin-alarm.ptf");  break;
-    case ID_FILE_GARGOYLE_YAWN: open_coloring_example("gargoyle-yawn.ptf"); break;
-    case ID_FILE_GRAVITY_GLOVE: open_coloring_example("gravity-glove.ptf"); break;
-    case ID_FILE_CRAB_CYMBAL:   open_coloring_example("crab-cymbal.ptf");   break;
-    case ID_FILE_MOON_MOTH:     open_coloring_example("moon-moth.ptf");     break;
+    case ID_FILE_BOUNCING_BALL:
+    case ID_FILE_GREMLIN_ALARM:
+    case ID_FILE_GARGOYLE_YAWN:
+    case ID_FILE_GRAVITY_GLOVE:
+    case ID_FILE_CRAB_CYMBAL:
+    case ID_FILE_MOON_MOTH:
+      open_coloring_example(id);
+      break;
 #endif
 
     case ID_FILE_SAVE:

@@ -1,3 +1,4 @@
+export PENCILTEST_EXAMPLE_DIR
 # Android: one native library (libmain.so) per ABI, linked statically like the
 # iPad apps, then packaged with Gradle into a debug-signed APK. From the root:
 #   make android APP=imageeditor ABIS="arm64-v8a x86_64"

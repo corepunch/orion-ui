@@ -191,7 +191,15 @@ result_t pencil_ribbon_proc(window_t *win, uint32_t msg, uint32_t wparam, void *
 
 window_t *create_pencil_ribbon(hinstance_t hinstance) {
   if (!g_app || g_app->chrome_win) return g_app ? g_app->ribbon_win : NULL;
-  g_app->chrome_win = create_ribbon_chrome("Pencil Test Chrome", pencil_ribbon_proc, &imageeditor_ribbon,
+  static ribbon_def_t ribbon;
+  static menu_item_t menu[ARRAY_LEN(imageeditor_ribbon_app_menu_ITEMS)];
+  static menu_item_t examples[ARRAY_LEN(imageeditor_ribbon_app_menu_EXAMPLES_ITEMS)];
+  imageeditor_configure_coloring_menu();
+  ribbon = imageeditor_ribbon;
+  ribbon.menu_items = menu;
+  ribbon.menu_count = imageeditor_filter_coloring_menu(imageeditor_ribbon.menu_items, imageeditor_ribbon.menu_count,
+                                                      menu, examples);
+  g_app->chrome_win = create_ribbon_chrome("Pencil Test Chrome", pencil_ribbon_proc, &ribbon,
                                            main_toolbar_proc, hinstance);
   g_app->ribbon_win = g_app->menubar_win = app_chrome_ribbon(g_app->chrome_win);
   g_app->main_toolbar_win = app_chrome_toolbar(g_app->chrome_win);
