@@ -618,7 +618,7 @@ void handle_menu_command(uint16_t id) {
     case ID_FILE_OPEN: {
       char path[512] = {0};
       bool browse = true, chosen = false;
-#if IMAGEEDITOR_BW && defined(AX_PLATFORM_IOS) && !defined(AX_PLATFORM_TVOS)
+#if IMAGEEDITOR_BW && defined(__APPLE__) && TARGET_OS_IOS
       int result = pencil_project_browser(g_app->menubar_win, axIOSDocumentsDirectory(), path, sizeof(path));
       browse = result == PENCIL_OPEN_BROWSE;
       chosen = result == PENCIL_OPEN_PROJECT;
