@@ -157,4 +157,5 @@
   <string source="Scrub frames" where="code">프레임 탐색</string>
   <string source="Previous Frame" where="code">이전 프레임</string>
   <string source="Next Frame" where="code">다음 프레임</string>
+  <string source="Flipbook Mini" where="code">미니 플립북</string>
 </strings>

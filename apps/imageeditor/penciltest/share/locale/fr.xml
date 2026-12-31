@@ -157,4 +157,5 @@
   <string source="Scrub frames" where="code">Parcourir les images</string>
   <string source="Previous Frame" where="code">Image précédente</string>
   <string source="Next Frame" where="code">Image suivante</string>
+  <string source="Flipbook Mini" where="code">Mini folioscope</string>
 </strings>

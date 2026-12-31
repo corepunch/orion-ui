@@ -157,4 +157,5 @@
   <string source="Scrub frames" where="code">Прокрутка кадров</string>
   <string source="Previous Frame" where="code">Предыдущий кадр</string>
   <string source="Next Frame" where="code">Следующий кадр</string>
+  <string source="Flipbook Mini" where="code">Мини-флипбук</string>
 </strings>

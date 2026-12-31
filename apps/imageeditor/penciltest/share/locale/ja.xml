@@ -157,4 +157,5 @@
   <string source="Scrub frames" where="code">フレーム送り</string>
   <string source="Previous Frame" where="code">前のフレーム</string>
   <string source="Next Frame" where="code">次のフレーム</string>
+  <string source="Flipbook Mini" where="code">ミニフリップブック</string>
 </strings>

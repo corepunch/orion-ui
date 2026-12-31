@@ -1174,6 +1174,15 @@ void handle_menu_command(uint16_t id) {
       }
       break;
 
+#if IMAGEEDITOR_RIBBON
+    case ID_ANIM_FLIPBOOK_MINI: {
+      window_t *mini = g_app->timeline_win ? g_app->timeline_win : create_timeline_window();
+      if (mini) show_window(mini, !window_has_state(mini, WINDOW_STATE_VISIBLE));
+      timeline_win_refresh();
+      break;
+    }
+#endif
+
     case ID_ANIM_TRACE:
       if (g_app) {
         g_app->anim_trace_enabled = !g_app->anim_trace_enabled;
