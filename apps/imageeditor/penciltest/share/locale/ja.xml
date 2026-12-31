@@ -228,4 +228,16 @@
   <string source="Zoom in">拡大</string>
   <string source="Zoom out">縮小</string>
   <string source="Zoom to 100%">100%表示</string>
+  <!-- Project welcome gallery. -->
+  <string source="New Project">新規プロジェクト</string>
+  <string source="Start with a blank animation">空のアニメーションから始める</string>
+  <string source="Coloring example">ぬり絵のサンプル</string>
+  <string source="Delete Project">プロジェクトを削除</string>
+  <string source="Delete &quot;%s&quot;? This cannot be undone.">「%s」を削除しますか？この操作は取り消せません。</string>
+  <string source="Could not delete this project.">このプロジェクトを削除できませんでした。</string>
+  <string source="Delete failed">削除に失敗しました</string>
+  <string source="Could not open this file. It may be damaged or use an unsupported format.">ファイルを開けませんでした。破損しているか、対応していない形式の可能性があります。</string>
+  <string source="New Image">新規画像</string>
+  <string source="Width:">幅：</string>
+  <string source="Height:">高さ：</string>
 </strings>

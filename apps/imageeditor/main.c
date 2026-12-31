@@ -21,7 +21,11 @@ int g_bw_retina_scale = 1;
 
 #ifndef BUILD_AS_GEM
 static bool image_editor_open_file_handler(const char *path) {
+#if IMAGEEDITOR_RIBBON
+  return pencil_project_open_explicit(path);
+#else
   return imageeditor_open_file_path(path);
+#endif
 }
 #endif
 
@@ -246,9 +250,15 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
     send_message(g_app->menubar_win, kMenuBarMessageSetAccelerators, 0, g_app->accel);
 
   if (open_startup_documents(argc, argv) == 0) {
+#if IMAGEEDITOR_RIBBON
+    if (!pencil_project_show(g_app->chrome_win, true)) {
+#endif
     int w, h;
     imageeditor_default_canvas_size(&w, &h);
     create_document(NULL, w, h);
+#if IMAGEEDITOR_RIBBON
+    }
+#endif
   }
 #if IMAGEEDITOR_RIBBON
   if (g_app->ribbon_win && g_app->active_doc)
@@ -273,6 +283,8 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
 void gem_shutdown(void) {
   if (!g_app) return;
 
+  if (g_app->project_gallery_win && is_window(g_app->project_gallery_win))
+    destroy_window(g_app->project_gallery_win);
   imageeditor_render_effects_shutdown();
 
 #if IMAGEEDITOR_DEBUG

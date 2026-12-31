@@ -1,6 +1,7 @@
 // Menu bar window proc and menu command handler
 
 #include "imageeditor.h"
+#include <orion/commdlg/project_gallery.h>
 #include "../commands/commands.h"
 
 #define VIEW_ITEM_COUNT ((int)(sizeof(MENU_VIEW_ITEMS) / sizeof(MENU_VIEW_ITEMS[0])))
@@ -494,7 +495,7 @@ static const char *coloring_example_filename(uint16_t id) {
   }
 }
 
-static bool coloring_example_path(uint16_t id, char path[MAX_FILENAME]) {
+bool imageeditor_coloring_example_path(uint16_t id, char path[MAX_FILENAME]) {
 #ifdef SHAREDIR
   const char *filename = coloring_example_filename(id);
   const char *dir = ui_get_exe_dir();
@@ -509,7 +510,7 @@ static bool coloring_example_path(uint16_t id, char path[MAX_FILENAME]) {
 
 bool imageeditor_coloring_example_available(uint16_t id) {
   char path[MAX_FILENAME];
-  if (!coloring_example_path(id, path)) return false;
+  if (!imageeditor_coloring_example_path(id, path)) return false;
 #ifdef SHAREDIR
   // The staged index is authoritative even after an incremental app install.
   char index[MAX_FILENAME], line[128];
@@ -560,10 +561,11 @@ void imageeditor_configure_coloring_menu(void) {
   }
 }
 
-static void open_coloring_example(uint16_t id) {
+bool imageeditor_open_coloring_example(uint16_t id, window_t *owner) {
   char path[MAX_FILENAME];
-  if (imageeditor_coloring_example_available(id) && coloring_example_path(id, path) && open_document_file(path, NULL)) return;
-  message_box(g_app->menubar_win, ui_tr("Could not open the coloring example."), ui_tr("Open failed"), MB_OK);
+  if (imageeditor_coloring_example_available(id) && imageeditor_coloring_example_path(id, path) && open_document_file(path, NULL)) return true;
+  message_box(owner, ui_tr("Could not open the coloring example."), ui_tr("Open failed"), MB_OK);
+  return false;
 }
 #endif
 
@@ -582,6 +584,30 @@ static bool save_document_file(canvas_doc_t *doc, const char *path) {
 
 void handle_menu_command(uint16_t id) {
   if (!g_app) return;
+#if IMAGEEDITOR_RIBBON
+  window_t *welcome = g_app->project_gallery_win;
+  if (welcome && is_window(welcome)) {
+    if (id == ID_FILE_NEW) {
+      send_message(get_window_item(welcome, PG_GRID), tgSetSelection, 0, NULL);
+      send_message(welcome, evCommand, MAKEDWORD(PG_OPEN, btnClicked), NULL);
+      return;
+    }
+    if (id == ID_FILE_OPEN) { show_window(welcome, true); return; }
+    if (imageeditor_coloring_example_available(id)) {
+      show_window(g_app->chrome_win, true);
+      if (imageeditor_open_coloring_example(id, welcome)) {
+        destroy_window(welcome);
+        tutorial_start_once(g_app->ribbon_win, &imageeditor_first_animation_tutorial);
+      } else {
+        show_window(g_app->chrome_win, false);
+        update_maximized_window(welcome);
+      }
+      return;
+    }
+    // Editing commands have no document to act on while the welcome is up.
+    if (id != ID_FILE_QUIT) return;
+  }
+#endif
   canvas_doc_t *doc = g_app->active_doc;
   // If no document has focus, fall back to the first available document
   if (!doc) doc = g_app->docs;
@@ -616,17 +642,13 @@ void handle_menu_command(uint16_t id) {
     }
 
     case ID_FILE_OPEN: {
+#if IMAGEEDITOR_RIBBON
+      pencil_project_show(g_app->menubar_win,false);
+#else
       char path[512] = {0};
-      bool browse = true, chosen = false;
-#if IMAGEEDITOR_BW && defined(__APPLE__) && TARGET_OS_IOS
-      int result = pencil_project_browser(g_app->menubar_win, axIOSDocumentsDirectory(), path, sizeof(path));
-      browse = result == PENCIL_OPEN_BROWSE;
-      chosen = result == PENCIL_OPEN_PROJECT;
+      if (show_file_picker(g_app->menubar_win, false, path, sizeof(path)) && !imageeditor_open_file_path(path))
+        message_box(g_app->menubar_win, "Could not open this file. It may be damaged or use an unsupported format.", "Open failed", MB_OK);
 #endif
-      if (chosen || (browse && show_file_picker(g_app->menubar_win, false, path, sizeof(path)))) {
-        if (!imageeditor_open_file_path(path))
-          message_box(g_app->menubar_win, "Could not open this file. It may be damaged or use an unsupported format.", "Open failed", MB_OK);
-      }
       break;
     }
 
@@ -637,7 +659,7 @@ void handle_menu_command(uint16_t id) {
     case ID_FILE_MAN_AND_RABBIT:
     case ID_FILE_GREMLIN_ALARM:
     case ID_FILE_MOON_MOTH:
-      open_coloring_example(id);
+      imageeditor_open_coloring_example(id,g_app->menubar_win);
       break;
 #endif
 

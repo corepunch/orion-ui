@@ -228,4 +228,16 @@
   <string source="Zoom in">放大</string>
   <string source="Zoom out">缩小</string>
   <string source="Zoom to 100%">缩放至 100%</string>
+  <!-- Project welcome gallery. -->
+  <string source="New Project">新建项目</string>
+  <string source="Start with a blank animation">从空白动画开始</string>
+  <string source="Coloring example">填色示例</string>
+  <string source="Delete Project">删除项目</string>
+  <string source="Delete &quot;%s&quot;? This cannot be undone.">删除“%s”？此操作无法撤销。</string>
+  <string source="Could not delete this project.">无法删除此项目。</string>
+  <string source="Delete failed">删除失败</string>
+  <string source="Could not open this file. It may be damaged or use an unsupported format.">无法打开此文件。它可能已损坏或使用了不支持的格式。</string>
+  <string source="New Image">新建图像</string>
+  <string source="Width:">宽度：</string>
+  <string source="Height:">高度：</string>
 </strings>

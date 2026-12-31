@@ -228,4 +228,16 @@
   <string source="Zoom in">Увеличить</string>
   <string source="Zoom out">Уменьшить</string>
   <string source="Zoom to 100%">Масштаб 100%</string>
+  <!-- Project welcome gallery. -->
+  <string source="New Project">Новый проект</string>
+  <string source="Start with a blank animation">Начать с пустой анимации</string>
+  <string source="Coloring example">Пример для раскрашивания</string>
+  <string source="Delete Project">Удалить проект</string>
+  <string source="Delete &quot;%s&quot;? This cannot be undone.">Удалить «%s»? Это действие нельзя отменить.</string>
+  <string source="Could not delete this project.">Не удалось удалить этот проект.</string>
+  <string source="Delete failed">Ошибка удаления</string>
+  <string source="Could not open this file. It may be damaged or use an unsupported format.">Не удалось открыть файл. Возможно, он повреждён или имеет неподдерживаемый формат.</string>
+  <string source="New Image">Новое изображение</string>
+  <string source="Width:">Ширина:</string>
+  <string source="Height:">Высота:</string>
 </strings>

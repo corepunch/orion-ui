@@ -52,6 +52,26 @@ def string_keys():
 
 
 class PencilTestTooltips(unittest.TestCase):
+    def test_welcome_labels(self):
+        required = {"My Projects", "New Project", "Start with a blank animation", "Browse…",
+                    "Open", "Cancel", "Delete", "Coloring example", "Delete Project",
+                    "Your saved PencilTest projects will appear here.",
+                    "Project storage is unavailable. Use Browse to open a file.",
+                    "Showing recent projects. Browse to see all files.",
+                    "Delete \"%s\"? This cannot be undone.", "Could not delete this project.",
+                    "Delete failed", "New Image", "Width:", "Height:",
+                    "Could not open this file. It may be damaged or use an unsupported format.",
+                    "%s frames  ·  %s", "Preview unavailable  ·  %s"}
+        for language in LANGUAGES:
+            strings = {}
+            for directory in (ROOT / "share/locale", APP / "penciltest/share/locale"):
+                strings.update({el.get("source"): el.text for el in
+                                ET.parse(directory / f"{language}.xml").getroot().findall("string") if el.text})
+            with self.subTest(language=language):
+                self.assertFalse(required - strings.keys(), f"missing welcome labels: {required - strings.keys()}")
+                for key in required:
+                    self.assertEqual(FORMAT.findall(key), FORMAT.findall(strings[key]), key)
+
     def test_exact_locale_keys_and_format_parameters(self):
         keys = string_keys()
         for language in LANGUAGES:
