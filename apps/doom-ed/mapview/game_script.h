@@ -20,7 +20,12 @@ typedef struct {
 
 game_script_t *dialog_compile(const char *source, size_t length, char *error, size_t cap);
 // Choice 0 starts a conversation. Subsequent choices are numbered 1..page.count.
-bool dialog_step(game_script_t *script, int choice, dialog_page_t *page);
+typedef struct {
+  game_t *game;
+  int speaker;
+} dialog_world_t;
+
+bool dialog_step(game_script_t *script, int choice, dialog_page_t *page, const dialog_world_t *world);
 
 void game_script_free(game_script_t *script);
 #endif

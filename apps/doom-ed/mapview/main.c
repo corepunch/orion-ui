@@ -126,6 +126,8 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
 }
 
 void gem_shutdown(void) {
+  cleanup_things();
+  cleanup_sprites();
   if (project_db) {
     unregister_database("wad");
     destroy_database(project_db);

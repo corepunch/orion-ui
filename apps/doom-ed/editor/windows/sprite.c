@@ -28,7 +28,7 @@ irect16_t fit_sprite(sprite_t const *spr, irect16_t const *target) {
 
 // Sprite control window procedure
 result_t win_sprite(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
-  sprite_t const *spr;
+  sprite_t *spr;
   mapside_texture_t const *tex;
   switch (msg) {
     case evPaint: {
@@ -38,7 +38,7 @@ result_t win_sprite(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
       if (!*win->title) return false;
       if ((spr = find_sprite(win->title))) {
         irect16_t r = fit_sprite(spr, &client);
-        draw_rect(spr->texture, r);
+        draw_rect(sprite_texture(spr), r);
       } else if ((tex = get_flat_texture(win->title))||(tex = get_texture(win->title))) {
         float scale = fminf(1, fminf(((float)client.w) / tex->width,
                                      ((float)client.h) / tex->height));

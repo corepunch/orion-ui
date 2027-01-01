@@ -1,9 +1,37 @@
 #ifdef DOOM_ED_LUA
 #include <editor/editor.h>
+#include <editor/resident.h>
 #include <orion/commdlg/commdlg.h>
 #include <mapview/game_script.h>
 #include <apps/doom-ed/dialog_editor.h>
 #include <apps/doom-ed/resident.h>
+
+// Only materialize defaults for unbound apple trees. Never replace an authored script.
+bool install_harvest(game_t *game, int first) {
+  int count = game->map.num_things - first;
+  if (count <= 0) return true;
+  uint8_t *bound = NULL;
+  if (first == 0 && game->residents) {
+    bound = calloc((count + 7) / 8, 1);
+    if (!bound) return false;
+    for (resident_t *r = game->residents; r; r = r->next)
+      bound[r->index / 8] |= 1u << (r->index % 8);
+  }
+  for (int i = first; i < game->map.num_things; i++) {
+    if (!apple_tree(game->map.things[i].type) || (bound && (bound[i / 8] & (1u << (i % 8))))) continue;
+    resident_t *r = calloc(1, sizeof(*r));
+    if (!r || !(r->source = strdup(harvest_lua))) {
+      free(r);
+      free(bound);
+      return false;
+    }
+    r->index = i;
+    r->next = game->residents;
+    game->residents = r;
+  }
+  free(bound);
+  return true;
+}
 
 static bool validate_opening(window_t *win, const char *source, size_t length, bool preview) {
   char error[512] = {0};
@@ -13,7 +41,7 @@ static bool validate_opening(window_t *win, const char *source, size_t length, b
     return false;
   }
   dialog_page_t page = {0};
-  bool valid = dialog_step(script, 0, &page);
+  bool valid = dialog_step(script, 0, &page, NULL);
   game_script_free(script);
   if (!valid) {
     message_box(win, ui_tr("Could not run talk(0). Return a line of dialogue followed by up to four reply strings."),
@@ -81,6 +109,15 @@ static result_t resident_proc(window_t *win, uint32_t msg, uint32_t wparam, void
   int id = LOWORD(wparam);
   if (id == ID_RESIDENT_CANCEL) {
     end_dialog(win, 0);
+    return true;
+  }
+  if (id == ID_RESIDENT_ORCHARD || id == ID_RESIDENT_HARVEST) {
+    const char *example = id == ID_RESIDENT_HARVEST ? harvest_lua : orchard_lua;
+    if (message_box(win, "Replace this draft with the example?", "Lua example", MB_YESNO) == IDYES) {
+      window_t *edit = get_window_item(win, ID_RESIDENT_SOURCE);
+      if (!send_message(edit, edSetText, 0, (void *)example))
+        message_box(win, "Could not load the example.", "Lua example", MB_OK);
+    }
     return true;
   }
   if (id != ID_RESIDENT_TEST && id != ID_RESIDENT_OK &&

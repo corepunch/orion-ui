@@ -34,7 +34,7 @@ resident_t *nearby_resident(const game_t *game) {
   const map_data_t *map = &game->map;
   float angle = p->angle * (float)(M_PI / 180.0);
   float fx = -cosf(angle), fy = sinf(angle);
-  float best = 128 * 128;
+  float best = 0, nearest = 0;
   resident_t *target = NULL;
   for (resident_t *r = game->residents; r; r = r->next) {
     if (r->index < 0 || r->index >= map->num_things) continue;
@@ -42,9 +42,13 @@ resident_t *nearby_resident(const game_t *game) {
     if (thing->sector_index < 0 || thing->sector_index >= map->num_sectors) continue;
     float dx = thing->x - p->x, dy = thing->y - p->y;
     float d2 = dx * dx + dy * dy, dot = dx * fx + dy * fy;
-    if (d2 > best || dot <= 0 || dot * dot < 0.75f * d2) continue;
+    if (d2 > 128 * 128 || dot <= 0 || dot * dot < 0.75f * d2) continue;
+    // Prefer the object under the crosshair, breaking angular ties by distance.
+    float aim = dot * dot / d2;
+    if (target && (aim < best || (aim == best && d2 >= nearest))) continue;
     if (!clear_path(map, p, thing)) continue;
-    best = d2;
+    best = aim;
+    nearest = d2;
     target = r;
   }
   return target;

@@ -9,6 +9,7 @@ typedef struct resident_s {
   struct resident_s *next;
 } resident_t;
 
+bool install_harvest(game_t *game, int first);
 bool edit_resident_script(window_t *owner, char **source);
 void edit_conversation(game_t *game, int index, window_t *owner);
 void free_residents(game_t *game);

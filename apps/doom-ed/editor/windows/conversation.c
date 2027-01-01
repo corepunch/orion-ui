@@ -74,7 +74,24 @@ void converse(window_t *owner, resident_t *r) {
   if (!r->script) r->script = dialog_compile(r->source, strlen(r->source), error, sizeof(error));
   dialog_page_t page = {0};
   uint32_t choice = 0;
-  while (r->script && dialog_step(r->script, choice, &page)) {
+  dialog_world_t world = {owner->userdata, r->index};
+  int previous_count = world.game->map.num_things;
+  inventory_t prior = world.game->inventory;
+  int16_t prior_type = world.game->map.things[r->index].type;
+  while (r->script && dialog_step(r->script, choice, &page, &world)) {
+    if (world.game->map.num_things > previous_count) {
+      if (!install_harvest(world.game, previous_count)) {
+        world.game->map.num_things = previous_count;
+        world.game->inventory = prior;
+        world.game->map.things[r->index].type = prior_type;
+        snprintf(error, sizeof(error), "Could not attach the tree script.");
+        break;
+      }
+      previous_count = world.game->map.num_things;
+    }
+    prior = world.game->inventory;
+    prior_type = world.game->map.things[r->index].type;
+    if (choice) invalidate_window(owner);
     choice = show_dialog_from_form_ex(&conversation_talk_form, NULL, owner,
         WINDOW_DIALOG | WINDOW_NOTRAYBUTTON, talk_proc, &page);
     if (!choice || choice > (uint32_t)page.count) return;

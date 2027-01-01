@@ -231,7 +231,7 @@ void draw_things(map_data_t const *map, viewdef_t const *viewdef, bool rotate) {
     
     // Bind texture
     R_GpuActiveTexture(GL_TEXTURE0);
-    R_GpuBindTexture(GL_TEXTURE_2D, sprite->texture);
+    R_GpuBindTexture(GL_TEXTURE_2D, sprite_texture(sprite));
     R_GpuUniform1i(R_GpuGetUniformLocation(renderer->program, "tex0"), 0);
     
     // Draw the thing

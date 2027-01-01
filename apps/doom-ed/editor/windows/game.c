@@ -60,6 +60,12 @@ bool show_world(game_t *game, const char *title) {
     build_wall_vertex_buffer(&game->map);
     build_floor_vertex_buffer(&game->map);
   }
+#ifdef DOOM_ED_LUA
+  if (game->world_path && !install_harvest(game, 0)) {
+    destroy_world(game);
+    return false;
+  }
+#endif
   init_editor(&game->state);
   set_editor_camera(&game->state, game->player.x, game->player.y);
   window_t *win = create_window(title, 0, new_frame(), NULL, win_editor, 0, game);
@@ -289,10 +295,10 @@ void draw_dungeon(window_t const *win, bool draw_pixel) {
   
 //  draw_weapon(&game->player, (float)win->frame.w/(float)win->frame.h);
   
+  float saved_projection[16];
+  memcpy(saved_projection, get_sprite_matrix(), sizeof(saved_projection));
   draw_crosshair((float)win->frame.w/(float)win->frame.h);
-
-  void set_projection(int x, int y, int w, int h);
-  set_projection(0, 0, win->frame.w, win->frame.h);
+  end_draw_transform(saved_projection);
   
 //  result_t win_perf(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 //  win_perf((window_t*)win, evPaint, 0, NULL);
@@ -383,6 +389,7 @@ result_t win_game(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
     if (captured) set_capture(NULL);
     converse(win, target);
     game->talking = false;
+    game->target_valid = false;
     game->last_time = (uint32_t)axGetMilliseconds();
     set_focus(win);
     if (captured) set_capture(win);
@@ -429,11 +436,22 @@ result_t win_game(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
         game->talk_angle = p->angle;
         game->target_valid = true;
       }
+      irect16_t client = get_client_rect(win);
+      if (game->inventory.apples || game->inventory.pies) {
+        char bag[128];
+        snprintf(bag, sizeof(bag), "Рюкзак    Яблоки  %u    Пироги  %u",
+                 (unsigned)game->inventory.apples, (unsigned)game->inventory.pies);
+        fill_rect(get_sys_color(brControlBg), R(12, 12, text_strwidth("Text", bag) + 24, 28));
+        draw_text("Text", bag, 24, 18, get_sys_color(brTextNormal));
+      }
       if (game->target) {
-        irect16_t client = get_client_rect(win);
-        int x = (client.w - 144) / 2, y = client.h - 44;
-        fill_rect(get_sys_color(brControlBg), R(x, y, 144, 28));
-        draw_text("Text", "E   Поговорить", x + 12, y + 6, get_sys_color(brTextNormal));
+        int type = game->map.things[game->target->index].type;
+        const char *hint = type == THING_APPLE_TREE ? "E   Собрать яблоки" :
+                           type == THING_PICKED_TREE ? "E   Осмотреть яблоню" : "E   Поговорить";
+        int width = text_strwidth("Text", hint) + 24;
+        int x = (client.w - width) / 2, y = client.h - 44;
+        fill_rect(get_sys_color(brControlBg), R(x, y, width, 28));
+        draw_text("Text", hint, x + 12, y + 6, get_sys_color(brTextNormal));
       }
 #endif
       if (g_ui_runtime.focused == win) {
