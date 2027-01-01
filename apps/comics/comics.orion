@@ -5,7 +5,7 @@
     <form name="library" title="Comics" width="1080" height="810" flags="WINDOW_NOTITLE | WINDOW_NOTRAYBUTTON | WINDOW_NORESIZE">
       <OverlayView name="screens" flags="WINDOW_FLEXSPACE">
         <StackView name="shelf" class="bookshelf" flags="WINDOW_FLEXSPACE">
-          <ComicShelfHeader padding="8 2">
+          <GridView class="shelf-header" spacing="0" padding="8 2">
             <Column>
               <Button name="open" text="Open CBZ" tooltip="Open CBZ" class="shelf-open" h-align="left" v-align="center" />
             </Column>
@@ -13,7 +13,7 @@
               <Label name="heading" text="Comics" font="display" class="shelf-title" v-align="center" />
             </Column>
             <Column />
-          </ComicShelfHeader>
+          </GridView>
           <ComicShelves name="books" flags="WINDOW_FLEXSPACE" spacing="22" padding="22 0" />
         </StackView>
         <ComicStage name="reader" flags="WINDOW_FLEXSPACE | WINDOW_HIDDEN">

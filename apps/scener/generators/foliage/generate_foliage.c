@@ -1,5 +1,5 @@
 #include "../../generator.h"
-#include <math.h>
+#include <orion/math/math3d.h>
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
@@ -28,22 +28,17 @@
 #define SKY_BIAS .42f
 #define CLUSTER_WEIGHT .32f
 
-typedef struct { float x,y,z; } Point;
 typedef struct {
 	const scener_builder_t *api;
 	float h,w,phase;
 	uint32_t seed;
 	bool near,wood,leaves;
-	Point crown,cluster;
+	vec3 crown,cluster;
 	float radius;
 } Plant;
 
-static Point add(Point a,Point b){ return (Point){a.x+b.x,a.y+b.y,a.z+b.z}; }
-static Point mul(Point a,float t){ return (Point){a.x*t,a.y*t,a.z*t}; }
-static Point dir(float a){ return (Point){cosf(a),0,sinf(a)}; }
-static Point up(float h){ return (Point){0,h,0}; }
-static Point unit(Point a){ return mul(a,1/sqrtf(a.x*a.x+a.y*a.y+a.z*a.z)); }
-static Point cross(Point a,Point b){ return (Point){a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x}; }
+static vec3 dir(float a){ return v3(cosf(a),0,sinf(a)); }
+static vec3 up(float h){ return v3(0,h,0); }
 
 /* Index noise by branch so changing tessellation cannot move the crown. */
 static float noise(const Plant *p,uint32_t index){
@@ -53,7 +48,7 @@ static float noise(const Plant *p,uint32_t index){
 	return (float)((x^(x>>16))&SEED_MAX)/SEED_MAX;
 }
 
-static int vertex(Plant *p,Point a,Point n,float u,float v){
+static int vertex(Plant *p,vec3 a,vec3 n,float u,float v){
 	return p->api->vertex(p->api->context,a.x,a.y,a.z,n.x,n.y,n.z,u,v);
 }
 static void quad(Plant *p,int a,int b,int c,int d){
@@ -62,16 +57,16 @@ static void quad(Plant *p,int a,int b,int c,int d){
 }
 
 /* Capped, tapered limbs with a split UV seam. */
-static void limb(Plant *p,Point a,Point b,float r,float end,int sides){
-	Point axis=unit(add(b,mul(a,-1))),u=unit((Point){axis.y,-axis.x,0}),v=cross(axis,u);
+static void limb(Plant *p,vec3 a,vec3 b,float r,float end,int sides){
+	vec3 axis=vnormalize_or_zero(vsub(b,a)),u=vnormalize_or_zero(v3(axis.y,-axis.x,0)),v=vcross(axis,u);
 	int first=0;
 	for(int i=0;i<=sides;i++){
 		float t=(float)i/sides,angle=i==sides?0:TAU*t;
-		Point n=add(mul(u,cosf(angle)),mul(v,sinf(angle)));
-		Point base=add(a,mul(n,r));
+		vec3 n=vadd(vscale(u,cosf(angle)),vscale(v,sinf(angle)));
+		vec3 base=vadd(a,vscale(n,r));
 		if(a.y==0) base.y=0;
 		int j=vertex(p,base,n,t,a.y);
-		vertex(p,add(b,mul(n,end)),n,t,b.y);
+		vertex(p,vadd(b,vscale(n,end)),n,t,b.y);
 		if(i) quad(p,j-2,j,j+1,j-1);
 		else first=j;
 	}
@@ -84,23 +79,23 @@ static void limb(Plant *p,Point a,Point b,float r,float end,int sides){
 
 /* Each branch shares a lighting centre across all its cards and both
    detail levels. Blend its offset with the full ellipsoid before normalizing. */
-static Point crown_normal(const Plant *p,Point position){
-	Point center=add(mul(p->crown,1-CLUSTER_WEIGHT),mul(p->cluster,CLUSTER_WEIGHT));
-	Point d=add(position,mul(center,-1));
+static vec3 crown_normal(const Plant *p,vec3 position){
+	vec3 center=vadd(vscale(p->crown,1-CLUSTER_WEIGHT),vscale(p->cluster,CLUSTER_WEIGHT));
+	vec3 d=vsub(position,center);
 	float rx=.5f*p->w,ry=p->radius;
-	Point gradient={d.x/(rx*rx),d.y/(ry*ry)+SKY_BIAS/ry,d.z/(rx*rx)};
+	vec3 gradient={d.x/(rx*rx),d.y/(ry*ry)+SKY_BIAS/ry,d.z/(rx*rx)};
 	if(gradient.x==0 && gradient.y==0 && gradient.z==0) return up(1);
-	return unit(gradient);
+	return vnormalize_or_zero(gradient);
 }
 
-static void card(Plant *p,Point center,float width,float height,float a,float lean){
-	Point right=dir(a),out=dir(a+TAU/4);
-	Point vertical=unit(add(up(1),mul(out,lean)));
+static void card(Plant *p,vec3 center,float width,float height,float a,float lean){
+	vec3 right=dir(a),out=dir(a+TAU/4);
+	vec3 vertical=vnormalize_or_zero(vadd(up(1),vscale(out,lean)));
 	int first=0;
 	for(int i=0;i<4;i++){
 		int x=i==1||i==2,y=i>=2;
-		Point offset=add(mul(right,(x-.5f)*width),mul(vertical,(y-.5f)*height));
-		Point v=add(center,offset);
+		vec3 offset=vadd(vscale(right,(x-.5f)*width),vscale(vertical,(y-.5f)*height));
+		vec3 v=vadd(center,offset);
 		int j=vertex(p,v,crown_normal(p,v),x,y);
 		if(!i) first=j;
 	}
@@ -115,68 +110,68 @@ static void shrub(Plant *p){
 		float a=p->phase+i*GOLDEN;
 		float h=p->h*(i<2?1:.64f+.28f*noise(p,i));
 		float radius=p->w*(i<2?.04f:.22f);
-		Point center=add(mul(dir(a),radius),up(.45f*h));
+		vec3 center=vadd(vscale(dir(a),radius),up(.45f*h));
 		card(p,center,p->w*(i<2?.86f:.65f),h,a+noise(p,i+10),.75f*noise(p,i+20)-.38f);
 	}
 }
 
 static void tree(Plant *p){
 	float h=p->h,w=p->w,r=h*.035f;
-	Point foot=up(0),fork=add(up(.40f*h),mul(dir(p->phase),.018f*h));
-	Point top=add(up(.79f*h),mul(dir(p->phase),.046f*h));
-	p->crown=add(up(h*TREE_CENTER),mul(dir(p->phase),.03f*h));
+	vec3 foot=up(0),fork=vadd(up(.40f*h),vscale(dir(p->phase),.018f*h));
+	vec3 top=vadd(up(.79f*h),vscale(dir(p->phase),.046f*h));
+	p->crown=vadd(up(h*TREE_CENTER),vscale(dir(p->phase),.03f*h));
 	p->radius=h*TREE_RADIUS;
 	if(p->wood){
 		int sides=p->near?TRUNK_NEAR:TRUNK_FAR;
 		limb(p,foot,fork,r,r*.56f,sides);
-		limb(p,add(fork,up(-.012f*h)),top,r*.56f,r*.13f,sides);
+		limb(p,vadd(fork,up(-.012f*h)),top,r*.56f,r*.13f,sides);
 	}
 	for(int i=0;i<BRANCHES;i++){
 		float a=p->phase+GOLDEN*i;
 		float t=.095f*i;
-		Point base=add(mul(fork,1-t),mul(top,t));
-		Point tip=add(base,add(mul(dir(a),w*(.215f+.067f*noise(p,i+1))),up(h*(.16f+.065f*noise(p,i+6)))));
+		vec3 base=vadd(vscale(fork,1-t),vscale(top,t));
+		vec3 tip=vadd(base,vadd(vscale(dir(a),w*(.215f+.067f*noise(p,i+1))),up(h*(.16f+.065f*noise(p,i+6)))));
 		if(p->wood && p->near) limb(p,base,tip,r*.39f,r*.11f,3);
 		if(!p->leaves) continue;
-		p->cluster=add(tip,up(h*.07f));
+		p->cluster=vadd(tip,up(h*.07f));
 		for(int j=0;j<(p->near?3:1);j++){
 			float angle=a+TAU/4+j*TAU/6;
-			Point center=add(tip,up(h*(.038f+.032f*j)));
-			if(j) center=add(center,mul(dir(angle),w*.085f));
+			vec3 center=vadd(tip,up(h*(.038f+.032f*j)));
+			if(j) center=vadd(center,vscale(dir(angle),w*.085f));
 			card(p,center,w*(p->near?.57f:.66f),h*.40f,angle,.82f*noise(p,20+i*3+j)-.41f);
 		}
 	}
 	p->cluster=top;
 	if(p->leaves) for(int i=0;i<3;i++)
-		card(p,add(top,up(.035f*h)),w*.68f,h*.38f,p->phase+i*TAU/6,i==2?1.4f:.14f);
+		card(p,vadd(top,up(.035f*h)),w*.68f,h*.38f,p->phase+i*TAU/6,i==2?1.4f:.14f);
 }
 
 static void palm(Plant *p){
 	float h=p->h,w=p->w,r=h*.031f;
-	Point bend=mul(dir(p->phase),h*(.065f+.12f*noise(p,1)));
-	Point head=add(bend,up(.78f*h)),knee=add(mul(bend,.71f),up(.36f*h));
+	vec3 bend=vscale(dir(p->phase),h*(.065f+.12f*noise(p,1)));
+	vec3 head=vadd(bend,up(.78f*h)),knee=vadd(vscale(bend,.71f),up(.36f*h));
 	if(p->wood){
 		int sides=p->near?TRUNK_NEAR:TRUNK_FAR;
 		limb(p,up(0),knee,r,r*.71f,sides);
-		limb(p,add(knee,up(-.012f*h)),head,r*.71f,r*.54f,sides);
+		limb(p,vadd(knee,up(-.012f*h)),head,r*.71f,r*.54f,sides);
 	}
 	if(!p->leaves) return;
 	int steps=p->near?3:2;
 	for(int i=0;i<FRONDS;i++){
 		float a=p->phase+i*GOLDEN,tier=(float)i/(FRONDS-1);
-		Point radial=dir(a),across=dir(a+TAU/4);
+		vec3 radial=dir(a),across=dir(a+TAU/4);
 		float reach=w*(.51f-.24f*tier+.046f*noise(p,i+2));
 		float lift=h*(tier*.46f-.235f);
 		float tilt=.68f*(noise(p,i+30)-.5f);
 		for(int j=0;j<=steps;j++){
 			float t=(float)j/steps;
-			Point rib=add(head,add(mul(radial,t*reach),up(t*(lift+h*.50f*(1-t))-.012f*h*(1-t))));
-			Point side=mul(add(across,up(tilt)),w*(.108f-.025f*tier));
+			vec3 rib=vadd(head,vadd(vscale(radial,t*reach),up(t*(lift+h*.50f*(1-t))-.012f*h*(1-t))));
+			vec3 side=vscale(vadd(across,up(tilt)),w*(.108f-.025f*tier));
 			/* The midrib tangent is continuous across the frond joints. */
-			Point tangent=add(mul(radial,reach),up(lift+h*(.50f*(1-2*t)+.012f)));
-			Point n=unit(cross(side,tangent));
-			int k=vertex(p,add(rib,mul(side,-1)),n,0,t);
-			vertex(p,add(rib,side),n,1,t);
+			vec3 tangent=vadd(vscale(radial,reach),up(lift+h*(.50f*(1-2*t)+.012f)));
+			vec3 n=vnormalize_or_zero(vcross(side,tangent));
+			int k=vertex(p,vadd(rib,vscale(side,-1)),n,0,t);
+			vertex(p,vadd(rib,side),n,1,t);
 			if(j) quad(p,k-2,k-1,k+1,k);
 		}
 	}

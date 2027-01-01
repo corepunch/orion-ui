@@ -4,12 +4,6 @@
 
 static const fe_component_desc_t comics_components[] = {
   {
-    .class_name = COMIC_SHELF_HEADER_CLASS, .name_prefix = "SHELF_HEADER",
-    .default_size = {360, 48}, .default_h_align = LAYOUT_ALIGN_STRETCH,
-    .default_flags = WINDOW_NOTITLE | WINDOW_LAYOUT_CONTAINER,
-    .capabilities = FE_COMPONENT_PLACEABLE, .proc = comic_shelf_header_proc,
-  },
-  {
     .class_name = COMIC_SHELF_CLASS, .name_prefix = "SHELVES",
     .default_size = {360, 640}, .default_h_align = LAYOUT_ALIGN_STRETCH,
     .default_v_align = LAYOUT_ALIGN_STRETCH, .default_flags = WINDOW_NOTITLE | WINDOW_NOFILL | WINDOW_LAYOUT_CONTAINER,

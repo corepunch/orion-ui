@@ -8,6 +8,7 @@
 #include <orion/user/svg_icon_loader.h>
 #include <orion/user/rect.h>
 #include <orion/user/theme.h>
+#include <orion/user/ui_style.h>
 #include "commctl.h"
 
 // Helper function (will be moved to ui/user/window.c later)
@@ -416,5 +417,75 @@ result_t win_space(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
       return true;
     default:
       return false;
+  }
+}
+
+void ui_press_init(ui_press_t *press) {
+  *press = (ui_press_t){0};
+  ui_anim_set(&press->scale, 1);
+}
+
+static void button_motion_press(window_t *win, ui_press_t *press, const char *style) {
+  float pressed = ui_number(style, "--press-scale");
+  window_set_state(win, WINDOW_STATE_PRESSED, true);
+  press->release_pending = press->click_pending = false;
+  ui_anim_retarget(&press->scale, pressed > 0 ? pressed : 1, UI_CURVE_PRESS);
+  request_animate(win);
+}
+
+static void button_motion_release(window_t *win, ui_press_t *press, bool click) {
+  window_set_state(win, WINDOW_STATE_PRESSED, false);
+  press->click_pending = click;
+  press->release_pending = press->scale.running;
+  if (!press->release_pending) ui_anim_retarget(&press->scale, 1, UI_CURVE_RELEASE);
+  request_animate(win);
+}
+
+// Scales the cached button about its centre; at rest the visual is the identity again.
+static void button_motion_scale(window_t *win, float scale) {
+  float w = win->frame.w, h = win->frame.h;
+  window_visual_t visual = {{w * (1 - scale) / 2, h * (1 - scale) / 2, w * scale, h * scale}, {0, 0, w, h}, 1};
+  window_set_visual(win, scale == 1 ? NULL : &visual);
+  invalidate_window(win);
+}
+
+static void button_motion_animate(window_t *win, ui_press_t *press) {
+  bool rising = press->scale.to == 1;
+  float scale = ui_anim_step(&press->scale);
+  if (!press->scale.running && press->release_pending) {
+    press->release_pending = false;
+    ui_anim_retarget(&press->scale, 1, UI_CURVE_RELEASE);
+  }
+  button_motion_scale(win, scale);
+  if (press->scale.running) request_animate(win);
+  if (press->click_pending && rising && (scale >= .995f || !press->scale.running)) {
+    press->click_pending = false;
+    send_message(get_root_window(win), evCommand, MAKEDWORD(win->id, btnClicked), win);
+  }
+}
+
+result_t button_press_event(window_t *win, ui_press_t *press, const char *style, uint32_t msg, uint32_t wparam, void *lparam) {
+  switch (msg) {
+    case evAnimate:
+      button_motion_animate(win, press);
+      return true;
+    case evLeftButtonDown:
+      button_motion_press(win, press, style);
+      return true;
+    case evLeftButtonUp:
+      // A cancelled press arrives outside the button and springs back without a click.
+      button_motion_release(win, press, rect_contains_point(get_client_rect(win),
+                                                    (ipoint16_t){(int16_t)LOWORD(wparam), (int16_t)HIWORD(wparam)}));
+      return true;
+    case evKeyDown:
+      if (wparam != AX_KEY_ENTER && wparam != AX_KEY_SPACE) return win_button(win, msg, wparam, lparam);
+      button_motion_press(win, press, style);
+      return true;
+    case evKeyUp:
+      if (wparam != AX_KEY_ENTER && wparam != AX_KEY_SPACE) return win_button(win, msg, wparam, lparam);
+      button_motion_release(win, press, true);
+      return true;
+    default:
+      return win_button(win, msg, wparam, lparam);
   }
 }

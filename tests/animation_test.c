@@ -70,6 +70,48 @@ static void test_curves(void) {
   PASS();
 }
 
+static void test_button_motion(void) {
+  TEST("cancelled button press returns the cached image to its original size without a click");
+  test_env_init();
+  ui_animation_set_clock(test_clock);
+  ui_set_app_stylesheet("Button { --press-scale: .93; }", "press.css");
+  window_t *win = create_window("Button", WINDOW_NOTITLE, MAKERECT(0, 0, 100, 80), NULL, plain_proc, 0, NULL);
+  ui_press_t press;
+  ui_press_init(&press);
+  button_press_event(win, &press, "Button", evLeftButtonDown, 0, NULL);
+  button_press_event(win, &press, "Button", evLeftButtonUp, MAKEDWORD(110, 40), NULL);
+  now += 80;
+  button_press_event(win, &press, "Button", evAnimate, 0, NULL);
+  window_visual_t visual;
+  ASSERT_TRUE(window_get_visual(win, &visual));
+  ASSERT_TRUE(visual.rect.w < win->frame.w);
+  ASSERT_FALSE(press.click_pending);
+  for (int i = 0; i < 80 && press.scale.running; i++) {
+    now += 16;
+    button_press_event(win, &press, "Button", evAnimate, 0, NULL);
+  }
+  ASSERT_FALSE(window_get_visual(win, NULL));
+  destroy_window(win);
+  ui_set_app_stylesheet(NULL, NULL);
+  test_env_shutdown();
+  PASS();
+}
+
+static void test_pager(void) {
+  TEST("pager clamps allowed pages, rubber-bands ends and projects release velocity");
+  ui_pager_t p = {0};
+  ui_pager_drag(&p, 1, 1.4f, true);
+  ASSERT_TRUE(p.progress == 1);
+  ASSERT_TRUE(ui_pager_release_target(&p, 0, .15f));
+  ui_pager_drag(&p, 1, .2f, true);
+  ASSERT_TRUE(ui_pager_release_target(&p, 3, .15f));
+  ui_pager_drag(&p, -1, .2f, false);
+  ASSERT_TRUE(p.progress > 0 && p.progress < .2f);
+  ASSERT_FALSE(ui_pager_release_target(&p, 3, .15f));
+  ASSERT_TRUE(fabsf(ui_pager_distance(&p) - .2f) < .0001f);
+  PASS();
+}
+
 static void test_request_coalesces(void) {
   TEST("request_animate posts one evAnimate per frame however often it is asked");
   test_env_init();
@@ -150,6 +192,8 @@ static void test_overlay(void) {
 int main(void) {
   TEST_START("Animation");
   test_curves();
+  test_pager();
+  test_button_motion();
   test_request_coalesces();
   test_animate_window();
   test_overlay();

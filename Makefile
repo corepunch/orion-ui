@@ -568,6 +568,7 @@ comics-release-check:
 # ── Core libraries ───────────────────────────────────────────────────────
 library: $(CORE_LIBS)
 
+$(KERNEL_LIB): orion/math/math3d.h
 CORE_HEADERS = $(wildcard vendor/gl_shader/*.[ch]) $(wildcard orion/*.h orion/user/*.h orion/kernel/*.h orion/commctl/*.h orion/commdlg/*.h orion/script/*.h)
 
 # unity_lib <name> <srcs> <lib-deps> <extra-cflags> <link-libs>
@@ -637,6 +638,7 @@ exporters: $(SCENER_EXPORTER_LIBS)
 SCENER_GENERATOR_DIR = $(BUILD_DIR)/generators
 SCENER_GENERATOR_LIBS = $(foreach s,$(wildcard $(APPS)/scener/generators/*/generate_*.c),$(SCENER_GENERATOR_DIR)/$(basename $(notdir $(s))).$(LIB_EXT))
 
+$(SCENER_GENERATOR_DIR)/generate_foliage.$(LIB_EXT): orion/math/math3d.h
 $(SCENER_GENERATOR_DIR)/%.$(LIB_EXT): $$(wildcard $(APPS)/scener/generators/*/%.c) $(APPS)/scener/generator.h
 	@mkdir -p $(@D)
 	@printf '%-8s%s\n' GENERATE "$@"
@@ -795,6 +797,8 @@ test: share $(TEST_BINS) lua-docs-check launch-check
 	    $$t || exit 1; \
 	done
 	@echo "All tests passed!"
+
+$(BIN_DIR)/scener$(EXE_EXT) $(GEM_DIR)/scener.gem $(filter $(BIN_DIR)/test_scener_%,$(TEST_BINS)) $(BIN_DIR)/test_math3d_test$(EXE_EXT): $(wildcard orion/math/*.h)
 
 $(TEST_BINS): $(BIN_DIR)/test_%$(EXE_EXT): tools/app_sources.mk $(TEST_SRCS) $(wildcard $(TEST_DIR)/*.h) $(TEST_DIR)/test_env.c $(GENERATED_HEADERS) $(CORE_LIBS) $(COMPONENT_PLUGIN_BINS) | $(BIN_DIR) share
 	@echo "TEST    $@"

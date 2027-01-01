@@ -4,9 +4,9 @@
 |------|---------|
 | `main.c` | Orion application entry point, CLI batch/capture, camera selection and GPU-backend checks |
 | `simplegl.h` | Shared declarations for all modules |
-| `math.c` | `vec3`, `mat4`, linear algebra |
+| `math.c` | Camera projection using [Orion 3D math](../../../../orion/math/math3d.h) and shared [geometry](../../../../orion/math/geometry.h) |
 | `mesh.c` | `Mesh` (verts, tris, edges), primitive generators, **modifiers** (taper, twist, bend, stretch, skew) |
-| `motion.c` | Quaternions for pose blending and the CATMotion-style gait curves |
+| `motion.c` | Pose blending and gait curves using [Orion quaternions](../../../../orion/math/quaternion.h) |
 | `mocap.c` | BVH motion capture loading and forward kinematics |
 | `mocap/`, `tools/fetch_cmu_mocap.py`, `tools/render_mocap_videos.py` | CMU clips (fetched), batch mocap videos |
 | `mocap_fbx.c`, `tools/mixamo_fbx_to_bvh.py`, `scenes/mixamo_study.blks` | Native Mixamo FBX playback, BVH export and batch conversion |

@@ -23,11 +23,13 @@ Label.title.comic-ink {
 StackView.bookshelf {
   background: var(--shelf-pine);
 }
-ComicShelfHeader {
-  background: var(--shelf-trim);
-  --wood-tint: #FCFFFF;
-  --header-shade: #995D2850;
-  --header-edge: #8A531B;
+GridView.shelf-header {
+  --backdrop-image: comics/shelf/pine-trim.jpg;
+  --backdrop-uv: 0 0.19 1 0.56;
+  --backdrop-color: var(--shelf-trim);
+  --backdrop-tint: #FCFFFF;
+  background: linear-gradient(to bottom, #995D2800, #995D2850);
+  border-bottom: 1px solid #8A531B;
 }
 Label.display.shelf-title {
   color: var(--shelf-ink);

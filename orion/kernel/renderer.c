@@ -11,6 +11,7 @@
 #  include <unistd.h>
 #endif
 
+#include <orion/math/math3d.h>
 #include <orion/ui.h>
 #include <orion/user/gl_compat.h>
 #include <orion/user/color.h>
@@ -22,6 +23,7 @@
 static int screen_width, screen_height;
 
 void ui_shutdown_prog(void);
+uint32_t ui_white_texture;
 
 // Return the directory that contains the running executable (no trailing slash).
 // The returned pointer is to a static buffer valid until the next call.
@@ -106,11 +108,10 @@ typedef struct {
   sprite_program_t gradient_sprite, plastic_sprite, rounded_rect_sprite;
   R_Mesh mesh;
   model_pipeline_t model;
-  fmat16_t projection;
+  mat4 projection;
 } renderer_system_t;
 
 renderer_system_t g_ref = {0};
-static fmat16_t g_active_projection;
 static bool g_renderer_ready;   // the sprite programs are loaded
 
 #define SPRITE_UNIFORM(field, name, type) {offsetof(sprite_state_t, field), name, type, PRECISION_DEFAULT}
@@ -269,11 +270,12 @@ int get_sprite_vao(void) {
   return g_ref.mesh.vao;
 }
 
-static void update_sprite_projection_uniforms(const fmat16_t *projection) {
+static void apply_sprite_projection(mat4 projection) {
+  g_ref.projection = projection;
   sprite_program_t *programs[] = {&g_ref.copy_sprite, &g_ref.present_sprite, &g_ref.gradient_sprite,
     &g_ref.plastic_sprite, &g_ref.rounded_rect_sprite, &g_ref.indexed_sprite};
   for (size_t i = 0; i < ARRAY_LEN(programs); i++)
-    memcpy(programs[i]->state.projection, fmat16_data(projection), sizeof(programs[i]->state.projection));
+    memcpy(programs[i]->state.projection, projection.m, sizeof(programs[i]->state.projection));
 }
 
 bool ui_load_program_with_attributes(const char *vs_src, const char *fs_src,
@@ -322,7 +324,7 @@ static bool load_sprite_program(sprite_program_t *prog, const char *name) {
     delete_sprite_program(prog);
     return false;
   }
-  memcpy(prog->state.projection, fmat16_data(&g_active_projection), sizeof(prog->state.projection));
+  memcpy(prog->state.projection, g_ref.projection.m, sizeof(prog->state.projection));
   return true;
 }
 
@@ -362,17 +364,9 @@ bool ui_init_prog(void) {
   uint32_t ws = axGetSize(NULL);
   int width  = (int)LOWORD(ws);
   int height = (int)HIWORD(ws);
-  //  float scale = (float)height / DOOM_HEIGHT;
-  //  float render_width = DOOM_WIDTH * scale;
-  //  float offset_x = (width - render_width) / (2.0f * scale);
-  //  black_bars = offset_x;
-  //  fmat16_ortho(-offset_x, DOOM_WIDTH+offset_x, DOOM_HEIGHT, 0, -1, 1, &g_ref.projection);
   screen_width = width / UI_WINDOW_SCALE;
   screen_height = height / UI_WINDOW_SCALE;
-  fmat16_ortho(0, screen_width, screen_height, 0, -1, 1, &g_ref.projection);
-  fmat16_copy(&g_ref.projection, &g_active_projection);
-
-  update_sprite_projection_uniforms(&g_ref.projection);
+  apply_sprite_projection(mat4_ortho(0, screen_width, screen_height, 0, -1, 1));
 
 
   const char *composition = getenv("ORION_SCREEN_COMPOSITION");
@@ -439,33 +433,29 @@ void push_sprite_args(int tex, int x, int y, int w, int h, float alpha) {
 
 void set_projection(int x, int y, int w, int h) {
   if (!g_renderer_ready) return;
-  fmat16_t projection;
-  fmat16_ortho(x, w, h, y, -1, 1, &projection);
-  fmat16_copy(&projection, &g_active_projection);
-  fmat16_copy(&projection, &g_ref.projection);
-  update_sprite_projection_uniforms(&projection);
+  apply_sprite_projection(mat4_ortho(x, w, h, y, -1, 1));
 }
 
 float *get_sprite_matrix(void) {
-  return (float*)fmat16_data(&g_ref.projection);
+  return g_ref.projection.m;
 }
 
 void end_draw_transform(const float saved[16]) {
-  memcpy(&g_ref.projection, saved, sizeof(g_ref.projection));
-  fmat16_copy(&g_ref.projection, &g_active_projection);
-  update_sprite_projection_uniforms(&g_ref.projection);
+  mat4 projection;
+  memcpy(projection.m, saved, sizeof(projection.m));
+  apply_sprite_projection(projection);
 }
 
 void begin_draw_transform(const view_matrix_t *view, float saved[16]) {
-  memcpy(saved, get_sprite_matrix(), sizeof(float) * 16);
-  float c = view->a, s = view->b, x = view->tx, y = view->ty, transformed[16];
-  memcpy(transformed, saved, sizeof(transformed));
+  mat4 transformed = g_ref.projection;
+  memcpy(saved, transformed.m, sizeof(transformed.m));
+  float c = view->a, s = view->b, x = view->tx, y = view->ty;
   for (int row = 0; row < 4; row++) {
-    transformed[row] = saved[row] * c + saved[4 + row] * s;
-    transformed[4 + row] = -saved[row] * s + saved[4 + row] * c;
-    transformed[12 + row] = saved[row] * x + saved[4 + row] * y + saved[12 + row];
+    transformed.m[row] = saved[row] * c + saved[4 + row] * s;
+    transformed.m[4 + row] = -saved[row] * s + saved[4 + row] * c;
+    transformed.m[12 + row] = saved[row] * x + saved[4 + row] * y + saved[12 + row];
   }
-  end_draw_transform(transformed);
+  apply_sprite_projection(transformed);
 }
 
 // Draw a sprite at the specified screen position
@@ -528,7 +518,7 @@ void draw_indexed_rect(uint32_t tex, irect16_t r, const uint32_t palette[256], i
   glActiveTexture(GL_TEXTURE0);
   glBindTexture(GL_TEXTURE_2D, tex);
 
-  memcpy(prog->state.projection, fmat16_data(&g_active_projection), sizeof(prog->state.projection));
+  memcpy(prog->state.projection, g_ref.projection.m, sizeof(prog->state.projection));
   sprite_vec2(prog->state.offset, r.x, r.y);
   sprite_vec2(prog->state.scale, r.w, r.h);
   sprite_vec2(prog->state.uv_offset, 0, 0);
@@ -805,8 +795,7 @@ static bool bake_texture_program_common(int src_tex, int w, int h,
   GLint prev_view[4] = {0};
   GLint prev_scissor[4] = {0};
   GLint prev_prog = 0;
-  fmat16_t prev_proj;
-  memcpy(&prev_proj, get_sprite_matrix(), sizeof(prev_proj));
+  mat4 prev_proj = g_ref.projection;
   glGetIntegerv(GL_FRAMEBUFFER_BINDING, &prev_fbo);
   glGetIntegerv(GL_VIEWPORT, prev_view);
   glGetIntegerv(GL_SCISSOR_BOX, prev_scissor);
@@ -834,9 +823,7 @@ static bool bake_texture_program_common(int src_tex, int w, int h,
   glUseProgram((GLuint)prev_prog);
   glViewport(prev_view[0], prev_view[1], prev_view[2], prev_view[3]);
   glScissor(prev_scissor[0], prev_scissor[1], prev_scissor[2], prev_scissor[3]);
-  fmat16_copy(&prev_proj, &g_active_projection);
-  fmat16_copy(&prev_proj, &g_ref.projection);
-  update_sprite_projection_uniforms(&prev_proj);
+  apply_sprite_projection(prev_proj);
   *out_tex = tex;
   return true;
 }
@@ -870,9 +857,8 @@ static void render_rounded_box(int tex, irect16_t r, int win_w, int win_h,
   if (!g_ref.rounded_rect_sprite.shader.progid || (!tex && blur <= 0 && fill_style < 2)) return;
 
   glActiveTexture(GL_TEXTURE0);
-  // A shadow passes tex 0 and never samples. Binding the default name makes
-  // the macOS GL layer warn and substitute a zero texture.
-  if (tex) glBindTexture(GL_TEXTURE_2D, (GLuint)tex);
+  // Procedural shadows and edges still need a complete sampler on macOS.
+  glBindTexture(GL_TEXTURE_2D, tex ? (GLuint)tex : ui_white_texture);
   g_ref.rounded_rect_sprite.state.tex0 = 0;
   g_ref.rounded_rect_sprite.state.decode = bound_texture_decodes((GLuint)tex);
   sprite_vec2(g_ref.rounded_rect_sprite.state.offset, (float)r.x, (float)r.y);
@@ -1353,9 +1339,7 @@ int ui_get_system_metrics(ui_system_metrics_t metric) {
 void ui_update_screen_size(int width, int height) {
   screen_width = width / UI_WINDOW_SCALE;
   screen_height = height / UI_WINDOW_SCALE;
-  fmat16_ortho(0, screen_width, screen_height, 0, -1, 1, &g_ref.projection);
-  fmat16_copy(&g_ref.projection, &g_active_projection);
-  update_sprite_projection_uniforms(&g_ref.projection);
+  apply_sprite_projection(mat4_ortho(0, screen_width, screen_height, 0, -1, 1));
 }
 uint32_t R_CreateTexture(int w, int h, R_TextureFormat format,
                          const void *pixels, R_TextureFilter filter,
@@ -1776,7 +1760,7 @@ void R_PresentScreenComposition(int width, int height) {
   glActiveTexture(GL_TEXTURE0);
   glBindTexture(GL_TEXTURE_2D, g_screen_composition.tex);
   prog->state.tex0 = 0;
-  memcpy(prog->state.projection, fmat16_data(&g_active_projection), sizeof(prog->state.projection));
+  memcpy(prog->state.projection, g_ref.projection.m, sizeof(prog->state.projection));
   sprite_vec2(prog->state.offset, 0.0f, 0.0f);
   sprite_vec2(prog->state.scale, (float)screen_width, (float)screen_height);
   sprite_vec2(prog->state.uv_offset, 0.0f, 1.0f);

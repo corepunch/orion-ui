@@ -59,13 +59,13 @@ Native builds require Lua and libxml2 development files, alongside the platform'
 graphics dependencies. On Debian/Ubuntu, install the same dependencies as CI:
 
 ```bash
-sudo apt-get install liblua5.4-dev libxml2-dev libcurl4-openssl-dev libssl-dev libcglm-dev libgl1-mesa-dev libx11-dev libegl-dev libpng-dev
+sudo apt-get install liblua5.4-dev libxml2-dev libcurl4-openssl-dev libssl-dev libgl1-mesa-dev libx11-dev libegl-dev libpng-dev
 ```
 
 On macOS:
 
 ```bash
-brew install pkgconf cglm lua@5.4 libxml2 libpng
+brew install pkgconf lua@5.4 libxml2 libpng
 ```
 
 The Makefile detects Homebrew's keg-only `lua@5.4` automatically. For a custom

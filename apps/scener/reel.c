@@ -911,13 +911,12 @@ static void reel_layer_camera(reel_layer_t *l) {
 
 void reel_project(const reel_layer_t *l, vec3 world, float *sx, float *sy) {
 	mat4 vp = mat4_mul(l->proj, l->view);
-	const float *m = vp.m;
-	float cx = m[0] * world.x + m[4] * world.y + m[8] * world.z + m[12];
-	float cy = m[1] * world.x + m[5] * world.y + m[9] * world.z + m[13];
-	float cw = m[3] * world.x + m[7] * world.y + m[11] * world.z + m[15];
+	vec4 clip;
+	mat4_mul_vec4(vp, (vec4){world.x, world.y, world.z, 1}, clip);
+	float cw = clip[3];
 	if (fabsf(cw) < 1e-6f) cw = 1e-6f;
-	*sx = l->rect[0] + (cx / cw * 0.5f + 0.5f) * l->rect[2];
-	*sy = l->rect[1] + (0.5f - cy / cw * 0.5f) * l->rect[3];
+	*sx = l->rect[0] + (clip[0] / cw * 0.5f + 0.5f) * l->rect[2];
+	*sy = l->rect[1] + (0.5f - clip[1] / cw * 0.5f) * l->rect[3];
 }
 
 void reel_seek(reel_t *r, float t) {

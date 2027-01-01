@@ -440,6 +440,9 @@ result_t win_grid(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
         layout_grid_arrange_window(win, &cr);
       }
       return true;
+    case evDestroy:
+      layout_backdrop_clear(win);
+      return false;
     case evPaint:
       layout_paint(win, THEME_PART_GRID_VIEW);
       return true;

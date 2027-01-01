@@ -1,5 +1,4 @@
-#include <cglm/cglm.h>
-#include <cglm/cglm.h>
+#include <math.h>
 
 #include <mapview/gl_compat.h>
 #include <mapview/map.h>
@@ -89,14 +88,14 @@ void open_map(const char *mapname) {
 
 //#define ISOMETRIC
 
-void get_view_matrix(map_data_t const *map, player_t const *player, float aspect, mat4 out) {
+static mat4 get_view_matrix(player_t const *player, float aspect) {
   // Convert angle to radians for direction calculation
 #ifdef ISOMETRIC
-  float angle_rad = (player->angle + 45*3) * M_PI / 180.0f + 0.001f;
-  float pitch_rad = 60/*player->pitch*/ * M_PI / 180.0f;
+  float angle_rad = radians_from_degrees(player->angle + 135) + 0.001f;
+  float pitch_rad = radians_from_degrees(60);
 #else
-  float angle_rad = player->angle * M_PI / 180.0f + 0.001f;
-  float pitch_rad = player->pitch * M_PI / 180.0f;
+  float angle_rad = radians_from_degrees(player->angle) + 0.001f;
+  float pitch_rad = radians_from_degrees(player->pitch);
 #endif
   
   // Calculate looking direction vector
@@ -118,11 +117,9 @@ void get_view_matrix(map_data_t const *map, player_t const *player, float aspect
   float look_z = player->z + look_dir_z * camera_dist;
   
   // Create projection matrix
-  mat4 proj;
-  glm_perspective(glm_rad(PLAYER_FOV), aspect, 1.0f, 2000.0f, proj);
+  mat4 proj = mat4_perspective(PLAYER_FOV, aspect, 1.0f, 2000.0f);
   
   // Create view matrix
-  mat4 view;
   vec3 eye = {player->x, player->y, player->z};
   vec3 center = {look_x, look_y, look_z}; // Look vector now includes pitch
   vec3 up = {0.0f, 0.0f, 1.0f};           // Z is up in Doom
@@ -130,19 +127,17 @@ void get_view_matrix(map_data_t const *map, player_t const *player, float aspect
   // Add a small offset to prevent precision issues with axis-aligned views
   if (fabs(player->pitch) > 89.5f) {
     // Adjust up vector when looking almost straight up or down
-    up[0] = -sin(angle_rad);
-    up[1] = -cos(angle_rad);
-    up[2] = 0.0f;
+    up = v3(-sin(angle_rad), -cos(angle_rad), 0.0f);
   }
   
 #ifdef ISOMETRIC
-  glm_lookat(center, eye, up, view);
+  mat4 view = mat4_lookat(center, eye, up);
 #else
-  glm_lookat(eye, center, up, view);
+  mat4 view = mat4_lookat(eye, center, up);
 #endif
   
   // Combine view and projection into MVP
-  glm_mat4_mul(proj, view, out);
+  return mat4_mul(proj, view);
 }
 
 void draw_floors(map_data_t const *, mapsector_t const *, viewdef_t const *);
@@ -174,7 +169,7 @@ read_center_pixel(window_t const *win,
 {
   R_GpuClear(GL_DEPTH_BUFFER_BIT);
   R_GpuUseProgram(ui_prog);
-  R_GpuUniformMatrix4fv(ui_prog_mvp, 1, GL_FALSE, viewdef->mvp[0]);
+  R_GpuUniformMatrix4fv(ui_prog_mvp, 1, GL_FALSE, viewdef->mvp.m);
   
   draw_floor_ids(map, sector, viewdef);
   
@@ -215,16 +210,14 @@ void draw_dungeon(window_t const *win, bool draw_pixel) {
   map_data_t const *map = &game->map;
   mapsector_t const *sector = update_player_height(map, &game->player);
   player_t *player = &game->player;
-  mat4 mvp;
-  
-  get_view_matrix(map, player, (float)win->frame.w/(float)win->frame.h, mvp);
+  mat4 mvp = get_view_matrix(player, (float)win->frame.w/(float)win->frame.h);
   
   viewdef_t viewdef={0};
-  memcpy(viewdef.mvp, mvp, sizeof(mat4));
-  memcpy(viewdef.viewpos, &player->x, sizeof(vec3));
+  viewdef.mvp = mvp;
+  viewdef.viewpos = v3(player->x, player->y, player->z);
   viewdef.frame = frame++;
   viewdef.time = game->last_time;
-  glm_frustum_planes(mvp, viewdef.frustum);
+  mat4_frustum_planes(mvp, viewdef.frustum);
   
   R_GpuDepthMask(GL_TRUE);
   R_GpuEnable(GL_DEPTH_TEST);
@@ -238,20 +231,11 @@ void draw_dungeon(window_t const *win, bool draw_pixel) {
   draw_sky(map, player, mvp);
   
   R_GpuUseProgram(world_prog);
-  R_GpuUniformMatrix4fv(world_prog_mvp, 1, GL_FALSE, (const float*)mvp);
+  R_GpuUniformMatrix4fv(world_prog_mvp, 1, GL_FALSE, mvp.m);
   
   extern int sectors_drawn;
   sectors_drawn = 0;
 //  
-//  float angle_rad1 = glm_rad(player->angle - verticalToHorizontalFOV(PLAYER_FOV,(float)win->frame.w/(float)win->frame.h)/2);
-//  float angle_rad2 = glm_rad(player->angle + verticalToHorizontalFOV(PLAYER_FOV,(float)win->frame.w/(float)win->frame.h)/2);
-//
-//  player->points[0][0] = -100 * cos(angle_rad1);
-//  player->points[0][1] =  100 * sin(angle_rad1);
-//  player->points[1][0] = -100 * cos(angle_rad2);
-//  player->points[1][1] =  100 * sin(angle_rad2);
-//  
-//  memcpy(player->points2, player->points, sizeof(player->points));
 
   viewdef.player = *player;
   viewdef.frame = frame++;

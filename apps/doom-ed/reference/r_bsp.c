@@ -1,6 +1,4 @@
 #include <OpenGL/gl3.h>
-#include <cglm/cglm.h>
-#include <cglm/struct.h>
 #include <stdbool.h>
 #include "../mapview/map.h"
 

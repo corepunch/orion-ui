@@ -1,6 +1,4 @@
 #include <mapview/gl_compat.h>
-#include <cglm/cglm.h>
-#include <cglm/cglm.h>
 #include <string.h>
 #include <math.h>
 #include <mapview/map.h>
@@ -229,7 +227,7 @@ void draw_things(map_data_t const *map, viewdef_t const *viewdef, bool rotate) {
   R_GpuBindVertexArray(renderer->vao);
   
   // Set uniforms that don't change per-thing
-  R_GpuUniformMatrix4fv(R_GpuGetUniformLocation(renderer->program, "mvp"), 1, GL_FALSE, viewdef->mvp[0]);
+  R_GpuUniformMatrix4fv(R_GpuGetUniformLocation(renderer->program, "mvp"), 1, GL_FALSE, viewdef->mvp.m);
 
   // Loop through all things in the map
   for (int i = 0; i < map->num_things; i++) {
@@ -270,31 +268,22 @@ void draw_things(map_data_t const *map, viewdef_t const *viewdef, bool rotate) {
     // Get appropriate sprite name based on thing type and angle
     int angle = GetSpriteRotationIndex(thing->angle, viewdef->player.angle);
     sprite_t* sprite = get_thing_sprite_name(thing->type, rotate?angle:0);
-    // Set up matrices for this thing
-    mat4 model, mv;
-    glm_mat4_identity(model);
-    
-    // Translate to thing position
-    glm_translate(model, (vec3){thing->x, thing->y, z_pos+sprite->offsety-sprite->height/2});
-    
-    // Rotate to face the defined angle
-//    float angle_rad = glm_rad(thing->angle);
-//    glm_rotate_z(model, angle_rad, model);
-    
-    float dx = viewdef->viewpos[0] - thing->x;
-    float dy = viewdef->viewpos[1] - thing->y;
-
+    mat4 model = mat4_translate(v3(thing->x, thing->y,
+                                   z_pos + sprite->offsety - sprite->height / 2));
     if (rotate) {
-      glm_rotate_z(model, atan2f(dy, dx)-M_PI_2, model);
-      glm_rotate_x(model, M_PI_2, model);
+      float dx = viewdef->viewpos.x - thing->x;
+      float dy = viewdef->viewpos.y - thing->y;
+      float yaw = atan2f(dy, dx) * (180.0f / (float)M_PI) - 90.0f;
+      model = mat4_mul(model, mat4_rot_z(yaw));
+      model = mat4_mul(model, mat4_rot_x(90.0f));
     }
-    
+
     if (!point_in_frustum((vec3){thing->x, thing->y, z_pos}, viewdef->frustum))
       continue;
 
-    glm_mat4_mul(viewdef->mvp, model, mv);
+    mat4 mv = mat4_mul(viewdef->mvp, model);
 
-    R_GpuUniformMatrix4fv(R_GpuGetUniformLocation(renderer->program, "mvp"), 1, GL_FALSE, (const float*)mv);
+    R_GpuUniformMatrix4fv(R_GpuGetUniformLocation(renderer->program, "mvp"), 1, GL_FALSE, mv.m);
     
     // Set scale uniform
     R_GpuUniform2f(R_GpuGetUniformLocation(renderer->program, "scale"), sprite->width, sprite->height);

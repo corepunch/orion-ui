@@ -750,7 +750,7 @@ static void scene_obj_set_matrix(SceneObj *o,mat4 M){
 	mat4 inv=mat4_affine_inverse(M),t=mat4_identity();   /* normals take the inverse transpose */
 	for(int r=0;r<3;r++) for(int c=0;c<3;c++) t.m[c*4+r]=inv.m[r*4+c];
 	o->normalM=t;
-	float det=M.m[0]*(M.m[5]*M.m[10]-M.m[9]*M.m[6])-M.m[4]*(M.m[1]*M.m[10]-M.m[9]*M.m[2])+M.m[8]*(M.m[1]*M.m[6]-M.m[5]*M.m[2]);
+	float det=mat4_linear_determinant(M);
 	o->mirrored=det<0;
 }
 
@@ -2005,26 +2005,10 @@ typedef struct {
 	Shape2D profile;
 	float cylR;     /* cylinder: radius (in wall-local XY) */
 } Opening;
-static int mat4_inverse_affine(mat4 m, mat4 *out){
-	vec3 a=v3(m.m[0],m.m[1],m.m[2]), b=v3(m.m[4],m.m[5],m.m[6]);
-	vec3 c=v3(m.m[8],m.m[9],m.m[10]), t=v3(m.m[12],m.m[13],m.m[14]);
-	float det=vdot(a,vcross(b,c));
-	if(fabsf(det)<1e-8f) return 0;
-	vec3 r0=vscale(vcross(b,c),1.0f/det);
-	vec3 r1=vscale(vcross(c,a),1.0f/det);
-	vec3 r2=vscale(vcross(a,b),1.0f/det);
-	*out=mat4_identity();
-	out->m[0]=r0.x; out->m[4]=r0.y; out->m[8]=r0.z;
-	out->m[1]=r1.x; out->m[5]=r1.y; out->m[9]=r1.z;
-	out->m[2]=r2.x; out->m[6]=r2.y; out->m[10]=r2.z;
-	out->m[12]=-vdot(r0,t); out->m[13]=-vdot(r1,t); out->m[14]=-vdot(r2,t);
-	return 1;
-}
-
 static void add_negative_openings(Scene *s, mat4 wallM, float L,float H,float T,
 		Opening **op,int *nop,int *cop){
 	mat4 inv;
-	if(!mat4_inverse_affine(wallM,&inv)) return;
+	if(!mat4_try_affine_inverse(wallM,1e-8f,&inv)) return;
 	for(int i=0;i<s->nnegativeBoxes;i++){
 		NegativeBox *b=&s->negativeBoxes[i];
 		mat4 local=mat4_mul(inv,b->transform);
@@ -2058,7 +2042,7 @@ static void add_negative_openings(Scene *s, mat4 wallM, float L,float H,float T,
 static void add_negative_arch_openings(Scene *s, mat4 wallM, float L,float H,float T,
 		Opening **op,int *nop,int *cop){
 	mat4 inv;
-	if(!mat4_inverse_affine(wallM,&inv)) return;
+	if(!mat4_try_affine_inverse(wallM,1e-8f,&inv)) return;
 	for(int i=0;i<s->nnegativeArches;i++){
 		NegativeArch *a=&s->negativeArches[i];
 		mat4 local=mat4_mul(inv,a->transform);
@@ -2085,7 +2069,7 @@ static void add_negative_arch_openings(Scene *s, mat4 wallM, float L,float H,flo
 static void add_negative_cylinder_openings(Scene *s, mat4 wallM, float L,float H,float T,
 		Opening **op,int *nop,int *cop){
 	mat4 inv;
-	if(!mat4_inverse_affine(wallM,&inv)) return;
+	if(!mat4_try_affine_inverse(wallM,1e-8f,&inv)) return;
 	for(int i=0;i<s->nnegativeCylinders;i++){
 		NegativeCylinder *c=&s->negativeCylinders[i];
 		mat4 local=mat4_mul(inv,c->transform);
@@ -2113,7 +2097,7 @@ static void add_negative_cylinder_openings(Scene *s, mat4 wallM, float L,float H
 
 static void add_negative_profile_openings(Scene *s,mat4 wallM,float L,float H,float T,Opening **op,int *nop,int *cop){
 	mat4 inv;
-	if(!mat4_inverse_affine(wallM,&inv)) return;
+	if(!mat4_try_affine_inverse(wallM,1e-8f,&inv)) return;
 	for(int i=0;i<s->nnegativeProfiles;i++){
 		negative_profile_t *p=&s->negativeProfiles[i];
 		mat4 local=mat4_mul(inv,p->transform);
@@ -2702,12 +2686,7 @@ static mat4 rig_from_to(vec3 from,vec3 to,vec3 fallback){
 		if(vlen(axis)<RIG_EPSILON) axis=vcross(a,fabsf(a.x)<0.9f?v3(1,0,0):v3(0,1,0));
 		axis=vnorm(axis);
 	} else axis=vscale(axis,1.0f/length);
-	float angle=acosf(d),c=cosf(angle),sn=sinf(angle),t=1-c;
-	mat4 m=mat4_identity();
-	m.m[0]=t*axis.x*axis.x+c;        m.m[4]=t*axis.x*axis.y-sn*axis.z; m.m[8]=t*axis.x*axis.z+sn*axis.y;
-	m.m[1]=t*axis.x*axis.y+sn*axis.z; m.m[5]=t*axis.y*axis.y+c;        m.m[9]=t*axis.y*axis.z-sn*axis.x;
-	m.m[2]=t*axis.x*axis.z-sn*axis.y; m.m[6]=t*axis.y*axis.z+sn*axis.x; m.m[10]=t*axis.z*axis.z+c;
-	return m;
+	return mat4_rotate_unit_axis_rad(axis,acosf(d));
 }
 
 static mat4 rig_rest_world(Scene *s,XmlNode *node,XmlNode *root);
@@ -3554,11 +3533,8 @@ static int mesh_encloses(const Mesh *m,vec3 p){
 	int crossings=0;
 	for(int i=0;i<m->ntris;i++){
 		vec3 a=m->verts[m->tris[i].a].pos,b=m->verts[m->tris[i].b].pos,c=m->verts[m->tris[i].c].pos;
-		vec3 e1=vsub(b,a),e2=vsub(c,a),h=vcross(d,e2); float det=vdot(e1,h);
-		if(fabsf(det)<ENCLOSURE_EPSILON) continue;
-		vec3 q=vsub(p,a); float u=vdot(q,h)/det; if(u<0 || u>1) continue;
-		vec3 r=vcross(q,e1); float v=vdot(d,r)/det; if(v<0 || u+v>1) continue;
-		if(vdot(e2,r)/det>ENCLOSURE_EPSILON) crossings++;
+		float distance;
+		if(ray_intersect_triangle(p,d,a,b,c,ENCLOSURE_EPSILON,&distance) && distance>ENCLOSURE_EPSILON) crossings++;
 	}
 	return crossings&1;
 }
@@ -4305,14 +4281,11 @@ static int ray_mesh_hit(const Mesh *mesh,vec3 origin,vec3 dir,float *best){
 	int hit=0;
 	for(int i=0;i<mesh->ntris;i++){
 		Tri t=mesh->tris[i]; vec3 a=mesh->verts[t.a].pos;
-		vec3 e=vsub(mesh->verts[t.b].pos,a),f=vsub(mesh->verts[t.c].pos,a),p=vcross(dir,f);
-		float det=vdot(e,p); if(fabsf(det)<PICK_TRIANGLE_EPSILON) continue;
-		vec3 delta=vsub(origin,a); float u=vdot(delta,p)/det;
-		if(u<0||u>1) continue;
-		vec3 q=vcross(delta,e); float v=vdot(dir,q)/det;
-		if(v<0||u+v>1) continue;
-		float distance=vdot(f,q)/det;
-		if(distance>=0&&distance<*best){ *best=distance; hit=1; }
+		float distance;
+		if(ray_intersect_triangle(origin,dir,a,mesh->verts[t.b].pos,mesh->verts[t.c].pos,
+				PICK_TRIANGLE_EPSILON,&distance) && distance<*best){
+			*best=distance; hit=1;
+		}
 	}
 	return hit;
 }

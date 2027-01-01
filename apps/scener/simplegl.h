@@ -22,46 +22,12 @@
 		(arr) = realloc((arr), (size_t)(cap)*sizeof(*(arr))); } \
 	(arr)[(count)++] = (item); }while(0)
 
-typedef struct { float x,y,z; } vec3;
-typedef struct { float m[16]; } mat4;
+#include <orion/math/geometry.h>
+#include <orion/math/quaternion.h>
 
-vec3 v3(float x,float y,float z);
-vec3 vadd(vec3 a,vec3 b);
-vec3 vsub(vec3 a,vec3 b);
-vec3 vscale(vec3 a,float s);
-vec3 vmul(vec3 a,vec3 b);
-vec3 vcross(vec3 a,vec3 b);
-float vdot(vec3 a,vec3 b);
-float vlen(vec3 a);
-vec3 vnorm(vec3 a);
-vec3 lerp(vec3 a, vec3 b, float t);
-
-mat4 mat4_identity(void);
-mat4 mat4_mul(mat4 a,mat4 b);
-mat4 mat4_translate(vec3 t);
-mat4 mat4_scale(vec3 s);
-mat4 mat4_rot_x(float deg);
-mat4 mat4_rot_y(float deg);
-mat4 mat4_rot_z(float deg);
-mat4 mat4_rot_xyz(vec3 rdeg);
-mat4 mat4_affine_inverse(mat4 m);
-vec3 mat4_xform_point(mat4 m,vec3 p);
-vec3 mat4_xform_dir(mat4 m,vec3 p);
-vec3 mat4_xform_normal(mat4 m,vec3 p);
-mat4 mat4_perspective(float fovy_deg,float aspect,float znear,float zfar);
 mat4 scene_camera_projection(float fov,float orthoHeight,float aspect,float znear,float zfar);
-mat4 mat4_ortho(float left,float right,float bottom,float top,float znear,float zfar);
-mat4 mat4_lookat(vec3 eye,vec3 center,vec3 up);
-int ray_intersect_aabb(vec3 origin,vec3 dir,vec3 bbMin,vec3 bbMax,float *tOut);
 
-/* motion.c: rotations for pose blending and the CATMotion-style gait. */
-typedef struct { float w,x,y,z; } quat;
-quat quat_identity(void);
-quat quat_mul(quat a,quat b);
-quat quat_from_mat4(mat4 m);
-mat4 mat4_from_quat(quat q);
-quat quat_slerp(quat a,quat b,float t);
-quat quat_mirror_x(quat q);
+/* motion.c: easing and the CATMotion-style gait. */
 float motion_ease(float t);
 
 #define GAIT_ARM_LAG 0.55f

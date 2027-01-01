@@ -1,3 +1,4 @@
+#include <math.h>
 #include <limits.h>
 
 #include <platform/platform.h>

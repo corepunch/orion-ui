@@ -31,7 +31,7 @@ result_t win_tray(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 static bool g_graphics_initialized = false;
 
 // Internal white texture for drawing solid colors
-uint32_t ui_white_texture = 0;
+extern uint32_t ui_white_texture;
 
 // Internal 4x4 checker texture for drawing selection outlines
 uint32_t ui_checker_texture = 0;

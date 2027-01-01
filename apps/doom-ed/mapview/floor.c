@@ -1,6 +1,6 @@
+#include <float.h>
+#include <math.h>
 #include <mapview/gl_compat.h>
-#include <cglm/cglm.h>
-#include <cglm/cglm.h>
 #include <mapview/map.h>
 
 // Global variables to add
@@ -13,9 +13,17 @@ extern GLuint world_prog;
 GLuint compile(GLenum type, const char* src);
 mapside_texture_t const *get_flat_texture(const char* name);
 
+static float plane_distance(vec3 point, const vec4 plane) {
+  return vdot(point, v3(plane[0], plane[1], plane[2])) + plane[3];
+}
+
+static float cross_2d(const vec2 a, const vec2 b) {
+  return a[0] * b[1] - a[1] * b[0];
+}
+
 bool point_in_frustum(vec3 point, vec4 const planes[6]) {
   for (int i = 0; i < 6; i++) {
-    float distance = glm_vec3_dot(point, (float*)planes[i]) + planes[i][3];
+    float distance = plane_distance(point, planes[i]);
     if (distance < 0.0f) {
       return false; // Point is outside this plane
     }
@@ -55,7 +63,7 @@ bool linedef_in_frustum(vec4 const frustum[6],
     int outside_count = 0;
     
     for (int corner = 0; corner < 4; corner++) {
-      float distance = glm_vec3_dot(corners[corner], (float*)frustum[plane]) + frustum[plane][3];
+      float distance = plane_distance(corners[corner], frustum[plane]);
       if (distance < 0.0f) {
         outside_count++;
       }
@@ -77,8 +85,8 @@ bool linedef_in_mvp_2d(mat4 mvp, vec2 a, vec2 b) {
   vec4 pb = { b[0], b[1], 0.0f, 1.0f };
   
   // Transform points to clip space
-  glm_mat4_mulv(mvp, pa, pa);
-  glm_mat4_mulv(mvp, pb, pb);
+  mat4_mul_vec4(mvp, pa, pa);
+  mat4_mul_vec4(mvp, pb, pb);
   
   // Handle points behind the camera (negative w)
   if (pa[3] <= 0.0f && pb[3] <= 0.0f)
@@ -397,19 +405,13 @@ void draw_portals(map_data_t const *map,
                               viewdef_t const *))
 {
   vec2 eye = { viewdef->player.x, viewdef->player.y };
-//  vec2 dir, forward;
   vec2 left = { viewdef->player.points[0][0], viewdef->player.points[0][1] };
   vec2 right = { viewdef->player.points[1][0], viewdef->player.points[1][1] };
   
   vec2 left2 = { viewdef->player.points2[0][0], viewdef->player.points2[0][1] };
   vec2 right2 = { viewdef->player.points2[1][0], viewdef->player.points2[1][1] };
+  vec2 lr = {left[0] - right[0], left[1] - right[1]};
 
-//  glm_vec2_add(left, right, dir);
-//  glm_vec2_scale(dir, 0.5f, dir);
-//  glm_vec2_sub(dir, eye, dir);
-//  if (glm_vec2_norm(dir) == 0.0f)
-//    return;
-//  glm_vec2_normalize_to(dir, forward);
 
   for (int i = 0; i < map->num_linedefs; i++) {
     maplinedef_t const *ld = &map->linedefs[i];
@@ -423,44 +425,42 @@ void draw_portals(map_data_t const *map,
         continue;
       vec2 a = { map->vertices[ld->start].x, map->vertices[ld->start].y };
       vec2 b = { map->vertices[ld->end].x,   map->vertices[ld->end].y };
-      vec2 ab, lr, new_left, new_right;
+      vec2 ab = {a[0] - b[0], a[1] - b[1]};
 
-      glm_vec2_sub(a, b, ab);
-      glm_vec2_sub(left, right, lr);
-
-      if (glm_vec2_dot(ab, lr) < 0) {
+      if (ab[0] * lr[0] + ab[1] * lr[1] < 0.0f) {
         vec2 tmp;
-        glm_vec2_copy(a, tmp);
-        glm_vec2_copy(b, a);
-        glm_vec2_copy(tmp, b);
+        memcpy(tmp, a, sizeof(vec2));
+        memcpy(a, b, sizeof(vec2));
+        memcpy(b, tmp, sizeof(vec2));
       }
 
       // Frustum clipping: calculate intersection points (if any)
-      glm_vec2_sub(a, eye, new_left);
-      glm_vec2_sub(b, eye, new_right);
+      vec2 new_left = {a[0] - eye[0], a[1] - eye[1]};
+      vec2 new_right = {b[0] - eye[0], b[1] - eye[1]};
 
       // Check if linedef is in front of eye using signed area (triangle winding)
-      if (glm_vec2_cross(new_left, right) > 0 ||
-          glm_vec2_cross(new_right, left) < 0)
+      if (cross_2d(new_left, right) > 0 ||
+          cross_2d(new_right, left) < 0)
         continue;
       
-      if (glm_vec2_cross(new_left, left2) < 0) {
-        glm_vec2_copy(left2, new_left);
+      if (cross_2d(new_left, left2) < 0) {
+        memcpy(new_left, left2, sizeof(vec2));
       }
       
-      if (glm_vec2_cross(new_right, right2) > 0) {
-        glm_vec2_copy(right2, new_right);
+      if (cross_2d(new_right, right2) > 0) {
+        memcpy(new_right, right2, sizeof(vec2));
       }
       
-      if (glm_vec2_eqv_eps(new_left, new_right)) {
+      if (fabsf(new_left[0] - new_right[0]) <= 1e-5f &&
+          fabsf(new_left[1] - new_right[1]) <= 1e-5f) {
         continue;
       }
       
       // Prepare recursive view
       viewdef_t subview = *viewdef;
       subview.portal = i;
-      glm_vec2_copy(new_left, subview.player.points[0]);
-      glm_vec2_copy(new_right, subview.player.points[1]);
+      memcpy(subview.player.points[0], new_left, sizeof(vec2));
+      memcpy(subview.player.points[1], new_right, sizeof(vec2));
       
       map->walls.sections[ld->sidenum[!j]].frame = viewdef->frame;
 
@@ -491,8 +491,9 @@ void draw_floors(map_data_t const *map,
   R_GpuBindVertexArray(map->floors.vao);
   
   // Set MVP matrix uniform
-  R_GpuUniformMatrix4fv(world_prog_mvp, 1, GL_FALSE, viewdef->mvp[0]);
-  R_GpuUniform3fv(world_prog_viewPos, 1, viewdef->viewpos);
+  R_GpuUniformMatrix4fv(world_prog_mvp, 1, GL_FALSE, viewdef->mvp.m);
+  const float viewpos[] = {viewdef->viewpos.x, viewdef->viewpos.y, viewdef->viewpos.z};
+  R_GpuUniform3fv(world_prog_viewPos, 1, viewpos);
   
   mapsector2_t *sec = &map->floors.sectors[sector-map->sectors];
   sec->frame = viewdef->frame;

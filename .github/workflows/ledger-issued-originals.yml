@@ -32,7 +32,7 @@ jobs:
           submodules: recursive
       - run: |
           sudo apt-get update
-          sudo apt-get install -y liblua5.4-dev libcurl4-openssl-dev libgl1-mesa-dev libcglm-dev libx11-dev libegl-dev libxml2-dev libgl1-mesa-dri libpng-dev lua5.4 curl openssl xvfb xauth xdotool
+          sudo apt-get install -y liblua5.4-dev libcurl4-openssl-dev libgl1-mesa-dev libx11-dev libegl-dev libxml2-dev libgl1-mesa-dri libpng-dev lua5.4 curl openssl xvfb xauth xdotool
       - name: Native issued-original and schema tests
         run: |
           make -j2 share build/bin/test_ledger_test build/bin/test_ledger_aging_test build/bin/test_ledger_runtime_forms_test build/bin/test_filepicker_test build/bin/ledger-fixture-check build/bin/ledger-qa
@@ -71,7 +71,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-      - run: brew install cglm lua@5.4 libxml2
+      - run: brew install lua@5.4 libxml2
       - name: Build and verify signed genuine native Ledger
         run: |
           make -j3 share build/bin/test_ledger_test build/bin/test_ledger_aging_test build/bin/test_ledger_runtime_forms_test build/bin/test_ledger_appwrite_romashka_test build/bin/test_filepicker_test build/bin/test_filepicker_native_test build/bin/ledger-fixture-check build/bin/ledger-qa

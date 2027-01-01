@@ -7,7 +7,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-#include <cglm/cglm.h>
+#include <orion/math/geometry.h>
 
 #include <orion/ui.h>
 

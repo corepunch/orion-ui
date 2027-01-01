@@ -2,6 +2,7 @@
 #define __UI_COMMCTL_H__
 
 #include <orion/user/user.h>
+#include <orion/user/animation.h>
 #include <orion/user/gdi.h>
 #include <orion/user/toolbar.h>
 #include <orion/user/accel.h>
@@ -430,6 +431,11 @@ typedef struct {
 // Common control window procedures
 result_t win_spritebutton(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 result_t win_spriteslider(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
+// Embed in a cached owner-drawn button. Forward press, key and animate events here.
+typedef struct { ui_anim_t scale; bool release_pending, click_pending; } ui_press_t;
+void ui_press_init(ui_press_t *press);
+result_t button_press_event(window_t *win, ui_press_t *press, const char *style, uint32_t msg, uint32_t wparam, void *lparam);
+
 result_t win_button(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 result_t win_toolbar_button(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 typedef struct {
@@ -605,6 +611,10 @@ typedef struct {
 } layout_view_config_t;
 
 result_t win_stack(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
+// Shared with CSS --backdrop-image. Paths are relative to share/. Release each acquired ID.
+uint32_t layout_texture_acquire(const char *name);
+void layout_texture_release(uint32_t id);
+
 result_t win_grid(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 result_t win_overlay(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);  // XUL <stack>: children fill the box, later ones on top
 result_t win_flow(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);

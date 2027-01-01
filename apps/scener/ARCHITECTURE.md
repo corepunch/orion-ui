@@ -13,13 +13,14 @@ main.c ──► scene.c ──► shadow.c ──► render.c ──► shader.
 math.c      mesh.c       mesh.c       OpenGL 2.1
 ```
 
-### math.c — Linear algebra
+### [Orion 3D math](../../orion/math/math3d.h)
 
 Provides `vec3` (3D vector) and `mat4` (4x4 column-major matrix). Core operations:
 
 - **vec3**: add, sub, scale, mul, dot, cross, len, norm
 - **mat4**: identity, mul, translate, scale, rot_x/y/z, rot_xyz (Euler, X→Y→Z order), perspective, lookat, xform_point, xform_dir
-- **DA_PUSH**: generic dynamic-array push macro (`DA_PUSH(arr, len, cap, value)`).
+
+Scener selects the camera projection in `math.c`. Pose blending uses [quaternions](../../orion/math/quaternion.h) in scalar-first order. Picking and enclosure checks use [ray intersections](../../orion/math/geometry.h) with separate tolerances.
 
 All types are value types — passed and returned by value on the stack.
 

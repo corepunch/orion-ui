@@ -4,7 +4,7 @@
  * Tests for the pure geometric helper functions in collision.c:
  *   dist_sq, closest_point_on_line, calc_slide, can_enter_sector
  *
- * These functions have no external dependencies (no OpenGL, no SDL, no cglm),
+ * These functions have no external dependencies (no OpenGL, no SDL),
  * so they can be compiled and tested in isolation.
  */
 

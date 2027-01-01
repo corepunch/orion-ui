@@ -1,4 +1,4 @@
-#include <cglm/cglm.h>
+#include <math.h>
 
 #include <editor/editor.h>
 #include <mapview/sprites.h>
@@ -21,51 +21,32 @@ void handle_editor_input(map_data_t *map,
 }
 
 
-void
-get_mouse_position(window_t *win,
-                   editor_state_t const *editor,
-                   int16_t const screen[2],
-                   mat4 view_proj_matrix,
-                   vec3 world)
+static void
+get_mouse_position(window_t *win, int16_t const screen[2], mat4 view_proj_matrix, vec2 world)
 {
-  float z_plane = 0;
-  
-  // Convert to world coordinates
-  int win_width = win->frame.w;
-  int win_height = win->frame.h;
-  
-  // Convert to normalized device coordinates (-1 to 1)
-  float ndc_x = (2.0f * screen[0]) / win_width - 1.0f;
-  float ndc_y = 1.0f - (2.0f * screen[1]) / win_height;
-  
+  float ndc_x = (2.0f * screen[0]) / win->frame.w - 1.0f;
+  float ndc_y = 1.0f - (2.0f * screen[1]) / win->frame.h;
   vec4 clip_near = { ndc_x, ndc_y, -1.0f, 1.0f };
-  vec4 clip_far  = { ndc_x, ndc_y,  1.0f, 1.0f };
-  
-  // Inverse view-projection matrix (you need to pass it in or compute it here)
+  vec4 clip_far = { ndc_x, ndc_y, 1.0f, 1.0f };
+
   mat4 inv_view_proj;
-  glm_mat4_inv(view_proj_matrix, inv_view_proj);
-  
-  vec4 ray_origin, ray_direction;
-  
-  // Unproject to world space
+  if (!mat4_inverse(view_proj_matrix, &inv_view_proj)) {
+    world[0] = world[1] = 0.0f;
+    return;
+  }
+
   vec4 world_near, world_far;
-  glm_mat4_mulv(inv_view_proj, clip_near, world_near);
-  glm_mat4_mulv(inv_view_proj, clip_far,  world_far);
-  
-  // Perspective divide
-  glm_vec4_scale(world_near, 1.0f / world_near[3], world_near);
-  glm_vec4_scale(world_far,  1.0f / world_far[3],  world_far);
-  
-  // Ray origin and direction
-  glm_vec3(world_near, ray_origin);
-  glm_vec3_sub(world_far, world_near, ray_direction);
-  glm_vec3_normalize(ray_direction);
-  
-  // Intersection with z = z_plane
-  float t = (z_plane - ray_origin[2]) / ray_direction[2];
-  
-  glm_vec3_scale(ray_direction, t, world);
-  glm_vec3_add(ray_origin, world, world);
+  mat4_mul_vec4(inv_view_proj, clip_near, world_near);
+  mat4_mul_vec4(inv_view_proj, clip_far, world_far);
+
+  vec3 ray_origin = vscale(v3(world_near[0], world_near[1], world_near[2]), 1.0f / world_near[3]);
+  vec3 ray_end = vscale(v3(world_far[0], world_far[1], world_far[2]), 1.0f / world_far[3]);
+  vec3 ray_direction = vsub(ray_end, ray_origin);
+
+  // Intersect the ray with the editor's z = 0 plane.
+  vec3 hit = vadd(ray_origin, vscale(ray_direction, -ray_origin.z / ray_direction.z));
+  world[0] = hit.x;
+  world[1] = hit.y;
 }
 
 void
@@ -87,7 +68,6 @@ snap_mouse_position(editor_state_t const *editor,
 }
 
 void draw_window_controls(window_t *win);
-void get_editor_mvp(editor_state_t const *, mat4);
 
 //#define ICON_STEP 12
 //static int icon_x(window_t const *win, int i) {
@@ -243,11 +223,10 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
       editor->hover.index = 0xFFFF;
       if (editor->move_camera == 2 || editor->move_thing) {
         int16_t move_cursor[2] = { LOWORD(wparam), HIWORD(wparam) };
-        vec3 world_1, world_2;
-        mat4 mvp;
-        get_editor_mvp(editor, mvp);
-        get_mouse_position(win, editor, editor->cursor, mvp, world_1);
-        get_mouse_position(win, editor, move_cursor, mvp, world_2);
+        vec2 world_1, world_2;
+        mat4 mvp = get_editor_mvp(editor);
+        get_mouse_position(win, editor->cursor, mvp, world_1);
+        get_mouse_position(win, move_cursor, mvp, world_2);
         if (editor->move_thing && has_selection(editor->hover, ObjTypeThing)) {
           uint16_t thing = editor->hover.index;
           game->map.things[thing].x -= world_1[0] - world_2[0];
@@ -262,10 +241,9 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
       } else {
         editor->cursor[0] = LOWORD(wparam);
         editor->cursor[1] = HIWORD(wparam);
-        vec3 world_1;
-        mat4 mvp;
-        get_editor_mvp(editor, mvp);
-        get_mouse_position(win, editor, editor->cursor, mvp, world_1);
+        vec2 world_1;
+        mat4 mvp = get_editor_mvp(editor);
+        get_mouse_position(win, editor->cursor, mvp, world_1);
         editor->sn.x = world_1[0];
         editor->sn.y = world_1[1];
         snap_mouse_position(editor, world_1, &editor->sn);
@@ -300,15 +278,14 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
       invalidate_window(g_inspector);
       return true;
     case evWheel: {
-      mat4 mvp;
-      vec3 world_before, world_after, delta;
-      get_editor_mvp(editor, mvp);
-      get_mouse_position(win, editor, editor->cursor, mvp, world_before);
+      mat4 mvp = get_editor_mvp(editor);
+      vec2 world_before, world_after;
+      get_mouse_position(win, editor->cursor, mvp, world_before);
       editor->scale *= MAX(1.f - (int16_t)HIWORD(wparam) / 50.f, 0.1f);
-      get_editor_mvp(editor, mvp);
-      get_mouse_position(win, editor, editor->cursor, mvp, world_after);
-      glm_vec2_sub(world_before, world_after, delta);
-      glm_vec2_add(editor->camera, delta, editor->camera);
+      mvp = get_editor_mvp(editor);
+      get_mouse_position(win, editor->cursor, mvp, world_after);
+      editor->camera[0] += world_before[0] - world_after[0];
+      editor->camera[1] += world_before[1] - world_after[1];
       invalidate_window(win);
       return true;
     }
@@ -367,10 +344,9 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
           editor->selected.type = editor->hover.type;
           if (!has_selection(editor->hover, ObjTypePoint)) {
             int16_t cursor[2] = { LOWORD(wparam), HIWORD(wparam) };
-            vec3 world;
-            mat4 mvp;
-            get_editor_mvp(editor, mvp);
-            get_mouse_position(win, editor, cursor, mvp, world);
+            vec2 world;
+            mat4 mvp = get_editor_mvp(editor);
+            get_mouse_position(win, cursor, mvp, world);
             add_thing(&game->map, (mapthing_t){
               .x = world[0],
               .y = world[1],
@@ -468,9 +444,12 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
           invalidate_window(win);
           return true;
         case AX_KEY_SPACE: {
-          mat4 mvp;
-          get_editor_mvp(editor, mvp);
-          get_mouse_position(win, editor, editor->cursor, mvp, &game->player.x);
+          mat4 mvp = get_editor_mvp(editor);
+          vec2 world;
+          get_mouse_position(win, editor->cursor, mvp, world);
+          game->player.x = world[0];
+          game->player.y = world[1];
+          game->player.z = 0;
           invalidate_window(win);
           return true;
         }

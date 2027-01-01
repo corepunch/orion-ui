@@ -175,6 +175,14 @@ static void comics_test_without_book(void) {
   comics_test_main = main;
   show_window(main, true);
   repost_messages();
+  window_t *books = get_window_item(main, ID_LIBRARY_BOOKS);
+  ASSERT_NOT_NULL(books);
+  const comic_shelf_textures_t *wood = books->userdata2;
+  ASSERT_NOT_NULL(wood);
+  ASSERT_TRUE(wood->trim && wood->back && wood->trim != wood->back);
+  uint32_t trim = layout_texture_acquire("comics/shelf/pine-trim.jpg");
+  ASSERT_EQUAL(trim, wood->trim);
+  layout_texture_release(trim);
   ASSERT_NULL(get_window_item(main, ID_BOOK_CARD_COVER));
   ASSERT_EQUAL(comics_test_library(main, "apps/comics/tests/fixtures"), 1);
   window_t *cover = get_window_item(main, ID_BOOK_CARD_COVER);
@@ -265,8 +273,8 @@ static void comics_test_reader(void) {
   comics_test_pointer(builtin, kEventLeftButtonUp, builtin->frame.w / 2, builtin->frame.h / 2, AX_POINTER_TOUCH);
   ASSERT_FALSE(reader->reading);
   for (int frame = 0; frame < 6; frame++) comics_test_frame();
-  ASSERT_TRUE(((comic_cover_view_t *)builtin->userdata2)->scale.to < 1 ||
-              ui_anim_value(&((comic_cover_view_t *)builtin->userdata2)->scale) < 1);
+  ASSERT_TRUE(((comic_cover_view_t *)builtin->userdata2)->press.scale.to < 1 ||
+              ui_anim_value(&((comic_cover_view_t *)builtin->userdata2)->press.scale) < 1);
   // The bounce scales the baked cover image; the cover is not painted again.
   window_visual_t press;
   ASSERT_TRUE(window_get_visual(builtin, &press));

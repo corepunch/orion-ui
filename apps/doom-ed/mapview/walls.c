@@ -1,5 +1,4 @@
 #include <mapview/gl_compat.h>
-#include <cglm/cglm.h>
 #include <math.h>
 
 #include <mapview/map.h>
@@ -235,8 +234,9 @@ void draw_walls(map_data_t const *map,
   R_GpuBindVertexArray(map->walls.vao);
   R_GpuDisable(GL_BLEND);
 
-  R_GpuUniformMatrix4fv(world_prog_mvp, 1, GL_FALSE, viewdef->mvp[0]);
-  R_GpuUniform3fv(world_prog_viewPos, 1, viewdef->viewpos);
+  R_GpuUniformMatrix4fv(world_prog_mvp, 1, GL_FALSE, viewdef->mvp.m);
+  const float viewpos[] = {viewdef->viewpos.x, viewdef->viewpos.y, viewdef->viewpos.z};
+  R_GpuUniform3fv(world_prog_viewPos, 1, viewpos);
   
   // Draw linedefs
   for (int i = 0; i < map->num_linedefs; i++) {

@@ -1,10 +1,9 @@
 # Doom Editor
 
 Doom-ED is now a native Orion application. It builds against the current split
-Orion libraries and a cglm 0.9.6 submodule, without a separate Doom-ED
+Orion libraries and shared [3D math](../../orion/math/math3d.h), without a separate Doom-ED
 checkout or nested UI dependency. Imported from `corepunch/doom-ed` commit
-`0be92cd560120719a085a92854c6bcfffe70e679`. The root GPL-3.0 license applies;
-cglm's MIT license is in `third_party/cglm/LICENSE`.
+`0be92cd560120719a085a92854c6bcfffe70e679`. The root GPL-3.0 license applies.
 
 ## Build and run
 

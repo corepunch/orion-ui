@@ -450,14 +450,10 @@ static void set_scissor(ScreenRect r) { glScissor(r.x0, r.y0, r.x1 - r.x0, r.y1 
    around or partly behind the camera still gets the right rectangle (Doom 3's ProjectedFullyClippedBounds);
    empty when the box is wholly behind the camera or off screen. */
 static ScreenRect box_screen_rect(mat4 viewProj, vec3 lo, vec3 hi, int w, int h) {
-    const float *m = viewProj.m;
-    float c[8][4];
+    vec4 c[8];
     for (int i = 0; i < 8; i++) {
         float x = (i & 1) ? hi.x : lo.x, y = (i & 2) ? hi.y : lo.y, z = (i & 4) ? hi.z : lo.z;
-        c[i][0] = m[0] * x + m[4] * y + m[8] * z + m[12];
-        c[i][1] = m[1] * x + m[5] * y + m[9] * z + m[13];
-        c[i][2] = m[2] * x + m[6] * y + m[10] * z + m[14];
-        c[i][3] = m[3] * x + m[7] * y + m[11] * z + m[15];
+        mat4_mul_vec4(viewProj, (vec4){x, y, z, 1}, c[i]);
     }
     float x0 = INFINITY, y0 = INFINITY, x1 = -INFINITY, y1 = -INFINITY;
     for (int i = 0; i < 8; i++) for (int bit = 1; bit <= 4; bit <<= 1) {

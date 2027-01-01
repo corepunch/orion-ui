@@ -3,18 +3,16 @@
 #include <math.h>
 
 #define COMIC_PAN_PROJECTION  .15f    // seconds of momentum added to the release position
-#define COMIC_PAN_RESISTANCE  .55f    // UIKit's rubber band past either end
 
 typedef struct {
   comic_stage_layout_t layout;
-  comic_stage_slide_t slide;
+  int front;
   bool recto[2];           // the spread in that slot is a lone right-hand page
   ipoint16_t down;
   bool tracking, panning;
-  bool allowed;            // the root prepared the incoming spread for slide.direction
   int grab;                // finger x at zero offset, while panning
   ui_velocity_t velocity;  // finger x
-  ui_anim_t snap;          // progress after a release or for a whole turn
+  ui_pager_t pager;
 } comic_stage_t;
 
 static int comic_stage_width(window_t *win) { return MAX(1, get_client_rect(win).w); }
@@ -29,11 +27,11 @@ static irect16_t comic_stage_spread_rect(window_t *win, const comic_stage_t *st,
 
 static void comic_stage_position(window_t *win, comic_stage_t *st) {
   int width = get_client_rect(win).w;
-  comic_stage_slide_t slide = st->slide;
-  int offset = slide.direction * (int)lroundf(width * slide.progress);
-  int front = slide.front, back = 1 - front;
+  const ui_pager_t *slide = &st->pager;
+  int offset = slide->direction * (int)lroundf(width * slide->progress);
+  int front = st->front, back = 1 - front;
   move_window(st->layout.spread[front], comic_stage_spread_rect(win, st, front).x - offset, 0);
-  move_window(st->layout.spread[back], comic_stage_spread_rect(win, st, back).x + slide.direction * width - offset, 0);
+  move_window(st->layout.spread[back], comic_stage_spread_rect(win, st, back).x + slide->direction * width - offset, 0);
   invalidate_window(win);
 }
 
@@ -69,74 +67,65 @@ static bool comic_stage_notify(window_t *win, uint16_t code) {
 
 // Points the turn at `direction`, asking the root for the spread that lies that way.
 static void comic_stage_aim(window_t *win, comic_stage_t *st, int direction) {
-  if (direction == st->slide.direction) return;
-  if (st->allowed) comic_stage_notify(win, COMIC_TURN_CANCEL);
-  st->allowed = false;
-  st->slide.direction = direction;
-  if (direction) st->allowed = comic_stage_notify(win, direction > 0 ? COMIC_TURN_QUERY_NEXT : COMIC_TURN_QUERY_BACK);
+  if (direction == st->pager.direction) return;
+  if (st->pager.allowed) comic_stage_notify(win, COMIC_TURN_CANCEL);
+  st->pager.allowed = false;
+  st->pager.direction = direction;
+  if (direction) st->pager.allowed = comic_stage_notify(win, direction > 0 ? COMIC_TURN_QUERY_NEXT : COMIC_TURN_QUERY_BACK);
 }
 
 static void comic_stage_finish(window_t *win, comic_stage_t *st, bool turned) {
-  st->snap.running = false;
-  if (turned && st->allowed) {
-    st->allowed = false;
+  st->pager.snap.running = false;
+  if (turned && st->pager.allowed) {
+    st->pager.allowed = false;
     comic_stage_notify(win, COMIC_TURN_DONE);   // the root brings the incoming spread to the front
     return;
   }
-  if (st->allowed) comic_stage_notify(win, COMIC_TURN_CANCEL);
-  st->allowed = false;
-  st->slide.direction = 0;
-  st->slide.progress = 0;
+  if (st->pager.allowed) comic_stage_notify(win, COMIC_TURN_CANCEL);
+  st->pager.allowed = false;
+  st->pager.direction = 0;
+  st->pager.progress = 0;
   comic_stage_position(win, st);
 }
 
 // Past either end the spread follows the finger ever more reluctantly.
-static float comic_stage_rubber(float distance) {
-  return 1 - 1 / (distance * COMIC_PAN_RESISTANCE + 1);
-}
-
-static float comic_stage_unrubber(float shown) {
-  return shown < 1 ? (1 / (1 - shown) - 1) / COMIC_PAN_RESISTANCE : 0;
-}
-
 static void comic_stage_drag(window_t *win, comic_stage_t *st, int x) {
   int offset = x - st->grab;
-  comic_stage_aim(win, st, offset < 0 ? 1 : offset > 0 ? -1 : st->slide.direction);
+  comic_stage_aim(win, st, offset < 0 ? 1 : offset > 0 ? -1 : st->pager.direction);
   float distance = fabsf((float)offset) / comic_stage_width(win);
-  st->slide.progress = st->allowed ? fminf(distance, 1) : comic_stage_rubber(distance);
+  ui_pager_drag(&st->pager, st->pager.direction, distance, st->pager.allowed);
   comic_stage_position(win, st);
 }
 
 static void comic_stage_snap(window_t *win, comic_stage_t *st, float target, float velocity) {
-  ui_anim_start(&st->snap, st->slide.progress, target, velocity, UI_CURVE_PAGING);
+  ui_pager_snap(&st->pager, target, velocity);
   request_animate(win);
 }
 
 static void comic_stage_release(window_t *win, comic_stage_t *st) {
   // Velocity in progress per second towards the incoming spread, as UIKit projects a paging flick.
-  float velocity = st->slide.direction ? -st->slide.direction * ui_velocity_get(&st->velocity) / comic_stage_width(win) : 0;
-  float projected = st->slide.progress + velocity * COMIC_PAN_PROJECTION;
-  bool turn = st->allowed && projected > .5f;
-  comic_stage_snap(win, st, turn ? 1 : 0, st->allowed ? velocity : 0);
+  float velocity = st->pager.direction ? -st->pager.direction * ui_velocity_get(&st->velocity) / comic_stage_width(win) : 0;
+  bool turn = ui_pager_release_target(&st->pager, velocity, COMIC_PAN_PROJECTION);
+  comic_stage_snap(win, st, turn ? 1 : 0, st->pager.allowed ? velocity : 0);
 }
 
 static void comic_stage_grab(window_t *win, comic_stage_t *st, ipoint16_t p) {
   // Catching a moving spread holds it where it is.
-  st->snap.running = false;
-  float distance = st->allowed ? st->slide.progress : comic_stage_unrubber(st->slide.progress);
-  st->grab = p.x + st->slide.direction * (int)lroundf(distance * comic_stage_width(win));
+  st->pager.snap.running = false;
+  float distance = ui_pager_distance(&st->pager);
+  st->grab = p.x + st->pager.direction * (int)lroundf(distance * comic_stage_width(win));
   st->panning = true;
 }
 
 static void comic_stage_settle(window_t *win, comic_stage_t *st) {
   if (st->tracking) set_capture(NULL);
   st->tracking = st->panning = false;
-  if (st->snap.running || st->slide.direction) comic_stage_finish(win, st, st->snap.running && st->snap.to == 1);
+  if (st->pager.snap.running || st->pager.direction) comic_stage_finish(win, st, st->pager.snap.running && st->pager.snap.to == 1);
 }
 
 bool comic_stage_turning(window_t *win) {
   comic_stage_t *st = win ? win->userdata : NULL;
-  return st && (st->panning || st->snap.running);
+  return st && (st->panning || st->pager.snap.running);
 }
 
 result_t comic_stage_proc(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
@@ -156,14 +145,16 @@ result_t comic_stage_proc(window_t *win, uint32_t msg, uint32_t wparam, void *lp
       comic_stage_arrange(win, st);
       return true;
     case COMIC_STAGE_SLIDE:
-      st->slide = *(const comic_stage_slide_t *)lparam;
+      st->front = ((const comic_stage_slide_t *)lparam)->front;
+      st->pager.direction = ((const comic_stage_slide_t *)lparam)->direction;
+      st->pager.progress = ((const comic_stage_slide_t *)lparam)->progress;
       comic_stage_position(win, st);
       return true;
     case COMIC_STAGE_TURN: {
       int direction = (int)wparam == 1 ? 1 : (int)wparam == -1 ? -1 : 0;
       if (!direction || comic_stage_turning(win)) return false;
       comic_stage_aim(win, st, direction);
-      if (!st->allowed) { st->slide.direction = 0; return false; }
+      if (!st->pager.allowed) { st->pager.direction = 0; return false; }
       comic_stage_snap(win, st, 1, 0);
       return true;
     }
@@ -178,11 +169,11 @@ result_t comic_stage_proc(window_t *win, uint32_t msg, uint32_t wparam, void *lp
       comic_stage_settle(win, st);
       return true;
     case evAnimate:
-      if (!st->snap.running) return false;
-      st->slide.progress = fminf(1, fmaxf(0, ui_anim_step(&st->snap)));
+      if (!st->pager.snap.running) return false;
+      ui_pager_step(&st->pager);
       comic_stage_position(win, st);
-      if (st->snap.running) request_animate(win);
-      else comic_stage_finish(win, st, st->snap.to == 1);
+      if (st->pager.snap.running) request_animate(win);
+      else comic_stage_finish(win, st, st->pager.snap.to == 1);
       return true;
     case evChildHitTest:
       return (result_t)comic_stage_control(st, p);
@@ -197,7 +188,7 @@ result_t comic_stage_proc(window_t *win, uint32_t msg, uint32_t wparam, void *lp
       st->panning = false;
       st->down = p;
       ui_velocity_reset(&st->velocity, p.x);
-      if (st->snap.running) comic_stage_grab(win, st, p);
+      if (st->pager.snap.running) comic_stage_grab(win, st, p);
       set_capture(win);
       return true;
     case evMouseMove:

@@ -102,7 +102,7 @@ float gradient_amount(const gradient_t *g, float coord){
 /* Positions take posM. Normals take its inverse transpose, so a non-uniform scale (a flattened sphere, a
    stretched lathe) tilts them with the surface; rotM, the rotation alone, is the fallback for a singular posM. */
 void mesh_transform(Mesh *m, mat4 posM, mat4 rotM){
-    float det=posM.m[0]*(posM.m[5]*posM.m[10]-posM.m[9]*posM.m[6])-posM.m[4]*(posM.m[1]*posM.m[10]-posM.m[9]*posM.m[2])+posM.m[8]*(posM.m[1]*posM.m[6]-posM.m[5]*posM.m[2]);
+    float det=mat4_linear_determinant(posM);
     int exact=fabsf(det)>1e-10f;
     mat4 inv=exact?mat4_affine_inverse(posM):mat4_identity();
     for(int i=0;i<m->nverts;i++){
@@ -277,7 +277,7 @@ static void mesh_slice_x(Mesh *m,float step){
 /* Moves a mesh into a wrapping group's frame (local), slices it every step along x, then wraps it. Normals turn
    with the arc, so a flat wall face shades as one smooth curve. */
 void mesh_wrap(Mesh *m,mat4 local,float radius,float step){
-    float det=local.m[0]*(local.m[5]*local.m[10]-local.m[9]*local.m[6])-local.m[4]*(local.m[1]*local.m[10]-local.m[9]*local.m[2])+local.m[8]*(local.m[1]*local.m[6]-local.m[5]*local.m[2]);
+    float det=mat4_linear_determinant(local);
     mesh_transform(m,local,local);
     if(det<0) mesh_flip_winding(m);
     mesh_slice_x(m,step);
@@ -1323,7 +1323,6 @@ static float deform_clamp(const deform_t *d,float a,float *beyond){
 	float ac=d->limited?fminf(fmaxf(a,d->lo),d->hi):a;
 	*beyond=a-ac; return ac;
 }
-static void vec_normalize3(float *n){ float l=sqrtf(n[0]*n[0]+n[1]*n[1]+n[2]*n[2]); if(l>0){ n[0]/=l; n[1]/=l; n[2]/=l; } }
 
 /* Taper: the crosswise axes named by effect (both by default) scale by 1 + amount*z + curve*z*(1-z);
    symmetry tapers both sides of the centre alike (z = |a| / H). */
@@ -1339,7 +1338,8 @@ void mesh_apply_taper(Mesh *m,const deform_gizmo_t *g,float amount,float curve,i
 		float sb=eb?sv:1.0f,sc=ec?sv:1.0f,xb=p[d.ib]-d.c[d.ib],xc=p[d.ic]-d.c[d.ic];
 		float db=eb?ds*xb:0.0f,dc=ec?ds*xc:0.0f;
 		float nb=sc*n[d.ib],nc=sb*n[d.ic],na=-db*sc*n[d.ib]-dc*sb*n[d.ic]+sb*sc*n[d.ia];
-		n[d.ib]=nb; n[d.ic]=nc; n[d.ia]=na; vec_normalize3(n);
+		n[d.ib]=nb; n[d.ic]=nc; n[d.ia]=na;
+		m->verts[i].nrm=vnormalize_or_zero(m->verts[i].nrm);
 		p[d.ib]=d.c[d.ib]+xb*sb; p[d.ic]=d.c[d.ic]+xc*sc;
 	}
 }
@@ -1357,7 +1357,8 @@ void mesh_apply_twist(Mesh *m,const deform_gizmo_t *g,float angleDeg,float bias)
 		float ct=cosf(th),st=sinf(th),xb=p[d.ib]-d.c[d.ib],xc=p[d.ic]-d.c[d.ic];
 		float nb=n[d.ib],nc=n[d.ic];
 		n[d.ia]-=dth*(-xc*nb+xb*nc);
-		n[d.ib]=nb*ct-nc*st; n[d.ic]=nb*st+nc*ct; vec_normalize3(n);
+		n[d.ib]=nb*ct-nc*st; n[d.ic]=nb*st+nc*ct;
+		m->verts[i].nrm=vnormalize_or_zero(m->verts[i].nrm);
 		p[d.ib]=d.c[d.ib]+xb*ct-xc*st; p[d.ic]=d.c[d.ic]+xb*st+xc*ct;
 	}
 }
@@ -1377,7 +1378,8 @@ void mesh_apply_bend(Mesh *m,const deform_gizmo_t *g,float angleDeg,float direct
 		float k=beyond!=0?1.0f:(R-u)/R; if(fabsf(k)<DEFORM_MIN_EXTENT) k=DEFORM_MIN_EXTENT;
 		float nu=n[d.ib]*ub+n[d.ic]*uc,nw=-n[d.ib]*uc+n[d.ic]*ub,na=n[d.ia];
 		float nu2=ct*nu+st/k*na,na2=-st*nu+ct/k*na;
-		n[d.ib]=nu2*ub-nw*uc; n[d.ic]=nu2*uc+nw*ub; n[d.ia]=na2; vec_normalize3(n);
+		n[d.ib]=nu2*ub-nw*uc; n[d.ic]=nu2*uc+nw*ub; n[d.ia]=na2;
+		m->verts[i].nrm=vnormalize_or_zero(m->verts[i].nrm);
 		p[d.ib]=d.c[d.ib]+u2*ub-w*uc; p[d.ic]=d.c[d.ic]+u2*uc+w*ub; p[d.ia]=d.c[d.ia]+a2;
 	}
 }
@@ -1393,7 +1395,8 @@ void mesh_apply_stretch(Mesh *m,const deform_gizmo_t *g,float stretch,float ampl
 		float a=deform_clamp(&d,p[d.ia]-d.c[d.ia],&beyond),z=fminf(fabsf(a/d.H),1.0f),sg=a<0?-1.0f:1.0f;
 		float k=1.0f+q*(1.0f-z*z),dk=beyond!=0||z>=1.0f?0.0f:-2.0f*q*z*sg/d.H;
 		float xb=p[d.ib]-d.c[d.ib],xc=p[d.ic]-d.c[d.ic];
-		n[d.ia]=(n[d.ia]-dk*(xb*n[d.ib]+xc*n[d.ic])/k)/sa; n[d.ib]/=k; n[d.ic]/=k; vec_normalize3(n);
+		n[d.ia]=(n[d.ia]-dk*(xb*n[d.ib]+xc*n[d.ic])/k)/sa; n[d.ib]/=k; n[d.ic]/=k;
+		m->verts[i].nrm=vnormalize_or_zero(m->verts[i].nrm);
 		p[d.ib]=d.c[d.ib]+xb*k; p[d.ic]=d.c[d.ic]+xc*k; p[d.ia]=d.c[d.ia]+a*sa+beyond;
 	}
 }
@@ -1405,7 +1408,8 @@ void mesh_apply_skew(Mesh *m,const deform_gizmo_t *g,float amount,float directio
 	for(int i=0;i<m->nverts;i++){
 		float *p=&m->verts[i].pos.x,*n=&m->verts[i].nrm.x,beyond;
 		float a=deform_clamp(&d,p[d.ia]-d.c[d.ia],&beyond),o=amount*a/d.H,dO=beyond!=0?0.0f:amount/d.H;
-		n[d.ia]-=dO*(ub*n[d.ib]+uc*n[d.ic]); vec_normalize3(n);
+		n[d.ia]-=dO*(ub*n[d.ib]+uc*n[d.ic]);
+		m->verts[i].nrm=vnormalize_or_zero(m->verts[i].nrm);
 		p[d.ib]+=o*ub; p[d.ic]+=o*uc;
 	}
 }

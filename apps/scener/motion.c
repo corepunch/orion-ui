@@ -1,58 +1,8 @@
 #include "simplegl.h"
 
-#define QUAT_EPSILON 0.000001f
-#define QUAT_LERP_LIMIT 0.9995f
 #define GAIT_TWO_PI (2.0f*M_PIf)
 #define GAIT_MIN_RAMP 0.05f
 #define GAIT_PHASE_EPSILON 0.0001f
-
-/* ---------------------------------------------------------- Quaternions -- */
-
-quat quat_identity(void){ quat q={1,0,0,0}; return q; }
-
-quat quat_mul(quat a,quat b){
-	quat q={a.w*b.w-a.x*b.x-a.y*b.y-a.z*b.z, a.w*b.x+a.x*b.w+a.y*b.z-a.z*b.y,
-	        a.w*b.y-a.x*b.z+a.y*b.w+a.z*b.x, a.w*b.z+a.x*b.y-a.y*b.x+a.z*b.w};
-	return q;
-}
-
-static quat quat_normalize(quat q){
-	float l=sqrtf(q.w*q.w+q.x*q.x+q.y*q.y+q.z*q.z);
-	if(l<QUAT_EPSILON) return quat_identity();
-	quat r={q.w/l,q.x/l,q.y/l,q.z/l}; return r;
-}
-
-quat quat_from_mat4(mat4 m){
-	float xx=m.m[0],yx=m.m[1],zx=m.m[2],xy=m.m[4],yy=m.m[5],zy=m.m[6],xz=m.m[8],yz=m.m[9],zz=m.m[10];
-	float trace=xx+yy+zz; quat q;
-	if(trace>0){ float k=sqrtf(trace+1)*2; q.w=0.25f*k; q.x=(zy-yz)/k; q.y=(xz-zx)/k; q.z=(yx-xy)/k; }
-	else if(xx>yy && xx>zz){ float k=sqrtf(1+xx-yy-zz)*2; q.w=(zy-yz)/k; q.x=0.25f*k; q.y=(xy+yx)/k; q.z=(xz+zx)/k; }
-	else if(yy>zz){ float k=sqrtf(1+yy-xx-zz)*2; q.w=(xz-zx)/k; q.x=(xy+yx)/k; q.y=0.25f*k; q.z=(yz+zy)/k; }
-	else { float k=sqrtf(1+zz-xx-yy)*2; q.w=(yx-xy)/k; q.x=(xz+zx)/k; q.y=(yz+zy)/k; q.z=0.25f*k; }
-	return quat_normalize(q);
-}
-
-mat4 mat4_from_quat(quat q){
-	q=quat_normalize(q);
-	float x=q.x,y=q.y,z=q.z,w=q.w;
-	mat4 m=mat4_identity();
-	m.m[0]=1-2*(y*y+z*z); m.m[4]=2*(x*y-w*z);   m.m[8]=2*(x*z+w*y);
-	m.m[1]=2*(x*y+w*z);   m.m[5]=1-2*(x*x+z*z); m.m[9]=2*(y*z-w*x);
-	m.m[2]=2*(x*z-w*y);   m.m[6]=2*(y*z+w*x);   m.m[10]=1-2*(x*x+y*y);
-	return m;
-}
-
-quat quat_slerp(quat a,quat b,float t){
-	float d=a.w*b.w+a.x*b.x+a.y*b.y+a.z*b.z;
-	if(d<0){ d=-d; b.w=-b.w; b.x=-b.x; b.y=-b.y; b.z=-b.z; }
-	float ka=1-t,kb=t;
-	if(d<QUAT_LERP_LIMIT){ float angle=acosf(d),s=sinf(angle); ka=sinf(ka*angle)/s; kb=sinf(kb*angle)/s; }
-	quat q={a.w*ka+b.w*kb,a.x*ka+b.x*kb,a.y*ka+b.y*kb,a.z*ka+b.z*kb};
-	return quat_normalize(q);
-}
-
-/* Reflection across the body's left-right plane (x -> -x). */
-quat quat_mirror_x(quat q){ quat r={q.w,q.x,-q.y,-q.z}; return r; }
 
 float motion_ease(float t){ t=fmaxf(0,fminf(1,t)); return t*t*(3-2*t); }
 

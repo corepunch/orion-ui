@@ -1,5 +1,4 @@
 #include <mapview/gl_compat.h>
-#include <cglm/cglm.h>
 #include <math.h>
 
 #include <editor/editor.h>
@@ -235,26 +234,12 @@ static void draw_cursor(int x, int y) {
   R_GpuDrawArrays(GL_LINES, 0, 4);
 }
 
-void get_mouse_position(window_t *, editor_state_t const *, int16_t const *screen, mat4 const, vec3);
-void snap_mouse_position(editor_state_t const *, vec2 const, mapvertex_t *);
-void get_editor_mvp(editor_state_t const *editor, mat4 mvp) {
-  // Set up orthographic projection for 2D view
+mat4 get_editor_mvp(editor_state_t const *editor) {
   float w = editor->window->frame.w * editor->scale;
   float h = editor->window->frame.h * editor->scale;
-  
-  // Create projection and view matrices
-  mat4 proj, view;
-  glm_ortho(-w, w, -h, h, -1000, 1000, proj);
-  
-  // Center view on player
-  glm_translate_make(view, (vec3) {
-    -editor->camera[0],
-    -editor->camera[1],
-    0.0f
-  });
-  
-  // Combine matrices
-  glm_mat4_mul(proj, view, mvp);
+  mat4 proj = mat4_ortho(-w, w, -h, h, -1000, 1000);
+  mat4 view = mat4_translate(v3(-editor->camera[0], -editor->camera[1], 0.0f));
+  return mat4_mul(proj, view);
 }
 
 void draw_line_ex(map_data_t const *map, int x1, int y1, int x2, int y2) {
@@ -314,10 +299,10 @@ void draw_player_icon(editor_state_t const *editor, const player_t *player) {
   
   R_GpuUniform4f(ui_prog_color, 1.0f, 1.0f, 0.0f, 0.5f);
   
-  float angle_rad = glm_rad(player->angle);
+  float angle_rad = radians_from_degrees(player->angle);
   float shaft_length = 20.0f;
   float head_length = 20.0f;
-  float head_angle = glm_rad(30.0f); // 30 degrees for arrowhead lines
+  float head_angle = radians_from_degrees(30); // 30 degrees for arrowhead lines
   
   float dx = -shaft_length * cosf(angle_rad);
   float dy =  shaft_length * sinf(angle_rad);
@@ -353,21 +338,20 @@ void draw_player_icon(editor_state_t const *editor, const player_t *player) {
 //  R_GpuDrawArrays(GL_POINTS, 0, 1);
 }
 
-static viewdef_t setup_matrix(vec4 *mvp, const player_t *player) {
+static viewdef_t setup_matrix(mat4 mvp, const player_t *player) {
   extern GLuint world_prog;
   R_GpuUseProgram(world_prog);
-  R_GpuUniformMatrix4fv(world_prog_mvp, 1, GL_FALSE, (const float*)mvp);
+  R_GpuUniformMatrix4fv(world_prog_mvp, 1, GL_FALSE, mvp.m);
   R_GpuUniform3f(world_prog_viewPos, 0,0,-10001);//player->x, player->y, player->z);
   
   viewdef_t viewdef = {.frame=frame++};
-  memcpy(viewdef.mvp, mvp, sizeof(mat4));
-  memcpy(viewdef.viewpos, &player->x, sizeof(vec3));
-  viewdef.viewpos[2] = -100000;
-  glm_frustum_planes(mvp, viewdef.frustum);
+  viewdef.mvp = mvp;
+  viewdef.viewpos = v3(player->x, player->y, -100000);
+  mat4_frustum_planes(mvp, viewdef.frustum);
   
   // Set up rendering
   R_GpuUseProgram(ui_prog);
-  R_GpuUniformMatrix4fv(ui_prog_mvp, 1, GL_FALSE, (const float*)mvp);
+  R_GpuUniformMatrix4fv(ui_prog_mvp, 1, GL_FALSE, mvp.m);
   
   R_GpuDisable(GL_DEPTH_TEST);
   
@@ -405,11 +389,7 @@ draw_editor(window_t *win,
             editor_state_t const *editor,
             player_t const *player)
 {
-  mat4 mvp;
-  get_editor_mvp(editor, mvp);
-
-//  void get_view_matrix(map_data_t const *map, player_t const *player, mat4 out);
-//  get_view_matrix(map, player, mvp);
+  mat4 mvp = get_editor_mvp(editor);
   
   // Clear the screen to black
 //  R_GpuClearColor(0.0f, 0.0f, 0.0f, 1.0f);
@@ -487,44 +467,27 @@ draw_player:
 #define MINIMAP_SCALE 2
 #define ROTATE_MAP
 
-void minimap_matrix(player_t const *player, mat4 mvp) {
-  mat4 proj, view;
-  
+mat4 minimap_matrix(player_t const *player) {
   float w = ui_get_system_metrics(kSystemMetricScreenWidth)*MINIMAP_SCALE;
   float h = ui_get_system_metrics(kSystemMetricScreenHeight)*MINIMAP_SCALE;
-  
-  glm_ortho(w, -w, h, -h, -1000, 1000, proj);
-  
-  // Set up view matrix to center on player
-#ifndef ROTATE_MAP
-  glm_translate_make(view, (vec3){ -player->x, -player->y, 0.0f });
-#else
-  mat4 trans, rot;
-  // Set up the translation matrix to center on the player
-  glm_translate_make(trans, (vec3){ -player->x, -player->y, 0.0f });
-  
-  // Step 2: Rotate the world so player's angle is at the top
-  float angle_rad = glm_rad(player->angle+90); // rotate counter-clockwise to make player face up
-  glm_rotate_make(rot, angle_rad, (vec3){0.0f, 0.0f, 1.0f});
-  
-  // Step 3: Combine rotation and translation
-  glm_mat4_mul(rot, trans, view); // view = rot * trans
+  mat4 proj = mat4_ortho(w, -w, h, -h, -1000, 1000);
+  mat4 view = mat4_translate(v3(-player->x, -player->y, 0.0f));
+#ifdef ROTATE_MAP
+  // Rotate the world so the player's direction points up.
+  view = mat4_mul(mat4_rot_z(player->angle + 90), view);
 #endif
-  // Step 4: Combine with projection
-  glm_mat4_mul(proj, view, mvp);  // mvp = proj * view
+  return mat4_mul(proj, view);
 }
 
 void draw_minimap(map_data_t const *map,
                   editor_state_t const *editor,
                   player_t const *player) {
   
-  mat4 mvp;
-//  minimap_matrix(player, mvp);
-  get_editor_mvp(editor, mvp);
+  mat4 mvp = get_editor_mvp(editor);
   
   R_GpuUseProgram(ui_prog);
   R_GpuBindTexture(GL_TEXTURE_2D, no_tex);
-  R_GpuUniformMatrix4fv(ui_prog_mvp, 1, GL_FALSE, (const float*)mvp);
+  R_GpuUniformMatrix4fv(ui_prog_mvp, 1, GL_FALSE, mvp.m);
   R_GpuUniform4f(ui_prog_color, 1.0f, 1.0f, 1.0f, 0.25f);
   R_GpuDisable(GL_DEPTH_TEST);
   R_GpuEnable(GL_BLEND);

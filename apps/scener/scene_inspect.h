@@ -147,11 +147,8 @@ static int mesh_encloses_cached(const Mesh *m,const enclose_cache_t *c,vec3 p){
 		const float *b=c->box+4*i;
 		if(pu<b[0]-margin || pu>b[1]+margin || pw<b[2]-margin || pw>b[3]+margin) continue;
 		vec3 a=m->verts[m->tris[i].a].pos,bb=m->verts[m->tris[i].b].pos,cc=m->verts[m->tris[i].c].pos;
-		vec3 e1=vsub(bb,a),e2=vsub(cc,a),h=vcross(d,e2); float det=vdot(e1,h);
-		if(fabsf(det)<ENCLOSURE_EPSILON) continue;
-		vec3 q=vsub(p,a); float uu=vdot(q,h)/det; if(uu<0 || uu>1) continue;
-		vec3 r=vcross(q,e1); float v=vdot(d,r)/det; if(v<0 || uu+v>1) continue;
-		if(vdot(e2,r)/det>ENCLOSURE_EPSILON) crossings++;
+		float distance;
+		if(ray_intersect_triangle(p,d,a,bb,cc,ENCLOSURE_EPSILON,&distance) && distance>ENCLOSURE_EPSILON) crossings++;
 	}
 	return crossings&1;
 }

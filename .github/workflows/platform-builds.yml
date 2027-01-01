@@ -66,10 +66,10 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libcglm-dev liblua5.4-dev lua5.4 libcurl4-openssl-dev libssl-dev libgl1-mesa-dev libgl1-mesa-dri libx11-dev libegl-dev libxml2-dev libpng-dev xvfb imagemagick xdotool
+          sudo apt-get install -y liblua5.4-dev lua5.4 libcurl4-openssl-dev libssl-dev libgl1-mesa-dev libgl1-mesa-dri libx11-dev libegl-dev libxml2-dev libpng-dev xvfb imagemagick xdotool
       - name: Install macOS dependencies
         if: runner.os == 'macOS'
-        run: brew install cglm lua@5.4 libxml2
+        run: brew install lua@5.4 libxml2
       - name: Setup MSYS2
         if: runner.os == 'Windows'
         uses: msys2/setup-msys2@v2

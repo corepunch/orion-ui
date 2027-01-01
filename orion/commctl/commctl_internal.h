@@ -263,10 +263,8 @@ static inline void layout_update_ink(window_t *win, theme_part_t part) {
 
 // A container is a div: its own box (background, border, radius, shadow) from
 // its element, classes and #id, under its children.
-static inline void layout_paint(window_t *win, theme_part_t part) {
-  theme_draw_in(win, part, get_client_rect(win), CTRL_NORMAL);
-  layout_paint_children(win);
-}
+void layout_paint(window_t *win, theme_part_t part);
+void layout_backdrop_clear(window_t *win);
 
 // ---------------------------------------------------------------------------
 // popup_item.h

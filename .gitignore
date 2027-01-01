@@ -72,7 +72,6 @@ _codeql_detected_source_root
 tests/*.txt
 tests/test_*.txt
 *.deb
-libcglm*
 :memory:
 :memory:.ses
 *.log

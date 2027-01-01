@@ -20,6 +20,7 @@
 #include <orion/user/color.h>
 #include <orion/user/database.h>
 #include <orion/user/animation.h>
+#include <orion/user/pager.h>
 
 // Kernel subsystem (event management)
 #include <orion/kernel/kernel.h>

@@ -233,6 +233,9 @@ result_t win_stack(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
         case AX_KEY_END:      send_message(win, evVScroll, win->vscroll.max_val, NULL); return true;
       }
       return false;
+    case evDestroy:
+      layout_backdrop_clear(win);
+      return false;
     case evPaint:
       layout_paint(win, THEME_PART_STACK_VIEW);
       return true;
