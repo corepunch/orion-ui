@@ -62,7 +62,6 @@ const mapside_texture_t *get_flat_texture(const char *name) {
   return flat ? flat : find_texture(texture_cache, name);
 }
 
-result_t win_textures(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 
 uint8_t* load_patch(void* patch_lump, int* width, int* height) {
   if (!patch_lump) return NULL;
@@ -244,7 +243,6 @@ int allocate_mapside_textures(void) {
     }
   }
 
-  create_window("Textures", WINDOW_VSCROLL, MAKERECT(ui_get_system_metrics(kSystemMetricScreenWidth)-308, 376, 164, ui_get_system_metrics(kSystemMetricScreenHeight)-416), NULL, win_textures, 0, texture_cache);
   
   if (texture_cache->num_textures) {
     memcpy(texture_cache->selected, texture_cache->textures->name, sizeof(texname_t));
@@ -411,7 +409,6 @@ int allocate_flat_textures(void) {
 //    }
 //  }
   
-  create_window("Flats", WINDOW_VSCROLL, MAKERECT(ui_get_system_metrics(kSystemMetricScreenWidth)-136, 376, 128, ui_get_system_metrics(kSystemMetricScreenHeight)-416), NULL, win_textures, 0, flat_cache);
   
   if (flat_cache->num_textures) {
     const mapside_texture_t *wood = get_flat_texture("F_WOOD01");
@@ -433,6 +430,9 @@ void free_flat_texture_cache(texture_cache_t* cache) {
   
   cache->num_textures = 0;
 }
+
+int texture_count(void) { return texture_cache ? texture_cache->num_textures : 0; }
+int flat_texture_count(void) { return flat_cache ? flat_cache->num_textures : 0; }
 
 char const* get_texture_name(int i) {
   return texture_cache->textures[i%texture_cache->num_textures].name;

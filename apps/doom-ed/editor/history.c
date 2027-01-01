@@ -30,6 +30,7 @@ struct history_s {
   snapshot_t steps[MAX_STEPS];   // [0, undo) can be undone, [undo, undo + redo) can be redone
   snapshot_t pending;
   int undo, redo, depth;
+  int saved;   // Value of undo when the world was last saved. Negative once that state is unreachable.
   uint32_t tag;
 };
 
@@ -151,6 +152,7 @@ static void forget(history_t *h, int first, int count) {
 static void forget_oldest(history_t *h) {
   free_snapshot(&h->steps[0]);
   h->undo--;
+  h->saved--;
   memmove(h->steps, h->steps + 1, h->undo * sizeof(*h->steps));
   h->steps[h->undo] = (snapshot_t){0};
 }
@@ -173,7 +175,8 @@ bool edit_commit(game_t *game, uint32_t tag) {
   }
   forget(h, h->undo, h->redo);
   h->redo = 0;
-  if (tag && tag == h->tag && h->undo) {
+  if (h->saved > h->undo) h->saved = -1;
+  if (tag && tag == h->tag && h->undo && h->undo != h->saved) {
     free_snapshot(&h->pending);   // The step already holds the state before the first change.
     return true;
   }
@@ -196,6 +199,30 @@ void edit_cancel(game_t *game) {
   if (h->pending.bytes) restore_snapshot(game, &h->pending);
   free_snapshot(&h->pending);
 }
+
+bool play_gathered(const game_t *game) {
+  const history_t *h = game->history;
+  if (!h || !h->pending.bytes) return false;
+  game_t before = *game;
+  before.map.num_sectors = h->pending.num_sectors;
+  before.map.sectors = h->pending.sectors;
+  before.inventory.selected = h->pending.inventory.selected;
+  before.inventory.fullness = h->pending.inventory.fullness;   // Eating also spends an item.
+  return !unchanged(&before, &h->pending);
+}
+
+// Doors and lifts return to their places. Anything else Play changed becomes one undo step.
+void keep_gathered(game_t *game) {
+  snapshot_t *before = &game->history->pending;
+  if (game->map.num_sectors == before->num_sectors)
+    memcpy(game->map.sectors, before->sectors, before->num_sectors * sizeof(*before->sectors));
+  game->history->depth = 1;
+  edit_commit(game, 0);
+  rebuild_map(game);
+}
+
+bool world_changed(const game_t *game) { return game->history && game->history->saved != game->history->undo; }
+void mark_saved(game_t *game) { if (game->history) game->history->saved = game->history->undo; }
 
 void edit_end_merge(game_t *game) {
   if (game->history) game->history->tag = 0;

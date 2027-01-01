@@ -13,7 +13,7 @@ From the Orion repository root:
 git submodule update --init --recursive
 make doom-ed
 build/bin/doom-ed /path/to/hexen.wad
-build/bin/doom-ed /path/to/hexen.wad --map MAP02 --3d
+build/bin/doom-ed /path/to/hexen.wad --map MAP02 --plan
 make doom-ed-test
 ```
 
@@ -25,7 +25,7 @@ BLOCKMAP has Hexen things and lines, including height, TID, special and five
 arguments. Doom II and Strife use classic records with 16-bit special and tag.
 Strife also has shorter wall texture and patch records.
 
-The picker, inspector and preview share compiled definitions in
+The item list, settings and 3D views share compiled definitions in
 [doom2.def](profiles/doom2.def), [hexen.def](profiles/hexen.def) and
 [strife.def](profiles/strife.def). Rebuild after editing GROUP or THING entries.
 The selector recognizes Strife by SCRIPT00 or ENDSTRF, Hexen by BEHAVIOR and
@@ -34,10 +34,10 @@ sprites or textures. Object IDs were cross-checked against the
 [Strife data](https://github.com/chocolate-doom/chocolate-doom/blob/master/src/strife/info.c)
 and [actor mappings](https://github.com/ZDoom/gzdoom/blob/master/wadsrc/static/mapinfo/strife.txt).
 
-Click a map in Project to open it. Tab switches between the map and a 3D
-editing view with WASD and mouse capture. F5 [plays the map](#editing-and-play). Use Project → Save to store the map, spawn and resident Lua in an
-[.orworld project](docs/worlds/project.md). Reopen with Project → Open using the same game resources.
-The editor does not
+Choose a map in Menu to open it, or New to draw a world. [Build and
+Plan](#build-plan-and-play) edit it, and F5 plays it. Menu → Save stores the map,
+start and resident Lua in an [.orworld project](docs/worlds/project.md). Reopen
+it with Menu → Open using the same game resources. The editor does not
 write WADs, run ACS, simulate the original games or play Strife conversations.
 
 Keep commercial files out of Git. The disc copies used for verification are
@@ -49,40 +49,53 @@ files from the old checkout (Akbar30Bill/DOOM_wads,
 `9b384dc68add3eb2f5eb7754654cafeeaea5103b`). The earlier local copy of
 `hexen.wad` was removed.
 
-## Editing and Play
+## Build, Plan and Play
 
-The Inspector toolbar holds the tools and commands. They share one
-[history](editor/history.c) of up to 100 steps for each map.
+The world fills the window. The bar at the top holds the menu, the three views
+and undo. The [nine slots](editor/items.c) at the bottom hold what a click does.
 
-| Tool or command | Use |
+| View | Use |
 | --- | --- |
-| Room | Drag a rectangle. It snaps to the grid, joins rooms it touches and takes its space from a room it lies in. Overlapping another wall is refused. |
-| Door | Click a wall with a room on each side, up to 128 units apart, or the opening between two rooms. A wide opening is narrowed with solid wall. |
-| Delete, Backspace | Delete the selection. A room takes its objects with it, and a wall between two rooms joins them. Outside walls and needed corners stay. |
-| Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z | Undo and redo, also in the 3D view. |
-| F5 | Play or stop. |
+| Build | Walk through the world and change what the crosshair points at. Click to look around, Esc to free the mouse. |
+| Plan | Draw rooms and doors and move objects from above. Tab switches between Plan and Build. |
+| Play | Try the world with F5. Walls, steps and doors work. Tab or F5 stops. |
 
-In the 3D view a click paints and Alt+WASD changes heights and offsets.
-[Play](editor/play.c) cannot edit. Walls and high steps stop the player, and E
-opens doors, including locked ones. Stopping with Tab or F5 restores the map,
-inventory and player. To keep harvests, meals and trees planted by
-scripts, use the 3D view instead. Saving stops Play first. Monsters, lifts and
-switches do not run.
+| Key or button | Use |
+| --- | --- |
+| 1 to 9 | Take the item in that slot. The same key puts it away. |
+| E | Choose from all items. Press a number over an item to put it in that slot. |
+| Click | Use the item: cover a wall or floor, put an object down, make a door. With an empty hand, open the settings. |
+| Right click | Settings of a room, wall, corner or object. |
+| Scroll in Build | Raise or lower a floor or ceiling, slide a wall picture, turn an object. |
+| Middle click in Build | Take a copy of what the crosshair points at. |
+| Delete, Backspace | Delete the object in Build, or the selection in Plan. A room takes its objects with it. Outside walls and needed corners stay. |
+| Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z | Undo and redo up to 100 steps for each world. |
+| Space in Plan | Put the player here. |
+
+Room snaps to the grid, joins rooms it touches and takes its space from a room it
+lies in. Overlapping another wall is refused. Door needs a room on each side, up to
+128 units apart, or an opening between two rooms, which it narrows with solid wall.
+Corners, in the item list, draws walls of any shape. In Plan a wall picture covers
+every wall of a room. In Plan the wheel zooms, Ctrl-drag pans and G changes the grid.
+
+[Play](editor/play.c) cannot edit. Stopping restores the map, inventory and player.
+If something was gathered, eaten or planted, it asks whether to keep that as one
+undoable step. Saving stops Play first. Monsters, lifts and switches do not run.
 
 ## Resident dialogue
 
 See the [world-building handbook](docs/worlds/index.md) and
 [step-by-step Lua dialogue tutorial](docs/worlds/dialogue.md) in Russian.
-Choose **Things → Place resident**, click the map, then use **Inspector → Dialogue…**.
-Test the opening and apply it. Press Tab, approach the character and press E.
+Press E, choose a character and click the floor. Right-click the character and use
+**Dialogue…**. Test the opening and apply it. Press F5, approach the character and press E.
 Pick a reply by number or click. Use **Orchard** to edit the
 [orchard script](scripts/orchard.lua). A successful reply plants a map object.
 Use **Harvest** on an apple tree to customize its yield. Save the world to keep the scripts, trees and inventory. See the [pie quest](docs/worlds/pie.md).
 The [default script](scripts/resident.lua) is embedded at build time.
 
 Press **1** or **2** to select food and **F** to eat. Edit the per-world
-`use(item, fullness)` callback in **Project → Inventory Lua…**.
-Set `hunger_seconds` (default 60) and `regrow_seconds` (default 120) in the same script. Zero pauses the corresponding timer. Saving a world preserves elapsed play time.
+`use(item, fullness)` callback in **Menu → Inventory Lua…**.
+Set `hunger_seconds` (default 60) and `regrow_seconds` (default 120) in the same script. Zero pauses the corresponding timer. Time passes only in Play. Saving a world preserves elapsed play time.
 See the [inventory tutorial](docs/worlds/inventory.md).
 
 ## Gameplay Lua
@@ -91,7 +104,7 @@ Run from the repository root with the script explicitly selected.
 
 ```sh
 make doom-ed
-build/bin/doom-ed apps/doom-ed/local/discs/STRIFE1.WAD --3d --script apps/doom-ed/scripts/room.lua
+build/bin/doom-ed apps/doom-ed/local/discs/STRIFE1.WAD --script apps/doom-ed/scripts/room.lua
 ```
 
 [room.lua](scripts/room.lua) receives `enter_sector(index)` on initial entry
@@ -113,26 +126,22 @@ square corners. Use `make doom-ed THEME_doom-ed=modern` for the standard
 application theme. Run `make doom-ed` to return to Classic.
 
 
-[Project](project.orion) binds a TableView to the transient `wad.maps` table.
-The WAD directory supplies the marker names. Click a row or press Enter to
-open it. Each map has its own window, camera and selection.
+[Menu](project.orion) binds a TableView to the transient `wad.maps` table.
+The WAD directory supplies the marker names. Worlds stay open with their own
+camera, selection and history, and Menu switches between them.
 
-[Inspector](inspectors.orion) defines the mode toolbar and the vertex, line,
-sector and thing forms. Select geometry on the map, edit a field and press
-Enter or Tab to apply the value in memory. Wheel zooms around the pointer,
-Ctrl-drag pans, and G changes grid spacing.
-
-[Things](things.orion) supplies the palette and the type picker. Choose a
-category and a tile to enter placement mode. Click empty space to place the
-thing or drag an existing thing. The speaker opens the Sounds category.
-The texture and flat palettes scroll independently.
+[hud.orion](hud.orion) defines the bar, the slots and the small floor plan, and
+[settings.orion](settings.orion) the settings of a room, wall, corner and object.
+In settings, press Enter or Tab to apply a number. [items.orion](items.orion) is the
+list of all items. It also picks one picture or object type for the settings.
+[aim.c](editor/aim.c) finds what the crosshair points at from the map geometry.
 
 ## Verification
 
 ```sh
 build/bin/doom-ed --check-wad /path/to/hexen.wad
 build/bin/doom-ed /path/to/hexen.wad --offscreen --screenshot /tmp/editor.jpg
-build/bin/doom-ed /path/to/hexen.wad --offscreen --3d --screenshot /tmp/preview.jpg
+build/bin/doom-ed /path/to/hexen.wad --offscreen --plan --screenshot /tmp/plan.jpg
 ```
 
 The test target exercises the WAD reader, valid and malformed imports through
@@ -150,8 +159,8 @@ Tests check shared wall segments, height changes and portal visibility.
 
 The editor rebuilds an axis-aligned BSP over live sector bounds for point
 queries after geometry changes. Small maps use a linear lookup. This keeps edits
-independent of precomputed WAD nodes. From the camera sector, rendering and
-picking visit adjacent sectors through open portals intersecting the frustum.
+independent of precomputed WAD nodes. From the camera sector, rendering
+visits adjacent sectors through open portals intersecting the frustum.
 
 The WAD reader validates directory/lump bounds, record sizes and geometry
 references. Backend GPU calls live in Orion's renderer; scene code uses its
@@ -159,16 +168,14 @@ references. Backend GPU calls live in Orion's renderer; scene code uses its
 
 ### Interactive checks with the reference Hexen WAD
 
-1. Open MAP01. Check that the map, both texture palettes, Things, Project
-   and Inspector are simultaneously visible. Scroll each palette.
-2. Select a vertex at its visible center. Change X by one unit, press Enter
-   and reselect it. Check the endpoints and five arguments of a nearby line.
-   Switch from a two-sided line to a one-sided line and check the empty side.
-3. Edit a sector light level and reselect it. Choose a thing, place it,
-   change its type in the modal picker, then cancel a second type change.
-4. Open MAP02 from Project. Verify that Inspector clears and that returning
-   to MAP01 restores its selection. Use Tab, W and the mouse in 3D, then Tab
-   back to the editor. Close the map and check that another map can open.
+1. Open MAP01. It starts in Build. Click, look around and walk. Check that the
+   outline and the hint follow the crosshair over floors, walls and objects.
+2. Cover a floor and a wall, scroll the floor, put down an object, copy it with
+   the middle button and delete it. Undo every step.
+3. Press Tab. Right-click a room, a line, a corner and an object. Change a number
+   and a picture in each. Check the arguments of a line with a special.
+4. Choose New in Menu. Draw two rooms that touch, add a door, press F5 and walk
+   through it. Open MAP02 from Menu, then return to the new world.
 
 ## Removing the old repository
 
@@ -195,7 +202,7 @@ all of the following have been verified on the machine holding those files:
    check the initialized submodules as well.
 5. From the new root run `make doom-ed doom-ed-test`, then `--check-wad` on
    the preserved Hexen IWAD. Launch the editor and verify map selection,
-   vertex/sector editing, palettes, property inspectors and Tab/3D WASD/mouse
+   Build and Plan editing, the item list, settings and Tab/WASD/mouse
    navigation. Capture both views using the commands above.
 6. Repeat launch and build with the old directory temporarily renamed and
    restore its name afterwards. Only retire it once the independent copy,

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<orion version="1" name="hud" title="Doom Ed Controls" root="apps/doom-ed">
+  <forms>
+    <form name="bar" title="Doom Ed" width="1080" height="40" padding="8 6 8 6" flags="WINDOW_NOTITLE | WINDOW_NORESIZE | WINDOW_NOTRAYBUTTON">
+      <StackView name="row" orientation="horizontal" spacing="8" flags="WINDOW_FLEXSPACE">
+        <StackView name="left" orientation="horizontal" spacing="10" flags="WINDOW_FLEXSPACE">
+          <Button name="menu" text="Menu" icon="menu" tooltip="New, open and save worlds" />
+          <Label name="world" flags="WINDOW_FLEXSPACE" v-align="center" />
+        </StackView>
+        <SegmentedControl name="view" text="Build|Plan|Play" width="240" tooltip="Build and Plan: Tab. Play: F5." />
+        <StackView name="right" orientation="horizontal" spacing="6" flags="WINDOW_FLEXSPACE">
+          <Space flags="WINDOW_FLEXSPACE" />
+          <Button name="undo" text="Undo" icon="undo" tooltip="Undo (Ctrl+Z)" />
+          <Button name="redo" text="Redo" icon="redo" tooltip="Redo (Ctrl+Shift+Z)" />
+        </StackView>
+      </StackView>
+    </form>
+
+    <form name="hotbar" title="Items" width="632" height="88" padding="6" spacing="4" flags="WINDOW_NOTITLE | WINDOW_NORESIZE | WINDOW_NOTRAYBUTTON">
+      <Label name="item" />
+      <StackView name="slots_row" orientation="horizontal" spacing="8" flags="WINDOW_FLEXSPACE">
+        <win_hotbar name="slots" width="504" flags="WINDOW_FLEXSPACE" />
+        <Button name="all" text="All items (E)" v-align="center" />
+      </StackView>
+    </form>
+
+    <form name="overview" title="Floor plan" width="216" height="200" padding="4" spacing="4" flags="WINDOW_NOTITLE | WINDOW_NORESIZE | WINDOW_NOTRAYBUTTON">
+      <win_overview name="plan" flags="WINDOW_FLEXSPACE" />
+      <Label name="help" text="Floor plan. Press Tab to draw." />
+    </form>
+  </forms>
+</orion>

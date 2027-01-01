@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<orion version="1" name="items" title="Doom Ed Items" root="apps/doom-ed">
+  <forms>
+    <form name="all" title="All items" width="800" height="446" padding="10" spacing="8">
+      <TextBox name="search" placeholder="Try zombie, door or grass" />
+      <SegmentedControl name="category" text="Everything" />
+      <win_item_grid name="grid" flags="WINDOW_VSCROLL | WINDOW_FLEXSPACE" />
+      <StackView name="footer" orientation="horizontal" spacing="8">
+        <Label name="about" flags="WINDOW_FLEXSPACE" v-align="center" />
+        <Label name="help" text="Click to take it. Press 1 to 9 to put it in the bar." v-align="center" />
+        <Button name="close" text="Close" />
+      </StackView>
+    </form>
+  </forms>
+</orion>

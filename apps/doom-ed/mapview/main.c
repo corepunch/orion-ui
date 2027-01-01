@@ -5,6 +5,7 @@
 #include <mapview/sprites.h>
 #include <mapview/console.h>
 #include <editor/editor.h>
+#include <editor/items.h>
 #include <mapview/gamefont.h>
 #include <orion/kernel/kernel.h>
 #include <orion/gem.h>
@@ -22,37 +23,43 @@ bool init_radial_menu(void);
 result_t win_statbar(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 result_t win_console(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 result_t win_game(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
-database_t *create_project(hinstance_t instance);
+database_t *create_project(void);
 static database_t *project_db;
 
 result_t win_sprite(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 
-window_t *g_inspector = NULL;
+result_t win_item_grid(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
+result_t win_hotbar(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
+result_t win_overview(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
+
 static const char *startup_world;
 static const char *startup_map = "MAP01";
-static bool startup_3d;
+static bool startup_plan;
 
 static bool init_windows(hinstance_t hinstance) {
   register_commctl_classes();
-  register_window_class(&(fe_component_desc_t){
-    .class_name = "win_sprite", .name_prefix = "SPRITE", .toolbar_icon = "cube",
-    .default_size = {64, 64}, .capabilities = FE_COMPONENT_PLACEABLE, .proc = win_sprite
-  });
-  window_t *things = create_thing_palette(hinstance, 8, 316,
-    ui_get_system_metrics(kSystemMetricScreenHeight) - 356);
-  if (!things) return false;
-  show_window(things, true);
-  project_db = create_project(hinstance);
+  static const fe_component_desc_t controls[] = {
+    {.class_name = "win_sprite", .name_prefix = "SPRITE", .default_size = {64, 64}, .proc = win_sprite},
+    {.class_name = "win_item_grid", .name_prefix = "ITEM_GRID", .default_size = {600, 360}, .proc = win_item_grid},
+    {.class_name = "win_hotbar", .name_prefix = "HOTBAR", .default_size = {504, 52}, .proc = win_hotbar},
+    {.class_name = "win_overview", .name_prefix = "OVERVIEW", .default_size = {208, 168}, .proc = win_overview},
+  };
+  for (size_t i = 0; i < ARRAY_LEN(controls); i++) {
+    fe_component_desc_t control = controls[i];
+    control.toolbar_icon = "cube";
+    control.capabilities = FE_COMPONENT_PLACEABLE;
+    register_window_class(&control);
+  }
+  project_db = create_project();
   if (!project_db) return false;
-  g_inspector = create_inspector(hinstance, ui_get_system_metrics(kSystemMetricScreenWidth)-308, 8);
-  if (!g_inspector) return false;
-  show_window(g_inspector, true);
+  init_hotbar();
+  create_hud(hinstance);
   return true;
 }
 
 bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   if (argc < 2) {
-    printf("Usage: doom-ed <wad_file> [--world file.orworld] [--3d] or doom-ed file.orworld\n");
+    printf("Usage: doom-ed <wad_file> [--world file.orworld] [--plan] or doom-ed file.orworld\n");
     return false;
   }
 
@@ -98,10 +105,9 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   init_sprites();
   init_things();
   init_intermission();
-  if (!init_windows(hinstance)) return false;
-
   allocate_mapside_textures();
   allocate_flat_textures();
+  if (!init_windows(hinstance)) return false;
 
   if (startup_world) {
     char error[256] = {0};
@@ -122,7 +128,7 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
     g_game->script_sector = -1;
   }
 #endif
-  if (startup_3d) start_preview(g_game);
+  if (startup_plan) show_plan(g_game);
   return true;
 }
 
@@ -141,7 +147,7 @@ void gem_shutdown(void) {
   ui_joystick_shutdown();
 }
 
-static int doom_ed_graphics_flags = UI_INIT_DESKTOP | UI_INIT_TRAY;
+static int doom_ed_graphics_flags = UI_INIT_DESKTOP;
 #define main doom_ed_graphics_main
 GEM_STANDALONE_MAIN("Doom Editor", doom_ed_graphics_flags,
                     SCREEN_WIDTH, SCREEN_HEIGHT, NULL, NULL)
@@ -184,7 +190,7 @@ int main(int argc, char **argv) {
       i--;
       continue;
     }
-    if (!strcmp(argv[i], "--3d")) startup_3d = true;
+    if (!strcmp(argv[i], "--plan")) startup_plan = true;
     else if (strcmp(argv[i], "--offscreen")) continue;
     if (!strcmp(argv[i], "--offscreen")) doom_ed_graphics_flags |= UI_INIT_HIDDEN;
     memmove(argv + i, argv + i + 1, (size_t)(argc - i) * sizeof(*argv));

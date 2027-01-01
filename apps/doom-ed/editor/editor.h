@@ -22,16 +22,19 @@ bool point_exists(mapvertex_t point, map_data_t *map, int *index);
 int split_linedef(map_data_t *map, int linedef_id, float x, float y);
 editor_state_t *get_editor(void);
 
-result_t win_dummy(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
-void inspector_field(window_t *win, uint32_t id, const char *format, ...);
-void sync_inspector_mode(int mode);
+result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 void activate_map(game_t *game);
 bool show_world(game_t *game, const char *title);
 void destroy_world(game_t *game);
 bool open_world(const char *path, char *error, size_t cap);
 void save_world_dialog(window_t *owner, bool save_as);
 void open_world_dialog(window_t *owner);
-void start_preview(game_t *game);
+void show_build(game_t *game);
+void show_plan(game_t *game);
+void show_map(game_t *game);
+void show_menu(game_t *game);
+bool free_mouse(game_t *game);
+void grab_mouse(game_t *game, bool captured);
 void start_play(game_t *game);
 void stop_play(game_t *game);
 
@@ -46,6 +49,10 @@ bool can_undo(const game_t *game);
 bool can_redo(const game_t *game);
 bool undo_edit(game_t *game);
 bool redo_edit(game_t *game);
+bool world_changed(const game_t *game);
+void mark_saved(game_t *game);
+bool play_gathered(const game_t *game);
+void keep_gathered(game_t *game);
 void free_history(game_t *game);
 void rebuild_map(game_t *game);
 
@@ -53,9 +60,9 @@ typedef enum { CommandUndo, CommandRedo, CommandDelete, CommandPlay } editor_com
 void editor_command(game_t *game, editor_command_t command);
 bool editor_shortcut(game_t *game, uint32_t key);
 
-// Play starts inside a room and restores the map, inventory and player at the end.
+// Play starts inside a room and restores the map and player at the end. It can keep things and inventory.
 bool begin_play(game_t *game);
-void end_play(game_t *game);
+void end_play(game_t *game, bool keep);
 void play_tick(game_t *game, float seconds, float dx, float dy);
 void free_doors(game_t *game);
 bool use_door(game_t *game);
@@ -71,16 +78,30 @@ bool is_door_line(const map_data_t *map, const maplinedef_t *line);
 bool delete_object(game_t *game, editor_selection_t object, const char **reason);
 result_t win_game(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 void set_selection_mode(editor_state_t *editor, int mode);
-window_t *create_inspector(hinstance_t instance, int x, int y);
-void create_inspector_form(window_t *win, const form_def_t *form);
-bool inspector_mode_command(window_t *win, uint32_t command);
+void select_object(editor_state_t *editor, objtype_t type, int index);
+void clear_selection(editor_state_t *editor);
+void place_door(game_t *game, int line, float x, float y);
+uint16_t place_thing(game_t *game, float x, float y, uint16_t type);
+void delete_selection(game_t *game);
+// Edit the selected object in a popup. One visit is one undo step.
+void open_settings(game_t *game);
 
-window_t *create_thing_palette(hinstance_t instance, int x, int y, int height);
-uint16_t select_thing_type(window_t *owner, char group);
+// The Build view works on whatever is under the crosshair.
+bool find_aim(const map_data_t *map, const player_t *player, aim_t *aim);
+bool thing_picture(const map_data_t *map, const mapthing_t *thing, float *width, float *low, float *high);
+void set_picture(char *texture, const char *name);
+char *surface_texture(map_data_t *map, uint32_t surface);
+void move_surface(map_data_t *map, uint32_t surface, int x, int y);
+void draw_aim(const game_t *game, const mat4 *mvp);
+void draw_overview(window_t *win, const game_t *game);
+void update_overview(const game_t *game);
+
 const char *select_thing_catalog(void);
 const char *thing_catalog_name(void);
 const char *thing_sprite_name(uint16_t type);
 const char *thing_name(uint16_t type);
+// The catalog in display order. Returns 0 past the end.
+uint16_t catalog_thing(int i, char *group);
 
 result_t win_sprite(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 

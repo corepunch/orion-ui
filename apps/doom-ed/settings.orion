@@ -1,22 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<orion version="1" name="doom_ed_inspectors" title="Doom Ed Inspectors" root="apps/doom-ed">
+<orion version="1" name="settings" title="Doom Ed Settings" root="apps/doom-ed">
   <forms>
-    <form name="inspector" title="Inspector" width="300" height="360" flags="WINDOW_NOCLOSE" padding="0" spacing="0">
-      <Toolbar>
-        <Button name="select" icon="cursor-pointer" tooltip="Select" flags="TBSTYLE_CHECKGROUP" />
-        <Button name="room" icon="square" tooltip="Room: drag a rectangle" flags="TBSTYLE_CHECKGROUP" />
-        <Button name="door" icon="log-in" tooltip="Door: click a wall between two rooms" flags="TBSTYLE_CHECKGROUP" />
-        <Button name="vertices" icon="design-pencil" tooltip="Vertices" flags="TBSTYLE_CHECKGROUP" />
-        <Button name="things" icon="cube" tooltip="Things" flags="TBSTYLE_CHECKGROUP" />
-        <Button name="sounds" icon="sound-high" tooltip="Sounds" flags="TBSTYLE_CHECKGROUP" />
-        <Button name="undo" icon="undo" tooltip="Undo (Ctrl+Z)" />
-        <Button name="redo" icon="redo" tooltip="Redo (Ctrl+Shift+Z)" />
-        <Button name="delete" icon="trash" tooltip="Delete the selection (Delete)" />
-        <Button name="play" icon="play" tooltip="Play or stop (F5)" />
-      </Toolbar>
-    </form>
-
-    <form name="vertex" width="300" padding="8" spacing="6">
+    <form name="corner" title="Corner" width="300" padding="8" spacing="6">
       <GridView name="gridview_1" padding="0" spacing="4">
         <Column name="column_1" width="auto">
           <Label name="label_1" text="Vertex:" />
@@ -29,30 +14,38 @@
           <TextBox name="pos_y" />
         </Column>
       </GridView>
+      <StackView orientation="horizontal" spacing="6">
+        <Button name="delete" text="Delete" tooltip="Remove this corner" />
+        <Space flags="WINDOW_FLEXSPACE" />
+        <Button name="done" text="Done" flags="BUTTON_DEFAULT" />
+      </StackView>
     </form>
 
-    <form name="sector" width="300" padding="8" spacing="6">
+    <form name="room" title="Room" width="300" padding="8" spacing="6">
       <GridView name="gridview_2" padding="0" spacing="4">
         <Column name="column_2" width="auto">
-          <Label name="label_4" text="Sector:" />
-          <Label name="label_5" text="Light level:" />
+          <Label name="label_5" text="Brightness (0 to 255):" />
           <Label name="label_6" text="Floor height:" />
           <Label name="label_7" text="Ceiling height:" />
         </Column>
         <Column name="inputs">
-          <Label name="ident" />
-          <TextBox name="light_level" />
+          <TextBox name="brightness" />
           <TextBox name="floor_height" />
           <TextBox name="ceiling_height" />
         </Column>
       </GridView>
       <StackView name="stackview_1" orientation="horizontal" padding="2" spacing="6">
-        <win_sprite name="floor_image" width="64" height="64" tooltip="Floor texture" />
-        <win_sprite name="ceiling_image" width="64" height="64" tooltip="Ceiling texture" />
+        <win_sprite name="floor_image" width="64" height="64" tooltip="Choose the floor" />
+        <win_sprite name="ceiling_image" width="64" height="64" tooltip="Choose the ceiling" />
+      </StackView>
+      <StackView orientation="horizontal" spacing="6">
+        <Button name="delete" text="Delete" tooltip="Remove this room" />
+        <Space flags="WINDOW_FLEXSPACE" />
+        <Button name="done" text="Done" flags="BUTTON_DEFAULT" />
       </StackView>
     </form>
 
-    <form name="thing" width="300" padding="6" spacing="3">
+    <form name="thing" title="Object" width="320" padding="6" spacing="3">
       <GridView name="gridview_3" padding="0" spacing="4">
         <Column name="column_3" width="auto">
           <Label name="label_8" text="Type:" />
@@ -90,9 +83,14 @@
         <CheckBox name="ambush" text="Ambush" />
         <CheckBox name="dormant" text="Dormant" />
       </StackView>
+      <StackView orientation="horizontal" spacing="6">
+        <Button name="delete" text="Delete" tooltip="Remove this object" />
+        <Space flags="WINDOW_FLEXSPACE" />
+        <Button name="done" text="Done" flags="BUTTON_DEFAULT" />
+      </StackView>
     </form>
 
-    <form name="line" width="300" padding="6" spacing="3">
+    <form name="wall" title="Wall" width="320" padding="6" spacing="3">
       <GridView name="gridview_4" padding="0" spacing="4">
         <Column name="column_4" width="auto">
           <Label name="label_12" text="Line:" />
@@ -109,33 +107,38 @@
       </GridView>
       <GridView name="gridview_5" padding="0" spacing="4">
         <Column name="column_5" width="auto">
-          <Label name="label_16" text="Front X:" />
-          <Label name="label_17" text="Back X:" />
+          <Label name="label_16" text="Front shift X:" />
+          <Label name="label_17" text="Back shift X:" />
         </Column>
         <Column name="x_values">
           <TextBox name="front_x" />
           <TextBox name="back_x" />
         </Column>
         <Column name="column_6" width="auto">
-          <Label name="label_18" text="Front Y:" />
-          <Label name="label_19" text="Back Y:" />
+          <Label name="label_18" text="Front shift Y:" />
+          <Label name="label_19" text="Back shift Y:" />
         </Column>
         <Column name="y_values">
           <TextBox name="front_y" />
           <TextBox name="back_y" />
         </Column>
       </GridView>
-      <Label name="label_20" text="Front textures" />
+      <Label name="label_20" text="Front pictures. Click one to change it." />
       <StackView name="stackview_9" orientation="horizontal" padding="2" spacing="6">
-        <win_sprite name="front_btm" width="44" height="44" tooltip="Lower front texture" />
-        <win_sprite name="front_mid" width="44" height="44" tooltip="Middle front texture" />
-        <win_sprite name="front_top" width="44" height="44" tooltip="Upper front texture" />
+        <win_sprite name="front_btm" width="44" height="44" tooltip="Lower front picture" />
+        <win_sprite name="front_mid" width="44" height="44" tooltip="Middle front picture" />
+        <win_sprite name="front_top" width="44" height="44" tooltip="Upper front picture" />
       </StackView>
-      <Label name="label_21" text="Back textures" />
+      <Label name="label_21" text="Back pictures" />
       <StackView name="stackview_10" orientation="horizontal" padding="2" spacing="6">
-        <win_sprite name="back_btm" width="44" height="44" tooltip="Lower back texture" />
-        <win_sprite name="back_mid" width="44" height="44" tooltip="Middle back texture" />
-        <win_sprite name="back_top" width="44" height="44" tooltip="Upper back texture" />
+        <win_sprite name="back_btm" width="44" height="44" tooltip="Lower back picture" />
+        <win_sprite name="back_mid" width="44" height="44" tooltip="Middle back picture" />
+        <win_sprite name="back_top" width="44" height="44" tooltip="Upper back picture" />
+      </StackView>
+      <StackView orientation="horizontal" spacing="6">
+        <Button name="delete" text="Delete" tooltip="Remove this wall" />
+        <Space flags="WINDOW_FLEXSPACE" />
+        <Button name="done" text="Done" flags="BUTTON_DEFAULT" />
       </StackView>
     </form>
   </forms>

@@ -3,6 +3,7 @@
 
 #include <editor/editor.h>
 #include <editor/resident.h>
+#include <mapview/sprites.h>
 
 void draw_floors(const map_data_t *data, const mapsector_t *sector, const viewdef_t *view) {
   (void)data; (void)sector; (void)view;
@@ -15,6 +16,12 @@ const char *get_selected_flat_texture(void) { return "FLOOR4_8"; }
 const mapside_texture_t *get_texture(const char *name) {
   static const mapside_texture_t texture = {0};
   return name[0] && name[0] != '-' ? &texture : NULL;
+}
+
+sprite_t *get_thing_sprite_name(uint16_t type, uint16_t angle) {
+  static sprite_t sprite = {.width = 40, .height = 56, .offsety = 56};
+  (void)type; (void)angle;
+  return &sprite;
 }
 
 #ifdef DOOM_ED_LUA
@@ -201,7 +208,7 @@ static void test_doors(void) {
     assert(map->sectors[sector].ceilingheight == 124);
     for (int i = 0; i < 20; i++) play_tick(&game, 0.1f, 10, 0);
     assert(game.player.x > 390);
-    end_play(&game);
+    end_play(&game, false);
     check_door(map, sector, 2);
     finish(&game);
   }
@@ -347,7 +354,7 @@ static void test_play(void) {
 #ifdef DOOM_ED_LUA
   game.hunger_elapsed_ms = game.growth_clock_ms = game.growth_wait_ms = 250;
 #endif
-  end_play(&game);
+  end_play(&game, false);
 #ifdef DOOM_ED_LUA
   assert(!game.hunger_elapsed_ms && !game.growth_clock_ms && !game.growth_wait_ms);
 #endif
@@ -366,18 +373,118 @@ static void test_play(void) {
   assert(begin_play(&game));
   walk(&game, 1, 200, 0);
   assert(game.player.x < 245);
-  end_play(&game);
+  end_play(&game, false);
   game.player.x = 400;
   assert(begin_play(&game));
   walk(&game, 1, -250, 0);
   assert(game.player.x < 200 && game.feet == 0);
-  end_play(&game);
+  end_play(&game, false);
   map->sectors[1].floorheight = 24;
   game.player.x = 200;
   assert(begin_play(&game));
   walk(&game, 1, 200, 0);
   assert(game.player.x > 380 && game.feet == 24);
-  end_play(&game);
+  end_play(&game, false);
+  finish(&game);
+}
+
+static void test_aim(void) {
+  game_t game = {0};
+  map_data_t *map = &game.map;
+  aim_t aim;
+  room(&game, 0, 0, 256, 256);
+  room(&game, 256, 0, 512, 256);
+  map->sectors[1].floorheight = 16;
+  map->sectors[1].ceilingheight = map->sectors[0].ceilingheight - 32;
+  rebuild_map(&game);
+  int ceiling = map->sectors[0].ceilingheight;
+  player_t player = {.x = 128, .y = 128, .z = 40, .angle = 180, .pitch = -80};
+
+  assert(find_aim(map, &player, &aim) && aim.surface == (PIXEL_FLOOR | 0) && aim.line < 0 && aim.thing < 0);
+  assert(aim.point.x > 128 && aim.point.x < 150 && fabsf(aim.point.z) < 0.01f);
+  player.pitch = 80;
+  assert(find_aim(map, &player, &aim) && aim.surface == (PIXEL_CEILING | 0) && aim.point.z == ceiling);
+
+  // Level: through the opening to the far wall.
+  player.pitch = 0;
+  assert(find_aim(map, &player, &aim) && (aim.surface & PIXEL_MASK) == PIXEL_MID);
+  assert(aim.line == line_at(map, 512, 128) && fabsf(aim.point.x - 512) < 0.01f);
+  // The step up and the wall above the opening belong to the near room.
+  player.z = 8;
+  assert(find_aim(map, &player, &aim) && (aim.surface & PIXEL_MASK) == PIXEL_BOTTOM && aim.low == 0 && aim.high == 16);
+  assert(map->sidedefs[aim.surface & ~PIXEL_MASK].sector == 0);
+  player.z = ceiling - 8;
+  assert(find_aim(map, &player, &aim) && (aim.surface & PIXEL_MASK) == PIXEL_TOP && aim.high == ceiling);
+
+  // An object in front hides the wall, one behind the wall does not.
+  player.z = 40;
+  int near = thing(&game, 200, 128);
+  rebuild_map(&game);
+  map->things[near].type = 3001;
+  map->things[near].sector_index = 0;
+  assert(find_aim(map, &player, &aim) && aim.thing == near && aim.surface == PIXEL_NONE);
+  player.angle = 0;
+  assert(find_aim(map, &player, &aim) && aim.thing < 0 && aim.line == line_at(map, 0, 128));
+  player.x = 1000;
+  assert(!find_aim(map, &player, &aim) && aim.surface == PIXEL_NONE);
+
+  // Heights never cross. Walls keep their shape.
+  move_surface(map, PIXEL_FLOOR | 0, 0, 8);
+  assert(map->sectors[0].floorheight == 8);
+  move_surface(map, PIXEL_FLOOR | 0, 0, 1000);
+  assert(map->sectors[0].floorheight == ceiling);
+  move_surface(map, PIXEL_CEILING | 1, 0, -1000);
+  assert(map->sectors[1].ceilingheight == 16);
+  move_surface(map, PIXEL_MID | 0, 3, -5);
+  assert(map->sidedefs[0].textureoffset == 3 && map->sidedefs[0].rowoffset == -5);
+  move_surface(map, PIXEL_NONE, 1, 1);
+  finish(&game);
+}
+
+static void test_saved(void) {
+  game_t game = {0};
+  assert(!world_changed(&game));
+  room(&game, 0, 0, 256, 256);
+  assert(world_changed(&game));
+  mark_saved(&game);
+  assert(!world_changed(&game));
+  for (int i = 0; i < 2; i++) {
+    edit_begin(&game);
+    game.map.sectors[0].lightlevel += 8;
+    edit_commit(&game, 7);
+  }
+  assert(world_changed(&game) && undo_edit(&game) && !world_changed(&game));
+  assert(redo_edit(&game) && world_changed(&game));
+  // Saving in the middle of a merged edit leaves a step back to the saved state.
+  edit_begin(&game);
+  game.map.sectors[0].lightlevel += 8;
+  edit_commit(&game, 7);
+  mark_saved(&game);
+  edit_begin(&game);
+  game.map.sectors[0].lightlevel += 8;
+  edit_commit(&game, 7);
+  assert(world_changed(&game) && undo_edit(&game) && !world_changed(&game));
+  finish(&game);
+}
+
+static void test_gathering(void) {
+  game_t game = {0};
+  room(&game, 0, 0, 256, 256);
+  game.player = (player_t){.x = 128, .y = 128, .sector = -1};
+  int light = game.map.sectors[0].lightlevel;
+  game.inventory.fullness = 3;
+  for (int keep = 0; keep < 2; keep++) {
+    assert(begin_play(&game));
+    game.inventory.selected = 1;
+    game.map.sectors[0].lightlevel = 3;
+    game.inventory.fullness = 2;   // Hunger alone is not worth a question.
+    assert(!play_gathered(&game));
+    game.inventory.apples = 3;
+    assert(play_gathered(&game));
+    end_play(&game, keep);
+    assert(game.inventory.apples == (keep ? 3 : 0) && game.map.sectors[0].lightlevel == light && !game.playing);
+  }
+  assert(undo_edit(&game) && !game.inventory.apples && game.map.num_sectors == 1);
   finish(&game);
 }
 
@@ -387,6 +494,9 @@ int main(void) {
   test_delete();
   test_history();
   test_play();
+  test_aim();
+  test_saved();
+  test_gathering();
   puts("edit_tools_test: passed");
   return 0;
 }

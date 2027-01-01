@@ -59,19 +59,16 @@ void build_floor_vertex_buffer(map_data_t *map) {
 
 int sectors_drawn = 0;
 
-void draw_visible_walls(const map_data_t *map, int count, bool picking);
+void draw_visible_walls(const map_data_t *map, int count);
 
-static void draw_visible(const map_data_t *map, const mapsector_t *sector,
-                         const viewdef_t *view, bool picking) {
-  int count = collect_visible_sectors(map, sector ? (int)(sector - map->sectors) : 0, view);
-  if (!picking) sectors_drawn = count;
-  R_GpuDisable(GL_BLEND);
-  if (!picking) {
-    R_GpuUniformMatrix4fv(world_prog_mvp, 1, GL_FALSE, view->mvp.m);
-    const float viewpos[] = {view->viewpos.x, view->viewpos.y, view->viewpos.z};
-    R_GpuUniform3fv(world_prog_viewPos, 1, viewpos);
-  }
+void draw_floors(const map_data_t *map, const mapsector_t *sector, const viewdef_t *view) {
   extern int pixel;
+  int count = collect_visible_sectors(map, sector ? (int)(sector - map->sectors) : 0, view);
+  sectors_drawn = count;
+  R_GpuDisable(GL_BLEND);
+  R_GpuUniformMatrix4fv(world_prog_mvp, 1, GL_FALSE, view->mvp.m);
+  const float viewpos[] = {view->viewpos.x, view->viewpos.y, view->viewpos.z};
+  R_GpuUniform3fv(world_prog_viewPos, 1, viewpos);
   R_GpuBindVertexArray(map->floors.vao);
   for (int plane = 0; plane < 2; plane++) {
     R_GpuCullFace(plane ? GL_FRONT : GL_BACK);
@@ -80,23 +77,11 @@ static void draw_visible(const map_data_t *map, const mapsector_t *sector,
       const mapsector2_t *cell = &map->floors.sectors[i];
       const wall_section_t *surface = plane ? &cell->ceiling : &cell->floor;
       if (!surface->vertex_count) continue;
-      if (picking) {
-        draw_textured_surface_id(surface, i | (plane ? PIXEL_CEILING : PIXEL_FLOOR), GL_TRIANGLES);
-      } else {
-        float light = cell->sector->lightlevel / 255.0f;
-        bool selected = plane ? CHECK_PIXEL(pixel, CEILING, i) : CHECK_PIXEL(pixel, FLOOR, i);
-        draw_textured_surface(surface, selected ? HIGHLIGHT(light) : light, GL_TRIANGLES);
-      }
+      float light = cell->sector->lightlevel / 255.0f;
+      bool selected = plane ? CHECK_PIXEL(pixel, CEILING, i) : CHECK_PIXEL(pixel, FLOOR, i);
+      draw_textured_surface(surface, selected ? HIGHLIGHT(light) : light, GL_TRIANGLES);
     }
   }
   R_GpuCullFace(GL_BACK);
-  draw_visible_walls(map, count, picking);
-}
-
-void draw_floors(const map_data_t *map, const mapsector_t *sector, const viewdef_t *view) {
-  draw_visible(map, sector, view, false);
-}
-
-void draw_floor_ids(const map_data_t *map, const mapsector_t *sector, const viewdef_t *view) {
-  draw_visible(map, sector, view, true);
+  draw_visible_walls(map, count);
 }

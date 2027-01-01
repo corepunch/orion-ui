@@ -62,6 +62,7 @@ enum {
   PIXEL_FLOOR = 3 << 28,
   PIXEL_CEILING = 4 << 28,
   PIXEL_MASK = 7 << 28,
+  PIXEL_NONE = PIXEL_MASK,   // No surface under the crosshair
 };
 
 #define CHECK_PIXEL(PIXEL, TYPE, ID) ((PIXEL & PIXEL_MASK) == PIXEL_##TYPE && (PIXEL & ~PIXEL_MASK) == ID)
@@ -315,10 +316,8 @@ typedef struct texture_cache_s {
 typedef enum {
   EditModeSelect,
   EditModeVertices,
-  EditModeLines,
-  EditModeSectors,
+  EditModeFloors,   // Cover a room's floor with the held picture
   EditModeThings,
-  EditModeSounds,
   EditModeRoom,
   EditModeDoor,
   EditModeCount
@@ -354,13 +353,18 @@ typedef struct {
   editor_selection_t hover, selected;
   int sel_mode;
   int selected_thing_type;
-#ifdef DOOM_ED_LUA
-  bool placing_resident;
-#endif
   float scale;
   uint32_t vao, vbo;
   mapvertex_t sn;
 } editor_state_t;
+
+// What the crosshair points at in the Build view.
+typedef struct {
+  uint32_t surface;   // PIXEL_* kind and index, or PIXEL_NONE
+  int thing, line;    // -1 when neither
+  float low, high;
+  vec3 point;
+} aim_t;
 
 typedef struct {
   int episode;
@@ -368,7 +372,8 @@ typedef struct {
   uint32_t last_time;
   map_data_t map;
   player_t player;
-  player_t spawn;
+  aim_t aim;
+  uint32_t scrolled;
   inventory_t inventory;
   uint32_t hunger_elapsed_ms;
   char *world_path;
@@ -424,7 +429,6 @@ bool is_window(window_t *win);
 void end_dialog(window_t *win, uint32_t code);
 uint32_t show_dialog(char const *, int, int, struct window_s *, winproc_t, void *param);
 
-extern window_t *g_inspector;
 extern game_t *g_game;
 
 bool init_resources(void);
@@ -452,7 +456,6 @@ int build_wall_span(const map_data_t *map, int index, wall_span_t *span, wall_ve
 void build_wall_vertex_buffer(map_data_t *map);
 void build_floor_vertex_buffer(map_data_t *map);
 void draw_textured_surface(wall_section_t const *surface, float light, int mode);
-void draw_textured_surface_id(wall_section_t const *surface, uint32_t id, int mode);
 int collect_visible_sectors(const map_data_t *map, int start, const viewdef_t *view);
 void draw_bsp(map_data_t const *map, viewdef_t const *viewdef);
 
@@ -464,6 +467,8 @@ void draw_rect(int tex, irect16_t r);
 void draw_rect_ex(int tex, irect16_t r, int type, float alpha);
 void draw_icon8(int icon, int x, int y, uint32_t col);
 void draw_palette(map_data_t const *map);
+int texture_count(void);
+int flat_texture_count(void);
 char const* get_texture_name(int i);
 char const* get_flat_texture_name(int i);
 int get_texture_index(char const* name);

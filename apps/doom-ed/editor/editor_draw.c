@@ -241,13 +241,11 @@ void draw_editor(window_t *win, const map_data_t *map,
   bool same = editor->hover.type == editor->selected.type && editor->hover.index == editor->selected.index;
   if (!same) draw_selection(&batch, &editor->selected, map, COLOR_SELECTED);
   draw_selection(&batch, &editor->hover, map, same ? COLOR_SELECTED_HOVER : COLOR_HOVER);
-  if (editor->sel_mode == EditModeVertices || editor->sel_mode == EditModeLines) {
+  if (editor->sel_mode == EditModeVertices) {
     float x = editor->sn.x, y = editor->sn.y, size = 14 * editor->scale;
     R_GpuUniform4f(ui_prog_color, 0, 1, 0, 1);
-    if (editor->sel_mode == EditModeVertices) {
-      segment(&batch, x - size, y, x + size, y);
-      segment(&batch, x, y - size, x, y + size);
-    }
+    segment(&batch, x - size, y, x + size, y);
+    segment(&batch, x, y - size, x, y + size);
     if ((editor->dragging || editor->drawing) && has_selection(editor->selected, ObjTypePoint) &&
         editor->selected.index < map->num_vertices) {
       mapvertex_t v = map->vertices[editor->selected.index];
@@ -266,6 +264,80 @@ void draw_editor(window_t *win, const map_data_t *map,
     flush_lines(&batch);
   }
   draw_player_icon(&batch, player);
+}
+
+void draw_overview(window_t *win, const game_t *game) {
+  editor_state_t editor = game->state;
+  editor.window = win;
+  editor.scale = 4;
+  editor.sel_mode = EditModeSelect;
+  editor.selected = editor.hover = (editor_selection_t){0};
+  editor.camera[0] = game->player.x;
+  editor.camera[1] = game->player.y;
+  draw_editor(win, &game->map, &editor, &game->player);
+}
+
+typedef struct {
+  vec3 points[256], eye;
+  int count;
+} outline_t;
+
+static void flush_outline(outline_t *o) {
+  if (o->count) {
+    R_GpuBufferData(GL_ARRAY_BUFFER, o->count * sizeof(vec3), o->points, GL_STREAM_DRAW);
+    R_GpuDrawArrays(GL_LINES, 0, o->count);
+  }
+  o->count = 0;
+}
+
+static void edge(outline_t *o, vec3 a, vec3 b) {
+  if (o->count == ARRAY_LEN(o->points)) flush_outline(o);
+  // A little nearer than the surface itself, so that it does not hide the line.
+  o->points[o->count++] = vadd(o->eye, vscale(vsub(a, o->eye), .995f));
+  o->points[o->count++] = vadd(o->eye, vscale(vsub(b, o->eye), .995f));
+}
+
+static void upright(outline_t *o, float x, float y, float u, float v, float low, float high) {
+  edge(o, v3(x, y, low), v3(u, v, low));
+  edge(o, v3(u, v, low), v3(u, v, high));
+  edge(o, v3(u, v, high), v3(x, y, high));
+  edge(o, v3(x, y, high), v3(x, y, low));
+}
+
+void draw_aim(const game_t *game, const mat4 *mvp) {
+  const map_data_t *map = &game->map;
+  const aim_t *aim = &game->aim;
+  const player_t *p = &game->player;
+  outline_t o;
+  o.eye = v3(p->x, p->y, p->z);
+  o.count = 0;
+  bind_overlay(&game->state);
+  R_GpuUniformMatrix4fv(ui_prog_mvp, 1, GL_FALSE, mvp->m);
+  R_GpuVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(vec3), 0);
+  R_GpuUniform4f(ui_prog_color, 1, .85f, .2f, 1);
+  R_GpuEnable(GL_DEPTH_TEST);
+  int index = aim->surface & ~PIXEL_MASK;
+  if (aim->thing >= 0 && aim->thing < map->num_things) {
+    const mapthing_t *thing = &map->things[aim->thing];
+    float width, low, high, dx = p->x - thing->x, dy = p->y - thing->y, d = MAX(1, hypotf(dx, dy));
+    if (thing_picture(map, thing, &width, &low, &high)) {
+      float ox = -dy / d * width / 2, oy = dx / d * width / 2;
+      upright(&o, thing->x - ox, thing->y - oy, thing->x + ox, thing->y + oy, low, high);
+    }
+  } else if (aim->line >= 0 && aim->line < map->num_linedefs) {
+    mapvertex_t a = map->vertices[map->linedefs[aim->line].start], b = map->vertices[map->linedefs[aim->line].end];
+    upright(&o, a.x, a.y, b.x, b.y, aim->low, aim->high);
+  } else if (aim->surface != PIXEL_NONE && index < map->floors.num_sectors) {
+    const mapsector2_t *cell = &map->floors.sectors[index];
+    for (uint32_t i = 0; i < cell->line_count; i++) {
+      const maplinedef_t *line = &map->linedefs[map->floors.lines[cell->first_line + i]];
+      mapvertex_t a = map->vertices[line->start], b = map->vertices[line->end];
+      edge(&o, v3(a.x, a.y, aim->low), v3(b.x, b.y, aim->low));
+    }
+  }
+  flush_outline(&o);
+  R_GpuVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, sizeof(vec2), 0);
+  R_GpuDisable(GL_DEPTH_TEST);
 }
 
 #define MINIMAP_SCALE 2

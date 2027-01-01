@@ -203,7 +203,8 @@ void draw_things(map_data_t const *map, viewdef_t const *viewdef, bool rotate) {
     }
     
     // Get appropriate sprite name based on thing type and angle
-    int angle = GetSpriteRotationIndex(thing->angle, viewdef->player.angle);
+    // The camera measures clockwise from west, maps measure counterclockwise from east.
+    int angle = GetSpriteRotationIndex(thing->angle, 360 - (int)viewdef->player.angle);
     sprite_t* sprite = get_thing_sprite_name(thing->type, rotate?angle:0);
     if (!sprite) continue;
     mat4 model = mat4_translate(v3(thing->x, thing->y,

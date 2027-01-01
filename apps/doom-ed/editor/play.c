@@ -2,7 +2,7 @@
 #include <editor/geometry.h>
 #include <math.h>
 
-// Play borrows the map. edit_cancel() puts back everything that changed.
+// Play borrows the map. end_play() puts it back, except for what the player chose to keep.
 enum { MAX_CLIMB = 24, BODY_HEIGHT = 56, USE_RANGE = 64, MAX_STRIDE = 1 };
 static const float door_speed = 70, door_wait = 4.3f;
 
@@ -193,11 +193,15 @@ bool begin_play(game_t *game) {
   return true;
 }
 
-void end_play(game_t *game) {
+void end_play(game_t *game, bool keep) {
   editor_selection_t selected = game->state.selected;
   free_doors(game);
   game->playing = false;
-  edit_cancel(game);
-  game->state.selected = selected;
+  if (keep) {
+    keep_gathered(game);
+  } else {
+    edit_cancel(game);
+    game->state.selected = selected;
+  }
   game->player = game->play_start;
 }

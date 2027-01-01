@@ -78,7 +78,7 @@ if len(sys.argv) == 3:
             data.extend(payload)
         data[4:12] = struct.pack("<II", len(entries), len(data))
         path.write_bytes(data + b"".join(entries))
-        for view, options in [("editor", []), ("preview", ["--3d"])]:
+        for view, options in [("editor", ["--plan"]), ("preview", [])]:
             capture = captures / (view + ".jpg")
             result = subprocess.run([sys.argv[1], str(path), "--offscreen", *options,
                                      "--screenshot", str(capture)], timeout=30,

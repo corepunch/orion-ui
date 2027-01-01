@@ -65,26 +65,8 @@ void draw_textured_surface(wall_section_t const *surface, float light, int mode)
   R_GpuDrawArrays(mode, surface->vertex_start, surface->vertex_count);
 }
 
-// Helper function to draw a textured quad from the wall vertex buffer
-void draw_textured_surface_id(wall_section_t const *surface, uint32_t id, int mode) {
-  if (!surface->vertex_count) return;
-  uint8_t *c = (uint8_t *)&id;
-
-  R_GpuBindTexture(GL_TEXTURE_2D, white_tex);
-  R_GpuUniform1i(ui_prog_tex0, 0);
-  R_GpuUniform2f(ui_prog_tex0_size, 1, 1);
-  R_GpuUniform4f(ui_prog_color, c[0]/255.f, c[1]/255.f, c[2]/255.f, c[3]/255.f);
-  
-  // Draw 4 vertices starting at vertex_start
-  R_GpuDrawArrays(mode, surface->vertex_start, surface->vertex_count);
-}
-
-void draw_visible_walls(const map_data_t *map, int count, bool picking) {
+void draw_visible_walls(const map_data_t *map, int count) {
   R_GpuBindVertexArray(map->walls.vao);
-  if (picking) {
-    R_GpuDisableVertexAttribArray(3);
-    R_GpuVertexAttrib4f(3, 0, 0, 0, 0);
-  }
   for (int j = 0; j < count; j++) {
     int index = map->floors.visible[j];
     const mapsector2_t *cell = &map->floors.sectors[index];
@@ -97,12 +79,10 @@ void draw_visible_walls(const map_data_t *map, int count, bool picking) {
         if (!face->first_plus_one) break;
         if (map->sidedefs[face->id & ~PIXEL_MASK].sector != index) continue;
         wall_section_t surface = {face->first_plus_one - 1, 4, face->texture};
-        if (picking) draw_textured_surface_id(&surface, face->id, GL_TRIANGLE_FAN);
-        else draw_textured_surface(&surface, (uint32_t)pixel == face->id ? HIGHLIGHT(light) : light,
+        draw_textured_surface(&surface, (uint32_t)pixel == face->id ? HIGHLIGHT(light) : light,
                                    GL_TRIANGLE_FAN);
       }
     }
   }
-  if (picking) R_GpuEnableVertexAttribArray(3);
   R_GpuBindTexture(GL_TEXTURE_2D, 0);
 }

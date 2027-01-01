@@ -14,8 +14,7 @@ DOOM_ED_INCLUDES += -DDOOM_ED_LUA
 endif
 DOOM_ED_SRCS := $(DOOM_ED_DIR)/wad.c $(wildcard $(DOOM_ED_DIR)/mapview/*.c) \
   $(wildcard $(DOOM_ED_DIR)/editor/*.c) \
-  $(wildcard $(DOOM_ED_DIR)/editor/windows/*.c) \
-  $(wildcard $(DOOM_ED_DIR)/editor/windows/inspector/*.c)
+  $(wildcard $(DOOM_ED_DIR)/editor/windows/*.c)
 DOOM_ED_OBJS := $(patsubst $(DOOM_ED_DIR)/%.c,$(BUILD_DIR)/doom-ed/%.o,$(DOOM_ED_SRCS))
 
 .PHONY: doom-ed
@@ -56,7 +55,7 @@ $(DOOM_ED_GEOMETRY_TESTS): $(BIN_DIR)/test_%_test$(EXE_EXT): $(DOOM_ED_DIR)/test
 
 $(BIN_DIR)/test_room_edit_test$(EXE_EXT): $(BUILD_DIR)/doom-ed/editor/editor_sector.o $(BUILD_DIR)/doom-ed/mapview/wall_span.o
 
-$(BIN_DIR)/test_edit_tools_test$(EXE_EXT): $(addprefix $(BUILD_DIR)/doom-ed/,editor/editor_sector.o editor/editor_tools.o editor/history.o editor/play.o mapview/wall_span.o mapview/collision.o)
+$(BIN_DIR)/test_edit_tools_test$(EXE_EXT): $(addprefix $(BUILD_DIR)/doom-ed/,editor/editor_sector.o editor/editor_tools.o editor/history.o editor/play.o editor/aim.o mapview/wall_span.o mapview/collision.o)
 
 $(BUILD_DIR)/doom-ed/tests/triangulate: $(DOOM_ED_DIR)/tests/legacy/triangulate_test.c $(BUILD_DIR)/doom-ed/mapview/sector_mesh.o
 	@mkdir -p $(@D)
@@ -78,8 +77,9 @@ $(BIN_DIR)/doom-ed$(EXE_EXT): $(DOOM_ED_OBJS) $(CORE_LIBS) $(PLATFORM_LIB) | $(B
 -include $(DOOM_ED_OBJS:.o=.d)
 
 $(BUILD_DIR)/doom-ed/editor/windows/project.o: $(GENERATED_DIR)/apps/doom-ed/project.h
-$(filter $(BUILD_DIR)/doom-ed/editor/windows/inspector/%,$(DOOM_ED_OBJS)): $(GENERATED_DIR)/apps/doom-ed/inspectors.h
-$(BUILD_DIR)/doom-ed/editor/windows/things.o: $(GENERATED_DIR)/apps/doom-ed/things.h
+$(BUILD_DIR)/doom-ed/editor/windows/settings.o: $(GENERATED_DIR)/apps/doom-ed/settings.h
+$(BUILD_DIR)/doom-ed/editor/windows/items.o: $(GENERATED_DIR)/apps/doom-ed/items.h
+$(BUILD_DIR)/doom-ed/editor/windows/hud.o: $(GENERATED_DIR)/apps/doom-ed/hud.h
 
 $(BUILD_DIR)/doom-ed/editor/windows/dialog_editor.o: $(GENERATED_DIR)/apps/doom-ed/dialog_editor.h $(GENERATED_DIR)/apps/doom-ed/resident.h
 $(BUILD_DIR)/doom-ed/editor/windows/conversation.o: $(GENERATED_DIR)/apps/doom-ed/conversation.h
