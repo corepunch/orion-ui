@@ -1,0 +1,17 @@
+<orion version="1" name="project" title="Doom Editor" root="apps/doom-ed">
+  <databases>
+    <database name="wad" class="db_schema_xml">
+      <table name="maps" transient="true">
+        <field name="id" type="integer" key="YES"/>
+        <field name="marker" type="string" length="9"/>
+      </table>
+    </database>
+  </databases>
+  <forms>
+    <form name="browser" title="Project" width="144" height="300" padding="0" spacing="0">
+      <TableView name="maps" source="wad.maps" activate="click" column-titles="false" flags="notitle,vscroll,flexspace">
+        <Column field="marker" title="Map" width="0"/>
+      </TableView>
+    </form>
+  </forms>
+</orion>

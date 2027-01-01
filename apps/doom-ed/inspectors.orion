@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<orion version="1" name="doom_ed_inspectors" title="Doom Ed Inspectors" root="apps/doom-ed">
+  <forms>
+    <form name="inspector" title="Inspector" width="300" height="360" flags="WINDOW_NOCLOSE" padding="0" spacing="0">
+      <Toolbar>
+        <Button name="select" icon="cursor-pointer" tooltip="Select" flags="TBSTYLE_CHECKGROUP" />
+        <Button name="vertices" icon="design-pencil" tooltip="Vertices" flags="TBSTYLE_CHECKGROUP" />
+        <Button name="things" icon="cube" tooltip="Things" flags="TBSTYLE_CHECKGROUP" />
+        <Button name="sounds" icon="sound-high" tooltip="Sounds" flags="TBSTYLE_CHECKGROUP" />
+      </Toolbar>
+    </form>
+
+    <form name="vertex" width="300" padding="8" spacing="6">
+      <GridView name="gridview_1" padding="0" spacing="4">
+        <Column name="column_1" width="auto">
+          <Label name="label_1" text="Vertex:" />
+          <Label name="label_2" text="Position X:" />
+          <Label name="label_3" text="Position Y:" />
+        </Column>
+        <Column name="inputs">
+          <Label name="id" />
+          <TextBox name="pos_x" />
+          <TextBox name="pos_y" />
+        </Column>
+      </GridView>
+    </form>
+
+    <form name="sector" width="300" padding="8" spacing="6">
+      <GridView name="gridview_2" padding="0" spacing="4">
+        <Column name="column_2" width="auto">
+          <Label name="label_4" text="Sector:" />
+          <Label name="label_5" text="Light level:" />
+          <Label name="label_6" text="Floor height:" />
+          <Label name="label_7" text="Ceiling height:" />
+        </Column>
+        <Column name="inputs">
+          <Label name="ident" />
+          <TextBox name="light_level" />
+          <TextBox name="floor_height" />
+          <TextBox name="ceiling_height" />
+        </Column>
+      </GridView>
+      <StackView name="stackview_1" orientation="horizontal" padding="2" spacing="6">
+        <win_sprite name="floor_image" width="64" height="64" tooltip="Floor texture" />
+        <win_sprite name="ceiling_image" width="64" height="64" tooltip="Ceiling texture" />
+      </StackView>
+    </form>
+
+    <form name="thing" width="300" padding="6" spacing="3">
+      <GridView name="gridview_3" padding="0" spacing="4">
+        <Column name="column_3" width="auto">
+          <Label name="label_8" text="Type:" />
+          <Label name="label_9" text="Position X:" />
+          <Label name="label_10" text="Position Y:" />
+          <Label name="label_11" text="Angle:" />
+        </Column>
+        <Column name="inputs">
+          <Button name="type" />
+          <TextBox name="pos_x" />
+          <TextBox name="pos_y" />
+          <TextBox name="angle" />
+        </Column>
+      </GridView>
+      <StackView name="stackview_2" orientation="horizontal" padding="2" spacing="6">
+        <win_sprite name="sprite" width="44" height="44" tooltip="Choose thing type" />
+        <Button name="dialogue" text="Dialogue…" tooltip="Write a conversation in Lua for this character" />
+      </StackView>
+      <StackView name="stackview_3" orientation="horizontal" padding="0" spacing="8">
+        <CheckBox name="easy" text="Easy" />
+        <CheckBox name="normal" text="Medium" />
+        <CheckBox name="hard" text="Hard" />
+      </StackView>
+      <StackView name="stackview_4" orientation="horizontal" padding="0" spacing="8">
+        <CheckBox name="fighter" text="Fighter" />
+        <CheckBox name="cleric" text="Cleric" />
+        <CheckBox name="mage" text="Mage" />
+      </StackView>
+      <StackView name="stackview_5" orientation="horizontal" padding="0" spacing="8">
+        <CheckBox name="gsingle" text="Single" />
+        <CheckBox name="gcoop" text="Coop" />
+        <CheckBox name="gdeathmatch" text="Deathmatch" />
+      </StackView>
+      <StackView name="stackview_6" orientation="horizontal" padding="0" spacing="8">
+        <CheckBox name="ambush" text="Ambush" />
+        <CheckBox name="dormant" text="Dormant" />
+      </StackView>
+    </form>
+
+    <form name="line" width="300" padding="6" spacing="3">
+      <GridView name="gridview_4" padding="0" spacing="4">
+        <Column name="column_4" width="auto">
+          <Label name="label_12" text="Line:" />
+          <Label name="label_13" text="Type:" />
+          <Label name="label_14" text="Vertices:" />
+          <Label name="label_15" text="Arguments:" />
+        </Column>
+        <Column name="values">
+          <Label name="ident" />
+          <Label name="type" />
+          <Label name="vertices" />
+          <Label name="arguments" />
+        </Column>
+      </GridView>
+      <GridView name="gridview_5" padding="0" spacing="4">
+        <Column name="column_5" width="auto">
+          <Label name="label_16" text="Front X:" />
+          <Label name="label_17" text="Back X:" />
+        </Column>
+        <Column name="x_values">
+          <TextBox name="front_x" />
+          <TextBox name="back_x" />
+        </Column>
+        <Column name="column_6" width="auto">
+          <Label name="label_18" text="Front Y:" />
+          <Label name="label_19" text="Back Y:" />
+        </Column>
+        <Column name="y_values">
+          <TextBox name="front_y" />
+          <TextBox name="back_y" />
+        </Column>
+      </GridView>
+      <Label name="label_20" text="Front textures" />
+      <StackView name="stackview_9" orientation="horizontal" padding="2" spacing="6">
+        <win_sprite name="front_btm" width="44" height="44" tooltip="Lower front texture" />
+        <win_sprite name="front_mid" width="44" height="44" tooltip="Middle front texture" />
+        <win_sprite name="front_top" width="44" height="44" tooltip="Upper front texture" />
+      </StackView>
+      <Label name="label_21" text="Back textures" />
+      <StackView name="stackview_10" orientation="horizontal" padding="2" spacing="6">
+        <win_sprite name="back_btm" width="44" height="44" tooltip="Lower back texture" />
+        <win_sprite name="back_mid" width="44" height="44" tooltip="Middle back texture" />
+        <win_sprite name="back_top" width="44" height="44" tooltip="Upper back texture" />
+      </StackView>
+    </form>
+  </forms>
+</orion>

@@ -7,7 +7,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-#include <cglm/cglm.h>
+#include <orion/math/geometry.h>
 
 #include <orion/ui.h>
 
@@ -36,13 +36,11 @@ if ((map)->name) free((map)->name); \
 #endif
 
 #define EYE_HEIGHT 48 // Typical eye height in Doom is 41 units above floor
-#define MAX_WALL_VERTICES 50000  // Adjust based on map complexity
 #define P_RADIUS 12.0f        // Player radius
 #define PALETTE_WIDTH 24
 #define NOTEX_SIZE 64
 #define SPRITE_SCALE 2
 #define SCALE_POINT(x) ((x)/2)
-#define HEXEN
 #define HIGHLIGHT(light) ((light)+0.25)
 #define CONSOLE_PADDING 2
 #define LINE_HEIGHT 8
@@ -164,47 +162,22 @@ typedef struct {
   int32_t columnofs[1];       // Column offsets (variable size)
 } patch_t;
 
-#ifdef HEXEN
-// Thing structure
+// Runtime records are independent of the on-disk map layout.
+typedef enum { MAP_FORMAT_DOOM, MAP_FORMAT_HEXEN } map_format_t;
+
 typedef struct {
-  int16_t tid;
-  int16_t x;
-  int16_t y;
-  int16_t height;
-  int16_t angle;
-  int16_t type;
-  int16_t options;
-  int8_t special;
-  int8_t args[5];
+  int16_t tid, x, y, height, angle, type;
+  uint16_t options;
+  uint8_t special, args[5];
+  int sector_index;
 } mapthing_t;
-// Linedef structure
+
 typedef struct {
-  uint16_t start;             // Start vertex
-  uint16_t end;               // End vertex
-  uint16_t flags;             // Flags
-  uint8_t special;            // Special type
-  uint8_t args[5];            // Arguments for special (e.g., script number, delay)
-  uint16_t sidenum[2];        // Sidedef numbers
+  uint16_t start, end, flags, special;
+  uint16_t tag;       // Classic maps
+  uint16_t sidenum[2];
+  uint8_t args[5];    // Hexen maps
 } maplinedef_t;
-#else
-// Thing structure
-typedef struct {
-  int16_t x;                 // X position
-  int16_t y;                 // Y position
-  int16_t angle;             // Angle facing
-  int16_t type;              // Thing type
-  int16_t flags;             // Flags
-} mapthing_t;
-// Linedef structure
-typedef struct {
-  uint16_t start;             // Start vertex
-  uint16_t end;               // End vertex
-  uint16_t flags;             // Flags
-  uint16_t special;           // Special type
-  uint16_t tag;               // Tag number
-  uint16_t sidenum[2];        // Sidedef numbers
-} maplinedef_t;
-#endif
 
 // Vertex structure
 typedef struct {
@@ -241,21 +214,24 @@ typedef struct {
   int16_t tag;               // Tag number
 } mapsector_t;
 
-// Wall section references
+// A linedef can have two middle textures, one upper and one lower step.
+// Sidedefs may be shared by unrelated lines, so spans belong to the line.
 typedef struct {
-  mapsidedef_t *def;
-  mapsector_t *sector;
-  wall_section_t upper_section;
-  wall_section_t lower_section;
-  wall_section_t mid_section;
-//  uint32_t frame;
-} mapsidedef2_t;
+  const mapside_texture_t *texture;
+  uint32_t first_plus_one;
+  uint32_t id;
+} wall_face_t;
+
+typedef struct {
+  wall_face_t faces[4];
+} wall_span_t;
 
 typedef struct {
   mapsector_t *sector;
   wall_section_t floor;
   wall_section_t ceiling;
   uint32_t frame;
+  uint32_t first_line, line_count;
   int16_t  bbox[4];
 } mapsector2_t;
 
@@ -276,22 +252,25 @@ extern palette_entry_t *palette;
 
 // Map data structure using the collection macro
 typedef struct {
+  map_format_t format;
   DEFINE_COLLECTION(mapvertex_t, vertices);
   DEFINE_COLLECTION(maplinedef_t, linedefs);
   DEFINE_COLLECTION(mapsidedef_t, sidedefs);
   DEFINE_COLLECTION(mapthing_t, things);
   DEFINE_COLLECTION(mapsector_t, sectors);
+  struct sector_bsp_s *bsp;
 
   struct {
-    mapsidedef2_t *sections;
-    wall_vertex_t vertices[MAX_WALL_VERTICES];
+    wall_span_t *sections;
     uint32_t num_vertices;
     uint32_t vao, vbo;
   } walls;
   
   struct {
     mapsector2_t *sectors;
-    wall_vertex_t vertices[MAX_WALL_VERTICES];
+    int num_sectors, num_linedefs;
+    uint32_t *lines, *visible;
+    wall_vertex_t *vertices;
     uint32_t num_vertices;
     uint32_t vao, vbo;
   } floors;
@@ -352,6 +331,9 @@ typedef struct {
   editor_selection_t hover, selected;
   int sel_mode;
   int selected_thing_type;
+#ifdef DOOM_ED_LUA
+  bool placing_resident;
+#endif
   float scale;
   uint32_t vao, vbo;
   mapvertex_t sn;
@@ -364,6 +346,15 @@ typedef struct {
   map_data_t map;
   player_t player;
   editor_state_t state;
+  R_SceneDepth depth;
+#ifdef DOOM_ED_LUA
+  struct game_script_s *script;
+  int script_sector;
+  struct resident_s *residents;
+  bool talking, target_valid;
+  float talk_x, talk_y, talk_z, talk_angle;
+  struct resident_s *target;
+#endif
 } game_t;
 
 
@@ -408,17 +399,20 @@ int allocate_mapside_textures(void);
 int allocate_flat_textures(void);
 
 uint8_t* load_patch(void* patch_lump, int* width, int* height);
-void compute_sector_bbox(map_data_t *map, int sector_index);
-void compute_all_sector_bboxes(map_data_t *map);
+bool build_sector_index(map_data_t *map);
+bool build_sector_surfaces(map_data_t *map);
+void free_sector_geometry(map_data_t *map);
 bool point_in_sector(map_data_t const* map, int x, int y, int sector_index);
 void assign_thing_sector(map_data_t const *map, mapthing_t *thing);
 mapsector_t const *find_player_sector(map_data_t const* map, int x, int y);
 mapside_texture_t const *get_texture(const char* name);
 mapside_texture_t const *get_flat_texture(const char* name);
+int build_wall_span(const map_data_t *map, int index, wall_span_t *span, wall_vertex_t *vertices, uint32_t start);
 void build_wall_vertex_buffer(map_data_t *map);
 void build_floor_vertex_buffer(map_data_t *map);
 void draw_textured_surface(wall_section_t const *surface, float light, int mode);
 void draw_textured_surface_id(wall_section_t const *surface, uint32_t id, int mode);
+int collect_visible_sectors(const map_data_t *map, int start, const viewdef_t *view);
 void draw_bsp(map_data_t const *map, viewdef_t const *viewdef);
 
 void update_player_position_with_sliding(map_data_t const *map, player_t *player,

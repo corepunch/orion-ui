@@ -19,7 +19,7 @@
 // ── Function under test ──────────────────────────────────────────────────────
 //
 // Copied verbatim from walls.c.  walls.c cannot be #included in a standalone
-// test because it pulls in OpenGL, cglm and map.h (which in turn requires SDL2
+// test because it pulls in OpenGL and map.h (which in turn requires SDL2
 // and the ui submodule).  All other test files in this repo use the same
 // copy-and-compile pattern for the same reason.  If the production
 // implementation changes, update this copy to match.

@@ -1,23 +1,10 @@
 #include <editor/editor.h>
-
-enum {
-  ID_VERTEX_ID = 1000,
-  ID_VERTEX_POS_X,
-  ID_VERTEX_POS_Y,
-};
-
-windef_t vertex_layout[] = {
-  { "win_label", "Vertex#:", -1, LABEL_WIDTH },
-  { "win_textedit", "", ID_VERTEX_ID, 50 },
-  { "win_label", "Position X:", -1, LABEL_WIDTH },
-  { "win_textedit", "", ID_VERTEX_POS_X, 50 },
-  { "win_label", "Position Y:", -1, LABEL_WIDTH },
-  { "win_textedit", "", ID_VERTEX_POS_Y, 50 },
-  { NULL }
-};
+#include <apps/doom-ed/inspectors.h>
 
 mapvertex_t *selected_vertex(game_t *game) {
-  if (has_selection(game->state.hover, ObjTypePoint)) {
+  if (!game) {
+    return NULL;
+  } else if (has_selection(game->state.hover, ObjTypePoint)) {
     return &game->map.vertices[game->state.hover.index];
   } else if (has_selection(game->state.selected, ObjTypePoint)) {
     return &game->map.vertices[game->state.selected.index];
@@ -32,24 +19,28 @@ result_t win_vertex(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
   switch (msg) {
     case evCreate:
       win->userdata = lparam;
-      g_inspector = win;
-      load_window_children(win, vertex_layout);
+      create_inspector_form(win, &inspectors_vertex_form);
       return true;
     case evPaint:
       if (point) {
-        set_window_item_text(win, ID_VERTEX_ID, "%d", point - g_game->map.vertices);
-        set_window_item_text(win, ID_VERTEX_POS_X, "%d", point->x);
-        set_window_item_text(win, ID_VERTEX_POS_Y, "%d", point->y);
+        inspector_field(win, ID_VERTEX_ID, "%td", point - g_game->map.vertices);
+        inspector_field(win, ID_VERTEX_POS_X, "%d", point->x);
+        inspector_field(win, ID_VERTEX_POS_Y, "%d", point->y);
       }
       return false;
     case evCommand:
+      if (inspector_mode_command(win, wparam)) return true;
       if (point) {
         if (wparam == MAKEDWORD(ID_VERTEX_POS_X, edUpdate)) {
           point->x = atoi(((window_t *)lparam)->title);
+          build_wall_vertex_buffer(&g_game->map);
+          build_floor_vertex_buffer(&g_game->map);
           invalidate_window(editor->window);
         }
         if (wparam == MAKEDWORD(ID_VERTEX_POS_Y, edUpdate)) {
           point->y = atoi(((window_t *)lparam)->title);
+          build_wall_vertex_buffer(&g_game->map);
+          build_floor_vertex_buffer(&g_game->map);
           invalidate_window(editor->window);
         }
       }

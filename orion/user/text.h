@@ -70,6 +70,9 @@ typedef struct {
 text_wrap_result_t text_wrap_layout_font(ui_font_t font, const char* text,
                                          irect16_t const *viewport,
                                          uint32_t col, bool draw);
+// Caret offsets are UTF-8 byte positions. Coordinates are local to the text.
+void text_wrap_caret(ui_font_t font, const char *text, int width, int offset, int *x, int *y);
+int text_wrap_hit(ui_font_t font, const char *text, int width, int x, int y);
 int calc_text_height_font(ui_font_t font, const char* text, int width);
 void draw_text_wrapped_font(ui_font_t font, const char* text,
                             irect16_t const *viewport, uint32_t col);

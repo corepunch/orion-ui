@@ -29,14 +29,6 @@ static struct {
   font_char_t font[128];     // ASCII characters for DOOM/Hexen fonts
 } gamefont_state = {0};
 
-#ifdef HEXEN
-// Hexen font lump name
-static const char* HEXEN_FONT_LUMP = "FONTAY_S";
-#else
-// Doom font lump names (original Doom font is stored in patches named STCFN*)
-static const char* FONT_LUMPS_PREFIX = "STCFN";
-#endif
-
 // Forward declarations for external functions
 extern GLuint white_tex;
 
@@ -58,15 +50,13 @@ void init_gamefont(void) {
 static bool load_font_char(int font, int char_code) {
   int width, height, leftoffset, topoffset;
   
-#ifdef HEXEN
-  int texture = load_sprite_texture(cache_lump_num(font+char_code-32), &width, &height, &leftoffset, &topoffset);
-#else
-  // Construct font lump name (e.g., "STCFN065" for 'A')
-  char lump_name[16];
-  snprintf(lump_name, sizeof(lump_name), "%s%03d", FONT_LUMPS_PREFIX, char_code);
-  int texture = load_sprite_texture(cache_lump(lump_name), &width, &height, &leftoffset, &topoffset);
-#endif
-  
+  char name[16];
+  snprintf(name, sizeof(name), "STCFN%03d", char_code);
+  int index = font >= 0 ? font + char_code - 32 : find_lump_num(name);
+  void *data = index >= 0 ? cache_lump_num(index) : NULL;
+  if (!data) return false;
+  int texture = load_sprite_texture(data, &width, &height, &leftoffset, &topoffset);
+  if (!texture) return false;
   // Store character data
   gamefont_state.font[char_code].texture = texture;
   gamefont_state.font[char_code].x = leftoffset;
@@ -79,47 +69,16 @@ static bool load_font_char(int font, int char_code) {
 
 // Load the appropriate font (Doom or Hexen)
 bool load_console_font(void) {
-  bool success = true;
-  
-#ifdef HEXEN
-  // Load Hexen font
-  int fontdata = find_lump_num(HEXEN_FONT_LUMP);
-  if (fontdata == -1) {
-    fprintf(stderr, "Error: Could not load Hexen font lump %s\n", HEXEN_FONT_LUMP);
-    return false;
-  }
-  
-  for (int i = 33; i <= 95; i++) {
-    if (!load_font_char(fontdata, i)) {
-      // Not all characters might be present, that's fine
-      fprintf(stderr, "Warning: Could not load font character %c (%d)\n", (char)i, i);
-    }
-  }
-  
-  doom_ed_debug("Game font initialized with Hexen font\n");
-#else
-  // Doom: Find and load all STCFN## font characters
-  // In Doom, only certain ASCII characters are stored (33-95, i.e., ! through _)
-  for (int i = 33; i <= 95; i++) {
-    if (!load_font_char(0, i)) {
-      // Not all characters might be present, that's fine
-      fprintf(stderr, "Warning: Could not load font character %c (%d)\n", (char)i, i);
-    }
-  }
-  
-  doom_ed_debug("Game font initialized with DOOM font\n");
-#endif
-  
-  return success;
+  int font = find_lump_num("FONTAY_S");
+  bool loaded = false;
+  for (int i = 33; i <= 95; i++) loaded |= load_font_char(font, i);
+  return loaded;
 }
 
 // Draw a single character using DOOM/Hexen font
 static void draw_char_gl3(char c, int x, int y, float alpha) {
-#ifdef HEXEN
-  int char_code = toupper(c);
-#else
   int char_code = (int)(c);
-#endif
+
   
   // Only handle characters we have textures for
   if (char_code < 0 || char_code >= 128 || gamefont_state.font[char_code].texture == 0) {
@@ -145,15 +104,10 @@ void draw_text_gl3(const char* text, int x, int y, float alpha) {
   R_GpuDisable(GL_DEPTH_TEST);
   
   // Draw each character
-#ifdef HEXEN
-  // Hexen font is already uppercase
-  for (int i = 0; text[i] != '\0'; i++) {
-    char c = text[i];
-#else
   // Doom font is uppercase only
   for (int i = 0; text[i] != '\0'; i++) {
     char c = toupper(text[i]);
-#endif
+
     draw_char_gl3(c, cursor_x, y, alpha);
     
     // Advance cursor
@@ -175,15 +129,10 @@ void draw_text_gl3(const char* text, int x, int y, float alpha) {
 int get_text_width(const char* text) {
   int cursor_x = 0;
   // Draw each character
-#ifdef HEXEN
-  // Hexen font is already uppercase
-  for (int i = 0; text[i] != '\0'; i++) {
-    char c = text[i];
-#else
   // Doom font is uppercase only
   for (int i = 0; text[i] != '\0'; i++) {
     char c = toupper(text[i]);
-#endif
+
     
     // Advance cursor
     if (c >= 32 && c > 0) {

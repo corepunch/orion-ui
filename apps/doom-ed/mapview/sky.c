@@ -1,5 +1,4 @@
 #include <mapview/gl_compat.h>
-#include <cglm/cglm.h>
 #include <string.h>
 #include <math.h>
 #include <mapview/map.h>
@@ -45,6 +44,7 @@ bool load_sky_texture(map_data_t const *map) {
   // If no sky texture found, try to find it in texture directories
   if (!sky_lump) {
     mapside_texture_t const* sky_tex = get_texture("SKY1");
+    if (!sky_tex) sky_tex = get_texture("SKYMNT01");
     if (sky_tex) {
       g_sky.texture_id = sky_tex->texture;
       g_sky.width = sky_tex->width;
@@ -226,17 +226,16 @@ void draw_sky(map_data_t const *map, player_t const *player, mat4 mvp) {
 //    player->x, 0.0f, player->y, 1.0f  // Only use player's X and Z position
 //  };
   
-  mat4 skyboxView;
-  glm_mat4_copy(mvp, skyboxView);
+  mat4 skyboxView = mvp;
   
   // Remove translation (set the last column to 0,0,0,1)
-  skyboxView[3][0] = 0.0f;
-  skyboxView[3][1] = 0.0f;
-  skyboxView[3][2] = 0.0f;
-  skyboxView[3][3] = 1.0f;
+  skyboxView.m[12] = 0.0f;
+  skyboxView.m[13] = 0.0f;
+  skyboxView.m[14] = 0.0f;
+  skyboxView.m[15] = 1.0f;
   
   // Set uniforms
-  R_GpuUniformMatrix4fv(ui_prog_mvp, 1, GL_FALSE, (float*)skyboxView);
+  R_GpuUniformMatrix4fv(ui_prog_mvp, 1, GL_FALSE, skyboxView.m);
   
   // Bind texture
   R_GpuActiveTexture(GL_TEXTURE0);

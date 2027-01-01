@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<orion version="1" name="conversation" title="Doom Ed Conversation" root="apps/doom-ed">
+  <forms>
+    <form name="talk" title="Разговор" width="460" padding="14" spacing="8">
+      <Label name="speech" />
+      <Button name="first" />
+      <Button name="second" />
+      <Button name="third" />
+      <Button name="fourth" />
+      <Button name="leave" text="Завершить разговор" />
+    </form>
+  </forms>
+</orion>

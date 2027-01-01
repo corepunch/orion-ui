@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<orion version="1" name="dialog_editor" title="Doom Ed" root="apps/doom-ed">
+  <forms>
+    <form name="resident" title="Resident dialogue" width="600" height="424" padding="8" spacing="6">
+      <Label text="Lua script" />
+      <MultiEdit name="source" flags="vscroll,flexspace" tooltip="Edit the talk(choice) function" />
+      <Label text="talk(0) opens the conversation. Return a line of dialogue and up to four replies." color="text-secondary" />
+      <StackView orientation="horizontal" spacing="4">
+        <Button name="load" text="Open Lua…" />
+        <Button name="export" text="Export Lua…" />
+        <Button name="test" text="Test opening" />
+        <Space />
+        <Button name="ok" text="Apply" tooltip="Attach to this character for the current editing session" flags="BUTTON_DEFAULT" />
+        <Button name="cancel" text="Cancel" />
+      </StackView>
+    </form>
+  </forms>
+</orion>

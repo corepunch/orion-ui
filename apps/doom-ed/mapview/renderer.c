@@ -1,6 +1,4 @@
 #include <mapview/gl_compat.h>
-#include <cglm/cglm.h>
-#include <cglm/cglm.h>
 #include <math.h>
 
 #include <mapview/map.h>
