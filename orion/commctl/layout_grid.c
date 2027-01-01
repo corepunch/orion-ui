@@ -277,17 +277,20 @@ void layout_grid_arrange_window(window_t *win, const irect16_t *rect) {
       if (!cell) continue;
       layout_measure_t cm = cellm[(size_t)col * (size_t)rows + (size_t)row];
       int ch = row_h[row];
+      uint8_t v_align = cell->layout.v_align;
+      if (v_align == LAYOUT_ALIGN_DEFAULT && cell->proc == win_label)
+        v_align = LAYOUT_ALIGN_CENTER;
       int cell_w = layout_definite_w(cell) ? MIN(cm.desired_w, cw) : layout_apply_alignment(cw, cm.desired_w, cell->layout.h_align);
-      int cell_h = layout_definite_h(cell) ? MIN(cm.desired_h, ch) : layout_apply_alignment(ch, cm.desired_h, cell->layout.v_align);
+      int cell_h = layout_definite_h(cell) ? MIN(cm.desired_h, ch) : layout_apply_alignment(ch, cm.desired_h, v_align);
       int cx = x;
       int cy = row_y[row];
       if (cell->layout.h_align == LAYOUT_ALIGN_CENTER)
         cx += (cw - cell_w) / 2;
       else if (cell->layout.h_align == LAYOUT_ALIGN_END)
         cx += cw - cell_w;
-      if (cell->layout.v_align == LAYOUT_ALIGN_CENTER)
+      if (v_align == LAYOUT_ALIGN_CENTER)
         cy += (ch - cell_h) / 2;
-      else if (cell->layout.v_align == LAYOUT_ALIGN_END)
+      else if (v_align == LAYOUT_ALIGN_END)
         cy += ch - cell_h;
       layout_arrange_child(cell, R(cx - x, cy - content.y, cell_w, cell_h));
     }

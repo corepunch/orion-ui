@@ -38,8 +38,8 @@ extern result_t win_tray(window_t *win, uint32_t msg, uint32_t wparam, void *lpa
     .proc = proc_fn, \
     .default_layout_size = {default_layout_w, default_layout_h}, \
     .default_flags = default_flags_val, \
-    .default_h_align = LAYOUT_ALIGN_STRETCH, \
-    .default_v_align = LAYOUT_ALIGN_STRETCH, \
+    .default_h_align = LAYOUT_ALIGN_DEFAULT, \
+    .default_v_align = LAYOUT_ALIGN_DEFAULT, \
   }
 
 static const fe_component_desc_t k_commctl_classes[] = {

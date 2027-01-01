@@ -70,6 +70,8 @@ do not recreate control behavior or a small UI framework inside the app.
 - Lay out related labeled form fields in one `GridView`, with a shared
   `<Column width="auto">` for labels and a stretching input column. All text
   inputs and dropdowns in that group must share their left and right edges.
+  Direct Label cells center vertically by default. Set v-align="top" for a
+  top-aligned caption or v-align="stretch" to fill the row.
   Put trailing actions such as Browse in a separate grid column when needed.
   Use `StackView` for action rows and independent groups; separate horizontal
   stacks for each field measure labels independently and misalign inputs.

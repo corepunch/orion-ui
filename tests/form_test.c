@@ -606,6 +606,7 @@ static const form_ctrl_def_t kNewPostLabelColumnChildren[] = {
   {
     .class_name = "Label",
     .id = NP_FORM_ID_TITLE_L,
+    .v_align = LAYOUT_ALIGN_START,
     .size = {56, 0},
     .text = "Title:",
     .name = "title_lbl",
@@ -1780,12 +1781,13 @@ void test_new_post_grid_stack_layout(void) {
   ASSERT_EQUAL(labels->frame.w, 56);
   ASSERT_EQUAL(fields->frame.h, labels->frame.h);
   ASSERT_EQUAL(inputs->frame.h, labels->frame.h);
-  ASSERT_EQUAL(author_l->frame.y, 0);
   ASSERT_EQUAL(author_e->frame.y, 0);
-  ASSERT_EQUAL(title_l->frame.y, author_l->frame.h + 4);
-  ASSERT_EQUAL(title_e->frame.y, title_l->frame.y);
-  ASSERT_EQUAL(body_l->frame.y, title_l->frame.y + title_l->frame.h + 4);
-  ASSERT_EQUAL(body_e->frame.y, body_l->frame.y);
+  ASSERT_TRUE(author_l->frame.h < author_e->frame.h);
+  ASSERT_EQUAL(author_l->frame.y, (author_e->frame.h - author_l->frame.h) / 2);
+  ASSERT_EQUAL(title_e->frame.y, author_e->frame.h + 4);
+  ASSERT_EQUAL(title_l->frame.y, title_e->frame.y);
+  ASSERT_EQUAL(body_e->frame.y, title_e->frame.y + title_e->frame.h + 4);
+  ASSERT_EQUAL(body_l->frame.y, body_e->frame.y + (body_e->frame.h - body_l->frame.h) / 2);
   ASSERT_EQUAL(author_e->frame.x, 0);
   ASSERT_EQUAL(title_e->frame.x, 0);
   ASSERT_EQUAL(body_e->frame.x, 0);

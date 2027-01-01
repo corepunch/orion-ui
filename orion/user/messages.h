@@ -351,12 +351,13 @@ enum {
 #define WINDOW_EXTEND_SAFE_AREA (1ull << 43) // maximized toolbar window: extend top chrome and bottom client through the vertical safe area
 
 // Auto-layout alignment values used by layout_measure_t / layout_arrange_t.
-// 0 = stretch (default), matching WPF/SwiftUI "fill available space".
+// Zero delegates to the container. Explicit stretch always fills the available space.
 enum {
-  LAYOUT_ALIGN_STRETCH = 0,
+  LAYOUT_ALIGN_DEFAULT = 0,
   LAYOUT_ALIGN_START   = 1,
   LAYOUT_ALIGN_CENTER  = 2,
   LAYOUT_ALIGN_END     = 3,
+  LAYOUT_ALIGN_STRETCH = 4,
 };
 
 // Scroll bar constants (WinAPI-style, used with set_scroll_info / get_scroll_info)

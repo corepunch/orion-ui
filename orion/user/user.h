@@ -80,13 +80,13 @@ typedef struct {
 
 typedef struct {
   irect16_t rect;
-  uint8_t   h_align;  // LAYOUT_ALIGN_*; 0 = stretch
-  uint8_t   v_align;  // LAYOUT_ALIGN_*; 0 = stretch
+  uint8_t   h_align;  // LAYOUT_ALIGN_*; 0 = default
+  uint8_t   v_align;  // LAYOUT_ALIGN_*; 0 = default
 } layout_arrange_t;
 
 typedef struct layout_s {
-  uint8_t   h_align;        // horizontal alignment; 0 = stretch
-  uint8_t   v_align;        // vertical alignment; 0 = stretch
+  uint8_t   h_align;        // horizontal alignment; 0 = default
+  uint8_t   v_align;        // vertical alignment; 0 = default
   uint8_t   layout_spacing;  // spacing between direct children; 0 = default
   int16_t   layout_fixed_w;  // declarative width hint; grid columns: -1 content, 0 stretch
   int16_t   layout_fixed_h;  // declarative height hint used by auto-layout
@@ -273,8 +273,8 @@ typedef struct form_ctrl_def_s {
   flags_t           flags;  // style flags passed to create_window
   const char       *text;   // initial caption / label text
   const char       *name;   // identifier name (informational)
-  uint8_t           h_align; // horizontal alignment; 0 = stretch
-  uint8_t           v_align; // vertical alignment; 0 = stretch
+  uint8_t           h_align; // horizontal alignment; 0 = default
+  uint8_t           v_align; // vertical alignment; 0 = default
   const struct form_ctrl_def_s *children; // nested child controls
   int               child_count; // number of entries in children[]
   uint8_t           layout_spacing; // spacing between direct children; 0 = default
