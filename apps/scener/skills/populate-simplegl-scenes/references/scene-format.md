@@ -32,7 +32,7 @@ The complete supported element inventory is:
 | `<scene>` attributes | `ambient`, `background`, `skyReflection`, `aoRadius`, `aoStrength`, `aoDirect`, `up`, `convention`, `duration` |
 | Scene configuration | `<camera>`, `<pose>`, `<clip>`, `<material>`, `<sun>`, `<chardef>`, `<shape>` |
 | Character rig parts | `<bone>`, `<hub>`, `<spine>`, `<tail>`, `<limb>`, `<collarbone>`, `<palm>`, `<ankle>`, `<digit>` |
-| Transformable content | `<box>`, `<rect>`, `<rect>`, `<circle>`, `<ellipse>`, `<star>`, `<shape>`, `<screen>`, `<sphere>`, `<cylinder>`, `<capsule>`, `<arch>`, `<prism>`, `<cone>`, `<pyramid>`, `<torus>`, `<lathe>`, `<loft>`, `<surface>`, `<mesh>`, `<generator>`, `<wall>`, `<window>`, `<door>`, `<group>`, `<prefab>`, `<light>`, `<line>`, `<route>`, `<locator>`, `<dummy>` |
+| Transformable content | `<box>`, `<rect>`, `<rect>`, `<circle>`, `<ellipse>`, `<star>`, `<shape>`, `<screen>`, `<sphere>`, `<cylinder>`, `<capsule>`, `<arch>`, `<prism>`, `<cone>`, `<pyramid>`, `<torus>`, `<lathe>`, `<loft>`, `<surface>`, `<mesh>`, `<generator>`, `<model>`, `<wall>`, `<window>`, `<door>`, `<group>`, `<prefab>`, `<light>`, `<line>`, `<route>`, `<locator>`, `<dummy>` |
 | Wall cutters | `<bool-negative-box>`, `<bool-negative-arch>`, `<bool-negative-cylinder>` |
 | Mesh modifiers | `<taper>`, `<twist>`, `<bend>`, `<stretch>`, `<skew>`, `<array>`, `<extrude>`, `<bevel>`, `<mirror>`, `<noise>`, `<shell>` |
 | Expressions | `<let>` in `<scene>`, `<prefab>`, `<group>` and bones; `{expr}` in any attribute value |
@@ -759,6 +759,41 @@ material, modifier and export rules apply. See [generator plugins](../../../docs
 ```xml
 <generator plugin="foliage" species="tree" height="520" spread="440" seed="23" detail="near"/>
 ```
+
+### `<model>`
+
+A glTF 2.0 file (`.glb` or `.gltf`) with its base colour texture, such as a finished character, or a model built by a
+[plugin](../../../docs/model-and-panel-plugins.md).
+
+```xml
+<model name="worker" src="characters/Worker.glb" pos="0 0 0" rot="0 30 0"/>
+<model name="walker" src="characters/Worker.glb" clip="walk" offset="0.4" pos="80 0 0"/>
+```
+
+| Attribute | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `src`     | path | required, or `plugin` | The file, relative to the one that contains the element, or absolute |
+| `plugin`  | name | none    | The model plugin that builds it, instead of `src`. Further attributes are the plugin's own |
+| `clip`    | name | none    | The animation to play. Without one the model stands in the pose its joints have in the file |
+| `speed`   | float | 1      | Clip seconds per scene second; negative plays backwards |
+| `offset`  | float | 0      | Clip time in seconds when the scene starts. Give neighbours different ones so they don't step together |
+| `loop`    | bool | 1       | `0` holds the last pose instead of starting again |
+
+- glTF metres become scene centimetres, so a 1.8 m character stands 180 units tall. The model keeps
+  glTF's axes, Y up and front +Z. In a `<scene up="z">` turn it with `rot="90 0 0"`.
+- A clip plays in place: move the model with `pos` or a `<transform-key>` in its group. Clips are not blended.
+  An unknown name is an error that lists the file's clips.
+- A model inside a bent `<group>`, or under a gradient, still plays its clip, but costs much more per frame.
+- The file sets colour, texture filter and wrap, roughness, metallic, specular and unlit. `color` or a
+  `material` tints the texture. `material`, `shininess`, `specular` and `metallic` replace the file's finish.
+- A grey vertex colour darkens the texture. A gradient on the element replaces it.
+- It casts shadows when its meshes are closed. An open mesh that the file marks as double-sided gets back
+  faces and casts one too. Any other open mesh is reported and casts none.
+- `<gradient>` and `<map>` children apply; modifiers do not. `--export` writes the geometry and UVs without the texture.
+
+Not shown: normal, metallic-roughness and emissive maps, transparency, morph targets, points and lines; `--check`
+warns about them. Compressed geometry, triangle strips and unknown required extensions are errors.
+A file is read once per open scene, so reopen the scene after changing it on disk.
 
 ### `<mesh>`
 

@@ -332,7 +332,7 @@ static void anim_gait(Scene *s,XmlNode *proot,XmlNode *gait,AnimPose *acc,vec3 *
 	if(spot && !isfinite(distance)) distance=p.speed*GAIT_SPOT_SECONDS;
 	/* Walk along Direction degrees from the facing (90 = the character's left), facing unchanged. */
 	vec3 way=bone_direction(heading,0);
-	float total=gait_total_phase(&p,legPhase,nlegs,distance),elapsed=s->time-xml_attr_f(gait,"start",0);
+	float total=gait_total_phase(&p,legPhase,nlegs,distance),elapsed=scene_clock(s)-xml_attr_f(gait,"start",0);
 	float phase=gait_phase_at(&p,total,elapsed),along=gait_travel(&p,phase,total,distance);
 	if(!spot) *travel=vadd(*travel,vscale(way,along));
 	/* Before it starts and once it ends a gait only places the body; poses and later gaits own the legs. */
@@ -430,7 +430,7 @@ static XmlNode *rig_timeline_pose(Scene *s,XmlNode *instance,XmlNode *proot,XmlN
 		XmlNode *item=instance->kids[i];
 		if(!strcmp(item->tag,"gait")){ anim_gait(s,proot,item,&acc,travel); continue; }
 		if(strcmp(item->tag,"layer")) continue;
-		float w=anim_layer_weight(item,s->time);
+		float w=anim_layer_weight(item,scene_clock(s));
 		if(w<=0) continue;
 		const char *poseName=xml_attr(item,"pose",NULL),*clipName=xml_attr(item,"clip",NULL),*mode=xml_attr(item,"mode","absolute");
 		int mirror=xml_attr_i(item,"mirror",0);
@@ -441,10 +441,10 @@ static XmlNode *rig_timeline_pose(Scene *s,XmlNode *instance,XmlNode *proot,XmlN
 			else { fprintf(stderr,"[scener] layer names unknown pose '%s'\n",poseName); fflush(stderr); }
 		} else if(clipName){
 			XmlNode *clip=rig_find_clip(s,proot,clipName);
-			if(clip) anim_clip_sample(s,proot,clip,(s->time-xml_attr_f(item,"start",0))*xml_attr_f(item,"speed",1),mirror,&layer);
+			if(clip) anim_clip_sample(s,proot,clip,(scene_clock(s)-xml_attr_f(item,"start",0))*xml_attr_f(item,"speed",1),mirror,&layer);
 			else { fprintf(stderr,"[scener] layer names unknown clip '%s'\n",clipName); fflush(stderr); }
 		} else if(xml_attr(item,"mocap",NULL)){
-			mocap_retarget(s,proot,item,s->time-xml_attr_f(item,"start",0),&layer);
+			mocap_retarget(s,proot,item,scene_clock(s)-xml_attr_f(item,"start",0),&layer);
 			if(mirror) anim_pose_mirror(proot,&layer);
 		} else { fprintf(stderr,"[scener] layer needs pose, clip or mocap\n"); fflush(stderr); }
 		/* CAT names additive layers "Adjustment" layers. */

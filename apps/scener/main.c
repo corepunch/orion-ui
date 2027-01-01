@@ -42,6 +42,7 @@ typedef struct {
 	bool debug_flags_set;
 	char scene_path[512];
 	char output_path[1024];
+	char panel[64];            /* --panel: the plugin page the editor opens at */
 	char ui_shot_path[1024];   /* --ui-shot: the whole editor window after its first frame */
 	char camera_name[MAX_CAMERA_NAME];
 	int width, height, supersample;
@@ -78,7 +79,8 @@ static void cli_usage(void) {
 	     "scener --layout SCENE [--scale PIXELS_PER_CM] [--format jpg|png] [--output-dir DIR]\n"
 	     "scener --list-cameras SCENE\n"
 	     "scener SCENE --screenshot FILE [--cam NAME] [--size WIDTHxHEIGHT] [--ssao]\n"
-	     "scener SCENE --ui-shot FILE.png|FILE.jpg [--cam NAME] [--size WIDTHxHEIGHT]   the editor window, menus and panels included\n"
+	     "scener SCENE --ui-shot FILE.png|FILE.jpg [--cam NAME] [--size WIDTHxHEIGHT] [--panel ID]   the editor window, menus and panels included\n"
+	     "scener SCENE --panel ID                    opens the editor at the command panel page of that plugin\n"
 	     "scener --list-joints SCENE [--camera NAME] [--time SECONDS]\n"
 	     "scener --convert-mocap INPUT.fbx --output OUTPUT.bvh [--fps RATE] [--scale UNITS_PER_METRE]\n"
 	     "scener --check SCENE [--camera NAME | --all-cameras] [--time SECONDS] [--json] [--strict]\n"
@@ -135,10 +137,11 @@ static void cli_parse(int argc, char *argv[]) {
 		bool output_dir=!strcmp(arg,"--output-dir")||(!strcmp(arg,"-o")&&(g_cli.batch||g_cli.layout));
 		if(output_dir)output=false;
 		bool camera=!strcmp(arg,"--camera")||!strcmp(arg,"--cam")||!strcmp(arg,"-cam");
-		bool known=output||output_dir||camera||!strcmp(arg,"--reel")||!strcmp(arg,"--prefab-info")||!strcmp(arg,"--poster")||!strcmp(arg,"--sheet")||!strcmp(arg,"--columns")||!strcmp(arg,"--sheet-times")||!strcmp(arg,"--size")||!strcmp(arg,"--format")||!strcmp(arg,"--output-dir")||!strcmp(arg,"--scale")||!strcmp(arg,"--supersample")||!strcmp(arg,"-d")||!strcmp(arg,"--time")||!strcmp(arg,"--frames")||!strcmp(arg,"--export")||!strcmp(arg,"--exporter")||!strcmp(arg,"--opt")||!strcmp(arg,"--ui-shot");
+		bool known=output||output_dir||camera||!strcmp(arg,"--reel")||!strcmp(arg,"--prefab-info")||!strcmp(arg,"--poster")||!strcmp(arg,"--sheet")||!strcmp(arg,"--columns")||!strcmp(arg,"--sheet-times")||!strcmp(arg,"--size")||!strcmp(arg,"--format")||!strcmp(arg,"--output-dir")||!strcmp(arg,"--scale")||!strcmp(arg,"--supersample")||!strcmp(arg,"-d")||!strcmp(arg,"--time")||!strcmp(arg,"--frames")||!strcmp(arg,"--export")||!strcmp(arg,"--exporter")||!strcmp(arg,"--opt")||!strcmp(arg,"--ui-shot")||!strcmp(arg,"--panel");
 		if(!known){fprintf(stderr,"unsupported option: %s\n",arg);g_cli.invalid=true;continue;}
 		if(i+1>=argc){fprintf(stderr,"missing value for %s\n",arg);g_cli.invalid=true;continue;}
 		value=argv[++i];
+		if(!strcmp(arg,"--panel")){snprintf(g_cli.panel,sizeof(g_cli.panel),"%s",value);continue;}
 		if(!strcmp(arg,"--ui-shot")){snprintf(g_cli.ui_shot_path,sizeof(g_cli.ui_shot_path),"%s",value);continue;}
 		if(!strcmp(arg,"--reel")){snprintf(g_cli.reel_path,sizeof(g_cli.reel_path),"%s",value);continue;}
 		if(!strcmp(arg,"--prefab-info")){snprintf(g_cli.prefab_source,sizeof(g_cli.prefab_source),"%s",value);continue;}
@@ -600,7 +603,8 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
     if (!cli_select_camera(&doc->scene, g_cli.camera_name)) return false;
     if (doc->viewport_win) scener_sync_viewport_camera(doc);
   }
-  if(g_cli.time!=0)scene_set_time(&doc->scene,g_cli.time);
+  if(g_cli.time!=0){scene_set_time(&doc->scene,g_cli.time);scener_panels_changed(true);}
+  if(g_cli.panel[0]&&!scener_panels_select(g_cli.panel)){fprintf(stderr,"no panel plugin '%s' is installed\n",g_cli.panel);return false;}
   if(g_cli.screenshot_mode){
     if(g_cli.batch||g_cli.layout){
       if(!cli_make_dirs(g_cli.output_dir))return false;

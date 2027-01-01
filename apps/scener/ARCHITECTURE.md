@@ -187,12 +187,28 @@ that shared model in its own space plus `model`, `normalM` and `mirrored`, and `
 Code that needs world-space triangles (`--check`, exporters, tests) asks `scene_obj_world_mesh()` for a copy.
 Dragging changes the matrix, never the shared vertices. A model is immutable once shared.
 
+### model.c — Files and clips
+
+`model_file_t` holds a file's parts, joints, clips and images for the life of the scene. Only its reader knows glTF;
+`model_build.h` fills the same structure from a [model plugin](docs/model-and-panel-plugins.md). A reload marks it
+`stale` and frees it after the view is rebuilt, when nothing borrows from it.
+A `<model clip>` borrows a mesh from `model_part_lend()`. That mesh (`Mesh.moving`) is the one exception to
+immutability: `model_deform()` moves its vertices, `rev` counts the poses, and triangles and edges are made once.
+
+Scene content that depends on time reads it through `scene_clock()`. A view that never asked is not rebuilt by
+`scene_set_time()`: the models are posed where they stand and only their shadow volumes are made again
+(`Scene.poseRev`). Code that places content by `s->time` directly would stand still. Measured with 16 characters
+of about 1,000 triangles in an unoptimised build: rebuilding took 16 ms a frame, mostly for edges and mesh hashes;
+posing takes about 7 ms with drawing.
+
 ### vertex_cache.c — GPU storage
 
 Models (20-byte vertices with packed normals, 16-bit indices) and shadow index lists are sub-allocated from a few
 large buffers. The macOS driver gives every GL buffer its own memory region, so one buffer per mesh costs
 gigabytes. Data is staged on the CPU and sent once per chunk by `vcache_flush()`: every upload to a buffer the GPU
 is using makes the driver keep another copy, and an upload between draws ends its render pass.
+Moving meshes and their shadow indices have chunks of their own, in three copies used in turn, so a pose never
+overwrites what the GPU is reading and the static chunks are not sent again.
 
 ### shadow.c — Stencil shadow volumes
 
@@ -201,7 +217,7 @@ is using makes the driver keep another copy, and an upload between draws ends it
    of its triangles faces the light and the other does not. It emits a quad per silhouette edge, then the caps.
 3. The shadow shader reads positions from the model's own buffer; odd indices are pushed to infinity (`w=0`).
 
-Volumes are built the first time a view needs a (light, caster) pair and kept until `Scene.shadowRev` changes.
+Volumes are built the first time a view needs a (light, caster) pair and kept until `Scene.shadowRev` changes, or `poseRev` for a moving caster.
 Casters the view cannot be inside draw z-pass with sides only; the others draw z-fail with caps, under depth clamp.
 
 Shadow construction depends on the sealed-mesh invariant. An open mesh gives an edge only one adjacent face, so

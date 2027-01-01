@@ -22,8 +22,6 @@ void shader_fill_instance(float *texels, const SceneObj *o);       /* writes SHA
 void shader_set_instances(unsigned int bufferTexture);              /* the RGBA32F buffer texture holding the instances */
 void shader_draw_instances(Mesh *m, int first, int count);          /* count objects of one model, from instance first */
 void shader_set_ramp(const vec3 *shades); /* MATERIAL_RAMP_SHADES sRGB shades, dark to light, or NULL for none */
-#ifdef SCENER_USE_TEXTURES
-void shader_set_texture(unsigned int tex);
-#endif
+void shader_set_image(unsigned int tex); /* the base colour image over Vertex.u,v, or 0 for none */
 
 #endif

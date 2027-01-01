@@ -198,6 +198,7 @@ void property_browser_refresh(void) {
 	window_t *panel = g_app ? g_app->command_panel_win : NULL;
 	if (!panel) return;
 	scener_rig_panel_refresh();
+	scener_panels_changed(false);
 	window_t *draft = get_window_item(panel, ID_COMMAND_PANEL_CREATE_PROPERTIES);
 	window_t *list = get_window_item(panel, ID_COMMAND_PANEL_SELECTION_PROPERTIES);
 	window_t *empty = get_window_item(panel, ID_COMMAND_PANEL_MODIFY_EMPTY);

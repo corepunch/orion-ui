@@ -318,6 +318,14 @@ $(UFBX_OBJ): vendor/ufbx/ufbx.c vendor/ufbx/ufbx.h Makefile
 	$(CC) $(CFLAGS) -fPIC -MMD -MP -c $< -o $@
 -include $(UFBX_OBJ:.o=.d)
 
+# cgltf is a single header; its functions are compiled once here for the same targets.
+CGLTF_OBJ = $(BUILD_DIR)/cgltf/cgltf.o
+SCENER_LIBS += -x none $(CGLTF_OBJ)
+$(BIN_DIR)/scener$(EXE_EXT) $(GEM_DIR)/scener.gem $(filter $(BIN_DIR)/test_scener_%,$(TEST_BINS)): $(CGLTF_OBJ)
+$(CGLTF_OBJ): vendor/cgltf/cgltf.h Makefile
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) -fPIC -DCGLTF_IMPLEMENTATION -x c -c $< -o $@
+
 .PHONY: all install tools platform share library apps plugins gems scener exporters test clean help groove groove-demo mac-deploy $(PHONY_APP_NAMES)
 
 all: library apps tools $(if $(IS_WIN),,gems)
@@ -651,7 +659,85 @@ $(SCENER_GENERATOR_DIR)/%.$(LIB_EXT): $$(wildcard $(APPS)/scener/generators/*/%.
 .PHONY: generators
 generators: $(SCENER_GENERATOR_LIBS)
 
-scener: $(BIN_DIR)/scener$(EXE_EXT) exporters generators
+# Model plugins: apps/scener/models/<id>/model_<id>.c, free of Orion. Panels: apps/scener/panels/<id>/panel_<id>.c, which use it.
+SCENER_MODEL_DIR  = $(BUILD_DIR)/models
+SCENER_MODEL_LIBS = $(foreach s,$(wildcard $(APPS)/scener/models/*/model_*.c),$(SCENER_MODEL_DIR)/$(basename $(notdir $(s))).$(LIB_EXT))
+SCENER_PANEL_DIR  = $(BUILD_DIR)/panels
+SCENER_PANEL_LIBS = $(foreach s,$(wildcard $(APPS)/scener/panels/*/panel_*.c),$(SCENER_PANEL_DIR)/$(basename $(notdir $(s))).$(LIB_EXT))
+
+$(SCENER_MODEL_DIR)/%.$(LIB_EXT): $$(wildcard $(APPS)/scener/models/*/%.c) $(APPS)/scener/model_plugin.h
+	@mkdir -p $(@D)
+	@printf '%-8s%s\n' MODEL "$@"
+	@$(CC) $(CFLAGS) $(LIB_FLAGS) -o $@ $< -lm
+
+# The character reads JPEG drawings with the library's own sources, so it stays free of Orion too.
+# Optimised in every build, for it measures the whole drawing.
+CHARACTER_JPEG = $(JPEG_COMPONENTS:%=$(BUILD_DIR)/image-deps/jpeg/%.o)
+$(SCENER_MODEL_DIR)/model_character.$(LIB_EXT): $(wildcard $(APPS)/scener/models/character/*) $(APPS)/scener/model_plugin.h $(CHARACTER_JPEG)
+	@mkdir -p $(@D)
+	@printf '%-8s%s\n' MODEL "$@"
+	@$(CC) $(CFLAGS) -O2 $(LIB_FLAGS) -o $@ $(APPS)/scener/models/character/model_character.c $(CHARACTER_JPEG) -lm
+
+$(BIN_DIR)/character_check$(EXE_EXT): $(APPS)/scener/tools/character/check.c $(wildcard $(APPS)/scener/models/character/*) $(CHARACTER_JPEG) orion/user/image.c $(IMAGE_LIB)
+	@mkdir -p $(@D)
+	@printf '%-8s%s\n' CHECK "$@"
+	@$(CC) $(CFLAGS) -O2 -o $@ $(APPS)/scener/tools/character/check.c orion/user/image.c $(CHARACTER_JPEG) $(IMAGE_LIB) -lm
+
+$(BIN_DIR)/character_measurements$(EXE_EXT): $(APPS)/scener/tests/character/measurements.c $(wildcard $(APPS)/scener/models/character/*) $(CHARACTER_JPEG) $(IMAGE_LIB)
+	@mkdir -p $(@D)
+	@printf '%-8s%s\n' MEASURE "$@"
+	@$(CC) $(CFLAGS) -O2 -o $@ $< $(CHARACTER_JPEG) $(IMAGE_LIB) -lm
+
+$(BIN_DIR)/character_workflow$(EXE_EXT): $(APPS)/scener/tools/character/workflow.c $(wildcard $(APPS)/scener/models/character/*) $(CGLTF_OBJ)
+	@mkdir -p $(@D)
+	@printf '%-8s%s\n' WORKFLOW "$@"
+	@$(CC) $(CFLAGS) -Wno-unused-function -O2 -o $@ $< $(CGLTF_OBJ)
+
+$(BIN_DIR)/character_export$(EXE_EXT): $(APPS)/scener/tools/character/export.c $(APPS)/scener/models/character/model_character.c $(wildcard $(APPS)/scener/models/character/*) $(APPS)/scener/model_plugin.h $(CHARACTER_JPEG) orion/user/image.c $(IMAGE_LIB)
+	@mkdir -p $(@D)
+	@printf '%-8s%s\n' EXPORT "$@"
+	@$(CC) $(CFLAGS) -O2 -o $@ $(APPS)/scener/tools/character/export.c $(APPS)/scener/models/character/model_character.c orion/user/image.c $(CHARACTER_JPEG) $(IMAGE_LIB) -lm
+
+$(BIN_DIR)/character_draft$(EXE_EXT): $(APPS)/scener/tools/character/draft.c $(wildcard $(APPS)/scener/models/character/*) $(CHARACTER_JPEG) orion/user/image.c $(IMAGE_LIB)
+	@mkdir -p $(@D)
+	@printf '%-8s%s\n' DRAFT "$@"
+	@$(CC) $(CFLAGS) -O2 -o $@ $< orion/user/image.c $(CHARACTER_JPEG) $(IMAGE_LIB) -lm
+
+$(BIN_DIR)/character_rig$(EXE_EXT): $(APPS)/scener/tools/character/rig_base.c $(APPS)/scener/tools/character/origin_map.h $(APPS)/scener/models/character/hand_relief.h $(APPS)/scener/models/character/make.h $(APPS)/scener/models/character/portrait.h $(APPS)/scener/models/character/mesh.h $(APPS)/scener/models/character/spec.h
+	@mkdir -p $(@D)
+	@printf '%-8s%s\n' RIG "$@"
+	@$(CC) $(CFLAGS) -O2 -o $@ $< -framework CoreFoundation -lm
+
+CHARACTER_RIG_OUT ?= $(BUILD_DIR)/characters/rig.bin
+CHARACTER_BASE_OUT ?= $(BUILD_DIR)/characters/base-native.bin
+
+$(SCENER_PANEL_DIR)/%.$(LIB_EXT): $$(wildcard $(APPS)/scener/panels/*/%.c) $(APPS)/scener/panel.h $(wildcard orion/*.h orion/*/*.h) $(CORE_LIBS)
+	@mkdir -p $(@D)
+	@printf '%-8s%s\n' PANEL "$@"
+	@$(CC) $(CFLAGS) $(LIB_FLAGS) -o $@ $< $(LDFLAGS) $(CORE_LDLIBS) $(PLATFORM_LDFLAGS) $(RPATH_FLAGS) $(LIBS)
+
+.PHONY: models panels character-export character-draft character-rig character-rig-check character-base character-base-check character-measurements character-origin-map-test
+models: $(SCENER_MODEL_LIBS)
+panels: $(SCENER_PANEL_LIBS)
+character-export: $(BIN_DIR)/character_export$(EXE_EXT)
+character-draft: $(BIN_DIR)/character_draft$(EXE_EXT)
+character-rig: $(BIN_DIR)/character_rig$(EXE_EXT)
+	@test -n "$(CHARACTER_POSES)" || { echo 'set CHARACTER_POSES to Harbor District poses.plist' >&2; exit 2; }
+	@$(BIN_DIR)/character_rig$(EXE_EXT) --poses "$(CHARACTER_POSES)" --out "$(CHARACTER_RIG_OUT)"
+character-rig-check: character-rig
+	@python3 $(APPS)/scener/tools/character/rig_check.py "$(CHARACTER_RIG_OUT)" "$(CHARACTER_POSES)"
+character-base: $(BIN_DIR)/character_rig$(EXE_EXT)
+	@test -n "$(CHARACTER_POSES)" -a -n "$(CHARACTER_FIT_INPUTS)" -a -n "$(CHARACTER_PORTRAIT)" -a -n "$(CHARACTER_LAYOUT)" -a -n "$(CHARACTER_DIR)" -a -n "$(CHARACTER_NAME)" || { echo 'set CHARACTER_POSES, CHARACTER_FIT_INPUTS, CHARACTER_PORTRAIT, CHARACTER_LAYOUT, CHARACTER_DIR and CHARACTER_NAME' >&2; exit 2; }
+	@$(BIN_DIR)/character_rig$(EXE_EXT) --poses "$(CHARACTER_POSES)" --fits "$(CHARACTER_FIT_INPUTS)" --portrait "$(CHARACTER_PORTRAIT)" --layout "$(CHARACTER_LAYOUT)" --characters "$(CHARACTER_DIR)" --character "$(CHARACTER_NAME)" --out "$(CHARACTER_BASE_OUT)"
+character-base-check: character-base
+	@python3 $(APPS)/scener/tools/character/base_check.py "$(CHARACTER_BASE_OUT)"
+
+character-measurements: $(BIN_DIR)/character_measurements$(EXE_EXT)
+character-origin-map-test:
+	@mkdir -p $(BIN_DIR)
+	@$(CC) $(CFLAGS) -O2 -o $(BIN_DIR)/character_origin_map_test$(EXE_EXT) $(APPS)/scener/tools/character/origin_map_test.c
+	@$(BIN_DIR)/character_origin_map_test$(EXE_EXT)
+scener: $(BIN_DIR)/scener$(EXE_EXT) exporters generators models panels
 
 # Launch localized Ledger demos: make run-ledger-ru / make run-ledger-de.
 # A fresh infobase loads and posts the configuration's original demo documents.
@@ -666,7 +752,7 @@ INSTALL_BINS = $(EXAMPLE_BINS) $(PHONY_APP_BINS) $(filter-out $(BIN_DIR)/ledger-
 INSTALL_RUNTIME_LIBS = $(KERNEL_LIB) $(USER_LIB) $(COMMCTL_LIB) $(COMMDLG_LIB) $(SCRIPT_LIB) $(PLATFORM_LIB)
 INSTALL_GEMS = $(if $(IS_WIN),,$(GEM_BINS) $(PHONY_APP_GEMS))
 
-install: all exporters generators
+install: all exporters generators models panels
 	@echo "INSTALL $(DESTDIR)$(PREFIX)"
 	@$(INSTALL) -d "$(DESTDIR)$(PREFIX)/bin" "$(DESTDIR)$(PREFIX)/lib" \
 	    "$(DESTDIR)$(PREFIX)/include/vendor/gl_shader" "$(DESTDIR)$(PREFIX)/include/orion" "$(DESTDIR)$(PREFIX)/include/platform" \
@@ -676,6 +762,9 @@ install: all exporters generators
 	@$(INSTALL) -m 755 $(INSTALL_RUNTIME_LIBS) $(COMPONENT_PLUGIN_BINS) "$(DESTDIR)$(PREFIX)/lib/"
 	@$(INSTALL) -d "$(DESTDIR)$(PREFIX)/lib/scener/generators"
 	@$(INSTALL) -m 755 $(SCENER_GENERATOR_LIBS) "$(DESTDIR)$(PREFIX)/lib/scener/generators/"
+	@$(INSTALL) -d "$(DESTDIR)$(PREFIX)/lib/scener/models" "$(DESTDIR)$(PREFIX)/lib/scener/panels"
+	@$(INSTALL) -m 755 $(SCENER_MODEL_LIBS) "$(DESTDIR)$(PREFIX)/lib/scener/models/"
+	@$(INSTALL) -m 755 $(SCENER_PANEL_LIBS) "$(DESTDIR)$(PREFIX)/lib/scener/panels/"
 	@$(INSTALL) -d "$(DESTDIR)$(PREFIX)/lib/scener/exporters"
 	@$(INSTALL) -m 755 $(SCENER_EXPORTER_LIBS) "$(DESTDIR)$(PREFIX)/lib/scener/exporters/"
 	@find orion -type f -name '*.h' | while IFS= read -r file; do \
@@ -802,9 +891,11 @@ test: share $(TEST_BINS) lua-docs-check launch-check
 	done
 	@echo "All tests passed!"
 
+$(BIN_DIR)/test_scener_input_test$(EXE_EXT): | $(SCENER_MODEL_LIBS) $(SCENER_PANEL_LIBS)
 $(BIN_DIR)/scener$(EXE_EXT) $(GEM_DIR)/scener.gem $(filter $(BIN_DIR)/test_scener_%,$(TEST_BINS)) $(BIN_DIR)/test_math3d_test$(EXE_EXT): $(wildcard orion/math/*.h)
 
 $(filter-out $(DOOM_ED_TEST_BINS),$(TEST_BINS)): $(BIN_DIR)/test_%$(EXE_EXT): tools/app_sources.mk $(TEST_SRCS) $(wildcard $(TEST_DIR)/*.h) $(TEST_DIR)/test_env.c $(GENERATED_HEADERS) $(CORE_LIBS) $(COMPONENT_PLUGIN_BINS) | $(BIN_DIR) share
+
 	@echo "TEST    $@"
 	@src='$(firstword $(filter %/$*.c,$(TEST_SRCS)))'; \
 	app_dir=; app=; stem='$*'; \

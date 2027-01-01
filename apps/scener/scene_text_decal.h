@@ -220,7 +220,7 @@ static int scene_decal_text_source(Scene *s,XmlNode *n,vec3 size,const char *val
 		previous=at;
 		int idx=scene_decal_text_index(s,&text,keyText);
 		ok=ok && idx>=0;
-		if(s->time>=at) chosen=idx;
+		if(scene_clock(s)>=at) chosen=idx;
 	}
 	if(!ok){
 		scene_issue(s,SCENE_ISSUE_ERROR,"decal",node_file(s,n),n->line,"<decal text> could not rasterize label within the scene texture budget");

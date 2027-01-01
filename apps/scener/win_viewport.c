@@ -430,6 +430,7 @@ result_t win_viewport(window_t *win, uint32_t msg, uint32_t wparam, void *lparam
 				vp->last_play_time = now;
 				if (doc->scene.duration > 0 && t > doc->scene.duration) t = 0;
 				scene_set_time(&doc->scene, t);
+				if (g_app && doc == g_app->active_doc) scener_panels_changed(true);
 				invalidate_window(win);
 				return true;
 			}

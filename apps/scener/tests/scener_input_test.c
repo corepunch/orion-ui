@@ -1,6 +1,8 @@
 #include "test_framework.h"
 #include "test_env.h"
 #include "scener.h"
+#include "model.h"
+#include <orion/user/gdi.h>
 #include <unistd.h>
 #include <sys/stat.h>
 
@@ -84,7 +86,7 @@ static void test_command_panel_properties_follow_editor_state(void) {
   ASSERT_NOT_NULL(draft);
   ASSERT_NOT_NULL(selection);
   ASSERT_NOT_NULL(box);
-  ASSERT_EQUAL(send_message(tabs, tcGetCount, 0, NULL), 7);
+  ASSERT_EQUAL(send_message(tabs, tcGetCount, 0, NULL), 9);   /* the seven built in and two example plugin pages */
   ASSERT_EQUAL(send_message(tabs, tcGetSelection, 0, NULL), SCENER_TAB_CREATE);
   ASSERT_FALSE(window_has_state(draft, WINDOW_STATE_VISIBLE));
   ASSERT_FALSE(window_has_state(selection, WINDOW_STATE_VISIBLE));
@@ -124,6 +126,278 @@ static void test_command_panel_properties_follow_editor_state(void) {
   scene_free(&doc.scene);
   test_env_shutdown();
   g_app = NULL;
+  PASS();
+}
+
+static void test_plugin_page_edits_models(void) {
+  TEST("scener panel plugins: a page reads, scrubs and edits <model> elements through its host");
+  test_env_init();
+  ui_update_screen_size(1024 * UI_WINDOW_SCALE, 768 * UI_WINDOW_SCALE);
+  scene_doc_t doc = {0};
+  app_state_t app = { .docs = &doc, .active_doc = &doc };
+  g_app = &app;
+  app.chrome_win = create_application_chrome("Scener Test", scener_menubar_proc,
+      kMenus, kNumMenus, scener_toolbar_proc, &scener_application_toolbar, 0);
+  ASSERT_TRUE(window_test_load(&doc.scene, "<scene><sun dir='0 -1 0'/><box size='10 10 10'/>"
+      "<group><model name='one' plugin='box'/></group><model name='two' plugin='box' clip='nod' offset='0.5'/></scene>"));
+  app.command_panel_win = create_command_panel_window();
+  ASSERT_NOT_NULL(app.command_panel_win);
+  window_t *tabs = get_window_item(app.command_panel_win, ID_COMMAND_PANEL_COMMAND_TABS);
+  ASSERT_TRUE(scener_panels_select("clips"));
+  int clips_tab = (int)send_message(tabs, tcGetSelection, 0, NULL);
+  window_t *page = (window_t *)send_message(tabs, tcGetPage, (uint32_t)clips_tab, NULL);
+  ASSERT_NOT_NULL(page);
+  ASSERT_STR_EQUAL(page->title, "Clips");
+  ASSERT_EQUAL(send_message(tabs, tcGetSelection, 0, NULL), clips_tab);
+  ASSERT_FALSE(scener_panels_select("missing"));
+  window_t *controls[9] = {0};
+  int ncontrols = 0;
+  for (window_t *c = page->children; c && ncontrols < 9; c = c->next) controls[ncontrols++] = c;
+  ASSERT_EQUAL(ncontrols, 9);
+  window_t *model = controls[1], *clip = controls[3], *at = controls[5], *reload = controls[8];
+  ASSERT_STR_EQUAL(reload->title, "Reload Model");
+  ASSERT_EQUAL(send_message(model, cbGetCurrentSelection, 0, NULL), 0);   /* filled without waiting for a change */
+  ASSERT_EQUAL(send_message(clip, cbGetCurrentSelection, 0, NULL), 0);
+
+  send_message(model, evKeyDown, AX_KEY_DOWNARROW, NULL);   /* a real key press, by the route Orion sends it */
+  void *two = scene_model_node(&doc.scene, 1);
+  ASSERT_TRUE(two && doc.scene.selectedNode == two);
+  ASSERT_FALSE(doc.modified);
+  ASSERT_EQUAL(send_message(clip, cbGetCurrentSelection, 0, NULL), 2);
+  ASSERT_EQUAL(send_message(at, slGetPos, 0, NULL), 250);   /* offset 0.5 of 2 seconds */
+
+  int node_count = doc.scene.nobjs;
+  send_message(clip, evKeyDown, AX_KEY_UPARROW, NULL);
+  ASSERT_STR_EQUAL(scene_node_attr(two, "clip"), "bend");
+  ASSERT_TRUE(doc.modified);
+  ASSERT_TRUE(doc.scene.selectedNode == two);
+  send_message(clip, evKeyDown, AX_KEY_UPARROW, NULL);
+  ASSERT_TRUE(scene_node_attr(two, "clip") == NULL);
+  send_message(clip, evKeyDown, AX_KEY_DOWNARROW, NULL);
+  ASSERT_STR_EQUAL(scene_node_attr(two, "clip"), "bend");
+  ASSERT_EQUAL(doc.scene.nobjs, node_count);
+
+  void *one = scene_model_node(&doc.scene, 0);
+  const model_file_t *original = scene_model_content(&doc.scene, one);
+  ASSERT_NOT_NULL(original);
+  bool was_modified = doc.modified;
+  float original_height = original->nodes[1].pos.y;
+  const char *preview_keys[] = {"size"}, *preview_values[] = {"60 360 40"};
+  ASSERT_TRUE(scene_model_preview_attributes(&doc.scene, one, preview_keys, preview_values, 1));
+  const model_file_t *draft = scene_model_content(&doc.scene, one);
+  ASSERT_NOT_NULL(draft);
+  ASSERT_TRUE(fabsf(draft->nodes[1].pos.y - original_height * 2) < 0.001f);
+  ASSERT_EQUAL(doc.modified, was_modified); /* transient preview never edits the XML document */
+  ASSERT_TRUE(scene_model_preview_attributes(&doc.scene, one, NULL, NULL, 0));
+  const model_file_t *restored = scene_model_content(&doc.scene, one);
+  ASSERT_NOT_NULL(restored);
+  ASSERT_TRUE(fabsf(restored->nodes[1].pos.y - original_height) < 0.001f);
+  ASSERT_EQUAL(doc.modified, was_modified);
+
+  send_message(at, slSetPos, 0, (void *)(intptr_t)100);
+  send_message(page, evCommand, MAKEDWORD(at->id, sliderValueChanged), at);
+  ASSERT_TRUE(fabsf(doc.scene.time - 1.7f) < 0.001f);   /* 0.2 s into the clip, and never before the scene starts */
+  scene_set_time(&doc.scene, 0.25f); scener_panels_changed(true);
+  ASSERT_EQUAL(send_message(at, slGetPos, 0, NULL), 375);
+
+  const void *before = scene_model_content(&doc.scene, two);
+  send_message(reload, evLeftButtonDown, 0, NULL); send_message(reload, evLeftButtonUp, 0, NULL);
+  ASSERT_TRUE(before != NULL && scene_model_content(&doc.scene, two) != NULL);
+  ASSERT_EQUAL(doc.scene.nmodelFiles, 1);
+  ASSERT_EQUAL(doc.scene.nobjs, node_count);
+
+  ASSERT_TRUE(scener_panels_select("character"));
+  int character_tab = (int)send_message(tabs, tcGetSelection, 0, NULL);
+  window_t *character_page = (window_t *)send_message(tabs, tcGetPage, (uint32_t)character_tab, NULL);
+  ASSERT_NOT_NULL(character_page);
+  ASSERT_STR_EQUAL(character_page->title, "Character");
+
+  app.active_doc = NULL;   /* no document: the page empties and its controls do nothing */
+  property_browser_refresh();
+  send_message(reload, evLeftButtonDown, 0, NULL); send_message(reload, evLeftButtonUp, 0, NULL);
+  ASSERT_TRUE(send_message(model, cbGetCurrentSelection, 0, NULL) == (result_t)kComboBoxError);
+
+  destroy_window(app.command_panel_win);
+  scene_free(&doc.scene);
+  test_env_shutdown();
+  g_app = NULL;
+  PASS();
+}
+
+static double test_character_mesh_signature(const model_file_t *model) {
+	double sum=0;if(!model)return NAN;
+	for(int part=0;part<model->nparts;part++)for(int i=0;i<model->parts[part].mesh.nverts;i++){
+		vec3 v=model->parts[part].mesh.verts[i].pos;sum+=(double)(i+1)*(v.x+3*v.y+7*v.z);
+	}
+	return sum;
+}
+
+static bool test_read_bytes(const char *path, uint8_t **bytes, size_t *size) {
+  FILE *file = fopen(path, "rb");
+  if (!file) return false;
+  if (fseek(file, 0, SEEK_END)) { fclose(file); return false; }
+  long length = ftell(file);
+  if (length < 0 || fseek(file, 0, SEEK_SET)) { fclose(file); return false; }
+  uint8_t *copy = malloc((size_t)length + 1);
+  if (!copy) { fclose(file); return false; }
+  bool good = fread(copy, 1, (size_t)length, file) == (size_t)length;
+  fclose(file);
+  if (!good) { free(copy); return false; }
+  *bytes = copy;
+  *size = (size_t)length;
+  return true;
+}
+
+static void test_click(window_t *control) {
+  send_message(control, evLeftButtonDown, 0, NULL);
+  send_message(control, evLeftButtonUp, 0, NULL);
+}
+
+static void test_character_preview_uses_temporary_spec(void) {
+  const char *name = getenv("SCENER_CHARACTER_TEST_NAME");
+  const char *base = getenv("SCENER_CHARACTER_TEST_BASE");
+  const char *draft = getenv("SCENER_CHARACTER_TEST_DRAFT");
+  const char *draft2 = getenv("SCENER_CHARACTER_TEST_DRAFT2");
+  const char *invalid = getenv("SCENER_CHARACTER_TEST_INVALID");
+  const char *base_file = getenv("SCENER_CHARACTER_TEST_BODY");
+  if (!name || !base || !draft || !draft2 || !invalid || !base_file) {
+    TEST("scener character editor preview: skipped without its generated temporary fixture");
+    PASS();
+    return;
+  }
+  TEST("scener character editor preview: temp drafts rebuild independently, clear, reject invalid data, and preserve originals");
+  test_env_init();
+  char scene[4096];
+  snprintf(scene, sizeof(scene),
+      "<scene><sun dir='0 -1 0'/><model name='Character A' plugin='character' characters='%s' character='%s' body='%s' atlas='256'/><model name='Character B' plugin='character' characters='%s' character='%s' body='%s' atlas='256'/></scene>",
+      base, name, base_file, base, name, base_file);
+  Scene s = {0};
+  ASSERT_TRUE(window_test_load(&s, scene));
+  void *node = scene_model_node(&s, 0), *node2 = scene_model_node(&s, 1);
+  const model_file_t *original = scene_model_content(&s, node);
+  ASSERT_NOT_NULL(original);
+  double original_signature = test_character_mesh_signature(original);
+  const char *keys[] = {"characters", "character", "body"};
+  const char *values[] = {draft, name, base_file};
+
+  ASSERT_TRUE(scene_model_preview_attributes(&s, node, keys, values, 3));
+  double preview_signature = test_character_mesh_signature(scene_model_content(&s, node));
+  ASSERT_TRUE(fabs(preview_signature - original_signature) > 0.001);
+  ASSERT_EQUAL(s.nmodelFiles, 2);
+  ASSERT_TRUE(fabs(test_character_mesh_signature(scene_model_content(&s, node2)) - original_signature) < 0.001);
+
+  const char *values2[] = {draft2, name, base_file};
+  bool second_preview = scene_model_preview_attributes(&s, node2, keys, values2, 3);
+  if (!second_preview && s.nissues) fprintf(stderr, "character preview second draft: %s\n", s.issues[s.nissues - 1].message);
+  ASSERT_TRUE(second_preview);
+  double preview2_signature = test_character_mesh_signature(scene_model_content(&s, node2));
+  ASSERT_TRUE(fabs(preview2_signature - preview_signature) > 0.001);
+  ASSERT_EQUAL(s.nmodelFiles, 2);
+  ASSERT_TRUE(scene_model_preview_attributes(&s, node, NULL, NULL, 0));
+  ASSERT_TRUE(fabs(test_character_mesh_signature(scene_model_content(&s, node)) - original_signature) < 0.001);
+  ASSERT_TRUE(fabs(test_character_mesh_signature(scene_model_content(&s, node2)) - preview2_signature) < 0.001);
+
+  const char *invalid_values[] = {invalid, name, base_file};
+  ASSERT_FALSE(scene_model_preview_attributes(&s, node, keys, invalid_values, 3));
+  ASSERT_TRUE(fabs(test_character_mesh_signature(scene_model_content(&s, node)) - original_signature) < 0.001);
+  ASSERT_TRUE(fabs(test_character_mesh_signature(scene_model_content(&s, node2)) - preview2_signature) < 0.001);
+  ASSERT_EQUAL(s.nmodelFiles, 2);
+  ASSERT_TRUE(scene_model_clear_previews(&s));
+  ASSERT_TRUE(fabs(test_character_mesh_signature(scene_model_content(&s, node2)) - original_signature) < 0.001);
+  ASSERT_EQUAL(s.nmodelFiles, 1);
+  scene_free(&s);
+  test_env_shutdown();
+
+  const char *point_x_text = getenv("SCENER_CHARACTER_TEST_POINT_X");
+  const char *point_y_text = getenv("SCENER_CHARACTER_TEST_POINT_Y");
+  ASSERT_NOT_NULL(point_x_text);
+  ASSERT_NOT_NULL(point_y_text);
+  double point_x = strtod(point_x_text, NULL), point_y = strtod(point_y_text, NULL);
+  char one_model[2048], spec_path[1200], drawing_path[1200];
+  snprintf(one_model, sizeof(one_model),
+      "<scene><sun dir='0 -1 0'/><model name='Character' plugin='character' characters='%s' character='%s' body='%s' atlas='256'/></scene>",
+      base, name, base_file);
+  scene_doc_t doc = {0};
+  app_state_t app = {.docs = &doc, .active_doc = &doc};
+  test_env_init();
+  g_app = &app;
+  ui_update_screen_size(1024 * UI_WINDOW_SCALE, 768 * UI_WINDOW_SCALE);
+  ASSERT_TRUE(window_test_load(&doc.scene, one_model));
+  snprintf(spec_path, sizeof(spec_path), "%s/%s.json", base, name);
+  snprintf(drawing_path, sizeof(drawing_path), "%s/%s.jpg", base, name);
+  uint8_t *before = NULL;
+  size_t before_size = 0;
+  ASSERT_TRUE(test_read_bytes(spec_path, &before, &before_size));
+  app.chrome_win = create_application_chrome("Character Test", scener_menubar_proc,
+      kMenus, kNumMenus, scener_toolbar_proc, &scener_application_toolbar, 0);
+  ASSERT_NOT_NULL(app.chrome_win);
+  app.main_toolbar_win = app_chrome_toolbar(app.chrome_win);
+  app.command_panel_win = create_command_panel_window();
+  ASSERT_NOT_NULL(app.command_panel_win);
+  ASSERT_TRUE(scener_panels_select("character"));
+  window_t *tabs = get_window_item(app.command_panel_win, ID_COMMAND_PANEL_COMMAND_TABS);
+  int character_tab = (int)send_message(tabs, tcGetSelection, 0, NULL);
+  window_t *page = (window_t *)send_message(tabs, tcGetPage, (uint32_t)character_tab, NULL);
+  ASSERT_NOT_NULL(page);
+  window_t *controls[7] = {0};
+  int control_count = 0;
+  for (window_t *control = page->children; control && control_count < 7; control = control->next)
+    controls[control_count++] = control;
+  ASSERT_EQUAL(control_count, 7);
+  window_t *scope = controls[2], *canvas = controls[3], *status = controls[4];
+  window_t *save = controls[5], *discard = controls[6];
+  send_message(scope, cbSetCurrentSelection, 2, NULL); /* show body points in the front sheet column */
+  send_message(page, evCommand, MAKEDWORD(scope->id, cbSelectionChange), scope);
+  layout_arrange_t arrange = {.rect = R(0, 0, 720, 600)};
+  send_message(page, evArrange, 0, &arrange);
+  bitmap_t *drawing = bitmap_load(drawing_path);
+  ASSERT_NOT_NULL(drawing);
+  isize16_t image_size = bitmap_size(drawing);
+  irect16_t canvas_size = get_client_rect(canvas);
+  int source_width = image_size.w / 3;
+  float scale = fminf((float)canvas_size.w / source_width, (float)canvas_size.h / image_size.h);
+  int draw_width = (int)lroundf(source_width * scale), draw_height = (int)lroundf(image_size.h * scale);
+  int px = (canvas_size.w - draw_width) / 2 + (int)lround(point_x * draw_width / source_width);
+  int py = (canvas_size.h - draw_height) / 2 + (int)lround(point_y * draw_height / image_size.h);
+  bitmap_free(drawing);
+
+  send_message(canvas, evLeftButtonDown, MAKEDWORD(px, py), NULL);
+  send_message(canvas, evLeftButtonUp, MAKEDWORD(px, py), NULL);
+  test_click(save);
+  uint8_t *after = NULL;
+  size_t after_size = 0;
+  ASSERT_TRUE(test_read_bytes(spec_path, &after, &after_size));
+  ASSERT_EQUAL(after_size, before_size);
+  ASSERT_TRUE(memcmp(after, before, before_size) == 0);
+  free(after);
+
+  send_message(canvas, evLeftButtonDown, MAKEDWORD(px, py), NULL);
+  send_message(canvas, evMouseMove, MAKEDWORD(px + 1, py + 1), NULL);
+  send_message(canvas, evLeftButtonUp, MAKEDWORD(px + 1, py + 1), NULL);
+  ASSERT_TRUE(strstr(status->title, "Preview rebuilt") != NULL);
+  test_click(save);
+  uint8_t *saved = NULL;
+  size_t saved_size = 0;
+  ASSERT_TRUE(test_read_bytes(spec_path, &saved, &saved_size));
+  ASSERT_TRUE(saved_size != before_size || (saved_size == before_size && memcmp(saved, before, before_size) != 0));
+  ASSERT_FALSE(doc.modified);
+
+  send_message(canvas, evLeftButtonDown, MAKEDWORD(px + 1, py + 1), NULL);
+  send_message(canvas, evMouseMove, MAKEDWORD(px + 2, py + 2), NULL);
+  send_message(canvas, evLeftButtonUp, MAKEDWORD(px + 2, py + 2), NULL);
+  ASSERT_TRUE(strstr(status->title, "Preview rebuilt") != NULL);
+  test_click(discard);
+  after = NULL;
+  ASSERT_TRUE(test_read_bytes(spec_path, &after, &after_size));
+  ASSERT_EQUAL(after_size, saved_size);
+  ASSERT_TRUE(memcmp(after, saved, saved_size) == 0);
+  free(after);
+  free(saved);
+  free(before);
+  destroy_window(app.command_panel_win);
+  scene_free(&doc.scene);
+  destroy_window(app.chrome_win);
+  test_env_shutdown();
   PASS();
 }
 
@@ -1837,8 +2111,12 @@ static void test_mocap_retarget(void){
 
 int main(void) {
   TEST_START("scener input and command state");
+  setenv("SCENER_PANEL_PATH", "build/panels", 1);
+  setenv("SCENER_MODEL_PATH", "build/models", 1);
   test_tool_commands_share_document_state();
   test_command_panel_properties_follow_editor_state();
+  test_plugin_page_edits_models();
+  test_character_preview_uses_temporary_spec();
   test_prefab_files_open_as_documents();
   test_device_screen_geometry_and_assets();
   test_cone_normals_follow_slope();

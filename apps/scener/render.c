@@ -27,6 +27,7 @@
 #include <string.h>
 #include "simplegl.h"
 #include "shader.h"
+#include "model.h"
 #include <orion/kernel/renderer.h>
 
 #define MAX_BATCH_VERTS 65536
@@ -501,15 +502,22 @@ static void shadow_bounds(vec3 mlo, vec3 mhi, vec3 llo, vec3 lhi, vec3 o, vec3 *
 /* Shadow volumes as Doom 3 keeps them: per (light, caster) only indices into the caster's own vertices,
    built the first time a view needs the pair and kept until the scene says its volumes are stale. */
 typedef struct { int chunk, first, sides, capChunk, capFirst, caps; } shadow_part_t;   /* sides < 0: not built yet; caps < 0: not built (only z-fail needs them) */
-static shadow_part_t *s_part; static int s_partLights, s_partObjs; static const Scene *s_partScene; static unsigned s_partRev;
+static shadow_part_t *s_part; static int s_partLights, s_partObjs; static const Scene *s_partScene; static unsigned s_partRev, s_partPose;
 static void shadow_cache_sync(Scene *s) {
-    if (s_partScene == s && s_partRev == s->shadowRev && s_partLights == s->nlights && s_partObjs == s->nobjs) return;
+    if (s_partScene == s && s_partRev == s->shadowRev && s_partLights == s->nlights && s_partObjs == s->nobjs) {
+        if (s_partPose == s->poseRev) return;
+        vcache_index_reset_moving();   /* models moved and nothing else did */
+        for (int oi = 0; oi < s->nobjs; oi++) if (s->objs[oi].mesh && s->objs[oi].mesh->moving)
+            for (int li = 0; li < s->nlights; li++) { shadow_part_t *p = &s_part[(size_t)li * (size_t)s->nobjs + (size_t)oi]; p->sides = p->caps = -1; }
+        s_partPose = s->poseRev;
+        return;
+    }
     vcache_index_reset();
     free(s_part);
     size_t n = (size_t)s->nlights * (size_t)s->nobjs;
     s_part = malloc((n ? n : 1) * sizeof(shadow_part_t));
     for (size_t i = 0; i < n; i++) { s_part[i].sides = -1; s_part[i].caps = -1; }
-    s_partLights = s->nlights; s_partObjs = s->nobjs; s_partScene = s; s_partRev = s->shadowRev;
+    s_partLights = s->nlights; s_partObjs = s->nobjs; s_partScene = s; s_partRev = s->shadowRev; s_partPose = s->poseRev;
 }
 
 /* Where the light's rays start, for the shadow shader: a sun stands far away against its direction. */
@@ -534,8 +542,8 @@ static void prepare_shadow_part(Scene *s, int li, int oi, int zfail) {
     mat4 inv = mat4_affine_inverse(o->model);
     unsigned *ix; int sides;
     int n = build_shadow_indices(o->mesh, mat4_xform_point(inv, L->pos), mat4_xform_dir(inv, L->dir), L->isDirectional, &ix, &sides);
-    if (p->sides < 0) p->sides = vcache_index_alloc(ix, sides, &p->chunk, &p->first);
-    if (zfail && p->caps < 0) p->caps = vcache_index_alloc(ix + sides, n - sides, &p->capChunk, &p->capFirst);
+    if (p->sides < 0) p->sides = vcache_index_alloc(ix, sides, o->mesh->moving, &p->chunk, &p->first);
+    if (zfail && p->caps < 0) p->caps = vcache_index_alloc(ix + sides, n - sides, o->mesh->moving, &p->capChunk, &p->capFirst);
     free(ix);
 }
 
@@ -581,7 +589,7 @@ static void shadow_pass_end(void) {
 /* ---- the frame's draw lists (front end output) ---- */
 
 /* Objects of one model and one render state, drawn in one instanced call. */
-typedef struct { Mesh *mesh; int mirrored, ramp, tex, first, count; } batch_t;
+typedef struct { Mesh *mesh; int mirrored, ramp; model_image_t *image; int first, count; } batch_t;
 typedef struct { int obj, zfail; ScreenRect rect; } caster_t;
 typedef struct { int active, batchFirst, batchCount, castFirst, castCount; ScreenRect scissor; } light_work_t;
 
@@ -598,7 +606,7 @@ static int batch_key_cmp(const void *pa, const void *pb) {
     if (a->mesh != b->mesh) return a->mesh->serial < b->mesh->serial ? -1 : 1;
     if (a->mirrored != b->mirrored) return a->mirrored - b->mirrored;
     if (a->ramp != b->ramp) return a->ramp - b->ramp;
-    if (a->texIndex != b->texIndex) return a->texIndex - b->texIndex;
+    if (a->image != b->image) return (a->image ? a->image->serial : 0) - (b->image ? b->image->serial : 0);
     return ia - ib;   /* scene order within a batch, so equal depths resolve the same way every run */
 }
 
@@ -615,11 +623,12 @@ static int add_batches(Scene *s, int *idx, int n, int *count) {
     for (int i = 0; i < n; i++) {
         SceneObj *o = &s->objs[idx[i]];
         batch_t *last = s_nbatch > first ? &s_batch[s_nbatch - 1] : NULL;
-        if (!last || last->mesh != o->mesh || last->mirrored != o->mirrored || last->ramp != o->ramp || last->tex != o->texIndex) {
-            batch_t b = { o->mesh, o->mirrored, o->ramp, o->texIndex, s_ninst, 0 };
+        if (!last || last->mesh != o->mesh || last->mirrored != o->mirrored || last->ramp != o->ramp || last->image != o->image) {
+            batch_t b = { o->mesh, o->mirrored, o->ramp, o->image, s_ninst, 0 };
             DA_PUSH(s_batch, s_nbatch, s_cbatch, b);
             last = &s_batch[s_nbatch - 1];
             vcache_prepare_mesh(o->mesh);
+            if (o->image) model_image_texture(o->image);
         }
         shader_fill_instance(s_inst + (size_t)s_ninst * SHADER_INSTANCE_FLOATS, o);
         s_ninst++; last->count++;
@@ -662,11 +671,7 @@ static void draw_batches(Scene *s, int first, int count, int ramps) {
         batch_t *b = &s_batch[i];
         if (b->mirrored) glFrontFace(GL_CW);   /* a mirroring matrix turns the faces around */
         shader_set_ramp(ramps && b->ramp >= 0 ? s->ramps[b->ramp].shade : NULL);
-#ifdef SCENER_USE_TEXTURES
-        shader_set_texture(b->tex >= 0 ? s->materialTextures[b->tex] : s->whiteTexture);
-#else
-        (void)s;
-#endif
+        shader_set_image(b->image ? b->image->texture : 0);
         shader_draw_instances(b->mesh, b->first, b->count);
         if (b->mirrored) glFrontFace(GL_CCW);
     }
@@ -765,7 +770,7 @@ static void render_screen_feed(ScreenTexture *t,float sceneTime,int flags) {
     glGetIntegerv(GL_RENDERBUFFER_BINDING,&buffer);
     glActiveTexture(GL_TEXTURE0);
     if(t->framebuffer || screen_feed_target(t)){
-        if(!t->texturesReady){ scene_init_textures(feed); t->texturesReady=1; }
+        t->texturesReady=1;
         glBindFramebuffer(GL_FRAMEBUFFER,t->framebuffer);
         glDisable(GL_SCISSOR_TEST);
         mat4 projection=scene_camera_projection(feed->camFov,feed->camOrtho,

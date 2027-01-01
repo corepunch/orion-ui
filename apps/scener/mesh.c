@@ -44,6 +44,8 @@
 /* Meshes are freed where no GL context may be current (loading, --check), so the vertex cache only
    learns of it here and releases the range on its next frame. */
 static int *s_retired; static int s_nretired,s_cretired;
+int mesh_next_serial(void){ static int serial; return ++serial; }   /* a stable order for sorting draws */
+
 int mesh_gpu_take_retired(int **chunks){
     int n=s_nretired;
     *chunks=malloc(sizeof(int)*(size_t)(n+1));

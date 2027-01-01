@@ -7,7 +7,7 @@
 #include <string.h>
 #include <ctype.h>
 #include "simplegl.h"
-#include "materials.h"
+#include "model.h"
 #include "reel.h"
 
 static void scene_text_font_free(struct SceneTextFonts *fonts);
@@ -666,6 +666,9 @@ void scene_free(Scene *s){
 		free(s->objs[i].shadowParts);
 	}
 	free(s->models); s->models=NULL; s->nmodels=s->cmodels=0;
+	model_files_free(s); free(s->modelPlays);   /* after the objects, which borrow its meshes */
+	for(int i=0;i<s->nmodelPreviews;i++){free(s->modelPreviews[i].key);free(s->modelPreviews[i].value);}
+	free(s->modelPreviews);s->modelPreviews=NULL;s->nmodelPreviews=s->cmodelPreviews=0;
 	for(int i=0;i<s->nlights;i++) shadow_volume_release(&s->svols[i]);
 	for(int i=0;i<s->nshapes;i++) shape2d_free(&s->shapes[i]);
 	for(int i=0;i<s->nnegativeProfiles;i++) shape2d_free(&s->negativeProfiles[i].profile);
@@ -708,6 +711,9 @@ static Material* find_material(Scene*s, const char*id){
 	return NULL;
 }
 
+/* The scene time, for everything that places content by it. A view that never asks is not rebuilt when time moves. */
+static float scene_clock(Scene *s){ s->clockRead=1; return s->time; }
+
 static unsigned long long mesh_content_hash(const Mesh *m){
 	unsigned long long h=1469598103934665603ULL;
 	const unsigned char *p=(const unsigned char*)m->verts; size_t n=(size_t)m->nverts*sizeof(Vertex);
@@ -735,7 +741,7 @@ static Mesh *scene_share_mesh(Scene *s,Mesh *mesh,int castsShadow){
 	mesh_compute_face_normals(m);
 	if(castsShadow) mesh_build_edges(m);
 	mesh_shrink(m);
-	static int serial; m->hash=h; m->refs=1; m->serial=++serial;   /* serial: a stable order for sorting draws */
+	m->hash=h; m->refs=1; m->serial=mesh_next_serial();
 	DA_PUSH(s->models,s->nmodels,s->cmodels,m);
 	return m;
 }
@@ -754,14 +760,20 @@ static void scene_obj_set_matrix(SceneObj *o,mat4 M){
 	o->mirrored=det<0;
 }
 
+static void scene_place_mesh(Scene *s,Mesh *mesh,mat4 M,vec3 color,float shin,int castsShadow,int renderable,int unlit);
+
 void scene_add_obj(Scene *s, Mesh mesh, mat4 M, mat4 R, vec3 color, float shin, int castsShadow, int renderable, int unlit){
 	(void)R;
 	if(s->activeGradient.on) mesh_gradient_param(&mesh, &s->activeGradient);
 	/* A wrapped group's objects are baked into its frame: a bend is not a matrix, so they share no model. */
 	if(s->wrapRadius!=0){ mesh_wrap(&mesh,mat4_mul(s->wrapInv,M),s->wrapRadius,s->wrapStep); M=s->wrapM; }
 	if(castsShadow && !mesh.twoSided && mesh_signed_volume(&mesh) < 0.0f) mesh_flip_winding(&mesh);   /* a solid model winds outward; mirroring is the matrix's */
+	scene_place_mesh(s,scene_share_mesh(s,&mesh,castsShadow),M,color,shin,castsShadow,renderable,unlit);
+}
+
+static void scene_place_mesh(Scene *s,Mesh *mesh,mat4 M,vec3 color,float shin,int castsShadow,int renderable,int unlit){
 	SceneObj o={0};
-	o.mesh=scene_share_mesh(s,&mesh,castsShadow);
+	o.mesh=mesh;
 	scene_obj_set_matrix(&o,M);
 	o.color=color; o.shininess=shin; o.ramp=s->activeRamp; o.castsShadow=castsShadow;
 	o.specular=s->activeSpecular; o.metallic=s->activeMetallic;
@@ -772,7 +784,6 @@ void scene_add_obj(Scene *s, Mesh mesh, mat4 M, mat4 R, vec3 color, float shin, 
 	o.sanityFloor=s->sanityFloorActive; o.sanityCheck=s->sanityCheckActive;
 	o.editNode=s->activeEditNode; o.editMatrix=s->activeEditMatrix;
 	o.sourceNode=s->activeSourceNode; o.record=s->activeRecord;
-	o.texIndex=s->activeTexIndex;
 	o.screenTexture=s->activeScreenTexture>=0&&s->activeScreenTexture<s->nscreenTextures?s->activeScreenTexture:-1;
 	scene_obj_update_bounds(&o);
 	DA_PUSH(s->objs,s->nobjs,s->cobjs,o);
@@ -1119,6 +1130,7 @@ static void parse_mesh(Scene *s,XmlNode *n,mat4 M,mat4 R,mat4 parentM,vec3 pos,v
 }
 
 #include "scene_generator.h"
+#include "scene_model.h"
 
 #define SURFACE_DEFAULT_SEGMENTS 24
 #define SURFACE_MAX_SEGMENTS 512
@@ -2122,7 +2134,7 @@ static void add_negative_profile_openings(Scene *s,mat4 wallM,float L,float H,fl
 	}
 }
 
-typedef struct { vec3 color; float shin; int texture, ramp; } surface_material_t;
+typedef struct { vec3 color; float shin; int ramp; } surface_material_t;
 
 static surface_material_t surface_material(Scene *s,XmlNode *n,const char *prefix,surface_material_t fallback){
 	char key[SURFACE_NAME_CAPACITY];
@@ -2130,7 +2142,7 @@ static surface_material_t surface_material(Scene *s,XmlNode *n,const char *prefi
 	const char *name=xml_attr(n,key,NULL);
 	Material *m=find_material(s,name);
 	if(name&&!m&&!s->prefabDocument) scene_issue(s,SCENE_ISSUE_ERROR,"material",node_file(s,n),n->line,"<%s> uses undefined %s '%s'",n->tag,key,name);
-	if(m){ fallback.color=m->color; fallback.shin=m->shininess; fallback.texture=materials_index_for_name(m->id); fallback.ramp=m->ramp; }
+	if(m){ fallback.color=m->color; fallback.shin=m->shininess; fallback.ramp=m->ramp; }
 	snprintf(key,sizeof(key),"%sColor",prefix);
 	fallback.color=xml_attr_v3(n,key,fallback.color);
 	return fallback;
@@ -2138,9 +2150,9 @@ static surface_material_t surface_material(Scene *s,XmlNode *n,const char *prefi
 
 static void surface_add(Scene *s,Mesh mesh,mat4 M,mat4 R,surface_material_t material,int shadow,int visible,int unlit){
 	if(!mesh.ntris){ mesh_free(&mesh); return; }
-	int texture=s->activeTexIndex, ramp=s->activeRamp; s->activeTexIndex=material.texture; s->activeRamp=material.ramp;
+	int ramp=s->activeRamp; s->activeRamp=material.ramp;
 	scene_add_obj(s,mesh,M,R,material.color,material.shin,shadow,visible,unlit);
-	s->activeTexIndex=texture; s->activeRamp=ramp;
+	s->activeRamp=ramp;
 }
 
 static Shape2D wall_opening_profile(const Opening *o,float length){
@@ -2200,7 +2212,7 @@ static void parse_wall(Scene *s,XmlNode *n,mat4 M,mat4 R,mat4 parentM,vec3 pos,v
 		shape2d_free(&op[i].profile);
 	}
 	free(op);
-	surface_material_t base={color,shin,s->activeTexIndex,s->activeRamp};
+	surface_material_t base={color,shin,s->activeRamp};
 	wall_band(s,M,R,L,0,lower,T,0,holes,nholes,surface_material(s,n,"lower",base),castsShadow,renderable,unlit);
 	wall_band(s,M,R,L,lower,H,T,0,holes,nholes,surface_material(s,n,"upper",base),castsShadow,renderable,unlit);
 	surface_material_t trim=surface_material(s,n,"trim",base);
@@ -2276,7 +2288,7 @@ static void parse_floor(Scene *s,XmlNode *n,mat4 M,mat4 R,mat4 parentM,vec3 pos,
 	double rows=ceil((double)depth/step)+2,columns=ceil((double)width/across)+2;
 	valid&=isfinite(rows)&&isfinite(columns)&&rows*columns<=FLOOR_MAX_CELLS;
 	if(!valid){ fprintf(stderr,"[scener] floor: invalid style/dimensions, children, colorVariation, missing, heightVariation or cell count (limit %d)\n",FLOOR_MAX_CELLS); return; }
-	surface_material_t base={color,shin,s->activeTexIndex,s->activeRamp};
+	surface_material_t base={color,shin,s->activeRamp};
 	surface_material_t grout=surface_material(s,n,"grout",base);
 	surface_add(s,gen_box(width,thickness-tileDepth,depth),mat4_mul(M,mat4_translate(v3(0,-(thickness+tileDepth)/2,0))),R,grout,castsShadow,renderable,unlit);
 	mat4 plane=mat4_rot_xyz(v3(FLOOR_PLANE_ROTATION,0,0));
@@ -2454,8 +2466,8 @@ static void parse_route(Scene *s,XmlNode *n,mat4 M,mat4 R,mat4 parentM,vec3 pos,
 				color,shin,castsShadow,renderable,unlit);
 		}
 	}
-	if(period>0&&s->time>=phase){
-		float u=fmodf(s->time-phase,period)/period/travel;
+	if(period>0&&scene_clock(s)>=phase){
+		float u=fmodf(scene_clock(s)-phase,period)/period/travel;
 		if(u>=1) return;
 		vec3 p=route_at(&samples,u*shaft,NULL);
 		float size=pulseRadius*fminf(1,fminf(u,1-u)/ROUTE_PULSE_EASE_PORTION);
@@ -2990,6 +3002,7 @@ static const struct {
 	{ "shape",    parse_shape_node },
 	{ "mesh",     parse_mesh },
 	{ "generator", parse_generator },
+	{ "model",    parse_model },
 	{ "surface",  parse_surface },
 	{ "screen",   parse_screen },
 	{ "decal",    parse_decal },
@@ -3050,10 +3063,10 @@ static void sample_transform_keys(Scene *s,XmlNode *n,vec3 *pos,vec3 *rot,vec3 *
 				"<transform-key> needs increasing nonnegative times, valid vector offsets, positive scale and a known ease");
 			continue;
 		}
-		if(t==0||s->time>=t){
+		if(t==0||scene_clock(s)>=t){
 			sampledPos=nextPos; sampledRot=nextRot; sampledScale=nextScale;
 		}else if(!sampled){
-			float u=fminf(1,fmaxf(0,(s->time-previous)/(t-previous)));
+			float u=fminf(1,fmaxf(0,(scene_clock(s)-previous)/(t-previous)));
 			u=reel_ease(ease,u);
 			sampledPos=lerp(prevPos,nextPos,u); sampledRot=lerp(prevRot,nextRot,u);
 			sampledScale=lerp(prevScale,nextScale,fminf(1,fmaxf(0,u)));
@@ -3065,6 +3078,14 @@ static void sample_transform_keys(Scene *s,XmlNode *n,vec3 *pos,vec3 *rot,vec3 *
 	*pos=vadd(*pos,cvt3ds(s,vscale(sampledPos,1.0f/CM_PER_METRE)));
 	*rot=vadd(*rot,cvt3ds(s,sampledRot));
 	*scale=v3(scale->x*sampledScale.x,scale->y*sampledScale.y,scale->z*sampledScale.z);
+}
+
+/* Material names a scene may use without defining them. Those without a preset keep the shape's own colour. */
+static int material_name_known(const char *name){
+	static const char *names[]={"wood","concrete","stone","brick","metal","plaster","marble","fabric","bronze","iron","brass","copper",
+		"glass","wall","dark_wood","sawdust","floor","ceiling","paper"};
+	for(size_t i=0;i<sizeof(names)/sizeof(names[0]);i++) if(!strcmp(names[i],name)) return 1;
+	return 0;
 }
 
 static void parse_nodes(Scene *s, XmlNode *parent, mat4 parentM, mat4 parentR){
@@ -3149,9 +3170,8 @@ static void parse_nodes(Scene *s, XmlNode *parent, mat4 parentM, mat4 parentR){
 		const char *matName = xml_attr(n,"material",NULL);
 		Material *mat = find_material(s, matName);
 		/* An open prefab takes its materials from whichever scene places it. */
-		if(matName && !mat && materials_index_for_name(matName)<0 && !s->prefabDocument)
+		if(matName && !mat && !material_name_known(matName) && !s->prefabDocument)
 			scene_issue(s,SCENE_ISSUE_ERROR,"material",node_file(s,n),n->line,"<%s> uses undefined material '%s'",tag,matName);
-		s->activeTexIndex = materials_index_for_name(mat ? mat->id : matName);
 		s->activeRamp = mat ? mat->ramp : -1;
 		vec3 color = xml_attr(n,"color",NULL) || !mat ? xml_attr_v3(n,"color",v3(0.8f,0.8f,0.8f)) : mat->color;   /* the shape's own colour wins */
 		int tint=xml_attr_i(n,"tint",0);
@@ -3199,7 +3219,7 @@ static void sample_camera_keys(Scene *s, XmlNode *n, Camera *cam){
       scene_issue(s,SCENE_ISSUE_ERROR,"camera",node_file(s,key),key->line,"camera %s needs increasing nonnegative key times, got %g after %g",cam->name,end,start);
       continue;
     }
-    float u=end==start ? 1 : fminf(1,fmaxf(0,(s->time-start)/(end-start)));
+    float u=end==start ? 1 : fminf(1,fmaxf(0,(scene_clock(s)-start)/(end-start)));
     if(xml_attr_i(key,"ease",0)) u=u*u*(3-2*u);
     if(xml_attr(key,"pos",NULL)) cam->pos=lerp(cam->pos,cvt3ds(s,xml_attr_v3_cm(key,"pos",v3(0,0,0))),u);
     if(xml_attr(key,"look",NULL)) cam->look=lerp(cam->look,cvt3ds(s,xml_attr_v3_cm(key,"look",v3(0,0,0))),u);
@@ -3618,6 +3638,7 @@ static void scene_clear_view(Scene *s){
 		free(s->objs[i].shadowParts);
 	}
 	free(s->models); s->models=NULL; s->nmodels=s->cmodels=0;
+	free(s->modelPlays); s->modelPlays=NULL; s->nmodelPlays=s->cmodelPlays=0; s->clockRead=0;
 	for(int i=0;i<s->nlights;i++) if(s->svols) shadow_volume_release(&s->svols[i]);
 	for(int i=0;i<s->nshapes;i++) shape2d_free(&s->shapes[i]);
 	for(int i=0;i<s->nnegativeProfiles;i++) shape2d_free(&s->negativeProfiles[i].profile);
@@ -3825,7 +3846,7 @@ static int load_scene_impl(const char *path, Scene *s,int isScreenFeed){
 	memset(s,0,sizeof(*s));
 	s->isScreenFeed=isScreenFeed;
 	s->selectedObj=-1; s->editMode=EDIT_W_MOVE;
-	s->activeTexIndex=-1; s->activeRamp=-1; s->activeGradient=gradient_default(); s->nactiveMaps=0; s->activeSpecular=DEFAULT_SPECULAR; s->activeMetallic=0;
+	s->activeRamp=-1; s->activeGradient=gradient_default(); s->nactiveMaps=0; s->activeSpecular=DEFAULT_SPECULAR; s->activeMetallic=0;
 	s->activeScreenTexture=-1;
 	strncpy(s->scenePath,path,sizeof(s->scenePath)-1);
 	const char *content=strstr(path,"/scenes/");
@@ -3953,7 +3974,8 @@ int scene_rig_joint_world(Scene *s,mat4 *matrix){
 void scene_set_time(Scene *s,float seconds){
 	if(!s || !isfinite(seconds)){ fprintf(stderr,"[scener] rejected scene time %g\n",seconds); fflush(stderr); return; }
 	s->time=seconds;
-	scene_rebuild_view(s);
+	if(s->clockRead || !s->objs) scene_rebuild_view(s);
+	else models_set_time(s);
 }
 
 /* One line per posed joint, world centimetres, for checking poses and contacts by number. */
@@ -4615,15 +4637,6 @@ void gizmo_apply_drag(Scene *s,int mX,int mY,int W,int H,
 	gizmo_apply_drag_snap(s,mX,mY,W,H,camPos,camRight,camUp,camLook,camFov,false,false);
 }
 
-void scene_init_textures(Scene *s){
-#ifdef SCENER_USE_TEXTURES
-	materials_init(s->materialTextures);
-	s->whiteTexture=materials_create_white_texture();
-#else
-	(void)s;
-#endif
-}
-
 void scene_free_textures(Scene *s){
 	for(int i=0;i<s->nscreenTextures;i++){
 		ScreenTexture *t=&s->screenTextures[i];
@@ -4634,8 +4647,5 @@ void scene_free_textures(Scene *s){
 		t->texture=t->framebuffer=t->depth=0;
 		t->texturesReady=t->rendered=t->targetFailed=0;
 	}
-#ifdef SCENER_USE_TEXTURES
-	materials_free(s->materialTextures);
-	glDeleteTextures(1,&s->whiteTexture);
-#endif
+	model_files_free_textures(s);
 }

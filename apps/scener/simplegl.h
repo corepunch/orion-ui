@@ -7,10 +7,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* Define SCENER_USE_TEXTURES to enable procedural texture generation and
-   shader texture sampling.  Disabled by default — no textures are used. */
-/* #define SCENER_USE_TEXTURES */
-
 #define M_PIf 3.14159265358979323846f
 #define SCENER_NEAR 0.1f   /* perspective clip planes, renderer units */
 #define SCENER_FAR 1000.0f
@@ -108,8 +104,10 @@ typedef struct {
 	unsigned gpuVertex,gpuIndex;   /* where in that chunk its vertices start, and its indices (bytes) */
 	int gpuWide;                   /* 32-bit indices (more than 65536 vertices); else 16-bit */
 	int refs,serial; unsigned long long hash; /* a shared model (scene_add_obj): objects using it, content hash */
+	int moving,rev,gpuRev;         /* posed every frame (model_part_lend): counts its poses, and which one the GPU has */
 	int twoSided;                  /* a sheet drawn from both sides: encloses nothing, so its winding is never corrected */
 } Mesh;
+int mesh_next_serial(void);
 int mesh_gpu_take_retired(int **chunks); /* the vertex cache chunks (+1) of meshes freed since the last call */
 
 typedef struct {
@@ -221,8 +219,9 @@ typedef struct { float x,y,z,w; } ShadowVertex;
 typedef struct { ShadowVertex *verts; int nverts,cverts; int *obj,*first,*count; int nranges; } ShadowVolume;
 /* An object is a model shared with every object of the same geometry, placed by its own matrix, as a Doom 3
    entity places a render model; bmin/bmax are its world bounds. */
-typedef struct { Mesh *mesh; mat4 model,normalM; int mirrored; vec3 bmin,bmax; vec3 color; float shininess,specular,metallic; /* specular: Blender-style level, F0 = 0.08 * specular (0.5 gives 4%); metallic 0..1 tints the reflection with the colour and drops the diffuse */ int ramp; gradient_t gradient; /* colour multipliers from..to by Vertex.g, when on */ int castsShadow,renderable,unlit,sanityIgnore,sanityFloor,sanityCheck; void *editNode,*sourceNode; int record; mat4 editMatrix; ShadowVolume *shadowParts; int nshadowParts; int texIndex,screenTexture; int mapFirst,mapCount; /* its maps: Scene.maps[mapFirst..] */ int decal,decalMode; float decalOpacity; /* <decal>: image index + 1 (0 = not a decal), DECAL_MULTIPLY or DECAL_OVER, alpha scale */ } SceneObj;
+typedef struct { Mesh *mesh; mat4 model,normalM; int mirrored; vec3 bmin,bmax; vec3 color; float shininess,specular,metallic; /* specular: Blender-style level, F0 = 0.08 * specular (0.5 gives 4%); metallic 0..1 tints the reflection with the colour and drops the diffuse */ int ramp; gradient_t gradient; /* colour multipliers from..to by Vertex.g, when on */ int castsShadow,renderable,unlit,sanityIgnore,sanityFloor,sanityCheck; void *editNode,*sourceNode; int record; mat4 editMatrix; ShadowVolume *shadowParts; int nshadowParts; struct model_image_s *image; /* base colour by Vertex.u,v; NULL for none */ int play,playPart; /* Scene.modelPlays index + 1 when a clip moves it, and its part of the file */ int screenTexture; int mapFirst,mapCount; /* its maps: Scene.maps[mapFirst..] */ int decal,decalMode; float decalOpacity; /* <decal>: image index + 1 (0 = not a decal), DECAL_MULTIPLY or DECAL_OVER, alpha scale */ } SceneObj;
 enum { DECAL_MULTIPLY, DECAL_OVER };
+typedef struct model_image_s model_image_t;
 struct Scene;
 struct SceneTextFonts;
 typedef struct {
@@ -246,6 +245,7 @@ typedef struct { int severity; char kind[SCENE_ISSUE_KIND_CAPACITY]; char file[S
 /* One per authored scene node and per prefab instance (also nested ones) in the built view;
    objects point at their innermost record, so bounds and diagnostics name what the author wrote. */
 typedef struct { void *node; int parent; mat4 transform; } SceneRecord;
+typedef struct { void *node; char *key, *value; } scene_model_preview_t;
 typedef struct { char name[32]; char ref[SCENE_PREFAB_PATH_CAPACITY]; mat4 transform, rotMatrix; } InstanceDef;
 typedef struct { mat4 transform; Shape2D profile; float depth; } negative_profile_t;
 typedef struct { mat4 transform; vec3 size; } NegativeBox;
@@ -315,6 +315,11 @@ typedef struct Scene {
 	RigTargetStatus *rigTargets; int nrigTargets, crigTargets;
 	RigJointWorld *rigJointWorlds; int nrigJointWorlds, crigJointWorlds;
 	struct MocapSource *mocap; int nmocap, cmocap; /* loaded BVH clips, kept across rebuilds */
+	struct model_play_s *modelPlays; int nmodelPlays, cmodelPlays; /* the clips of this view */
+	unsigned poseRev; /* bumped when models alone moved: only their shadow volumes are stale */
+	int clockRead; /* something in this view was placed by the scene time, so a new time needs a new view */
+	struct model_file_s **modelFiles; int nmodelFiles, cmodelFiles; /* loaded glTF files, kept across rebuilds (model.h) */
+	scene_model_preview_t *modelPreviews; int nmodelPreviews, cmodelPreviews; /* transient plugin editor attributes, scoped to this Scene */
 	char activeCamera[MAX_CAMERA_NAME];
 	char checkCamera[MAX_CAMERA_NAME]; /* names the camera whose view a geometry check is reporting */
 	float time; /* seconds on the scene timeline; drives gaits, clips and layers */
@@ -324,19 +329,16 @@ typedef struct Scene {
 	int prefabDocument;
 	void *sceneRoot, *editRoot, *selectedNode, *activeEditNode;
 	mat4 activeEditMatrix;
-	int activeTexIndex;
 	float activeSpecular,activeMetallic; /* of the shape being placed */
 	gradient_t activeGradient; /* gradient of the shape being placed */
 	map_t activeMaps[MAP_MAX]; int nactiveMaps; /* its maps */
-	int activeRamp; /* ramp of the material being placed, -1 for none; mirrors activeTexIndex */
+	int activeRamp; /* ramp of the material being placed, -1 for none */
 	const char *activeScreenImage;
 	int activeScreenTexture;
 	ScreenTexture *screenTextures; int nscreenTextures,cscreenTextures;
 	struct SceneTextFonts *textFonts;
 	int isScreenFeed;
 	int assetError;
-	unsigned int materialTextures[8];
-	unsigned int whiteTexture;
 	void *editStack[32]; int editDepth;
 	int selectedObj;
 	int editMode;
@@ -384,6 +386,14 @@ int scene_create_promo_shape(Scene *s,const char *tag,vec3 ground);
 int scene_is_prefab_mode(Scene *s);
 const char *scene_node_tag(const void *node);
 const char *scene_node_attr(const void *node,const char *name);
+int scene_set_node_attr(Scene *s,void *node,const char *key,const char *value); /* NULL removes it; rebuilds the view */
+void scene_select_node(Scene *s,void *node);
+void *scene_model_node(Scene *s,int index); /* NULL past the last <model> */
+const struct model_file_s *scene_model_content(Scene *s,void *node); /* NULL when it failed */
+int scene_reload_model(Scene *s,void *node);
+int scene_model_preview_attributes(Scene *s,void *node,const char *const *keys,const char *const *values,int count); /* transient source overrides; zero clears */
+int scene_model_clear_previews(Scene *s); /* restore source models after the document leaves the editor */
+const char *scene_model_folder(Scene *s,void *node); /* directory containing the scene element */
 int scene_node_attr_count(const void *node);
 const char *scene_node_attr_name(const void *node,int index);
 const char *scene_node_attr_value(const void *node,int index);
@@ -405,7 +415,6 @@ void scene_print_joints(Scene *s,FILE *out);
 int scene_locator_position(const Scene *s,const char *name,vec3 *out);
 int scene_joint_position(Scene *s,const char *instance,const char *joint,vec3 *out);
 void scene_get_bounds(Scene *s,vec3 *outMin,vec3 *outMax);
-void scene_init_textures(Scene *s);
 void scene_free_textures(Scene *s);
 /* Gizmo interaction helpers */
 int gizmo_pick_handle(Scene *s,vec3 rayOrigin,vec3 rayDir,vec3 camLook,float camFov,int vpW,int vpH);
