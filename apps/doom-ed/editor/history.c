@@ -6,6 +6,7 @@ enum { MAX_STEPS = 100, MAX_BYTES = 64 * 1024 * 1024 };
 
 typedef struct {
   int thing;
+  uint32_t picked_at_ms;
   char *source;
 } snapshot_script_t;
 
@@ -17,6 +18,9 @@ typedef struct {
   mapthing_t *things;
   int num_vertices, num_linedefs, num_sidedefs, num_sectors, num_things;
   inventory_t inventory;
+#ifdef DOOM_ED_LUA
+  uint32_t hunger_elapsed_ms, growth_clock_ms, growth_wait_ms;
+#endif
   snapshot_script_t *scripts;
   int num_scripts;
   size_t bytes;
@@ -53,6 +57,11 @@ static bool take_snapshot(const game_t *game, snapshot_t *s) {
   const map_data_t *map = &game->map;
   size_t bytes = sizeof(*s);
   *s = (snapshot_t){.inventory = game->inventory};
+#ifdef DOOM_ED_LUA
+  s->hunger_elapsed_ms = game->hunger_elapsed_ms;
+  s->growth_clock_ms = game->growth_clock_ms;
+  s->growth_wait_ms = game->growth_wait_ms;
+#endif
   bool ok = COPY(s, map, vertices) && COPY(s, map, linedefs) && COPY(s, map, sidedefs) &&
             COPY(s, map, sectors) && COPY(s, map, things);
 #ifdef DOOM_ED_LUA
@@ -62,6 +71,7 @@ static bool take_snapshot(const game_t *game, snapshot_t *s) {
   for (const resident_t *r = game->residents; ok && r; r = r->next) {
     snapshot_script_t *script = &s->scripts[s->num_scripts++];
     script->thing = r->index;
+    script->picked_at_ms = r->picked_at_ms;
     ok = (script->source = strdup(r->source)) != NULL;
     if (ok) bytes += strlen(r->source) + 1;
   }
@@ -101,11 +111,15 @@ static bool restore_snapshot(game_t *game, snapshot_t *s) {
       while (list) { resident_t *next = list->next; free(list); list = next; }
       return false;
     }
-    *r = (resident_t){.index = s->scripts[i].thing, .source = s->scripts[i].source, .next = list};
+    *r = (resident_t){.index = s->scripts[i].thing, .picked_at_ms = s->scripts[i].picked_at_ms,
+                      .source = s->scripts[i].source, .next = list};
     list = r;
   }
   free_residents(game);
   game->residents = list;
+  game->hunger_elapsed_ms = s->hunger_elapsed_ms;
+  game->growth_clock_ms = s->growth_clock_ms;
+  game->growth_wait_ms = s->growth_wait_ms;
   game->target = NULL;
   game->target_valid = false;
   for (int i = 0; i < s->num_scripts; i++) s->scripts[i].source = NULL;

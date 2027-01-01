@@ -249,6 +249,67 @@ static void check_food(const char *path) {
   puts("Doom Ed inventory Lua, slots, fullness and persistence: OK");
 }
 
+static void check_time(const char *path) {
+  const char *invalid[] = {"hunger_seconds=-1", "regrow_seconds=0.5", "regrow_seconds=86401"};
+  char text[128];
+  for (size_t i = 0; i < ARRAY_LEN(invalid); ++i) {
+    snprintf(text, sizeof(text), "%s; function use() return 1,'ok' end", invalid[i]);
+    assert(!inventory_compile(text, strlen(text), NULL, 0));
+  }
+  assert(world_save(path, profile, &original, NULL, 0));
+  assert(world_load(path, profile, &loaded, NULL, 0));
+  loaded.map.things[1].type = THING_PICKED_TREE;
+  loaded.inventory.fullness = 6;
+  const char rules[] = "hunger_seconds=3; regrow_seconds=8; function use() return 1,'ok' end";
+  loaded.inventory_source = malloc(sizeof(rules));
+  assert(loaded.inventory_source);
+  memcpy(loaded.inventory_source, rules, sizeof(rules));
+  game_script_t *script = inventory_compile(rules, sizeof(rules)-1, NULL, 0);
+  assert(script);
+  loaded.item_script = script;
+  refresh_growth(&loaded);
+  advance_world_time(&loaded, 3250);
+  loaded.talking = true;
+  advance_world_time(&loaded, 50000);
+  loaded.talking = false;
+  assert(loaded.inventory.fullness == 5 && loaded.hunger_elapsed_ms == 250);
+  assert(growth_remaining(&loaded, loaded.residents) == 4750);
+  for (int i = 0; i < 2; ++i) {
+    assert(world_save(path, profile, &loaded, NULL, 0));
+    clear_loaded();
+    assert(world_load(path, profile, &loaded, NULL, 0));
+    assert(loaded.hunger_elapsed_ms == (i ? 0 : 250));
+    loaded.item_script = script;
+    refresh_growth(&loaded);
+    assert(loaded.growth_wait_ms == 4750);
+    loaded.hunger_elapsed_ms = 0;
+  }
+  const char pause[] = "hunger_seconds=0; regrow_seconds=0; function use() return 1,'ok' end";
+  loaded.item_script = inventory_compile(pause, sizeof(pause)-1, NULL, 0);
+  assert(loaded.item_script);
+  refresh_growth(&loaded);
+  advance_world_time(&loaded, 100000);
+  assert(loaded.inventory.fullness == 5);
+  game_script_free(loaded.item_script);
+  loaded.item_script = script;
+  resident_t second = {.index=0, .next=loaded.residents};
+  loaded.residents = &second;
+  loaded.map.things[0].type = THING_PICKED_TREE;
+  refresh_growth(&loaded);
+  advance_world_time(&loaded, 4749);
+  assert(loaded.map.things[1].type == THING_PICKED_TREE);
+  advance_world_time(&loaded, 1);
+  assert(loaded.map.things[1].type == THING_APPLE_TREE);
+  assert(loaded.map.things[0].type == THING_PICKED_TREE && loaded.growth_wait_ms == 3250);
+  advance_world_time(&loaded, 30000);
+  assert(loaded.map.things[0].type == THING_APPLE_TREE && !loaded.growth_wait_ms);
+  assert(!loaded.inventory.fullness && !loaded.inventory.apples);
+  loaded.residents = second.next;
+  game_script_free(script);
+  clear_loaded();
+  puts("Doom Ed hunger, staggered harvests, pauses and timer persistence: OK");
+}
+
 static void reject_world(const char *path, const char *profile_id) {
   char error[128] = {0};
   assert(!world_load(path, profile_id, &loaded, error, sizeof(error)) && *error);
@@ -280,12 +341,13 @@ static void check_malformed(const char *path) {
 
   // Recompute the checksum after corrupting the first linedef's vertex reference.
   enum { HEADER_BYTES = 36, VERTEX_BYTES = 4 };
-  assert(bytes[8] >= 1 && bytes[8] <= 3);
+  assert(bytes[8] >= 1 && bytes[8] <= 4);
   size_t inventory_bytes = bytes[8] >= 2 ? 4 : 0;
-  if (bytes[8] == 3) {
+  if (bytes[8] >= 3) {
     size_t off = HEADER_BYTES + strlen(profile) + inventory_bytes;
     inventory_bytes += 4 + bytes[off] + 256 * bytes[off + 1];
   }
+  if (bytes[8] >= 4) inventory_bytes += 4;
   size_t first_line = HEADER_BYTES + strlen(profile) + inventory_bytes + original.map.num_vertices * VERTEX_BYTES;
   bytes[first_line] = bytes[first_line + 1] = UINT8_MAX;
   uint32_t checksum = UINT32_C(2166136261);
@@ -336,6 +398,8 @@ int main(void) {
   assert(world_load(path, profile, &loaded, error, sizeof(error)));
   check_food(path);
   clear_loaded();
+  check_malformed(path);
+  check_time(path);
   check_malformed(path);
   assert(world_save(path, profile, &original, error, sizeof(error)));
   check_malformed(path);

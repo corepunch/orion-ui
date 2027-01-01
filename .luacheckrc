@@ -26,5 +26,5 @@ files["tests/test_*.lua"] = {std = "lua54"}
 files["apps/doom-ed/scripts/resident.lua"] = {globals = {"talk"}}
 files["apps/doom-ed/scripts/orchard.lua"] = {globals = {"talk"}, read_globals = {"plant_tree", "item_count", "exchange"}}
 files["apps/doom-ed/scripts/harvest.lua"] = {globals = {"talk"}, read_globals = {"has_fruit", "harvest", "item_count"}}
-files["apps/doom-ed/scripts/inventory.lua"] = {globals = {"use"}}
+files["apps/doom-ed/scripts/inventory.lua"] = {globals = {"use", "hunger_seconds", "regrow_seconds"}}
 files["apps/doom-ed/scripts/room.lua"] = {globals = {"enter_sector"}, read_globals = {"set_sector_light"}}

@@ -89,6 +89,11 @@ void converse(window_t *owner, resident_t *r) {
       }
       previous_count = world.game->map.num_things;
     }
+    if (prior_type == THING_APPLE_TREE && world.game->map.things[r->index].type == THING_PICKED_TREE) {
+      r->picked_at_ms = world.game->growth_clock_ms;
+      if (!world.game->growth_wait_ms)
+        world.game->growth_wait_ms = inventory_intervals(world.game->item_script).regrow_ms;
+    }
     prior = world.game->inventory;
     prior_type = world.game->map.things[r->index].type;
     if (choice) invalidate_window(owner);

@@ -344,7 +344,13 @@ static void test_play(void) {
   use_door(&game);
   map->sectors[0].lightlevel = 3;
   game.inventory = (inventory_t){.apples = 9, .selected = 1, .fullness = 4};
+#ifdef DOOM_ED_LUA
+  game.hunger_elapsed_ms = game.growth_clock_ms = game.growth_wait_ms = 250;
+#endif
   end_play(&game);
+#ifdef DOOM_ED_LUA
+  assert(!game.hunger_elapsed_ms && !game.growth_clock_ms && !game.growth_wait_ms);
+#endif
   assert(map->sectors[0].lightlevel == 160 && !game.inventory.apples && !game.inventory.selected &&
          !game.inventory.fullness && game.player.x == 128);
   assert(map->sectors[sector].ceilingheight == map->sectors[sector].floorheight);
