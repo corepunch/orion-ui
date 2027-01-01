@@ -8,6 +8,7 @@
 | `mesh.c` | `Mesh` (verts, tris, edges), primitive generators, **modifiers** (taper, twist, bend, stretch, skew) |
 | `model.c`, `model.h`, `scene_model.h` | glTF/GLB loading through `vendor/cgltf`, base colour images, joints, clips and posing, and the `<model>` element |
 | `model_plugin.h`, `model_build.h`, `models/` | Model plugins: interface, the builder behind it, the bundled `box` |
+| `models/character/` | The [character plugin](../character-plugin.md), so far reading and measuring only |
 | `panel.h`, `win_panels.c`, `panels/` | Command panel plugins: interface, host and pages, the bundled `clips` |
 | `exporter_registry.c`, `plugin_registry.h` | Discovery of exporter, generator, model and panel libraries |
 | `motion.c` | Pose blending and gait curves using [Orion quaternions](../../../../orion/math/quaternion.h) |
