@@ -1,15 +1,21 @@
-# Doom's game tables and renderer are separate translation units: both game
-# headers deliberately use overlapping names and cannot be unity-included.
 DOOM_ED_DIR := apps/doom-ed
+THEME_doom-ed ?= classic
+$(call check_app_theme,doom-ed)
+# The theme header installs a constructor. Compile it into the entry point once.
+$(BUILD_DIR)/doom-ed/mapview/main.o: $(BUILD_DIR)/doom-ed/theme-$(THEME_doom-ed)
+$(BUILD_DIR)/doom-ed/theme-$(THEME_doom-ed):
+	@mkdir -p $(@D)
+	@rm -f $(@D)/theme-*
+	@touch $@
+
+DOOM_ED_INCLUDES := -I$(DOOM_ED_DIR)
+ifeq ($(DOOM_ED_LUA),1)
+DOOM_ED_INCLUDES += -DDOOM_ED_LUA
+endif
 DOOM_ED_SRCS := $(DOOM_ED_DIR)/wad.c $(wildcard $(DOOM_ED_DIR)/mapview/*.c) \
   $(wildcard $(DOOM_ED_DIR)/editor/*.c) \
   $(wildcard $(DOOM_ED_DIR)/editor/windows/*.c) \
-  $(wildcard $(DOOM_ED_DIR)/editor/windows/inspector/*.c) \
-  $(wildcard $(DOOM_ED_DIR)/hexen/*.c)
-# map_data_t currently embeds two large vertex arrays and is returned by value.
-ifeq ($(IS_WIN),1)
-DOOM_ED_LDFLAGS := -Wl,--stack,16777216
-endif
+  $(wildcard $(DOOM_ED_DIR)/editor/windows/inspector/*.c)
 DOOM_ED_OBJS := $(patsubst $(DOOM_ED_DIR)/%.c,$(BUILD_DIR)/doom-ed/%.o,$(DOOM_ED_SRCS))
 
 .PHONY: doom-ed
@@ -19,7 +25,15 @@ INSTALL_BINS += $(BIN_DIR)/doom-ed$(EXE_EXT)
 install: $(BIN_DIR)/doom-ed$(EXE_EXT)
 
 DOOM_ED_TEST_NAMES := triangulate bbox bsp collision wad walls player
-DOOM_ED_TEST_BINS := $(addprefix $(BUILD_DIR)/doom-ed/tests/,$(DOOM_ED_TEST_NAMES))
+# These tests link the editor objects directly in both test suites.
+DOOM_ED_GEOMETRY_TESTS := $(addprefix $(BIN_DIR)/test_,$(addsuffix _test$(EXE_EXT),sector_geometry sector_bsp room_edit))
+DOOM_ED_TEST_BINS := $(addprefix $(BUILD_DIR)/doom-ed/tests/,$(DOOM_ED_TEST_NAMES)) $(DOOM_ED_GEOMETRY_TESTS)
+ifeq ($(DOOM_ED_LUA),1)
+DOOM_ED_TEST_BINS += $(BIN_DIR)/test_game_script_test$(EXE_EXT)
+$(BIN_DIR)/test_game_script_test$(EXE_EXT): $(DOOM_ED_DIR)/tests/game_script_test.c $(BUILD_DIR)/doom-ed/mapview/game_script.o $(BUILD_DIR)/doom-ed/editor/resident.o
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) $(DOOM_ED_INCLUDES) $^ $(LUA_LIBS) -lm -o $@
+endif
 .PHONY: doom-ed-test
 doom-ed-test: $(DOOM_ED_TEST_BINS) $(BIN_DIR)/test_doom_ed_wad_test$(EXE_EXT) $(BIN_DIR)/doom-ed$(EXE_EXT)
 	@$(BIN_DIR)/test_doom_ed_wad_test$(EXE_EXT)
@@ -30,15 +44,39 @@ $(BUILD_DIR)/doom-ed/tests/%: $(DOOM_ED_DIR)/tests/legacy/%_test.c $(DOOM_ED_DIR
 	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) -std=c99 -I$(DOOM_ED_DIR) $< -lm -o $@
 
-$(BUILD_DIR)/doom-ed/tests/triangulate: $(DOOM_ED_DIR)/tests/legacy/triangulate_test.c $(DOOM_ED_DIR)/mapview/triangulate.c $(DOOM_ED_DIR)/tests/map_test.h
+DOOM_ED_GEOMETRY := $(addprefix $(BUILD_DIR)/doom-ed/mapview/,sector_geometry.o sector_mesh.o bsp.o)
+$(DOOM_ED_GEOMETRY_TESTS): $(BIN_DIR)/test_%_test$(EXE_EXT): $(DOOM_ED_DIR)/tests/%_test.c $(DOOM_ED_GEOMETRY)
 	@mkdir -p $(@D)
-	$(CC) $(CFLAGS) -std=c99 -DTEST_MODE -I$(DOOM_ED_DIR) $(filter %.c,$^) -lm -o $@
+	$(CC) $(CFLAGS) $(DOOM_ED_INCLUDES) $^ -lm -o $@
 
-$(BUILD_DIR)/doom-ed/%.o: $(DOOM_ED_DIR)/%.c
+$(BIN_DIR)/test_room_edit_test$(EXE_EXT): $(BUILD_DIR)/doom-ed/editor/editor_sector.o $(BUILD_DIR)/doom-ed/mapview/wall_span.o
+
+$(BUILD_DIR)/doom-ed/tests/triangulate: $(DOOM_ED_DIR)/tests/legacy/triangulate_test.c $(BUILD_DIR)/doom-ed/mapview/sector_mesh.o
 	@mkdir -p $(@D)
-	$(CC) $(CFLAGS) -I$(DOOM_ED_DIR) -MMD -MP -c $< -o $@
+	$(CC) $(CFLAGS) $(DOOM_ED_INCLUDES) $^ -lm -o $@
+
+# Recompile all consumers of game_t when the runtime is toggled.
+$(BUILD_DIR)/doom-ed/lua-$(DOOM_ED_LUA):
+	@mkdir -p $(@D)
+	@rm -f $(@D)/lua-0 $(@D)/lua-1
+	@touch $@
+
+$(BUILD_DIR)/doom-ed/%.o: $(DOOM_ED_DIR)/%.c $(BUILD_DIR)/doom-ed/lua-$(DOOM_ED_LUA)
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) $(DOOM_ED_INCLUDES) $(if $(filter mapview/main,$*),$(call app_theme_cflags,doom-ed)) -MMD -MP -c $< -o $@
 
 $(BIN_DIR)/doom-ed$(EXE_EXT): $(DOOM_ED_OBJS) $(CORE_LIBS) $(PLATFORM_LIB) | $(BIN_DIR) share
-	$(CC) $(DOOM_ED_OBJS) $(LDFLAGS) $(DOOM_ED_LDFLAGS) $(CORE_LDLIBS) $(PLATFORM_LDFLAGS) $(RPATH_FLAGS) $(LIBS) -o $@
+	$(CC) $(DOOM_ED_OBJS) $(LDFLAGS) $(CORE_LDLIBS) $(PLATFORM_LDFLAGS) $(RPATH_FLAGS) $(LIBS) -o $@
 
 -include $(DOOM_ED_OBJS:.o=.d)
+
+$(BUILD_DIR)/doom-ed/editor/windows/project.o: $(GENERATED_DIR)/apps/doom-ed/project.h
+$(filter $(BUILD_DIR)/doom-ed/editor/windows/inspector/%,$(DOOM_ED_OBJS)): $(GENERATED_DIR)/apps/doom-ed/inspectors.h
+$(BUILD_DIR)/doom-ed/editor/windows/things.o: $(GENERATED_DIR)/apps/doom-ed/things.h
+
+$(BUILD_DIR)/doom-ed/editor/windows/dialog_editor.o: $(GENERATED_DIR)/apps/doom-ed/dialog_editor.h $(GENERATED_DIR)/apps/doom-ed/resident.h
+$(BUILD_DIR)/doom-ed/editor/windows/conversation.o: $(GENERATED_DIR)/apps/doom-ed/conversation.h
+
+$(GENERATED_DIR)/apps/doom-ed/resident.h: $(DOOM_ED_DIR)/scripts/resident.lua
+	@mkdir -p $(@D)
+	@python3 -c 'import json,pathlib,sys; print("static const char resident_lua[] = " + json.dumps(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"),ensure_ascii=False) + ";")' $< > $@

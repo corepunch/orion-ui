@@ -22,6 +22,21 @@ bool point_exists(mapvertex_t point, map_data_t *map, int *index);
 int split_linedef(map_data_t *map, int linedef_id, float x, float y);
 editor_state_t *get_editor(void);
 
+result_t win_dummy(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
+void inspector_field(window_t *win, uint32_t id, const char *format, ...);
+void sync_inspector_mode(int mode);
+void activate_map(game_t *game);
+void set_selection_mode(editor_state_t *editor, int mode);
+window_t *create_inspector(hinstance_t instance, int x, int y);
+void create_inspector_form(window_t *win, const form_def_t *form);
+bool inspector_mode_command(window_t *win, uint32_t command);
+
+window_t *create_thing_palette(hinstance_t instance, int x, int y, int height);
+uint16_t select_thing_type(window_t *owner, char group);
+const char *select_thing_catalog(void);
+const char *thing_catalog_name(void);
+const char *thing_sprite_name(uint16_t type);
+
 result_t win_sprite(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 
 /**
@@ -47,20 +62,6 @@ float closest_point_on_line(float point_x, float point_y,
 
 uint16_t add_thing(map_data_t *map, mapthing_t thing);
 uint16_t add_vertex(map_data_t *map, mapvertex_t vertex);
-uint16_t add_linedef(map_data_t *map, uint16_t start, uint16_t end,
-                     uint16_t front_side, uint16_t back_side);
-uint16_t add_sidedef(map_data_t *map, uint16_t sector_index);
-uint16_t add_sector(map_data_t *map);
-
-mapvertex_t vertex_midpoint(mapvertex_t v1, mapvertex_t v2);
-uint16_t find_point_sector(map_data_t const *map, mapvertex_t vertex);
-
-int check_closed_loop(map_data_t *map, uint16_t line, uint16_t vertices[]);
-int find_existing_linedef(map_data_t const *map, uint16_t v1, uint16_t v2);
-bool set_loop_sector(map_data_t *map, uint16_t sector, uint16_t *vertices, uint16_t num_vertices);
-
-
-mapvertex_t compute_centroid(map_data_t const *map, uint16_t vertices[], int count);
-
+bool draw_room_edge(map_data_t *map, uint16_t start, uint16_t end, bool *closed);
 
 #endif

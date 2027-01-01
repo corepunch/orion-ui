@@ -231,6 +231,22 @@ static void test_model_composition(void) {
     white = R_CreateTextureRGBA(1, 1, (uint8_t[]){255, 255, 255, 255}, R_FILTER_NEAREST, R_WRAP_CLAMP);
     ok &= white != 0;
   }
+  if (ok) {
+    R_SceneDepth depth = {0};
+    R_GpuSceneState scene;
+    R_BindWindowTarget(fbo);
+    R_SetViewport(0, 0, w, h);
+    R_GpuBeginScene(&scene);
+    ok = R_AttachSceneDepth(&depth, &scene);
+    GLuint first = depth.buffer;
+    ok &= first && depth.w == w && depth.h == h && !R_AttachSceneDepth(&depth, &scene);
+    R_DetachSceneDepth();
+    ok &= R_AttachSceneDepth(&depth, &scene) && depth.buffer == first;
+    R_DetachSceneDepth();
+    R_GpuEndScene(&scene);
+    R_DestroySceneDepth(&depth);
+    ok &= !depth.buffer;
+  }
   const uint16_t indices[] = {0, 1, 2};
   R_ModelVertex triangles[2][3];
   R_ModelBatch batches[2];

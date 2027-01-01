@@ -1,66 +1,37 @@
-#include <mapview/map.h>
 #include <editor/editor.h>
+#include <apps/doom-ed/project.h>
 
-#define MAX_MAPNAMES 256
-
-typedef char map_name_t[64];
-
-typedef struct {
-  uint16_t num_items;
-  map_name_t items[MAX_MAPNAMES];
-} items_t;
-
-void collect_proc(const char *name, void *parm) {
-  window_t *win = parm;
-  items_t *arr = win->userdata;
-  if (arr->num_items == MAX_MAPNAMES) return;
-	strncpy(arr->items[arr->num_items], name, sizeof(map_name_t));
-  arr->num_items++;
+static void collect_map(const char *name, void *context) {
+  db_map_t map = {0};
+  snprintf(map.marker, sizeof(map.marker), "%s", name);
+  send_db_message(context, dbInsert, TABLE_MAPS, &map);
 }
 
-result_t win_project(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
-  items_t const *items = win->userdata;
-  switch (msg) {
-    case evCreate:
-      win->userdata = calloc(1, sizeof(items_t));
-      if (!win->userdata) {
-        return false;
-      }
-			find_all_maps(collect_proc, win);
-      return true;
-    case evDestroy:
-      free(win->userdata);
-      win->userdata = NULL;
-      return true;
-    case evPaint:
-      for (int i = 0, y = 0; i < items->num_items; i++, y += BUTTON_HEIGHT) {
-        if (win->cursor_pos == i) {
-          fill_rect(get_sys_color(brTextNormal), R(0, y, win->frame.w, BUTTON_HEIGHT));
-          draw_text("Text", items->items[i], 4, y+3, get_sys_color(brControlBg));
-        } else {
-          draw_text("Text", items->items[i], 4, y+3, get_sys_color(brTextNormal));
-        }
-      }
-      return true;
-    case evLeftButtonUp:
-      win->cursor_pos = HIWORD(wparam)/BUTTON_HEIGHT;
-      if (win->cursor_pos < items->num_items) {
-        open_map(items->items[win->cursor_pos]);
-      }
-      invalidate_window(win);
-      return true;
-    case evKeyDown:
-      if (wparam == AX_KEY_UPARROW && win->cursor_pos > 0) {
-        win->cursor_pos--;
-        invalidate_window(win);
-        return true;
-      }
-      if (wparam == AX_KEY_DOWNARROW && win->cursor_pos < items->num_items-1) {
-        win->cursor_pos++;
-        invalidate_window(win);
-        return true;
-      }
-      return false;
+static result_t win_project(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
+  if (msg == evCommand && HIWORD(wparam) == RVN_DBLCLK) {
+    window_t *table = get_window_item(win, ID_BROWSER_MAPS);
+    const db_map_t *map = (const db_map_t *)send_message(table, tvGetRecord, LOWORD(wparam), NULL);
+    if (map) open_map(map->marker);
+    return true;
   }
   return false;
+}
+
+database_t *create_project(hinstance_t instance) {
+  DB_CLASS(db_schema_xml);
+  database_t *db = create_database_with_schema("wad", "db_schema_xml", &project_wad_schema, NULL);
+  if (!db) return NULL;
+  if (!register_database("wad", db)) {
+    destroy_database(db);
+    return NULL;
+  }
+  find_all_maps(collect_map, db);
+  window_t *project = create_window_from_form(&project_browser_form, 8, 8, NULL, win_project, instance, NULL);
+  if (!project) {
+    unregister_database("wad");
+    destroy_database(db);
+    return NULL;
+  }
+  show_window(project, true);
+  return db;
 }

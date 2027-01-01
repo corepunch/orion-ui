@@ -1,3 +1,5 @@
+#include <editor/resident.h>
+#include <mapview/game_script.h>
 #include <math.h>
 
 #include <mapview/gl_compat.h>
@@ -11,7 +13,6 @@
 game_t *g_game = NULL;
 
 bool init_sky(map_data_t const*);
-const char *get_map_name(const char *name);
 
 extern GLuint world_prog, ui_prog;
 extern unsigned frame;
@@ -29,7 +30,8 @@ void init_player(map_data_t const *map, player_t *player) {
     if (map->things[i].type == 1) {
       player->x = map->things[i].x;
       player->y = map->things[i].y;
-      player->angle = map->things[i].angle;
+      // WAD angles start at east, while the camera measures clockwise from west.
+      player->angle = (540 - map->things[i].angle) % 360;
       break;
     }
   }
@@ -39,11 +41,12 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 
 
 static irect16_t *new_frame(void) {
-  static uint8_t counter = 0;
-  static irect16_t rect = { 0, 0, 400, 400 };
-  rect.x = counter+32;
-  rect.y = counter+32;
-  counter += 16;
+  static unsigned cascade;
+  static irect16_t rect;
+  int offset = 12 * (cascade++ % 4);
+  rect = (irect16_t){160 + offset, 8 + offset,
+    ui_get_system_metrics(kSystemMetricScreenWidth) - 476 - offset,
+    ui_get_system_metrics(kSystemMetricScreenHeight) - 48 - offset};
   return &rect;
 }
 
@@ -54,7 +57,7 @@ void new_map(void) {
   gm->last_time = (uint32_t)axGetMilliseconds();
   show_window(create_window("New map", 0, new_frame(), NULL, win_editor, 0, gm), true);
   init_editor(&gm->state);
-  g_game = gm;
+  activate_map(gm);
 }
 
 void open_map(const char *mapname) {
@@ -74,7 +77,7 @@ void open_map(const char *mapname) {
 
     set_editor_camera(&gm->state, gm->player.x, gm->player.y);
 
-    conprintf("Successfully loaded map %s", get_map_name(mapname));
+    conprintf("Successfully loaded map %s", mapname);
   } else {
     conprintf("Failed to load map %s", mapname);
   }
@@ -83,7 +86,7 @@ void open_map(const char *mapname) {
 
   show_window(create_window(mapname, 0, new_frame(), NULL, win_editor, 0, gm), true);
   
-  g_game = gm;
+  activate_map(gm);
 }
 
 //#define ISOMETRIC
@@ -209,6 +212,17 @@ void draw_dungeon(window_t const *win, bool draw_pixel) {
 
   map_data_t const *map = &game->map;
   mapsector_t const *sector = update_player_height(map, &game->player);
+#ifdef DOOM_ED_LUA
+  int entered = sector ? (int)(sector - map->sectors) : -1;
+  if (game->script && entered != game->script_sector) {
+    game->script_sector = entered;
+    if (entered >= 0 && !game_script_enter_sector(game->script, &game->map, entered)) {
+      fprintf(stderr, "Disabled game script after failed sector event %d\n", entered);
+      game_script_free(game->script);
+      game->script = NULL;
+    }
+  }
+#endif
   player_t *player = &game->player;
   mat4 mvp = get_view_matrix(player, (float)win->frame.w/(float)win->frame.h);
   
@@ -235,7 +249,6 @@ void draw_dungeon(window_t const *win, bool draw_pixel) {
   
   extern int sectors_drawn;
   sectors_drawn = 0;
-//  
 
   viewdef.player = *player;
   viewdef.frame = frame++;
@@ -327,25 +340,73 @@ result_t win_game(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
   static bool alt = false;
   static bool moved = false;
   game_t *game = win->userdata;
+#ifdef DOOM_ED_LUA
+  if (msg == evKeyDown && wparam == AX_KEY_E && game && !game->talking &&
+      (g_ui_runtime.captured == win || g_ui_runtime.focused == win)) {
+    resident_t *target = nearby_resident(game);
+    if (!target) return true;
+    game->talking = true;
+    game->player.forward_move = game->player.strafe_move = 0;
+    game->player.mouse_x_rel = game->player.mouse_y_rel = 0;
+    game->player.vel_x = game->player.vel_y = 0;
+    bool captured = g_ui_runtime.captured == win, relative = g_relative_mouse_mode;
+    g_relative_mouse_mode = false;
+    if (captured) set_capture(NULL);
+    converse(win, target);
+    game->talking = false;
+    game->last_time = (uint32_t)axGetMilliseconds();
+    set_focus(win);
+    if (captured) set_capture(win);
+    g_relative_mouse_mode = relative;
+    invalidate_window(win);
+    return true;
+  }
+#endif
   switch (msg) {
     case evCreate:
       win->userdata = lparam;
       create_window("FPS", 0, MAKERECT(0, 0, 128, 64), win, win_perf, 0, NULL);
       return true;
+    case evActivate:
+    case evSetFocus:
     case evDestroy:
-      free_map_data(&game->map);
-      if (game->state.vao) R_GpuDeleteVertexArrays(1, &game->state.vao);
-      if (game->state.vbo) R_GpuDeleteBuffers(1, &game->state.vbo);
-      if (g_game == game) g_game = NULL;
-      free(game);
-      win->userdata = NULL;
-      return true;
+      return win_editor(win, msg, wparam, lparam);
     case evPaint: {
       R_GpuSceneState scene;
       R_GpuBeginScene(&scene);
-      game_tick(game);
+      if (!R_AttachSceneDepth(&game->depth, &scene)) {
+        R_GpuEndScene(&scene);
+        fprintf(stderr, "Doom Ed: cannot attach 3D depth buffer\n");
+        return false;
+      }
+      R_GpuEnable(GL_CULL_FACE);
+      R_GpuCullFace(GL_BACK);
+#ifdef DOOM_ED_LUA
+      if (!game->talking)
+#endif
+        game_tick(game);
       draw_dungeon(win, moved);
+      R_DetachSceneDepth();
       R_GpuEndScene(&scene);
+#ifdef DOOM_ED_LUA
+      if (game->talking) return true;
+      const player_t *p = &game->player;
+      if (game->residents && (!game->target_valid || p->x != game->talk_x ||
+          p->y != game->talk_y || p->z != game->talk_z || p->angle != game->talk_angle)) {
+        game->target = nearby_resident(game);
+        game->talk_x = p->x;
+        game->talk_y = p->y;
+        game->talk_z = p->z;
+        game->talk_angle = p->angle;
+        game->target_valid = true;
+      }
+      if (game->target) {
+        irect16_t client = get_client_rect(win);
+        int x = (client.w - 144) / 2, y = client.h - 44;
+        fill_rect(get_sys_color(brControlBg), R(x, y, 144, 28));
+        draw_text("Text", "E   Поговорить", x + 12, y + 6, get_sys_color(brTextNormal));
+      }
+#endif
       if (g_ui_runtime.focused == win) {
         post_message(win, evPaint, wparam, lparam);
       }
@@ -407,6 +468,7 @@ result_t win_game(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
           case AX_KEY_TAB:
             set_capture(NULL);
             g_relative_mouse_mode = false;
+            R_DestroySceneDepth(&game->depth);
             win->proc = win_editor;
             invalidate_window(win);
             return true;
@@ -483,6 +545,7 @@ result_t win_game(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
           case AX_KEY_TAB:
             set_capture(NULL);
             g_relative_mouse_mode = false;
+            R_DestroySceneDepth(&game->depth);
             win->proc = win_editor;
             invalidate_window(win);
             return true;

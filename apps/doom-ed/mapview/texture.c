@@ -1,9 +1,9 @@
 #include <mapview/gl_compat.h>
 #include <string.h>
-#include <ctype.h>
+#include <editor/editor.h>
 #include <mapview/map.h>
 
-#define MAX_TEXTURES 256
+#define MAX_TEXTURES 1024
 #define MAX_TEXDIR 8
 
 // PNAMES lump structure
@@ -19,31 +19,11 @@ typedef struct {
                               // followed by length bytes of data and a 0 byte
 } post_t;
 
-// Structure for a patch reference in a texture
-typedef struct {
-  int16_t originx;            // X offset
-  int16_t originy;            // Y offset
-  int16_t patch;              // Patch number (index into PNAMES)
-  int16_t stepdir;            // Step direction (unused)
-  int16_t colormap;           // Colormap (unused)
-} mappatch_t;
-
-// Structure for a texture definition in TEXTURE1/2
-typedef struct {
-  lumpname_t name;            // Texture name
-  uint32_t masked;            // Masked flag (bit 3)
-  uint16_t width;             // Width of the texture
-  uint16_t height;            // Height of the texture
-  uint32_t columndirectory;   // Column directory (unused, obsolete)
-  uint16_t patchcount;        // Number of patches in this texture
-  mappatch_t patches[1];      // Array of patches (variable size)
-} maptexture_t;
-
-// Texture directory structure for TEXTURE1/2
-typedef struct {
-  uint32_t numtextures;       // Number of textures
-  uint32_t offsets[1];        // Array of offsets to maptexture_t
-} texture_directory_t;
+// Disk records need not be aligned. Strife omits the column directory
+// and the two obsolete shorts at the end of each patch reference.
+static uint16_t texture_word(const uint8_t *p) {
+  return p[0] | ((uint16_t)p[1] << 8);
+}
 
 texture_cache_t *flat_cache = NULL;
 texture_cache_t *texture_cache = NULL;
@@ -127,33 +107,31 @@ uint8_t* load_patch(void* patch_lump, int* width, int* height) {
 }
 
 // Create a GL texture from the given texture definition and patches
-GLuint
-create_texture_from_definition(maptexture_t* tex_def,
-                               mappatchnames_t* pnames)
-{
-  int width = tex_def->width;
-  int height = tex_def->height;
-  
+static GLuint create_texture_from_definition(const uint8_t *record, size_t size,
+                                             const mappatchnames_t *pnames, bool strife) {
+  size_t header = strife ? 18 : 22, stride = strife ? 6 : 10;
+  if (size < header) return 0;
+  int width = texture_word(record + 12), height = texture_word(record + 14);
+  unsigned count = texture_word(record + header - 2);
+  if (!width || !height || width > 4096 || height > 4096 ||
+      !count || count > (size - header) / stride) return 0;
   // Allocate memory for the composed texture (RGBA)
   uint8_t* texture_data = calloc(width * height * 4, 1);
   if (!texture_data) return 0;
   
   // Process each patch in the texture
-  for (int i = 0; i < tex_def->patchcount; i++) {
-    mappatch_t* patch_ref = &tex_def->patches[i];
-    
-    // Get patch name from PNAMES
-    if (patch_ref->patch >= pnames->nummappatches) {
+  for (unsigned i = 0; i < count; i++) {
+    const uint8_t *ref = record + header + stride * i;
+    int patch = texture_word(ref + 4);
+    if (patch >= pnames->nummappatches) {
       free(texture_data);
       return 0;
     }
-    
-    char* patch_name = pnames->name[patch_ref->patch];
-    
+    const char *patch_name = pnames->name[patch];
     // Find patch lump
     void *patch_lump = cache_lump(patch_name);
     if (!patch_lump) {
-      fprintf(stderr, "Warning: Could not find patch: %s\n", patch_name);
+      fprintf(stderr, "Warning: Could not find patch: %.8s\n", patch_name);
       continue;
     }
 
@@ -163,8 +141,8 @@ create_texture_from_definition(maptexture_t* tex_def,
     if (!patch_data) continue;
     
     // Composite patch into texture at specified position
-    int originx = patch_ref->originx;
-    int originy = patch_ref->originy;
+    int originx = (int16_t)texture_word(ref);
+    int originy = (int16_t)texture_word(ref + 2);
     
     for (int y = 0; y < patch_height; y++) {
       int tex_y = originy + y;
@@ -210,75 +188,6 @@ create_texture_from_definition(maptexture_t* tex_def,
   return tex;
 }
 
-// Find a texture in the directory by name
-maptexture_t*
-find_texture(texture_directory_t* directory,
-             texname_t name)
-{
-  if (!directory) return NULL;
-  for (uint32_t i = 0; i < directory->numtextures; i++) {
-    maptexture_t *tex = ((void*)directory)+directory->offsets[i];
-    if (strncmp(tex->name, name, sizeof(texname_t)) == 0) {
-      return tex;
-    }
-  }
-  return NULL;
-}
-
-// Try to load texture from texture directories
-static mapside_texture_t*
-load_texture_from_directories(texname_t const tex_name,
-                              texture_directory_t* tex_dirs[],
-                              mappatchnames_t* pnames)
-{
-  static mapside_texture_t tmp;
-  maptexture_t* tex_def = NULL;
-  texname_t uppercase = {0};
-
-  for (int i = 0; i < sizeof(texname_t); i++) {
-    uppercase[i] = toupper(tex_name[i]);
-  }
-  
-  // Try each texture directory until we find the texture
-  for (int i = 0; i < MAX_TEXDIR; i++) {
-    tex_def = find_texture(tex_dirs[i], uppercase);
-    if (tex_def) break;
-  }
-  
-  // If texture definition found, create OpenGL texture
-  if (tex_def) {
-    tmp.texture = create_texture_from_definition(tex_def, pnames);
-    tmp.width = tex_def->width;
-    tmp.height = tex_def->height;
-    strncpy(tmp.name, tex_name, sizeof(texname_t));
-    return &tmp;
-  }
-  
-  return NULL;
-}
-
-// Try to load texture
-static void maybe_load_texture(texture_cache_t* cache, texname_t const tex_name,
-                               texture_directory_t* tex_dirs[], mappatchnames_t* pnames) {
-  if (tex_name[0] == '-' || tex_name[0] == '\0') return;
-  if (cache->num_textures == MAX_TEXTURES) return;
-  
-  // Check if texture is already in cache
-  for (int j = 0; j < cache->num_textures; j++) {
-    if (strncmp(cache->textures[j].name, tex_name, 8) == 0) {
-      return;  // Already cached
-    }
-  }
-  
-  // Try to load from texture directories
-  mapside_texture_t *tex =
-  load_texture_from_directories(tex_name, tex_dirs, pnames);
-  
-  if (tex) {
-    cache->textures[cache->num_textures++] = *tex;
-  }
-}
-
 // Check if a lump is a marker (like F_START, F_END)
 bool is_marker(const char* name) {
   if (name[0] == 'F' && name[1] == '_' && strcmp(name + 2, "START") == 0) return true;
@@ -290,62 +199,42 @@ bool is_marker(const char* name) {
 
 // Main function to allocate textures for map sides
 int allocate_mapside_textures(void) {
-  texture_cache = malloc(sizeof(texture_cache_t) + sizeof(texture_cache_t) * MAX_TEXTURES);
-  memset(texture_cache, 0, sizeof(texture_cache_t));
+  texture_cache = calloc(1, sizeof(*texture_cache) + MAX_TEXTURES * sizeof(mapside_texture_t));
+  if (!texture_cache) return 0;
+  filelump_t *names = find_lump("PNAMES");
+  const mappatchnames_t *pnames = cache_lump("PNAMES");
+  if (!names || names->size < 4 || !pnames || pnames->nummappatches < 0 ||
+      (unsigned)pnames->nummappatches > (names->size - 4) / 8) return 0;
+  bool strife = !strcmp(thing_catalog_name(), "Strife");
+  for (int d = 1; d <= MAX_TEXDIR; d++) {
+    char name[9];
+    snprintf(name, sizeof(name), "TEXTURE%d", d);
+    filelump_t *lump = find_lump(name);
+    if (!lump || lump->size < 4) continue;
+    const uint32_t *dir = cache_lump(name);
+    if (!dir || dir[0] > (lump->size - 4) / 4) continue;
+    for (uint32_t i = 1; i <= dir[0] && texture_cache->num_textures < MAX_TEXTURES; i++) {
+      uint32_t offset = dir[i];
+      if (offset > lump->size - 4 || lump->size - offset < 18) continue;
+      const uint8_t *record = (const uint8_t *)dir + offset;
+      if (!record[0] || record[0] == '-' || get_texture((const char *)record)) continue;
+      GLuint handle = create_texture_from_definition(record, lump->size - offset, pnames, strife);
+      if (!handle) continue;
+      mapside_texture_t *tex = &texture_cache->textures[texture_cache->num_textures++];
+      memcpy(tex->name, record, 8);
+      tex->width = texture_word(record + 12);
+      tex->height = texture_word(record + 14);
+      tex->texture = handle;
+    }
+  }
 
-  // Array of texture directories
-  texture_directory_t *tex_dirs[MAX_TEXDIR]={0};
-  int dir_count = 0;
-  
-  // Find and load all texture directories (TEXTURE1, TEXTURE2, etc.)
-  for (int i = 0; i < MAX_TEXDIR; i++) {
-    char tex_lump_name[sizeof(lumpname_t)+1]={0};
-    snprintf(tex_lump_name, sizeof(tex_lump_name), "TEXTURE%d", i+1);
-    texture_directory_t *td = cache_lump(tex_lump_name);
-    if (td) {
-      tex_dirs[dir_count++] = td;
-    }
-  }
-  
-  if (dir_count == 0) {
-    fprintf(stderr, "Error: No texture directories found (TEXTURE1, TEXTURE2)\n");
-    return 0;
-  }
-    
-  // Load PNAMES
-  mappatchnames_t* pnames = cache_lump("PNAMES");
-  if (!pnames) {
-    fprintf(stderr, "Error: Failed to load PNAMES lump\n");
-    return 0;
-  }
-  
-  for (int j = 0; j < dir_count; j++) {
-    texture_directory_t* directory = tex_dirs[j];
-    for (int i = 0; i < directory->numtextures; i++) {
-      maptexture_t *tex = ((void*)directory)+directory->offsets[i];
-      if (strstr(tex->name, "SKY")||strstr(tex->name, "CLOCK")) {
-        continue;
-      }
-      maybe_load_texture(texture_cache, tex->name, tex_dirs, pnames);
-    }
-  }
-  
-  // Process each sidedef
-//  for (int i = 0; i < map->num_sidedefs; i++) {
-//    mapsidedef_t* side = &map->sidedefs[i];
-//    
-//    maybe_load_texture(texture_cache, side->toptexture, tex_dirs, pnames);
-//    maybe_load_texture(texture_cache, side->midtexture, tex_dirs, pnames);
-//    maybe_load_texture(texture_cache, side->bottomtexture, tex_dirs, pnames);
-//  }
-  
-  create_window("Textures", WINDOW_VSCROLL, MAKERECT(20, 20, 256, 256), NULL, win_textures, 0, texture_cache);
+  create_window("Textures", WINDOW_VSCROLL, MAKERECT(ui_get_system_metrics(kSystemMetricScreenWidth)-308, 376, 164, ui_get_system_metrics(kSystemMetricScreenHeight)-416), NULL, win_textures, 0, texture_cache);
   
   if (texture_cache->num_textures) {
     memcpy(texture_cache->selected, texture_cache->textures->name, sizeof(texname_t));
   }
   
-  memcpy(texture_cache->selected, "CASTLE07", 8);
+  if (get_texture("CASTLE07")) memcpy(texture_cache->selected, "CASTLE07", 8);
 
   return texture_cache->num_textures;
 }
@@ -522,7 +411,7 @@ int allocate_flat_textures(void) {
 //    }
 //  }
   
-  create_window("Flats", WINDOW_VSCROLL, MAKERECT(ui_get_system_metrics(kSystemMetricScreenWidth)-148, 20, 128, 256), NULL, win_textures, 0, flat_cache);
+  create_window("Flats", WINDOW_VSCROLL, MAKERECT(ui_get_system_metrics(kSystemMetricScreenWidth)-136, 376, 128, ui_get_system_metrics(kSystemMetricScreenHeight)-416), NULL, win_textures, 0, flat_cache);
   
   if (flat_cache->num_textures) {
     memcpy(flat_cache->selected, flat_cache->textures->name, sizeof(texname_t));

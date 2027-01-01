@@ -197,6 +197,13 @@ typedef struct {
 void R_GpuBeginScene(R_GpuSceneState *state);
 void R_GpuEndScene(const R_GpuSceneState *state);
 
+// Optional depth storage for a color-only window target. Attach between
+// BeginScene and EndScene and detach before changing the draw framebuffer.
+typedef struct { GLuint buffer; int w, h; } R_SceneDepth;
+bool R_AttachSceneDepth(R_SceneDepth *depth, const R_GpuSceneState *scene);
+void R_DetachSceneDepth(void);
+void R_DestroySceneDepth(R_SceneDepth *depth);
+
 void R_GpuActiveTexture(GLenum texture);
 void R_GpuAttachShader(GLuint program, GLuint shader);
 void R_GpuBindAttribLocation(GLuint program, GLuint index, const GLchar *name);

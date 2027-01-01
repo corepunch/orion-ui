@@ -122,23 +122,27 @@ extern GLuint no_tex;
 //  }
 //}
 
-static void draw_floors_editor(map_data_t const *map) {
-  GLuint tex0_size = R_GpuGetUniformLocation(ui_prog, "tex0_size");
-  
-  R_GpuUniform4f(ui_prog_color, 1.0f, 1.0f, 1.0f, 1.0f);
+static void draw_floors_editor(const editor_state_t *editor, const map_data_t *map) {
+  GLuint size = R_GpuGetUniformLocation(ui_prog, "tex0_size");
+  float w = editor->window->frame.w * editor->scale;
+  float h = editor->window->frame.h * editor->scale;
+  float x = editor->camera[0], y = editor->camera[1];
+  const mapside_texture_t *bound = NULL;
+  bool first = true;
+  R_GpuUniform4f(ui_prog_color, 1, 1, 1, 1);
   R_GpuBindVertexArray(map->floors.vao);
-  
-  for (int i = 0; i < map->num_sectors; i++) {
-    if (map->floors.sectors[i].floor.texture) {
-      mapside_texture_t const *tex = map->floors.sectors[i].floor.texture;
-      R_GpuBindTexture(GL_TEXTURE_2D, tex->texture);
-      R_GpuUniform2f(tex0_size, tex->width, tex->height);
-    } else {
-      R_GpuBindTexture(GL_TEXTURE_2D, no_tex);
+  for (int i = 0; i < map->floors.num_sectors; i++) {
+    const mapsector2_t *cell = &map->floors.sectors[i];
+    if (!cell->floor.vertex_count || cell->bbox[BOXRIGHT] < x - w ||
+        cell->bbox[BOXLEFT] > x + w || cell->bbox[BOXTOP] < y - h ||
+        cell->bbox[BOXBOTTOM] > y + h) continue;
+    if (first || bound != cell->floor.texture) {
+      first = false;
+      bound = cell->floor.texture;
+      R_GpuBindTexture(GL_TEXTURE_2D, bound ? bound->texture : no_tex);
+      R_GpuUniform2f(size, bound ? bound->width : 64, bound ? bound->height : 64);
     }
-    R_GpuDrawArrays(GL_TRIANGLES,
-                 map->floors.sectors[i].floor.vertex_start,
-                 map->floors.sectors[i].floor.vertex_count);
+    R_GpuDrawArrays(GL_TRIANGLES, cell->floor.vertex_start, cell->floor.vertex_count);
   }
 }
 
@@ -405,7 +409,7 @@ draw_editor(window_t *win,
   // Draw grid
 //  draw_grid(editor->grid_size, player, 64);
 
-  draw_floors_editor(map);
+  draw_floors_editor(editor, map);
 
   // Draw existing walls
   draw_walls_editor(editor, map);

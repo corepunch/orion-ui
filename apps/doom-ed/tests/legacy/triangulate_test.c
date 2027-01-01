@@ -1,10 +1,25 @@
-#include <tests/map_test.h>
+#include <mapview/sector_mesh.h>
 #include <stdio.h>
 #include <assert.h>
 #include <math.h>
 
-// External function to test
-int triangulate_sector(mapvertex_t *vertices, int vertex_count, wall_vertex_t *out_vertices);
+// Exercise the production contour builder with the original polygon fixtures.
+static int triangulate_sector(mapvertex_t *vertices, int count, wall_vertex_t *out) {
+  maplinedef_t lines[count];
+  uint32_t indices[count];
+  mapsidedef_t side = {0};
+  mapsector2_t cell = {.line_count = count};
+  map_data_t map = {.vertices = vertices, .num_vertices = count, .num_sectors = 1,
+    .sidedefs = &side, .num_sidedefs = 1, .linedefs = lines, .num_linedefs = count,
+    .floors = {.sectors = &cell, .lines = indices}};
+  for (int i = 0; i < count; i++) {
+    indices[i] = i;
+    lines[i] = (maplinedef_t){.start = i, .end = (i + 1) % count, .sidenum = {0, UINT16_MAX}};
+  }
+  int written = 0;
+  sector_mesh(&map, 0, out, (count - 2) * 3, &written);
+  return written;
+}
 
 // Helper to check if two floats are approximately equal
 static int float_equals(float a, float b, float epsilon) {

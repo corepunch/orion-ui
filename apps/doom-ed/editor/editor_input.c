@@ -1,3 +1,5 @@
+#include <mapview/game_script.h>
+#include <editor/resident.h>
 #include <math.h>
 
 #include <editor/editor.h>
@@ -24,8 +26,9 @@ void handle_editor_input(map_data_t *map,
 static void
 get_mouse_position(window_t *win, int16_t const screen[2], mat4 view_proj_matrix, vec2 world)
 {
+  // Orion delivers client coordinates. The GPU scene spans the whole window surface.
   float ndc_x = (2.0f * screen[0]) / win->frame.w - 1.0f;
-  float ndc_y = 1.0f - (2.0f * screen[1]) / win->frame.h;
+  float ndc_y = 1.0f - (2.0f * (screen[1] + titlebar_height(win))) / win->frame.h;
   vec4 clip_near = { ndc_x, ndc_y, -1.0f, 1.0f };
   vec4 clip_far = { ndc_x, ndc_y, 1.0f, 1.0f };
 
@@ -79,15 +82,22 @@ result_t win_sector(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 result_t win_line(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 result_t win_game(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 result_t win_vertex(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
-result_t win_dummy(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 
 void set_selection_mode(editor_state_t *editor, int mode) {
-  switch ((editor->sel_mode = mode)) {
+  editor->sel_mode = mode;
+#ifdef DOOM_ED_LUA
+  editor->placing_resident = false;
+#endif
+  sync_inspector_mode(mode);
+  editor->drawing = editor->dragging = editor->move_thing = false;
+  editor->hover.type = ObjTypeNone;
+  invalidate_window(editor->window);
+  switch (mode) {
+    case EditModeVertices: g_inspector->proc = win_vertex; break;
     case EditModeThings: g_inspector->proc = win_thing; break;
     case EditModeSectors: g_inspector->proc = win_sector; break;
     case EditModeLines: g_inspector->proc = win_line; break;
-    default:
-      return;
+    default: g_inspector->proc = win_dummy; break;
   }
   clear_window_children(g_inspector);
   send_message(g_inspector, evCreate, 0, editor);
@@ -109,8 +119,18 @@ static void update_inspector(editor_state_t *editor, objtype_t type) {
     clear_window_children(g_inspector);
     send_message(g_inspector, evCreate, 0, editor);
     invalidate_window(g_inspector);
-    set_focus(old_focus);
+    if (is_window(old_focus)) set_focus(old_focus);
   }
+}
+
+void activate_map(game_t *game) {
+  if (g_game == game) return;
+  g_game = game;
+  if (!is_window(g_inspector)) return;
+  editor_state_t *editor = get_editor();
+  update_inspector(editor, editor ? editor->selected.type : ObjTypeNone);
+  sync_inspector_mode(editor ? editor->sel_mode : EditModeSelect);
+  invalidate_window(g_inspector);
 }
 
 static void editor_reset_input(editor_state_t *editor) {
@@ -202,11 +222,28 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
       win->userdata = lparam;
       ((game_t *)lparam)->state.window = win;
       return true;
+    case evActivate:
+      if (wparam == WA_INACTIVE) return false;
+      // Fall through when the map is activated by its title bar.
+    case evSetFocus:
+      activate_map(game);
+      return true;
     case evDestroy:
+      if (g_game == game) {
+        game_t *next = NULL;
+        for (window_t *w = g_ui_runtime.windows; w; w = w->next) {
+          if (w != win && (w->proc == win_editor || w->proc == win_game)) next = w->userdata;
+        }
+        activate_map(next);
+      }
+      R_DestroySceneDepth(&game->depth);
+#ifdef DOOM_ED_LUA
+      free_residents(game);
+      game_script_free(game->script);
+#endif
       free_map_data(&game->map);
       if (game->state.vao) R_GpuDeleteVertexArrays(1, &game->state.vao);
       if (game->state.vbo) R_GpuDeleteBuffers(1, &game->state.vbo);
-      if (g_game == game) g_game = NULL;
       free(game);
       win->userdata = NULL;
       return true;
@@ -227,8 +264,8 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
         mat4 mvp = get_editor_mvp(editor);
         get_mouse_position(win, editor->cursor, mvp, world_1);
         get_mouse_position(win, move_cursor, mvp, world_2);
-        if (editor->move_thing && has_selection(editor->hover, ObjTypeThing)) {
-          uint16_t thing = editor->hover.index;
+        if (editor->move_thing && has_selection(editor->selected, ObjTypeThing)) {
+          uint16_t thing = editor->selected.index;
           game->map.things[thing].x -= world_1[0] - world_2[0];
           game->map.things[thing].y -= world_1[1] - world_2[1];
           assign_thing_sector(&game->map, &game->map.things[thing]);
@@ -252,28 +289,26 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
           hover_line(game, &editor->hover, world_1);
           hover_vertex(game, &editor->hover, world_1);
           hover_thing(game, &editor->hover, world_1);
-//          update_inspector(editor, editor->hover.type);
-        } else if (editor->sel_mode == EditModeVertices) {
+        } else if (editor->sel_mode == EditModeThings) {
+          hover_thing(game, &editor->hover, world_1);
+        } else if (editor->sel_mode == EditModeSectors) {
+          hover_sector(&game, &editor->hover, world_1);
+        } else if (editor->sel_mode == EditModeLines) {
           hover_line(game, &editor->hover, world_1);
-          hover_vertex(game, &editor->hover, world_1);
-          if (editor->hover.type != ObjTypeLine) {
-            editor->hover.type = ObjTypeNone;
-            editor->hover.index = 0xFFFF;
+        } else if (editor->sel_mode == EditModeVertices) {
+          if (editor->dragging) {
+            editor->hover = editor->selected;
+          } else {
+            hover_line(game, &editor->hover, world_1);
+            hover_vertex(game, &editor->hover, world_1);
           }
         }
       }
       invalidate_window(win);
       invalidate_window(g_inspector);
       return true;
-      //    case evWheel:
-      //      editor->scale *= 1.f - (int16_t)HIWORD(wparam)/50.f;
-      //      invalidate_window(win);
-      //      return true;
     case evMouseLeave:
-//      editor->hover.point = -1;
-//      editor->hover.sector = -1;
-//      editor->hover.line = -1;
-//      editor->hover.thing = -1;
+      if (!editor->dragging) editor->hover.type = ObjTypeNone;
       invalidate_window(win);
       invalidate_window(g_inspector);
       return true;
@@ -281,7 +316,7 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
       mat4 mvp = get_editor_mvp(editor);
       vec2 world_before, world_after;
       get_mouse_position(win, editor->cursor, mvp, world_before);
-      editor->scale *= MAX(1.f - (int16_t)HIWORD(wparam) / 50.f, 0.1f);
+      editor->scale *= MAX(1.f - (int16_t)HIWORD((uintptr_t)lparam) / 50.f, 0.1f);
       mvp = get_editor_mvp(editor);
       get_mouse_position(win, editor->cursor, mvp, world_after);
       editor->camera[0] += world_before[0] - world_after[0];
@@ -295,8 +330,10 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
       } else if (editor->sel_mode == EditModeSelect) {
         memcpy(&editor->selected, &editor->hover, sizeof(editor_selection_t));
         update_inspector(editor, editor->selected.type);
-      } else {
-//        editor->move_thing = 0;
+        invalidate_window(g_inspector);
+      } else if (editor->move_thing) {
+        editor->move_thing = false;
+        set_capture(NULL);
       }
       return true;
     case evLeftButtonDown:
@@ -304,10 +341,11 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
         editor->move_camera = 2;
         return true;
       } else switch (editor->sel_mode) {
-        case EditModeVertices:
+        case EditModeVertices: {
+          bool added_vertex = false;
           if (editor->dragging) {
             editor->dragging = false;
-            editor->hover.index = -1;
+            editor->hover.index = UINT16_MAX;
           } else if (point_exists(editor->sn, &game->map, &point)) {
             editor->hover.index = point;
             editor->hover.type = ObjTypePoint;
@@ -317,45 +355,61 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
           } else {
             editor->hover.index = add_vertex(&game->map, editor->sn);
             editor->hover.type = ObjTypePoint;
+            added_vertex = editor->hover.index != UINT16_MAX;
           }
-          if (editor->drawing &&
-              has_selection(editor->selected, ObjTypePoint) &&
-              has_selection(editor->hover, ObjTypePoint))
-          {
-            mapvertex_t a = game->map.vertices[editor->selected.index];
-            mapvertex_t b = game->map.vertices[editor->hover.index];
-            uint16_t sec = find_point_sector(&game->map, vertex_midpoint(a, b));
-            uint16_t sd = sec != 0xFFFF ? add_sidedef(&game->map, sec) : 0xFFFF;
-            uint16_t line = add_linedef(&game->map, editor->selected.index, editor->hover.index, sd, sd);
-            uint16_t vertices[256];
-            int num_vertices = check_closed_loop(&game->map, line, vertices);
-            if (num_vertices) {
-              uint16_t sector = add_sector(&game->map);
-              set_loop_sector(&game->map, sector, vertices, num_vertices);
-              editor->drawing = false;
+          if (has_selection(editor->hover, ObjTypePoint)) {
+            if (editor->drawing && has_selection(editor->selected, ObjTypePoint)) {
+              bool closed;
+              if (!draw_room_edge(&game->map, editor->selected.index, editor->hover.index, &closed)) {
+                if (added_vertex) {
+                  game->map.num_vertices--;
+                  editor->hover.index = UINT16_MAX;
+                }
+                invalidate_window(win);
+                invalidate_window(g_inspector);
+                return true;
+              }
+              editor->drawing = !closed;
+            } else {
+              editor->drawing = true;
             }
-          } else {
-            editor->drawing = true;
+            editor->selected = editor->hover;
           }
-          memcpy(&editor->selected, &editor->hover, sizeof(editor->selected));
+          invalidate_window(win);
+          invalidate_window(g_inspector);
           break;
+        }
         case EditModeThings:
           editor->selected.index = editor->hover.index;
           editor->selected.type = editor->hover.type;
-          if (!has_selection(editor->hover, ObjTypePoint)) {
+          if (!has_selection(editor->hover, ObjTypeThing)) {
+            if (!editor->selected_thing_type) return true;
             int16_t cursor[2] = { LOWORD(wparam), HIWORD(wparam) };
             vec2 world;
             mat4 mvp = get_editor_mvp(editor);
             get_mouse_position(win, cursor, mvp, world);
-            add_thing(&game->map, (mapthing_t){
+            uint16_t index = add_thing(&game->map, (mapthing_t){
               .x = world[0],
               .y = world[1],
               .type = editor->selected_thing_type,
+#ifdef DOOM_ED_LUA
+              .angle = editor->placing_resident ?
+                (int)roundf(atan2f(game->player.y - world[1], game->player.x - world[0]) *
+                            180.0f / (float)M_PI + 360) % 360 : 0,
+#endif
+              .options = game->map.format == MAP_FORMAT_HEXEN ? 0x7e7 : 7,
             });
+            if (index < game->map.num_things) {
+              editor->selected.type = ObjTypeThing;
+              editor->selected.index = index;
+              assign_thing_sector(&game->map, &game->map.things[index]);
+            }
           } else {
             editor->move_thing = 1;
+            set_capture(win);
           }
           invalidate_window(win);
+          invalidate_window(g_inspector);
           break;
         case EditModeSectors:
           editor->selected.index = editor->hover.index;
@@ -382,8 +436,11 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
           } else if (point_exists(editor->sn, &game->map, &point)) {
             editor->hover.index = point;
             editor->hover.type = ObjTypePoint;
+            editor->selected = editor->hover;
             editor->dragging = true;
           }
+          invalidate_window(win);
+          invalidate_window(g_inspector);
           break;
       }
       return true;
@@ -397,6 +454,8 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
             // Rebuild vertex buffers (which will also recompute bboxes)
             build_wall_vertex_buffer(&game->map);
             build_floor_vertex_buffer(&game->map);
+            invalidate_window(win);
+            invalidate_window(g_inspector);
           }
           return true;
       }
@@ -449,7 +508,6 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
           get_mouse_position(win, editor->cursor, mvp, world);
           game->player.x = world[0];
           game->player.y = world[1];
-          game->player.z = 0;
           invalidate_window(win);
           return true;
         }
@@ -460,6 +518,10 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
           return true;
         case AX_KEY_TAB:
           editor_reset_input(editor);
+#ifdef DOOM_ED_LUA
+          game->target_valid = false;
+#endif
+          game->last_time = (uint32_t)axGetMilliseconds();
           win->proc = win_game;
           set_capture(win);
           invalidate_window(win);

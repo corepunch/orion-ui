@@ -2,7 +2,7 @@
 
 #define CELL_SIZE 16       // Size of each cell in the mask buffer
 //#define DISPLAY_WIDTH 640  // Width of the display area
-#define DISPLAY_HEIGHT (4096*2) // Height of the display area
+
 
 // Cell availability: 0 = free, 1 = occupied
 typedef struct {
@@ -116,7 +116,7 @@ int compare_textures_by_area(const void* a, const void* b) {
   const texture_sort_entry_t* tex_b = (const texture_sort_entry_t*)b;
   // Sort by area (descending)
   if (tex_b->area == tex_a->area) {
-    return strcmp(tex_a->name, tex_b->name);
+    return strncmp(tex_a->name, tex_b->name, 8);
   } else {
     return tex_b->area - tex_a->area;
   }
@@ -140,7 +140,9 @@ layout(int num_textures,
 {
   // Determine layout dimensions based on cell size
   int cells_w = layout_width / CELL_SIZE;
-  int cells_h = DISPLAY_HEIGHT / CELL_SIZE;
+  int cells_h = 0;
+  for (int i = 0; i < num_textures; i++)
+    cells_h += (get_size(i, param).height + CELL_SIZE - 1) / CELL_SIZE;
   
   // Create mask buffer
   texture_layout_mask_t mask = {
@@ -153,7 +155,7 @@ layout(int num_textures,
   texture_layout_t* layout = malloc(sizeof(texture_layout_t)+num_textures * sizeof(texture_layout_entry_t));
   layout->num_entries = 0;
   layout->display_width = layout_width;
-  layout->display_height = DISPLAY_HEIGHT;
+  layout->display_height = 0;
   
   // Create sorted indices array
   texture_sort_entry_t* sorted_textures = (texture_sort_entry_t*)malloc(num_textures * sizeof(texture_sort_entry_t));
@@ -175,6 +177,10 @@ layout(int num_textures,
     texdef_t texdef = get_size(original_idx, param);
     int pos_x, pos_y;
     
+    if (texdef.width > cells_w * CELL_SIZE) {
+      texdef.height = MAX(1, texdef.height * cells_w * CELL_SIZE / texdef.width);
+      texdef.width = cells_w * CELL_SIZE;
+    }
     // Try to find space for this texture
     int cell_w = (texdef.width + CELL_SIZE - 1) / CELL_SIZE;
     int cell_h = (texdef.height + CELL_SIZE - 1) / CELL_SIZE;
@@ -189,6 +195,7 @@ layout(int num_textures,
       entry->cell_w = cell_w;
       entry->cell_h = cell_h;
       entry->texture_idx = original_idx;
+      layout->display_height = MAX(layout->display_height, pos_y + texdef.height);
     } else {
       // Layout is full - you might want to handle this case differently
       // e.g., create a scrollable layout or multiple pages
@@ -210,7 +217,7 @@ void draw_texture_layout(texture_layout_t* layout, mapside_texture_t* textures, 
     mapside_texture_t* tex = &textures[entry->texture_idx];
     
     // Draw the texture according to its position in the layout
-    draw_rect(tex->texture, R(entry->x, entry->y, tex->width * scale, tex->height * scale));
+    draw_rect(tex->texture, R(entry->x, entry->y, entry->width * scale, entry->height * scale));
   }
 }
 
@@ -225,26 +232,19 @@ int get_layout_item(texture_layout_t* layout, int index, int *texutre_index) {
 }
 
 // Function to draw the layout with a specific texture highlighted
-void draw_texture_layout_with_selection(texture_layout_t* layout,
-                                        mapside_texture_t* textures,
-                                        char const *selected_texture,
-                                        float scale) {
+static void draw_texture_layout_with_selection(window_t *win, texture_layout_t *layout,
+                                               texture_cache_t *cache, float scale) {
   extern int black_tex, selection_tex;
-  
+  int top = get_scroll_pos(win, SB_VERT);
+  int bottom = top + get_client_rect(win).h;
   for (int i = 0; i < layout->num_entries; i++) {
-    texture_layout_entry_t* entry = &layout->entries[i];
-    mapside_texture_t* tex = &textures[entry->texture_idx];
-    // Draw the texture
-    draw_rect(tex->texture, R(entry->x * scale, entry->y * scale, tex->width * scale, tex->height * scale));
-    draw_rect_ex(black_tex, R(entry->x * scale, entry->y * scale, tex->width * scale, tex->height * scale), true, 1);
-  }
-  
-  for (int i = 0; i < layout->num_entries; i++) {
-    texture_layout_entry_t* entry = &layout->entries[i];
-    mapside_texture_t* tex = &textures[entry->texture_idx];
-    if (!strncmp(tex->name, selected_texture, sizeof(texname_t))) {
-      draw_rect_ex(selection_tex, R(entry->x * scale, entry->y * scale, tex->width * scale, tex->height * scale), true, 1);
-    }
+    texture_layout_entry_t *entry = &layout->entries[i];
+    if (entry->y * scale >= bottom || (entry->y + entry->height) * scale <= top) continue;
+    mapside_texture_t *tex = &cache->textures[entry->texture_idx];
+    irect16_t rect = R(entry->x * scale, entry->y * scale, entry->width * scale, entry->height * scale);
+    draw_rect(tex->texture, rect);
+    bool selected = !strncmp(tex->name, cache->selected, sizeof(texname_t));
+    draw_rect_ex(selected ? selection_tex : black_tex, rect, true, 1);
   }
 }
 
@@ -376,19 +376,31 @@ result_t win_textures(window_t *win, uint32_t msg, uint32_t wparam, void *lparam
   window_udata_t *udata = win->userdata;
   switch (msg) {
     case evCreate:
-      udata = malloc(sizeof(window_udata_t));
+      udata = calloc(1, sizeof(*udata));
+      if (!udata) return false;
       udata->cache = lparam;
-      udata->layout = layout(udata->cache->num_textures, win->frame.w / SCALE, get_texture_size, udata->cache->textures);
       win->userdata = udata;
-//      create_window("Image", 0, MAKERECT(10, 10, 30, 30), win, win_image, &udata->cache->textures[0]);
+      // Fall through to compute the initial atlas and scroll range.
+    case evResize: {
+      if (!udata) return false;
+      int width = MAX(CELL_SIZE, get_client_rect(win).w / SCALE);
+      if (!udata->layout || udata->layout->display_width != width) {
+        free(udata->layout);
+        udata->layout = layout(udata->cache->num_textures, width, get_texture_size, udata->cache->textures);
+      }
+      scroll_info_t info = { .fMask = SIF_RANGE | SIF_PAGE,
+        .nMax = udata->layout->display_height * SCALE, .nPage = get_client_rect(win).h };
+      set_scroll_info(win, SB_VERT, &info, true);
       return true;
-    case evResize:
-      free(udata->layout);
-      udata->layout = layout(udata->cache->num_textures, win->frame.w / SCALE, get_texture_size, udata->cache->textures);
+    }
+    case evDestroy:
+      if (udata) free(udata->layout);
+      free(udata);
+      win->userdata = NULL;
       return true;
     case evPaint:
-      draw_texture_layout_with_selection(udata->layout, udata->cache->textures, udata->cache->selected, SCALE);
-      return false;
+      draw_texture_layout_with_selection(win, udata->layout, udata->cache, SCALE);
+      return true;
     case evLeftButtonUp: {
       int texture_idx =
       get_texture_at_point(udata->layout, LOWORD(wparam) / SCALE, HIWORD(wparam) / SCALE);

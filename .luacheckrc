@@ -22,3 +22,6 @@ files["apps/ledger/share/stdplugs/automation/ledger-api.d.lua"] = {ignore = {"1"
 files["apps/foobar.lua"] = {std = "lua54"}
 files["apps/interactive.lua"] = {std = "lua54"}
 files["tests/test_*.lua"] = {std = "lua54"}
+-- Doom Ed calls each script's entry point by name in a separate Lua state.
+files["apps/doom-ed/scripts/resident.lua"] = {globals = {"talk"}}
+files["apps/doom-ed/scripts/room.lua"] = {globals = {"enter_sector"}, read_globals = {"set_sector_light"}}

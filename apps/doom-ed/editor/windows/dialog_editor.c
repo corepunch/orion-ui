@@ -1,0 +1,117 @@
+#ifdef DOOM_ED_LUA
+#include <editor/editor.h>
+#include <orion/commdlg/commdlg.h>
+#include <mapview/game_script.h>
+#include <apps/doom-ed/dialog_editor.h>
+#include <apps/doom-ed/resident.h>
+
+static bool validate_opening(window_t *win, const char *source, size_t length, bool preview) {
+  char error[512] = {0};
+  game_script_t *script = dialog_compile(source, length, error, sizeof(error));
+  if (!script) {
+    message_box(win, *error ? error : ui_tr("Could not compile the script."), ui_tr("Lua error"), MB_OK);
+    return false;
+  }
+  dialog_page_t page = {0};
+  bool valid = dialog_step(script, 0, &page);
+  game_script_free(script);
+  if (!valid) {
+    message_box(win, ui_tr("Could not run talk(0). Return a line of dialogue followed by up to four reply strings."),
+                ui_tr("Invalid opening"), MB_OK);
+    return false;
+  }
+  if (preview) {
+    char text[sizeof(page.text) + sizeof(page.answers) + 32];
+    size_t used = snprintf(text, sizeof(text), "%s", page.text);
+    for (int i = 0; i < page.count; i++)
+      used += snprintf(text + used, sizeof(text) - used, "\n%d. %s", i + 1, page.answers[i]);
+    message_box(win, text, ui_tr("Opening preview"), MB_OK);
+  }
+  return true;
+}
+
+// Opening a text file never runs it. Apply and Test are explicit actions.
+static void script_file(window_t *win, window_t *edit, const char *draft, size_t length,
+                        bool exporting) {
+  char path[1024] = {0};
+  if (exporting) strcpy(path, "resident.lua");
+  openfilename_t file = {
+    .lStructSize = sizeof(file), .hwndOwner = win, .lpstrFile = path, .nMaxFile = sizeof(path),
+    .lpstrFilter = "Lua scripts\0*.lua\0", .nFilterIndex = 1,
+    .Flags = exporting ? OFN_NOREPLACE : OFN_FILEMUSTEXIST,
+  };
+  if (exporting) {
+    if (!get_save_filename(&file)) return;
+    FILE *out = fopen(path, "wbx");
+    if (out) {
+      bool wrote = fwrite(draft, 1, length, out) == length;
+      if (fclose(out) == 0 && wrote) return;
+      remove(path);
+    }
+    message_box(win, "Choose a new writable file for this script.", "Export Lua", MB_OK);
+    return;
+  }
+  if (!get_open_filename(&file)) return;
+  FILE *in = fopen(path, "rb");
+  if (in) {
+    char text[GAME_SCRIPT_MAX_BYTES + 1];
+    size_t n = fread(text, 1, sizeof(text), in);
+    bool valid = !ferror(in) && n && n < sizeof(text) && !memchr(text, 0, n);
+    fclose(in);
+    if (valid) {
+      text[n] = 0;
+      if (message_box(win, "Replace the text in this draft?", "Open Lua", MB_YESNO) != IDYES)
+        return;
+      if (send_message(edit, edSetText, 0, text)) return;
+    }
+  }
+  message_box(win, "Choose a Lua text file up to 32 KiB.", "Open Lua", MB_OK);
+}
+
+static result_t resident_proc(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
+  if (msg == evCreate) {
+    char **source = lparam;
+    window_t *edit = get_window_item(win, ID_RESIDENT_SOURCE);
+    if (!source || !edit || !send_message(edit, edSetText, 0, (void *)(*source ? *source : resident_lua)))
+      return false;
+    win->userdata = source;
+    return true;
+  }
+  if (msg != evCommand || HIWORD(wparam) != btnClicked) return false;
+  int id = LOWORD(wparam);
+  if (id == ID_RESIDENT_CANCEL) {
+    end_dialog(win, 0);
+    return true;
+  }
+  if (id != ID_RESIDENT_TEST && id != ID_RESIDENT_OK &&
+      id != ID_RESIDENT_LOAD && id != ID_RESIDENT_EXPORT) return false;
+  char **source = win->userdata;
+  window_t *edit = get_window_item(win, ID_RESIDENT_SOURCE);
+  if (!source || !edit) return false;
+  size_t length = send_message(edit, edGetText, 0, NULL);
+  char *draft = malloc(length + 1);
+  if (!draft || (size_t)send_message(edit, edGetText, length + 1, draft) != length) {
+    free(draft);
+    message_box(win, ui_tr("Could not read the edited script."), ui_tr("Resident dialogue"), MB_OK);
+    return true;
+  }
+  if (id == ID_RESIDENT_LOAD || id == ID_RESIDENT_EXPORT) {
+    script_file(win, edit, draft, length, id == ID_RESIDENT_EXPORT);
+    free(draft);
+    return true;
+  }
+  if (validate_opening(win, draft, length, id == ID_RESIDENT_TEST) && id == ID_RESIDENT_OK) {
+    free(*source);
+    *source = draft;
+    end_dialog(win, 1);
+  } else {
+    free(draft);
+  }
+  return true;
+}
+
+bool edit_resident_script(window_t *owner, char **source) {
+  return source && show_dialog_from_form_ex(&dialog_editor_resident_form, NULL, owner,
+      WINDOW_DIALOG | WINDOW_NOTRAYBUTTON, resident_proc, source) == 1;
+}
+#endif

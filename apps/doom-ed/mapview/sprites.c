@@ -1,5 +1,5 @@
-#include <math.h>
 #include <mapview/gl_compat.h>
+#include <math.h>
 #include <string.h>
 #include <ctype.h>
 #include <mapview/map.h>
@@ -316,15 +316,7 @@ void get_weapon_wobble_offset(int* offset_x, int* offset_y, float speed) {
 void draw_weapon(player_t const *player, float k) {
   set_projection(0, 0, k * VGA_HEGHT, VGA_HEGHT);
   
-  // Find appropriate shotgun sprite frame (usually "SHTGA0")
-#ifdef HEXEN
-//  int tick = SDL_GetTicks();
-//  char shotgun_sprite[64]={0};
-//  sprintf(shotgun_sprite, "CFLM%c0", 'A'+tick%8);
-  const char* shotgun_sprite = "MSTFA0";
-#else
-  const char* shotgun_sprite = "SHTGA0";
-#endif
+  const char *shotgun_sprite = find_lump_num("MSTFA0") >= 0 ? "MSTFA0" : "SHTGA0";
   sprite_t* sprite = find_sprite(shotgun_sprite);
   
 //  if (!sprite) {

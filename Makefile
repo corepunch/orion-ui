@@ -291,6 +291,10 @@ TEST_SRCS = $(sort $(filter-out $(TEST_DIR)/test_env.c,$(wildcard $(TEST_DIR)/*.
 ifeq ($(IS_WIN),1)
 TEST_SRCS := $(filter-out $(APPS)/imageeditor/tests/penciltest_video_test.c,$(TEST_SRCS))
 endif
+DOOM_ED_LUA ?= 1
+ifeq ($(DOOM_ED_LUA),0)
+TEST_SRCS := $(filter-out $(APPS)/doom-ed/tests/game_script_test.c,$(TEST_SRCS))
+endif
 TEST_BINS = $(patsubst %,$(BIN_DIR)/test_%$(EXE_EXT),$(basename $(notdir $(TEST_SRCS))))
 
 # Tests unity-include app implementations; edits must rebuild their executables.
@@ -800,7 +804,7 @@ test: share $(TEST_BINS) lua-docs-check launch-check
 
 $(BIN_DIR)/scener$(EXE_EXT) $(GEM_DIR)/scener.gem $(filter $(BIN_DIR)/test_scener_%,$(TEST_BINS)) $(BIN_DIR)/test_math3d_test$(EXE_EXT): $(wildcard orion/math/*.h)
 
-$(TEST_BINS): $(BIN_DIR)/test_%$(EXE_EXT): tools/app_sources.mk $(TEST_SRCS) $(wildcard $(TEST_DIR)/*.h) $(TEST_DIR)/test_env.c $(GENERATED_HEADERS) $(CORE_LIBS) $(COMPONENT_PLUGIN_BINS) | $(BIN_DIR) share
+$(filter-out $(DOOM_ED_TEST_BINS),$(TEST_BINS)): $(BIN_DIR)/test_%$(EXE_EXT): tools/app_sources.mk $(TEST_SRCS) $(wildcard $(TEST_DIR)/*.h) $(TEST_DIR)/test_env.c $(GENERATED_HEADERS) $(CORE_LIBS) $(COMPONENT_PLUGIN_BINS) | $(BIN_DIR) share
 	@echo "TEST    $@"
 	@src='$(firstword $(filter %/$*.c,$(TEST_SRCS)))'; \
 	app_dir=; app=; stem='$*'; \

@@ -134,6 +134,38 @@ static void gpu_report_error(const char *operation) {
   }
 }
 
+void R_DestroySceneDepth(R_SceneDepth *depth) {
+  if (depth->buffer) glDeleteRenderbuffers(1, &depth->buffer);
+  *depth = (R_SceneDepth){0};
+}
+
+void R_DetachSceneDepth(void) {
+  glFramebufferRenderbuffer(GL_DRAW_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, 0);
+}
+
+bool R_AttachSceneDepth(R_SceneDepth *depth, const R_GpuSceneState *scene) {
+  int w = scene->viewport[2], h = scene->viewport[3];
+  if (!scene->draw_fbo || w <= 0 || h <= 0) return false;
+  GLint attachment = GL_NONE;
+  glGetFramebufferAttachmentParameteriv(GL_DRAW_FRAMEBUFFER, GL_DEPTH_ATTACHMENT,
+                                       GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE, &attachment);
+  if (attachment != GL_NONE) return false;
+  if (!depth->buffer || depth->w != w || depth->h != h) {
+    if (!depth->buffer) glGenRenderbuffers(1, &depth->buffer);
+    if (!depth->buffer) return false;
+    glBindRenderbuffer(GL_RENDERBUFFER, depth->buffer);
+    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, w, h);
+    glBindRenderbuffer(GL_RENDERBUFFER, scene->renderbuffer);
+    depth->w = w;
+    depth->h = h;
+  }
+  glFramebufferRenderbuffer(GL_DRAW_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depth->buffer);
+  if (glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE) return true;
+  R_DetachSceneDepth();
+  R_DestroySceneDepth(depth);
+  return false;
+}
+
 void R_GpuBeginScene(R_GpuSceneState *s) {
   glGetIntegerv(GL_CURRENT_PROGRAM, &s->program);
   glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &s->vao);
