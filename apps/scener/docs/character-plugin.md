@@ -82,6 +82,33 @@ Stage 5d supplies the animation clips from the native base and verifies their ti
 
 The pinned reference is commit `8fd2709c8f583c8ab24c112a125a2cdd0be0eeb4`. The final `body all` run compared 16,781,147 values across all 16 characters and reported zero differing characters, including the 256 and 512 atlas checks. The native hand-relief arrays also match Python exactly at both sizes for the `suit-blue` and `blazer` profiles: 3,456 values with 704 NaNs at 256, and 13,824 values with 3,972 NaNs at 512. The base format includes generic hand source/layout data; the per-character build contains no character-specific constants.
 
+## Full HD crowd benchmark
+
+On an Apple M1 with 8 GiB of unified memory, 16 walking characters left
+ample room for a 60 FPS target. With 100 characters, one of six timed
+intervals fell below 60 FPS. These figures measure offscreen rendering
+throughput. They exclude editor UI, display presentation and image encoding.
+
+| Walking characters | Median FPS | Range of interval FPS | Peak process footprint, runs A / B (MB) |
+| ---: | ---: | ---: | ---: |
+| 0 | 405.9 | 347.0–411.0 | 90 / 91 |
+| 16 | 271.0 | 258.9–273.5 | 125 / 118 |
+| 100 | 64.7 | 59.5–66.2 | 194 / 192 |
+
+The release build used `-O2` and Apple OpenGL over Metal. All scenes used
+the same floor, camera and two point lights with stencil shadows enabled.
+The 16 distinct GLBs played staggered walk cycles on a 90 cm grid. The
+10 × 10 grid reused those assets. The output was 1920 × 1080 with
+`--supersample 1 --ssao`. Scener used a 960 × 540 SSAO depth buffer.
+
+A temporary timing loop reused the screenshot framebuffer and advanced
+animation by 1/60 s per frame. It flushed each frame and waited for GPU
+completion every eight frames and at each interval boundary. Each process
+warmed up for one second before three two-second intervals. Run A tested
+0, 16 and 100 characters in order. Run B reversed that order. The macOS
+`footprint` tool reported the process peak during a separate four-second
+rendering interval after the timing samples.
+
 ## Stage 5c benchmark
 
 The pinned runner accepts `benchmark` to run the stage 5c comparison from a temporary reference tree. Use `--smoke` with the benchmark script for a single-character warm-up.
