@@ -142,6 +142,7 @@ static double skull_py_min(double a, double b) { return b < a ? b : a; }
 
 /* numpy.interp with sample points 0, 1, ..., n-1. */
 static double skull_index_interp(double x, const double *ys, int n) {
+	if (isnan(x)) return x;
 	if (x < 0) return ys[0];
 	if (x >= n - 1) return ys[n - 1];
 	const int j = (int)floor(x);
