@@ -87,10 +87,6 @@ invalid:
   return false;
 }
 
-static bool sky_ceiling(const mapsector_t *sector) {
-  return !memcmp(sector->ceilingpic, "F_SKY", 5);
-}
-
 // Both planes share a tessellation. The renderer reverses face culling for ceilings.
 bool build_sector_surfaces(map_data_t *map) {
   size_t capacity = 0;

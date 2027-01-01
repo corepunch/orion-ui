@@ -183,6 +183,13 @@ int main(void) {
   assert(build_wall_span(&map, 5, &span, wall, 0) == 8);
   assert(wall[0].z == 16 && wall[2].z == 64);
   assert(wall[4].z == 112 && wall[6].z == 144);
+  mapsector_t saved_sectors[] = {map.sectors[0], map.sectors[1]};
+  memcpy(map.sectors[0].ceilingpic, "F_SKY001", 8);
+  assert(build_wall_span(&map, 5, &span, wall, 0) == 8);
+  memcpy(map.sectors[1].ceilingpic, "F_SKY1", 7);
+  assert(build_wall_span(&map, 5, &span, wall, 0) == 4);
+  assert(wall[0].z == 16 && wall[2].z == 64);
+  memcpy(map.sectors, saved_sectors, sizeof(saved_sectors));
   map.sectors[1].floorheight = 16;
   map.sectors[1].ceilingheight = 144;
   assert(map.linedefs[5].sidenum[0] != reused_side);
