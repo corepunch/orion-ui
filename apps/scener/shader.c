@@ -16,9 +16,7 @@ static GLint ulocAmbient, ulocAmbientOn, ulocLightRange, ulocSky, ulocSkyOn, ulo
 static GLint vlocGrad, ulocMaps;
 static GLint ulocDepthOnly, ulocOcclusionOn, ulocOcclusionProj, ulocOcclusionView, ulocOcclusionViewport;
 static GLint ulocOcclusionRadius, ulocOcclusionStrength, ulocOcclusionDirect;
-#ifdef SCENER_USE_TEXTURES
-static GLint ulocTex;
-#endif
+static GLint ulocImage, ulocImageOn;
 
 /* Objects are drawn in instanced batches of one model. What differs per object (matrix, normal matrix,
    colour, material, gradient) comes from a buffer texture, INSTANCE_TEXELS RGBA32F texels per instance:
@@ -42,7 +40,6 @@ static const char *vs_src =
 "flat out ivec2 vMaps;\n"
 "out vec3 vWorldPos;\n"
 "out vec3 vWorldNrm;\n"
-"out vec2 vWorldUV;\n"
 "flat out vec3 vColor;\n"
 "flat out vec3 vMat;\n"
 "flat out float vUnlit;\n"
@@ -67,10 +64,6 @@ static const char *vs_src =
 "    vGradFrom=texelFetch(uInst,b+7); vGradTo=texelFetch(uInst,b+8).rgb; vGradShape=texelFetch(uInst,b+9).xyz;\n"
 "    vec4 rc=texelFetch(uInst,b+10);\n"
 "    vGradRadial=vec4((aPos-rc.xyz)*rc.w,rc.w);   /* a distance is not linear, so the fragment takes the length */\n"
-"    vec3 n=abs(vWorldNrm);\n"
-"    if(n.y>n.x&&n.y>n.z) vWorldUV=wp.xz*0.5;\n"
-"    else if(n.x>n.y&&n.x>n.z) vWorldUV=wp.yz*0.5;\n"
-"    else vWorldUV=wp.xy*0.5;\n"
 "}\n";
 
 static const char *fs_src =
@@ -92,7 +85,6 @@ static const char *fs_src =
 "#define LUMA vec3(0.2126,0.7152,0.0722)\n"
 "in vec3 vWorldPos;\n"
 "in vec3 vWorldNrm;\n"
-"in vec2 vWorldUV;\n"
 "in float vGrad;\n"
 "out vec4 fragColor;\n"
 "uniform vec3 uViewPos;\n"
@@ -228,9 +220,8 @@ static const char *fs_src =
 "uniform int uSkyOn;\n"
 "uniform vec3 uRamp[RAMP_SHADES];\n"
 "uniform int uRampOn;\n"
-#ifdef SCENER_USE_TEXTURES
-"uniform sampler2D uTex;\n"
-#endif
+"uniform sampler2D uImage;\n"
+"uniform bool uImageOn;\n"
 "void main(){\n"
 "    if(uDepthOnly) return;\n"
 "    vec3 uColor=vColor; float uShininess=vMat.x,uSpecular=vMat.y,uMetallic=vMat.z;\n"
@@ -254,11 +245,7 @@ static const char *fs_src =
 "    vec3 albedo=uColor;\n"
 "    vec3 F0=mix(vec3(SPECULAR_TO_F0*uSpecular),albedo,uMetallic);\n"
 "    vec3 F=F0+(vec3(1.0)-F0)*pow(1.0-max(dot(V,H),0.0),FRESNEL_EXP);\n"
-#ifdef SCENER_USE_TEXTURES
-"    vec3 texColor=texture(uTex,vWorldUV).rgb;\n"
-#else
-"    vec3 texColor=vec3(1.0);\n"
-#endif
+"    vec3 texColor=uImageOn?texture(uImage,vUV).rgb:vec3(1.0);\n"
 "    if(vGradFrom.a>0.5) texColor*=mix(vGradFrom.rgb,vGradTo,gradient_amount(vGradRadial.w>0.0?length(vGradRadial.xyz)+vGrad:vGrad));\n"
 "    if(uAmbientOn>0){\n"
 "        /* The depth-filling pass: ambient light (an unlit object shows its own colour), plus the sky in glossy\n"
@@ -346,9 +333,8 @@ void shader_init(void){
 	ulocRampOn      = glGetUniformLocation(prog, "uRampOn");
 	vlocGrad        = glGetAttribLocation(prog, "aGrad");
 	vcache_set_attribs((int)vlocPos,(int)vlocNrm,(int)vlocGrad,(int)glGetAttribLocation(prog, "aUV"));
-#ifdef SCENER_USE_TEXTURES
-	ulocTex         = glGetUniformLocation(prog, "uTex");
-#endif
+	ulocImage       = glGetUniformLocation(prog, "uImage");
+	ulocImageOn     = glGetUniformLocation(prog, "uImageOn");
 }
 
 void shader_deinit(void){
@@ -482,11 +468,10 @@ void shader_set_ramp(const vec3 *shades){
 	glUniform1i(ulocRampOn, 1);
 }
 
-#ifdef SCENER_USE_TEXTURES
-void shader_set_texture(unsigned int tex){
+void shader_set_image(unsigned int tex){
 	glActiveTexture(GL_TEXTURE0);
-	glBindTexture(GL_TEXTURE_2D, tex);
-	glUniform1i(ulocTex, 0);
+	glBindTexture(GL_TEXTURE_2D, tex ? tex : occlusion_fallback);
+	glUniform1i(ulocImage, 0);
+	glUniform1i(ulocImageOn, tex != 0);
 }
-#endif
 

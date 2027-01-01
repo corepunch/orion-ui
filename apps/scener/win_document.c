@@ -105,7 +105,6 @@ scene_doc_t *create_document_ex(const char *path, bool show_windows) {
   }
 
   scene_build_all_shadow_volumes(&doc->scene);
-  scene_init_textures(&doc->scene);
 
   if (show_windows) {
     irect16_t workspace = document_workspace_rect();

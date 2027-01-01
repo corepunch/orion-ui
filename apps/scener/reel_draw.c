@@ -130,7 +130,6 @@ bool reel_gl_init(reel_t *r, int flags) {
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 		int x, y; font_sdf_take_dirty(r->fonts[i].font, &x, &y, &w, &h);
 	}
-	for (int i = 0; i < r->nlayers; i++) scene_init_textures(&r->layers[i].scene);
 	return reel_target(&g->fbo, &g->color, &g->depth, r->width, r->height, GL_RGBA8);
 }
 

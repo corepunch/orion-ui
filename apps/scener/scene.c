@@ -7,7 +7,7 @@
 #include <string.h>
 #include <ctype.h>
 #include "simplegl.h"
-#include "materials.h"
+#include "model.h"
 #include "reel.h"
 
 static void scene_text_font_free(struct SceneTextFonts *fonts);
@@ -657,6 +657,7 @@ static void mocap_free_all(Scene *s);
 
 void scene_free(Scene *s){
 	mocap_free_all(s);
+	model_files_free(s);
 	xml_free((XmlNode*)s->sceneRoot);
 	for(int i=0;i<s->nprefabs;i++) xml_free((XmlNode*)s->prefabs[i].root);
 	for(int i=0;i<s->nprefabs;i++) free(s->prefabs[i].attaches);
@@ -772,7 +773,6 @@ void scene_add_obj(Scene *s, Mesh mesh, mat4 M, mat4 R, vec3 color, float shin, 
 	o.sanityFloor=s->sanityFloorActive; o.sanityCheck=s->sanityCheckActive;
 	o.editNode=s->activeEditNode; o.editMatrix=s->activeEditMatrix;
 	o.sourceNode=s->activeSourceNode; o.record=s->activeRecord;
-	o.texIndex=s->activeTexIndex;
 	o.screenTexture=s->activeScreenTexture>=0&&s->activeScreenTexture<s->nscreenTextures?s->activeScreenTexture:-1;
 	scene_obj_update_bounds(&o);
 	DA_PUSH(s->objs,s->nobjs,s->cobjs,o);
@@ -1119,6 +1119,7 @@ static void parse_mesh(Scene *s,XmlNode *n,mat4 M,mat4 R,mat4 parentM,vec3 pos,v
 }
 
 #include "scene_generator.h"
+#include "scene_model.h"
 
 #define SURFACE_DEFAULT_SEGMENTS 24
 #define SURFACE_MAX_SEGMENTS 512
@@ -2122,7 +2123,7 @@ static void add_negative_profile_openings(Scene *s,mat4 wallM,float L,float H,fl
 	}
 }
 
-typedef struct { vec3 color; float shin; int texture, ramp; } surface_material_t;
+typedef struct { vec3 color; float shin; int ramp; } surface_material_t;
 
 static surface_material_t surface_material(Scene *s,XmlNode *n,const char *prefix,surface_material_t fallback){
 	char key[SURFACE_NAME_CAPACITY];
@@ -2130,7 +2131,7 @@ static surface_material_t surface_material(Scene *s,XmlNode *n,const char *prefi
 	const char *name=xml_attr(n,key,NULL);
 	Material *m=find_material(s,name);
 	if(name&&!m&&!s->prefabDocument) scene_issue(s,SCENE_ISSUE_ERROR,"material",node_file(s,n),n->line,"<%s> uses undefined %s '%s'",n->tag,key,name);
-	if(m){ fallback.color=m->color; fallback.shin=m->shininess; fallback.texture=materials_index_for_name(m->id); fallback.ramp=m->ramp; }
+	if(m){ fallback.color=m->color; fallback.shin=m->shininess; fallback.ramp=m->ramp; }
 	snprintf(key,sizeof(key),"%sColor",prefix);
 	fallback.color=xml_attr_v3(n,key,fallback.color);
 	return fallback;
@@ -2138,9 +2139,9 @@ static surface_material_t surface_material(Scene *s,XmlNode *n,const char *prefi
 
 static void surface_add(Scene *s,Mesh mesh,mat4 M,mat4 R,surface_material_t material,int shadow,int visible,int unlit){
 	if(!mesh.ntris){ mesh_free(&mesh); return; }
-	int texture=s->activeTexIndex, ramp=s->activeRamp; s->activeTexIndex=material.texture; s->activeRamp=material.ramp;
+	int ramp=s->activeRamp; s->activeRamp=material.ramp;
 	scene_add_obj(s,mesh,M,R,material.color,material.shin,shadow,visible,unlit);
-	s->activeTexIndex=texture; s->activeRamp=ramp;
+	s->activeRamp=ramp;
 }
 
 static Shape2D wall_opening_profile(const Opening *o,float length){
@@ -2200,7 +2201,7 @@ static void parse_wall(Scene *s,XmlNode *n,mat4 M,mat4 R,mat4 parentM,vec3 pos,v
 		shape2d_free(&op[i].profile);
 	}
 	free(op);
-	surface_material_t base={color,shin,s->activeTexIndex,s->activeRamp};
+	surface_material_t base={color,shin,s->activeRamp};
 	wall_band(s,M,R,L,0,lower,T,0,holes,nholes,surface_material(s,n,"lower",base),castsShadow,renderable,unlit);
 	wall_band(s,M,R,L,lower,H,T,0,holes,nholes,surface_material(s,n,"upper",base),castsShadow,renderable,unlit);
 	surface_material_t trim=surface_material(s,n,"trim",base);
@@ -2276,7 +2277,7 @@ static void parse_floor(Scene *s,XmlNode *n,mat4 M,mat4 R,mat4 parentM,vec3 pos,
 	double rows=ceil((double)depth/step)+2,columns=ceil((double)width/across)+2;
 	valid&=isfinite(rows)&&isfinite(columns)&&rows*columns<=FLOOR_MAX_CELLS;
 	if(!valid){ fprintf(stderr,"[scener] floor: invalid style/dimensions, children, colorVariation, missing, heightVariation or cell count (limit %d)\n",FLOOR_MAX_CELLS); return; }
-	surface_material_t base={color,shin,s->activeTexIndex,s->activeRamp};
+	surface_material_t base={color,shin,s->activeRamp};
 	surface_material_t grout=surface_material(s,n,"grout",base);
 	surface_add(s,gen_box(width,thickness-tileDepth,depth),mat4_mul(M,mat4_translate(v3(0,-(thickness+tileDepth)/2,0))),R,grout,castsShadow,renderable,unlit);
 	mat4 plane=mat4_rot_xyz(v3(FLOOR_PLANE_ROTATION,0,0));
@@ -2990,6 +2991,7 @@ static const struct {
 	{ "shape",    parse_shape_node },
 	{ "mesh",     parse_mesh },
 	{ "generator", parse_generator },
+	{ "model",    parse_model },
 	{ "surface",  parse_surface },
 	{ "screen",   parse_screen },
 	{ "decal",    parse_decal },
@@ -3065,6 +3067,14 @@ static void sample_transform_keys(Scene *s,XmlNode *n,vec3 *pos,vec3 *rot,vec3 *
 	*pos=vadd(*pos,cvt3ds(s,vscale(sampledPos,1.0f/CM_PER_METRE)));
 	*rot=vadd(*rot,cvt3ds(s,sampledRot));
 	*scale=v3(scale->x*sampledScale.x,scale->y*sampledScale.y,scale->z*sampledScale.z);
+}
+
+/* Material names a scene may use without defining them. Those without a preset keep the shape's own colour. */
+static int material_name_known(const char *name){
+	static const char *names[]={"wood","concrete","stone","brick","metal","plaster","marble","fabric","bronze","iron","brass","copper",
+		"glass","wall","dark_wood","sawdust","floor","ceiling","paper"};
+	for(size_t i=0;i<sizeof(names)/sizeof(names[0]);i++) if(!strcmp(names[i],name)) return 1;
+	return 0;
 }
 
 static void parse_nodes(Scene *s, XmlNode *parent, mat4 parentM, mat4 parentR){
@@ -3149,9 +3159,8 @@ static void parse_nodes(Scene *s, XmlNode *parent, mat4 parentM, mat4 parentR){
 		const char *matName = xml_attr(n,"material",NULL);
 		Material *mat = find_material(s, matName);
 		/* An open prefab takes its materials from whichever scene places it. */
-		if(matName && !mat && materials_index_for_name(matName)<0 && !s->prefabDocument)
+		if(matName && !mat && !material_name_known(matName) && !s->prefabDocument)
 			scene_issue(s,SCENE_ISSUE_ERROR,"material",node_file(s,n),n->line,"<%s> uses undefined material '%s'",tag,matName);
-		s->activeTexIndex = materials_index_for_name(mat ? mat->id : matName);
 		s->activeRamp = mat ? mat->ramp : -1;
 		vec3 color = xml_attr(n,"color",NULL) || !mat ? xml_attr_v3(n,"color",v3(0.8f,0.8f,0.8f)) : mat->color;   /* the shape's own colour wins */
 		int tint=xml_attr_i(n,"tint",0);
@@ -3825,7 +3834,7 @@ static int load_scene_impl(const char *path, Scene *s,int isScreenFeed){
 	memset(s,0,sizeof(*s));
 	s->isScreenFeed=isScreenFeed;
 	s->selectedObj=-1; s->editMode=EDIT_W_MOVE;
-	s->activeTexIndex=-1; s->activeRamp=-1; s->activeGradient=gradient_default(); s->nactiveMaps=0; s->activeSpecular=DEFAULT_SPECULAR; s->activeMetallic=0;
+	s->activeRamp=-1; s->activeGradient=gradient_default(); s->nactiveMaps=0; s->activeSpecular=DEFAULT_SPECULAR; s->activeMetallic=0;
 	s->activeScreenTexture=-1;
 	strncpy(s->scenePath,path,sizeof(s->scenePath)-1);
 	const char *content=strstr(path,"/scenes/");
@@ -4615,15 +4624,6 @@ void gizmo_apply_drag(Scene *s,int mX,int mY,int W,int H,
 	gizmo_apply_drag_snap(s,mX,mY,W,H,camPos,camRight,camUp,camLook,camFov,false,false);
 }
 
-void scene_init_textures(Scene *s){
-#ifdef SCENER_USE_TEXTURES
-	materials_init(s->materialTextures);
-	s->whiteTexture=materials_create_white_texture();
-#else
-	(void)s;
-#endif
-}
-
 void scene_free_textures(Scene *s){
 	for(int i=0;i<s->nscreenTextures;i++){
 		ScreenTexture *t=&s->screenTextures[i];
@@ -4634,8 +4634,5 @@ void scene_free_textures(Scene *s){
 		t->texture=t->framebuffer=t->depth=0;
 		t->texturesReady=t->rendered=t->targetFailed=0;
 	}
-#ifdef SCENER_USE_TEXTURES
-	materials_free(s->materialTextures);
-	glDeleteTextures(1,&s->whiteTexture);
-#endif
+	model_files_free_textures(s);
 }

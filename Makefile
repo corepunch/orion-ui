@@ -318,6 +318,14 @@ $(UFBX_OBJ): vendor/ufbx/ufbx.c vendor/ufbx/ufbx.h Makefile
 	$(CC) $(CFLAGS) -fPIC -MMD -MP -c $< -o $@
 -include $(UFBX_OBJ:.o=.d)
 
+# cgltf is a single header; its functions are compiled once here for the same targets.
+CGLTF_OBJ = $(BUILD_DIR)/cgltf/cgltf.o
+SCENER_LIBS += -x none $(CGLTF_OBJ)
+$(BIN_DIR)/scener$(EXE_EXT) $(GEM_DIR)/scener.gem $(filter $(BIN_DIR)/test_scener_%,$(TEST_BINS)): $(CGLTF_OBJ)
+$(CGLTF_OBJ): vendor/cgltf/cgltf.h Makefile
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) -fPIC -DCGLTF_IMPLEMENTATION -x c -c $< -o $@
+
 .PHONY: all install tools platform share library apps plugins gems scener exporters test clean help groove groove-demo mac-deploy $(PHONY_APP_NAMES)
 
 all: library apps tools $(if $(IS_WIN),,gems)
