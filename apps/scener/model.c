@@ -15,6 +15,8 @@
 #define MODEL_DIELECTRIC_SPECULAR 0.5f /* scener's level for glTF's F0 of 4% */
 #define MODEL_GREY_TOLERANCE 0.002f
 #define MODEL_MAX_JOINTS 65535
+#define MODEL_MAX_IMAGE 16384
+#define MODEL_MAX_KEYS 1048576
 #define MODEL_MIN_WEIGHT 0.000001f
 
 /* Extensions a file may require: the ones read here. */
@@ -44,6 +46,8 @@ static const char *model_result(cgltf_result result) {
 	}
 }
 
+static int model_image_serial(void) { static int serial; return ++serial; }
+
 static int model_load_image(model_file_t *f, const cgltf_texture *texture, model_image_t *out) {
 	const cgltf_image *source = texture->image;
 	if (!source) return model_fail(f, "a texture uses an unsupported image format");
@@ -60,15 +64,16 @@ static int model_load_image(model_file_t *f, const cgltf_texture *texture, model
 		out->pixels = load_image(path, &out->width, &out->height);
 	}
 	if (!out->pixels) return model_fail(f, "cannot read image '%.60s'", source->name ? source->name : source->uri ? source->uri : "");
-	static int serial;
 	const cgltf_sampler *sampler = texture->sampler;
-	out->serial = ++serial;
+	out->serial = model_image_serial();
 	out->minFilter = sampler && sampler->min_filter ? (int)sampler->min_filter : GL_LINEAR_MIPMAP_LINEAR;
 	out->magFilter = sampler && sampler->mag_filter ? (int)sampler->mag_filter : GL_LINEAR;
 	out->wrapS = sampler && sampler->wrap_s ? (int)sampler->wrap_s : GL_REPEAT;
 	out->wrapT = sampler && sampler->wrap_t ? (int)sampler->wrap_t : GL_REPEAT;
 	return 1;
 }
+
+static float model_shininess(float roughness) { return -MODEL_SHININESS_SCALE * logf(fminf(fmaxf(roughness, MODEL_MIN_ROUGHNESS), 1.0f)); }
 
 /* The finish scener can show. Textures other than the base colour are left out. */
 static void model_material(model_file_t *f, const cgltf_data *data, const cgltf_material *m, model_part_t *part) {
@@ -81,7 +86,7 @@ static void model_material(model_file_t *f, const cgltf_data *data, const cgltf_
 	part->color = v3(pbr->base_color_factor[0], pbr->base_color_factor[1], pbr->base_color_factor[2]);
 	part->metallic = pbr->metallic_factor;
 	if (pbr->metallic_roughness_texture.texture) { part->metallic = 0; roughness = 1; } /* its factors mean nothing without the map */
-	part->shininess = -MODEL_SHININESS_SCALE * logf(fminf(fmaxf(roughness, MODEL_MIN_ROUGHNESS), 1.0f));
+	part->shininess = model_shininess(roughness);
 	if (m->has_specular) part->specular *= m->specular.specular_factor;
 	if (pbr->base_color_texture.texture) part->image = (int)cgltf_texture_index(data, pbr->base_color_texture.texture);
 	if (m->alpha_mode != cgltf_alpha_mode_opaque) model_warn(f, "transparency is drawn opaque");
@@ -127,6 +132,23 @@ static void model_add_backs(Mesh *m) {
 	}
 	for (int i = 0; i < nt; i++) { Tri t = m->tris[i]; mesh_add_tri(m, nv + t.a, nv + t.c, nv + t.b); }
 	m->twoSided = 1;
+}
+
+/* Places a part whose triangles and source vertices are complete, and closes it for shadows where it can be. */
+static int model_finish_part(model_file_t *f, model_part_t *part, int doubleSided) {
+	Mesh *m = &part->mesh;
+	model_deform(f, part, m);
+	for (int i = 0; i < m->nverts; i++) if (!isfinite(vlen(m->verts[i].pos)) || !isfinite(vlen(m->verts[i].nrm))) return model_fail(f, "a mesh has invalid vertices");
+	part->openEdges = model_open_edges(m);
+	if (part->openEdges && doubleSided) {
+		int front = m->nverts;
+		model_add_backs(m);
+		part->source = realloc(part->source, (size_t)m->nverts * sizeof(model_vertex_t));
+		for (int i = 0; i < front; i++) { part->source[front + i] = part->source[i]; part->source[front + i].nrm = vscale(part->source[i].nrm, -1); }
+		part->openEdges = model_open_edges(m);
+	}
+	if (!part->openEdges && !m->twoSided && mesh_signed_volume(m) < 0) mesh_flip_winding(m); /* as scene_add_obj does */
+	return 1;
 }
 
 static int model_source(const model_attributes_t *a, cgltf_size i, int joints, model_vertex_t *v) {
@@ -199,18 +221,7 @@ static int model_add_part(model_file_t *f, const cgltf_data *data, const cgltf_n
 		mesh_add_tri(m, t[0], t[1], t[2]);
 	}
 	if (!m->ntris) return 1;
-	model_deform(f, part, m);
-	for (int i = 0; i < m->nverts; i++) if (!isfinite(vlen(m->verts[i].pos)) || !isfinite(vlen(m->verts[i].nrm))) return model_fail(f, "a mesh has invalid vertices");
-	part->openEdges = model_open_edges(m);
-	if (part->openEdges && material && material->double_sided) {
-		int front = m->nverts;
-		model_add_backs(m);
-		part->source = realloc(part->source, (size_t)m->nverts * sizeof(model_vertex_t));
-		for (int i = 0; i < front; i++) { part->source[front + i] = part->source[i]; part->source[front + i].nrm = vscale(part->source[i].nrm, -1); }
-		part->openEdges = model_open_edges(m);
-	}
-	if (!part->openEdges && !m->twoSided && mesh_signed_volume(m) < 0) mesh_flip_winding(m); /* as scene_add_obj does */
-	return 1;
+	return model_finish_part(f, part, material && material->double_sided);
 }
 
 static void model_part_clear(model_part_t *part) {
@@ -368,6 +379,14 @@ static mat4 model_turn(mat4 m) { /* the inverse transpose, for normals */
 	return out;
 }
 
+static mat4 model_node_matrix(const model_node_t *n) {
+	if (n->fixed) return n->matrix;
+	mat4 m = mat4_from_quat(n->rot);
+	for (int r = 0; r < 3; r++) { m.m[r] *= n->scale.x; m.m[4 + r] *= n->scale.y; m.m[8 + r] *= n->scale.z; }
+	m.m[12] = n->pos.x; m.m[13] = n->pos.y; m.m[14] = n->pos.z;
+	return m;
+}
+
 void model_pose(model_file_t *f, int clip, float seconds) {
 	model_node_t *local = malloc((size_t)(f->nnodes + 1) * sizeof(*local));
 	if (!local) return;
@@ -382,12 +401,7 @@ void model_pose(model_file_t *f, int clip, float seconds) {
 	}
 	for (int k = 0; k < f->nnodes; k++) {
 		const model_node_t *n = &local[f->order[k]];
-		mat4 m = n->matrix;
-		if (!n->fixed) {
-			m = mat4_from_quat(n->rot);
-			for (int r = 0; r < 3; r++) { m.m[r] *= n->scale.x; m.m[4 + r] *= n->scale.y; m.m[8 + r] *= n->scale.z; }
-			m.m[12] = n->pos.x; m.m[13] = n->pos.y; m.m[14] = n->pos.z;
-		}
+		mat4 m = model_node_matrix(n);
 		f->world[f->order[k]] = n->parent < 0 ? m : mat4_mul(f->world[n->parent], m);
 	}
 	free(local);
@@ -426,6 +440,8 @@ Mesh *model_part_lend(model_part_t *part) {
 	DA_PUSH(part->posed, part->nposed, part->cposed, m);
 	return m;
 }
+
+#include "model_build.h"
 
 /* ---- Files ---- */
 
@@ -469,14 +485,16 @@ static void model_file_clear(model_file_t *f) {
 	for (int i = 0; i < f->ntracks; i++) free(f->tracks[i].values);
 	free(f->parts); free(f->images); free(f->nodes); free(f->order); free(f->world); free(f->skins); free(f->clips); free(f->tracks);
 	f->parts = NULL; f->images = NULL; f->nodes = NULL; f->order = NULL; f->world = NULL; f->skins = NULL; f->clips = NULL; f->tracks = NULL;
-	f->nparts = f->cparts = f->nimages = f->nnodes = f->nskins = f->nclips = f->ntracks = 0;
+	f->nparts = f->cparts = f->nimages = f->nnodes = f->nskins = f->nclips = f->ntracks = f->ctracks = 0;
 }
 
-model_file_t *model_file(Scene *s, const char *path) {
-	for (int i = 0; i < s->nmodelFiles; i++) if (!strcmp(s->modelFiles[i]->path, path)) return s->modelFiles[i];
-	model_file_t *f = calloc(1, sizeof(*f));
-	if (!f) return NULL;
-	snprintf(f->path, sizeof(f->path), "%s", path);
+static void model_file_free(model_file_t *f) {
+	model_file_clear(f);
+	for (int i = 0; i < f->nreads; i++) { free(f->reads[i].key); free(f->reads[i].value); }
+	free(f->reads); free(f);
+}
+
+static void model_load(model_file_t *f, const char *path) {
 	cgltf_options options = {0};
 	cgltf_data *data = NULL;
 	cgltf_result result = cgltf_parse_file(&options, path, &data);
@@ -485,6 +503,18 @@ model_file_t *model_file(Scene *s, const char *path) {
 	if (result != cgltf_result_success) model_fail(f, "%s", model_result(result));
 	else model_read(f, data);
 	cgltf_free(data);
+}
+
+model_file_t *model_file(Scene *s, const model_source_t *from) {
+	for (int i = 0; i < s->nmodelFiles; i++) {
+		model_file_t *f = s->modelFiles[i];
+		if (!f->stale && (from->plugin ? model_built_alike(f, from) : !f->plugin[0] && !strcmp(f->path, from->path))) return f;
+	}
+	model_file_t *f = calloc(1, sizeof(*f));
+	if (!f) return NULL;
+	snprintf(f->path, sizeof(f->path), "%s", from->plugin ? from->folder : from->path);
+	if (from->plugin) { snprintf(f->plugin, sizeof(f->plugin), "%s", from->plugin); model_build(f, from); }
+	else model_load(f, from->path);
 	if (f->error[0]) model_file_clear(f);
 	DA_PUSH(s->modelFiles, s->nmodelFiles, s->cmodelFiles, f);
 	return f;
@@ -517,16 +547,28 @@ unsigned model_image_texture(model_image_t *image) {
 	return image->texture;
 }
 
-void model_files_free_textures(Scene *s) {
-	for (int i = 0; i < s->nmodelFiles; i++) for (int k = 0; k < s->modelFiles[i]->nimages; k++) {
-		model_image_t *image = &s->modelFiles[i]->images[k];
-		if (image->texture) glDeleteTextures(1, &image->texture);
-		image->texture = 0;
+static void model_file_free_textures(model_file_t *f) {
+	for (int k = 0; k < f->nimages; k++) {
+		if (f->images[k].texture) glDeleteTextures(1, &f->images[k].texture);
+		f->images[k].texture = 0;
 	}
 }
 
+void model_files_free_textures(Scene *s) { for (int i = 0; i < s->nmodelFiles; i++) model_file_free_textures(s->modelFiles[i]); }
+
+void model_files_free_stale(Scene *s) {
+	int kept = 0;
+	for (int i = 0; i < s->nmodelFiles; i++) {
+		model_file_t *f = s->modelFiles[i];
+		if (!f->stale) { s->modelFiles[kept++] = f; continue; }
+		model_file_free_textures(f);
+		model_file_free(f);
+	}
+	s->nmodelFiles = kept;
+}
+
 void model_files_free(Scene *s) {
-	for (int i = 0; i < s->nmodelFiles; i++) { model_file_clear(s->modelFiles[i]); free(s->modelFiles[i]); }
+	for (int i = 0; i < s->nmodelFiles; i++) model_file_free(s->modelFiles[i]);
 	free(s->modelFiles);
 	s->modelFiles = NULL; s->nmodelFiles = s->cmodelFiles = 0;
 }

@@ -384,6 +384,11 @@ int scene_create_promo_shape(Scene *s,const char *tag,vec3 ground);
 int scene_is_prefab_mode(Scene *s);
 const char *scene_node_tag(const void *node);
 const char *scene_node_attr(const void *node,const char *name);
+int scene_set_node_attr(Scene *s,void *node,const char *key,const char *value); /* NULL removes it; rebuilds the view */
+void scene_select_node(Scene *s,void *node);
+void *scene_model_node(Scene *s,int index); /* NULL past the last <model> */
+const struct model_file_s *scene_model_content(Scene *s,void *node); /* NULL when it failed */
+int scene_reload_model(Scene *s,void *node);
 int scene_node_attr_count(const void *node);
 const char *scene_node_attr_name(const void *node,int index);
 const char *scene_node_attr_value(const void *node,int index);

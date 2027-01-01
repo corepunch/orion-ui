@@ -1,0 +1,57 @@
+# Model and panel plugins
+
+Two kinds of plugin let a tool live inside Scener, the way a 3ds Max plugin does:
+
+- a **model plugin** builds a skinned, textured and animated model for a `<model>` element;
+- a **panel plugin** adds a page to the editor's command panel.
+
+They are separate libraries. A tool that needs both, such as a character editor, ships one of each. They meet in the
+scene: the page changes the element's attributes, and Scener runs the model plugin again.
+
+`make scener` builds them with the host; `make models` and `make panels` build only them. Scener looks in
+`SCENER_MODEL_PATH` and `SCENER_PANEL_PATH` (`:` separated, `;` on Windows), then in `models` and `panels` beside its
+libraries and in the user's settings. Restart it after replacing a library. Install only plugins you trust: they run
+as part of Scener, so a crash inside one is a crash of Scener.
+
+A library that cannot be loaded, was built for another interface version or repeats an id is named on stderr and
+skipped. Everything else still works.
+
+## Model plugins
+
+```xml
+<model name="sign" plugin="box" size="60 180 40" clip="bend"/>
+```
+
+Create `models/NAME/model_NAME.c`, include [`model_plugin.h`](../model_plugin.h), and export
+`scener_get_model_plugin`. [`models/box`](../models/box/model_box.c) is the smallest complete one: two joints, an
+image, a part and two clips.
+
+- It uses nothing of Scener or Orion. Shadows, textures, posing and `--export` work as for a glTF file.
+- Read settings with `attribute`. An attribute nobody reads is reported as a mistake in the scene.
+- The model is built once for all elements whose attributes agree on everything the plugin read, and kept until it is
+  reloaded. A file the plugin reads is therefore not watched: the page asks for a reload.
+- Resolve file names against `folder`.
+- Add joints first, parents before children, then images and parts. A model that does not move needs one joint.
+- Every value is checked. The first mistake becomes the scene's error and later calls return -1, so there is no need to
+  test each result.
+
+## Panel plugins
+
+Create `panels/NAME/panel_NAME.c`, include [`panel.h`](../panel.h), and export `scener_get_panel`.
+[`panels/clips`](../panels/clips/panel_clips.c) chooses a model's clip, scrubs through it and sets its speed.
+`scener SCENE --panel clips` opens the editor there, and `--ui-shot FILE.png` takes a picture of it.
+
+- The page is an ordinary Orion window. Orion has no stable binary interface, so `SCENER_PANEL_UI` refuses a page
+  built with other headers.
+- Everything about the scene goes through `scener_panel_host_t`. `set_attribute` marks the document as modified. Scener
+  has no undo yet.
+- Tell controls apart by the pointer in `lparam`, not by id: Orion numbers controls itself.
+- `changed` is called after every edit, the page's own included, and on every frame while playing. Read the scene again
+  for `SCENER_PANEL_SCENE`; for `SCENER_PANEL_TIME` only the time moved.
+- Plugin pages follow the seven built-in tabs.
+
+## Tests
+
+```sh
+DYLD_LIBRARY_PATH="$PWD/build/lib" python3 apps/scener/tests/test_plugins.py build/bin/scener build/models build/panels
+```

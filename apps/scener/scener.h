@@ -70,6 +70,10 @@ void scener_visit_creation_properties(uint16_t command,
 void property_browser_init(window_t *panel);
 void property_browser_refresh(void);
 void scener_rig_panel_refresh(void);
+void scener_panels_create(window_t *tabs);
+void scener_panels_changed(bool time_only);
+bool scener_panels_command(uint32_t wparam, void *control); /* a command of a plugin page's control */
+bool scener_panels_select(const char *id);
 window_t *create_viewport_window(window_t *parent, scene_doc_t *doc);
 
 scene_doc_t *create_document(const char *path);

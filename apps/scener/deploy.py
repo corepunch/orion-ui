@@ -64,7 +64,7 @@ def main():
     for name in ('scenes', 'prefabs', 'mocap'):
         shutil.copytree(app / name, bundle / 'share/scener' / name)
     shutil.copytree(app / 'share/screens', bundle / 'share/scener/share/screens')
-    for kind in ('exporters', 'generators'):
+    for kind in ('exporters', 'generators', 'models', 'panels'):
         directory = bundle / kind
         directory.mkdir()
         for plugin in sorted((ui / 'build' / kind).glob('*.dylib')):
@@ -77,7 +77,7 @@ def main():
     launcher = args.prefix.resolve() / 'bin/scener'
     launcher.parent.mkdir(parents=True, exist_ok=True)
     temporary = launcher.with_name('scener.new')
-    temporary.write_text('#!/bin/sh\nexport DYLD_LIBRARY_PATH=' + shlex.quote(str(bundle / 'lib')) + '\nexport SCENER_EXPORTER_PATH=' + shlex.quote(str(bundle / 'exporters')) + '${SCENER_EXPORTER_PATH:+:$SCENER_EXPORTER_PATH}\nexport SCENER_GENERATOR_PATH=' + shlex.quote(str(bundle / 'generators')) + '${SCENER_GENERATOR_PATH:+:$SCENER_GENERATOR_PATH}\nexec ' + shlex.quote(str(deployed)) + ' "$@"\n')
+    temporary.write_text('#!/bin/sh\nexport DYLD_LIBRARY_PATH=' + shlex.quote(str(bundle / 'lib')) + '\nexport SCENER_EXPORTER_PATH=' + shlex.quote(str(bundle / 'exporters')) + '${SCENER_EXPORTER_PATH:+:$SCENER_EXPORTER_PATH}\nexport SCENER_GENERATOR_PATH=' + shlex.quote(str(bundle / 'generators')) + '${SCENER_GENERATOR_PATH:+:$SCENER_GENERATOR_PATH}\nexport SCENER_MODEL_PATH=' + shlex.quote(str(bundle / 'models')) + '${SCENER_MODEL_PATH:+:$SCENER_MODEL_PATH}\nexport SCENER_PANEL_PATH=' + shlex.quote(str(bundle / 'panels')) + '${SCENER_PANEL_PATH:+:$SCENER_PANEL_PATH}\nexec ' + shlex.quote(str(deployed)) + ' "$@"\n')
     temporary.chmod(0o755)
     temporary.replace(launcher)
     print(launcher)

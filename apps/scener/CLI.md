@@ -49,6 +49,7 @@ output extension, or by `--exporter ID`. Exporters are shared libraries; see
 their options, and how to write another. [Generator plugins](docs/generators.md)
 create parameterized geometry before export or preview.
 
+`--panel ID` opens the command panel at the page of a [panel plugin](docs/model-and-panel-plugins.md).
 `--screenshot` writes the viewport alone. `--ui-shot FILE.png|FILE.jpg` captures the
 editor's first painted frame, including the main toolbar and tabbed Command Panel, then
 exits. It uses an offscreen surface when the platform supports one.

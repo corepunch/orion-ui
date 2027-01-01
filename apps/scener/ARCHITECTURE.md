@@ -189,7 +189,9 @@ Dragging changes the matrix, never the shared vertices. A model is immutable onc
 
 ### model.c — Files and clips
 
-`model_file_t` holds a file's parts, joints, clips and images for the life of the scene. Only its reader knows glTF.
+`model_file_t` holds a file's parts, joints, clips and images for the life of the scene. Only its reader knows glTF;
+`model_build.h` fills the same structure from a [model plugin](docs/model-and-panel-plugins.md). A reload marks it
+`stale` and frees it after the view is rebuilt, when nothing borrows from it.
 A `<model clip>` borrows a mesh from `model_part_lend()`. That mesh (`Mesh.moving`) is the one exception to
 immutability: `model_deform()` moves its vertices, `rev` counts the poses, and triangles and edges are made once.
 

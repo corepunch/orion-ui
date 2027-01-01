@@ -237,6 +237,7 @@ static result_t win_command_panel(window_t *win, uint32_t msg, uint32_t wparam, 
 			state->rig_panel = create_window("", WINDOW_NOTITLE | WINDOW_FLEXSPACE,
 				MAKERECT(0, 0, 1, 1), hierarchy, rig_panel_proc, 0, NULL);
 			property_browser_init(win);
+			scener_panels_create(state->tabs);
 			return true;
 		}
 		case evPaint:
@@ -245,6 +246,7 @@ static result_t win_command_panel(window_t *win, uint32_t msg, uint32_t wparam, 
 		case evCommand: {
 			uint16_t id = LOWORD(wparam), code = HIWORD(wparam);
 			if (code == tcnSelChange) return true;
+			if (scener_panels_command(wparam, lparam)) return true;
 			if (state && state->rig_panel &&
 				((code == btnClicked && id >= RIG_EDIT_ROT && id <= RIG_ASSIGN_SHOT) ||
 				 (code == RVN_SELCHANGE && lparam && ((window_t *)lparam)->parent == state->rig_panel)))

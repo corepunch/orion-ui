@@ -659,7 +659,27 @@ $(SCENER_GENERATOR_DIR)/%.$(LIB_EXT): $$(wildcard $(APPS)/scener/generators/*/%.
 .PHONY: generators
 generators: $(SCENER_GENERATOR_LIBS)
 
-scener: $(BIN_DIR)/scener$(EXE_EXT) exporters generators
+# Model plugins: apps/scener/models/<id>/model_<id>.c, free of Orion. Panels: apps/scener/panels/<id>/panel_<id>.c, which use it.
+SCENER_MODEL_DIR  = $(BUILD_DIR)/models
+SCENER_MODEL_LIBS = $(foreach s,$(wildcard $(APPS)/scener/models/*/model_*.c),$(SCENER_MODEL_DIR)/$(basename $(notdir $(s))).$(LIB_EXT))
+SCENER_PANEL_DIR  = $(BUILD_DIR)/panels
+SCENER_PANEL_LIBS = $(foreach s,$(wildcard $(APPS)/scener/panels/*/panel_*.c),$(SCENER_PANEL_DIR)/$(basename $(notdir $(s))).$(LIB_EXT))
+
+$(SCENER_MODEL_DIR)/%.$(LIB_EXT): $$(wildcard $(APPS)/scener/models/*/%.c) $(APPS)/scener/model_plugin.h
+	@mkdir -p $(@D)
+	@printf '%-8s%s\n' MODEL "$@"
+	@$(CC) $(CFLAGS) $(LIB_FLAGS) -o $@ $< -lm
+
+$(SCENER_PANEL_DIR)/%.$(LIB_EXT): $$(wildcard $(APPS)/scener/panels/*/%.c) $(APPS)/scener/panel.h $(wildcard orion/*.h orion/*/*.h) $(CORE_LIBS)
+	@mkdir -p $(@D)
+	@printf '%-8s%s\n' PANEL "$@"
+	@$(CC) $(CFLAGS) $(LIB_FLAGS) -o $@ $< $(LDFLAGS) $(CORE_LDLIBS) $(PLATFORM_LDFLAGS) $(RPATH_FLAGS) $(LIBS)
+
+.PHONY: models panels
+models: $(SCENER_MODEL_LIBS)
+panels: $(SCENER_PANEL_LIBS)
+
+scener: $(BIN_DIR)/scener$(EXE_EXT) exporters generators models panels
 
 # Launch localized Ledger demos: make run-ledger-ru / make run-ledger-de.
 # A fresh infobase loads and posts the configuration's original demo documents.
@@ -674,7 +694,7 @@ INSTALL_BINS = $(EXAMPLE_BINS) $(PHONY_APP_BINS) $(filter-out $(BIN_DIR)/ledger-
 INSTALL_RUNTIME_LIBS = $(KERNEL_LIB) $(USER_LIB) $(COMMCTL_LIB) $(COMMDLG_LIB) $(SCRIPT_LIB) $(PLATFORM_LIB)
 INSTALL_GEMS = $(if $(IS_WIN),,$(GEM_BINS) $(PHONY_APP_GEMS))
 
-install: all exporters generators
+install: all exporters generators models panels
 	@echo "INSTALL $(DESTDIR)$(PREFIX)"
 	@$(INSTALL) -d "$(DESTDIR)$(PREFIX)/bin" "$(DESTDIR)$(PREFIX)/lib" \
 	    "$(DESTDIR)$(PREFIX)/include/vendor/gl_shader" "$(DESTDIR)$(PREFIX)/include/orion" "$(DESTDIR)$(PREFIX)/include/platform" \
@@ -684,6 +704,9 @@ install: all exporters generators
 	@$(INSTALL) -m 755 $(INSTALL_RUNTIME_LIBS) $(COMPONENT_PLUGIN_BINS) "$(DESTDIR)$(PREFIX)/lib/"
 	@$(INSTALL) -d "$(DESTDIR)$(PREFIX)/lib/scener/generators"
 	@$(INSTALL) -m 755 $(SCENER_GENERATOR_LIBS) "$(DESTDIR)$(PREFIX)/lib/scener/generators/"
+	@$(INSTALL) -d "$(DESTDIR)$(PREFIX)/lib/scener/models" "$(DESTDIR)$(PREFIX)/lib/scener/panels"
+	@$(INSTALL) -m 755 $(SCENER_MODEL_LIBS) "$(DESTDIR)$(PREFIX)/lib/scener/models/"
+	@$(INSTALL) -m 755 $(SCENER_PANEL_LIBS) "$(DESTDIR)$(PREFIX)/lib/scener/panels/"
 	@$(INSTALL) -d "$(DESTDIR)$(PREFIX)/lib/scener/exporters"
 	@$(INSTALL) -m 755 $(SCENER_EXPORTER_LIBS) "$(DESTDIR)$(PREFIX)/lib/scener/exporters/"
 	@find orion -type f -name '*.h' | while IFS= read -r file; do \
@@ -810,9 +833,11 @@ test: share $(TEST_BINS) lua-docs-check launch-check
 	done
 	@echo "All tests passed!"
 
+$(BIN_DIR)/test_scener_input_test$(EXE_EXT): | $(SCENER_MODEL_LIBS) $(SCENER_PANEL_LIBS)
 $(BIN_DIR)/scener$(EXE_EXT) $(GEM_DIR)/scener.gem $(filter $(BIN_DIR)/test_scener_%,$(TEST_BINS)) $(BIN_DIR)/test_math3d_test$(EXE_EXT): $(wildcard orion/math/*.h)
 
 $(filter-out $(DOOM_ED_TEST_BINS),$(TEST_BINS)): $(BIN_DIR)/test_%$(EXE_EXT): tools/app_sources.mk $(TEST_SRCS) $(wildcard $(TEST_DIR)/*.h) $(TEST_DIR)/test_env.c $(GENERATED_HEADERS) $(CORE_LIBS) $(COMPONENT_PLUGIN_BINS) | $(BIN_DIR) share
+
 	@echo "TEST    $@"
 	@src='$(firstword $(filter %/$*.c,$(TEST_SRCS)))'; \
 	app_dir=; app=; stem='$*'; \

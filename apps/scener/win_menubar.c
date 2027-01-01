@@ -344,6 +344,7 @@ void handle_menu_command(uint16_t id) {
     case ID_ANIMATION_REWIND:
       if (doc) {
         scene_set_time(&doc->scene, 0);
+        scener_panels_changed(true);
         if (doc->viewport_win) invalidate_window(doc->viewport_win);
       }
       break;

@@ -87,7 +87,7 @@ static void plugin_scan(const char *kind,const char *env,void (*load)(const char
   char dir[1024];
   const char *exe = ui_get_exe_dir(), *lib = axLibDirectory(), *settings = axSettingsDirectory();
 #ifdef __APPLE__
-  if (*exe && snprintf(dir, sizeof(dir), "%s/../PlugIns%s", exe, !strcmp(kind,"exporters") ? "" : "/generators") < (int)sizeof(dir)) plugin_scan_dir(dir,load);
+  if (*exe && snprintf(dir, sizeof(dir), "%s/../PlugIns%s%s", exe, !strcmp(kind,"exporters") ? "" : "/", !strcmp(kind,"exporters") ? "" : kind) < (int)sizeof(dir)) plugin_scan_dir(dir,load);
 #endif
   if (*exe && snprintf(dir, sizeof(dir), "%s/../lib/scener/%s", exe,kind) < (int)sizeof(dir)) plugin_scan_dir(dir,load);
   if (local && *exe && snprintf(dir, sizeof(dir), "%s/../%s", exe,kind) < (int)sizeof(dir)) plugin_scan_dir(dir,load);
@@ -152,4 +152,69 @@ const scener_generator_t *generator_registry_find(const char *id){
 	}
 	for(int i=0;i<ngenerators;i++) if(!strcmp(generators[i]->id,id)) return generators[i];
 	return NULL;
+}
+
+/* ---- Models and panels ---- */
+
+#include "plugin_registry.h"
+
+#define MODEL_PLUGIN_MAX 32
+#define PANEL_MAX 16
+#define PLUGIN_ID_CAPACITY 64
+static const scener_model_plugin_t *model_plugins[MODEL_PLUGIN_MAX];
+static const scener_panel_t *panels[PANEL_MAX];
+static int nmodel_plugins, npanels;
+
+/* Opens path and calls its entry point. The result starts with the ABI number whatever its version, so that is read
+   before anything else in it. */
+static const void *plugin_open(const char *kind, const char *path, const char *symbol, uint32_t abi, int full, void **lib) {
+	*lib = axDynlibOpen(path);
+	if (!*lib) { const char *why = axDynlibError(); fprintf(stderr, "%s: cannot load %s: %s\n", kind, path, why ? why : "unknown error"); return NULL; }
+	const void *(*get)(void) = (const void *(*)(void))axDynlibSym(*lib, symbol);
+	const uint32_t *found = get ? get() : NULL;
+	if (found && *found == abi && !full) return found;
+	if (!found) fprintf(stderr, "%s: %s exports no %s\n", kind, path, symbol);
+	else if (*found != abi) fprintf(stderr, "%s: %s was built for ABI %u, this scener uses %u; rebuild it\n", kind, path, (unsigned)*found, (unsigned)abi);
+	else fprintf(stderr, "%s: too many plugins, ignoring %s\n", kind, path);
+	axDynlibClose(*lib);
+	return NULL;
+}
+
+static void plugin_refuse(const char *kind, const char *path, const char *why, void *lib) {
+	fprintf(stderr, "%s: %s %s\n", kind, path, why);
+	axDynlibClose(lib);
+}
+
+static bool plugin_id_ok(const char *id) { return id && id[0] && strlen(id) < PLUGIN_ID_CAPACITY; }
+
+static void model_plugin_load_file(const char *path) {
+	void *lib;
+	const scener_model_plugin_t *p = plugin_open("model plugin", path, "scener_get_model_plugin", SCENER_MODEL_ABI, nmodel_plugins == MODEL_PLUGIN_MAX, &lib);
+	if (!p) return;
+	if (!plugin_id_ok(p->id) || !p->build) { plugin_refuse("model plugin", path, "describes no id or build function", lib); return; }
+	for (int i = 0; i < nmodel_plugins; i++) if (!strcmp(model_plugins[i]->id, p->id)) { plugin_refuse("model plugin", path, "repeats the id of another", lib); return; }
+	model_plugins[nmodel_plugins++] = p;
+}
+
+const scener_model_plugin_t *model_plugin_find(const char *id) {
+	static bool loaded;
+	if (!loaded) { loaded = true; plugin_scan("models", getenv("SCENER_MODEL_PATH"), model_plugin_load_file); }
+	for (int i = 0; i < nmodel_plugins; i++) if (!strcmp(model_plugins[i]->id, id)) return model_plugins[i];
+	return NULL;
+}
+
+static void panel_load_file(const char *path) {
+	void *lib;
+	const scener_panel_t *p = plugin_open("panel", path, "scener_get_panel", SCENER_PANEL_ABI, npanels == PANEL_MAX, &lib);
+	if (!p) return;
+	if (p->ui != SCENER_PANEL_UI) { plugin_refuse("panel", path, "was built with another Orion; rebuild it", lib); return; }
+	if (!plugin_id_ok(p->id) || !p->title || !p->title[0] || !p->create) { plugin_refuse("panel", path, "describes no id, title or create function", lib); return; }
+	for (int i = 0; i < npanels; i++) if (!strcmp(panels[i]->id, p->id)) { plugin_refuse("panel", path, "repeats the id of another", lib); return; }
+	panels[npanels++] = p;
+}
+
+const scener_panel_t *panel_plugin_at(int index) {
+	static bool loaded;
+	if (!loaded) { loaded = true; plugin_scan("panels", getenv("SCENER_PANEL_PATH"), panel_load_file); }
+	return index >= 0 && index < npanels ? panels[index] : NULL;
 }

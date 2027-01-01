@@ -84,7 +84,7 @@ static void test_command_panel_properties_follow_editor_state(void) {
   ASSERT_NOT_NULL(draft);
   ASSERT_NOT_NULL(selection);
   ASSERT_NOT_NULL(box);
-  ASSERT_EQUAL(send_message(tabs, tcGetCount, 0, NULL), 7);
+  ASSERT_EQUAL(send_message(tabs, tcGetCount, 0, NULL), 8);   /* the seven built in, and the example plugin */
   ASSERT_EQUAL(send_message(tabs, tcGetSelection, 0, NULL), SCENER_TAB_CREATE);
   ASSERT_FALSE(window_has_state(draft, WINDOW_STATE_VISIBLE));
   ASSERT_FALSE(window_has_state(selection, WINDOW_STATE_VISIBLE));
@@ -121,6 +121,77 @@ static void test_command_panel_properties_follow_editor_state(void) {
   }
   ASSERT_EQUAL(found, ARRAY_LEN(expected));
 
+  scene_free(&doc.scene);
+  test_env_shutdown();
+  g_app = NULL;
+  PASS();
+}
+
+static void test_plugin_page_edits_models(void) {
+  TEST("scener panel plugins: a page reads, scrubs and edits <model> elements through its host");
+  test_env_init();
+  ui_update_screen_size(1024 * UI_WINDOW_SCALE, 768 * UI_WINDOW_SCALE);
+  scene_doc_t doc = {0};
+  app_state_t app = { .docs = &doc, .active_doc = &doc };
+  g_app = &app;
+  app.chrome_win = create_application_chrome("Scener Test", scener_menubar_proc,
+      kMenus, kNumMenus, scener_toolbar_proc, &scener_application_toolbar, 0);
+  ASSERT_TRUE(window_test_load(&doc.scene, "<scene><sun dir='0 -1 0'/><box size='10 10 10'/>"
+      "<group><model name='one' plugin='box'/></group><model name='two' plugin='box' clip='nod' offset='0.5'/></scene>"));
+  app.command_panel_win = create_command_panel_window();
+  ASSERT_NOT_NULL(app.command_panel_win);
+  window_t *tabs = get_window_item(app.command_panel_win, ID_COMMAND_PANEL_COMMAND_TABS);
+  window_t *page = (window_t *)send_message(tabs, tcGetPage, SCENER_TAB_UTILITIES + 1, NULL);
+  ASSERT_NOT_NULL(page);
+  ASSERT_STR_EQUAL(page->title, "Clips");
+  ASSERT_TRUE(scener_panels_select("clips"));
+  ASSERT_EQUAL(send_message(tabs, tcGetSelection, 0, NULL), SCENER_TAB_UTILITIES + 1);
+  ASSERT_FALSE(scener_panels_select("missing"));
+  window_t *controls[9] = {0};
+  int ncontrols = 0;
+  for (window_t *c = page->children; c && ncontrols < 9; c = c->next) controls[ncontrols++] = c;
+  ASSERT_EQUAL(ncontrols, 9);
+  window_t *model = controls[1], *clip = controls[3], *at = controls[5], *reload = controls[8];
+  ASSERT_STR_EQUAL(reload->title, "Reload Model");
+  ASSERT_EQUAL(send_message(model, cbGetCurrentSelection, 0, NULL), 0);   /* filled without waiting for a change */
+  ASSERT_EQUAL(send_message(clip, cbGetCurrentSelection, 0, NULL), 0);
+
+  send_message(model, evKeyDown, AX_KEY_DOWNARROW, NULL);   /* a real key press, by the route Orion sends it */
+  void *two = scene_model_node(&doc.scene, 1);
+  ASSERT_TRUE(two && doc.scene.selectedNode == two);
+  ASSERT_FALSE(doc.modified);
+  ASSERT_EQUAL(send_message(clip, cbGetCurrentSelection, 0, NULL), 2);
+  ASSERT_EQUAL(send_message(at, slGetPos, 0, NULL), 250);   /* offset 0.5 of 2 seconds */
+
+  int node_count = doc.scene.nobjs;
+  send_message(clip, evKeyDown, AX_KEY_UPARROW, NULL);
+  ASSERT_STR_EQUAL(scene_node_attr(two, "clip"), "bend");
+  ASSERT_TRUE(doc.modified);
+  ASSERT_TRUE(doc.scene.selectedNode == two);
+  send_message(clip, evKeyDown, AX_KEY_UPARROW, NULL);
+  ASSERT_TRUE(scene_node_attr(two, "clip") == NULL);
+  send_message(clip, evKeyDown, AX_KEY_DOWNARROW, NULL);
+  ASSERT_STR_EQUAL(scene_node_attr(two, "clip"), "bend");
+  ASSERT_EQUAL(doc.scene.nobjs, node_count);
+
+  send_message(at, slSetPos, 0, (void *)(intptr_t)100);
+  send_message(page, evCommand, MAKEDWORD(at->id, sliderValueChanged), at);
+  ASSERT_TRUE(fabsf(doc.scene.time - 1.7f) < 0.001f);   /* 0.2 s into the clip, and never before the scene starts */
+  scene_set_time(&doc.scene, 0.25f); scener_panels_changed(true);
+  ASSERT_EQUAL(send_message(at, slGetPos, 0, NULL), 375);
+
+  const void *before = scene_model_content(&doc.scene, two);
+  send_message(reload, evLeftButtonDown, 0, NULL); send_message(reload, evLeftButtonUp, 0, NULL);
+  ASSERT_TRUE(before != NULL && scene_model_content(&doc.scene, two) != NULL);
+  ASSERT_EQUAL(doc.scene.nmodelFiles, 1);
+  ASSERT_EQUAL(doc.scene.nobjs, node_count);
+
+  app.active_doc = NULL;   /* no document: the page empties and its controls do nothing */
+  property_browser_refresh();
+  send_message(reload, evLeftButtonDown, 0, NULL); send_message(reload, evLeftButtonUp, 0, NULL);
+  ASSERT_TRUE(send_message(model, cbGetCurrentSelection, 0, NULL) == (result_t)kComboBoxError);
+
+  destroy_window(app.command_panel_win);
   scene_free(&doc.scene);
   test_env_shutdown();
   g_app = NULL;
@@ -1837,8 +1908,11 @@ static void test_mocap_retarget(void){
 
 int main(void) {
   TEST_START("scener input and command state");
+  setenv("SCENER_PANEL_PATH", "build/panels", 1);
+  setenv("SCENER_MODEL_PATH", "build/models", 1);
   test_tool_commands_share_document_state();
   test_command_panel_properties_follow_editor_state();
+  test_plugin_page_edits_models();
   test_prefab_files_open_as_documents();
   test_device_screen_geometry_and_assets();
   test_cone_normals_follow_slope();

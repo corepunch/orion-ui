@@ -7,6 +7,9 @@
 | `math.c` | Camera projection using [Orion 3D math](../../../../orion/math/math3d.h) and shared [geometry](../../../../orion/math/geometry.h) |
 | `mesh.c` | `Mesh` (verts, tris, edges), primitive generators, **modifiers** (taper, twist, bend, stretch, skew) |
 | `model.c`, `model.h`, `scene_model.h` | glTF/GLB loading through `vendor/cgltf`, base colour images, joints, clips and posing, and the `<model>` element |
+| `model_plugin.h`, `model_build.h`, `models/` | Model plugins: interface, the builder behind it, the bundled `box` |
+| `panel.h`, `win_panels.c`, `panels/` | Command panel plugins: interface, host and pages, the bundled `clips` |
+| `exporter_registry.c`, `plugin_registry.h` | Discovery of exporter, generator, model and panel libraries |
 | `motion.c` | Pose blending and gait curves using [Orion quaternions](../../../../orion/math/quaternion.h) |
 | `mocap.c` | BVH motion capture loading and forward kinematics |
 | `mocap/`, `tools/fetch_cmu_mocap.py`, `tools/render_mocap_videos.py` | CMU clips (fetched), batch mocap videos |

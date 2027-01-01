@@ -35,24 +35,31 @@ typedef enum { MODEL_LINEAR, MODEL_STEP, MODEL_CUBIC } model_ease_t;
 typedef struct { int node, keys; model_path_t path; model_ease_t ease; const float *times, *values; } model_channel_t;
 typedef struct { char name[64]; float duration; model_channel_t *channels; int nchannels; } model_clip_t;
 typedef struct { float *values; int keys; } model_track_t;
+typedef struct { char *key, *value; } model_read_t; /* value NULL: it was not there */
+
+/* Where a model comes from: a file at path, or plugin with the attributes of the element node. */
+typedef struct { const char *path, *plugin, *folder; void *node; const char *(*attribute)(void *node, const char *key); } model_source_t;
 
 /* A model, whatever it was read from, kept for the life of the scene. A file that failed keeps its error, so it is
    read once. */
 typedef struct model_file_s {
-	char path[1024], error[192], warning[192];
+	char path[1024], plugin[64], error[192], warning[192]; /* path is the element's folder for a plugin */
+	model_read_t *reads; int nreads, creads; /* the attributes the plugin asked for */
+	int stale; /* to be read again: no longer found, and freed once no object borrows from it */
 	model_part_t *parts; int nparts, cparts;
 	model_image_t *images; int nimages;
 	model_node_t *nodes; int nnodes, *order; /* order: parents first */
 	mat4 *world; /* node matrices of the last model_pose */
 	model_skin_t *skins; int nskins;
 	model_clip_t *clips; int nclips;
-	model_track_t *tracks; int ntracks; /* the numbers channels point into, shared between them */
+	model_track_t *tracks; int ntracks, ctracks; /* the numbers channels point into, shared between them */
 } model_file_t;
 
 /* One <model clip>, as the scene plays it. */
 typedef struct model_play_s { model_file_t *file; int clip, loop; float speed, offset; } model_play_t;
 
-model_file_t *model_file(Scene *s, const char *path);
+model_file_t *model_file(Scene *s, const model_source_t *from);
+void model_files_free_stale(Scene *s);
 int model_clip(const model_file_t *f, const char *name); /* -1 when there is none */
 float model_play_time(const model_play_t *play, float sceneTime);
 void model_pose(model_file_t *f, int clip, float seconds); /* places the nodes; clip -1 is the rest pose */

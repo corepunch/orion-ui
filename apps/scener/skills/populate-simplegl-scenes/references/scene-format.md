@@ -762,7 +762,8 @@ material, modifier and export rules apply. See [generator plugins](../../../docs
 
 ### `<model>`
 
-A glTF 2.0 file (`.glb` or `.gltf`) with its base colour texture, such as a finished character.
+A glTF 2.0 file (`.glb` or `.gltf`) with its base colour texture, such as a finished character, or a model built by a
+[plugin](../../../docs/model-and-panel-plugins.md).
 
 ```xml
 <model name="worker" src="characters/Worker.glb" pos="0 0 0" rot="0 30 0"/>
@@ -771,7 +772,8 @@ A glTF 2.0 file (`.glb` or `.gltf`) with its base colour texture, such as a fini
 
 | Attribute | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `src`     | path | required | The file, relative to the one that contains the element, or absolute |
+| `src`     | path | required, or `plugin` | The file, relative to the one that contains the element, or absolute |
+| `plugin`  | name | none    | The model plugin that builds it, instead of `src`. Further attributes are the plugin's own |
 | `clip`    | name | none    | The animation to play. Without one the model stands in the pose its joints have in the file |
 | `speed`   | float | 1      | Clip seconds per scene second; negative plays backwards |
 | `offset`  | float | 0      | Clip time in seconds when the scene starts. Give neighbours different ones so they don't step together |
