@@ -1,4 +1,5 @@
 #include <mapview/game_script.h>
+#include <mapview/world_file.h>
 #include <mapview/map.h>
 #include <mapview/sprites.h>
 #include <mapview/console.h>
@@ -26,6 +27,7 @@ static database_t *project_db;
 result_t win_sprite(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 
 window_t *g_inspector = NULL;
+static const char *startup_world;
 static const char *startup_map = "MAP01";
 static bool startup_3d;
 
@@ -49,11 +51,29 @@ static bool init_windows(hinstance_t hinstance) {
 
 bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   if (argc < 2) {
-    printf("Usage: doom-ed <wad_file>\n");
+    printf("Usage: doom-ed <wad_file> [--world file.orworld] [--3d] or doom-ed file.orworld\n");
     return false;
   }
 
   const char *filename = argv[1];
+
+  const char *extension = strrchr(filename, '.');
+  if (extension && !strcmp(extension, ".orworld")) {
+    if (startup_world) return false;
+    startup_world = filename;
+    char profile[8];
+    if (!world_profile(startup_world, profile, sizeof(profile))) {
+      fprintf(stderr, "Invalid world header: %s\n", startup_world);
+      return false;
+    }
+    filename = !strcmp(profile, "Strife") ? "apps/doom-ed/local/discs/STRIFE1.WAD"
+        : !strcmp(profile, "Hexen") ? "apps/doom-ed/local/discs/HEXEN.WAD"
+        : "apps/doom-ed/local/discs/DOOM2.WAD";
+    if (!axPathExists(filename)) {
+      fprintf(stderr, "Run doom-ed with your %s WAD followed by --world \"%s\"\n", profile, startup_world);
+      return false;
+    }
+  }
 
   if (!init_wad(filename)) {
     printf("Error: Could not open file %s\n", filename);
@@ -82,7 +102,16 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   allocate_mapside_textures();
   allocate_flat_textures();
 
-  open_map(startup_map);
+  if (startup_world) {
+    char error[256] = {0};
+    if (!open_world(startup_world, error, sizeof(error))) {
+      fprintf(stderr, "%s: %s\n", startup_world, error);
+      return false;
+    }
+  } else {
+    open_map(startup_map);
+  }
+  if (!g_game) return false;
 #ifdef DOOM_ED_LUA
   if (startup_script) {
     if (!g_game || !(g_game->script = game_script_load(startup_script))) {
@@ -92,8 +121,7 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
     g_game->script_sector = -1;
   }
 #endif
-  if (startup_3d && g_game && g_game->state.window)
-    g_game->state.window->proc = win_game;
+  if (startup_3d) start_preview(g_game);
   return true;
 }
 
@@ -141,8 +169,10 @@ int main(int argc, char **argv) {
       return 1;
 #endif
     }
-    if (!strcmp(argv[i], "--map") && i + 1 < argc) {
-      startup_map = argv[i + 1];
+    if (!strcmp(argv[i], "--map") || !strcmp(argv[i], "--world")) {
+      if (i + 1 >= argc) return 1;
+      if (!strcmp(argv[i], "--world")) startup_world = argv[i+1];
+      else startup_map = argv[i+1];
       memmove(argv + i, argv + i + 2, (size_t)(argc - i - 1) * sizeof(*argv));
       argc -= 2;
       i--;
@@ -159,7 +189,10 @@ int main(int argc, char **argv) {
     int failures = 0;
     if (!init_wad(argv[2])) return 1;
     select_thing_catalog();
-    find_all_maps(check_map, &failures);
+    if (!find_all_maps(check_map, &failures)) {
+      fprintf(stderr, "%s: no maps found\n", argv[2]);
+      failures++;
+    }
     shutdown_wad();
     return failures ? 1 : 0;
   }

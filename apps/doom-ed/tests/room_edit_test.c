@@ -10,8 +10,9 @@ void draw_floors(const map_data_t *data, const mapsector_t *sector, const viewde
 static map_data_t map;
 static int wall_rebuilds, floor_rebuilds;
 
-const char *get_selected_texture(void) { return "STARTAN3"; }
-const char *get_selected_flat_texture(void) { return "FLOOR4_8"; }
+static char selected_wall[9] = "STARTAN3", selected_flat[9] = "FLOOR4_8";
+const char *get_selected_texture(void) { return selected_wall; }
+const char *get_selected_flat_texture(void) { return selected_flat; }
 
 const mapside_texture_t *get_texture(const char *name) {
   static const mapside_texture_t texture = {0};
@@ -71,6 +72,57 @@ static void draw(uint16_t a, uint16_t b, bool expected) {
   bool closed;
   assert(draw_room_edge(&map, a, b, &closed));
   assert(closed == expected);
+}
+
+static void clear_map(void) {
+  free_sector_geometry(&map);
+  free(map.vertices);
+  free(map.linedefs);
+  free(map.sidedefs);
+  free(map.sectors);
+  map = (map_data_t){0};
+}
+
+static void test_blank_maps(void) {
+  static const struct {
+    map_format_t format;
+    char wall[9], flat[9];
+  } palettes[] = {
+    { MAP_FORMAT_DOOM, "ASHWALL2", "FLOOR0_1" },
+    { MAP_FORMAT_DOOM, "ALTAR01", "F_CAVE01" },
+    { MAP_FORMAT_HEXEN, "CASTLE07", "F_001" },
+  };
+  const mapvertex_t corners[] = {{-64,-64}, {-64,64}, {64,64}, {64,-64}};
+  for (size_t p = 0; p < ARRAY_LEN(palettes); p++) {
+    for (int direction = -1; direction <= 1; direction += 2) {
+      map.format = palettes[p].format;
+      memcpy(selected_wall, palettes[p].wall, sizeof(texname_t));
+      memcpy(selected_flat, palettes[p].flat, sizeof(texname_t));
+      for (int i = 0; i < 4; i++) {
+        assert(add_vertex(&map, corners[(4 + i * direction) % 4]) == i);
+        if (i) draw(i - 1, i, false);
+      }
+      assert(!map.num_sectors && !map.num_sidedefs);
+      int first = -1;
+      assert(point_exists(corners[0], &map, &first) && first == 0);
+      draw(3, first, true);
+      assert(map.num_sectors == 1 && map.num_sidedefs == 4);
+      assert(find_player_sector(&map, 0, 0) == map.sectors);
+      assert(!memcmp(map.sectors->floorpic, selected_flat, sizeof(texname_t)));
+      assert(!memcmp(map.sectors->ceilingpic, selected_flat, sizeof(texname_t)));
+      for (int i = 0; i < 4; i++) {
+        const maplinedef_t *line = map.linedefs + i;
+        assert(line->flags == 1 && line->sidenum[1] == UINT16_MAX);
+        assert(!memcmp(map.sidedefs[line->sidenum[0]].midtexture, selected_wall, sizeof(texname_t)));
+        wall_span_t span;
+        wall_vertex_t v[16];
+        assert(build_wall_span(&map, i, &span, v, 0) == 4);
+        assert(v[0].z == 0 && v[2].z == 128);
+        assert(v[0].x * v[0].nx + v[0].y * v[0].ny < 0);
+      }
+      clear_map();
+    }
+  }
 }
 
 int main(void) {
@@ -174,11 +226,8 @@ int main(void) {
   view.frame++;
   map.sectors[1].floorheight = 64;
   assert(collect_visible_sectors(&map, 1, &view) == 2);
-  free_sector_geometry(&map);
-  free(map.vertices);
-  free(map.linedefs);
-  free(map.sidedefs);
-  free(map.sectors);
+  clear_map();
+  test_blank_maps();
   puts("Doom Ed room editing: OK");
   return 0;
 }

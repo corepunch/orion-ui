@@ -293,7 +293,7 @@ TEST_SRCS := $(filter-out $(APPS)/imageeditor/tests/penciltest_video_test.c,$(TE
 endif
 DOOM_ED_LUA ?= 1
 ifeq ($(DOOM_ED_LUA),0)
-TEST_SRCS := $(filter-out $(APPS)/doom-ed/tests/game_script_test.c,$(TEST_SRCS))
+TEST_SRCS := $(filter-out $(APPS)/doom-ed/tests/game_script_test.c $(APPS)/doom-ed/tests/world_file_test.c,$(TEST_SRCS))
 endif
 TEST_BINS = $(patsubst %,$(BIN_DIR)/test_%$(EXE_EXT),$(basename $(notdir $(TEST_SRCS))))
 

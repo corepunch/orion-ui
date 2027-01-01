@@ -79,7 +79,7 @@ void* read_lump_data(FILE* file, filelump_t const *lump) {
   return data;
 }
 
-bool is_map_block_valid(filelump_t* dir, int index, int total_lumps) {
+static bool is_map_block_valid(filelump_t* dir, int index, int total_lumps) {
   if (!dir || index < 0 || total_lumps - index <= 10) return false;
   static const char* expected[] = {
     "THINGS", "LINEDEFS", "SIDEDEFS", "VERTEXES",
@@ -92,12 +92,15 @@ bool is_map_block_valid(filelump_t* dir, int index, int total_lumps) {
   return true;
 }
 
-void find_all_maps(void (*proc)(const char *, void *), void *parm) {
+int find_all_maps(void (*proc)(const char *, void *), void *parm) {
+  int count = 0;
   for (int i = 0; i < wad.num_lumps; i++) {
     if (is_map_block_valid(wad.directory, i, wad.num_lumps)) {
       proc(archive.lumps[i].name, parm);
+      count++;
     }
   }
+  return count;
 }
 
 static uint16_t read_word(const uint8_t *bytes) {

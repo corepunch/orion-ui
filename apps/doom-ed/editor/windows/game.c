@@ -50,43 +50,72 @@ static irect16_t *new_frame(void) {
   return &rect;
 }
 
+// A WAD map, a blank document and a reopened world use the same scene setup.
+bool show_world(game_t *game, const char *title) {
+  game->last_time = (uint32_t)axGetMilliseconds();
+  game->player.height = 41;
+  game->player.sector = -1;
+  init_sky(&game->map);
+  if (game->map.num_vertices) {
+    build_wall_vertex_buffer(&game->map);
+    build_floor_vertex_buffer(&game->map);
+  }
+  init_editor(&game->state);
+  set_editor_camera(&game->state, game->player.x, game->player.y);
+  window_t *win = create_window(title, 0, new_frame(), NULL, win_editor, 0, game);
+  if (!win) {
+    destroy_world(game);
+    return false;
+  }
+  show_window(win, true);
+  activate_map(game);
+  if (!game->map.num_vertices) set_selection_mode(&game->state, EditModeVertices);
+  set_focus(win);
+  return true;
+}
+
 void new_map(void) {
-  game_t *gm = calloc(1, sizeof(game_t));
-  if (!gm) return;
-  memset(gm, 0, sizeof(game_t));
-  gm->last_time = (uint32_t)axGetMilliseconds();
-  show_window(create_window("New map", 0, new_frame(), NULL, win_editor, 0, gm), true);
-  init_editor(&gm->state);
-  activate_map(gm);
+  game_t *game = calloc(1, sizeof(*game));
+  if (!game) return;
+  game->map.format = !strcmp(thing_catalog_name(), "Hexen") ? MAP_FORMAT_HEXEN : MAP_FORMAT_DOOM;
+  game->player.angle = 180; // Face east towards positive map X.
+  show_world(game, "New world");
 }
 
 void open_map(const char *mapname) {
-  game_t *gm = calloc(1, sizeof(game_t));
-  if (!gm) return;
-  gm->map = load_map(mapname);
-  gm->last_time = (uint32_t)axGetMilliseconds();
-
-  if (gm->map.num_vertices > 0) {
-    print_map_info(&gm->map);
-//    allocate_mapside_textures(&game->map);
-//    allocate_flat_textures(&game->map);
-    init_sky(&gm->map);
-    init_player(&gm->map, &gm->player);
-    build_wall_vertex_buffer(&gm->map);
-    build_floor_vertex_buffer(&gm->map);
-
-    set_editor_camera(&gm->state, gm->player.x, gm->player.y);
-
-    conprintf("Successfully loaded map %s", mapname);
-  } else {
+  game_t *game = calloc(1, sizeof(*game));
+  if (!game) return;
+  game->map = load_map(mapname);
+  if (!game->map.num_vertices) {
     conprintf("Failed to load map %s", mapname);
+    destroy_world(game);
+    return;
   }
+  init_player(&game->map, &game->player);
+  if (show_world(game, mapname)) conprintf("Successfully loaded map %s", mapname);
+}
 
-  init_editor(&gm->state);
+result_t win_game(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 
-  show_window(create_window(mapname, 0, new_frame(), NULL, win_editor, 0, gm), true);
-  
-  activate_map(gm);
+void start_preview(game_t *game) {
+  window_t *win = game->state.window;
+  game->spawn = game->player;
+#ifdef DOOM_ED_LUA
+  game->target_valid = false;
+#endif
+  game->last_time = (uint32_t)axGetMilliseconds();
+  win->proc = win_game;
+  set_capture(win);
+  invalidate_window(win);
+}
+
+static void stop_preview(game_t *game) {
+  set_capture(NULL);
+  g_relative_mouse_mode = false;
+  R_DestroySceneDepth(&game->depth);
+  game->player = game->spawn;
+  game->state.window->proc = win_editor;
+  invalidate_window(game->state.window);
 }
 
 //#define ISOMETRIC
@@ -466,11 +495,7 @@ result_t win_game(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
             alt = true;
             break;
           case AX_KEY_TAB:
-            set_capture(NULL);
-            g_relative_mouse_mode = false;
-            R_DestroySceneDepth(&game->depth);
-            win->proc = win_editor;
-            invalidate_window(win);
+            stop_preview(game);
             return true;
         }
         return true;
@@ -543,11 +568,7 @@ result_t win_game(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
       case evKeyDown:
         switch (wparam) {
           case AX_KEY_TAB:
-            set_capture(NULL);
-            g_relative_mouse_mode = false;
-            R_DestroySceneDepth(&game->depth);
-            win->proc = win_editor;
-            invalidate_window(win);
+            stop_preview(game);
             return true;
         }
     }

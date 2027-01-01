@@ -345,6 +345,8 @@ typedef struct {
   uint32_t last_time;
   map_data_t map;
   player_t player;
+  player_t spawn;
+  char *world_path;
   editor_state_t state;
   R_SceneDepth depth;
 #ifdef DOOM_ED_LUA
@@ -430,7 +432,7 @@ int get_flat_texture_index(char const* name);
 float dist_sq(float x1, float y1, float x2, float y2);
 
 map_data_t load_map(const char* map_name);
-void find_all_maps(void (*proc)(const char *, void *), void *parm);
+int find_all_maps(void (*proc)(const char *, void *), void *parm);
 void print_map_info(map_data_t* map);
 void free_map_data(map_data_t* map);
 

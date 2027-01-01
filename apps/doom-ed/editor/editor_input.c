@@ -213,6 +213,19 @@ static void hover_vertex(game_t *game, editor_selection_t *hover, float *world) 
   }
 }
   
+void destroy_world(game_t *game) {
+  R_DestroySceneDepth(&game->depth);
+#ifdef DOOM_ED_LUA
+  free_residents(game);
+  game_script_free(game->script);
+#endif
+  free_map_data(&game->map);
+  if (game->state.vao) R_GpuDeleteVertexArrays(1, &game->state.vao);
+  if (game->state.vbo) R_GpuDeleteBuffers(1, &game->state.vbo);
+  free(game->world_path);
+  free(game);
+}
+
 result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
   game_t *game = win->userdata;
   editor_state_t *editor = game ? &game->state : NULL;
@@ -236,15 +249,7 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
         }
         activate_map(next);
       }
-      R_DestroySceneDepth(&game->depth);
-#ifdef DOOM_ED_LUA
-      free_residents(game);
-      game_script_free(game->script);
-#endif
-      free_map_data(&game->map);
-      if (game->state.vao) R_GpuDeleteVertexArrays(1, &game->state.vao);
-      if (game->state.vbo) R_GpuDeleteBuffers(1, &game->state.vbo);
-      free(game);
+      destroy_world(game);
       win->userdata = NULL;
       return true;
     case evPaint: {
@@ -337,6 +342,12 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
       }
       return true;
     case evLeftButtonDown:
+      if (!editor->move_camera && !editor->move_thing && !editor->dragging) {
+        // A click or tap need not be preceded by a pointer move.
+        if (editor->cursor[0] != (int16_t)LOWORD(wparam) ||
+            editor->cursor[1] != (int16_t)HIWORD(wparam))
+          send_message(win, evMouseMove, wparam, lparam);
+      }
       if (editor->move_camera > 0) {
         editor->move_camera = 2;
         return true;
@@ -464,6 +475,14 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
       editor_reset_input(editor);
       return true;
     case evKeyDown:
+      if (ui_get_mod_state() & (AX_MOD_CTRL | AX_MOD_CMD)) {
+        if (wparam == AX_KEY_S) {
+          save_world_dialog(win, (ui_get_mod_state() & AX_MOD_SHIFT) != 0);
+          return true;
+        }
+        if (wparam == AX_KEY_O) { open_world_dialog(win); return true; }
+        if (wparam == AX_KEY_N) { new_map(); return true; }
+      }
       switch (wparam) {
         case AX_KEY_W:
         case AX_KEY_UPARROW:
@@ -518,13 +537,7 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
           return true;
         case AX_KEY_TAB:
           editor_reset_input(editor);
-#ifdef DOOM_ED_LUA
-          game->target_valid = false;
-#endif
-          game->last_time = (uint32_t)axGetMilliseconds();
-          win->proc = win_game;
-          set_capture(win);
-          invalidate_window(win);
+          start_preview(game);
           return true;
       }
       break;

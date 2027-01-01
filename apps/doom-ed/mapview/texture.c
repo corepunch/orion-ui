@@ -234,7 +234,8 @@ int allocate_mapside_textures(void) {
     memcpy(texture_cache->selected, texture_cache->textures->name, sizeof(texname_t));
   }
   
-  if (get_texture("CASTLE07")) memcpy(texture_cache->selected, "CASTLE07", 8);
+  const char *wall = strife ? "BRKBRN02" : !strcmp(thing_catalog_name(), "Hexen") ? "CASTLE07" : "ASHWALL2";
+  if (get_texture(wall)) set_selected_texture(wall);
 
   return texture_cache->num_textures;
 }
@@ -279,19 +280,18 @@ load_flat_texture(texname_t const floorpic)
   filelump_t *flat_lump = find_lump(floorpic);
   static mapside_texture_t tmp = {0};
   
-  // Check size - flats should be 64x64 (4096 bytes)
-  if (flat_lump->size != 4096) {
-    fprintf(stderr, "Warning: Flat %.8s has unexpected size: %d bytes\n", flat_lump->name, flat_lump->size);
-    if (flat_lump->size < 4096) return 0;
+  enum { width = 64, height = 64, pixels = width * height };
+  if (!flat_lump) return NULL;
+  const uint8_t *raw_flat = cache_lump(floorpic);
+  if (!raw_flat) return NULL;
+  // Hexen scrolling flats store the same tile twice in succession.
+  if (flat_lump->size != pixels &&
+      (flat_lump->size != 2 * pixels || memcmp(raw_flat, raw_flat + pixels, pixels))) {
+    fprintf(stderr, "Warning: Flat %.8s has unexpected size: %u bytes\n", flat_lump->name, flat_lump->size);
+    if (flat_lump->size < pixels) return NULL;
   }
-  
-  // Flats are 64x64 pixels
-  const int width = 64;
-  const int height = 64;
-  
-  // Read raw flat data (just color indices)
-  uint8_t *raw_flat = cache_lump(floorpic);
-  uint8_t *flat_data = malloc(width*height*4);
+  uint8_t *flat_data = malloc(pixels * 4);
+  if (!flat_data) return NULL;
 
   // Convert color indices to RGBA using palette
   for (int i = 0; i < width * height; i++) {
@@ -414,7 +414,8 @@ int allocate_flat_textures(void) {
   create_window("Flats", WINDOW_VSCROLL, MAKERECT(ui_get_system_metrics(kSystemMetricScreenWidth)-136, 376, 128, ui_get_system_metrics(kSystemMetricScreenHeight)-416), NULL, win_textures, 0, flat_cache);
   
   if (flat_cache->num_textures) {
-    memcpy(flat_cache->selected, flat_cache->textures->name, sizeof(texname_t));
+    const mapside_texture_t *wood = get_flat_texture("F_WOOD01");
+    set_selected_flat_texture(wood ? wood->name : flat_cache->textures->name);
   }
   
   return flat_cache->num_textures;
