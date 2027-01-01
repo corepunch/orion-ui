@@ -22,6 +22,10 @@ def fixture(path, variant):
         lumps[1] = ("THINGS", struct.pack("<5h", 64, 64, 0, 1, 7))
     else:
         lumps.append(("BEHAVIOR", b""))
+    write_wad(path, lumps)
+
+
+def write_wad(path, lumps):
     data = bytearray(b"PWAD" + b"\0" * 8)
     entries = []
     for name, payload in lumps:
@@ -41,6 +45,11 @@ with tempfile.TemporaryDirectory(prefix="orion-doom-import-") as temp:
             assert ("format=Doom" if variant == "classic" else "format=Hexen") in result.stdout
             assert "vertices=4 lines=4 sectors=1" in result.stdout, result.stdout
         print("Map import:", variant, "passed")
+
+    path = pathlib.Path(temp) / "no-map.wad"
+    write_wad(path, [("PLAYPAL", bytes(768))])
+    result = subprocess.run([sys.argv[1], "--check-wad", str(path)], capture_output=True, text=True, timeout=30)
+    assert result.returncode != 0 and "no maps found" in result.stderr, result
 
 # Optional display-backed smoke check; the fixture contains only generated data.
 # Run under xvfb-run on Linux. Keep captures outside the checkout for CI upload.

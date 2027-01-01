@@ -29,7 +29,11 @@ DOOM_ED_TEST_NAMES := triangulate bbox bsp collision wad walls player
 DOOM_ED_GEOMETRY_TESTS := $(addprefix $(BIN_DIR)/test_,$(addsuffix _test$(EXE_EXT),sector_geometry sector_bsp room_edit))
 DOOM_ED_TEST_BINS := $(addprefix $(BUILD_DIR)/doom-ed/tests/,$(DOOM_ED_TEST_NAMES)) $(DOOM_ED_GEOMETRY_TESTS)
 ifeq ($(DOOM_ED_LUA),1)
-DOOM_ED_TEST_BINS += $(BIN_DIR)/test_game_script_test$(EXE_EXT)
+DOOM_ED_TEST_BINS += $(BIN_DIR)/test_game_script_test$(EXE_EXT) $(BIN_DIR)/test_world_file_test$(EXE_EXT)
+$(BIN_DIR)/test_world_file_test$(EXE_EXT): $(DOOM_ED_DIR)/tests/world_file_test.c $(BUILD_DIR)/doom-ed/mapview/world_file.o $(BUILD_DIR)/doom-ed/mapview/game_script.o orion/user/file.c
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) $(DOOM_ED_INCLUDES) $^ $(LUA_LIBS) -o $@
+
 $(BIN_DIR)/test_game_script_test$(EXE_EXT): $(DOOM_ED_DIR)/tests/game_script_test.c $(BUILD_DIR)/doom-ed/mapview/game_script.o $(BUILD_DIR)/doom-ed/editor/resident.o
 	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) $(DOOM_ED_INCLUDES) $^ $(LUA_LIBS) -lm -o $@

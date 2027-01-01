@@ -1,0 +1,172 @@
+#include <assert.h>
+
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#else
+#include <unistd.h>
+#endif
+
+#include <editor/resident.h>
+#include <mapview/world_file.h>
+
+static const char profile[] = "Hexen";
+static char source[] =
+  "function talk(choice)\n"
+  "  if choice == 0 then return 'Привет!', 'Продолжить' end\n"
+  "  return 'До встречи!'\n"
+  "end\n";
+
+static game_t original, loaded;
+static mapvertex_t vertices[] = {{-128, -64}, {-128, 64}, {128, 64}, {128, -64}};
+static maplinedef_t lines[] = {
+  {.start = 0, .end = 1, .flags = 1, .special = 80, .args = {2, 4}, .sidenum = {0, UINT16_MAX}},
+  {.start = 1, .end = 2, .flags = 1, .sidenum = {0, UINT16_MAX}},
+  {.start = 2, .end = 3, .flags = 1, .sidenum = {0, UINT16_MAX}},
+  {.start = 3, .end = 0, .flags = 1, .sidenum = {0, UINT16_MAX}},
+};
+static mapsidedef_t sides[] = {
+  {.textureoffset = -16, .rowoffset = 8, .midtexture = {'S','T','A','R','T','A','N','3'}, .sector = 0},
+};
+static mapsector_t sectors[] = {
+  {.floorheight = -16, .ceilingheight = 144, .floorpic = {'F','L','O','O','R','4','_','8'},
+   .ceilingpic = "CEIL3_5",
+   .lightlevel = 176, .special = 9, .tag = 11},
+};
+static mapthing_t things[] = {
+  {.x = -32, .y = 24, .angle = 90, .type = 1, .options = 7, .sector_index = 0},
+  {.tid = 73, .x = 48, .y = -4, .height = 8, .angle = 270, .type = 3004,
+   .options = 5, .special = 13, .args = {3, 5, 7, 9, 11}, .sector_index = 0},
+};
+static resident_t resident = {.index = 1, .source = source};
+
+static void check_roundtrip(void) {
+  const map_data_t *map = &loaded.map;
+  assert(map->format == MAP_FORMAT_HEXEN);
+  assert(map->num_vertices == 4 && map->num_linedefs == 4 && map->num_sidedefs == 1);
+  assert(map->num_sectors == 1 && map->num_things == 2);
+  for (int i = 0; i < 4; i++) {
+    assert(map->vertices[i].x == vertices[i].x && map->vertices[i].y == vertices[i].y);
+    assert(map->linedefs[i].start == lines[i].start && map->linedefs[i].end == lines[i].end);
+    assert(map->linedefs[i].flags == 1 && map->linedefs[i].sidenum[0] == 0);
+    assert(map->linedefs[i].sidenum[1] == UINT16_MAX);
+  }
+  assert(map->linedefs[0].special == 80 && map->linedefs[0].args[1] == 4);
+  assert(map->sidedefs[0].sector == 0 && map->sidedefs[0].textureoffset == -16);
+  assert(memcmp(map->sidedefs[0].midtexture, "STARTAN3", sizeof(texname_t)) == 0);
+  assert(map->sectors[0].floorheight == -16 && map->sectors[0].ceilingheight == 144);
+  assert(map->sectors[0].lightlevel == 176 && map->sectors[0].tag == 11);
+  assert(memcmp(map->sectors[0].floorpic, "FLOOR4_8", sizeof(texname_t)) == 0);
+
+  assert(loaded.player.x == -32.5f && loaded.player.y == 24.25f && loaded.player.angle == 90);
+  assert(loaded.player.vel_x == 0);
+  assert(map->things[0].type == 1 && map->things[0].x == -32 && map->things[0].y == 24);
+  assert(map->things[1].tid == 73 && map->things[1].x == 48 && map->things[1].y == -4);
+  assert(map->things[1].height == 8 && map->things[1].special == 13 && map->things[1].args[4] == 11);
+  assert(map->things[1].sector_index == -1);
+
+  resident_t *saved = loaded.residents;
+  assert(saved && !saved->next && saved->index == 1 && !saved->script);
+  assert(strcmp(saved->source, source) == 0);
+  char error[128];
+  game_script_t *script = dialog_compile(saved->source, strlen(saved->source), error, sizeof(error));
+  dialog_page_t page = {0};
+  assert(script);
+  assert(dialog_step(script, 0, &page) && page.count == 1);
+  assert(strcmp(page.text, "Привет!") == 0 && strcmp(page.answers[0], "Продолжить") == 0);
+  assert(dialog_step(script, 1, &page) && page.count == 0);
+  assert(strcmp(page.text, "До встречи!") == 0);
+  game_script_free(script);
+}
+
+static void clear_loaded(void) {
+  free(loaded.residents->source);
+  free(loaded.residents);
+  free(loaded.map.vertices);
+  free(loaded.map.linedefs);
+  free(loaded.map.sidedefs);
+  free(loaded.map.sectors);
+  free(loaded.map.things);
+  memset(&loaded, 0, sizeof(loaded));
+}
+
+static void reject_world(const char *path, const char *profile_id) {
+  char error[128] = {0};
+  assert(!world_load(path, profile_id, &loaded, error, sizeof(error)) && *error);
+  assert(!loaded.map.vertices && !loaded.map.linedefs && !loaded.map.sidedefs &&
+         !loaded.map.sectors && !loaded.map.things && !loaded.residents);
+}
+
+static void write_world_bytes(const char *path, const uint8_t *bytes, size_t count) {
+  FILE *file = fopen(path, "wb");
+  assert(file);
+  assert(fwrite(bytes, 1, count, file) == count);
+  assert(fclose(file) == 0);
+}
+
+static void check_malformed(const char *path) {
+  reject_world(path, "Doom II");
+  uint8_t bytes[1024];
+  FILE *file = fopen(path, "rb");
+  assert(file);
+  size_t size = fread(bytes, 1, sizeof(bytes), file);
+  assert(feof(file) && !ferror(file) && size > 4);
+  assert(fclose(file) == 0);
+
+  write_world_bytes(path, bytes, size - 1);
+  reject_world(path, profile);
+  bytes[size - 1] ^= 0x80;
+  write_world_bytes(path, bytes, size);
+  reject_world(path, profile);
+
+  // Recompute the v1 checksum after corrupting the first linedef's vertex reference.
+  enum { HEADER_BYTES = 36, VERTEX_BYTES = 4 };
+  size_t first_line = HEADER_BYTES + strlen(profile) + original.map.num_vertices * VERTEX_BYTES;
+  bytes[first_line] = bytes[first_line + 1] = UINT8_MAX;
+  uint32_t checksum = UINT32_C(2166136261);
+  for (size_t i = 0; i < size - 4; i++) checksum = (checksum ^ bytes[i]) * UINT32_C(16777619);
+  for (int i = 0; i < 4; i++) bytes[size - 4 + i] = checksum >> (8 * i);
+  write_world_bytes(path, bytes, size);
+  reject_world(path, profile);
+}
+
+int main(void) {
+#ifdef _WIN32
+  char directory[MAX_PATH], path[MAX_PATH];
+  DWORD length = GetTempPathA(MAX_PATH, directory);
+  assert(length > 0 && length < MAX_PATH);
+  assert(GetTempFileNameA(directory, "orw", 0, path));
+#else
+  char path[] = "/tmp/doom-ed-world-XXXXXX";
+  int fd = mkstemp(path);
+  assert(fd >= 0);
+  assert(close(fd) == 0);
+#endif
+
+  original.map.format = MAP_FORMAT_HEXEN;
+  original.map.vertices = vertices;
+  original.map.num_vertices = 4;
+  original.map.linedefs = lines;
+  original.map.num_linedefs = 4;
+  original.map.sidedefs = sides;
+  original.map.num_sidedefs = 1;
+  original.map.sectors = sectors;
+  original.map.num_sectors = 1;
+  original.map.things = things;
+  original.map.num_things = 2;
+  original.player = (player_t){.x = -32.5f, .y = 24.25f, .angle = 90, .vel_x = 25};
+  original.residents = &resident;
+
+  char error[128] = {0};
+  assert(world_save(path, profile, &original, error, sizeof(error)));
+  char saved_profile[32];
+  assert(world_profile(path, saved_profile, sizeof(saved_profile)));
+  assert(strcmp(saved_profile, profile) == 0);
+  assert(world_load(path, profile, &loaded, error, sizeof(error)));
+  check_roundtrip();
+  clear_loaded();
+  check_malformed(path);
+  assert(remove(path) == 0);
+  puts("Doom Ed world files: OK");
+  return 0;
+}

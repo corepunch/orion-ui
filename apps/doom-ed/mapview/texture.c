@@ -250,7 +250,8 @@ int allocate_mapside_textures(void) {
     memcpy(texture_cache->selected, texture_cache->textures->name, sizeof(texname_t));
   }
   
-  if (get_texture("CASTLE07")) memcpy(texture_cache->selected, "CASTLE07", 8);
+  const char *wall = strife ? "BRKBRN02" : !strcmp(thing_catalog_name(), "Hexen") ? "CASTLE07" : "ASHWALL2";
+  if (get_texture(wall)) set_selected_texture(wall);
 
   return texture_cache->num_textures;
 }
@@ -413,7 +414,8 @@ int allocate_flat_textures(void) {
   create_window("Flats", WINDOW_VSCROLL, MAKERECT(ui_get_system_metrics(kSystemMetricScreenWidth)-136, 376, 128, ui_get_system_metrics(kSystemMetricScreenHeight)-416), NULL, win_textures, 0, flat_cache);
   
   if (flat_cache->num_textures) {
-    memcpy(flat_cache->selected, flat_cache->textures->name, sizeof(texname_t));
+    const mapside_texture_t *wood = get_flat_texture("F_WOOD01");
+    set_selected_flat_texture(wood ? wood->name : flat_cache->textures->name);
   }
   
   return flat_cache->num_textures;

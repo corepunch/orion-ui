@@ -9,6 +9,14 @@
   </databases>
   <forms>
     <form name="browser" title="Project" width="144" height="300" padding="0" spacing="0">
+      <StackView orientation="horizontal" spacing="3" padding="3">
+        <Button name="new_world" text="New" tooltip="Draw a new world" flags="WINDOW_FLEXSPACE" />
+        <Button name="open_world" text="Open…" tooltip="Open a world project" flags="WINDOW_FLEXSPACE" />
+      </StackView>
+      <StackView orientation="horizontal" spacing="3" padding="3">
+        <Button name="save_world" text="Save" tooltip="Save the active world" flags="WINDOW_FLEXSPACE" />
+        <Button name="save_as" text="Save as…" tooltip="Save a separate world project" flags="WINDOW_FLEXSPACE" />
+      </StackView>
       <TableView name="maps" source="wad.maps" activate="click" column-titles="false" flags="notitle,vscroll,flexspace">
         <Column field="marker" title="Map" width="0"/>
       </TableView>

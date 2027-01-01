@@ -206,16 +206,15 @@ static bool create_room(map_data_t *map, int const *path, int count) {
     sectors[sector].tag = 0;
   } else {
     sectors[sector] = (mapsector_t){ .ceilingheight = 128, .lightlevel = 160 };
-    const char *flat = get_selected_flat_texture();
-    strncpy(sectors[sector].floorpic, flat, sizeof(texname_t));
-    strncpy(sectors[sector].ceilingpic, flat, sizeof(texname_t));
+    // Palette selections are WAD fields. An eight-byte name need not end in NUL.
+    memcpy(sectors[sector].floorpic, get_selected_flat_texture(), sizeof(texname_t));
+    memcpy(sectors[sector].ceilingpic, sectors[sector].floorpic, sizeof(texname_t));
   }
 
   mapsidedef_t wall = { .sector = sector };
-  const char *texture = get_selected_texture();
-  strncpy(wall.toptexture, texture, sizeof(texname_t));
-  strncpy(wall.bottomtexture, texture, sizeof(texname_t));
-  strncpy(wall.midtexture, texture, sizeof(texname_t));
+  memcpy(wall.midtexture, get_selected_texture(), sizeof(texname_t));
+  memcpy(wall.toptexture, wall.midtexture, sizeof(texname_t));
+  memcpy(wall.bottomtexture, wall.midtexture, sizeof(texname_t));
 
   for (int i = 0; i < count; i++) {
     int edge = path[i];

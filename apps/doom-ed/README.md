@@ -35,7 +35,9 @@ sprites or textures. Object IDs were cross-checked against the
 and [actor mappings](https://github.com/ZDoom/gzdoom/blob/master/wadsrc/static/mapinfo/strife.txt).
 
 Click a map in Project to open it. Tab switches between editing and a 3D
-preview with WASD and mouse capture. Edits are in memory. The editor does not
+preview with WASD and mouse capture. Use Project → Save to store the map, spawn and resident Lua in an
+[.orworld project](docs/worlds/project.md). Reopen with Project → Open using the same game resources.
+The editor does not
 write WADs, run ACS, simulate the original games or play Strife conversations.
 
 Keep commercial files out of Git. The disc copies used for verification are
