@@ -14,6 +14,7 @@
 #define MODEL_MIN_ROUGHNESS 0.005f
 #define MODEL_DIELECTRIC_SPECULAR 0.5f /* scener's level for glTF's F0 of 4% */
 #define MODEL_GREY_TOLERANCE 0.002f
+#define MODEL_MAX_JOINTS 65535
 #define MODEL_MIN_WEIGHT 0.000001f
 
 /* Extensions a file may require: the ones read here. */
@@ -107,40 +108,6 @@ static model_attributes_t model_attributes(const cgltf_primitive *p, int uvSet) 
 	return a;
 }
 
-/* Joint matrices of the file's own node transforms: glTF places a skinned mesh by its joints, not by its node. */
-static mat4 *model_joints(model_file_t *f, const cgltf_skin *skin) {
-	const cgltf_accessor *inverse = skin->inverse_bind_matrices;
-	if (!skin->joints_count || (inverse && (inverse->count < skin->joints_count || inverse->type != cgltf_type_mat4))) {
-		model_fail(f, "skin has no joints or too few bind matrices");
-		return NULL;
-	}
-	mat4 *out = malloc(skin->joints_count * sizeof(mat4));
-	for (cgltf_size i = 0; out && i < skin->joints_count; i++) {
-		mat4 world, bind = mat4_identity();
-		cgltf_node_transform_world(skin->joints[i], world.m);
-		if (inverse) cgltf_accessor_read_float(inverse, i, bind.m, 16);
-		out[i] = mat4_mul(world, bind);
-	}
-	if (!out) model_fail(f, "out of memory");
-	return out;
-}
-
-static int model_blend(const model_attributes_t *a, cgltf_size vertex, const mat4 *joints, cgltf_size njoints, mat4 *out) {
-	cgltf_uint j[4] = {0};
-	float w[4] = {0}, total = 0;
-	if (!cgltf_accessor_read_uint(a->joints, vertex, j, 4) || !cgltf_accessor_read_float(a->weights, vertex, w, 4)) return 0;
-	memset(out, 0, sizeof(*out));
-	for (int k = 0; k < 4; k++) {
-		if (!(w[k] > 0)) continue;
-		if (j[k] >= njoints) return 0;
-		total += w[k];
-		for (int c = 0; c < 16; c++) out->m[c] += joints[j[k]].m[c] * w[k];
-	}
-	if (total < MODEL_MIN_WEIGHT) return 0;
-	for (int c = 0; c < 16; c++) out->m[c] /= total;
-	return 1;
-}
-
 static int model_open_edges(Mesh *m) {
 	int open = 0;
 	mesh_build_edges(m);
@@ -162,73 +129,305 @@ static void model_add_backs(Mesh *m) {
 	m->twoSided = 1;
 }
 
-static int model_add_primitive(model_file_t *f, const cgltf_data *data, const cgltf_node *node, const cgltf_primitive *p, const mat4 *joints) {
+static int model_source(const model_attributes_t *a, cgltf_size i, int joints, model_vertex_t *v) {
+	float pos[3] = {0}, nrm[3] = {0, 1, 0}, total = 0;
+	if (!cgltf_accessor_read_float(a->position, i, pos, 3) || (a->normal && !cgltf_accessor_read_float(a->normal, i, nrm, 3))) return 0;
+	v->pos = v3(pos[0], pos[1], pos[2]); v->nrm = v3(nrm[0], nrm[1], nrm[2]);
+	if (!joints) return 1;
+	cgltf_uint j[4] = {0};
+	if (!cgltf_accessor_read_uint(a->joints, i, j, 4) || !cgltf_accessor_read_float(a->weights, i, v->weight, 4)) return 0;
+	for (int k = 0; k < 4; k++) {
+		if (!(v->weight[k] > 0)) { v->weight[k] = 0; continue; }
+		if (j[k] >= (cgltf_uint)joints) return 0;
+		v->joint[k] = (unsigned short)j[k]; total += v->weight[k];
+	}
+	if (!(total >= MODEL_MIN_WEIGHT) || !isfinite(total)) return 0;
+	for (int k = 0; k < 4; k++) v->weight[k] /= total;
+	return 1;
+}
+
+static int model_add_part(model_file_t *f, const cgltf_data *data, const cgltf_node *node, const cgltf_primitive *p, model_part_t *part) {
 	const cgltf_material *material = p->material;
 	model_attributes_t a = model_attributes(p, material ? material->pbr_metallic_roughness.base_color_texture.texcoord : 0);
-	if (p->type == cgltf_primitive_type_points || p->type == cgltf_primitive_type_lines) { model_warn(f, "points and lines are left out"); return 1; }
 	if (p->type != cgltf_primitive_type_triangles) return model_fail(f, "triangle strips and fans are not supported");
 	if (p->has_draco_mesh_compression) return model_fail(f, "compressed geometry is not supported");
 	if (p->targets_count) model_warn(f, "morph targets are left out");
 	if (!a.position || a.position->type != cgltf_type_vec3) return model_fail(f, "a mesh has no positions");
 	cgltf_size corners = p->indices ? p->indices->count : a.position->count;
 	if (a.position->count > MODEL_MAX_VERTICES || corners / 3 > MODEL_MAX_TRIANGLES) return model_fail(f, "a mesh is too large");
-	if (joints && (!a.joints || !a.weights)) return model_fail(f, "a skinned mesh has no joint weights");
+	part->node = (int)cgltf_node_index(data, node);
+	part->skin = node->skin ? (int)cgltf_skin_index(data, node->skin) : -1;
+	if (part->skin >= 0 && (!a.joints || !a.weights)) return model_fail(f, "a skinned mesh has no joint weights");
 
-	model_part_t part = {0};
-	Mesh *m = &part.mesh;
-	mat4 place;
+	Mesh *m = &part->mesh;
 	float grey = 1;
-	int nverts = (int)a.position->count, ok = 1;
-	model_material(f, data, material, &part);
-	if (part.image >= 0 && !a.uv) { model_warn(f, "a textured mesh has no texture coordinates"); part.image = -1; }
-	cgltf_node_transform_world(node, place.m);
-	for (int i = 0; i < nverts && ok; i++) {
-		float pos[3] = {0}, nrm[3] = {0, 1, 0}, uv[2] = {0}, color[4] = {1, 1, 1, 1};
-		ok = cgltf_accessor_read_float(a.position, (cgltf_size)i, pos, 3);
-		if (a.normal) ok = ok && cgltf_accessor_read_float(a.normal, (cgltf_size)i, nrm, 3);
-		if (a.uv) ok = ok && cgltf_accessor_read_float(a.uv, (cgltf_size)i, uv, 2);
-		if (a.color) ok = ok && cgltf_accessor_read_float(a.color, (cgltf_size)i, color, 4);
-		if (joints) ok = ok && model_blend(&a, (cgltf_size)i, joints, node->skin->joints_count, &place);
-		if (!ok) break;
-		mat4 inverse = mat4_affine_inverse(place);
-		const float *n = inverse.m;
-		vec3 at = mat4_xform_point(place, v3(pos[0], pos[1], pos[2]));
-		vec3 normal = v3(n[0] * nrm[0] + n[1] * nrm[1] + n[2] * nrm[2], n[4] * nrm[0] + n[5] * nrm[1] + n[6] * nrm[2],
-		                 n[8] * nrm[0] + n[9] * nrm[1] + n[10] * nrm[2]); /* the inverse transpose */
-		float length = vlen(normal);
-		ok = isfinite(at.x) && isfinite(at.y) && isfinite(at.z) && isfinite(length) && isfinite(uv[0]) && isfinite(uv[1]) && isfinite(color[0]);
-		if (!ok) break;
-		int k = mesh_add_vert(m, at, length > 0 ? vscale(normal, 1 / length) : v3(0, 1, 0));
+	int nverts = (int)a.position->count, csource = nverts, nsource = 0;
+	part->source = calloc((size_t)nverts, sizeof(model_vertex_t));
+	if (!part->source) return model_fail(f, "out of memory");
+	model_material(f, data, material, part);
+	if (part->image >= 0 && !a.uv) { model_warn(f, "a textured mesh has no texture coordinates"); part->image = -1; }
+	for (int i = 0; i < nverts; i++) {
+		float uv[2] = {0}, color[4] = {1, 1, 1, 1};
+		if (!model_source(&a, (cgltf_size)i, part->skin >= 0 ? f->skins[part->skin].count : 0, &part->source[nsource++]) ||
+			(a.uv && !cgltf_accessor_read_float(a.uv, (cgltf_size)i, uv, 2)) || (a.color && !cgltf_accessor_read_float(a.color, (cgltf_size)i, color, 4)) ||
+			!isfinite(uv[0]) || !isfinite(uv[1]) || !isfinite(color[0])) return model_fail(f, "a mesh has invalid vertices");
+		int k = mesh_add_vert(m, v3(0, 0, 0), v3(0, 1, 0));
 		m->verts[k].u = uv[0]; m->verts[k].v = uv[1]; m->verts[k].g = color[0];
 		grey = fminf(grey, color[0]);
 		if (fabsf(color[0] - color[1]) > MODEL_GREY_TOLERANCE || fabsf(color[0] - color[2]) > MODEL_GREY_TOLERANCE) model_warn(f, "coloured vertices are shown grey");
 	}
-	if (!ok) { mesh_free(m); return model_fail(f, "a mesh has invalid vertices"); }
-	part.shaded = grey < 1;
-	const float *q = place.m;
-	int mirrored = !joints && q[0] * (q[5] * q[10] - q[9] * q[6]) - q[4] * (q[1] * q[10] - q[9] * q[2]) + q[8] * (q[1] * q[6] - q[5] * q[2]) < 0;
+	part->shaded = grey < 1;
+	const float *q = f->world[part->node].m;
+	int mirrored = part->skin < 0 && q[0] * (q[5] * q[10] - q[9] * q[6]) - q[4] * (q[1] * q[10] - q[9] * q[2]) + q[8] * (q[1] * q[6] - q[5] * q[2]) < 0;
 	for (cgltf_size i = 0; i + 2 < corners; i += 3) {
 		int t[3];
 		for (int k = 0; k < 3; k++) t[k] = (int)(p->indices ? cgltf_accessor_read_index(p->indices, i + (cgltf_size)k) : i + (cgltf_size)k);
-		if (t[0] >= nverts || t[1] >= nverts || t[2] >= nverts) { mesh_free(m); return model_fail(f, "a triangle has no such vertex"); }
+		if (t[0] >= nverts || t[1] >= nverts || t[2] >= nverts) return model_fail(f, "a triangle has no such vertex");
 		if (t[0] == t[1] || t[1] == t[2] || t[2] == t[0]) continue;
-		if (mirrored) { int swap = t[1]; t[1] = t[2]; t[2] = swap; }
 		if (!a.normal) { /* glTF asks for flat shading, so every face takes vertices of its own */
-			vec3 o = m->verts[t[0]].pos, face = vcross(vsub(m->verts[t[1]].pos, o), vsub(m->verts[t[2]].pos, o));
+			vec3 o = part->source[t[0]].pos, face = vnorm(vcross(vsub(part->source[t[1]].pos, o), vsub(part->source[t[2]].pos, o)));
 			for (int k = 0; k < 3; k++) {
 				Vertex v = m->verts[t[k]];
-				t[k] = mesh_add_vert(m, v.pos, vnorm(face));
+				model_vertex_t from = part->source[t[k]];
+				from.nrm = face;
+				t[k] = mesh_add_vert(m, v.pos, v.nrm);
 				m->verts[t[k]].u = v.u; m->verts[t[k]].v = v.v; m->verts[t[k]].g = v.g;
+				DA_PUSH(part->source, nsource, csource, from);
 			}
 		}
+		if (mirrored) { int swap = t[1]; t[1] = t[2]; t[2] = swap; }
 		mesh_add_tri(m, t[0], t[1], t[2]);
 	}
-	if (!m->ntris) { mesh_free(m); return 1; }
-	part.openEdges = model_open_edges(m);
-	if (part.openEdges && material && material->double_sided) { model_add_backs(m); part.openEdges = model_open_edges(m); }
-	DA_PUSH(f->parts, f->nparts, f->cparts, part);
+	if (!m->ntris) return 1;
+	model_deform(f, part, m);
+	for (int i = 0; i < m->nverts; i++) if (!isfinite(vlen(m->verts[i].pos)) || !isfinite(vlen(m->verts[i].nrm))) return model_fail(f, "a mesh has invalid vertices");
+	part->openEdges = model_open_edges(m);
+	if (part->openEdges && material && material->double_sided) {
+		int front = m->nverts;
+		model_add_backs(m);
+		part->source = realloc(part->source, (size_t)m->nverts * sizeof(model_vertex_t));
+		for (int i = 0; i < front; i++) { part->source[front + i] = part->source[i]; part->source[front + i].nrm = vscale(part->source[i].nrm, -1); }
+		part->openEdges = model_open_edges(m);
+	}
+	if (!part->openEdges && !m->twoSided && mesh_signed_volume(m) < 0) mesh_flip_winding(m); /* as scene_add_obj does */
 	return 1;
 }
+
+static void model_part_clear(model_part_t *part) {
+	for (int i = 0; i < part->nposed; i++) { mesh_free(part->posed[i]); free(part->posed[i]); }
+	free(part->posed); free(part->source);
+	mesh_free(&part->mesh);
+}
+
+static int model_add_primitive(model_file_t *f, const cgltf_data *data, const cgltf_node *node, const cgltf_primitive *p) {
+	if (p->type == cgltf_primitive_type_points || p->type == cgltf_primitive_type_lines) { model_warn(f, "points and lines are left out"); return 1; }
+	model_part_t part = {0};
+	int ok = model_add_part(f, data, node, p, &part);
+	if (ok && part.mesh.ntris) DA_PUSH(f->parts, f->nparts, f->cparts, part);
+	else model_part_clear(&part);
+	return ok;
+}
+
+static int model_read_nodes(model_file_t *f, const cgltf_data *data) {
+	int n = (int)data->nodes_count, placed = 0;
+	f->nodes = calloc((size_t)n + 1, sizeof(model_node_t)); f->world = calloc((size_t)n + 1, sizeof(mat4)); f->order = calloc((size_t)n + 1, sizeof(int));
+	char *done = calloc((size_t)n + 1, 1);
+	if (!f->nodes || !f->world || !f->order || !done) { free(done); return model_fail(f, "out of memory"); }
+	f->nnodes = n;
+	for (int i = 0; i < n; i++) {
+		const cgltf_node *from = &data->nodes[i];
+		model_node_t *to = &f->nodes[i];
+		to->parent = from->parent ? (int)cgltf_node_index(data, from->parent) : -1;
+		to->fixed = from->has_matrix != 0;
+		cgltf_node_transform_local(from, to->matrix.m);
+		to->pos = v3(from->translation[0], from->translation[1], from->translation[2]);
+		to->rot = (quat){from->rotation[3], from->rotation[0], from->rotation[1], from->rotation[2]};
+		to->scale = v3(from->scale[0], from->scale[1], from->scale[2]);
+	}
+	for (int before = -1; placed < n && before != placed;) {
+		before = placed;
+		for (int i = 0; i < n; i++) if (!done[i] && (f->nodes[i].parent < 0 || done[f->nodes[i].parent])) { f->order[placed++] = i; done[i] = 1; }
+	}
+	free(done);
+	return placed == n ? 1 : model_fail(f, "nodes form a loop");
+}
+
+static int model_read_skins(model_file_t *f, const cgltf_data *data) {
+	f->skins = calloc(data->skins_count + 1, sizeof(model_skin_t));
+	if (!f->skins) return model_fail(f, "out of memory");
+	f->nskins = (int)data->skins_count;
+	for (int i = 0; i < f->nskins; i++) {
+		const cgltf_skin *from = &data->skins[i];
+		const cgltf_accessor *inverse = from->inverse_bind_matrices;
+		model_skin_t *to = &f->skins[i];
+		size_t n = from->joints_count;
+		if (!n || n > MODEL_MAX_JOINTS || (inverse && (inverse->count < n || inverse->type != cgltf_type_mat4)))
+			return model_fail(f, "a skin has no joints, too many, or too few bind matrices");
+		to->nodes = malloc(n * sizeof(int)); to->bind = malloc(n * sizeof(mat4)); to->place = malloc(n * sizeof(mat4)); to->turn = malloc(n * sizeof(mat4));
+		if (!to->nodes || !to->bind || !to->place || !to->turn) return model_fail(f, "out of memory");
+		to->count = (int)n;
+		for (size_t k = 0; k < n; k++) {
+			to->nodes[k] = (int)cgltf_node_index(data, from->joints[k]);
+			to->bind[k] = mat4_identity();
+			if (inverse && !cgltf_accessor_read_float(inverse, k, to->bind[k].m, 16)) return model_fail(f, "a bind matrix cannot be read");
+		}
+	}
+	return 1;
+}
+
+/* The numbers of one accessor, read once however many channels share it. A track that never changes keeps one key. */
+static const model_track_t *model_track(model_file_t *f, const cgltf_data *data, const cgltf_accessor *a, int width, int perKey) {
+	model_track_t *t = &f->tracks[cgltf_accessor_index(data, a)];
+	if (t->values) return t;
+	size_t n = a->count * (size_t)width, row = (size_t)width * (size_t)perKey;
+	float *v = a->count && (int)cgltf_num_components(a->type) == width ? malloc(n * sizeof(float)) : NULL;
+	if (!v) return NULL;
+	if (cgltf_accessor_unpack_floats(a, v, n) != n) { free(v); return NULL; }
+	for (size_t i = 0; i < n; i++) if (!isfinite(v[i])) { free(v); return NULL; }
+	t->keys = (int)(a->count / (size_t)perKey);
+	if (perKey == 1 && width > 1) {
+		size_t k = 1;
+		while (k < a->count && !memcmp(v, v + k * row, row * sizeof(float))) k++;
+		if (k == a->count) { float *one = realloc(v, row * sizeof(float)); if (one) v = one; t->keys = 1; }
+	}
+	t->values = v;
+	return t;
+}
+
+static int model_read_clips(model_file_t *f, const cgltf_data *data) {
+	f->clips = calloc(data->animations_count + 1, sizeof(model_clip_t));
+	f->tracks = calloc(data->accessors_count + 1, sizeof(model_track_t));
+	if (!f->clips || !f->tracks) return model_fail(f, "out of memory");
+	f->nclips = (int)data->animations_count; f->ntracks = (int)data->accessors_count;
+	for (int i = 0; i < f->nclips; i++) {
+		const cgltf_animation *from = &data->animations[i];
+		model_clip_t *clip = &f->clips[i];
+		if (from->name) snprintf(clip->name, sizeof(clip->name), "%s", from->name);
+		else snprintf(clip->name, sizeof(clip->name), "%d", i);
+		clip->channels = calloc(from->channels_count + 1, sizeof(model_channel_t));
+		if (!clip->channels) return model_fail(f, "out of memory");
+		for (cgltf_size k = 0; k < from->channels_count; k++) {
+			const cgltf_animation_channel *c = &from->channels[k];
+			const cgltf_animation_sampler *sampler = c->sampler;
+			if (!c->target_node) continue;
+			if (c->target_path == cgltf_animation_path_type_weights) { model_warn(f, "morph targets are left out"); continue; }
+			model_channel_t to = {.node = (int)cgltf_node_index(data, c->target_node)};
+			to.path = c->target_path == cgltf_animation_path_type_rotation ? MODEL_TURN : c->target_path == cgltf_animation_path_type_scale ? MODEL_SCALE : MODEL_MOVE;
+			to.ease = sampler->interpolation == cgltf_interpolation_type_step ? MODEL_STEP : sampler->interpolation == cgltf_interpolation_type_cubic_spline ? MODEL_CUBIC : MODEL_LINEAR;
+			int cubic = to.ease == MODEL_CUBIC ? 3 : 1;
+			if (f->nodes[to.node].fixed) return model_fail(f, "clip '%.40s' moves a node placed by a matrix", clip->name);
+			if (sampler->output->count != sampler->input->count * (cgltf_size)cubic) return model_fail(f, "clip '%.40s' has a wrong number of keys", clip->name);
+			const model_track_t *times = model_track(f, data, sampler->input, 1, 1), *values = model_track(f, data, sampler->output, to.path == MODEL_TURN ? 4 : 3, cubic);
+			if (!times || !values) return model_fail(f, "clip '%.40s' has unreadable keys", clip->name);
+			for (int t = 1; t < times->keys; t++) if (times->values[t] < times->values[t - 1]) return model_fail(f, "clip '%.40s' has keys out of order", clip->name);
+			clip->duration = fmaxf(clip->duration, times->values[times->keys - 1]);
+			to.times = times->values; to.values = values->values; to.keys = values->keys;
+			clip->channels[clip->nchannels++] = to;
+		}
+	}
+	return 1;
+}
+
+/* ---- Posing: from here on nothing knows glTF. ---- */
+
+int model_clip(const model_file_t *f, const char *name) {
+	for (int i = 0; i < f->nclips; i++) if (!strcmp(f->clips[i].name, name)) return i;
+	return -1;
+}
+
+float model_play_time(const model_play_t *play, float sceneTime) {
+	float t = sceneTime * play->speed + play->offset, length = play->file->clips[play->clip].duration;
+	if (!(length > 0)) return 0;
+	if (!play->loop) return fminf(fmaxf(t, 0), length);
+	t = fmodf(t, length);
+	return t < 0 ? t + length : t;
+}
+
+static void model_sample(const model_channel_t *c, float time, float *out) {
+	int width = c->path == MODEL_TURN ? 4 : 3, last = c->keys - 1, cubic = c->ease == MODEL_CUBIC, row = width * (cubic ? 3 : 1);
+	const float *v = c->values + (cubic ? width : 0);
+	int a = 0, b = last;
+	if (last <= 0 || time <= c->times[0]) { memcpy(out, v, (size_t)width * sizeof(float)); return; }
+	if (time >= c->times[last]) { memcpy(out, v + last * row, (size_t)width * sizeof(float)); return; }
+	while (b - a > 1) { int mid = (a + b) / 2; if (c->times[mid] <= time) a = mid; else b = mid; }
+	float span = c->times[b] - c->times[a], u = span > 0 ? (time - c->times[a]) / span : 0;
+	const float *p = v + a * row, *q = v + b * row;
+	if (c->ease == MODEL_STEP) memcpy(out, p, (size_t)width * sizeof(float));
+	else if (cubic) {
+		float u2 = u * u, u3 = u2 * u;
+		for (int i = 0; i < width; i++) out[i] = (2 * u3 - 3 * u2 + 1) * p[i] + (u3 - 2 * u2 + u) * span * p[i + width] + (3 * u2 - 2 * u3) * q[i] + (u3 - u2) * span * q[i - width];
+	} else if (c->path == MODEL_TURN) {
+		quat r = quat_slerp((quat){p[3], p[0], p[1], p[2]}, (quat){q[3], q[0], q[1], q[2]}, u);
+		out[0] = r.x; out[1] = r.y; out[2] = r.z; out[3] = r.w;
+	} else for (int i = 0; i < width; i++) out[i] = p[i] + (q[i] - p[i]) * u;
+}
+
+static mat4 model_turn(mat4 m) { /* the inverse transpose, for normals */
+	mat4 inverse = mat4_affine_inverse(m), out = mat4_identity();
+	for (int r = 0; r < 3; r++) for (int c = 0; c < 3; c++) out.m[c * 4 + r] = inverse.m[r * 4 + c];
+	return out;
+}
+
+void model_pose(model_file_t *f, int clip, float seconds) {
+	model_node_t *local = malloc((size_t)(f->nnodes + 1) * sizeof(*local));
+	if (!local) return;
+	memcpy(local, f->nodes, (size_t)f->nnodes * sizeof(*local));
+	for (int i = 0; clip >= 0 && i < f->clips[clip].nchannels; i++) {
+		const model_channel_t *c = &f->clips[clip].channels[i];
+		float v[4];
+		model_sample(c, seconds, v);
+		if (c->path == MODEL_TURN) local[c->node].rot = (quat){v[3], v[0], v[1], v[2]};
+		else if (c->path == MODEL_SCALE) local[c->node].scale = v3(v[0], v[1], v[2]);
+		else local[c->node].pos = v3(v[0], v[1], v[2]);
+	}
+	for (int k = 0; k < f->nnodes; k++) {
+		const model_node_t *n = &local[f->order[k]];
+		mat4 m = n->matrix;
+		if (!n->fixed) {
+			m = mat4_from_quat(n->rot);
+			for (int r = 0; r < 3; r++) { m.m[r] *= n->scale.x; m.m[4 + r] *= n->scale.y; m.m[8 + r] *= n->scale.z; }
+			m.m[12] = n->pos.x; m.m[13] = n->pos.y; m.m[14] = n->pos.z;
+		}
+		f->world[f->order[k]] = n->parent < 0 ? m : mat4_mul(f->world[n->parent], m);
+	}
+	free(local);
+	for (int i = 0; i < f->nskins; i++) for (int k = 0; k < f->skins[i].count; k++) {
+		f->skins[i].place[k] = mat4_mul(f->world[f->skins[i].nodes[k]], f->skins[i].bind[k]);
+		f->skins[i].turn[k] = model_turn(f->skins[i].place[k]);
+	}
+}
+
+void model_deform(const model_file_t *f, const model_part_t *part, Mesh *m) {
+	const model_skin_t *skin = part->skin >= 0 ? &f->skins[part->skin] : NULL;
+	mat4 place = f->world[part->node], turn = model_turn(place);
+	for (int i = 0; i < m->nverts; i++) {
+		const model_vertex_t *v = &part->source[i];
+		vec3 pos = v3(0, 0, 0), nrm = v3(0, 0, 0);
+		if (!skin) { pos = mat4_xform_point(place, v->pos); nrm = mat4_xform_dir(turn, v->nrm); }
+		else for (int k = 0; k < 4; k++) if (v->weight[k] > 0) {
+			pos = vadd(pos, vscale(mat4_xform_point(skin->place[v->joint[k]], v->pos), v->weight[k]));
+			nrm = vadd(nrm, vscale(mat4_xform_dir(skin->turn[v->joint[k]], v->nrm), v->weight[k]));
+		}
+		float length = vlen(nrm);
+		m->verts[i].pos = pos;
+		m->verts[i].nrm = length > 0 ? vscale(nrm, 1 / length) : v3(0, 1, 0);
+	}
+	m->rev++;
+}
+
+Mesh *model_part_lend(model_part_t *part) {
+	for (int i = 0; i < part->nposed; i++) if (part->posed[i]->refs == 1) { part->posed[i]->refs++; return part->posed[i]; }
+	Mesh *m = malloc(sizeof(*m));
+	if (!m) return NULL;
+	*m = model_part_mesh(part);
+	mesh_build_edges(m);
+	m->moving = 1; m->serial = mesh_next_serial();
+	m->refs = 2; /* the file's and the borrower's */
+	DA_PUSH(part->posed, part->nposed, part->cposed, m);
+	return m;
+}
+
+/* ---- Files ---- */
 
 static int model_in_scene(const cgltf_data *data, const cgltf_node *node) {
 	const cgltf_scene *scene = data->scene ? data->scene : data->scenes_count ? data->scenes : NULL;
@@ -244,14 +443,12 @@ static int model_read(model_file_t *f, cgltf_data *data) {
 		for (size_t k = 0; k < sizeof(model_extensions) / sizeof(model_extensions[0]); k++) known |= !strcmp(data->extensions_required[i], model_extensions[k]);
 		if (!known) return model_fail(f, "required extension %s is not supported", data->extensions_required[i]);
 	}
+	if (!model_read_nodes(f, data) || !model_read_skins(f, data) || !model_read_clips(f, data)) return 0;
+	model_pose(f, -1, 0);
 	for (cgltf_size i = 0; i < data->nodes_count; i++) {
 		const cgltf_node *node = &data->nodes[i];
 		if (!node->mesh || !model_in_scene(data, node)) continue;
-		mat4 *joints = node->skin ? model_joints(f, node->skin) : NULL;
-		int ok = !node->skin || joints;
-		for (cgltf_size k = 0; ok && k < node->mesh->primitives_count; k++) ok = model_add_primitive(f, data, node, &node->mesh->primitives[k], joints);
-		free(joints);
-		if (!ok) return 0;
+		for (cgltf_size k = 0; k < node->mesh->primitives_count; k++) if (!model_add_primitive(f, data, node, &node->mesh->primitives[k])) return 0;
 	}
 	if (!f->nparts) return model_fail(f, "file has no triangles");
 	f->images = calloc(data->textures_count ? data->textures_count : 1, sizeof(*f->images));
@@ -265,13 +462,17 @@ static int model_read(model_file_t *f, cgltf_data *data) {
 }
 
 static void model_file_clear(model_file_t *f) {
-	for (int i = 0; i < f->nparts; i++) mesh_free(&f->parts[i].mesh);
+	for (int i = 0; i < f->nparts; i++) model_part_clear(&f->parts[i]);
 	for (int i = 0; i < f->nimages; i++) image_free(f->images[i].pixels);
-	free(f->parts); free(f->images);
-	f->parts = NULL; f->images = NULL; f->nparts = f->cparts = f->nimages = 0;
+	for (int i = 0; i < f->nskins; i++) { free(f->skins[i].nodes); free(f->skins[i].bind); free(f->skins[i].place); free(f->skins[i].turn); }
+	for (int i = 0; i < f->nclips; i++) free(f->clips[i].channels);
+	for (int i = 0; i < f->ntracks; i++) free(f->tracks[i].values);
+	free(f->parts); free(f->images); free(f->nodes); free(f->order); free(f->world); free(f->skins); free(f->clips); free(f->tracks);
+	f->parts = NULL; f->images = NULL; f->nodes = NULL; f->order = NULL; f->world = NULL; f->skins = NULL; f->clips = NULL; f->tracks = NULL;
+	f->nparts = f->cparts = f->nimages = f->nnodes = f->nskins = f->nclips = f->ntracks = 0;
 }
 
-const model_file_t *model_file(Scene *s, const char *path) {
+model_file_t *model_file(Scene *s, const char *path) {
 	for (int i = 0; i < s->nmodelFiles; i++) if (!strcmp(s->modelFiles[i]->path, path)) return s->modelFiles[i];
 	model_file_t *f = calloc(1, sizeof(*f));
 	if (!f) return NULL;

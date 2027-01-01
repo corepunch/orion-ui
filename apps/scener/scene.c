@@ -657,7 +657,6 @@ static void mocap_free_all(Scene *s);
 
 void scene_free(Scene *s){
 	mocap_free_all(s);
-	model_files_free(s);
 	xml_free((XmlNode*)s->sceneRoot);
 	for(int i=0;i<s->nprefabs;i++) xml_free((XmlNode*)s->prefabs[i].root);
 	for(int i=0;i<s->nprefabs;i++) free(s->prefabs[i].attaches);
@@ -667,6 +666,7 @@ void scene_free(Scene *s){
 		free(s->objs[i].shadowParts);
 	}
 	free(s->models); s->models=NULL; s->nmodels=s->cmodels=0;
+	model_files_free(s); free(s->modelPlays);   /* after the objects, which borrow its meshes */
 	for(int i=0;i<s->nlights;i++) shadow_volume_release(&s->svols[i]);
 	for(int i=0;i<s->nshapes;i++) shape2d_free(&s->shapes[i]);
 	for(int i=0;i<s->nnegativeProfiles;i++) shape2d_free(&s->negativeProfiles[i].profile);
@@ -709,6 +709,9 @@ static Material* find_material(Scene*s, const char*id){
 	return NULL;
 }
 
+/* The scene time, for everything that places content by it. A view that never asks is not rebuilt when time moves. */
+static float scene_clock(Scene *s){ s->clockRead=1; return s->time; }
+
 static unsigned long long mesh_content_hash(const Mesh *m){
 	unsigned long long h=1469598103934665603ULL;
 	const unsigned char *p=(const unsigned char*)m->verts; size_t n=(size_t)m->nverts*sizeof(Vertex);
@@ -736,7 +739,7 @@ static Mesh *scene_share_mesh(Scene *s,Mesh *mesh,int castsShadow){
 	mesh_compute_face_normals(m);
 	if(castsShadow) mesh_build_edges(m);
 	mesh_shrink(m);
-	static int serial; m->hash=h; m->refs=1; m->serial=++serial;   /* serial: a stable order for sorting draws */
+	m->hash=h; m->refs=1; m->serial=mesh_next_serial();
 	DA_PUSH(s->models,s->nmodels,s->cmodels,m);
 	return m;
 }
@@ -755,14 +758,20 @@ static void scene_obj_set_matrix(SceneObj *o,mat4 M){
 	o->mirrored=det<0;
 }
 
+static void scene_place_mesh(Scene *s,Mesh *mesh,mat4 M,vec3 color,float shin,int castsShadow,int renderable,int unlit);
+
 void scene_add_obj(Scene *s, Mesh mesh, mat4 M, mat4 R, vec3 color, float shin, int castsShadow, int renderable, int unlit){
 	(void)R;
 	if(s->activeGradient.on) mesh_gradient_param(&mesh, &s->activeGradient);
 	/* A wrapped group's objects are baked into its frame: a bend is not a matrix, so they share no model. */
 	if(s->wrapRadius!=0){ mesh_wrap(&mesh,mat4_mul(s->wrapInv,M),s->wrapRadius,s->wrapStep); M=s->wrapM; }
 	if(castsShadow && !mesh.twoSided && mesh_signed_volume(&mesh) < 0.0f) mesh_flip_winding(&mesh);   /* a solid model winds outward; mirroring is the matrix's */
+	scene_place_mesh(s,scene_share_mesh(s,&mesh,castsShadow),M,color,shin,castsShadow,renderable,unlit);
+}
+
+static void scene_place_mesh(Scene *s,Mesh *mesh,mat4 M,vec3 color,float shin,int castsShadow,int renderable,int unlit){
 	SceneObj o={0};
-	o.mesh=scene_share_mesh(s,&mesh,castsShadow);
+	o.mesh=mesh;
 	scene_obj_set_matrix(&o,M);
 	o.color=color; o.shininess=shin; o.ramp=s->activeRamp; o.castsShadow=castsShadow;
 	o.specular=s->activeSpecular; o.metallic=s->activeMetallic;
@@ -2455,8 +2464,8 @@ static void parse_route(Scene *s,XmlNode *n,mat4 M,mat4 R,mat4 parentM,vec3 pos,
 				color,shin,castsShadow,renderable,unlit);
 		}
 	}
-	if(period>0&&s->time>=phase){
-		float u=fmodf(s->time-phase,period)/period/travel;
+	if(period>0&&scene_clock(s)>=phase){
+		float u=fmodf(scene_clock(s)-phase,period)/period/travel;
 		if(u>=1) return;
 		vec3 p=route_at(&samples,u*shaft,NULL);
 		float size=pulseRadius*fminf(1,fminf(u,1-u)/ROUTE_PULSE_EASE_PORTION);
@@ -3052,10 +3061,10 @@ static void sample_transform_keys(Scene *s,XmlNode *n,vec3 *pos,vec3 *rot,vec3 *
 				"<transform-key> needs increasing nonnegative times, valid vector offsets, positive scale and a known ease");
 			continue;
 		}
-		if(t==0||s->time>=t){
+		if(t==0||scene_clock(s)>=t){
 			sampledPos=nextPos; sampledRot=nextRot; sampledScale=nextScale;
 		}else if(!sampled){
-			float u=fminf(1,fmaxf(0,(s->time-previous)/(t-previous)));
+			float u=fminf(1,fmaxf(0,(scene_clock(s)-previous)/(t-previous)));
 			u=reel_ease(ease,u);
 			sampledPos=lerp(prevPos,nextPos,u); sampledRot=lerp(prevRot,nextRot,u);
 			sampledScale=lerp(prevScale,nextScale,fminf(1,fmaxf(0,u)));
@@ -3208,7 +3217,7 @@ static void sample_camera_keys(Scene *s, XmlNode *n, Camera *cam){
       scene_issue(s,SCENE_ISSUE_ERROR,"camera",node_file(s,key),key->line,"camera %s needs increasing nonnegative key times, got %g after %g",cam->name,end,start);
       continue;
     }
-    float u=end==start ? 1 : fminf(1,fmaxf(0,(s->time-start)/(end-start)));
+    float u=end==start ? 1 : fminf(1,fmaxf(0,(scene_clock(s)-start)/(end-start)));
     if(xml_attr_i(key,"ease",0)) u=u*u*(3-2*u);
     if(xml_attr(key,"pos",NULL)) cam->pos=lerp(cam->pos,cvt3ds(s,xml_attr_v3_cm(key,"pos",v3(0,0,0))),u);
     if(xml_attr(key,"look",NULL)) cam->look=lerp(cam->look,cvt3ds(s,xml_attr_v3_cm(key,"look",v3(0,0,0))),u);
@@ -3627,6 +3636,7 @@ static void scene_clear_view(Scene *s){
 		free(s->objs[i].shadowParts);
 	}
 	free(s->models); s->models=NULL; s->nmodels=s->cmodels=0;
+	free(s->modelPlays); s->modelPlays=NULL; s->nmodelPlays=s->cmodelPlays=0; s->clockRead=0;
 	for(int i=0;i<s->nlights;i++) if(s->svols) shadow_volume_release(&s->svols[i]);
 	for(int i=0;i<s->nshapes;i++) shape2d_free(&s->shapes[i]);
 	for(int i=0;i<s->nnegativeProfiles;i++) shape2d_free(&s->negativeProfiles[i].profile);
@@ -3962,7 +3972,8 @@ int scene_rig_joint_world(Scene *s,mat4 *matrix){
 void scene_set_time(Scene *s,float seconds){
 	if(!s || !isfinite(seconds)){ fprintf(stderr,"[scener] rejected scene time %g\n",seconds); fflush(stderr); return; }
 	s->time=seconds;
-	scene_rebuild_view(s);
+	if(s->clockRead || !s->objs) scene_rebuild_view(s);
+	else models_set_time(s);
 }
 
 /* One line per posed joint, world centimetres, for checking poses and contacts by number. */

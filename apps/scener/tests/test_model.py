@@ -44,8 +44,10 @@ QUAD = [(-.5, -.5, 0), (.5, -.5, 0), (.5, .5, 0), (-.5, .5, 0)]
 RED, GREEN, BLUE, WHITE = (255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 255)
 
 
-def quad(grey=None, skin=False, normals=True):
-    """A one-metre quad facing +Z with a 2 by 2 image: red, green over blue, white. (document, binary)"""
+def quad(grey=None, skin=False, normals=True, clips=()):
+    """A one-metre quad facing +Z with a 2 by 2 image: red, green over blue, white. (document, binary)
+
+    clips: (name, node, path, interpolation, times, rows) each."""
     blob, views, accessors = b'', [], []
 
     def add(data, kind=None, component=5126, count=0):
@@ -74,6 +76,9 @@ def quad(grey=None, skin=False, normals=True):
         doc['skins'] = [dict(joints=[1])]
         doc['nodes'] = [dict(mesh=0, skin=0, translation=[9, 9, 9]), dict(translation=[.25, 0, 0])]
         doc['scenes'] = [dict(nodes=[0, 1])]
+    doc['animations'] = [dict(name=name, channels=[dict(sampler=0, target=dict(node=node, path=path))], samplers=[dict(
+        input=add(floats([(t,) for t in times]), 'SCALAR', count=len(times)), output=add(floats(rows), f'VEC{len(rows[0])}', count=len(rows)), interpolation=ease)])
+        for name, node, path, ease, times, rows in clips]
     return doc, blob
 
 
@@ -124,6 +129,33 @@ assert near(moved['min'], (0, 150, 0)) and near(moved['max'], (200, 250, 0)), mo
 posed = bounds({'m.glb': glb(*quad(skin=True))})
 assert near(posed['min'], (-25, -50, 0)) and near(posed['max'], (75, 50, 0)), posed
 
+# Clips move joints and plain nodes; speed, offset and loop choose the moment.
+X = [(0, 0, 0), (1, 0, 0)]
+clips = [('slide', 1, 'translation', 'LINEAR', (0, 2), X), ('jump', 1, 'translation', 'STEP', (0, 2), X),
+         ('ease', 1, 'translation', 'CUBICSPLINE', (0, 2), [(0,) * 3, X[0], (0,) * 3, (0,) * 3, X[1], (0,) * 3]),
+         ('turn', 1, 'rotation', 'LINEAR', (0, 2), [(0, 0, 0, 1), (0, 0, .5 ** .5, .5 ** .5)]), ('grow', 1, 'scale', 'LINEAR', (0, 2), [(1, 1, 1), (3, 1, 1)])]
+walker = {'m.glb': glb(*quad(skin=True, clips=clips))}
+
+
+def centre(time, attributes, files=walker, size=False):
+    with tempfile.TemporaryDirectory() as d:
+        b = json.loads(subprocess.run([BIN, '--query', str(scene(d, files, attributes)), '--time', str(time)], capture_output=True, text=True).stdout)['bounds']
+        return b['max'][0] - b['min'][0] if size else (b['max'][0] + b['min'][0]) / 2
+
+
+for time, attributes, x in [(0, 'clip="slide"', 0), (.5, 'clip="slide"', 25), (.5, 'clip="ease"', 15.625), (1.9, 'clip="jump"', 0), (2.5, 'clip="slide"', 25),
+                            (2.5, 'clip="slide" loop="0"', 100), (.5, 'clip="slide" speed="2"', 50), (.5, 'clip="slide" speed="-1"', 75),
+                            (.5, 'clip="slide" offset="1"', 75), (1, '', 25), (1, 'clip="slide" pos="10 0 0"', 60)]:
+    got = centre(time, attributes)
+    assert abs(got - x) < .01, (time, attributes, got, x)
+assert abs(centre(1, 'clip="turn"', size=True) - 100 * 2 ** .5) < .01 and abs(centre(1, 'clip="grow"', size=True) - 200) < .01
+assert abs(centre(1, 'clip="slide"', {'m.glb': glb(*quad(clips=[('slide', 0, *clips[0][2:])]))}) - 50) < .01
+rc, out = check(walker, 'clip="fly"')
+assert rc == 1 and "no clip 'fly'; it has slide, jump, ease, turn, grow" in out, out
+assert check(walker, 'clip="slide" speed="nan"')[0] == 1
+rc, out = check(walker, 'speed="2"')
+assert rc == 0 and 'need a clip' in out, out
+
 # A .gltf keeps its buffer and image beside it.
 doc, blob = quad()
 view = doc['bufferViews'][doc['images'][0]['bufferView']]
@@ -135,8 +167,13 @@ assert rc == 0, out
 rc, out = check({k: v for k, v in apart.items() if k != 'two tone.png'})
 assert rc == 1 and "cannot read image 'two%20tone.png'" in out, out
 
+def clip(edit=lambda d: None, **kw): return changed(edit, skin=True, clips=[clips[0][:1] + (1, 'translation', 'LINEAR', kw.get('times', (0, 2)), kw.get('rows', X))])
+
+
 errors = {
-    'file not found': {}, 'invalid glTF': {'m.glb': b'glTX' + bytes(40)}, 'cut short': {'m.glb': good['m.glb'][:-60]},
+    'placed by a matrix': clip(lambda d: d['nodes'][1].update(matrix=[1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]) or d['nodes'][1].pop('translation')),
+    'invalid glTF': clip(rows=X * 2), 'keys out of order': clip(times=(2, 0)), 'unreadable keys': clip(rows=[(0, 0, 0), (float('nan'), 0, 0)]),
+    'file not found': {}, '>: invalid glTF': {'m.glb': b'glTX' + bytes(40)}, 'cut short': {'m.glb': good['m.glb'][:-60]},
     'KHR_draco_mesh_compression is not supported': changed(lambda d: d.update(extensionsUsed=['KHR_draco_mesh_compression'], extensionsRequired=['KHR_draco_mesh_compression'])),
     'strips and fans': changed(lambda d: d['meshes'][0]['primitives'][0].update(mode=5)),
     'no positions': changed(lambda d: d['meshes'][0]['primitives'][0]['attributes'].pop('POSITION')),
@@ -162,9 +199,12 @@ assert rc == 0 and '0 warnings' in out, out
 
 # Cut and flipped bytes may be refused or drawn, but never crash.
 data = good['m.glb']
+moving = walker['m.glb']
 for i in range(40):
     broken = bytearray(data); broken[20 + i * (len(data) - 20) // 40] ^= 0x15
     check({'m.glb': bytes(broken)})
+    broken = bytearray(moving); broken[20 + i * (len(moving) - 20) // 40] ^= 0x15
+    check({'m.glb': bytes(broken)}, 'clip="turn"')
 for i in range(10): check({'m.glb': data[:len(data) * i // 10]})
 
 if RENDER:
@@ -181,6 +221,18 @@ if RENDER:
     half = colours({'m.glb': glb(*quad(grey=.5))})[3]   # vertex colour is linear
     assert all(abs(v - 255 * .5 ** (1 / 2.2)) <= 3 for v in half), half
     assert colours(good, 'unlit="1" color="1 0 0"')[3] == RED
+    with tempfile.TemporaryDirectory() as d:   # a frame reached by playing is the frame drawn alone, shadow included
+        path = scene(d, walker, 'clip="turn" pos="-20 0 20"')
+        wall = '<model name="n" src="m.glb" clip="slide" speed="-0.7" pos="0 0 20"/><box name="wall" size="200 200 2" pos="0 0 -20" color="0.8 0.8 0.8"/>'
+        path.write_text(path.read_text().replace('ambient="1 1 1"', 'ambient="0.2 0.2 0.2"').replace('</scene>', wall + '</scene>'))
+        shot = ('--size', '100x100', '--format', 'png', '--supersample', '1', '--output-dir')
+        rc, out = run('--render', path, '--camera', 'C', '--frames', '0:3:4', *shot, d + '/all')
+        assert rc == 0, out
+        frames = [Path(d, 'all', f'C_{i:04d}.png').read_bytes() for i in range(12)]
+        assert len(set(frames)) == 12
+        for i in (1, 6, 11):
+            run('--render', path, '--time', i / 4, *shot, f'{d}/{i}')
+            assert Path(d, str(i), 'C.png').read_bytes() == frames[i], f'frame {i} differs'
     with tempfile.TemporaryDirectory() as d:   # two files of one shape keep their own images
         doc, blob = quad()
         doc['images'][0] = dict(uri='w.png')

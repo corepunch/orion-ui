@@ -502,15 +502,22 @@ static void shadow_bounds(vec3 mlo, vec3 mhi, vec3 llo, vec3 lhi, vec3 o, vec3 *
 /* Shadow volumes as Doom 3 keeps them: per (light, caster) only indices into the caster's own vertices,
    built the first time a view needs the pair and kept until the scene says its volumes are stale. */
 typedef struct { int chunk, first, sides, capChunk, capFirst, caps; } shadow_part_t;   /* sides < 0: not built yet; caps < 0: not built (only z-fail needs them) */
-static shadow_part_t *s_part; static int s_partLights, s_partObjs; static const Scene *s_partScene; static unsigned s_partRev;
+static shadow_part_t *s_part; static int s_partLights, s_partObjs; static const Scene *s_partScene; static unsigned s_partRev, s_partPose;
 static void shadow_cache_sync(Scene *s) {
-    if (s_partScene == s && s_partRev == s->shadowRev && s_partLights == s->nlights && s_partObjs == s->nobjs) return;
+    if (s_partScene == s && s_partRev == s->shadowRev && s_partLights == s->nlights && s_partObjs == s->nobjs) {
+        if (s_partPose == s->poseRev) return;
+        vcache_index_reset_moving();   /* models moved and nothing else did */
+        for (int oi = 0; oi < s->nobjs; oi++) if (s->objs[oi].mesh && s->objs[oi].mesh->moving)
+            for (int li = 0; li < s->nlights; li++) { shadow_part_t *p = &s_part[(size_t)li * (size_t)s->nobjs + (size_t)oi]; p->sides = p->caps = -1; }
+        s_partPose = s->poseRev;
+        return;
+    }
     vcache_index_reset();
     free(s_part);
     size_t n = (size_t)s->nlights * (size_t)s->nobjs;
     s_part = malloc((n ? n : 1) * sizeof(shadow_part_t));
     for (size_t i = 0; i < n; i++) { s_part[i].sides = -1; s_part[i].caps = -1; }
-    s_partLights = s->nlights; s_partObjs = s->nobjs; s_partScene = s; s_partRev = s->shadowRev;
+    s_partLights = s->nlights; s_partObjs = s->nobjs; s_partScene = s; s_partRev = s->shadowRev; s_partPose = s->poseRev;
 }
 
 /* Where the light's rays start, for the shadow shader: a sun stands far away against its direction. */
@@ -535,8 +542,8 @@ static void prepare_shadow_part(Scene *s, int li, int oi, int zfail) {
     mat4 inv = mat4_affine_inverse(o->model);
     unsigned *ix; int sides;
     int n = build_shadow_indices(o->mesh, mat4_xform_point(inv, L->pos), mat4_xform_dir(inv, L->dir), L->isDirectional, &ix, &sides);
-    if (p->sides < 0) p->sides = vcache_index_alloc(ix, sides, &p->chunk, &p->first);
-    if (zfail && p->caps < 0) p->caps = vcache_index_alloc(ix + sides, n - sides, &p->capChunk, &p->capFirst);
+    if (p->sides < 0) p->sides = vcache_index_alloc(ix, sides, o->mesh->moving, &p->chunk, &p->first);
+    if (zfail && p->caps < 0) p->caps = vcache_index_alloc(ix + sides, n - sides, o->mesh->moving, &p->capChunk, &p->capFirst);
     free(ix);
 }
 

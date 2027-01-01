@@ -766,12 +766,22 @@ A glTF 2.0 file (`.glb` or `.gltf`) with its base colour texture, such as a fini
 
 ```xml
 <model name="worker" src="characters/Worker.glb" pos="0 0 0" rot="0 30 0"/>
+<model name="walker" src="characters/Worker.glb" clip="walk" offset="0.4" pos="80 0 0"/>
 ```
 
-- `src` is relative to the file that contains the element, or absolute.
+| Attribute | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `src`     | path | required | The file, relative to the one that contains the element, or absolute |
+| `clip`    | name | none    | The animation to play. Without one the model stands in the pose its joints have in the file |
+| `speed`   | float | 1      | Clip seconds per scene second; negative plays backwards |
+| `offset`  | float | 0      | Clip time in seconds when the scene starts. Give neighbours different ones so they don't step together |
+| `loop`    | bool | 1       | `0` holds the last pose instead of starting again |
+
 - glTF metres become scene centimetres, so a 1.8 m character stands 180 units tall. The model keeps
   glTF's axes, Y up and front +Z. In a `<scene up="z">` turn it with `rot="90 0 0"`.
-- A skinned model stands in the pose its joints have in the file. Animations are not played yet.
+- A clip plays in place: move the model with `pos` or a `<transform-key>` in its group. Clips are not blended.
+  An unknown name is an error that lists the file's clips.
+- A model inside a bent `<group>`, or under a gradient, still plays its clip, but costs much more per frame.
 - The file sets colour, texture filter and wrap, roughness, metallic, specular and unlit. `color` or a
   `material` tints the texture. `material`, `shininess`, `specular` and `metallic` replace the file's finish.
 - A grey vertex colour darkens the texture. A gradient on the element replaces it.

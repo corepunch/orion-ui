@@ -104,8 +104,10 @@ typedef struct {
 	unsigned gpuVertex,gpuIndex;   /* where in that chunk its vertices start, and its indices (bytes) */
 	int gpuWide;                   /* 32-bit indices (more than 65536 vertices); else 16-bit */
 	int refs,serial; unsigned long long hash; /* a shared model (scene_add_obj): objects using it, content hash */
+	int moving,rev,gpuRev;         /* posed every frame (model_part_lend): counts its poses, and which one the GPU has */
 	int twoSided;                  /* a sheet drawn from both sides: encloses nothing, so its winding is never corrected */
 } Mesh;
+int mesh_next_serial(void);
 int mesh_gpu_take_retired(int **chunks); /* the vertex cache chunks (+1) of meshes freed since the last call */
 
 typedef struct {
@@ -217,7 +219,7 @@ typedef struct { float x,y,z,w; } ShadowVertex;
 typedef struct { ShadowVertex *verts; int nverts,cverts; int *obj,*first,*count; int nranges; } ShadowVolume;
 /* An object is a model shared with every object of the same geometry, placed by its own matrix, as a Doom 3
    entity places a render model; bmin/bmax are its world bounds. */
-typedef struct { Mesh *mesh; mat4 model,normalM; int mirrored; vec3 bmin,bmax; vec3 color; float shininess,specular,metallic; /* specular: Blender-style level, F0 = 0.08 * specular (0.5 gives 4%); metallic 0..1 tints the reflection with the colour and drops the diffuse */ int ramp; gradient_t gradient; /* colour multipliers from..to by Vertex.g, when on */ int castsShadow,renderable,unlit,sanityIgnore,sanityFloor,sanityCheck; void *editNode,*sourceNode; int record; mat4 editMatrix; ShadowVolume *shadowParts; int nshadowParts; struct model_image_s *image; /* base colour by Vertex.u,v; NULL for none */ int screenTexture; int mapFirst,mapCount; /* its maps: Scene.maps[mapFirst..] */ int decal,decalMode; float decalOpacity; /* <decal>: image index + 1 (0 = not a decal), DECAL_MULTIPLY or DECAL_OVER, alpha scale */ } SceneObj;
+typedef struct { Mesh *mesh; mat4 model,normalM; int mirrored; vec3 bmin,bmax; vec3 color; float shininess,specular,metallic; /* specular: Blender-style level, F0 = 0.08 * specular (0.5 gives 4%); metallic 0..1 tints the reflection with the colour and drops the diffuse */ int ramp; gradient_t gradient; /* colour multipliers from..to by Vertex.g, when on */ int castsShadow,renderable,unlit,sanityIgnore,sanityFloor,sanityCheck; void *editNode,*sourceNode; int record; mat4 editMatrix; ShadowVolume *shadowParts; int nshadowParts; struct model_image_s *image; /* base colour by Vertex.u,v; NULL for none */ int play,playPart; /* Scene.modelPlays index + 1 when a clip moves it, and its part of the file */ int screenTexture; int mapFirst,mapCount; /* its maps: Scene.maps[mapFirst..] */ int decal,decalMode; float decalOpacity; /* <decal>: image index + 1 (0 = not a decal), DECAL_MULTIPLY or DECAL_OVER, alpha scale */ } SceneObj;
 enum { DECAL_MULTIPLY, DECAL_OVER };
 typedef struct model_image_s model_image_t;
 struct Scene;
@@ -312,6 +314,9 @@ typedef struct Scene {
 	RigTargetStatus *rigTargets; int nrigTargets, crigTargets;
 	RigJointWorld *rigJointWorlds; int nrigJointWorlds, crigJointWorlds;
 	struct MocapSource *mocap; int nmocap, cmocap; /* loaded BVH clips, kept across rebuilds */
+	struct model_play_s *modelPlays; int nmodelPlays, cmodelPlays; /* the clips of this view */
+	unsigned poseRev; /* bumped when models alone moved: only their shadow volumes are stale */
+	int clockRead; /* something in this view was placed by the scene time, so a new time needs a new view */
 	struct model_file_s **modelFiles; int nmodelFiles, cmodelFiles; /* loaded glTF files, kept across rebuilds (model.h) */
 	char activeCamera[MAX_CAMERA_NAME];
 	char checkCamera[MAX_CAMERA_NAME]; /* names the camera whose view a geometry check is reporting */
