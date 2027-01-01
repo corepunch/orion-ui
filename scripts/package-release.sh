@@ -13,7 +13,7 @@ mkdir -p "$output"
 if awk -F '\t' '$1 == "comics" { found=1 } END { exit !found }' packaging/packages.tsv; then
   python3 -I tools/comics_book.py --check
 fi
-make install DESTDIR="$stage" PREFIX=/opt/orion
+make install DESTDIR="$stage" PREFIX=/opt/orion SCENER_RELEASE=1
 python3 -I apps/ledger/tools/release_profiles.py stage \
   --stage-root "$stage" --layout package --r1 \
   --source-configurations "$PWD/apps/ledger/share/configurations"

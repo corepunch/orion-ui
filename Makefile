@@ -16,9 +16,11 @@ DESTDIR ?=
 INSTALL ?= install
 ALLOW_HIGHDPI ?= 1
 CFLAGS += -DORION_ALLOW_HIGHDPI=$(ALLOW_HIGHDPI)
-# Optimisation is opt-in: `make clean && make scener OPT=-O2` renders reels about 3x faster.
+# Optimisation is opt-in for Scener releases; debug builds and other apps remain unoptimised.
 OPT ?=
 CFLAGS += $(OPT)
+SCENER_RELEASE ?= 0
+SCENER_RELEASE_OPT = $(if $(filter 1,$(SCENER_RELEASE)),-O2)
 # Optional Jamsheet MP3 export; requires apps/groove/third_party/shine/.
 GROOVE_USE_SHINE ?= 0
 CFLAGS += $(if $(filter 1,$(GROOVE_USE_SHINE)),-DGROOVE_USE_SHINE)
@@ -816,8 +818,16 @@ $(LIB_DIR)/%_components.$(LIB_EXT): $$(wildcard $(APPS)/$$*/$(COMPS)/*.c) $(CORE
 $(EXAMPLE_BINS) $(PHONY_APP_BINS): $(BIN_DIR)/%$(EXE_EXT): tools/app_sources.mk $(CORE_LIBS) $(GENERATED_HEADERS) | $(BIN_DIR) share
 	@printf '%-8s%s\n' '$(if $(PHONY_APPS_SRC_$*),PHONY,BIN)' "$@"
 	@{ $(call unity_tu,$(call appdir,$*)); } | \
-	    $(CC) $(CFLAGS) $(CFLAGS_EXAMPLE) $(PHONY_APPS_CFLAGS_$*) $(call app_theme_cflags,$*) $(app_inc) -x c -o $@ - \
+	    $(CC) $(CFLAGS) $(if $(filter scener,$*),$(SCENER_RELEASE_OPT)) $(CFLAGS_EXAMPLE) $(PHONY_APPS_CFLAGS_$*) $(call app_theme_cflags,$*) $(app_inc) -x c -o $@ - \
 	    $(LDFLAGS_EXAMPLE) $(app_libs)
+
+# The mode file makes flag changes visible to make even when source timestamps
+# are unchanged. The check is portable to the older make and shell versions used
+# by Windows builds, and only the Scener executable depends on it.
+.PHONY: scener-release-mode-force
+$(BUILD_DIR)/.scener-release-mode: scener-release-mode-force | $(BUILD_DIR)
+	@mode='$(SCENER_RELEASE)'; if test ! -f $@ || test "$$(cat $@)" != "$$mode"; then printf '%s\n' "$$mode" > $@; fi
+$(BIN_DIR)/scener$(EXE_EXT): $(BUILD_DIR)/.scener-release-mode
 
 ifeq ($(UNAME_S)-$(GROOVE_USE_SHINE),Darwin-1)
 $(BUILD_DIR)/groove_share.o: apps/groove/share_song_apple.m | $(BUILD_DIR)
