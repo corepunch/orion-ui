@@ -60,6 +60,10 @@ Pick a reply by number or click. Use **Orchard** to edit the
 Use **Harvest** on an apple tree to customize its yield. Save the world to keep the scripts, trees and inventory. See the [pie quest](docs/worlds/pie.md).
 The [default script](scripts/resident.lua) is embedded at build time.
 
+Press **1** or **2** to select food and **F** to eat. Edit the per-world
+`use(item, fullness)` callback in **Project → Inventory Lua…**.
+See the [inventory tutorial](docs/worlds/inventory.md).
+
 ## Gameplay Lua
 
 Run from the repository root with the script explicitly selected.

@@ -80,6 +80,7 @@ static void check_roundtrip(void) {
 }
 
 static void clear_loaded(void) {
+  free(loaded.inventory_source);
   free(loaded.residents->source);
   free(loaded.residents);
   free(loaded.map.vertices);
@@ -192,6 +193,62 @@ static void check_planting(const char *path) {
   puts("Doom Ed harvest, inventory and pie exchange: OK");
 }
 
+static void check_food(const char *path) {
+  FILE *example = fopen("apps/doom-ed/scripts/inventory.lua", "rb");
+  assert(example);
+  char text[1024], message[128];
+  size_t n = fread(text, 1, sizeof(text) - 1, example);
+  assert(feof(example) && !ferror(example));
+  fclose(example);
+  text[n] = 0;
+  loaded.inventory_source = malloc(n + 1);
+  assert(loaded.inventory_source);
+  memcpy(loaded.inventory_source, text, n + 1);
+  loaded.inventory = (inventory_t){.apples=2, .pies=1, .selected=1};
+  assert(world_save(path, profile, &loaded, NULL, 0));
+  clear_loaded();
+  assert(world_load(path, profile, &loaded, NULL, 0));
+  assert(loaded.inventory_source && !strcmp(loaded.inventory_source, text));
+  game_script_t *script = inventory_compile(loaded.inventory_source, n, NULL, 0);
+  inventory_t *bag = &loaded.inventory;
+  assert(script && bag->selected == 1);
+  assert(inventory_use(script, bag, message, sizeof(message)));
+  assert(bag->pies == 0 && bag->apples == 2 && bag->fullness == 6);
+  assert(!inventory_use(script, bag, message, sizeof(message)));
+  bag->selected = 0;
+  assert(inventory_use(script, bag, message, sizeof(message)));
+  assert(bag->apples == 1 && bag->fullness == 8);
+  assert(world_save(path, profile, &loaded, NULL, 0));
+  clear_loaded();
+  assert(world_load(path, profile, &loaded, NULL, 0));
+  assert(bag->selected == 0 && bag->apples == 1 && !bag->pies && bag->fullness == 8);
+  bag->fullness = 10;
+  assert(inventory_use(script, bag, message, sizeof(message)) && bag->apples == 1);
+  bag->fullness = 9;
+  assert(inventory_use(script, bag, message, sizeof(message)) && !bag->apples && bag->fullness == 10);
+  game_script_free(script);
+  bag->apples = 1;
+  bag->fullness = 0;
+  const char *invalid[] = {
+    "return 11,'bad'", "return 1.5,'bad'", "return 6,false", "return 6,''",
+    "return -1,'bad'", "return 1,'ok',2", "return exchange('apple',1,'pie',1)",
+    "while true do end"
+  };
+  for (size_t i = 0; i < ARRAY_LEN(invalid); i++) {
+    snprintf(text, sizeof(text), "function use(item, fullness) %s end", invalid[i]);
+    script = inventory_compile(text, strlen(text), NULL, 0);
+    assert(script && !inventory_use(script, bag, message, sizeof(message)));
+    assert(bag->apples == 1 && bag->fullness == 0);
+    game_script_free(script);
+  }
+  const char *custom = "function use(item, fullness) return item_count(item)+3, 'custom' end";
+  script = inventory_compile(custom, strlen(custom), NULL, 0);
+  assert(script && inventory_use(script, bag, message, sizeof(message)));
+  assert(!bag->apples && bag->fullness == 4 && !strcmp(message, "custom"));
+  game_script_free(script);
+  puts("Doom Ed inventory Lua, slots, fullness and persistence: OK");
+}
+
 static void reject_world(const char *path, const char *profile_id) {
   char error[128] = {0};
   assert(!world_load(path, profile_id, &loaded, error, sizeof(error)) && *error);
@@ -223,8 +280,12 @@ static void check_malformed(const char *path) {
 
   // Recompute the checksum after corrupting the first linedef's vertex reference.
   enum { HEADER_BYTES = 36, VERTEX_BYTES = 4 };
-  assert(bytes[8] == 1 || bytes[8] == 2);
-  size_t inventory_bytes = bytes[8] == 2 ? 4 : 0;
+  assert(bytes[8] >= 1 && bytes[8] <= 3);
+  size_t inventory_bytes = bytes[8] >= 2 ? 4 : 0;
+  if (bytes[8] == 3) {
+    size_t off = HEADER_BYTES + strlen(profile) + inventory_bytes;
+    inventory_bytes += 4 + bytes[off] + 256 * bytes[off + 1];
+  }
   size_t first_line = HEADER_BYTES + strlen(profile) + inventory_bytes + original.map.num_vertices * VERTEX_BYTES;
   bytes[first_line] = bytes[first_line + 1] = UINT8_MAX;
   uint32_t checksum = UINT32_C(2166136261);
@@ -269,6 +330,11 @@ int main(void) {
   assert(world_load(path, profile, &loaded, error, sizeof(error)));
   check_roundtrip();
   check_planting(path);
+  clear_loaded();
+  check_malformed(path);
+  assert(world_save(path, profile, &original, error, sizeof(error)));
+  assert(world_load(path, profile, &loaded, error, sizeof(error)));
+  check_food(path);
   clear_loaded();
   check_malformed(path);
   assert(world_save(path, profile, &original, error, sizeof(error)));

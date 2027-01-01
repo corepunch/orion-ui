@@ -108,6 +108,7 @@ void start_preview(game_t *game) {
   game->spawn = game->player;
 #ifdef DOOM_ED_LUA
   game->target_valid = false;
+  game->using_item = false;
 #endif
   game->last_time = (uint32_t)axGetMilliseconds();
   win->proc = win_game;
@@ -376,6 +377,26 @@ result_t win_game(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
   static bool moved = false;
   game_t *game = win->userdata;
 #ifdef DOOM_ED_LUA
+  if (game && (msg == evKillFocus || (msg == evKeyUp && wparam == AX_KEY_F))) game->using_item = false;
+  if (game && !game->talking && (g_ui_runtime.captured == win || g_ui_runtime.focused == win)) {
+    if (msg == evKeyDown && (wparam == AX_KEY_1 || wparam == AX_KEY_2)) {
+      game->inventory.selected = wparam == AX_KEY_2;
+      game->notice[0] = 0;
+      invalidate_window(win);
+      return true;
+    }
+    if (msg == evKeyDown && wparam == AX_KEY_F) {
+      if (!game->using_item) use_inventory_item(game);
+      game->using_item = true;
+      invalidate_window(win);
+      return true;
+    }
+    if (msg == evLeftButtonUp && !g_relative_mouse_mode &&
+        inventory_click(game, get_client_rect(win), LOWORD(wparam), HIWORD(wparam))) {
+      invalidate_window(win);
+      return true;
+    }
+  }
   if (msg == evKeyDown && wparam == AX_KEY_E && game && !game->talking &&
       (g_ui_runtime.captured == win || g_ui_runtime.focused == win)) {
     resident_t *target = nearby_resident(game);
@@ -437,19 +458,13 @@ result_t win_game(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
         game->target_valid = true;
       }
       irect16_t client = get_client_rect(win);
-      if (game->inventory.apples || game->inventory.pies) {
-        char bag[128];
-        snprintf(bag, sizeof(bag), "Рюкзак    Яблоки  %u    Пироги  %u",
-                 (unsigned)game->inventory.apples, (unsigned)game->inventory.pies);
-        fill_rect(get_sys_color(brControlBg), R(12, 12, text_strwidth("Text", bag) + 24, 28));
-        draw_text("Text", bag, 24, 18, get_sys_color(brTextNormal));
-      }
+      draw_inventory(game, client);
       if (game->target) {
         int type = game->map.things[game->target->index].type;
         const char *hint = type == THING_APPLE_TREE ? "E   Собрать яблоки" :
                            type == THING_PICKED_TREE ? "E   Осмотреть яблоню" : "E   Поговорить";
         int width = text_strwidth("Text", hint) + 24;
-        int x = (client.w - width) / 2, y = client.h - 44;
+        int x = (client.w - width) / 2, y = client.h - 109;
         fill_rect(get_sys_color(brControlBg), R(x, y, width, 28));
         draw_text("Text", hint, x + 12, y + 6, get_sys_color(brTextNormal));
       }

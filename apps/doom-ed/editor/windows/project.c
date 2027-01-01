@@ -1,4 +1,5 @@
 #include <editor/editor.h>
+#include <editor/resident.h>
 #include <apps/doom-ed/project.h>
 #include <mapview/world_file.h>
 #include <orion/commdlg/commdlg.h>
@@ -95,8 +96,17 @@ static void collect_map(const char *name, void *context) {
 }
 
 static result_t win_project(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
+#ifndef DOOM_ED_LUA
+  if (msg == evCreate) show_window(get_window_item(win, ID_BROWSER_INVENTORY), false);
+#endif
   if (msg == evCommand && HIWORD(wparam) == btnClicked) {
     switch (LOWORD(wparam)) {
+#ifdef DOOM_ED_LUA
+      case ID_BROWSER_INVENTORY:
+        if (g_game) edit_inventory_script(g_game);
+        else message_box(win, "Create or open a world first.", "Inventory Lua", MB_OK);
+        return true;
+#endif
       case ID_BROWSER_NEW_WORLD: new_map(); return true;
       case ID_BROWSER_OPEN_WORLD: open_world_dialog(win); return true;
       case ID_BROWSER_SAVE_WORLD: save_world_dialog(win, false); return true;

@@ -6,11 +6,13 @@
 
 enum { HEAP_LIMIT = 256 * 1024, INSTRUCTION_LIMIT = 20000 };
 
+typedef enum { ROOM, DIALOGUE, INVENTORY } script_kind_t;
+
 struct game_script_s {
   lua_State *state;
   size_t used;
   int sector, light;
-  bool dialog;
+  script_kind_t kind;
   int choices;
   const dialog_world_t *world;
   mapthing_t pending;
@@ -141,21 +143,29 @@ static int initialize(lua_State *L) {
   void *context;
   lua_getallocf(L, &context);
   game_script_t *script = context;
-  const char *entry = script->dialog ? "talk" : "enter_sector";
-  if (script->dialog) {
+  const char *entry = script->kind == DIALOGUE ? "talk" : script->kind == INVENTORY ? "use" : "enter_sector";
+  if (script->kind == DIALOGUE) {
     lua_register(L, "plant_tree", plant_tree);
     lua_register(L, "item_count", item_count);
     lua_register(L, "has_fruit", has_fruit);
     lua_register(L, "harvest", harvest);
     lua_register(L, "exchange", exchange);
+  } else if (script->kind == INVENTORY) {
+    lua_register(L, "item_count", item_count);
   } else lua_register(L, "set_sector_light", set_sector_light);
   lua_call(L, 0, 0);
   lua_getglobal(L, entry);
   if (!lua_isfunction(L, -1)) return luaL_error(L, "missing function %s", entry);
+  // Intern both item names inside the protected initialization call.
+  if (script->kind == INVENTORY) {
+    lua_pushliteral(L, "apple");
+    lua_pushliteral(L, "pie");
+    return 3;
+  }
   return 1;
 }
 
-static game_script_t *compile(const char *source, size_t length, bool dialog,
+static game_script_t *compile(const char *source, size_t length, script_kind_t kind,
                               char *error, size_t cap) {
   if (!source || !length || length > GAME_SCRIPT_MAX_BYTES) {
     if (error && cap) snprintf(error, cap, "Expected 1..%d bytes of Lua source", GAME_SCRIPT_MAX_BYTES);
@@ -166,7 +176,7 @@ static game_script_t *compile(const char *source, size_t length, bool dialog,
     if (error && cap) snprintf(error, cap, "Out of memory");
     return NULL;
   }
-  script->dialog = dialog;
+  script->kind = kind;
   script->sector = -1;
 #if LUA_VERSION_NUM >= 505
   lua_State *L = lua_newstate(script_alloc, script, luaL_makeseed(NULL));
@@ -177,8 +187,8 @@ static game_script_t *compile(const char *source, size_t length, bool dialog,
   if (L) {
     lua_pushcfunction(L, initialize);
     lua_sethook(L, stop_event, LUA_MASKCOUNT, INSTRUCTION_LIMIT);
-    if (luaL_loadbufferx(L, source, length, dialog ? "dialog" : "room", "t") == LUA_OK &&
-        lua_pcall(L, 1, 1, 0) == LUA_OK) return script;
+    if (luaL_loadbufferx(L, source, length, kind == DIALOGUE ? "dialog" : kind == INVENTORY ? "inventory" : "room", "t") == LUA_OK &&
+        lua_pcall(L, 1, kind == INVENTORY ? 3 : 1, 0) == LUA_OK) return script;
   }
   if (error && cap) {
     const char *message = L && lua_type(L, -1) == LUA_TSTRING ? lua_tostring(L, -1) : "Lua initialization failed";
@@ -189,12 +199,12 @@ static game_script_t *compile(const char *source, size_t length, bool dialog,
 }
 
 game_script_t *game_script_compile(const char *source, size_t length) {
-  return compile(source, length, false, NULL, 0);
+  return compile(source, length, ROOM, NULL, 0);
 }
 
 game_script_t *dialog_compile(const char *source, size_t length, char *error, size_t cap) {
   if (error && cap) error[0] = 0;
-  return compile(source, length, true, error, cap);
+  return compile(source, length, DIALOGUE, error, cap);
 }
 
 static bool dialog_string(lua_State *L, int pos, char *dst, size_t cap) {
@@ -217,8 +227,33 @@ static bool dialog_string(lua_State *L, int pos, char *dst, size_t cap) {
   return true;
 }
 
+game_script_t *inventory_compile(const char *source, size_t length, char *error, size_t cap) {
+  return compile(source, length, INVENTORY, error, cap);
+}
+
+bool inventory_use(game_script_t *script, inventory_t *bag, char *message, size_t cap) {
+  if (!script || script->kind != INVENTORY || !bag || bag->selected > 1 || !message || !cap) return false;
+  uint16_t *stack = bag->selected ? &bag->pies : &bag->apples;
+  if (!*stack) return false;
+  lua_State *L = script->state;
+  script->inventory = *bag;
+  lua_sethook(L, stop_event, LUA_MASKCOUNT, INSTRUCTION_LIMIT);
+  lua_pushvalue(L, 1);
+  lua_pushvalue(L, bag->selected ? 3 : 2);
+  lua_pushinteger(L, bag->fullness);
+  bool ok = lua_pcall(L, 2, LUA_MULTRET, 0) == LUA_OK && lua_gettop(L) == 5 && lua_isinteger(L, 4);
+  lua_Integer gain = ok ? lua_tointeger(L, 4) : -1;
+  ok = ok && gain >= 0 && gain <= 10 && dialog_string(L, 5, message, cap);
+  lua_settop(L, 3);
+  if (ok && gain && bag->fullness < 10) {
+    --*stack;
+    bag->fullness = MIN(10, bag->fullness + gain);
+  }
+  return ok;
+}
+
 bool dialog_step(game_script_t *script, int choice, dialog_page_t *page, const dialog_world_t *world) {
-  if (!script || !script->dialog || !page || choice < 0 || choice > script->choices) return false;
+  if (!script || script->kind != DIALOGUE || !page || choice < 0 || choice > script->choices) return false;
   lua_State *L = script->state;
   lua_sethook(L, stop_event, LUA_MASKCOUNT, INSTRUCTION_LIMIT);
   lua_pushvalue(L, 1);
@@ -260,7 +295,7 @@ game_script_t *game_script_load(const char *path) {
 }
 
 bool game_script_enter_sector(game_script_t *script, map_data_t *map, int index) {
-  if (!script || script->dialog || !map || !map->sectors || index < 0 || index >= map->num_sectors) return false;
+  if (!script || script->kind != ROOM || !map || !map->sectors || index < 0 || index >= map->num_sectors) return false;
   lua_State *L = script->state;
   script->sector = index;
   script->light = -1;

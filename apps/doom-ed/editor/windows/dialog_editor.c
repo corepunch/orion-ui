@@ -60,9 +60,9 @@ static bool validate_opening(window_t *win, const char *source, size_t length, b
 
 // Opening a text file never runs it. Apply and Test are explicit actions.
 static void script_file(window_t *win, window_t *edit, const char *draft, size_t length,
-                        bool exporting) {
+                        bool exporting, bool inventory) {
   char path[1024] = {0};
-  if (exporting) strcpy(path, "resident.lua");
+  if (exporting) strcpy(path, inventory ? "inventory.lua" : "resident.lua");
   openfilename_t file = {
     .lStructSize = sizeof(file), .hwndOwner = win, .lpstrFile = path, .nMaxFile = sizeof(path),
     .lpstrFilter = "Lua scripts\0*.lua\0", .nFilterIndex = 1,
@@ -96,13 +96,44 @@ static void script_file(window_t *win, window_t *edit, const char *draft, size_t
   message_box(win, "Choose a Lua text file up to 32 KiB.", "Open Lua", MB_OK);
 }
 
-static result_t resident_proc(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
+typedef struct {
+  char **source;
+  bool inventory;
+} script_editor_t;
+
+static bool validate_inventory(window_t *win, const char *source, size_t length, bool preview) {
+  char error[256] = {0}, report[512] = {0};
+  game_script_t *script = inventory_compile(source, length, error, sizeof(error));
+  bool valid = script != NULL;
+  for (int i = 0; valid && i < 2; i++) {
+    inventory_t bag = {.apples=1, .pies=1, .selected=i};
+    char message[128];
+    valid = inventory_use(script, &bag, message, sizeof(message));
+    if (valid) snprintf(report + strlen(report), sizeof(report) - strlen(report),
+                        "%s  +%d/10   %s\n", i ? "Pie" : "Apple", bag.fullness, message);
+  }
+  game_script_free(script);
+  if (!valid)
+    message_box(win, *error ? error : "use(item, fullness) must return 0..10 and a short message.", "Lua error", MB_OK);
+  else if (preview) message_box(win, report, "Inventory preview", MB_OK);
+  return valid;
+}
+
+static result_t script_proc(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
   if (msg == evCreate) {
-    char **source = lparam;
+    script_editor_t *editor = lparam;
+    char **source = editor->source;
+    const char *initial = editor->inventory ? inventory_lua : resident_lua;
+    if (editor->inventory) {
+      show_window(get_window_item(win, ID_RESIDENT_ORCHARD), false);
+      show_window(get_window_item(win, ID_RESIDENT_HARVEST), false);
+      set_window_item_text(win, ID_RESIDENT_TEST, "Test items");
+      set_window_item_text(win, ID_RESIDENT_HINT, "Return 1–10 and a message to eat one item. Return 0 to keep it. Test items uses a sample bag.");
+    }
     window_t *edit = get_window_item(win, ID_RESIDENT_SOURCE);
-    if (!source || !edit || !send_message(edit, edSetText, 0, (void *)(*source ? *source : resident_lua)))
+    if (!source || !edit || !send_message(edit, edSetText, 0, (void *)(*source ? *source : initial)))
       return false;
-    win->userdata = source;
+    win->userdata = editor;
     return true;
   }
   if (msg != evCommand || HIWORD(wparam) != btnClicked) return false;
@@ -122,7 +153,8 @@ static result_t resident_proc(window_t *win, uint32_t msg, uint32_t wparam, void
   }
   if (id != ID_RESIDENT_TEST && id != ID_RESIDENT_OK &&
       id != ID_RESIDENT_LOAD && id != ID_RESIDENT_EXPORT) return false;
-  char **source = win->userdata;
+  script_editor_t *editor = win->userdata;
+  char **source = editor->source;
   window_t *edit = get_window_item(win, ID_RESIDENT_SOURCE);
   if (!source || !edit) return false;
   size_t length = send_message(edit, edGetText, 0, NULL);
@@ -133,11 +165,14 @@ static result_t resident_proc(window_t *win, uint32_t msg, uint32_t wparam, void
     return true;
   }
   if (id == ID_RESIDENT_LOAD || id == ID_RESIDENT_EXPORT) {
-    script_file(win, edit, draft, length, id == ID_RESIDENT_EXPORT);
+    script_file(win, edit, draft, length, id == ID_RESIDENT_EXPORT, editor->inventory);
     free(draft);
     return true;
   }
-  if (validate_opening(win, draft, length, id == ID_RESIDENT_TEST) && id == ID_RESIDENT_OK) {
+  bool preview = id == ID_RESIDENT_TEST;
+  bool valid = editor->inventory ? validate_inventory(win, draft, length, preview)
+                                 : validate_opening(win, draft, length, preview);
+  if (valid && !preview) {
     free(*source);
     *source = draft;
     end_dialog(win, 1);
@@ -148,7 +183,34 @@ static result_t resident_proc(window_t *win, uint32_t msg, uint32_t wparam, void
 }
 
 bool edit_resident_script(window_t *owner, char **source) {
+  script_editor_t editor = {source, false};
   return source && show_dialog_from_form_ex(&dialog_editor_resident_form, NULL, owner,
-      WINDOW_DIALOG | WINDOW_NOTRAYBUTTON, resident_proc, source) == 1;
+      WINDOW_DIALOG | WINDOW_NOTRAYBUTTON, script_proc, &editor) == 1;
+}
+
+void edit_inventory_script(game_t *game) {
+  script_editor_t editor = {&game->inventory_source, true};
+  if (show_dialog_from_form_ex(&dialog_editor_resident_form, "Inventory Lua", game->state.window,
+      WINDOW_DIALOG | WINDOW_NOTRAYBUTTON, script_proc, &editor) == 1) {
+    game_script_free(game->item_script);
+    game->item_script = NULL;
+  }
+}
+
+void use_inventory_item(game_t *game) {
+  inventory_t *bag = &game->inventory;
+  const char *source = game->inventory_source ? game->inventory_source : inventory_lua;
+  if (!(bag->selected ? bag->pies : bag->apples)) {
+    strcpy(game->notice, "Ячейка пуста");
+  } else {
+    if (!game->item_script)
+      game->item_script = inventory_compile(source, strlen(source), NULL, 0);
+    if (!inventory_use(game->item_script, bag, game->notice, sizeof(game->notice))) {
+      game_script_free(game->item_script);
+      game->item_script = NULL;
+      strcpy(game->notice, "Ошибка Lua. Проверьте Inventory Lua.");
+    }
+  }
+  game->notice_until = (uint32_t)axGetMilliseconds() + 2400;
 }
 #endif
