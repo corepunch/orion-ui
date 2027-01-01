@@ -129,7 +129,7 @@ static inline int rv_entry_height(const reportview_data_t *data) {
 static inline int layout_apply_alignment(int avail, int desired, uint8_t align) {
   if (avail < 0) avail = 0;
   if (desired < 0) desired = 0;
-  if (align == LAYOUT_ALIGN_STRETCH) return avail;
+  if (align == LAYOUT_ALIGN_STRETCH || align == LAYOUT_ALIGN_DEFAULT) return avail;
   if (desired > avail) desired = avail;
   return desired;
 }
