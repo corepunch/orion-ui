@@ -243,6 +243,41 @@ static bool portrait_jawline(portrait_t *p, const spec_t *spec, char error[CHARA
 	return true;
 }
 
+/* Mark the two exposed seam points at each jawline station. The base writer
+ * builds these before projection; runtime files read the same lists. */
+static bool portrait_jawline_pins(portrait_t *p, const spec_t *spec, int32_t *front, int32_t jawline[4], char error[CHARACTER_ERROR]) {
+	if (!portrait_jawline(p, spec, error)) return false;
+	bool seam[MESH_VERTICES] = {false}, visited[MESH_VERTICES] = {false}, previous[MESH_VERTICES] = {false};
+	for (int i = 0; i < p->seam.count; i++) seam[p->seam.at[i]] = true;
+	visited[p->chin] = previous[p->chin] = true;
+	for (int line = 0; line < 2; line++) {
+		bool adjacent[MESH_VERTICES] = {false};
+		for (int t = 0; t < p->triangles; t++) for (int k = 0; k < 3; k++) {
+			int a = p->faces[3 * t + k], b = p->faces[3 * t + (k + 1) % 3];
+			if (previous[a] || previous[b]) adjacent[a] = adjacent[b] = true;
+		}
+		int count = 0;
+		for (int point = 0; point < p->points; point++)
+			if (seam[point] && adjacent[point] && !visited[point]) {
+				if (count == 2) return character_fail(error, "Each jawline point needs one matching vertex on either side of the cut");
+				jawline[2 * line + count++] = point;
+			}
+		if (count != 2) return character_fail(error, "Each jawline point needs one matching vertex on either side of the cut");
+		memset(previous, 0, sizeof previous);
+		for (int k = 0; k < 2; k++) visited[jawline[2 * line + k]] = previous[jawline[2 * line + k]] = true;
+		p->pin[PIN_JAWLINE_FIRST + line] = (pin_list_t){jawline + 2 * line, 2};
+	}
+	int count = 0;
+	for (int i = 0; i < p->front.count; i++) front[count++] = p->front.at[i];
+	for (int i = 0; i < 4; i++) {
+		bool found = false;
+		for (int j = 0; j < count; j++) found = found || front[j] == jawline[i];
+		if (!found) front[count++] = jawline[i];
+	}
+	p->front = (pin_list_t){front, count};
+	return true;
+}
+
 static void portrait_attach(portrait_t *p) {
 	for (int i = 0; i < p->points; i++) p->attached[i] = false;
 	for (int v = 0; v < p->count; v++)
@@ -406,8 +441,9 @@ static bool portrait_socket(portrait_t *p, char error[CHARACTER_ERROR]) {
 	return true;
 }
 
-/* Fits the welded surface to the drawing: marked points go to their place, the face is interpolated, and the mirror plane holds. */
-static bool portrait_surface(mesh_t *mesh, portrait_t *p, const rig_t *rig, int head, char error[CHARACTER_ERROR]) {
+/* Fitted millimetre positions before skinning. The native base mapper and the
+ * runtime model share this exact specimen transform. */
+static bool portrait_surface_targets(portrait_t *p, char error[CHARACTER_ERROR]) {
 	static const int SPREAD[1] = {PIN_UPPER};
 	double reach = INFINITY;
 	for (int i = 0; i < p->points; i++) {
@@ -441,7 +477,23 @@ static bool portrait_surface(mesh_t *mesh, portrait_t *p, const rig_t *rig, int 
 	}
 	for (int i = 0; i < p->points; i++)
 		if (p->free[i] && fabs(p->rest[i][0]) < .5 * reach) p->delta[i][0] = -p->rest[i][0];
-	return portrait_displace(mesh, p, rig, head, p->rest, p->delta, error);
+	for (int i = 0; i < p->points; i++)
+		for (int k = 0; k < 3; k++) p->target[i][k] = p->rest[i][k] + p->delta[i][k];
+	return true;
+}
+
+/* Fits the welded surface to the drawing: marked points go to their place, the face is interpolated, and the mirror plane holds. */
+static bool portrait_surface(mesh_t *mesh, portrait_t *p, const rig_t *rig, int head, char error[CHARACTER_ERROR]) {
+	return portrait_surface_targets(p, error) && portrait_displace(mesh, p, rig, head, p->rest, p->delta, error);
+}
+
+/* Apply only the artwork-dependent surface field. The native base writer uses
+ * this before UV splitting, while the runtime path adds skinning afterwards. */
+static bool portrait_projected_points(portrait_t *p, const spec_t *spec, int32_t *front, int32_t jawline[4], char error[CHARACTER_ERROR]) {
+	if (!portrait_stated(p, spec, error) || !portrait_order(p, error)) return false;
+	portrait_rim(p);
+	if (!portrait_frame(p, p->rest[p->forehead][1], p->rest[p->chin][1], error) || !portrait_jawline_pins(p, spec, front, jawline, error)) return false;
+	return portrait_surface_targets(p, error);
 }
 
 /* The vertices of the head that carry one of the welded points, in mesh order. */

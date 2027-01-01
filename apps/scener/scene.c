@@ -667,6 +667,8 @@ void scene_free(Scene *s){
 	}
 	free(s->models); s->models=NULL; s->nmodels=s->cmodels=0;
 	model_files_free(s); free(s->modelPlays);   /* after the objects, which borrow its meshes */
+	for(int i=0;i<s->nmodelPreviews;i++){free(s->modelPreviews[i].key);free(s->modelPreviews[i].value);}
+	free(s->modelPreviews);s->modelPreviews=NULL;s->nmodelPreviews=s->cmodelPreviews=0;
 	for(int i=0;i<s->nlights;i++) shadow_volume_release(&s->svols[i]);
 	for(int i=0;i<s->nshapes;i++) shape2d_free(&s->shapes[i]);
 	for(int i=0;i<s->nnegativeProfiles;i++) shape2d_free(&s->negativeProfiles[i].profile);

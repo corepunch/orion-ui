@@ -28,7 +28,7 @@ static bool store_read(store_t *store, const char *path, char error[CHARACTER_ER
 	*store = (store_t){0};
 	FILE *file = fopen(path, "rb");
 	if (!file) {
-		snprintf(error, CHARACTER_ERROR, "Cannot open %s. `python -m tools.characters base` writes it", path);
+		snprintf(error, CHARACTER_ERROR, "Cannot open %s. Build the shared character body with the native character-base target", path);
 		return false;
 	}
 	long size = fseek(file, 0, SEEK_END) ? -1 : ftell(file);
@@ -42,7 +42,7 @@ static bool store_read(store_t *store, const char *path, char error[CHARACTER_ER
 		at = store_next(store, at, &count);
 	if (good) return true;
 	store_free(store);
-	snprintf(error, CHARACTER_ERROR, "%s is not a body file. `python -m tools.characters base` writes it again", path);
+	snprintf(error, CHARACTER_ERROR, "%s is not a body file. Rebuild the shared character body with the native character-base target", path);
 	return false;
 }
 
@@ -73,7 +73,7 @@ static const void *store_need(const store_t *store, const char *name, const char
 		if (count) *count = n;
 		return data;
 	}
-	snprintf(error, CHARACTER_ERROR, "The body file has no usable `%s`. `python -m tools.characters base` writes it again", name);
+	snprintf(error, CHARACTER_ERROR, "The body file has no usable `%s`. Rebuild the shared character body with the native character-base target", name);
 	return NULL;
 }
 
@@ -160,8 +160,27 @@ static bool rig_take(rig_t *rig, const store_t *store, char error[CHARACTER_ERRO
 		int values;
 		snprintf(name, sizeof name, "rig.take.%s", TAKES[t]);
 		const double *data = store_get(store, name, "f8", &values);
-		if (!data || values < count * 16) continue;
+		if (!data) continue;
+		if (values < count * 16 || values % (count * 16)) {
+			rig_free(rig);
+			return character_fail(error, "A body clip has an incomplete joint frame; rebuild the shared character body with the native character-base target");
+		}
+		char rate_name[STORE_NAME], loop_name[STORE_NAME], end_name[STORE_NAME];
+		snprintf(rate_name, sizeof rate_name, "rig.fps.%s", TAKES[t]);
+		snprintf(loop_name, sizeof loop_name, "rig.loop.%s", TAKES[t]);
+		snprintf(end_name, sizeof end_name, "rig.includesLoopEnd.%s", TAKES[t]);
+		int rates, loops, ends;
+		const double *rate = store_get(store, rate_name, "f8", &rates);
+		const int32_t *loop = store_get(store, loop_name, "i4", &loops), *end = store_get(store, end_name, "i4", &ends);
+		if (!rate || rates != 1 || !isfinite(rate[0]) || rate[0] <= 0 || !loop || loops != 1 || (loop[0] != 0 && loop[0] != 1) ||
+		    !end || ends != 1 || (end[0] != 0 && end[0] != 1)) {
+			rig_free(rig);
+			return character_fail(error, "The body file has incomplete clip timing; rebuild the shared character body with the native character-base target");
+		}
 		take_t *take = &rig->take[rig->takes];
+		take->fps = rate[0];
+		take->loop = loop[0] != 0;
+		take->includes_loop_end = end[0] != 0;
 		take->frames = values / (count * 16);
 		take->pose = malloc(sizeof *take->pose * (size_t)take->frames);
 		if (!take->pose) { rig_free(rig); return character_fail(error, "Out of memory"); }

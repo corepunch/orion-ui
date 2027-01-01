@@ -4,8 +4,7 @@
 
 /* A plugin that adds a page to Scener's command panel. It is a shared library exporting scener_get_panel, built with
    Orion for its controls. Everything about the scene goes through scener_panel_host_t. All calls are on the UI thread. */
-
-#define SCENER_PANEL_ABI 1
+#define SCENER_PANEL_ABI 3
 /* Orion has no stable binary interface, so a page must be built with the headers Scener was built with. */
 #define SCENER_PANEL_UI ((uint32_t)sizeof(window_t) << 16 | (uint32_t)tcSetPageGlyph)
 #ifdef _WIN32
@@ -30,6 +29,9 @@ typedef struct {
 	float (*time)(void *context);
 	void (*set_time)(void *context, float seconds);
 	void (*log)(void *context, const char *message);
+	const char *(*model_folder)(void *context, int model); /* directory containing the scene, resolved by Scener */
+	bool (*preview_attributes)(void *context, int model, const char *const *keys, const char *const *values, int count); /* transient plugin inputs; zero clears */
+	const void *(*document_token)(void *context); /* stable identity while a document is open */
 } scener_panel_host_t;
 
 typedef enum {

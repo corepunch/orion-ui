@@ -122,7 +122,11 @@ static bool print_outline(const drawing_t *d, char *error) {
 
 int main(int argc, char **argv) {
 	char error[CHARACTER_ERROR] = "";
-	if (argc < 4) return 2;
+	if (argc < 4 || (strcmp(argv[1], "all") && strcmp(argv[1], "same") && strcmp(argv[1], "spec"))) return 2;
+	bool failed = false;
+	for (int i = 3; i < argc; i++) if (!*argv[i] || !strcmp(argv[i], ".") || !strcmp(argv[i], "..") || strpbrk(argv[i], "/\\")) {
+		fprintf(stderr, "%s: invalid character name\n", argv[i]); return 2;
+	}
 #ifndef PART_SPEC
 	sheet_t sheet = {0};
 	bool same = !strcmp(argv[1], "same");
@@ -131,9 +135,12 @@ int main(int argc, char **argv) {
 		printf("# %s\n", argv[i]);
 		if (!strcmp(argv[1], "spec")) {
 #ifndef PART_SHEET
-			spec_t spec;
+			spec_t spec = {0};
 			problems_t problems = {0};
-			if (!spec_load(&spec, argv[2], argv[i], &problems, error) && !problems.count) printf("error %s\n", error);
+			if (!spec_load(&spec, argv[2], argv[i], &problems, error)) {
+				failed = true;
+				if (!problems.count) printf("error %s\n", error);
+			}
 			for (int k = 0; k < problems.count; k++) puts(problems.items[k]);
 			problems_free(&problems);
 			spec_free(&spec);
@@ -143,17 +150,17 @@ int main(int argc, char **argv) {
 #ifndef PART_SPEC
 		char path[4096];
 		snprintf(path, sizeof path, "%s/%s.jpg", argv[2], argv[i]);
-		if (!sheet.figure && !sheet_read(&sheet, path, error)) { printf("error %s\n", error); continue; }
+		if (!sheet.figure && !sheet_read(&sheet, path, error)) { printf("error %s\n", error); failed = true; continue; }
 		if (!same) print_sheet(&sheet);
 #ifndef PART_SHEET
-		spec_t spec;
+		spec_t spec = {0};
 		drawing_t drawing = {0};
 		bool ok = spec_read(&spec, argv[2], argv[i], error) && drawing_take(&drawing, &sheet, &spec, error);
 		if (ok) print_drawing(&drawing);
 #ifndef PART_DRAWING
 		ok = ok && print_outline(&drawing, error);
 #endif
-		if (!ok) printf("error %s\n", error);
+		if (!ok) { printf("error %s\n", error); failed = true; }
 		drawing_free(&drawing);
 		spec_free(&spec);
 #endif
@@ -163,5 +170,5 @@ int main(int argc, char **argv) {
 #ifndef PART_SPEC
 	sheet_free(&sheet);
 #endif
-	return 0;
+	return failed ? 2 : 0;
 }

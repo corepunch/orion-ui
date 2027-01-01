@@ -2,14 +2,114 @@
    per primitive, in metres with Y up, in its rest pose or moved by one of its clips.
    Included by scene.c. */
 
-static const char *model_attribute(void *node,const char *key){ return xml_attr(node,key,NULL); }
+static const char *model_attribute(void *context, void *node, const char *key) {
+    Scene *s = context;
+    for (int i = 0; i < s->nmodelPreviews; i++) {
+        scene_model_preview_t *preview = &s->modelPreviews[i];
+        if (preview->node == node && !strcmp(preview->key, key)) return preview->value;
+    }
+    return xml_attr(node, key, NULL);
+}
+
+int scene_reload_model(Scene *s, void *node);
+const struct model_file_s *scene_model_content(Scene *s, void *node);
+static model_file_t *model_of_node(Scene *s, XmlNode *n);
+static void scene_rebuild_view(Scene *s);
+
+const char *scene_model_folder(Scene *s, void *node) {
+    const char *file = node ? node_file(s, node) : NULL;
+    const char *slash = file ? strrchr(file, '/') : NULL;
+    static char folder[1024];
+    if (!file || snprintf(folder, sizeof(folder), "%.*s", slash ? (int)(slash - file + 1) : 0, file) >= (int)sizeof(folder))
+        return NULL;
+    return folder;
+}
+
+typedef struct { char *key, *value; } saved_preview_t;
+
+static void scene_preview_remove_node(Scene *s, void *node) {
+    for (int i = 0; i < s->nmodelPreviews;) {
+        scene_model_preview_t *preview = &s->modelPreviews[i];
+        if (preview->node != node) { i++; continue; }
+        free(preview->key);
+        free(preview->value);
+        memmove(preview, preview + 1, (size_t)(s->nmodelPreviews - i - 1) * sizeof(*preview));
+        s->nmodelPreviews--;
+    }
+}
+
+static bool scene_preview_add(Scene *s, void *node, const char *key, const char *value) {
+    scene_model_preview_t *grown = realloc(s->modelPreviews, (size_t)(s->nmodelPreviews + 1) * sizeof(*grown));
+    if (!grown) return false;
+    s->modelPreviews = grown;
+    char *key_copy = strdup(key), *value_copy = strdup(value);
+    if (!key_copy || !value_copy) { free(key_copy); free(value_copy); return false; }
+    s->modelPreviews[s->nmodelPreviews++] = (scene_model_preview_t){node, key_copy, value_copy};
+    s->cmodelPreviews = s->nmodelPreviews;
+    return true;
+}
+
+static void scene_preview_restore(Scene *s, void *node, const saved_preview_t *saved, int count) {
+    for (int i = 0; i < count; i++) scene_preview_add(s, node, saved[i].key, saved[i].value);
+}
+
+int scene_model_preview_attributes(Scene *s, void *node, const char *const *keys, const char *const *values, int count) {
+    if (!s || !node || count < 0 || count > 64 || (count && (!keys || !values))) return 0;
+    int old_count = 0;
+    for (int i = 0; i < s->nmodelPreviews; i++) if (s->modelPreviews[i].node == node) old_count++;
+    if (!count && !old_count) return 1;
+
+    saved_preview_t *before = old_count ? calloc((size_t)old_count, sizeof(*before)) : NULL;
+    if (old_count && !before) return 0;
+    int saved = 0;
+    for (int i = 0; i < s->nmodelPreviews; i++) if (s->modelPreviews[i].node == node) {
+        before[saved].key = strdup(s->modelPreviews[i].key);
+        before[saved].value = strdup(s->modelPreviews[i].value);
+        if (!before[saved].key || !before[saved].value) {
+            free(before[saved].key);
+            free(before[saved].value);
+            before[saved].key = before[saved].value = NULL;
+            goto rollback;
+        }
+        saved++;
+    }
+    for (int i = 0; i < count; i++) {
+        if (!keys[i] || !values[i]) goto rollback;
+        for (int j = 0; j < i; j++) if (!strcmp(keys[j], keys[i])) goto rollback;
+    }
+
+    model_file_t *old = (model_file_t *)scene_model_content(s, node);
+    if (old) old->stale = 1;
+    scene_preview_remove_node(s, node);
+    for (int i = 0; i < count; i++) if (!scene_preview_add(s, node, keys[i], values[i])) goto rollback;
+    scene_rebuild_view(s);
+    if (scene_model_content(s, node)) {
+        model_files_free_stale(s);
+        for (int i = 0; i < saved; i++) { free(before[i].key); free(before[i].value); }
+        free(before);
+        return 1;
+    }
+
+rollback:
+    {
+        model_file_t *failed = (model_file_t *)model_of_node(s, node);
+        if (failed) failed->stale = 1;
+        scene_preview_remove_node(s, node);
+        scene_preview_restore(s, node, before, saved);
+        scene_rebuild_view(s);
+        model_files_free_stale(s);
+    }
+    for (int i = 0; i < saved; i++) { free(before[i].key); free(before[i].value); }
+    free(before);
+    return 0;
+}
 
 /* The model an element names, read on first use; NULL for a path that is missing or too long. */
 static model_file_t *model_of_node(Scene *s,XmlNode *n){
 	const char *plugin=xml_attr(n,"plugin",NULL),*src=plugin?"":xml_attr(n,"src",""),*file=node_file(s,n),*slash=strrchr(file,'/');
 	char path[1024],folder[1024];
 	if(snprintf(folder,sizeof(folder),"%.*s",slash?(int)(slash-file+1):0,file)>=(int)sizeof(folder)) return NULL;
-	if(plugin) return model_file(s,&(model_source_t){.plugin=plugin,.folder=folder,.node=n,.attribute=model_attribute});
+	if(plugin) return model_file(s,&(model_source_t){.plugin=plugin,.folder=folder,.node=n,.attribute_context=s,.attribute=model_attribute});
 	if(!src[0]||snprintf(path,sizeof(path),"%s%s",src[0]=='/'?"":folder,src)>=(int)sizeof(path)) return NULL;
 	return model_file(s,&(model_source_t){.path=path});
 }
@@ -100,7 +200,30 @@ static void models_set_time(Scene *s){
 
 /* ---- For the editor: the document's <model> elements by index, in document order. ---- */
 
-static void scene_rebuild_view(Scene *s);
+int scene_model_clear_previews(Scene *s) {
+    if (!s || !s->nmodelPreviews) return 0;
+    void **nodes = calloc((size_t)s->nmodelPreviews, sizeof(*nodes));
+    if (!nodes) return 0;
+    int count = 0;
+    for (int i = 0; i < s->nmodelPreviews; i++) {
+        void *node = s->modelPreviews[i].node;
+        int found = 0;
+        for (int j = 0; j < count; j++) if (nodes[j] == node) found = 1;
+        if (!found) nodes[count++] = node;
+    }
+    for (int i = 0; i < count; i++) {
+        model_file_t *file = (model_file_t *)model_of_node(s, nodes[i]);
+        if (file) file->stale = 1;
+    }
+    for (int i = 0; i < s->nmodelPreviews; i++) { free(s->modelPreviews[i].key); free(s->modelPreviews[i].value); }
+    free(s->modelPreviews);
+    s->modelPreviews = NULL;
+    s->nmodelPreviews = s->cmodelPreviews = 0;
+    free(nodes);
+    scene_rebuild_view(s);
+    model_files_free_stale(s);
+    return count;
+}
 
 static XmlNode *model_node_walk(XmlNode *n,int *index){
 	if(!strcmp(n->tag,"model")&&(*index)--==0) return n;

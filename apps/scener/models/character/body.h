@@ -17,7 +17,7 @@
 typedef union { struct { double x, y, z; }; double at[3]; } vec_t;
 typedef struct { double at[3][3]; } turn_t;
 
-/* base.bin, written by `python -m tools.characters base`: named arrays. */
+/* base.bin, written by the native character_rig tool: named arrays. */
 typedef struct { uint8_t *data; size_t size; } store_t;
 static bool store_read(store_t *store, const char *path, char error[CHARACTER_ERROR]);
 static void store_free(store_t *store);
@@ -25,7 +25,7 @@ static void store_free(store_t *store);
 static const void *store_get(const store_t *store, const char *name, const char *kind, int *count);
 
 typedef struct { turn_t turn; vec_t move; } bone_t; /* joint to world */
-typedef struct { char name[RIG_NAME]; int frames; bone_t (*pose)[RIG_JOINTS]; } take_t;
+typedef struct { char name[RIG_NAME]; int frames; double fps; bool loop, includes_loop_end; bone_t (*pose)[RIG_JOINTS]; } take_t;
 typedef struct {
 	int joints, takes;
 	char names[RIG_JOINTS][RIG_NAME];

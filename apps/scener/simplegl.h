@@ -245,6 +245,7 @@ typedef struct { int severity; char kind[SCENE_ISSUE_KIND_CAPACITY]; char file[S
 /* One per authored scene node and per prefab instance (also nested ones) in the built view;
    objects point at their innermost record, so bounds and diagnostics name what the author wrote. */
 typedef struct { void *node; int parent; mat4 transform; } SceneRecord;
+typedef struct { void *node; char *key, *value; } scene_model_preview_t;
 typedef struct { char name[32]; char ref[SCENE_PREFAB_PATH_CAPACITY]; mat4 transform, rotMatrix; } InstanceDef;
 typedef struct { mat4 transform; Shape2D profile; float depth; } negative_profile_t;
 typedef struct { mat4 transform; vec3 size; } NegativeBox;
@@ -318,6 +319,7 @@ typedef struct Scene {
 	unsigned poseRev; /* bumped when models alone moved: only their shadow volumes are stale */
 	int clockRead; /* something in this view was placed by the scene time, so a new time needs a new view */
 	struct model_file_s **modelFiles; int nmodelFiles, cmodelFiles; /* loaded glTF files, kept across rebuilds (model.h) */
+	scene_model_preview_t *modelPreviews; int nmodelPreviews, cmodelPreviews; /* transient plugin editor attributes, scoped to this Scene */
 	char activeCamera[MAX_CAMERA_NAME];
 	char checkCamera[MAX_CAMERA_NAME]; /* names the camera whose view a geometry check is reporting */
 	float time; /* seconds on the scene timeline; drives gaits, clips and layers */
@@ -389,6 +391,9 @@ void scene_select_node(Scene *s,void *node);
 void *scene_model_node(Scene *s,int index); /* NULL past the last <model> */
 const struct model_file_s *scene_model_content(Scene *s,void *node); /* NULL when it failed */
 int scene_reload_model(Scene *s,void *node);
+int scene_model_preview_attributes(Scene *s,void *node,const char *const *keys,const char *const *values,int count); /* transient source overrides; zero clears */
+int scene_model_clear_previews(Scene *s); /* restore source models after the document leaves the editor */
+const char *scene_model_folder(Scene *s,void *node); /* directory containing the scene element */
 int scene_node_attr_count(const void *node);
 const char *scene_node_attr_name(const void *node,int index);
 const char *scene_node_attr_value(const void *node,int index);

@@ -14,7 +14,7 @@ libraries and in the user's settings. Restart it after replacing a library. Inst
 as part of Scener, so a crash inside one is a crash of Scener.
 
 A library that cannot be loaded, was built for another interface version or repeats an id is named on stderr and
-skipped. Everything else still works.
+skipped. Everything else still works. The C interfaces are [`model_plugin.h`](../model_plugin.h) (`SCENER_MODEL_ABI`) and [`panel.h`](../panel.h) (`SCENER_PANEL_ABI`, plus `SCENER_PANEL_UI` for Orion headers).
 
 ## Model plugins
 
@@ -30,8 +30,9 @@ image, a part and two clips.
 - Read settings with `attribute`. An attribute nobody reads is reported as a mistake in the scene.
 - The model is built once for all elements whose attributes agree on everything the plugin read, and kept until it is
   reloaded. A file the plugin reads is therefore not watched: the page asks for a reload.
-- Resolve file names against `folder`.
+- Resolve file names against `folder`. `folder` is the directory containing the scene, so relative attributes remain stable when Scener is launched from another working directory.
 - Add joints first, parents before children, then images and parts. A model that does not move needs one joint.
+- Add named clips and per-joint movement, rotation or scale tracks. Track times use seconds and rise from zero.
 - Every value is checked. The first mistake becomes the scene's error and later calls return -1, so there is no need to
   test each result.
 
@@ -43,8 +44,12 @@ Create `panels/NAME/panel_NAME.c`, include [`panel.h`](../panel.h), and export `
 
 - The page is an ordinary Orion window. Orion has no stable binary interface, so `SCENER_PANEL_UI` refuses a page
   built with other headers.
-- Everything about the scene goes through `scener_panel_host_t`. `set_attribute` marks the document as modified. Scener
-  has no undo yet.
+- Everything about the scene goes through `scener_panel_host_t`. `set_attribute` marks the document as modified.
+  `preview_attributes` applies temporary inputs to one exact model and clears them with a zero-count call; it does not
+  change the document. `document_token` distinguishes documents even when they have the same model index and attributes.
+- Keep an editor draft in page memory until an explicit save or discard. Preserve it across selection/focus notifications;
+  before changing documents or models, ask the user to save or discard. Clear transient previews when the source document
+  or model changes and when the page is destroyed.
 - Tell controls apart by the pointer in `lparam`, not by id: Orion numbers controls itself.
 - `changed` is called after every edit, the page's own included, and on every frame while playing. Read the scene again
   for `SCENER_PANEL_SCENE`; for `SCENER_PANEL_TIME` only the time moved.
@@ -55,3 +60,5 @@ Create `panels/NAME/panel_NAME.c`, include [`panel.h`](../panel.h), and export `
 ```sh
 DYLD_LIBRARY_PATH="$PWD/build/lib" python3 apps/scener/tests/test_plugins.py build/bin/scener build/models build/panels
 ```
+
+The native character workflow uses `character_draft`, `character_check`, `character_rig` and `character_export`; see [the character plugin guide](character-plugin.md) for commands and fixture-backed regression coverage. `character_export` writes native skinned GLBs, and its review/read-back step checks the GLB structure, skin budget and clip tracks.

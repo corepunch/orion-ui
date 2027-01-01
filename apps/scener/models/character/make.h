@@ -41,6 +41,7 @@ typedef struct {
 
 /* Everything that is read before the body and given back after it. */
 typedef struct {
+	const char *name;
 	store_t base;
 	spec_t spec;
 	sheet_t sheet;
@@ -63,6 +64,7 @@ static void sources_free(sources_t *s) {
 }
 
 static bool sources_take(sources_t *s, const char *folder, const char *name, const char *base, char error[CHARACTER_ERROR]) {
+	s->name = name;
 	char path[4096];
 	problems_t problems = {0};
 	bool good = spec_load(&s->spec, folder, name, &problems, error);

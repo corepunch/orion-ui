@@ -1,8 +1,10 @@
 # The character plugin
 
-`models/character` is basemesh's character tool, being ported from Python piece by piece. It builds the body, the clothes,
-the head and everything worn from a specification and its drawing. It lays out UVs and paints one RGB atlas shared by the body and accessories.
-The plugin supplies a static skinned character. It does not supply animation clips yet.
+`models/character` is Scener's native character builder. It reads a JSON specification and its JPEG drawing, builds the body, clothes, head and accessories, and paints one RGB atlas shared by the body and accessories. The native tools also create and check specifications, build the shared body, and export GLB files; the retired Python tools are used only by the pinned regression runner.
+The plugin supplies a skinned character with idle, walk, run, jump and jump-running clips. Each clip carries timed
+translation and rotation tracks for every joint, using the full pose sequence authored by Harbor District.
+
+The **Character** command panel opens the specification and its JPEG drawing. Front, side and back head/body points, arm stations and single-axis guides can be dragged on the drawing. A drag changes only the in-memory draft. On release the panel rebuilds a live preview through a transient host override; it does not write the XML or copy the drawing. **Save** checks that the original file is unchanged, validates the complete specification and atomically replaces the JSON. If the rebuild fails, it restores the prior bytes. **Discard** reloads the file. Unsaved points remain visible when focus or selection changes, and the panel asks before changing documents or models. Preview overrides are tied to the exact model and cleared on discard, save, document switch or page destruction.
 
 ```xml
 <model name="guard" plugin="character" characters="../characters" character="NAME"/>
@@ -15,8 +17,7 @@ The plugin supplies a static skinned character. It does not supply animation cli
 | `atlas` | square texture width in pixels, `256` (default) or `512` |
 | `body` | the common body, `../build/characters/base.bin` beside that folder by default |
 
-basemesh writes the common body with `python -m tools.characters base`. It holds the bare garments, the skeleton and the
-takes. They are private: keep the file out of git.
+The common body file holds the bare garments, skeleton, takes and generic profile data. The default `body` path is resolved from the scene as `build/characters/base.bin`; `characters` defaults to a `characters` folder beside the scene. The native base builder writes this file. Generated body files are private and stay out of git.
 
 | File | Holds | In basemesh's `tools/characters` |
 |---|---|---|
@@ -42,50 +43,52 @@ takes. They are private: keep the file out of git.
 
 Specifications and drawings stay in basemesh. No name or size of a character belongs in this code.
 
-## Agreeing with Python
+## Native authoring and exports
 
-Until the port is complete, Python is the reference, to the last digit that matters:
-
-- Pillow decides the colours. libjpeg enlarges chroma in another way since version 7, so `jpeg.h` does it itself.
-- `character.h` switches off fused multiply-add. It rounds once where Python rounds twice, which moves a height that
-  falls on a row to the row beside it.
-- `nearbyint` is Python's `round`: halves go to the even number.
+Build the native tools with the Make targets `character-draft`, `character-rig`, `character-export`, and `character-measurements`. The draft CLI is:
 
 ```sh
-cd BASEMESH
-python UI/apps/scener/tests/test_character_measurements.py
+build/bin/character_draft --characters DIR new NAME DRAWING.jpg [--height H] [--like NAME]
+build/bin/character_draft --characters DIR fill NAME
+build/bin/character_draft --characters DIR proof NAME [--out DIR]
+build/bin/character_draft --characters DIR accept NAME
+build/bin/character_check --characters DIR --body BASE --out REPORT_DIR NAME [NAME ...]
+build/bin/character_export --characters DIR --body BASE --out EXPORT_DIR NAME [NAME ...]
 ```
 
-compares every number for every character, again with randomly moved points and stated measurements, and the messages
-about several hundred broken specifications. It also reads damaged files with the address and undefined-behaviour
-sanitizers on. `spec`, `sheet` or `drawing` as an argument tests the pieces up to there.
+`new` creates an unchecked draft and proof pages. `fill` adds suggested points and paint hints. `proof` makes six annotated PNG pages and a TSV point list. `accept` validates the full specification and drawing digest before atomically saving; invalid or partial drafts remain unaccepted. The editor uses the same native specification rules and saves explicitly.
 
-`test_character_body.py` compares the body. `record` first saves what Python has after every step; then a step starts from
-Python's result before it, and `all` runs the whole way. Run `clothes`, `faces` and `swatches` separately to compare
-pixels at both resolutions on identical Python charts. Small geometry differences can move a relaxed chart by several
-texels. For the complete build, `all` compares chart strain and samples colour on corresponding triangles at both
-resolutions. It allows up to 25% more strain, a mean difference of four colour levels per group and 3 mm for curl tips.
+For body generation, use the `character-base` target with the Harbor District pose, fit, portrait, layout and character inputs configured. The `character_rig` executable reads those inputs and writes the shared body file. The model plugin reads it relative to the scene and builds the requested character at atlas size 256 or 512.
+
+## Regression coverage
+
+The Python implementation is retained at one pinned Git revision for tests only. `run_character_reference.py` extracts that code into a private temporary directory, copies fixture inputs there, rebuilds the Python base there and removes the temporary tree on exit. It never writes to the source `characters` folder or the existing build output. From the Basemesh checkout, run:
 
 ```sh
-python -m tools.characters base
-python UI/apps/scener/tests/test_character_body.py record
-python UI/apps/scener/tests/test_character_body.py all
-python UI/apps/scener/tests/test_character_body.py damaged
+python UI/apps/scener/tests/run_character_reference.py --basemesh . characters
+python UI/apps/scener/tests/run_character_reference.py --basemesh . body all
+python UI/apps/scener/tests/run_character_reference.py --basemesh . measurements all
+python UI/apps/scener/tests/run_character_reference.py --basemesh . draft
+python UI/apps/scener/tests/run_character_reference.py --basemesh . checks
+python UI/apps/scener/tests/run_character_reference.py --basemesh . panel
+python UI/apps/scener/tests/run_character_reference.py --basemesh . golden
 ```
 
-`damaged` runs hundreds of broken specifications and body files. All of it runs with sanitizers and with junk in fresh
-memory: Scener builds many characters in one process, and memory that only happens to be empty in a small test is not there.
+`body all` compares all native build steps, including painted atlas pixels at both resolutions, for the published cast. The `draft` suite compares native fill, suggestions, proof pages and acceptance with the pinned reference. `golden` checks the native hand-relief bake at 256 and 512. The runner also offers `benchmark` for the stage 5c benchmark.
+
+Stage 5d supplies the animation clips from the native base and verifies their timing and tracks. Stage 5e's native checks cover specification points, silhouettes, close-up and proof pages, stated-measurement exceptions, marks, mesh and animation integrity, skin weights, UVs, texture stretch and color likeness. Stage 5f is the Character editor described above. Stage 5g provides native draft, fill, proof and accept commands. Stage 5h exports skinned GLB with texture and clips and includes the review/read-back workflow. The native plugin path has no runtime dependency on the retired Python modules.
+
+## Final regression result
+
+The pinned reference is commit `8fd2709c8f583c8ab24c112a125a2cdd0be0eeb4`. The final `body all` run compared 16,781,147 values across all 16 characters and reported zero differing characters, including the 256 and 512 atlas checks. The native hand-relief arrays also match Python exactly at both sizes for the `suit-blue` and `blazer` profiles: 3,456 values with 704 NaNs at 256, and 13,824 values with 3,972 NaNs at 512. The base format includes generic hand source/layout data; the per-character build contains no character-specific constants.
 
 ## Stage 5c benchmark
 
-From the BaseMesh checkout, with its Python dependencies and an up-to-date common body, run
-`python -B UI/apps/scener/tests/benchmark_character.py` with UI replaced by the Orion checkout path.
-Use `--smoke` for the first character only. Set `BASEMESH` to the checkout path when running
-`test_plugins.py` to check the full cast in Scener at both atlas sizes.
+The pinned runner accepts `benchmark` to run the stage 5c comparison from a temporary reference tree. Use `--smoke` with the benchmark script for a single-character warm-up.
 
 Each implementation builds the published characters serially in a fresh process, releasing each model before
 starting the next one. Totals include process startup and imports. Peak RSS covers the whole worker.
-C uses the prepared `base.bin`. Python prepares its base from source and uses temporary image files.
+C uses the prepared native `base.bin`. The pinned Python reference prepares its own base and uses temporary image files.
 Neither run includes compilation, generating the shared binary, rendering, writing GLB or painting a 512 master.
 
 One run on an Apple M1 with 8 GiB, Python 3.14 and C compiled with `-O2`, at 256 × 256 pixels:

@@ -7,7 +7,7 @@ static const char *model_build_attribute(void *context, const char *key, const c
 	model_build_t *b = context;
 	model_file_t *f = b->file;
 	if (!key) return fallback;
-	const char *value = b->from->attribute(b->from->node, key);
+	const char *value = b->from->attribute(b->from->attribute_context, b->from->node, key);
 	for (int i = 0; i < f->nreads; i++) if (!strcmp(f->reads[i].key, key)) return value ? value : fallback;
 	model_read_t read = {strdup(key), value ? strdup(value) : NULL};
 	DA_PUSH(f->reads, f->nreads, f->creads, read);
@@ -174,7 +174,7 @@ static void model_build(model_file_t *f, const model_source_t *from) {
 static int model_built_alike(const model_file_t *f, const model_source_t *from) {
 	if (strncmp(f->plugin, from->plugin, sizeof(f->plugin) - 1) || strcmp(f->path, from->folder)) return 0;
 	for (int i = 0; i < f->nreads; i++) {
-		const char *value = from->attribute(from->node, f->reads[i].key);
+		const char *value = from->attribute(from->attribute_context, from->node, f->reads[i].key);
 		if (!value != !f->reads[i].value || (value && strcmp(value, f->reads[i].value))) return 0;
 	}
 	return 1;

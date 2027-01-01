@@ -8,6 +8,12 @@
 
 static struct { const scener_panel_t *plugin; window_t *page; } panel_pages[PANEL_PAGES_MAX];
 static int npanel_pages;
+static scene_doc_t *panel_scene_doc;
+
+static bool document_open(const scene_doc_t *wanted) {
+	for(scene_doc_t *doc=g_app?g_app->docs:NULL;doc;doc=doc->next)if(doc==wanted)return true;
+	return false;
+}
 
 static Scene *panel_scene(void) { return g_app && g_app->active_doc ? &g_app->active_doc->scene : NULL; }
 static void *panel_model(int model) { Scene *s = panel_scene(); return s ? scene_model_node(s, model) : NULL; }
@@ -84,9 +90,28 @@ static void panel_set_time(void *context, float seconds) {
 
 static void panel_log(void *context, const char *message) { (void)context; fprintf(stderr, "panel: %s\n", message ? message : ""); }
 
+static const char *panel_model_folder(void *context, int model) {
+	(void)context; return scene_model_folder(panel_scene(), panel_model(model));
+}
+
+static const void *panel_document_token(void *context) {
+	(void)context; return g_app ? g_app->active_doc : NULL;
+}
+
+static bool panel_preview_attributes(void *context, int model, const char *const *keys, const char *const *values, int count) {
+	(void)context; void *node=panel_model(model); Scene *s=panel_scene();
+	if(!s) return false;
+	if(model<0&&count==0) return true;
+	if(!node) return false;
+	bool ok=scene_model_preview_attributes(s,node,keys,values,count)!=0;
+	property_browser_refresh(); panel_redraw();
+	return ok;
+}
+
 static const scener_panel_host_t panel_host = {
 	NULL, panel_model_count, panel_selected_model, panel_select_model, panel_attribute, panel_set_attribute, panel_reload_model,
-	panel_clip_count, panel_clip_name, panel_clip_length, panel_time, panel_set_time, panel_log,
+	panel_clip_count, panel_clip_name, panel_clip_length, panel_time, panel_set_time, panel_log, panel_model_folder, panel_preview_attributes,
+	panel_document_token,
 };
 
 static bool panel_holds(const window_t *page, const window_t *control) {
@@ -95,11 +120,17 @@ static bool panel_holds(const window_t *page, const window_t *control) {
 }
 
 static void panels_notify(scener_panel_event_t event) {
+	scene_doc_t *current=g_app?g_app->active_doc:NULL;
+	if(panel_scene_doc!=current){
+		if(document_open(panel_scene_doc))scene_model_clear_previews(&panel_scene_doc->scene);
+		panel_scene_doc=current;
+	}
 	for (int i = 0; i < npanel_pages; i++) if (panel_pages[i].plugin->changed) panel_pages[i].plugin->changed(panel_pages[i].page, event);
 }
 
 void scener_panels_create(window_t *tabs) {
 	npanel_pages = 0;
+	panel_scene_doc=g_app?g_app->active_doc:NULL;
 	const scener_panel_t *plugin;
 	for (int i = 0; npanel_pages < PANEL_PAGES_MAX && (plugin = panel_plugin_at(i)); i++) {
 		int before = (int)send_message(tabs, tcGetCount, 0, NULL);

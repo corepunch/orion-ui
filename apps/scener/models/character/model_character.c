@@ -1,8 +1,9 @@
 /* A character of basemesh from its specification and its turnaround drawing.
    <model plugin="character" characters="../characters" character="NAME" atlas="256"/>
-   `characters` is the folder of the specifications, `body` the file that `python -m tools.characters base` writes. */
+   `characters` is the folder of the specifications, `body` the shared file written by the native character-base target. */
 #include "../../model_plugin.h"
 #include "make.h"
+#include "clips.h"
 
 #define ROUGHNESS 1.0f
 #define PATH_SIZE 2048
@@ -29,17 +30,10 @@ static void add_joints(const scener_model_builder_t *b, const rig_t *rig) {
 			inverse[12 + i] = (float)back.at[i];
 		}
 		inverse[15] = 1;
-		/* The largest of the four squares keeps the division safe. */
-		const double (*m)[3] = turn.at;
-		double q[4], four[4] = {1 + m[0][0] - m[1][1] - m[2][2], 1 - m[0][0] + m[1][1] - m[2][2], 1 - m[0][0] - m[1][1] + m[2][2], 1 + m[0][0] + m[1][1] + m[2][2]};
-		int most = 0;
-		for (int i = 1; i < 4; i++) if (four[i] > four[most]) most = i;
-		const double skew[3] = {m[2][1] - m[1][2], m[0][2] - m[2][0], m[1][0] - m[0][1]};
-		for (int i = 0; i < 3; i++) q[i] = most == 3 ? skew[i] : i == most ? four[most] : m[i][most] + m[most][i];
-		q[3] = most == 3 ? four[3] : skew[most];
-		double size = sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]);
+		float q[4];
+		clips_quaternion(&turn, q);
 		b->joint(b->context, &(scener_model_joint_t){parent, {(float)move.x, (float)move.y, (float)move.z},
-			{(float)(q[0] / size), (float)(q[1] / size), (float)(q[2] / size), (float)(q[3] / size)}, {1, 1, 1}, inverse});
+			{q[0], q[1], q[2], q[3]}, {1, 1, 1}, inverse});
 	}
 }
 
@@ -119,6 +113,7 @@ static const char *build(const scener_model_builder_t *b) {
 	body_t *body = body_make(folder, name, base, &atlas, error);
 	if (!body) return error;
 	add_joints(b, &body->rig);
+	if (!clips_add(b, &body->rig)) { body_free(body); free(atlas.rgb); return "Could not add character animation clips"; }
 	const int image = add_atlas(b, &atlas);
 	free(atlas.rgb);
 	bool good = image >= 0 && add_parts(b, body, image);

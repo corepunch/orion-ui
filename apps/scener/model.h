@@ -38,7 +38,7 @@ typedef struct { float *values; int keys; } model_track_t;
 typedef struct { char *key, *value; } model_read_t; /* value NULL: it was not there */
 
 /* Where a model comes from: a file at path, or plugin with the attributes of the element node. */
-typedef struct { const char *path, *plugin, *folder; void *node; const char *(*attribute)(void *node, const char *key); } model_source_t;
+typedef struct { const char *path, *plugin, *folder; void *node, *attribute_context; const char *(*attribute)(void *context, void *node, const char *key); } model_source_t;
 
 /* A model, whatever it was read from, kept for the life of the scene. A file that failed keeps its error, so it is
    read once. */

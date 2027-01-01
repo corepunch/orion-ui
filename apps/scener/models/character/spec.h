@@ -411,8 +411,8 @@ static void check_marks(problems_t *out, const json_t *body, const char *name) {
 	}
 	if (absent.size)
 		problemf(out,
-		         "missing body.points: %s. Read them from the drawing with `python -m tools.characters fill %s`, then look at the proofs",
-		         text_str(&absent), name);
+		         "missing body.points: %s. Fill these points in the Character panel, then review the proof before accepting the specification",
+		         text_str(&absent));
 	text_free(&absent);
 }
 
@@ -422,7 +422,7 @@ static void check_paint(problems_t *out, const json_t *root, const char *name) {
 	for (int i = 0; i < SPEC_COUNT(PAINT); i++)
 		if (!json_get(paint, PAINT[i])) text_item(&absent, "%s", PAINT[i]);
 	if (absent.size) {
-		problemf(out, "missing paint: %s. Search the drawing with `python -m tools.characters fill %s`, then look at the proofs", text_str(&absent), name);
+		problemf(out, "missing paint: %s. Use Fill in the Character panel, then review the proof before accepting the specification", text_str(&absent));
 		text_free(&absent);
 		return;
 	}
@@ -780,7 +780,7 @@ static bool spec_read(spec_t *spec, const char *folder, const char *name, char e
 	memset(spec, 0, sizeof *spec);
 	if (!file) return character_fail(error, "out of memory");
 	if (!read_file(file, &text, &size)) {
-		snprintf(error, CHARACTER_ERROR, "No specification %.400s. Start one with: python -m tools.characters new %.100s DRAWING.png", file, name);
+		snprintf(error, CHARACTER_ERROR, "No specification %.400s. Start one in the Character panel, or run `build/bin/character_draft --characters DIR new %.100s DRAWING.jpg`", file, name);
 		free(file);
 		return false;
 	}
@@ -818,7 +818,7 @@ static bool spec_load(spec_t *spec, const char *folder, const char *name, proble
 	} else {
 		const json_t *sha = json_get(spec->json, "drawingSHA256");
 		if (sha && sha->kind == JSON_NULL) {
-			problemf(problems, "this is an unchecked draft. Compare the points with `python -m tools.characters proof %s`, correct them, then run `python -m tools.characters accept %s`", name, name);
+			problemf(problems, "this is an unchecked draft. Review and correct its points in the Character panel, then accept the complete specification");
 		} else if (sha) {
 			uint8_t *data = NULL;
 			size_t size = 0;
@@ -832,7 +832,7 @@ static bool spec_load(spec_t *spec, const char *folder, const char *name, proble
 			sha256_hex(data, size, hex);
 			free(data);
 			if (!is_string(sha) || strcmp(sha->string, hex))
-				problemf(problems, "the drawing changed after it was measured. Check every point with `python -m tools.characters proof %s`, then run `python -m tools.characters accept %s`", name, name);
+				problemf(problems, "the drawing changed after it was measured. Review every point in the Character panel and accept the specification again");
 		}
 	}
 	free(art);

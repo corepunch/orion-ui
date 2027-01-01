@@ -678,15 +678,65 @@ $(SCENER_MODEL_DIR)/model_character.$(LIB_EXT): $(wildcard $(APPS)/scener/models
 	@printf '%-8s%s\n' MODEL "$@"
 	@$(CC) $(CFLAGS) -O2 $(LIB_FLAGS) -o $@ $(APPS)/scener/models/character/model_character.c $(CHARACTER_JPEG) -lm
 
+$(BIN_DIR)/character_check$(EXE_EXT): $(APPS)/scener/tools/character/check.c $(wildcard $(APPS)/scener/models/character/*) $(CHARACTER_JPEG) orion/user/image.c $(IMAGE_LIB)
+	@mkdir -p $(@D)
+	@printf '%-8s%s\n' CHECK "$@"
+	@$(CC) $(CFLAGS) -O2 -o $@ $(APPS)/scener/tools/character/check.c orion/user/image.c $(CHARACTER_JPEG) $(IMAGE_LIB) -lm
+
+$(BIN_DIR)/character_measurements$(EXE_EXT): $(APPS)/scener/tests/character/measurements.c $(wildcard $(APPS)/scener/models/character/*) $(CHARACTER_JPEG) $(IMAGE_LIB)
+	@mkdir -p $(@D)
+	@printf '%-8s%s\n' MEASURE "$@"
+	@$(CC) $(CFLAGS) -O2 -o $@ $< $(CHARACTER_JPEG) $(IMAGE_LIB) -lm
+
+$(BIN_DIR)/character_workflow$(EXE_EXT): $(APPS)/scener/tools/character/workflow.c $(wildcard $(APPS)/scener/models/character/*) $(CGLTF_OBJ)
+	@mkdir -p $(@D)
+	@printf '%-8s%s\n' WORKFLOW "$@"
+	@$(CC) $(CFLAGS) -Wno-unused-function -O2 -o $@ $< $(CGLTF_OBJ)
+
+$(BIN_DIR)/character_export$(EXE_EXT): $(APPS)/scener/tools/character/export.c $(APPS)/scener/models/character/model_character.c $(wildcard $(APPS)/scener/models/character/*) $(APPS)/scener/model_plugin.h $(CHARACTER_JPEG) orion/user/image.c $(IMAGE_LIB)
+	@mkdir -p $(@D)
+	@printf '%-8s%s\n' EXPORT "$@"
+	@$(CC) $(CFLAGS) -O2 -o $@ $(APPS)/scener/tools/character/export.c $(APPS)/scener/models/character/model_character.c orion/user/image.c $(CHARACTER_JPEG) $(IMAGE_LIB) -lm
+
+$(BIN_DIR)/character_draft$(EXE_EXT): $(APPS)/scener/tools/character/draft.c $(wildcard $(APPS)/scener/models/character/*) $(CHARACTER_JPEG) orion/user/image.c $(IMAGE_LIB)
+	@mkdir -p $(@D)
+	@printf '%-8s%s\n' DRAFT "$@"
+	@$(CC) $(CFLAGS) -O2 -o $@ $< orion/user/image.c $(CHARACTER_JPEG) $(IMAGE_LIB) -lm
+
+$(BIN_DIR)/character_rig$(EXE_EXT): $(APPS)/scener/tools/character/rig_base.c $(APPS)/scener/tools/character/origin_map.h $(APPS)/scener/models/character/hand_relief.h $(APPS)/scener/models/character/make.h $(APPS)/scener/models/character/portrait.h $(APPS)/scener/models/character/mesh.h $(APPS)/scener/models/character/spec.h
+	@mkdir -p $(@D)
+	@printf '%-8s%s\n' RIG "$@"
+	@$(CC) $(CFLAGS) -O2 -o $@ $< -framework CoreFoundation -lm
+
+CHARACTER_RIG_OUT ?= $(BUILD_DIR)/characters/rig.bin
+CHARACTER_BASE_OUT ?= $(BUILD_DIR)/characters/base-native.bin
+
 $(SCENER_PANEL_DIR)/%.$(LIB_EXT): $$(wildcard $(APPS)/scener/panels/*/%.c) $(APPS)/scener/panel.h $(wildcard orion/*.h orion/*/*.h) $(CORE_LIBS)
 	@mkdir -p $(@D)
 	@printf '%-8s%s\n' PANEL "$@"
 	@$(CC) $(CFLAGS) $(LIB_FLAGS) -o $@ $< $(LDFLAGS) $(CORE_LDLIBS) $(PLATFORM_LDFLAGS) $(RPATH_FLAGS) $(LIBS)
 
-.PHONY: models panels
+.PHONY: models panels character-export character-draft character-rig character-rig-check character-base character-base-check character-measurements character-origin-map-test
 models: $(SCENER_MODEL_LIBS)
 panels: $(SCENER_PANEL_LIBS)
+character-export: $(BIN_DIR)/character_export$(EXE_EXT)
+character-draft: $(BIN_DIR)/character_draft$(EXE_EXT)
+character-rig: $(BIN_DIR)/character_rig$(EXE_EXT)
+	@test -n "$(CHARACTER_POSES)" || { echo 'set CHARACTER_POSES to Harbor District poses.plist' >&2; exit 2; }
+	@$(BIN_DIR)/character_rig$(EXE_EXT) --poses "$(CHARACTER_POSES)" --out "$(CHARACTER_RIG_OUT)"
+character-rig-check: character-rig
+	@python3 $(APPS)/scener/tools/character/rig_check.py "$(CHARACTER_RIG_OUT)" "$(CHARACTER_POSES)"
+character-base: $(BIN_DIR)/character_rig$(EXE_EXT)
+	@test -n "$(CHARACTER_POSES)" -a -n "$(CHARACTER_FIT_INPUTS)" -a -n "$(CHARACTER_PORTRAIT)" -a -n "$(CHARACTER_LAYOUT)" -a -n "$(CHARACTER_DIR)" -a -n "$(CHARACTER_NAME)" || { echo 'set CHARACTER_POSES, CHARACTER_FIT_INPUTS, CHARACTER_PORTRAIT, CHARACTER_LAYOUT, CHARACTER_DIR and CHARACTER_NAME' >&2; exit 2; }
+	@$(BIN_DIR)/character_rig$(EXE_EXT) --poses "$(CHARACTER_POSES)" --fits "$(CHARACTER_FIT_INPUTS)" --portrait "$(CHARACTER_PORTRAIT)" --layout "$(CHARACTER_LAYOUT)" --characters "$(CHARACTER_DIR)" --character "$(CHARACTER_NAME)" --out "$(CHARACTER_BASE_OUT)"
+character-base-check: character-base
+	@python3 $(APPS)/scener/tools/character/base_check.py "$(CHARACTER_BASE_OUT)"
 
+character-measurements: $(BIN_DIR)/character_measurements$(EXE_EXT)
+character-origin-map-test:
+	@mkdir -p $(BIN_DIR)
+	@$(CC) $(CFLAGS) -O2 -o $(BIN_DIR)/character_origin_map_test$(EXE_EXT) $(APPS)/scener/tools/character/origin_map_test.c
+	@$(BIN_DIR)/character_origin_map_test$(EXE_EXT)
 scener: $(BIN_DIR)/scener$(EXE_EXT) exporters generators models panels
 
 # Launch localized Ledger demos: make run-ledger-ru / make run-ledger-de.

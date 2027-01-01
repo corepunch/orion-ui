@@ -109,6 +109,14 @@ static void put_rig(const rig_t *rig) {
 	for (int t = 0; t < rig->takes; t++) {
 		snprintf(label, sizeof label, "rig.take.%s", rig->take[t].name);
 		put_bones(label, (const bone_t (*)[RIG_JOINTS])rig->take[t].pose, rig->take[t].frames, rig->joints);
+		snprintf(label, sizeof label, "rig.fps.%s", rig->take[t].name);
+		put(label, "f8", &rig->take[t].fps, 1);
+		snprintf(label, sizeof label, "rig.loop.%s", rig->take[t].name);
+		int32_t loop = rig->take[t].loop;
+		put(label, "i4", &loop, 1);
+		snprintf(label, sizeof label, "rig.includesLoopEnd.%s", rig->take[t].name);
+		int32_t end = rig->take[t].includes_loop_end;
+		put(label, "i4", &end, 1);
 	}
 }
 
