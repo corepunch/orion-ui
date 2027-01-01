@@ -1,17 +1,9 @@
 #include <mapview/gl_compat.h>
-#include <cglm/cglm.h>
-#include <cglm/cglm.h>
 #include <string.h>
 #include <math.h>
 #include <mapview/map.h>
 #include <mapview/sprites.h>
 #include <editor/editor.h>
-
-#ifdef HEXEN
-#include <hexen/info.h>
-#else
-#include <doom/info.h>
-#endif
 
 // Thing shader sources - we'll use view-aligned quads
 const char* thing_vs_src = "#version 150 core\n"
@@ -51,19 +43,11 @@ typedef struct {
   GLuint vbo;
 } thing_renderer_t;
 
-typedef struct {
-  bool rotate;
+static thing_renderer_t g_thing_renderer;
+static struct {
+  uint16_t type;
   sprite_t *angle[8];
-  bool flip[8];
-} spriteframe_t;
-
-typedef struct  {
-  int num_frames;
-  spriteframe_t spriteframes[24];
-} spritedef_t;
-
-static thing_renderer_t g_thing_renderer = {0};
-static spritedef_t sprites[NUMSPRITES];
+} sprites[256];
 
 // Forward declarations
 GLuint compile_thing_shader(GLenum type, const char* src);
@@ -113,37 +97,6 @@ bool init_things(void) {
   
   memset(sprites, 0, sizeof(sprites));
   
-  extern sprite_t* find_sprite6(const char* name);
-  
-  for (int i = 0; i < NUMSPRITES; i++) {
-    // Determine angle frame (A-H based on 45-degree increments)
-    // Doom uses 8 angle sprites, with 0 being east, 45 northeast, etc.
-    for (int j = 0; j < 16; j++) { //((angle + 22) % 360) / 45;
-      char frame_char = 'A' + j;
-      char sprite_name[8]={0};
-      const char *prefix = sprnames[i];
-      // Format sprite name (typically PREFIX + FRAME + ANGLE, e.g., "TROOA1")
-      snprintf(sprite_name, sizeof(sprite_name), "%s%c1", prefix, frame_char);
-      
-      if (find_sprite6(sprite_name)) {
-        for (int k = 0; k < 8; k++) {
-          snprintf(sprite_name, sizeof(sprite_name), "%s%c%d", prefix, frame_char, k+1);
-          sprites[i].spriteframes[j].angle[k] = find_sprite6(sprite_name);
-        }
-        sprites[i].spriteframes[j].rotate = true;
-      } else {
-        snprintf(sprite_name, sizeof(sprite_name), "%s%c0", prefix, frame_char);
-        sprites[i].spriteframes[j].angle[0] = find_sprite6(sprite_name);
-      }
-      
-      if (!sprites[i].spriteframes[j].angle[0]) {
-        break;
-      }
-      
-      sprites[i].num_frames++;
-    }
-  }
-  
   return true;
 }
 
@@ -170,28 +123,24 @@ GLuint compile_thing_shader(GLenum type, const char* src) {
 
 // Helper function to get sprite name based on thing type and angle
 sprite_t *get_thing_sprite_name(uint16_t thing_type, uint16_t angle) {
-  static sprite_t empty = {
-    .width = 8,
-    .height = 8,
-    .texture = 1,
-  };
-  for (int i = 0; i < NUMMOBJTYPES; i++) {
-    if (mobjinfo[i].doomednum == thing_type) {
-      state_t const *s = &states[mobjinfo[i].spawnstate];
-      spritedef_t const *sdef = &sprites[s->sprite];
-      uint16_t frame = s->frame&0x7fff;
-      if (sdef->num_frames == 0) {
-        return &empty;
+  unsigned slot = thing_type % ARRAY_LEN(sprites);
+  if (!thing_type) return NULL;
+  if (sprites[slot].type != thing_type) {
+    extern sprite_t *find_sprite6(const char *name);
+    const char *name = thing_sprite_name(thing_type);
+    sprite_t *fallback = name ? find_sprite(name) : NULL;
+    sprites[slot].type = thing_type;
+    for (int i = 0; i < 8; i++) {
+      sprite_t *sprite = NULL;
+      if (fallback) {
+        char key[7];
+        snprintf(key, sizeof(key), "%.4s%c%c", name, name[4] ? name[4] : 'A', '1' + i);
+        sprite = find_sprite6(key);
       }
-      if (sdef->num_frames <= frame) {
-        frame = 0;
-      }
-      spriteframe_t const *sf = &sdef->spriteframes[frame];
-      sprite_t *sprite = sf->rotate ? sf->angle[angle%8] : sf->angle[0];
-      return sprite ? sprite : &empty;
+      sprites[slot].angle[i] = sprite ? sprite : fallback;
     }
   }
-  return &empty;
+  return sprites[slot].angle[angle % 8];
 }
 
 // Returns a value from 1 to 8 for sprite angle selection
@@ -229,72 +178,50 @@ void draw_things(map_data_t const *map, viewdef_t const *viewdef, bool rotate) {
   R_GpuBindVertexArray(renderer->vao);
   
   // Set uniforms that don't change per-thing
-  R_GpuUniformMatrix4fv(R_GpuGetUniformLocation(renderer->program, "mvp"), 1, GL_FALSE, viewdef->mvp[0]);
+  R_GpuUniformMatrix4fv(R_GpuGetUniformLocation(renderer->program, "mvp"), 1, GL_FALSE, viewdef->mvp.m);
 
   // Loop through all things in the map
   for (int i = 0; i < map->num_things; i++) {
     mapthing_t const *thing = &map->things[i];
     
-    // Skip player
-#ifdef HEXEN
-    if (thing->type == MT_MAPSPOT)
-#else
-    if (thing->type == MT_PLAYER)
-#endif
-      continue;
-    
+    if (rotate && thing->type == 1) continue;
+
     // Find the sector this thing is in to get light level
-    if (thing->height == -1) {
+    if (thing->sector_index == -1) {
       continue; // Skip if not in any sector
     }
     
     float z_pos = 0;
     float light = 1;
 
-    if (thing->height < map->num_sectors) {
-      mapsector_t const *sector = &map->sectors[thing->height];
-      
-      // Calculate distance to player (for potential culling)
-      //    float dist_to_player = dist_sq(player->x, player->y, thing->x, thing->y);
-      
-      // Simple culling - skip if too far away
-      //    if (dist_to_player > 100000.0f) { // Adjust threshold as needed
-      //      continue;
-      //    }
-      
-      // Calculate thing height (based on floor height)
-      z_pos = sector->floorheight;
+    if (thing->sector_index >= 0 && thing->sector_index < map->num_sectors) {
+      if (rotate && thing->sector_index < map->floors.num_sectors &&
+          map->floors.sectors[thing->sector_index].frame != viewdef->frame) continue;
+      mapsector_t const *sector = &map->sectors[thing->sector_index];
+      z_pos = sector->floorheight + thing->height;
       light = sector->lightlevel / 255.0f;
     }
     
     // Get appropriate sprite name based on thing type and angle
     int angle = GetSpriteRotationIndex(thing->angle, viewdef->player.angle);
     sprite_t* sprite = get_thing_sprite_name(thing->type, rotate?angle:0);
-    // Set up matrices for this thing
-    mat4 model, mv;
-    glm_mat4_identity(model);
-    
-    // Translate to thing position
-    glm_translate(model, (vec3){thing->x, thing->y, z_pos+sprite->offsety-sprite->height/2});
-    
-    // Rotate to face the defined angle
-//    float angle_rad = glm_rad(thing->angle);
-//    glm_rotate_z(model, angle_rad, model);
-    
-    float dx = viewdef->viewpos[0] - thing->x;
-    float dy = viewdef->viewpos[1] - thing->y;
-
+    if (!sprite) continue;
+    mat4 model = mat4_translate(v3(thing->x, thing->y,
+                                   z_pos + sprite->offsety - sprite->height / 2));
     if (rotate) {
-      glm_rotate_z(model, atan2f(dy, dx)-M_PI_2, model);
-      glm_rotate_x(model, M_PI_2, model);
+      float dx = viewdef->viewpos.x - thing->x;
+      float dy = viewdef->viewpos.y - thing->y;
+      float yaw = atan2f(dy, dx) * (180.0f / (float)M_PI) - 90.0f;
+      model = mat4_mul(model, mat4_rot_z(yaw));
+      model = mat4_mul(model, mat4_rot_x(90.0f));
     }
     
     if (!point_in_frustum((vec3){thing->x, thing->y, z_pos}, viewdef->frustum))
       continue;
 
-    glm_mat4_mul(viewdef->mvp, model, mv);
+    mat4 mv = mat4_mul(viewdef->mvp, model);
 
-    R_GpuUniformMatrix4fv(R_GpuGetUniformLocation(renderer->program, "mvp"), 1, GL_FALSE, (const float*)mv);
+    R_GpuUniformMatrix4fv(R_GpuGetUniformLocation(renderer->program, "mvp"), 1, GL_FALSE, mv.m);
     
     // Set scale uniform
     R_GpuUniform2f(R_GpuGetUniformLocation(renderer->program, "scale"), sprite->width, sprite->height);
@@ -328,8 +255,8 @@ void cleanup_things(void) {
 void assign_thing_sector(map_data_t const *map, mapthing_t *thing) {
   mapsector_t const *sector = find_player_sector(map, thing->x, thing->y);
   if(sector) {
-    thing->height = sector - map->sectors;
+    thing->sector_index = sector - map->sectors;
   } else {
-    thing->height = -1;
+    thing->sector_index = -1;
   }
 }

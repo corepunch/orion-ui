@@ -100,6 +100,67 @@ void find_all_maps(void (*proc)(const char *, void *), void *parm) {
   }
 }
 
+static uint16_t read_word(const uint8_t *bytes) {
+  return bytes[0] | ((uint16_t)bytes[1] << 8);
+}
+
+// Convert directly into editor records. The same byte count can describe
+// different numbers of valid records, so only the map's BEHAVIOR selects Hexen.
+static bool read_map_records(map_data_t *map, int index, int lump, size_t stride) {
+  const filelump_t *entry = &wad.directory[index + lump];
+  int count = entry->size / stride;
+  if (!count) return true;
+  if (lump == ML_THINGS) {
+    map->num_things = count;
+    map->things = calloc(count, sizeof(*map->things));
+    if (!map->things) return false;
+  } else {
+    map->num_linedefs = count;
+    map->linedefs = calloc(count, sizeof(*map->linedefs));
+    if (!map->linedefs) return false;
+  }
+  if (fseek(wad.file, entry->filepos, SEEK_SET)) return false;
+  bool hexen = map->format == MAP_FORMAT_HEXEN;
+  uint8_t buffer[128 * 20];
+  for (int first = 0; first < count; first += 128) {
+    int batch = MIN(128, count - first);
+    if (fread(buffer, stride, batch, wad.file) != (size_t)batch) return false;
+    for (int i = 0; i < batch; i++) {
+      const uint8_t *p = buffer + i * stride;
+      if (lump == ML_THINGS) {
+        mapthing_t *thing = &map->things[first + i];
+        if (hexen) {
+          thing->tid = read_word(p);
+          thing->height = read_word(p + 6);
+          thing->special = p[14];
+          memcpy(thing->args, p + 15, sizeof(thing->args));
+        }
+        thing->x = read_word(p + (hexen ? 2 : 0));
+        thing->y = read_word(p + (hexen ? 4 : 2));
+        thing->angle = read_word(p + (hexen ? 8 : 4));
+        thing->type = read_word(p + (hexen ? 10 : 6));
+        thing->options = read_word(p + (hexen ? 12 : 8));
+        thing->sector_index = -1;
+      } else {
+        maplinedef_t *line = &map->linedefs[first + i];
+        line->start = read_word(p);
+        line->end = read_word(p + 2);
+        line->flags = read_word(p + 4);
+        if (hexen) {
+          line->special = p[6];
+          memcpy(line->args, p + 7, sizeof(line->args));
+        } else {
+          line->special = read_word(p + 6);
+          line->tag = read_word(p + 8);
+        }
+        line->sidenum[0] = read_word(p + stride - 4);
+        line->sidenum[1] = read_word(p + stride - 2);
+      }
+    }
+  }
+  return true;
+}
+
 // Function to load map data
 map_data_t load_map(const char* map_name) {
   map_data_t map = {0};
@@ -113,18 +174,20 @@ map_data_t load_map(const char* map_name) {
 
   // Map lumps follow a specific order after the map marker
   if (is_map_block_valid(wad.directory, map_index, wad.num_lumps)) {
+    int after = map_index + ML_BLOCKMAP + 1;
+    bool hexen = after < wad.num_lumps && !memcmp(wad.directory[after].name, "BEHAVIOR", 8);
+    map.format = hexen ? MAP_FORMAT_HEXEN : MAP_FORMAT_DOOM;
+    size_t thing_size = hexen ? 20 : 10, line_size = hexen ? 16 : 14;
     const int offsets[] = {ML_THINGS, ML_LINEDEFS, ML_SIDEDEFS, ML_VERTEXES, ML_SECTORS};
-    const size_t strides[] = {sizeof(mapthing_t), sizeof(maplinedef_t), sizeof(mapsidedef_t), sizeof(mapvertex_t), sizeof(mapsector_t)};
+    const size_t strides[] = {thing_size, line_size, sizeof(mapsidedef_t), sizeof(mapvertex_t), sizeof(mapsector_t)};
     for (size_t i = 0; i < sizeof(offsets) / sizeof(*offsets); i++)
       if (wad.directory[map_index + offsets[i]].size % strides[i]) return map;
-    // THINGS
-    map.num_things = wad.directory[map_index + ML_THINGS].size / sizeof(mapthing_t);
-    map.things = read_lump_data(wad.file, &wad.directory[map_index + ML_THINGS]);
-    
-    // LINEDEFS
-    map.num_linedefs = wad.directory[map_index + ML_LINEDEFS].size / sizeof(maplinedef_t);
-    map.linedefs = read_lump_data(wad.file, &wad.directory[map_index + ML_LINEDEFS]);
-    
+    if (!read_map_records(&map, map_index, ML_THINGS, thing_size) ||
+        !read_map_records(&map, map_index, ML_LINEDEFS, line_size)) {
+      free_map_data(&map);
+      return map;
+    }
+
     // SIDEDEFS
     map.num_sidedefs = wad.directory[map_index + ML_SIDEDEFS].size / sizeof(mapsidedef_t);
     map.sidedefs = read_lump_data(wad.file, &wad.directory[map_index + ML_SIDEDEFS]);
@@ -158,6 +221,10 @@ map_data_t load_map(const char* map_name) {
       return map;
     }
   }
+  if (!build_sector_index(&map)) {
+    free_map_data(&map);
+    return map;
+  }
   for (int i = 0; i < map.num_things; i++) {
     assign_thing_sector(&map, &map.things[i]);
   }
@@ -172,7 +239,7 @@ void free_map_data(map_data_t* map) {
   if (map->floors.vao) R_GpuDeleteVertexArrays(1, &map->floors.vao);
   if (map->floors.vbo) R_GpuDeleteBuffers(1, &map->floors.vbo);
   free(map->walls.sections);
-  free(map->floors.sectors);
+  free_sector_geometry(map);
   CLEAR_COLLECTION(map, vertices);
   CLEAR_COLLECTION(map, linedefs);
   CLEAR_COLLECTION(map, sidedefs);

@@ -1,3 +1,4 @@
+#include <mapview/game_script.h>
 #include <mapview/map.h>
 #include <mapview/sprites.h>
 #include <mapview/console.h>
@@ -6,21 +7,21 @@
 #include <orion/kernel/kernel.h>
 #include <orion/gem.h>
 
-#define SCREEN_WIDTH 720
-#define SCREEN_HEIGHT 480
+#ifdef DOOM_ED_LUA
+static const char *startup_script;
+#endif
 
-void init_floor_shader(void);
+#define SCREEN_WIDTH 1080
+#define SCREEN_HEIGHT 720
+
 void init_sky_geometry(void);
 bool init_radial_menu(void);
 
 result_t win_statbar(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 result_t win_console(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 result_t win_game(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
-result_t win_things(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
-result_t win_thing(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
-result_t win_sector(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
-result_t win_project(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
-result_t win_dummy(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
+database_t *create_project(hinstance_t instance);
+static database_t *project_db;
 
 result_t win_sprite(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 
@@ -28,12 +29,22 @@ window_t *g_inspector = NULL;
 static const char *startup_map = "MAP01";
 static bool startup_3d;
 
-static void init_windows(hinstance_t hinstance) {
-  UI_CLASS(win_sprite);
-  show_window(create_window("Things", WINDOW_VSCROLL, MAKERECT(8, 96, THING_SIZE*3, 256), NULL, win_things, hinstance, NULL), true);
-  show_window(create_window("Project", WINDOW_VSCROLL, MAKERECT(4, 20, 128, 256), NULL, win_project, hinstance, NULL), true);
-  g_inspector = create_window("Inspector", WINDOW_TOOLBAR, MAKERECT(ui_get_system_metrics(kSystemMetricScreenWidth)-200, 40, 150, 300), NULL, win_dummy, hinstance, NULL);
+static bool init_windows(hinstance_t hinstance) {
+  register_commctl_classes();
+  register_window_class(&(fe_component_desc_t){
+    .class_name = "win_sprite", .name_prefix = "SPRITE", .toolbar_icon = "cube",
+    .default_size = {64, 64}, .capabilities = FE_COMPONENT_PLACEABLE, .proc = win_sprite
+  });
+  window_t *things = create_thing_palette(hinstance, 8, 316,
+    ui_get_system_metrics(kSystemMetricScreenHeight) - 356);
+  if (!things) return false;
+  show_window(things, true);
+  project_db = create_project(hinstance);
+  if (!project_db) return false;
+  g_inspector = create_inspector(hinstance, ui_get_system_metrics(kSystemMetricScreenWidth)-308, 8);
+  if (!g_inspector) return false;
   show_window(g_inspector, true);
+  return true;
 }
 
 bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
@@ -56,9 +67,9 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   extern palette_entry_t *palette;
   palette = cache_lump("PLAYPAL");
 
+  select_thing_catalog();
   ui_joystick_init();
   init_resources();
-  init_floor_shader();
   init_sky_geometry();
   init_radial_menu();
   init_gamefont();
@@ -66,18 +77,32 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   init_sprites();
   init_things();
   init_intermission();
-  init_windows(hinstance);
+  if (!init_windows(hinstance)) return false;
 
   allocate_mapside_textures();
   allocate_flat_textures();
 
   open_map(startup_map);
+#ifdef DOOM_ED_LUA
+  if (startup_script) {
+    if (!g_game || !(g_game->script = game_script_load(startup_script))) {
+      fprintf(stderr, "Cannot load game script %s\n", startup_script);
+      return false;
+    }
+    g_game->script_sector = -1;
+  }
+#endif
   if (startup_3d && g_game && g_game->state.window)
     g_game->state.window->proc = win_game;
   return true;
 }
 
 void gem_shutdown(void) {
+  if (project_db) {
+    unregister_database("wad");
+    destroy_database(project_db);
+    project_db = NULL;
+  }
   shutdown_wad();
   ui_joystick_shutdown();
 }
@@ -92,13 +117,30 @@ GEM_STANDALONE_MAIN("Doom Editor", doom_ed_graphics_flags,
 static void check_map(const char *name, void *context) {
   int *failures = context;
   map_data_t map = load_map(name);
-  if (!map.vertices || !map.linedefs || !map.sectors) (*failures)++;
-  printf("%s: vertices=%d lines=%d sectors=%d things=%d\n", name,
-         map.num_vertices, map.num_linedefs, map.num_sectors, map.num_things);
+  if (!map.vertices || !map.linedefs || !map.sectors || !build_sector_surfaces(&map)) {
+    fprintf(stderr, "%s: invalid map or sector geometry\n", name);
+    (*failures)++;
+  }
+  printf("%s: vertices=%d lines=%d sectors=%d things=%d game=%s format=%s\n", name,
+         map.num_vertices, map.num_linedefs, map.num_sectors, map.num_things, thing_catalog_name(),
+         map.format == MAP_FORMAT_HEXEN ? "Hexen" : "Doom");
   free_map_data(&map);
 }
 int main(int argc, char **argv) {
   for (int i = 1; i < argc; i++) {
+    if (!strcmp(argv[i], "--script")) {
+#ifdef DOOM_ED_LUA
+      if (i + 1 == argc) return 1;
+      startup_script = argv[i+1];
+      memmove(argv+i, argv+i+2, (size_t)(argc-i-1) * sizeof(*argv));
+      argc -= 2;
+      i--;
+      continue;
+#else
+      fprintf(stderr, "Doom Ed was built without gameplay Lua\n");
+      return 1;
+#endif
+    }
     if (!strcmp(argv[i], "--map") && i + 1 < argc) {
       startup_map = argv[i + 1];
       memmove(argv + i, argv + i + 2, (size_t)(argc - i - 1) * sizeof(*argv));
@@ -116,6 +158,7 @@ int main(int argc, char **argv) {
   if (argc == 3 && !strcmp(argv[1], "--check-wad")) {
     int failures = 0;
     if (!init_wad(argv[2])) return 1;
+    select_thing_catalog();
     find_all_maps(check_map, &failures);
     shutdown_wad();
     return failures ? 1 : 0;

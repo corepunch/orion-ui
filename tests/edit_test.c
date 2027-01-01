@@ -493,6 +493,36 @@ static void test_edit_utf8(void) {
     PASS();
 }
 
+static void test_multiedit_utf8(void) {
+    TEST("MultiEdit: UTF-8 chunks, caret movement, deletion and long lines");
+    test_env_init();
+    window_t *parent = test_env_create_window("P", 0, 0, 240, 160, edit_parent_proc, NULL);
+    window_t *ed = create_window("", 0, MAKERECT(0, 0, 200, 120), parent, win_multiedit, 0, NULL);
+    ASSERT_NOT_NULL(ed);
+    send_message(ed, evTextInput, 0, "Я🌱Б");
+    send_message(ed, evKeyDown, AX_KEY_LEFTARROW, NULL);
+    send_message(ed, evKeyDown, AX_KEY_BACKSPACE, NULL);
+    send_message(ed, evKeyDown, AX_KEY_HOME, NULL);
+    send_message(ed, evKeyDown, AX_KEY_RIGHTARROW, NULL);
+    send_message(ed, evKeyDown, AX_KEY_DEL, NULL);
+    send_message(ed, evTextInput, 0, " тут");
+    char text[64];
+    send_message(ed, edGetText, sizeof(text), text);
+    ASSERT_STR_EQUAL(text, "Я тут");
+    char long_text[4200];
+    memset(long_text, 'a', sizeof(long_text));
+    long_text[4198] = '\n';
+    long_text[4199] = 0;
+    int x, y;
+    ui_font_t font = ui_selector(ed, "TextEdit");
+    text_wrap_caret(font, long_text, 160, 4199, &x, &y);
+    ASSERT_TRUE(x == 0 && y > 0);
+    ASSERT_TRUE(text_wrap_hit(font, long_text, 160, x, y) == 4199);
+    destroy_window(parent);
+    test_env_shutdown();
+    PASS();
+}
+
 int main(int argc, char *argv[]) {
     (void)argc; (void)argv;
     TEST_START("win_textedit tests");
@@ -513,6 +543,7 @@ int main(int argc, char *argv[]) {
     test_edit_change_notifies_parent_per_edit();
     test_edit_leading_icon();
     test_edit_utf8();
+    test_multiedit_utf8();
     test_edit_escape_reaches_the_dialog();
 
     TEST_END();

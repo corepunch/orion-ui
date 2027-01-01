@@ -1,3 +1,4 @@
+#include <limits.h>
 // Proportional UTF-8 text rendering backed by lazily populated TTF atlases.
 
 #include <math.h>
@@ -545,9 +546,30 @@ void draw_text_clipped(ui_font_t font, const char *text,
 
 // ── calc_text_height ──────────────────────────────────────────────────────────
 
-text_wrap_result_t text_wrap_layout_font(ui_font_t font, const char *text,
-                                         irect16_t const *viewport,
-                                         uint32_t col, bool draw) {
+typedef struct {
+  bool hit;
+  int offset, x, y, distance;
+} wrap_query_t;
+
+static bool query_caret(wrap_query_t *q, int offset, int x64, int y, int line_height) {
+  int x = (x64 + 32) >> 6;
+  if (!q->hit) {
+    if (offset < q->offset) return false;
+    q->x = x;
+    q->y = y;
+    return true;
+  }
+  if (y > q->y) return true;
+  if (q->y >= y + line_height || abs(x - q->x) < q->distance) {
+    q->offset = offset;
+    q->distance = q->y >= y + line_height ? INT_MAX : abs(x - q->x);
+  }
+  return false;
+}
+
+static text_wrap_result_t wrap_layout(ui_font_t font, const char *text,
+                                      const irect16_t *viewport, uint32_t col,
+                                      bool draw, wrap_query_t *query) {
   text_wrap_result_t out = {0, 0, false};
   if (!text || !*text || !viewport || viewport->w <= 0) return out;
   if (draw && (!g_ui_runtime.running || !font_for_role(font)->cache)) return out;
@@ -576,12 +598,13 @@ text_wrap_result_t text_wrap_layout_font(ui_font_t font, const char *text,
   #define NEW_LINE() do { ALIGN_LINE(); if (ink_w > max_line_w) max_line_w = ink_w; \
                          line_w = ink_w = 0; cx = x; cy += lh; lines++; out.wrapped = true; } while (0)
   int text_length = (int)strlen(text);
-  if (text_length > MAX_TEXT_LENGTH) text_length = MAX_TEXT_LENGTH;
   bool word_start = true, case_word = true;
   for (int i = 0; i < text_length;) {
     int at = i;
     uint32_t codepoint = text_next(st, text, text_length, &i, &case_word);
 
+    if (query && (codepoint == ' ' || codepoint == '\n') &&
+        query_caret(query, at, cx, cy, lh)) return out;
     if (codepoint == '\n') { NEW_LINE(); word_start = true; continue; }
 
     if (codepoint == ' ') {
@@ -607,13 +630,24 @@ text_wrap_result_t text_wrap_layout_font(ui_font_t font, const char *text,
     int cw = wrap_char_advance(font, codepoint) + st->spacing64;
     if (cx + cw > x + w) NEW_LINE();
 
-    if (draw && vc < MAX_TEXT_LENGTH * VERTICES_PER_CHAR - VERTICES_PER_CHAR)
+    if (query && query_caret(query, at, cx, cy, lh)) return out;
+    if (draw) {
+      if (vc + VERTICES_PER_CHAR > MAX_TEXT_LENGTH * VERTICES_PER_CHAR) {
+        // Preserve the unfinished line for alignment across batch boundaries.
+        int batch = line_vc ? line_vc : vc;
+        flush_batch(atlas, buf, batch);
+        vc -= batch;
+        if (vc) memmove(buf, buf + batch, vc * sizeof(*buf));
+        line_vc = 0;
+      }
       vc += emit_char_verts(buf + vc, cx / 64.0f, cy + leading, codepoint, col, atlas);
+    }
     cx += cw;
     line_w += cw;
     ink_w = line_w;
   }
 
+  if (query) query_caret(query, text_length, cx, cy, lh);
   ALIGN_LINE();
   #undef NEW_LINE
   #undef ALIGN_LINE
@@ -624,6 +658,24 @@ text_wrap_result_t text_wrap_layout_font(ui_font_t font, const char *text,
   if (draw && vc > 0) flush_batch(atlas, buf, vc);
 
   return out;
+}
+
+text_wrap_result_t text_wrap_layout_font(ui_font_t font, const char *text,
+                                         const irect16_t *viewport, uint32_t col, bool draw) {
+  return wrap_layout(font, text, viewport, col, draw, NULL);
+}
+
+void text_wrap_caret(ui_font_t font, const char *text, int width, int offset, int *x, int *y) {
+  wrap_query_t q = {.offset = offset};
+  wrap_layout(font, text, &(irect16_t){0, 0, width, 1}, 0, false, &q);
+  if (x) *x = q.x;
+  if (y) *y = q.y;
+}
+
+int text_wrap_hit(ui_font_t font, const char *text, int width, int x, int y) {
+  wrap_query_t q = {.hit = true, .x = x, .y = MAX(0, y), .distance = INT_MAX};
+  wrap_layout(font, text, &(irect16_t){0, 0, width, 1}, 0, false, &q);
+  return q.offset;
 }
 
 int calc_text_height_font(ui_font_t font, const char *text, int width) {

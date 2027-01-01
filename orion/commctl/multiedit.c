@@ -14,6 +14,7 @@
 #include <limits.h>
 
 #include <orion/user/user.h>
+#include <orion/user/font_sdf.h>
 #include <orion/user/messages.h>
 #include <orion/user/draw.h>
 #include <orion/user/theme.h>
@@ -51,68 +52,25 @@ static bool me_reserve(window_t *win, me_state_t *s, size_t needed) {
 // Internal layout helpers
 // ---------------------------------------------------------------------------
 
-// Advance one character's worth of wrapping state.  Uses the same algorithm
-// as draw_text_wrapped_font() / calc_text_height_font() in user/text.c so that cursor
-// positions exactly match rendered glyph positions.  Mutates *cx/*cy.
-static void me_advance(ui_font_t font, const char *buf, int i, int max_w, int *cx, int *cy) {
-  unsigned char c = (unsigned char)buf[i];
-  if (c == '\n') {
-    *cx = 0;
-    *cy += text_char_height(font);
-  } else if (c == ' ') {
-    *cx += text_strwidth(font, " ");
-  } else {
-    int cw = text_strnwidth(font, (const char[]){(char)c, 0}, 1);
-    if (cw > 0 && *cx + cw > max_w) {
-      *cx = 0;
-      *cy += text_char_height(font);
-    }
-    *cx += cw;
-  }
+static int me_previous(const char *text, int offset) {
+  do { offset--; } while (offset > 0 && (text[offset] & 0xc0) == 0x80);
+  return offset;
 }
 
-// Compute visual (cx, cy) of byte offset `cursor` in buf.
-// Coordinates are relative to the text-area origin (0, 0).
-// out_x may be NULL when only the row position is needed.
-static void me_cursor_xy(ui_font_t font, const char *buf, int cursor, int max_w,
-                          int *out_x, int *out_y) {
-  int cx = 0, cy = 0;
-  for (int i = 0; i < cursor && buf[i]; i++)
-    me_advance(font, buf, i, max_w, &cx, &cy);
-  if (out_x) *out_x = cx;
-  *out_y = cy;
-}
-
-// Find byte offset whose visual position is closest to pixel (tx, ty).
-static int me_find_at_xy(ui_font_t font, const char *buf, int len, int tx, int ty, int max_w) {
-  int cx = 0, cy = 0;
-  int best = 0, best_d = 0x7fffffff;
-
-  // Check position 0.
-  if (cy == ty) {
-    int d = abs(cx - tx);
-    if (d < best_d) { best_d = d; best = 0; }
-  }
-
-  for (int i = 0; i < len; i++) {
-    me_advance(font, buf, i, max_w, &cx, &cy);
-    if (cy == ty) {
-      int d = abs(cx - tx);
-      if (d < best_d) { best_d = d; best = i + 1; }
-    }
-    if (cy > ty) break;
-  }
-  return best;
+static int me_next(const char *text, int offset) {
+  const char *next = text + offset;
+  font_sdf_utf8_next(&next);
+  return (int)(next - text);
 }
 
 // Scroll so that the caret is within the visible viewport.
 static void me_ensure_visible(ui_font_t font, me_state_t *s, int max_w, int vis_h) {
   int cy;
-  me_cursor_xy(font, s->buf, s->cursor, max_w, NULL, &cy);
+  text_wrap_caret(font, s->buf, max_w, s->cursor, NULL, &cy);
   if (cy < s->scroll_y)
     s->scroll_y = cy;
-  if (cy + text_char_height(font) > s->scroll_y + vis_h)
-    s->scroll_y = cy + text_char_height(font) - vis_h;
+  if (cy + text_line_height(font) > s->scroll_y + vis_h)
+    s->scroll_y = cy + text_line_height(font) - vis_h;
   if (s->scroll_y < 0) s->scroll_y = 0;
 }
 
@@ -208,6 +166,9 @@ result_t win_multiedit(window_t *win, uint32_t msg, uint32_t wparam, void *lpara
     // ── Focus / blur ───────────────────────────────────────────────────────
     case evSetFocus:
     case evKillFocus:
+#ifdef AX_PLATFORM_TOUCH
+      axSetTextInput(msg == evSetFocus);
+#endif
       invalidate_window(win);
       return false;
 
@@ -237,7 +198,7 @@ result_t win_multiedit(window_t *win, uint32_t msg, uint32_t wparam, void *lpara
       // Draw caret when focused.
       if (focused) {
         int cx, cy;
-        me_cursor_xy(ui_selector(win, "TextEdit"), s->buf, s->cursor, tw, &cx, &cy);
+        text_wrap_caret(ui_selector(win, "TextEdit"), s->buf, tw, s->cursor, &cx, &cy);
         int cur_y = ty + cy - s->scroll_y;
         if (cur_y >= ty - text_char_height(ui_selector(win, "TextEdit")) && cur_y < ty + th) {
           theme_draw_in(win, THEME_PART_CARET, R(tx + cx, cur_y, 2, text_char_height(ui_selector(win, "TextEdit"))), CTRL_NORMAL);
@@ -258,9 +219,7 @@ result_t win_multiedit(window_t *win, uint32_t msg, uint32_t wparam, void *lpara
       // wparam carries client-local x (LOWORD) and y (HIWORD).
       int lx = (int)(int16_t)LOWORD(wparam) - edit_padding_x(win);
       int ly = (int)(int16_t)HIWORD(wparam) - control_text_padding_y(win->flags);
-      int target_y = (ly / text_char_height(ui_selector(win, "TextEdit"))) * text_char_height(ui_selector(win, "TextEdit"));
-      if (target_y < 0) target_y = 0;
-      s->cursor = me_find_at_xy(ui_selector(win, "TextEdit"), s->buf, s->len, lx, target_y, tw);
+      s->cursor = text_wrap_hit(ui_selector(win, "TextEdit"), s->buf, tw, lx, ly);
       me_ensure_visible(ui_selector(win, "TextEdit"), s, tw, th);
       invalidate_window(win);
       return true;
@@ -287,16 +246,13 @@ result_t win_multiedit(window_t *win, uint32_t msg, uint32_t wparam, void *lpara
     // ── Text input ─────────────────────────────────────────────────────────
     case evTextInput: {
       if (!s || !lparam) return true;
-      char c = *(const char *)lparam;
-      // Accept only printable ASCII; newlines are handled via AX_KEY_ENTER.
-      if ((unsigned char)c < 32 || (unsigned char)c > 126) return true;
-      if (!me_reserve(win, s, (size_t)s->len + 3)) return true;
-      memmove(s->buf + s->cursor + 1,
-              s->buf + s->cursor,
-              (size_t)(s->len - s->cursor + 1));
-      s->buf[s->cursor] = c;
-      s->cursor++;
-      s->len++;
+      const char *input = lparam;
+      size_t added = strlen(input);
+      if (!added || !me_reserve(win, s, (size_t)s->len + added + 1)) return true;
+      memmove(s->buf + s->cursor + added, s->buf + s->cursor, s->len - s->cursor + 1);
+      memcpy(s->buf + s->cursor, input, added);
+      s->cursor += (int)added;
+      s->len += (int)added;
       int tw, th;
       me_text_dims(win, &tw, &th);
       me_ensure_visible(ui_selector(win, "TextEdit"), s, tw, th);
@@ -328,11 +284,10 @@ result_t win_multiedit(window_t *win, uint32_t msg, uint32_t wparam, void *lpara
 
         case AX_KEY_BACKSPACE:
           if (s->cursor > 0) {
-            memmove(s->buf + s->cursor - 1,
-                    s->buf + s->cursor,
-                    (size_t)(s->len - s->cursor + 1));
-            s->cursor--;
-            s->len--;
+            int previous = me_previous(s->buf, s->cursor);
+            memmove(s->buf + previous, s->buf + s->cursor, s->len - s->cursor + 1);
+            s->len -= s->cursor - previous;
+            s->cursor = previous;
             me_ensure_visible(ui_selector(win, "TextEdit"), s, tw, th);
             me_sync_scrollbar(win, s);
             invalidate_window(win);
@@ -341,10 +296,9 @@ result_t win_multiedit(window_t *win, uint32_t msg, uint32_t wparam, void *lpara
 
         case AX_KEY_DEL:
           if (s->cursor < s->len) {
-            memmove(s->buf + s->cursor,
-                    s->buf + s->cursor + 1,
-                    (size_t)(s->len - s->cursor));
-            s->len--;
+            int next = me_next(s->buf, s->cursor);
+            memmove(s->buf + s->cursor, s->buf + next, s->len - next + 1);
+            s->len -= next - s->cursor;
             me_ensure_visible(ui_selector(win, "TextEdit"), s, tw, th);
             me_sync_scrollbar(win, s);
             invalidate_window(win);
@@ -353,7 +307,7 @@ result_t win_multiedit(window_t *win, uint32_t msg, uint32_t wparam, void *lpara
 
         case AX_KEY_LEFTARROW:
           if (s->cursor > 0) {
-            s->cursor--;
+            s->cursor = me_previous(s->buf, s->cursor);
             me_ensure_visible(ui_selector(win, "TextEdit"), s, tw, th);
             invalidate_window(win);
           }
@@ -361,7 +315,7 @@ result_t win_multiedit(window_t *win, uint32_t msg, uint32_t wparam, void *lpara
 
         case AX_KEY_RIGHTARROW:
           if (s->cursor < s->len) {
-            s->cursor++;
+            s->cursor = me_next(s->buf, s->cursor);
             me_ensure_visible(ui_selector(win, "TextEdit"), s, tw, th);
             invalidate_window(win);
           }
@@ -369,10 +323,10 @@ result_t win_multiedit(window_t *win, uint32_t msg, uint32_t wparam, void *lpara
 
         case AX_KEY_UPARROW: {
           int cx, cy;
-          me_cursor_xy(ui_selector(win, "TextEdit"), s->buf, s->cursor, tw, &cx, &cy);
-          int ny = cy - text_char_height(ui_selector(win, "TextEdit"));
+          text_wrap_caret(ui_selector(win, "TextEdit"), s->buf, tw, s->cursor, &cx, &cy);
+          int ny = cy - text_line_height(ui_selector(win, "TextEdit"));
           if (ny >= 0) {
-            s->cursor = me_find_at_xy(ui_selector(win, "TextEdit"), s->buf, s->len, cx, ny, tw);
+            s->cursor = text_wrap_hit(ui_selector(win, "TextEdit"), s->buf, tw, cx, ny);
             me_ensure_visible(ui_selector(win, "TextEdit"), s, tw, th);
             invalidate_window(win);
           }
@@ -381,9 +335,9 @@ result_t win_multiedit(window_t *win, uint32_t msg, uint32_t wparam, void *lpara
 
         case AX_KEY_DOWNARROW: {
           int cx, cy;
-          me_cursor_xy(ui_selector(win, "TextEdit"), s->buf, s->cursor, tw, &cx, &cy);
-          int ny = cy + text_char_height(ui_selector(win, "TextEdit"));
-          int new_pos = me_find_at_xy(ui_selector(win, "TextEdit"), s->buf, s->len, cx, ny, tw);
+          text_wrap_caret(ui_selector(win, "TextEdit"), s->buf, tw, s->cursor, &cx, &cy);
+          int ny = cy + text_line_height(ui_selector(win, "TextEdit"));
+          int new_pos = text_wrap_hit(ui_selector(win, "TextEdit"), s->buf, tw, cx, ny);
           if (new_pos != s->cursor) {
             s->cursor = new_pos;
             me_ensure_visible(ui_selector(win, "TextEdit"), s, tw, th);

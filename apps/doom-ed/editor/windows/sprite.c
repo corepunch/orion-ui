@@ -31,22 +31,24 @@ result_t win_sprite(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
   sprite_t const *spr;
   mapside_texture_t const *tex;
   switch (msg) {
-    case evPaint:
-      fill_rect(g_ui_runtime.focused == win ? get_sys_color(brSelectionTop) : get_sys_color(brControlBg), R(win->frame.x-2, win->frame.y-2, win->frame.w+4, win->frame.h+4));
-      draw_button(win->frame, 1, 1, true);
+    case evPaint: {
+      irect16_t client = get_client_rect(win);
+      fill_rect(g_ui_runtime.focused == win ? get_sys_color(brSelectionTop) : get_sys_color(brControlBg), R(client.x-2, client.y-2, client.w+4, client.h+4));
+      draw_button(client, 1, 1, true);
       if (!*win->title) return false;
       if ((spr = find_sprite(win->title))) {
-        irect16_t r = fit_sprite(spr, &win->frame);
+        irect16_t r = fit_sprite(spr, &client);
         draw_rect(spr->texture, r);
       } else if ((tex = get_flat_texture(win->title))||(tex = get_texture(win->title))) {
-        float scale = fminf(1, fminf(((float)win->frame.w) / tex->width,
-                                     ((float)win->frame.h) / tex->height));
-        draw_rect(tex->texture, R(win->frame.x+(win->frame.w-tex->width*scale)/2,
-                  win->frame.y+(win->frame.h-tex->height*scale)/2,
+        float scale = fminf(1, fminf(((float)client.w) / tex->width,
+                                     ((float)client.h) / tex->height));
+        draw_rect(tex->texture, R(client.x+(client.w-tex->width*scale)/2,
+                  client.y+(client.h-tex->height*scale)/2,
                   tex->width * scale,
                   tex->height * scale));
       }
       return true;
+    }
     case evLeftButtonUp:
       send_message(win->parent, evCommand, MAKEDWORD(win->id, btnClicked), NULL);
       return true;

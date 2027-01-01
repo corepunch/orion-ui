@@ -6,7 +6,7 @@
 #include <limits.h>
 
 // Forward declarations and minimal types needed for testing
-// (We can't include map.h directly due to external dependencies like cglm)
+// (We can't include map.h directly due to external dependencies)
 typedef char texname_t[8];
 
 typedef struct {

@@ -16,49 +16,12 @@ fprintf(stderr, "Maximum number of %s reached!\n", #ARRAY); \
 return 0xFFFF; \
 }
 
-// Utility functions for vertex manipulation
-static float vertex_distance_sq(mapvertex_t v1, mapvertex_t v2) {
-  float dx = v1.x - v2.x;
-  float dy = v1.y - v2.y;
-  return dx*dx + dy*dy;
-}
+enum { LINE_BLOCKING = 1, LINE_TWO_SIDED = 4 };
 
-mapvertex_t vertex_midpoint(mapvertex_t v1, mapvertex_t v2) {
-  mapvertex_t mid = {
-    .x = (v1.x + v2.x) / 2,
-    .y = (v1.y + v2.y) / 2
-  };
-  return mid;
-}
-
-//static mapvertex_t vertex_normal(mapvertex_t v1, mapvertex_t v2, float scale) {
-//  float dx = v2.x - v1.x;
-//  float dy = v2.y - v1.y;
-//  float length = sqrtf(dx*dx + dy*dy);
-//  
-//  mapvertex_t normal = {
-//    .x = (int)(-dy / length * scale),
-//    .y = (int)(dx / length * scale)
-//  };
-//  return normal;
-//}
-//
-static bool vertex_is_near(mapvertex_t v1, mapvertex_t v2, int threshold) {
-  return vertex_distance_sq(v1, v2) < threshold * threshold;
-}
-
-mapvertex_t compute_centroid(map_data_t const *map, uint16_t vertices[], int count) {
-  int sum_x = 0, sum_y = 0;
-  for (int i = 0; i < count; i++) {
-    sum_x += map->vertices[vertices[i]].x;
-    sum_y += map->vertices[vertices[i]].y;
-  }
-  
-  mapvertex_t centroid = {
-    .x = sum_x / count,
-    .y = sum_y / count
-  };
-  return centroid;
+static bool vertex_is_near(mapvertex_t a, mapvertex_t b, int threshold) {
+  int64_t dx = a.x - b.x;
+  int64_t dy = a.y - b.y;
+  return dx * dx + dy * dy < threshold * threshold;
 }
 
 // Check if a point exists at the given coordinates
@@ -97,349 +60,283 @@ uint16_t add_thing(map_data_t *map, mapthing_t thing) {
   return index;
 }
 
-// Add a new linedef to the map
-uint16_t add_linedef(map_data_t *map, uint16_t start, uint16_t end,
-                            uint16_t front_side, uint16_t back_side) {
-  CHECK_CAPACITY(maplinedef_t, linedefs);
-  RESIZE_ARRAY(maplinedef_t, linedefs, map->num_linedefs + 1);
-  
-  uint16_t index = map->num_linedefs;
-  map->linedefs[index] = (maplinedef_t){
-    .start = end,
-    .end = start,
-    .flags = (back_side == 0xFFFF) ? 1 : 4, // 1=impassable, 4=two-sided
-    .special = 0,
-//    .tag = 0,
-    .sidenum = { front_side, back_side }
-  };
-
-  map->num_linedefs++;
-
-  build_wall_vertex_buffer(map);
-  
-  return index;
+static int64_t orient(mapvertex_t a, mapvertex_t b, mapvertex_t c) {
+  return (int64_t)(b.x - a.x) * (c.y - a.y) -
+         (int64_t)(b.y - a.y) * (c.x - a.x);
 }
 
-// Add a new sidedef to the map
-uint16_t add_sidedef(map_data_t *map, uint16_t sector_index) {
-  CHECK_CAPACITY(mapsidedef_t, sidedefs);
-  RESIZE_ARRAY(mapsidedef_t, sidedefs, map->num_sidedefs + 1);
-  
-  map->sidedefs[map->num_sidedefs] = (mapsidedef_t){
-    .textureoffset = 0,
-    .rowoffset = 0,
-    .sector = sector_index,
-  };
-  
-  // Set default textures
-//  map->sidedefs[map->num_sidedefs].toptexture[0] = '-';
-//  map->sidedefs[map->num_sidedefs].toptexture[1] = '\0';
-//  map->sidedefs[map->num_sidedefs].bottomtexture[0] = '-';
-//  map->sidedefs[map->num_sidedefs].bottomtexture[1] = '\0';
-  
-  strncpy(map->sidedefs[map->num_sidedefs].midtexture, get_selected_texture(), 8);
-  strncpy(map->sidedefs[map->num_sidedefs].toptexture, get_selected_texture(), 8);
-  strncpy(map->sidedefs[map->num_sidedefs].bottomtexture, get_selected_texture(), 8);
-
-  return map->num_sidedefs++;
+static bool in_segment_interior(mapvertex_t a, mapvertex_t b, mapvertex_t p) {
+  return (int64_t)(p.x - a.x) * (p.x - b.x) +
+         (int64_t)(p.y - a.y) * (p.y - b.y) < 0;
 }
 
-// Add a new sector to the map
-uint16_t add_sector(map_data_t *map) {
-  CHECK_CAPACITY(mapsector_t, sectors);
-  RESIZE_ARRAY(mapsector_t, sectors, map->num_sectors + 1);
-  
-  uint16_t index = map->num_sectors;
-  map->sectors[index] = (mapsector_t){
-    .floorheight = 0,
-    .ceilingheight = 128,
-    .lightlevel = 160,
-    .special = 0,
-    .tag = 0
-  };
-  
-  // Set default textures
-  strncpy(map->sectors[index].floorpic, get_selected_flat_texture(), 8);
-  strncpy(map->sectors[index].ceilingpic, get_selected_flat_texture(), 8);
-  
-  map->num_sectors++;
-  return index;
-}
+static bool can_draw_edge(map_data_t const *map, uint16_t start, uint16_t end, bool *can_close) {
+  if (start >= map->num_vertices || end >= map->num_vertices) return false;
+  mapvertex_t a = map->vertices[start];
+  mapvertex_t b = map->vertices[end];
+  if (a.x == b.x && a.y == b.y) return false;
 
-// Forward declaration
-bool point_in_sector(map_data_t const* map, int x, int y, int sector_index);
-
-// Check if two line segments intersect
-//static bool segments_intersect(mapvertex_t v1, mapvertex_t v2, mapvertex_t v3, mapvertex_t v4) {
-//  int dx1 = v2.x - v1.x;
-//  int dy1 = v2.y - v1.y;
-//  int dx2 = v4.x - v3.x;
-//  int dy2 = v4.y - v3.y;
-//  
-//  int delta = dx1 * dy2 - dy1 * dx2;
-//  if (delta == 0) return false; // Parallel lines
-//  
-//  float t1 = ((v3.x - v1.x) * dy2 - (v3.y - v1.y) * dx2) / (float)delta;
-//  float t2 = ((v1.x - v3.x) * dy1 - (v1.y - v3.y) * dx1) / (float)(-delta);
-//  
-//  return (t1 >= 0 && t1 <= 1 && t2 >= 0 && t2 <= 1);
-//}
-
-// Check if linedef already exists between vertices
-int find_existing_linedef(map_data_t const *map, uint16_t v1, uint16_t v2) {
-  for (int j = 0; j < map->num_linedefs; j++) {
-    if ((map->linedefs[j].start == v1 && map->linedefs[j].end == v2) ||
-        (map->linedefs[j].start == v2 && map->linedefs[j].end == v1)) {
-      return j;
-    }
+  bool start_connected = false;
+  bool end_connected = false;
+  for (int i = 0; i < map->num_linedefs; i++) {
+    maplinedef_t const *line = &map->linedefs[i];
+    start_connected |= line->start == start || line->end == start;
+    end_connected |= line->start == end || line->end == end;
+    mapvertex_t c = map->vertices[line->start];
+    mapvertex_t d = map->vertices[line->end];
+    if ((a.x == c.x && a.y == c.y && b.x == d.x && b.y == d.y) ||
+        (a.x == d.x && a.y == d.y && b.x == c.x && b.y == c.y))
+      return false;
+    int64_t ab_c = orient(a, b, c);
+    int64_t ab_d = orient(a, b, d);
+    int64_t cd_a = orient(c, d, a);
+    int64_t cd_b = orient(c, d, b);
+    if (((ab_c < 0 && ab_d > 0) || (ab_c > 0 && ab_d < 0)) &&
+        ((cd_a < 0 && cd_b > 0) || (cd_a > 0 && cd_b < 0)))
+      return false;
+    if ((!ab_c && in_segment_interior(a, b, c)) ||
+        (!ab_d && in_segment_interior(a, b, d)) ||
+        (!cd_a && in_segment_interior(c, d, a)) ||
+        (!cd_b && in_segment_interior(c, d, b)))
+      return false;
   }
-  return -1;
-}
-
-uint16_t find_point_sector(map_data_t const *map, mapvertex_t vertex) {
-  mapsector_t const *sec = find_player_sector(map, vertex.x, vertex.y);
-  if (sec) {
-    return sec - map->sectors;
-  } else {
-    return -1;
-  }
-}
-
-int check_closed_loop(map_data_t *map, uint16_t line, uint16_t vertices[]) {
-  if (!map || line >= map->num_linedefs || !vertices)
-    return 0;
-  
-  // Use BFS to find the shortest loop
-  typedef struct {
-    int vertex;              // Current vertex
-    int linedef;             // Current linedef
-    int prev_index;          // Previous path index
-    int length;              // Path length so far
-  } path_node_t;
-  
-  // Create a queue for BFS
-  path_node_t *queue = malloc(map->num_vertices * sizeof(path_node_t));
-  if (!queue) return 0;
-  
-  // Mark vertices as unvisited
-  bool *visited = calloc(map->num_vertices, sizeof(bool));
-  if (!visited) {
-    free(queue);
-    return 0;
-  }
-  
-  // Start BFS from both vertices of the specified linedef
-  int head = 0, tail = 0;
-  int start_vertex = map->linedefs[line].start;
-  int end_vertex = map->linedefs[line].end;
-  
-  // Add end vertex to queue
-  queue[tail].vertex = end_vertex;
-  queue[tail].linedef = line;
-  queue[tail].prev_index = -1;
-  queue[tail].length = 1;
-  tail++;
-  visited[end_vertex] = true;
-  
-  int loop_end_idx = -1;
-  
-  // BFS to find path back to start vertex
-  while (head < tail) {
-    path_node_t current = queue[head++];
-    
-    // For each linedef
-    for (int i = 0; i < map->num_linedefs; i++) {
-      if (i == line) continue; // Skip the starting linedef
-      
-      int next_vertex = -1;
-      
-      // Check if this linedef connects to current vertex
-      if (map->linedefs[i].start == current.vertex)
-        next_vertex = map->linedefs[i].end;
-      else if (map->linedefs[i].end == current.vertex)
-        next_vertex = map->linedefs[i].start;
-      else
-        continue; // Not connected
-      
-      // If we found our start vertex, we completed a loop
-      if (next_vertex == start_vertex) {
-        loop_end_idx = head - 1;
-        goto reconstruct_path;
-      }
-      
-      // Otherwise, if vertex not visited, add to queue
-      if (!visited[next_vertex]) {
-        visited[next_vertex] = true;
-        queue[tail].vertex = next_vertex;
-        queue[tail].linedef = i;
-        queue[tail].prev_index = head - 1;
-        queue[tail].length = current.length + 1;
-        tail++;
-      }
-    }
-  }
-  
-  // No loop found
-  free(visited);
-  free(queue);
-  return 0;
-  
-reconstruct_path:;
-  // Reconstruct and reverse the path
-  int vertex_count = queue[loop_end_idx].length + 1; // +1 for start vertex
-  int *path = malloc(vertex_count * sizeof(int));
-  if (!path) {
-    free(visited);
-    free(queue);
-    return 0;
-  }
-  
-  // Start with the start vertex
-  path[0] = start_vertex;
-  
-  // Trace back through the queue to get the path
-  int idx = loop_end_idx;
-  for (int i = 1; i < vertex_count; i++) {
-    path[i] = queue[idx].vertex;
-    idx = queue[idx].prev_index;
-  }
-  
-  // Copy vertices to output array
-  for (int i = 0; i < vertex_count; i++) {
-    vertices[i] = path[i];
-  }
-  
-  free(path);
-  free(visited);
-  free(queue);
-  return vertex_count;
-}
-
-// Helper function to determine if a vertex sequence is clockwise
-bool is_clockwise(map_data_t *map, uint16_t *vertices, uint16_t num_vertices) {
-  // Use the shoelace formula to determine winding order
-  int32_t sum = 0;
-  for (uint16_t i = 0; i < num_vertices; i++) {
-    uint16_t j = (i + 1) % num_vertices;
-    sum += (int32_t)map->vertices[vertices[i]].x * map->vertices[vertices[j]].y;
-    sum -= (int32_t)map->vertices[vertices[i]].y * map->vertices[vertices[j]].x;
-  }
-  return sum < 0; // < 0 is clockwise in Doom's coordinate system
-}
-
-//uint16_t find_existing_linedef(map_data_t *map, uint16_t *vertices, uint16_t v1_idx, uint16_t v2_idx) {
-//  uint16_t v1 = vertices[v1_idx];
-//  uint16_t v2 = vertices[v2_idx];
-//  
-//  for (int i = 0; i < map->num_linedefs; i++) {
-//    if ((map->linedefs[i].start == v1 && map->linedefs[i].end == v2) ||
-//        (map->linedefs[i].start == v2 && map->linedefs[i].end == v1)) {
-//      return i;
-//    }
-//  }
-//  return -1;
-//}
-
-bool set_loop_sector(map_data_t *map, uint16_t sector, uint16_t *vertices, uint16_t num_vertices) {
-  if (!map || !vertices || num_vertices < 3)
-    return false;
-  
-  uint16_t parent = find_point_sector(map, compute_centroid(map, vertices, num_vertices));
-
-  // Determine loop orientation (clockwise or counter-clockwise)
-  bool clockwise = is_clockwise(map, vertices, num_vertices);
-  
-  // Process each edge in the loop
-  for (uint16_t i = 0; i < num_vertices; i++) {
-    uint16_t j = (i + 1) % num_vertices;
-    
-    // Find the linedef for this edge
-    uint16_t linedef_idx = find_existing_linedef(map, vertices[i], vertices[j]);
-    if (linedef_idx == 0xFFFF) {
-      fprintf(stderr, "Could not find linedef\n");
-      return false; // Linedef not found
-    }
-    
-    maplinedef_t *line = &map->linedefs[linedef_idx];
-    uint16_t v1 = vertices[i];
-    uint16_t v2 = vertices[j];
-    
-    // Determine which sidedef to set based on winding direction
-    bool line_matches_winding = (line->start == v1 && line->end == v2);
-    
-    // In Doom, sidedefs[0] is the right side (facing away from line direction)
-    // sidedefs[1] is the left side (facing toward line direction)
-    //
-    // If clockwise loop and line matches loop direction: set sidedef[1]
-    // If clockwise loop and line opposes loop direction: set sidedef[0]
-    // If counter-clockwise loop and line matches loop direction: set sidedef[0]
-    // If counter-clockwise loop and line opposes loop direction: set sidedef[1]
-    uint16_t side;
-    
-    if (clockwise == line_matches_winding) {
-      side = 0; // Inside/left side
-    } else {
-      side = 1; // Outside/right side
-    }
-    
-    // Make sure the sidedef exists
-    if (line->sidenum[side] == 0xFFFF) {
-      if (line->sidenum[!side] == 0xFFFF) {
-        line->sidenum[0] = add_sidedef(map, sector);
-        if (clockwise) {
-          uint16_t tmp = line->start;
-          line->start = line->end;
-          line->end = tmp;
-        }
-        continue;
-      } else {
-        line->sidenum[side] = add_sidedef(map, sector);
-      }
-    } else {
-      // Set the sector reference in the sidedef
-      map->sidedefs[line->sidenum[side]].sector = sector;
-    }
-    if (line->sidenum[side] != 0xFFFF && line->sidenum[!side] != 0xFFFF) {
-      memset(map->sidedefs[line->sidenum[!side]].midtexture, 0, sizeof(texname_t));
-      memset(map->sidedefs[line->sidenum[side]].midtexture, 0, sizeof(texname_t));
-    }
-    if (parent == 0xFFFF && line->sidenum[!side] != 0xFFFF) {
-      parent = map->sidedefs[line->sidenum[!side]].sector;
-    }
-  }
-  
-  if (parent != 0xFFFF) {
-    memcpy(map->sectors+sector, map->sectors+parent, sizeof(mapsector_t));
-  }
-
-  // Rebuild vertex buffers (which will also recompute bboxes)
-  build_wall_vertex_buffer(map);
-  build_floor_vertex_buffer(map);
-  
+  *can_close = start_connected && end_connected;
   return true;
 }
 
+// The low bit reverses the linedef and also gives the sidedef facing right.
+static uint16_t edge_start(map_data_t const *map, int edge) {
+  maplinedef_t const *line = &map->linedefs[edge / 2];
+  return edge % 2 ? line->end : line->start;
+}
+
+static bool first_half_turn(mapvertex_t origin, mapvertex_t back, mapvertex_t end) {
+  int64_t cross = orient(origin, back, end);
+  return cross > 0 || (cross == 0 &&
+    (int64_t)(back.x - origin.x) * (end.x - origin.x) +
+    (int64_t)(back.y - origin.y) * (end.y - origin.y) > 0);
+}
+
+static int trace_room(map_data_t const *map, int first, int const *heads,
+                      int const *next, int *path, bool *visited) {
+  int edge = first;
+  int count = 0;
+  int64_t area = 0;
+  memset(visited, 0, map->num_vertices * sizeof(*visited));
+
+  do {
+    uint16_t start = edge_start(map, edge);
+    uint16_t end = edge_start(map, edge ^ 1);
+    if (visited[start] || map->linedefs[edge / 2].sidenum[edge % 2] != UINT16_MAX)
+      return 0;
+    visited[start] = true;
+    path[count++] = edge;
+
+    mapvertex_t a = map->vertices[start];
+    mapvertex_t b = map->vertices[end];
+    area += (int64_t)a.x * b.y - (int64_t)a.y * b.x;
+
+    // The first counter-clockwise turn from the reverse edge keeps the face on the right.
+    int best = -1;
+    mapvertex_t best_end = b;
+    bool best_half = false;
+    for (int candidate = heads[end]; candidate >= 0; candidate = next[candidate]) {
+      if (candidate == (edge ^ 1)) continue;
+      mapvertex_t c = map->vertices[edge_start(map, candidate ^ 1)];
+      bool half = first_half_turn(b, a, c);
+      if (best < 0 || (half && !best_half) ||
+          (half == best_half && orient(b, best_end, c) < 0)) {
+        best = candidate;
+        best_end = c;
+        best_half = half;
+      }
+    }
+    if (best < 0) return 0;
+    edge = best;
+  } while (edge != first);
+
+  return count >= 3 && area < 0 ? count : 0;
+}
+
+static bool create_room(map_data_t *map, int const *path, int count) {
+  int parent = -1;
+  int extra_sides = count;
+  if (map->num_sectors >= UINT16_MAX || count > UINT16_MAX - map->num_sidedefs)
+    return false;
+
+  // WADs can reuse sidedefs. Give a converted shared wall its own side before clearing its texture.
+  uint8_t *references = map->num_sidedefs ? calloc(map->num_sidedefs, sizeof(*references)) : NULL;
+  if (map->num_sidedefs && !references) return false;
+  for (int i = 0; i < map->num_linedefs; i++) {
+    for (int side = 0; side < 2; side++) {
+      uint16_t id = map->linedefs[i].sidenum[side];
+      if (id < map->num_sidedefs && references[id] < 2) references[id]++;
+    }
+  }
+  for (int i = 0; i < count; i++) {
+    int edge = path[i];
+    uint16_t other = map->linedefs[edge / 2].sidenum[(edge % 2) ^ 1];
+    if (other < map->num_sidedefs) {
+      if (parent < 0) parent = map->sidedefs[other].sector;
+      if (references[other] > 1) extra_sides++;
+    }
+  }
+  if (extra_sides > UINT16_MAX - map->num_sidedefs) {
+    free(references);
+    return false;
+  }
+
+  mapsidedef_t *sides = realloc(map->sidedefs, (map->num_sidedefs + extra_sides) * sizeof(*sides));
+  if (!sides) {
+    free(references);
+    return false;
+  }
+  map->sidedefs = sides;
+  mapsector_t *sectors = realloc(map->sectors, (map->num_sectors + 1) * sizeof(*sectors));
+  if (!sectors) {
+    free(references);
+    return false;
+  }
+  map->sectors = sectors;
+  uint16_t sector = map->num_sectors++;
+  if (parent >= 0) {
+    // Keep the neighbor's appearance without duplicating triggers or sector identifiers.
+    sectors[sector] = sectors[parent];
+    sectors[sector].special = 0;
+    sectors[sector].tag = 0;
+  } else {
+    sectors[sector] = (mapsector_t){ .ceilingheight = 128, .lightlevel = 160 };
+    const char *flat = get_selected_flat_texture();
+    strncpy(sectors[sector].floorpic, flat, sizeof(texname_t));
+    strncpy(sectors[sector].ceilingpic, flat, sizeof(texname_t));
+  }
+
+  mapsidedef_t wall = { .sector = sector };
+  const char *texture = get_selected_texture();
+  strncpy(wall.toptexture, texture, sizeof(texname_t));
+  strncpy(wall.bottomtexture, texture, sizeof(texname_t));
+  strncpy(wall.midtexture, texture, sizeof(texname_t));
+
+  for (int i = 0; i < count; i++) {
+    int edge = path[i];
+    maplinedef_t *line = &map->linedefs[edge / 2];
+    int side = edge % 2;
+    uint16_t other = line->sidenum[side ^ 1];
+    uint16_t added = map->num_sidedefs++;
+    sides[added] = wall;
+    if (other == UINT16_MAX) {
+      if (side) {
+        uint16_t start = line->start;
+        line->start = line->end;
+        line->end = start;
+      }
+      line->sidenum[0] = added;
+      line->flags = (line->flags & ~LINE_TWO_SIDED) | LINE_BLOCKING;
+    } else {
+      if (references[other] > 1) {
+        uint16_t copy = map->num_sidedefs++;
+        sides[copy] = sides[other];
+        other = copy;
+      }
+      line->sidenum[side ^ 1] = other;
+      line->sidenum[side] = added;
+      line->flags = (line->flags & ~LINE_BLOCKING) | LINE_TWO_SIDED;
+      memset(sides[other].midtexture, 0, sizeof(texname_t));
+      memset(sides[added].midtexture, 0, sizeof(texname_t));
+    }
+  }
+  free(references);
+  return true;
+}
+
+bool draw_room_edge(map_data_t *map, uint16_t start, uint16_t end, bool *closed) {
+  *closed = false;
+  bool can_close;
+  if (map->num_linedefs >= UINT16_MAX || !can_draw_edge(map, start, end, &can_close))
+    return false;
+
+  int first = map->num_linedefs * 2;
+  maplinedef_t *lines = realloc(map->linedefs, (map->num_linedefs + 1) * sizeof(*lines));
+  if (!lines) return false;
+  map->linedefs = lines;
+  lines[map->num_linedefs++] = (maplinedef_t){
+    .start = start, .end = end, .flags = LINE_BLOCKING, .sidenum = { UINT16_MAX, UINT16_MAX },
+  };
+
+  bool accepted = true;
+  if (can_close) {
+    int *heads = malloc(map->num_vertices * sizeof(*heads));
+    int *next = malloc(map->num_linedefs * 2 * sizeof(*next));
+    int *path = malloc(map->num_vertices * sizeof(*path));
+    bool *visited = malloc(map->num_vertices * sizeof(*visited));
+    accepted = heads && next && path && visited;
+    if (accepted) {
+      for (int i = 0; i < map->num_vertices; i++) heads[i] = -1;
+      for (int edge = 0; edge < map->num_linedefs * 2; edge++) {
+        uint16_t vertex = edge_start(map, edge);
+        next[edge] = heads[vertex];
+        heads[vertex] = edge;
+      }
+      int count = trace_room(map, first, heads, next, path, visited);
+      if (!count) count = trace_room(map, first + 1, heads, next, path, visited);
+      if (count) *closed = accepted = create_room(map, path, count);
+    }
+    free(visited);
+    free(path);
+    free(next);
+    free(heads);
+  }
+  if (!accepted) map->num_linedefs--;
+  build_wall_vertex_buffer(map);
+  if (*closed) build_floor_vertex_buffer(map);
+  return accepted;
+}
+
 int split_linedef(map_data_t *map, int linedef_id, float x, float y) {
-  maplinedef_t *linedef = &map->linedefs[linedef_id];
-  mapvertex_t split_point = { x, y };
-  
-  int vertex = add_vertex(map, split_point);
-  uint16_t front = 0xffff, back = 0xffff;
-  
-  if (linedef->sidenum[0] < map->num_sidedefs) {
-    front = add_sidedef(map, 0);
-    memcpy(&map->sidedefs[front], &map->sidedefs[linedef->sidenum[0]], sizeof(mapsidedef_t));
+  if (linedef_id < 0 || linedef_id >= map->num_linedefs) return UINT16_MAX;
+  maplinedef_t line = map->linedefs[linedef_id];
+  mapvertex_t a = map->vertices[line.start];
+  mapvertex_t b = map->vertices[line.end];
+  double dx = b.x - a.x;
+  double dy = b.y - a.y;
+  double length_sq = dx * dx + dy * dy;
+  if (length_sq == 0) return line.start;
+  double t = ((x - a.x) * dx + (y - a.y) * dy) / length_sq;
+  if (t <= 0) return line.start;
+  if (t >= 1) return line.end;
+  mapvertex_t point = { lround(a.x + t * dx), lround(a.y + t * dy) };
+  if (point.x == a.x && point.y == a.y) return line.start;
+  if (point.x == b.x && point.y == b.y) return line.end;
+
+  int side_count = (line.sidenum[0] < map->num_sidedefs) +
+                   (line.sidenum[1] < map->num_sidedefs);
+  if (map->num_vertices >= UINT16_MAX || map->num_linedefs >= UINT16_MAX ||
+      side_count > UINT16_MAX - map->num_sidedefs)
+    return UINT16_MAX;
+  mapvertex_t *vertices = realloc(map->vertices, (map->num_vertices + 1) * sizeof(*vertices));
+  if (!vertices) return UINT16_MAX;
+  map->vertices = vertices;
+  maplinedef_t *lines = realloc(map->linedefs, (map->num_linedefs + 1) * sizeof(*lines));
+  if (!lines) return UINT16_MAX;
+  map->linedefs = lines;
+  if (side_count) {
+    mapsidedef_t *sides = realloc(map->sidedefs, (map->num_sidedefs + side_count) * sizeof(*sides));
+    if (!sides) return UINT16_MAX;
+    map->sidedefs = sides;
+    for (int side = 0; side < 2; side++) {
+      if (line.sidenum[side] >= map->num_sidedefs) continue;
+      uint16_t copy = map->num_sidedefs++;
+      sides[copy] = sides[line.sidenum[side]];
+      line.sidenum[side] = copy;
+    }
   }
-  
-  if (linedef->sidenum[1] < map->num_sidedefs) {
-    back = add_sidedef(map, 0);
-    memcpy(&map->sidedefs[back], &map->sidedefs[linedef->sidenum[1]], sizeof(mapsidedef_t));
-  }
-  
-  uint16_t end = linedef->end;
-  linedef->end = vertex;
-  
-  add_linedef(map, end, vertex, front, back);
-  
+
+  uint16_t vertex = map->num_vertices++;
+  vertices[vertex] = point;
+  lines[linedef_id].end = vertex;
+  line.start = vertex;
+  lines[map->num_linedefs++] = line;
+  build_wall_vertex_buffer(map);
+  if (side_count) build_floor_vertex_buffer(map);
   return vertex;
 }
