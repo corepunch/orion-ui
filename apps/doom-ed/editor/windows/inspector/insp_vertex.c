@@ -31,6 +31,7 @@ result_t win_vertex(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
     case evCommand:
       if (inspector_mode_command(win, wparam)) return true;
       if (point) {
+        edit_begin(g_game);
         if (wparam == MAKEDWORD(ID_VERTEX_POS_X, edUpdate)) {
           point->x = atoi(((window_t *)lparam)->title);
           build_wall_vertex_buffer(&g_game->map);
@@ -43,6 +44,7 @@ result_t win_vertex(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
           build_floor_vertex_buffer(&g_game->map);
           invalidate_window(editor->window);
         }
+        edit_commit(g_game, 0);
       }
       return true;
   }

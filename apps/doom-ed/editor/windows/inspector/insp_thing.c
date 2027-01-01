@@ -60,7 +60,9 @@ result_t win_thing(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
       if (thing) {
         const char *sprite = thing_sprite_name(thing->type);
         inspector_field(win, ID_THING_SPRITE, "%s", sprite ? sprite : "");
-        inspector_field(win, ID_THING_TYPE, "%d", thing->type);
+        const char *name = thing_name(thing->type);
+        if (name) inspector_field(win, ID_THING_TYPE, "%s", name);
+        else inspector_field(win, ID_THING_TYPE, "%d", thing->type);
         inspector_field(win, ID_THING_POS_X, "%d", thing->x);
         inspector_field(win, ID_THING_POS_Y, "%d", thing->y);
         inspector_field(win, ID_THING_ANGLE, "%d", thing->angle);
@@ -80,6 +82,7 @@ result_t win_thing(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
     case evCommand:
       if (inspector_mode_command(win, wparam)) return true;
       if (thing) {
+        edit_begin(g_game);
         for (size_t i = 0; i < ARRAY_LEN(thing_checkboxes); i++) {
           if (option_label(i) && wparam == MAKEDWORD(thing_checkboxes[i], btnClicked)) {
             if (send_message(lparam, btnGetCheck, 0, NULL)) {
@@ -121,6 +124,7 @@ result_t win_thing(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
             break;
           }
         }
+        edit_commit(g_game, 0);
       }
       return true;
   }

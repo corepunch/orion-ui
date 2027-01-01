@@ -205,7 +205,10 @@ void use_inventory_item(game_t *game) {
   } else {
     if (!game->item_script)
       game->item_script = inventory_compile(source, strlen(source), NULL, 0);
-    if (!inventory_use(game->item_script, bag, game->notice, sizeof(game->notice))) {
+    edit_begin(game);
+    bool used = inventory_use(game->item_script, bag, game->notice, sizeof(game->notice));
+    edit_commit(game, 0);
+    if (!used) {
       game_script_free(game->item_script);
       game->item_script = NULL;
       strcpy(game->notice, "Ошибка Lua. Проверьте Inventory Lua.");

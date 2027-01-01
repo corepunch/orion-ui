@@ -89,7 +89,7 @@ void handle_scroll(int wheel[], map_data_t *map) {
 
 void game_tick(game_t *game) {
   uint32_t current_time = (uint32_t)axGetMilliseconds();
-  float delta_time = (current_time - game->last_time) / 1000.0f;
+  float delta_time = MIN((current_time - game->last_time) / 1000.0f, 0.1f);
   game->last_time = current_time;
 
   player_t *player = &game->player;
@@ -164,9 +164,10 @@ void game_tick(game_t *game) {
   
   // Update position
   
-  if (player->vel_x != 0 && player->vel_y != 0) {
+  if (game->playing) {
+    play_tick(game, delta_time, player->vel_x * delta_time, player->vel_y * delta_time);
+  } else {
       player->x += player->vel_x * delta_time;
       player->y += player->vel_y * delta_time;
-//    update_player_position_with_sliding(&game->map, player, player->vel_x * delta_time, player->vel_y * delta_time);
   }
 }

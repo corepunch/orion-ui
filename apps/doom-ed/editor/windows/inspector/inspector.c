@@ -18,6 +18,8 @@ static const uint32_t mode_commands[EditModeCount] = {
   [EditModeVertices] = ID_INSPECTOR_VERTICES,
   [EditModeThings] = ID_INSPECTOR_THINGS,
   [EditModeSounds] = ID_INSPECTOR_SOUNDS,
+  [EditModeRoom] = ID_INSPECTOR_ROOM,
+  [EditModeDoor] = ID_INSPECTOR_DOOR,
 };
 
 void sync_inspector_mode(int mode) {
@@ -46,7 +48,17 @@ void create_inspector_form(window_t *win, const form_def_t *form) {
 }
 
 bool inspector_mode_command(window_t *win, uint32_t command) {
+  if (g_game && g_game->playing && command != MAKEDWORD(ID_INSPECTOR_PLAY, btnClicked)) {
+    sync_inspector_mode(g_game->state.sel_mode);
+    return true;   // Anything changed now would be lost when Play stops.
+  }
   if (HIWORD(command) != btnClicked) return false;
+  switch (LOWORD(command)) {
+    case ID_INSPECTOR_UNDO:   editor_command(g_game, CommandUndo);   return true;
+    case ID_INSPECTOR_REDO:   editor_command(g_game, CommandRedo);   return true;
+    case ID_INSPECTOR_DELETE: editor_command(g_game, CommandDelete); return true;
+    case ID_INSPECTOR_PLAY:   editor_command(g_game, CommandPlay);   return true;
+  }
   for (int mode = 0; mode < EditModeCount; mode++) {
     if (!mode_commands[mode] || LOWORD(command) != mode_commands[mode]) continue;
     editor_state_t *editor = get_editor();
@@ -85,9 +97,15 @@ result_t win_dummy(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
       }
       return true;
     }
-    case evPaint:
-      draw_text("Text", "Nothing selected", 4, 4, get_sys_color(brTextNormal));
+    case evPaint: {
+      editor_state_t *editor = get_editor();
+      int mode = editor ? editor->sel_mode : EditModeSelect;
+      const char *text = mode == EditModeRoom ? "Drag on the map to draw a room." :
+                         mode == EditModeDoor ? "Click a wall between two rooms." : "Nothing selected";
+      draw_text("Text", ui_tr(text), 4, 4, get_sys_color(brTextNormal));
+      draw_text("Text", ui_tr("Tab: 3D view     F5: Play"), 4, 24, get_sys_color(brTextNormal));
       return true;
+    }
     case evCommand:
       return inspector_mode_command(win, wparam);
     default:

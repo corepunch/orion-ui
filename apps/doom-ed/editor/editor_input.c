@@ -7,6 +7,8 @@
 
 #define SNAP_SIZE 10
 
+result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
+
 /**
  * DEPRECATED: This function previously contained direct SDL event polling.
  * Modern input handling is done through the window message system.
@@ -92,6 +94,7 @@ void set_selection_mode(editor_state_t *editor, int mode) {
   editor->drawing = editor->dragging = editor->move_thing = false;
   editor->hover.type = ObjTypeNone;
   invalidate_window(editor->window);
+  editor->drawing_room = false;
   switch (mode) {
     case EditModeVertices: g_inspector->proc = win_vertex; break;
     case EditModeThings: g_inspector->proc = win_thing; break;
@@ -133,12 +136,120 @@ void activate_map(game_t *game) {
   invalidate_window(g_inspector);
 }
 
-static void editor_reset_input(editor_state_t *editor) {
+static void editor_reset_input(game_t *game) {
+  editor_state_t *editor = &game->state;
+  if (editor->move_thing) edit_commit(game, 0);
+  editor->drawing_room = false;
   editor->drawing = false;
   editor->dragging = false;
   editor->move_camera = 0;
   editor->move_thing = 0;
   editor->num_draw_points = 0;
+}
+
+static void select_object(editor_state_t *editor, objtype_t type, int index) {
+  editor->selected = (editor_selection_t){type, index};
+  editor->hover.type = ObjTypeNone;
+  update_inspector(editor, type);
+}
+
+static void clear_selection(editor_state_t *editor) {
+  static const objtype_t types[EditModeCount] = {
+    [EditModeVertices] = ObjTypePoint, [EditModeLines] = ObjTypeLine,
+    [EditModeSectors] = ObjTypeSector, [EditModeThings] = ObjTypeThing,
+  };
+  editor->selected = editor->hover = (editor_selection_t){0};
+  update_inspector(editor, types[editor->sel_mode]);
+}
+
+static void explain(window_t *win, const char *title, const char *reason) {
+  message_box(win, ui_tr(reason), ui_tr(title), MB_OK);
+}
+
+static void finish_room(window_t *win, game_t *game) {
+  editor_state_t *editor = &game->state;
+  editor->drawing_room = false;
+  if (editor->room_start.x == editor->sn.x && editor->room_start.y == editor->sn.y) return;
+  const char *reason = NULL;
+  edit_begin(game);
+  int room = add_room(&game->map, editor->room_start, editor->sn, &reason);
+  if (room < 0) {
+    edit_cancel(game);
+    explain(win, "Room", reason);
+    return;
+  }
+  edit_commit(game, 0);
+  select_object(editor, ObjTypeSector, room);
+}
+
+// The first texture present in the loaded game wins.
+static const char *door_texture(const char *const *names, size_t count) {
+  for (size_t i = 0; i < count; i++)
+    if (get_texture(names[i])) return names[i];
+  return get_selected_texture();
+}
+
+static void place_door(window_t *win, game_t *game, int line, const float *at) {
+  static const char *const faces[] = {"DOOR3", "D_WD01", "DORML03"};
+  static const char *const tracks[] = {"DOORTRAK", "D_ENDBR", "DORTRK01"};
+  door_style_t style = {{0}, {0}};
+  snprintf(style.face, sizeof(style.face), "%.8s", door_texture(faces, ARRAY_LEN(faces)));
+  snprintf(style.track, sizeof(style.track), "%.8s", door_texture(tracks, ARRAY_LEN(tracks)));
+  const char *reason = NULL;
+  edit_begin(game);
+  int door = add_door(&game->map, line, at[0], at[1], &style, &reason);
+  if (door < 0) {
+    edit_cancel(game);
+    explain(win, "Door", reason);
+    return;
+  }
+  edit_commit(game, 0);
+  select_object(&game->state, ObjTypeSector, door);
+}
+
+static void delete_selection(game_t *game) {
+  editor_state_t *editor = &game->state;
+  if (editor->selected.type == ObjTypeNone || editor->selected.index == UINT16_MAX) return;
+  const char *reason = NULL;
+  edit_begin(game);
+  if (!delete_object(game, editor->selected, &reason)) {
+    edit_cancel(game);
+    explain(editor->window, "Delete", reason);
+    return;
+  }
+  edit_commit(game, 0);
+  clear_selection(editor);
+}
+
+void editor_command(game_t *game, editor_command_t command) {
+  if (!game) return;
+  if (command == CommandPlay) {
+    if (game->state.window->proc == win_editor) editor_reset_input(game);
+    if (game->playing) stop_play(game);
+    else start_play(game);
+    return;
+  }
+  if (game->playing) return;
+  if (game->state.window->proc == win_editor) editor_reset_input(game);
+  switch (command) {
+    case CommandUndo: if (undo_edit(game)) clear_selection(&game->state); break;
+    case CommandRedo: if (redo_edit(game)) clear_selection(&game->state); break;
+    case CommandDelete: delete_selection(game); break;
+    default: break;
+  }
+  invalidate_window(game->state.window);
+  invalidate_window(g_inspector);
+}
+
+bool editor_shortcut(game_t *game, uint32_t key) {
+  bool shift = (ui_get_mod_state() & AX_MOD_SHIFT) != 0;
+  if (ui_get_mod_state() & (AX_MOD_CTRL | AX_MOD_CMD)) {
+    if (key == AX_KEY_Z) { editor_command(game, shift ? CommandRedo : CommandUndo); return true; }
+    if (key == AX_KEY_Y) { editor_command(game, CommandRedo); return true; }
+    return false;
+  }
+  if (key == AX_KEY_F5) { editor_command(game, CommandPlay); return true; }
+  return false;
 }
 
 static void hover_sector(game_t *const *game, editor_selection_t *hover, float *world_1) {
@@ -220,6 +331,8 @@ void destroy_world(game_t *game) {
   game_script_free(game->script);
   game_script_free(game->item_script);
 #endif
+  free_doors(game);
+  free_history(game);
   free_map_data(&game->map);
   if (game->state.vao) R_GpuDeleteVertexArrays(1, &game->state.vao);
   if (game->state.vbo) R_GpuDeleteBuffers(1, &game->state.vbo);
@@ -300,7 +413,7 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
           hover_thing(game, &editor->hover, world_1);
         } else if (editor->sel_mode == EditModeSectors) {
           hover_sector(&game, &editor->hover, world_1);
-        } else if (editor->sel_mode == EditModeLines) {
+        } else if (editor->sel_mode == EditModeLines || editor->sel_mode == EditModeDoor) {
           hover_line(game, &editor->hover, world_1);
         } else if (editor->sel_mode == EditModeVertices) {
           if (editor->dragging) {
@@ -341,6 +454,13 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
       } else if (editor->move_thing) {
         editor->move_thing = false;
         set_capture(NULL);
+        edit_commit(game, 0);
+        invalidate_window(win);
+      } else if (editor->drawing_room) {
+        set_capture(NULL);
+        finish_room(win, game);
+        invalidate_window(win);
+        invalidate_window(g_inspector);
       }
       return true;
     case evLeftButtonDown:
@@ -354,8 +474,23 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
         editor->move_camera = 2;
         return true;
       } else switch (editor->sel_mode) {
+        case EditModeRoom:
+          editor->room_start = editor->sn;
+          editor->drawing_room = true;
+          set_capture(win);
+          break;
+        case EditModeDoor:
+          if (has_selection(editor->hover, ObjTypeLine)) {
+            vec2 world;
+            get_mouse_position(win, editor->cursor, get_editor_mvp(editor), world);
+            place_door(win, game, editor->hover.index, world);
+            invalidate_window(win);
+            invalidate_window(g_inspector);
+          }
+          break;
         case EditModeVertices: {
           bool added_vertex = false;
+          edit_begin(game);
           if (editor->dragging) {
             editor->dragging = false;
             editor->hover.index = UINT16_MAX;
@@ -378,6 +513,7 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
                   game->map.num_vertices--;
                   editor->hover.index = UINT16_MAX;
                 }
+                edit_commit(game, 0);
                 invalidate_window(win);
                 invalidate_window(g_inspector);
                 return true;
@@ -388,6 +524,7 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
             }
             editor->selected = editor->hover;
           }
+          edit_commit(game, 0);
           invalidate_window(win);
           invalidate_window(g_inspector);
           break;
@@ -401,6 +538,7 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
             vec2 world;
             mat4 mvp = get_editor_mvp(editor);
             get_mouse_position(win, cursor, mvp, world);
+            edit_begin(game);
             uint16_t index = add_thing(&game->map, (mapthing_t){
               .x = world[0],
               .y = world[1],
@@ -417,7 +555,9 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
               editor->selected.index = index;
               assign_thing_sector(&game->map, &game->map.things[index]);
             }
+            edit_commit(game, 0);
           } else {
+            edit_begin(game);
             editor->move_thing = 1;
             set_capture(win);
           }
@@ -444,7 +584,9 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
             editor->drawing = false;
             editor->num_draw_points = 0;
           } else if (has_selection(editor->hover, ObjTypeLine)) {
+            edit_begin(game);
             editor->hover.index = split_linedef(&game->map, editor->hover.index, editor->sn.x, editor->sn.y);
+            edit_commit(game, 0);
             editor->hover.type = ObjTypePoint;
           } else if (point_exists(editor->sn, &game->map, &point)) {
             editor->hover.index = point;
@@ -462,7 +604,9 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
         case EditModeVertices:
           if (editor->dragging && has_selection(editor->hover, ObjTypePoint)) {
             editor->dragging = false;
+            edit_begin(game);
             game->map.vertices[editor->hover.index] = editor->sn;
+            edit_commit(game, 0);
             
             // Rebuild vertex buffers (which will also recompute bboxes)
             build_wall_vertex_buffer(&game->map);
@@ -474,7 +618,7 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
       }
       return true;
     case evKillFocus:
-      editor_reset_input(editor);
+      editor_reset_input(game);
       return true;
     case evKeyDown:
       if (ui_get_mod_state() & (AX_MOD_CTRL | AX_MOD_CMD)) {
@@ -485,6 +629,7 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
         if (wparam == AX_KEY_O) { open_world_dialog(win); return true; }
         if (wparam == AX_KEY_N) { new_map(); return true; }
       }
+      if (editor_shortcut(game, wparam)) return true;
       switch (wparam) {
         case AX_KEY_W:
         case AX_KEY_UPARROW:
@@ -516,6 +661,15 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
             editor->drawing = false;
             editor->num_draw_points = 0;
           }
+          if (editor->drawing_room) {
+            editor->drawing_room = false;
+            set_capture(NULL);
+          }
+          invalidate_window(win);
+          return true;
+        case AX_KEY_DEL:
+        case AX_KEY_BACKSPACE:
+          editor_command(game, CommandDelete);
           return true;
         case AX_KEY_G:
           // Toggle grid size (8, 16, 32, 64, 128)
@@ -538,7 +692,7 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
           editor->move_camera = 1;
           return true;
         case AX_KEY_TAB:
-          editor_reset_input(editor);
+          editor_reset_input(game);
           start_preview(game);
           return true;
       }

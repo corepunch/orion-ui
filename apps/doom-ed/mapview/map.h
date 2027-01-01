@@ -317,6 +317,8 @@ typedef enum {
   EditModeSectors,
   EditModeThings,
   EditModeSounds,
+  EditModeRoom,
+  EditModeDoor,
   EditModeCount
 } editmode_t;
 
@@ -342,6 +344,8 @@ typedef struct {
   int grid_size;         // Grid size (8 units by default)
   bool drawing;          // Currently drawing a sector?
   bool dragging;          // Currently dragging a vertex?
+  bool drawing_room;      // Currently dragging out a rectangle from room_start to sn?
+  mapvertex_t room_start;
   int move_camera;
   int move_thing;
   int num_draw_points;   // Number of points in current sector
@@ -368,6 +372,11 @@ typedef struct {
   char *inventory_source;
   editor_state_t state;
   R_SceneDepth depth;
+  struct history_s *history;
+  bool playing, play_from_3d;
+  player_t play_start;
+  float feet;
+  struct door_s *doors;
 #ifdef DOOM_ED_LUA
   struct game_script_s *script, *item_script;
   uint32_t notice_until;

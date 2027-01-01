@@ -55,6 +55,7 @@ void save_world_dialog(window_t *owner, bool save_as) {
     message_box(owner, "Create or open a world first.", "Save world", MB_OK);
     return;
   }
+  if (game->playing) stop_play(game);
   char path[1024] = "World.orworld", error[256] = {0};
   bool choose = save_as || !game->world_path;
   if (choose) {

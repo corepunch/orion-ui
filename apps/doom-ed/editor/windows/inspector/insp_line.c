@@ -63,6 +63,7 @@ result_t win_line(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
     case evCommand:
       if (inspector_mode_command(win, wparam)) return true;
       if (line) {
+        edit_begin(g_game);
 #define SET_OFFSET(ID, SIDE, OFFSET) \
         if (wparam == MAKEDWORD(ID, edUpdate) && line->sidenum[SIDE] != 0xFFFF && g_game) { \
           mapsidedef_t *side = &g_game->map.sidedefs[line->sidenum[SIDE]]; \
@@ -75,6 +76,7 @@ result_t win_line(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
         SET_OFFSET(ID_LINE_FRONT_Y, 0, rowoffset);
         SET_OFFSET(ID_LINE_BACK_X, 1, textureoffset);
         SET_OFFSET(ID_LINE_BACK_Y, 1, rowoffset);
+        edit_commit(g_game, 0);
       }
       return true;
   }

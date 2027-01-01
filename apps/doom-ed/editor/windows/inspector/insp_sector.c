@@ -34,6 +34,7 @@ result_t win_sector(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
     case evCommand:
       if (inspector_mode_command(win, wparam)) return true;
       if (sector) {
+        edit_begin(g_game);
         switch (wparam) {
           case MAKEDWORD(ID_SECTOR_LIGHT_LEVEL, edUpdate):
             sector->lightlevel = atoi(((window_t *)lparam)->title);
@@ -45,8 +46,10 @@ result_t win_sector(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
             sector->ceilingheight = atoi(((window_t *)lparam)->title);
             break;
           default:
+            edit_commit(g_game, 0);
             return false;
         }
+        edit_commit(g_game, 0);
         build_wall_vertex_buffer(&g_game->map);
         build_floor_vertex_buffer(&g_game->map);
         invalidate_window(editor->window);

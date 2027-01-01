@@ -1,4 +1,5 @@
 #include <editor/editor.h>
+#include <editor/geometry.h>
 #include <math.h>
 
 // Macros to reduce code duplication
@@ -15,8 +16,6 @@ if (map->num_##ARRAY >= 65535) { \
 fprintf(stderr, "Maximum number of %s reached!\n", #ARRAY); \
 return 0xFFFF; \
 }
-
-enum { LINE_BLOCKING = 1, LINE_TWO_SIDED = 4 };
 
 static bool vertex_is_near(mapvertex_t a, mapvertex_t b, int threshold) {
   int64_t dx = a.x - b.x;
@@ -48,12 +47,12 @@ uint16_t add_vertex(map_data_t *map, mapvertex_t vertex) {
   return index;
 }
 
-static int64_t orient(mapvertex_t a, mapvertex_t b, mapvertex_t c) {
+int64_t orient(mapvertex_t a, mapvertex_t b, mapvertex_t c) {
   return (int64_t)(b.x - a.x) * (c.y - a.y) -
          (int64_t)(b.y - a.y) * (c.x - a.x);
 }
 
-static bool in_segment_interior(mapvertex_t a, mapvertex_t b, mapvertex_t p) {
+bool in_segment_interior(mapvertex_t a, mapvertex_t b, mapvertex_t p) {
   return (int64_t)(p.x - a.x) * (p.x - b.x) +
          (int64_t)(p.y - a.y) * (p.y - b.y) < 0;
 }
@@ -146,7 +145,7 @@ static int trace_room(map_data_t const *map, int first, int const *heads,
   return count >= 3 && area < 0 ? count : 0;
 }
 
-static bool create_room(map_data_t *map, int const *path, int count) {
+bool create_room(map_data_t *map, int const *path, int count) {
   int parent = -1;
   int extra_sides = count;
   if (map->num_sectors >= UINT16_MAX || count > UINT16_MAX - map->num_sidedefs)

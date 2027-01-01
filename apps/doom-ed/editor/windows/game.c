@@ -44,8 +44,8 @@ static irect16_t *new_frame(void) {
   static unsigned cascade;
   static irect16_t rect;
   int offset = 12 * (cascade++ % 4);
-  rect = (irect16_t){160 + offset, 8 + offset,
-    ui_get_system_metrics(kSystemMetricScreenWidth) - 476 - offset,
+  rect = (irect16_t){192 + offset, 8 + offset,
+    ui_get_system_metrics(kSystemMetricScreenWidth) - 508 - offset,
     ui_get_system_metrics(kSystemMetricScreenHeight) - 48 - offset};
   return &rect;
 }
@@ -123,6 +123,29 @@ static void stop_preview(game_t *game) {
   game->player = game->spawn;
   game->state.window->proc = win_editor;
   invalidate_window(game->state.window);
+}
+
+void start_play(game_t *game) {
+  window_t *win = game->state.window;
+  bool from_3d = win->proc == win_game;
+  if (!find_player_sector(&game->map, game->player.x, game->player.y)) {
+    message_box(win, ui_tr("Put the player inside a room first. In the map view, point at the room and press Space."),
+                ui_tr("Play"), MB_OK);
+    return;
+  }
+  if (!begin_play(game)) return;
+  game->play_from_3d = from_3d;
+  if (!from_3d) start_preview(game);
+  else set_capture(win);
+  set_focus(win);
+}
+
+void stop_play(game_t *game) {
+  end_play(game);
+  game->player.forward_move = game->player.strafe_move = game->player.vel_x = game->player.vel_y = 0;
+  if (!game->play_from_3d) stop_preview(game);
+  invalidate_window(game->state.window);
+  invalidate_window(g_inspector);
 }
 
 //#define ISOMETRIC
@@ -372,6 +395,33 @@ void game_tick(game_t *game);
 result_t win_perf(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 
+static void draw_hint(window_t *win, const char *text, bool top) {
+  irect16_t client = get_client_rect(win);
+  int width = text_strwidth("Text", text) + 24, x = (client.w - width) / 2, y = top ? 12 : client.h - 109;
+  fill_rect(get_sys_color(brControlBg), R(x, y, width, 28));
+  draw_text("Text", text, x + 12, y + 6, get_sys_color(brTextNormal));
+}
+
+static void leave_view(game_t *game) {
+  if (game->playing) stop_play(game);
+  else stop_preview(game);
+}
+
+// One undo step covers repeated presses on the same surface until Alt is released.
+static void adjust_surface(game_t *game, int x, int y) {
+  if (game->playing) return;
+  edit_begin(game);
+  handle_scroll((int[]){x, y}, &game->map);
+  edit_commit(game, (uint32_t)pixel + 1);
+}
+
+static void paint_surface(game_t *game, bool pick) {
+  if (game->playing) return;
+  edit_begin(game);
+  paint_face(&game->map, pick);
+  edit_commit(game, 0);
+}
+
 result_t win_game(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
   static bool alt = false;
   static bool moved = false;
@@ -397,10 +447,19 @@ result_t win_game(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
       return true;
     }
   }
-  if (msg == evKeyDown && wparam == AX_KEY_E && game && !game->talking &&
+  bool talking = game && game->talking;
+#else
+  bool talking = false;
+#endif
+  if (msg == evKeyDown && game && !talking && editor_shortcut(game, wparam)) return true;
+  if (msg == evKeyDown && wparam == AX_KEY_E && game && !talking &&
       (g_ui_runtime.captured == win || g_ui_runtime.focused == win)) {
+#ifdef DOOM_ED_LUA
     resident_t *target = nearby_resident(game);
-    if (!target) return true;
+    if (!target) {
+      if (game->playing) use_door(game);
+      return true;
+    }
     game->talking = true;
     game->player.forward_move = game->player.strafe_move = 0;
     game->player.mouse_x_rel = game->player.mouse_y_rel = 0;
@@ -408,7 +467,9 @@ result_t win_game(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
     bool captured = g_ui_runtime.captured == win, relative = g_relative_mouse_mode;
     g_relative_mouse_mode = false;
     if (captured) set_capture(NULL);
+    edit_begin(game);
     converse(win, target);
+    edit_commit(game, 0);
     game->talking = false;
     game->target_valid = false;
     game->last_time = (uint32_t)axGetMilliseconds();
@@ -416,9 +477,11 @@ result_t win_game(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
     if (captured) set_capture(win);
     g_relative_mouse_mode = relative;
     invalidate_window(win);
+#else
+    if (game->playing) use_door(game);
+#endif
     return true;
   }
-#endif
   switch (msg) {
     case evCreate:
       win->userdata = lparam;
@@ -445,6 +508,7 @@ result_t win_game(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
       draw_dungeon(win, moved);
       R_DetachSceneDepth();
       R_GpuEndScene(&scene);
+      bool busy = false;
 #ifdef DOOM_ED_LUA
       if (game->talking) return true;
       const player_t *p = &game->player;
@@ -457,18 +521,18 @@ result_t win_game(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
         game->talk_angle = p->angle;
         game->target_valid = true;
       }
-      irect16_t client = get_client_rect(win);
-      draw_inventory(game, client);
+      draw_inventory(game, get_client_rect(win));
       if (game->target) {
         int type = game->map.things[game->target->index].type;
         const char *hint = type == THING_APPLE_TREE ? "E   Собрать яблоки" :
                            type == THING_PICKED_TREE ? "E   Осмотреть яблоню" : "E   Поговорить";
-        int width = text_strwidth("Text", hint) + 24;
-        int x = (client.w - width) / 2, y = client.h - 109;
-        fill_rect(get_sys_color(brControlBg), R(x, y, width, 28));
-        draw_text("Text", hint, x + 12, y + 6, get_sys_color(brTextNormal));
+        draw_hint(win, hint, false);
+        busy = true;
       }
 #endif
+      if (game->playing && !busy && facing_door(game)) draw_hint(win, ui_tr("E   Open door"), false);
+      draw_hint(win, ui_tr(game->playing ? "Playing. Press Tab to stop." :
+                           "3D view. Click: paint   Alt+click: pick   Alt+W/S: height   F5: play   Tab: map"), true);
       if (g_ui_runtime.focused == win) {
         post_message(win, evPaint, wparam, lparam);
       }
@@ -490,16 +554,16 @@ result_t win_game(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
             break;
           case AX_KEY_W:
           case AX_KEY_UPARROW:
-            if (alt) {
-              handle_scroll((int[]){0, -8}, &game->map);
+            if (alt && !game->playing) {
+              adjust_surface(game, 0, -8);
             } else {
               game->player.forward_move = 1;
             }
             break;
           case AX_KEY_S:
           case AX_KEY_DOWNARROW:
-            if (alt) {
-              handle_scroll((int[]){0, 8}, &game->map);
+            if (alt && !game->playing) {
+              adjust_surface(game, 0, 8);
             } else {
               game->player.forward_move = -1;
             }
@@ -507,16 +571,16 @@ result_t win_game(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
             // Calculate strafe direction vector (perpendicular to forward)
           case AX_KEY_D:
           case AX_KEY_RIGHTARROW:
-            if (alt) {
-              handle_scroll((int[]){-8, 0}, &game->map);
+            if (alt && !game->playing) {
+              adjust_surface(game, -8, 0);
             } else {
               game->player.strafe_move = 1;
             }
             break;
           case AX_KEY_A:
           case AX_KEY_LEFTARROW:
-            if (alt) {
-              handle_scroll((int[]){8, 0}, &game->map);
+            if (alt && !game->playing) {
+              adjust_surface(game, 8, 0);
             } else {
               game->player.strafe_move = -1;
             }
@@ -528,7 +592,7 @@ result_t win_game(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
             alt = true;
             break;
           case AX_KEY_TAB:
-            stop_preview(game);
+            leave_view(game);
             return true;
         }
         return true;
@@ -552,6 +616,7 @@ result_t win_game(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
             break;
           case AX_KEY_ALT:
             alt = false;
+            edit_end_merge(game);
             break;
           default:
             break;
@@ -572,13 +637,13 @@ result_t win_game(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
         if (game->player.pitch < -89.0f) game->player.pitch = -89.0f;
         return true;
       case evLeftButtonUp:
-        paint_face(&game->map, (ui_get_mod_state() & AX_MOD_ALT) != 0);
+        paint_surface(game, (ui_get_mod_state() & AX_MOD_ALT) != 0);
         return true;
       case evJoyButtonDown:
         if (wparam == 0) {
-          paint_face(&game->map, false);
+          paint_surface(game, false);
         } else if (wparam == 1) {
-          paint_face(&game->map, true);
+          paint_surface(game, true);
         }
         return true;
       case evJoyAxisMotion:
@@ -601,7 +666,7 @@ result_t win_game(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
       case evKeyDown:
         switch (wparam) {
           case AX_KEY_TAB:
-            stop_preview(game);
+            leave_view(game);
             return true;
         }
     }

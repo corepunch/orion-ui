@@ -65,7 +65,8 @@ const char *select_thing_catalog(void) {
   return catalog->name;
 }
 
-#define THING_LABEL_HEIGHT 16
+#define THING_LABEL_HEIGHT 28
+#define THING_CELL_WIDTH 78
 #define THING_CELL_HEIGHT (THING_SIZE + THING_LABEL_HEIGHT)
 
 typedef struct {
@@ -82,27 +83,43 @@ typedef struct {
 
 irect16_t fit_sprite(const sprite_t *sprite, const irect16_t *target);
 
-const char *thing_sprite_name(uint16_t type) {
+static const char *tree_name(uint16_t type) {
   if (type == THING_APPLE_TREE) return "Apple tree";
   if (type == THING_PICKED_TREE) return "Picked tree";
   if (type == THING_CHERRY_TREE) return "Cherry tree";
+  return NULL;
+}
+
+static const ed_thing_t *find_thing(uint16_t type) {
   int lo = 0, hi = catalog->count;
   while (lo < hi) {
     int mid = lo + (hi - lo) / 2;
     const ed_thing_t *item = &catalog->things[by_type[mid]];
-    if (item->doomednum == type) return item->sprite;
+    if (item->doomednum == type) return item;
     if (item->doomednum < type) lo = mid + 1;
     else hi = mid;
   }
   return NULL;
 }
 
+const char *thing_sprite_name(uint16_t type) {
+  const char *tree = tree_name(type);
+  const ed_thing_t *item = tree ? NULL : find_thing(type);
+  return item ? item->sprite : tree;
+}
+
+const char *thing_name(uint16_t type) {
+  const char *tree = tree_name(type);
+  const ed_thing_t *item = tree ? NULL : find_thing(type);
+  return item ? item->name : tree;
+}
+
 static int thing_columns(const thing_grid_t *grid, int width) {
-  return grid && grid->text_only ? 1 : MAX(1, width / THING_SIZE);
+  return grid && grid->text_only ? 1 : MAX(1, width / THING_CELL_WIDTH);
 }
 
 static int thing_cell_height(const thing_grid_t *grid) {
-  return grid && grid->text_only ? THING_LABEL_HEIGHT + 8 : THING_CELL_HEIGHT;
+  return grid && grid->text_only ? 24 : THING_CELL_HEIGHT;
 }
 
 static irect16_t thing_cell(int index, int columns, int width, int height) {
@@ -132,6 +149,21 @@ static result_t thing_grid_choose(window_t *win, const thing_grid_t *grid, int i
   if (index < 0 || index >= grid->count) return false;
   return send_message(get_root_window(win), evCommand, MAKEDWORD(win->id, btnClicked),
                       (void *)grid->tiles[index].thing);
+}
+
+// Centre a name on up to two lines, broken between words.
+static void draw_thing_label(const char *name, irect16_t box, uint32_t color) {
+  char lines[2][64];
+  int width = box.w - 4, height = text_char_height("Caption"), split = 0;
+  if (text_strwidth("Caption", name) > width)
+    for (int i = 0; name[i]; i++)
+      if (name[i] == ' ' && text_strnwidth("Caption", name, i) <= width) split = i;
+  int count = split ? 2 : 1;
+  if (split) snprintf(lines[0], sizeof(lines[0]), "%.*s", split, name);
+  text_ellipsize("Caption", name + (split ? split + 1 : 0), width, lines[count - 1], sizeof(lines[0]));
+  int y = box.y + MAX(0, (box.h - count * height) / 2);
+  for (int i = 0; i < count; i++)
+    draw_text("Caption", lines[i], box.x + (box.w - text_strwidth("Caption", lines[i])) / 2, y + i * height, color);
 }
 
 static result_t win_thing_grid(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
@@ -167,11 +199,9 @@ static result_t win_thing_grid(window_t *win, uint32_t msg, uint32_t wparam, voi
           irect16_t image = fit_sprite(item->sprite, &R(tile.x, tile.y, tile.w, THING_SIZE));
           draw_rect(item->sprite->texture, image);
         }
-        int label_y = item->sprite ? THING_SIZE : (tile.h - THING_LABEL_HEIGHT) / 2;
-        irect16_t label = R(tile.x, tile.y + label_y, tile.w, THING_LABEL_HEIGHT);
-        draw_text_clipped("Caption", item->sprite ? item->thing->sprite : item->thing->name,
-                          &label, theme_foreground_in(win, THEME_PART_ICON_CELL, state),
-                          TEXT_ALIGN_CENTER);
+        draw_thing_label(item->thing->name, grid->text_only ? tile :
+                         R(tile.x, tile.y + THING_SIZE, tile.w, THING_LABEL_HEIGHT),
+                         theme_foreground_in(win, THEME_PART_ICON_CELL, state));
       }
       return true;
     }

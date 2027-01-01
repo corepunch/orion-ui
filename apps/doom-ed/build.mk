@@ -26,7 +26,7 @@ install: $(BIN_DIR)/doom-ed$(EXE_EXT)
 
 DOOM_ED_TEST_NAMES := triangulate bbox bsp collision wad walls player
 # These tests link the editor objects directly in both test suites.
-DOOM_ED_GEOMETRY_TESTS := $(addprefix $(BIN_DIR)/test_,$(addsuffix _test$(EXE_EXT),sector_geometry sector_bsp room_edit))
+DOOM_ED_GEOMETRY_TESTS := $(addprefix $(BIN_DIR)/test_,$(addsuffix _test$(EXE_EXT),sector_geometry sector_bsp room_edit edit_tools))
 DOOM_ED_TEST_BINS := $(addprefix $(BUILD_DIR)/doom-ed/tests/,$(DOOM_ED_TEST_NAMES)) $(DOOM_ED_GEOMETRY_TESTS)
 ifeq ($(DOOM_ED_LUA),1)
 DOOM_ED_SCRIPT_TEST_SUPPORT := $(BUILD_DIR)/doom-ed/mapview/objects.o $(BUILD_DIR)/doom-ed/mapview/bsp.o $(DOOM_ED_DIR)/tests/support/script_render.c
@@ -55,6 +55,8 @@ $(DOOM_ED_GEOMETRY_TESTS): $(BIN_DIR)/test_%_test$(EXE_EXT): $(DOOM_ED_DIR)/test
 	$(CC) $(CFLAGS) $(DOOM_ED_INCLUDES) $^ -lm -o $@
 
 $(BIN_DIR)/test_room_edit_test$(EXE_EXT): $(BUILD_DIR)/doom-ed/editor/editor_sector.o $(BUILD_DIR)/doom-ed/mapview/wall_span.o
+
+$(BIN_DIR)/test_edit_tools_test$(EXE_EXT): $(addprefix $(BUILD_DIR)/doom-ed/,editor/editor_sector.o editor/editor_tools.o editor/history.o editor/play.o mapview/wall_span.o mapview/collision.o)
 
 $(BUILD_DIR)/doom-ed/tests/triangulate: $(DOOM_ED_DIR)/tests/legacy/triangulate_test.c $(BUILD_DIR)/doom-ed/mapview/sector_mesh.o
 	@mkdir -p $(@D)

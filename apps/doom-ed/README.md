@@ -34,8 +34,8 @@ sprites or textures. Object IDs were cross-checked against the
 [Strife data](https://github.com/chocolate-doom/chocolate-doom/blob/master/src/strife/info.c)
 and [actor mappings](https://github.com/ZDoom/gzdoom/blob/master/wadsrc/static/mapinfo/strife.txt).
 
-Click a map in Project to open it. Tab switches between editing and a 3D
-preview with WASD and mouse capture. Use Project → Save to store the map, spawn and resident Lua in an
+Click a map in Project to open it. Tab switches between the map and a 3D
+editing view with WASD and mouse capture. F5 [plays the map](#editing-and-play). Use Project → Save to store the map, spawn and resident Lua in an
 [.orworld project](docs/worlds/project.md). Reopen with Project → Open using the same game resources.
 The editor does not
 write WADs, run ACS, simulate the original games or play Strife conversations.
@@ -48,6 +48,26 @@ The historical manifest `reference/wads.sha256` records a different set of
 files from the old checkout (Akbar30Bill/DOOM_wads,
 `9b384dc68add3eb2f5eb7754654cafeeaea5103b`). The earlier local copy of
 `hexen.wad` was removed.
+
+## Editing and Play
+
+The Inspector toolbar holds the tools and commands. They share one
+[history](editor/history.c) of up to 100 steps for each map.
+
+| Tool or command | Use |
+| --- | --- |
+| Room | Drag a rectangle. It snaps to the grid, joins rooms it touches and takes its space from a room it lies in. Overlapping another wall is refused. |
+| Door | Click a wall with a room on each side, up to 128 units apart, or the opening between two rooms. A wide opening is narrowed with solid wall. |
+| Delete, Backspace | Delete the selection. A room takes its objects with it, and a wall between two rooms joins them. Outside walls and needed corners stay. |
+| Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z | Undo and redo, also in the 3D view. |
+| F5 | Play or stop. |
+
+In the 3D view a click paints and Alt+WASD changes heights and offsets.
+[Play](editor/play.c) cannot edit. Walls and high steps stop the player, and E
+opens doors, including locked ones. Stopping with Tab or F5 restores the map,
+inventory and player. To keep harvests, meals and trees planted by
+scripts, use the 3D view instead. Saving stops Play first. Monsters, lifts and
+switches do not run.
 
 ## Resident dialogue
 

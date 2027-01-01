@@ -229,7 +229,7 @@ void draw_editor(window_t *win, const map_data_t *map,
   overlay_t batch;
   batch.count = 0;
   viewdef_t viewdef = setup_matrix(get_editor_mvp(editor), player);
-  if (!map->num_sectors || editor->sel_mode == EditModeVertices) {
+  if (!map->num_sectors || editor->sel_mode == EditModeVertices || editor->sel_mode == EditModeRoom) {
     bind_overlay(editor);
     draw_grid(&batch, editor);
   }
@@ -253,6 +253,16 @@ void draw_editor(window_t *win, const map_data_t *map,
       mapvertex_t v = map->vertices[editor->selected.index];
       segment(&batch, v.x, v.y, x, y);
     }
+    flush_lines(&batch);
+  }
+  if (editor->sel_mode == EditModeRoom) {
+    mapvertex_t a = editor->drawing_room ? editor->room_start : editor->sn, b = editor->sn;
+    float size = 14 * editor->scale;
+    R_GpuUniform4f(ui_prog_color, 0, 1, 0, 1);
+    if (editor->drawing_room)
+      outline_box(&batch, (a.x + b.x) / 2.0f, (a.y + b.y) / 2.0f, (b.x - a.x) / 2.0f, (b.y - a.y) / 2.0f);
+    segment(&batch, b.x - size, b.y, b.x + size, b.y);
+    segment(&batch, b.x, b.y - size, b.x, b.y + size);
     flush_lines(&batch);
   }
   draw_player_icon(&batch, player);

@@ -4,9 +4,15 @@
     <form name="inspector" title="Inspector" width="300" height="360" flags="WINDOW_NOCLOSE" padding="0" spacing="0">
       <Toolbar>
         <Button name="select" icon="cursor-pointer" tooltip="Select" flags="TBSTYLE_CHECKGROUP" />
+        <Button name="room" icon="square" tooltip="Room: drag a rectangle" flags="TBSTYLE_CHECKGROUP" />
+        <Button name="door" icon="log-in" tooltip="Door: click a wall between two rooms" flags="TBSTYLE_CHECKGROUP" />
         <Button name="vertices" icon="design-pencil" tooltip="Vertices" flags="TBSTYLE_CHECKGROUP" />
         <Button name="things" icon="cube" tooltip="Things" flags="TBSTYLE_CHECKGROUP" />
         <Button name="sounds" icon="sound-high" tooltip="Sounds" flags="TBSTYLE_CHECKGROUP" />
+        <Button name="undo" icon="undo" tooltip="Undo (Ctrl+Z)" />
+        <Button name="redo" icon="redo" tooltip="Redo (Ctrl+Shift+Z)" />
+        <Button name="delete" icon="trash" tooltip="Delete the selection (Delete)" />
+        <Button name="play" icon="play" tooltip="Play or stop (F5)" />
       </Toolbar>
     </form>
 
