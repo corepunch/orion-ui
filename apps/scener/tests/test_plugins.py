@@ -64,6 +64,12 @@ assert "'sise'" in out, out
 rc, out = run('--check', scene('long', f'<model name="a" plugin="{"x" * 300}"/>'), '--time', '1')
 assert rc == 1 and 'is installed' in out, out
 
+# The character needs basemesh's files. Without them it says what is missing.
+if (Path(MODELS) / f'model_character{EXT}').exists():
+    for text, body in {'character needs the name': '', 'nobody.json': 'character="nobody"', 'without a path': 'character="../nobody"'}.items():
+        rc, out = run('--check', scene('nobody', f'<model name="a" plugin="character" {body}/>'))
+        assert rc == 1 and text in out, f'{text}: {out}'
+
 # Plugins that cannot be used are named and skipped; the good one beside them still works.
 bad = ROOT / 'models'
 library(bad, 'a_good', model_source(GOOD, '"good"'))

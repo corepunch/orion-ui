@@ -670,6 +670,14 @@ $(SCENER_MODEL_DIR)/%.$(LIB_EXT): $$(wildcard $(APPS)/scener/models/*/%.c) $(APP
 	@printf '%-8s%s\n' MODEL "$@"
 	@$(CC) $(CFLAGS) $(LIB_FLAGS) -o $@ $< -lm
 
+# The character reads JPEG drawings with the library's own sources, so it stays free of Orion too.
+# Optimised in every build, for it measures the whole drawing.
+CHARACTER_JPEG = $(JPEG_COMPONENTS:%=$(BUILD_DIR)/image-deps/jpeg/%.o)
+$(SCENER_MODEL_DIR)/model_character.$(LIB_EXT): $(wildcard $(APPS)/scener/models/character/*) $(APPS)/scener/model_plugin.h $(CHARACTER_JPEG)
+	@mkdir -p $(@D)
+	@printf '%-8s%s\n' MODEL "$@"
+	@$(CC) $(CFLAGS) -O2 $(LIB_FLAGS) -o $@ $(APPS)/scener/models/character/model_character.c $(CHARACTER_JPEG) -lm
+
 $(SCENER_PANEL_DIR)/%.$(LIB_EXT): $$(wildcard $(APPS)/scener/panels/*/%.c) $(APPS)/scener/panel.h $(wildcard orion/*.h orion/*/*.h) $(CORE_LIBS)
 	@mkdir -p $(@D)
 	@printf '%-8s%s\n' PANEL "$@"
