@@ -3,6 +3,8 @@
 
 #include "simplegl.h"
 
+#define WALKER_PROXY_JOINTS 24
+
 /* A base colour image of a model file; texture is its GL copy, made when it is first drawn. */
 struct model_image_s {
 	unsigned char *pixels;
@@ -50,6 +52,7 @@ typedef struct model_file_s {
 	model_image_t *images; int nimages;
 	model_node_t *nodes; int nnodes, *order; /* order: parents first */
 	mat4 *world; /* node matrices of the last model_pose */
+	int walkerProxyJoint[WALKER_PROXY_JOINTS], walkerProxySupported;
 	model_skin_t *skins; int nskins;
 	model_clip_t *clips; int nclips;
 	model_track_t *tracks; int ntracks, ctracks; /* the numbers channels point into, shared between them */

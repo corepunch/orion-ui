@@ -104,13 +104,19 @@ void shadow_volume_release(ShadowVolume *sv){
 	memset(sv,0,sizeof(*sv));
 }
 
-void scene_obj_update_bounds(SceneObj *o){
+static void scene_mesh_bounds(const Mesh *mesh,mat4 model,vec3 *lower,vec3 *upper){
 	vec3 lo=v3(INFINITY,INFINITY,INFINITY),hi=v3(-INFINITY,-INFINITY,-INFINITY);
-	for(int i=0;o->mesh && i<o->mesh->nverts;i++){
-		vec3 p=mat4_xform_point(o->model,o->mesh->verts[i].pos);
+	for(int i=0;mesh && i<mesh->nverts;i++){
+		vec3 p=mat4_xform_point(model,mesh->verts[i].pos);
 		lo=v3(fminf(lo.x,p.x),fminf(lo.y,p.y),fminf(lo.z,p.z)); hi=v3(fmaxf(hi.x,p.x),fmaxf(hi.y,p.y),fmaxf(hi.z,p.z));
 	}
-	o->bmin=lo; o->bmax=hi;
+	*lower=lo; *upper=hi;
+}
+
+void scene_obj_update_bounds(SceneObj *o){
+	scene_mesh_bounds(o->mesh,o->model,&o->bmin,&o->bmax);
+	SceneShadowProxy *proxy=o->shadowProxy;
+	if(proxy) scene_mesh_bounds(&proxy->mesh,o->model,&proxy->bmin,&proxy->bmax);
 }
 
 void scene_obj_world_mesh(const SceneObj *o,Mesh *out){
@@ -135,9 +141,9 @@ void scene_obj_world_mesh(const SceneObj *o,Mesh *out){
 	mesh_compute_face_normals(out);
 }
 
-int light_reaches_obj(const Light *L,const SceneObj *o){
-	if(L->isDirectional || L->range<=0 || !o->mesh || !o->mesh->nverts) return 1;
-	float dx=fmaxf(fmaxf(o->bmin.x-L->pos.x,L->pos.x-o->bmax.x),0),dy=fmaxf(fmaxf(o->bmin.y-L->pos.y,L->pos.y-o->bmax.y),0),dz=fmaxf(fmaxf(o->bmin.z-L->pos.z,L->pos.z-o->bmax.z),0);
+int light_reaches_bounds(const Light *L,vec3 lo,vec3 hi){
+	if(L->isDirectional || L->range<=0) return 1;
+	float dx=fmaxf(fmaxf(lo.x-L->pos.x,L->pos.x-hi.x),0),dy=fmaxf(fmaxf(lo.y-L->pos.y,L->pos.y-hi.y),0),dz=fmaxf(fmaxf(lo.z-L->pos.z,L->pos.z-hi.z),0);
 	return dx*dx+dy*dy+dz*dz<=L->range*L->range;
 }
 

@@ -507,7 +507,7 @@ static void shadow_cache_sync(Scene *s) {
     if (s_partScene == s && s_partRev == s->shadowRev && s_partLights == s->nlights && s_partObjs == s->nobjs) {
         if (s_partPose == s->poseRev) return;
         vcache_index_reset_moving();   /* models moved and nothing else did */
-        for (int oi = 0; oi < s->nobjs; oi++) if (s->objs[oi].mesh && s->objs[oi].mesh->moving)
+        for (int oi = 0; oi < s->nobjs; oi++) if ((s->objs[oi].mesh && s->objs[oi].mesh->moving) || (s->objs[oi].shadowProxy && s->objs[oi].shadowProxy->mesh.moving))
             for (int li = 0; li < s->nlights; li++) { shadow_part_t *p = &s_part[(size_t)li * (size_t)s->nobjs + (size_t)oi]; p->sides = p->caps = -1; }
         s_partPose = s->poseRev;
         return;
@@ -536,14 +536,15 @@ static int view_may_be_inside(vec3 sLo, vec3 sHi, vec3 eye, float reach) {
 static void prepare_shadow_part(Scene *s, int li, int oi, int zfail) {
     shadow_part_t *p = &s_part[(size_t)li * (size_t)s->nobjs + (size_t)oi];
     SceneObj *o = &s->objs[oi];
-    vcache_prepare_mesh(o->mesh);
+    Mesh *m = o->shadowProxy ? &o->shadowProxy->mesh : o->mesh;
+    vcache_prepare_mesh(m);
     if (p->sides >= 0 && (!zfail || p->caps >= 0)) return;
     const Light *L = &s->lights[li];   /* the light in the model's own space (Doom 3's localLightOrigin) */
     mat4 inv = mat4_affine_inverse(o->model);
     unsigned *ix; int sides;
-    int n = build_shadow_indices(o->mesh, mat4_xform_point(inv, L->pos), mat4_xform_dir(inv, L->dir), L->isDirectional, &ix, &sides);
-    if (p->sides < 0) p->sides = vcache_index_alloc(ix, sides, o->mesh->moving, &p->chunk, &p->first);
-    if (zfail && p->caps < 0) p->caps = vcache_index_alloc(ix + sides, n - sides, o->mesh->moving, &p->capChunk, &p->capFirst);
+    int n = build_shadow_indices(m, mat4_xform_point(inv, L->pos), mat4_xform_dir(inv, L->dir), L->isDirectional, &ix, &sides);
+    if (p->sides < 0) p->sides = vcache_index_alloc(ix, sides, m->moving, &p->chunk, &p->first);
+    if (zfail && p->caps < 0) p->caps = vcache_index_alloc(ix + sides, n - sides, m->moving, &p->capChunk, &p->capFirst);
     free(ix);
 }
 
@@ -551,7 +552,7 @@ static void prepare_shadow_part(Scene *s, int li, int oi, int zfail) {
 static void draw_shadow_part(Scene *s, int li, int oi, int zfail) {
     shadow_part_t *p = &s_part[(size_t)li * (size_t)s->nobjs + (size_t)oi];
     SceneObj *o = &s->objs[oi];
-    Mesh *m = o->mesh;
+    Mesh *m = o->shadowProxy ? &o->shadowProxy->mesh : o->mesh;
     if (p->sides <= 0 && (!zfail || p->caps <= 0)) return;
     int first;
     unsigned tex = vcache_mesh_texture(m, &first);
@@ -859,6 +860,10 @@ void render_frame(Scene *s, int w, int h, mat4 proj, mat4 view,
         if (!o->mesh || !o->mesh->nverts) continue;
         sceneLo = v3(fminf(sceneLo.x, o->bmin.x), fminf(sceneLo.y, o->bmin.y), fminf(sceneLo.z, o->bmin.z));
         sceneHi = v3(fmaxf(sceneHi.x, o->bmax.x), fmaxf(sceneHi.y, o->bmax.y), fmaxf(sceneHi.z, o->bmax.z));
+        if(o->shadowProxy){
+            sceneLo=v3(fminf(sceneLo.x,o->shadowProxy->bmin.x),fminf(sceneLo.y,o->shadowProxy->bmin.y),fminf(sceneLo.z,o->shadowProxy->bmin.z));
+            sceneHi=v3(fmaxf(sceneHi.x,o->shadowProxy->bmax.x),fmaxf(sceneHi.y,o->shadowProxy->bmax.y),fmaxf(sceneHi.z,o->shadowProxy->bmax.z));
+        }
         if (!o->renderable || rect_empty(box_screen_rect(viewProj, o->bmin, o->bmax, w, h))) continue;
         if (o->decal) {
             if (!(flags & DBG_FLAT) && screen_texture(&s->screenTextures[o->decal - 1])) decals[ndecals++] = i;
@@ -886,7 +891,7 @@ void render_frame(Scene *s, int w, int h, mat4 proj, mat4 view,
         int nlit = 0; ScreenRect litUnion = {0, 0, 0, 0};
         for (int i = 0; i < s->nobjs; i++) {
             SceneObj *o = &s->objs[i];
-            if (!o->renderable || o->unlit || !o->mesh || !o->mesh->nverts || !light_reaches_obj(L, o)) continue;
+            if (!o->renderable || o->unlit || !o->mesh || !o->mesh->nverts || !light_reaches_bounds(L, o->bmin, o->bmax)) continue;
             ScreenRect r = rect_isect(box_screen_rect(viewProj, o->bmin, o->bmax, w, h), lightRect);
             if (rect_empty(r)) continue;
             list[nlit++] = i; litUnion = rect_union(litUnion, r);
@@ -903,14 +908,17 @@ void render_frame(Scene *s, int w, int h, mat4 proj, mat4 view,
 #endif
         for (int i = 0; shadows && i < s->nobjs; i++) {
             SceneObj *o = &s->objs[i];
-            if (!o->castsShadow || !o->mesh || !o->mesh->nverts || !light_reaches_obj(L, o)) continue;
+            Mesh *shadowMesh=o->shadowProxy?&o->shadowProxy->mesh:o->mesh;
+            if (!o->castsShadow || !shadowMesh || !shadowMesh->nverts) continue;
             vec3 sLo, sHi;
-            shadow_bounds(o->bmin, o->bmax, lightLo, lightHi, lightOrigin, &sLo, &sHi);
+            vec3 casterLo=o->shadowProxy?o->shadowProxy->bmin:o->bmin,casterHi=o->shadowProxy?o->shadowProxy->bmax:o->bmax;
+            if (!light_reaches_bounds(L, casterLo, casterHi)) continue;
+            shadow_bounds(casterLo, casterHi, lightLo, lightHi, lightOrigin, &sLo, &sHi);
             ScreenRect r = rect_isect(box_screen_rect(viewProj, sLo, sHi, w, h), wk->scissor);
             if (rect_empty(r)) continue;   /* its shadow cannot reach anything on screen */
             /* z-pass relies on the caster's own depth to hide where its volume starts; an invisible caster
                (renderable="0": a shadow catcher pass) has none, so it always takes z-fail with caps */
-            caster_t c = { i, !o->renderable || view_may_be_inside(sLo, sHi, camPos, SHADOW_NEAR_REACH), r };
+            caster_t c = { i, !o->renderable || o->shadowProxy || view_may_be_inside(sLo, sHi, camPos, SHADOW_NEAR_REACH), r };
             DA_PUSH(s_cast, s_ncast, s_ccast, c);
             prepare_shadow_part(s, li, c.obj, c.zfail);
         }

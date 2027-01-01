@@ -137,6 +137,22 @@ clips = [('slide', 1, 'translation', 'LINEAR', (0, 2), X), ('jump', 1, 'translat
 walker = {'m.glb': glb(*quad(skin=True, clips=clips))}
 
 
+def walker_rig():
+    """A textured square on a named rig. Its shadow should change without changing the square."""
+    doc, blob = quad(skin=True, clips=[('step', 1, 'translation', 'LINEAR', (0, 1), [(0, .9, 0), (.3, .9, 0)])])
+    joints = [('Spine', 0, .15, 0), ('Spine2', 0, .35, 0), ('Neck', 0, .55, 0),
+              ('Head', 0, .65, 0), ('HeadTop_End', 0, .85, 0)]
+    for side, sign in [('Right', -1), ('Left', 1)]:
+        for name, x, y, z in [('Arm', .2, .5, 0), ('ForeArm', .4, .3, 0), ('Hand', .5, .1, 0),
+                              ('HandMiddle4', .55, 0, 0), ('UpLeg', .1, 0, 0), ('Leg', .1, -.4, .05),
+                              ('Foot', .1, -.82, 0), ('ToeBase', .1, -.86, .12), ('Toe_End', .1, -.86, .2)]:
+            joints.append((side + name, sign * x, y, z))
+    doc['nodes'][1] = dict(name='Hips', translation=[0, .9, 0], children=list(range(2, 2 + len(joints))))
+    doc['nodes'].extend(dict(name=name, translation=[x, y, z]) for name, x, y, z in joints)
+    doc['skins'][0]['joints'] = list(range(1, len(doc['nodes'])))
+    return {'m.glb': glb(doc, blob)}
+
+
 def centre(time, attributes, files=walker, size=False):
     with tempfile.TemporaryDirectory() as d:
         b = json.loads(subprocess.run([BIN, '--query', str(scene(d, files, attributes)), '--time', str(time)], capture_output=True, text=True).stdout)['bounds']
@@ -208,6 +224,24 @@ for i in range(40):
 for i in range(10): check({'m.glb': data[:len(data) * i // 10]})
 
 if RENDER:
+    with tempfile.TemporaryDirectory() as d:
+        def cast(files, clip, attributes):
+            path = scene(d, files, f'clip="{clip}" {attributes}')
+            path.write_text(path.read_text().replace(HEAD,
+                '<camera name="C" pos="0 80 500" look="0 80 0" ortho="350"/><sun dir="1 -1 -1"/>'
+                '<box size="500 500 2" pos="0 0 -80" color="0.8 0.8 0.8"/>').replace('ambient="1 1 1"', 'ambient="0.2 0.2 0.2"'))
+            rc, out = run('--render', path, '--time', .5, '--size', '160x160', '--format', 'png',
+                          '--supersample', '1', '--output-dir', d)
+            assert rc == 0, out
+            return Path(d, 'C.png').read_bytes()
+
+        proxy = 'shadowProxy="walker"'
+        rig = walker_rig()
+        plain = cast(rig, 'step', 'castShadow="0"')
+        assert cast(rig, 'step', proxy + ' castShadow="0"') == plain
+        assert len({plain, cast(rig, 'step', ''), cast(rig, 'step', proxy)}) == 3
+        assert cast(walker, 'slide', proxy) == cast(walker, 'slide', '')
+
     def colours(files, attributes='unlit="1" castShadow="0"'):
         with tempfile.TemporaryDirectory() as d:
             rc, out = run('--render', scene(d, files, attributes), '--size', '100x100', '--format', 'png', '--supersample', '1', '--output-dir', d + '/out')

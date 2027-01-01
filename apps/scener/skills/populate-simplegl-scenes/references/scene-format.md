@@ -778,6 +778,7 @@ A glTF 2.0 file (`.glb` or `.gltf`) with its base colour texture, such as a fini
 | `speed`   | float | 1      | Clip seconds per scene second; negative plays backwards |
 | `offset`  | float | 0      | Clip time in seconds when the scene starts. Give neighbours different ones so they don't step together |
 | `loop`    | bool | 1       | `0` holds the last pose instead of starting again |
+| `shadowProxy` | name | none | `walker` uses a joint-driven shadow mesh for an animated humanoid GLB or glTF. The default uses the original meshes. |
 
 - glTF metres become scene centimetres, so a 1.8 m character stands 180 units tall. The model keeps
   glTF's axes, Y up and front +Z. In a `<scene up="z">` turn it with `rot="90 0 0"`.
@@ -789,6 +790,11 @@ A glTF 2.0 file (`.glb` or `.gltf`) with its base colour texture, such as a fini
 - A grey vertex colour darkens the texture. A gradient on the element replaces it.
 - It casts shadows when its meshes are closed. An open mesh that the file marks as double-sided gets back
   faces and casts one too. Any other open mesh is reported and casts none.
+- For a crowd, use `<model src="characters/Worker.glb" clip="walk" shadowProxy="walker"/>`.
+  This casts one simplified silhouette from the torso, arms, legs and shoes. Clothing, hair and
+  carried items lose their individual shadow outlines. Visible geometry and SSAO stay unchanged.
+  The proxy expects the named BaseMesh skeleton in metres. Missing joints fall back to ordinary
+  mesh shadows. `castShadow="0"` disables both kinds of shadow.
 - `<gradient>` and `<map>` children apply; modifiers do not. `--export` writes the geometry and UVs without the texture.
 
 Not shown: normal, metallic-roughness and emissive maps, transparency, morph targets, points and lines; `--check`
