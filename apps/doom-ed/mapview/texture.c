@@ -44,8 +44,24 @@ void set_selected_flat_texture(const char *str) {
   memcpy(flat_cache->selected, str, sizeof(texname_t));
 }
 
-// Convenience function to get flat texture
-mapside_texture_t const *get_flat_texture(const char* name);
+static const mapside_texture_t *find_texture(const texture_cache_t *cache, const char *name) {
+  if (!cache || !name || !name[0] || (name[0] == '-' && !name[1])) return NULL;
+  for (int i = 0; i < cache->num_textures; i++)
+    if (!strncmp(cache->textures[i].name, name, sizeof(texname_t)))
+      return &cache->textures[i];
+  return NULL;
+}
+
+const mapside_texture_t *get_texture(const char *name) {
+  const mapside_texture_t *wall = find_texture(texture_cache, name);
+  return wall ? wall : find_texture(flat_cache, name);
+}
+
+const mapside_texture_t *get_flat_texture(const char *name) {
+  const mapside_texture_t *flat = find_texture(flat_cache, name);
+  return flat ? flat : find_texture(texture_cache, name);
+}
+
 result_t win_textures(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
 
 uint8_t* load_patch(void* patch_lump, int* width, int* height) {
@@ -217,7 +233,7 @@ int allocate_mapside_textures(void) {
       uint32_t offset = dir[i];
       if (offset > lump->size - 4 || lump->size - offset < 18) continue;
       const uint8_t *record = (const uint8_t *)dir + offset;
-      if (!record[0] || record[0] == '-' || get_texture((const char *)record)) continue;
+      if (!record[0] || record[0] == '-' || find_texture(texture_cache, (const char *)record)) continue;
       GLuint handle = create_texture_from_definition(record, lump->size - offset, pnames, strife);
       if (!handle) continue;
       mapside_texture_t *tex = &texture_cache->textures[texture_cache->num_textures++];
@@ -252,22 +268,6 @@ void free_texture_cache(texture_cache_t* cache) {
   cache->num_textures = 0;
 }
 
-// Get texture from cache by name
-mapside_texture_t *get_texture_from_cache(texture_cache_t* cache, const char* name) {
-  for (int i = 0; i < cache->num_textures; i++) {
-    if (strncmp(cache->textures[i].name, name, 8) == 0) {
-      return &cache->textures[i];
-    }
-  }
-  
-  return NULL;
-}
-
-// Convenience function to get texture
-mapside_texture_t const *get_texture(const char* name) {
-  return get_texture_from_cache(texture_cache, name);
-}
-
 /*
  Flat textures
  */
@@ -279,19 +279,18 @@ load_flat_texture(texname_t const floorpic)
   filelump_t *flat_lump = find_lump(floorpic);
   static mapside_texture_t tmp = {0};
   
-  // Check size - flats should be 64x64 (4096 bytes)
-  if (flat_lump->size != 4096) {
-    fprintf(stderr, "Warning: Flat %.8s has unexpected size: %d bytes\n", flat_lump->name, flat_lump->size);
-    if (flat_lump->size < 4096) return 0;
+  enum { width = 64, height = 64, pixels = width * height };
+  if (!flat_lump) return NULL;
+  const uint8_t *raw_flat = cache_lump(floorpic);
+  if (!raw_flat) return NULL;
+  // Hexen scrolling flats store the same tile twice in succession.
+  if (flat_lump->size != pixels &&
+      (flat_lump->size != 2 * pixels || memcmp(raw_flat, raw_flat + pixels, pixels))) {
+    fprintf(stderr, "Warning: Flat %.8s has unexpected size: %u bytes\n", flat_lump->name, flat_lump->size);
+    if (flat_lump->size < pixels) return NULL;
   }
-  
-  // Flats are 64x64 pixels
-  const int width = 64;
-  const int height = 64;
-  
-  // Read raw flat data (just color indices)
-  uint8_t *raw_flat = cache_lump(floorpic);
-  uint8_t *flat_data = malloc(width*height*4);
+  uint8_t *flat_data = malloc(pixels * 4);
+  if (!flat_data) return NULL;
 
   // Convert color indices to RGBA using palette
   for (int i = 0; i < width * height; i++) {
@@ -431,24 +430,6 @@ void free_flat_texture_cache(texture_cache_t* cache) {
   }
   
   cache->num_textures = 0;
-}
-
-// Get flat texture from cache by name
-mapside_texture_t const *
-get_flat_texture_from_cache(texture_cache_t* cache, const char* name) {
-  for (int i = 0; i < cache->num_textures; i++) {
-    if (strncmp(cache->textures[i].name, name, 8) == 0) {
-      return &cache->textures[i];
-    }
-  }
-  
-  return NULL;
-}
-
-// Convenience function to get flat texture
-mapside_texture_t const *
-get_flat_texture(const char* name) {
-  return get_flat_texture_from_cache(flat_cache, name);
 }
 
 char const* get_texture_name(int i) {
