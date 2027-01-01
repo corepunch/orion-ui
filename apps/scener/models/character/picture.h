@@ -12,11 +12,14 @@ enum {
 	PICTURE_GLIMPSE_LIGHT = 176,   /* a glimpse of paper is lighter than this ... */
 	PICTURE_GLIMPSE_CHROMA = 48,   /* ... and has less colour than this */
 	PICTURE_PASSES = 3,            /* box blurs that make up one Gaussian blur */
-	PICTURE_SOFT_LEVELS = 4,
 	PICTURE_RADIUS_STEPS = 64,     /* enough whole boxes for any radius that is read */
 	PICTURE_LEVEL_MAX = 32,        /* pyramid levels of the inpainting, far more than a sheet needs */
+	PICTURE_DISCS = 24,            /* discs that draw the limb between two stations */
+	PICTURE_LIMB_EDGE = 3,         /* sheet pixels around the limb that go with it */
 	PICTURE_LIMIT = 1 << 20,       /* a polygon corner beyond this is not drawn */
 };
+
+#define PICTURE_LIMB 1.12 /* the same as a share of its width */
 
 static const char PICTURE_COVER_AREA[] = "paint.covers need an area of at least three corners";
 static const char PICTURE_COVER_FILL[] = "paint.covers fill needs three colours from 0 to 255";
@@ -373,44 +376,106 @@ static bool picture_take(picture_t *picture, const sheet_t *sheet, const spec_t 
 	return ok;
 }
 
+static void picture_forget(picture_t *picture) {
+	for (int k = 0; k < PICTURE_SOFTS; k++) {
+		free(picture->soft[k].rgb);
+		picture->soft[k].rgb = NULL;
+	}
+}
+
 static void picture_free(picture_t *picture) {
+	picture_forget(picture);
 	free(picture->rgb);
 	free(picture->covered);
 	free(picture->solid);
 	free(picture->filled);
-	for (int k = 0; k < PICTURE_SOFT_LEVELS; k++) free(picture->soft[k]);
+	free(picture->behind);
+	free(picture->behind_seen);
 	memset(picture, 0, sizeof *picture);
 }
 
-/* Colour of one of the three tints at a sheet position, bilinear and as Sheet._bilinear sums it. */
-static bool picture_soft(picture_t *picture, int blur) {
-	if (picture->soft[blur]) return true;
+/* A half-open row of a filled ellipse in Pillow: its quarter is walked in half pixels, always to the nearest next step. */
+static void picture_disc(uint8_t *mask, int w, int h, int x0, int y0, int x1, int y1) {
+	const int64_t a = x1 - x0, b = y1 - y0, a2 = a * a, b2 = b * b, whole = a2 * b2;
+	if (a < 0 || b < 0) return;
+	int64_t x = a, y = b % 2, drawn = -1;
+	for (;;) {
+		if (y != drawn) {
+			for (int way = -1; way <= 1; way += 2) {
+				const int64_t row = y0 + (way * y + b) / 2, from = x0 + (a - x) / 2, to = x0 + (a + x) / 2;
+				for (int64_t c = from < 0 ? 0 : from; row >= 0 && row < h && c <= to && c < w; c++) mask[row * w + c] = 1;
+			}
+			drawn = y;
+		}
+		if (x == a % 2 && y == b) return;
+		int64_t nx = x, ny = y + 2, least = llabs(a2 * ny * ny + b2 * nx * nx - whole);
+		if (x > 1)
+			for (int k = 0; k < 2; k++) {
+				const int64_t tx = x - 2, ty = k ? y : y + 2, off = llabs(a2 * ty * ty + b2 * tx * tx - whole);
+				if (off < least) nx = tx, ny = ty, least = off;
+			}
+		x = nx, y = ny;
+		if (y > b) return;
+	}
+}
+
+static bool picture_behind(picture_t *picture, const spec_t *spec, char error[CHARACTER_ERROR]) {
 	const int w = picture->sheet->width, h = picture->sheet->height;
 	const size_t n = (size_t)w * h;
+	double path[ARM_STATIONS + 1][3];
+	if (picture->behind) return true;
+	picture->behind = malloc(sizeof(float) * 3 * n);
+	picture->behind_seen = calloc(n, 1);
+	bool ok = picture->behind && picture->behind_seen;
+	if (!ok) character_fail(error, "The drawing does not fit in memory");
+	memcpy(path, spec->side_arm, sizeof spec->side_arm);
+	memcpy(path[ARM_STATIONS], spec->side_hand, sizeof spec->side_hand);
+	for (int s = 0; ok && s < ARM_STATIONS; s++)
+		for (int k = 0; k < PICTURE_DISCS; k++) {
+			const double t = k == PICTURE_DISCS - 1 ? 1 : k * (1. / (PICTURE_DISCS - 1)), *a = path[s], *b = path[s + 1];
+			const double x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, r = (a[2] + (b[2] - a[2]) * t) * PICTURE_LIMB + PICTURE_LIMB_EDGE;
+			if (!(fabs(x) + fabs(y) + fabs(r) < PICTURE_LIMIT)) continue;
+			picture_disc(picture->behind_seen, w, h, (int)(x - r), (int)(y - r), (int)(x + r), (int)(y + r));
+		}
+	for (size_t p = 0; ok && p < n; p++) picture->behind_seen[p] = picture->solid[p] && !picture->covered[p] && !picture->behind_seen[p];
+	ok = ok && picture_inpaint(picture->rgb, picture->behind_seen, w, h, picture->behind, error);
+	if (!ok) {
+		free(picture->behind);
+		free(picture->behind_seen);
+		picture->behind = NULL, picture->behind_seen = NULL;
+	}
+	return ok;
+}
+
+/* The colours of the drawing or of its copy without the arm, blurred. NULL without memory. */
+static const uint8_t *picture_soft(picture_t *picture, bool behind, double blur) {
+	const size_t n = (size_t)picture->sheet->width * picture->sheet->height;
+	const float *from = behind ? picture->behind : picture->filled;
+	int slot = 0;
+	for (; slot < PICTURE_SOFTS && picture->soft[slot].rgb; slot++)
+		if (picture->soft[slot].blur == blur && picture->soft[slot].behind == behind) return picture->soft[slot].rgb;
+	if (slot == PICTURE_SOFTS || !from) return NULL;
 	uint8_t *bytes = malloc(3 * n), *blurred = malloc(3 * n);
-	if (!bytes || !blurred) {
-		free(bytes);
-		free(blurred);
-		return false;
+	bool ok = bytes && blurred;
+	for (size_t p = 0; ok && p < 3 * n; p++) {
+		const float v = from[p];
+		bytes[p] = (uint8_t)(!(v > 0) ? 0 : v > 255 ? 255 : v);
 	}
-	for (size_t p = 0; p < 3 * n; p++) {
-		float v = picture->filled[p];
-		v = v < 0 ? 0 : v > 255 ? 255 : v;
-		bytes[p] = (uint8_t)v;
-	}
-	bool ok = picture_blur(bytes, blurred, w, h, 3, blur);
+	ok = ok && picture_blur(bytes, blurred, picture->sheet->width, picture->sheet->height, 3, blur);
 	free(bytes);
 	if (!ok) {
 		free(blurred);
-		return false;
+		return NULL;
 	}
-	picture->soft[blur] = blurred;
-	return true;
+	picture->soft[slot].blur = blur, picture->soft[slot].behind = behind, picture->soft[slot].rgb = blurred;
+	return blurred;
 }
 
-static bool picture_sample(picture_t *picture, double x, double y, int blur, double rgb[3]) {
+static bool picture_look(picture_t *picture, double x, double y, bool behind, double blur, double rgb[3], double *seen) {
 	const int w = picture->sheet->width, h = picture->sheet->height;
-	if (blur && !picture_soft(picture, blur)) return false;
+	const uint8_t *soft = blur > 0 ? picture_soft(picture, behind, blur) : NULL;
+	const float *plain = behind ? picture->behind : picture->filled;
+	if (!soft && (blur > 0 || !plain)) return false;
 	x = x - .5, y = y - .5;
 	/* A place that is no number reads the first pixel. */
 	x = !(x >= 0) ? 0 : x > w - 1.001 ? w - 1.001 : x;
@@ -418,16 +483,16 @@ static bool picture_sample(picture_t *picture, double x, double y, int blur, dou
 	const int i = (int)y, j = (int)x;
 	const double v = y - i, u = x - j;
 	const double weight[4] = {(1 - v) * (1 - u), (1 - v) * u, v * (1 - u), v * u};
-	const int spot[4][2] = {{i, j}, {i, j + 1}, {i + 1, j}, {i + 1, j + 1}};
-	for (int c = 0; c < 3; c++) rgb[c] = 0;
-	for (int k = 0; k < 4; k++) {
-		size_t at = 3 * ((size_t)spot[k][0] * w + spot[k][1]);
-		for (int c = 0; c < 3; c++) {
-			double value = blur ? picture->soft[blur][at + c] : picture->filled[at + c];
-			rgb[c] += weight[k] * value;
-		}
-	}
+	const size_t corner = (size_t)i * w + j, spot[4] = {corner, corner + 1, corner + w, corner + w + 1};
+	rgb[0] = rgb[1] = rgb[2] = 0;
+	for (int k = 0; k < 4; k++)
+		for (int c = 0; c < 3; c++) rgb[c] += weight[k] * (soft ? soft[3 * spot[k] + c] : plain[3 * spot[k] + c]);
+	if (!seen) return true;
+	*seen = 0;
+	for (int k = 0; k < 4; k++) *seen += weight[k] * (behind ? picture->behind_seen[spot[k]] : picture->solid[spot[k]] && !picture->covered[spot[k]]);
 	return true;
 }
+
+static bool picture_sample(picture_t *picture, double x, double y, double blur, double rgb[3]) { return picture_look(picture, x, y, false, blur, rgb, NULL); }
 
 #endif

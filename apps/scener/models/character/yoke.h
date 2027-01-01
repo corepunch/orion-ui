@@ -1051,4 +1051,78 @@ static bool yoke_rings(const trunk_t *body, const arm_t *arm, const mesh_t *mesh
 	return yoke_rings_slope(body, collar, middle, low, upper, lower, nl, slope, corner, arm_list->at[0], out, error);
 }
 
+static double yoke_sign(double value) { return (value > 0) - (value < 0); }
+
+/* The chart of the trunk, as `unfold` in yoke.py sets it: the side cloth of every torso vertex takes the place of its station. */
+static bool yoke_unfold_torso(yoke_work_t *w, mesh_t *mesh, char error[CHARACTER_ERROR]) {
+	const double middle = (YOKE_TORSO_LEFT + YOKE_TORSO_RIGHT) / 2., fold = (YOKE_TORSO_TOP + YOKE_TORSO_BOTTOM) / 2.;
+	memset(w->used, 0, sizeof w->used);
+	mesh_used(mesh, GROUP_TORSO, w->used);
+	for (int i = 0; i < mesh->vertices; i++) {
+		if (!w->used[i]) continue;
+		const double x = mesh->vertex[i].chart[0], y = mesh->vertex[i].chart[1];
+		const int station = yoke_twin(w, yoke_weld(mesh, i));
+		const bool behind = y < fold;
+		const bool pick = w->torso_has[station][behind] ? behind : !behind;
+		if (!w->torso_has[station][pick]) return character_fail(error, "A face of the trunk has a station outside its rings");
+		const double across = w->torso[station][pick][0], row = w->torso[station][pick][1];
+		mesh->vertex[i].chart[0] = middle + yoke_sign(x - middle) * across;
+		mesh->vertex[i].chart[1] = row;
+	}
+	return true;
+}
+
+/* The chart of the upper sleeve: each vertex of the service arm takes the place of its station, where the sleeve has one. */
+static bool yoke_unfold_sleeve(yoke_work_t *w, mesh_t *mesh, const yoke_side_t *left, char error[CHARACTER_ERROR]) {
+	yoke_below_t below;
+	if (!yoke_below(w, mesh, &below, error) || !yoke_sleeve_chart(w, left, &below, error)) return false;
+	const double seam = (YOKE_SLEEVE_LEFT + YOKE_SLEEVE_RIGHT) / 2.;
+	memset(w->used, 0, sizeof w->used);
+	mesh_used(mesh, GROUP_SLEEVE, w->used);
+	for (int i = 0; i < mesh->vertices; i++) {
+		if (!w->used[i]) continue;
+		const int station = yoke_twin(w, yoke_weld(mesh, i));
+		const bool behind = mesh->vertex[i].chart[0] > seam && station == left->arm[0];
+		if (!w->sleeve_has[station][behind]) continue;
+		mesh->vertex[i].chart[0] = w->sleeve[station][behind][0];
+		mesh->vertex[i].chart[1] = w->sleeve[station][behind][1];
+	}
+	return true;
+}
+
+/* Lays the trunk and the upper sleeves out again for the body as it stands: `unfold` in yoke.py. Only the charts change. */
+static bool yoke_relay(yoke_work_t *w, mesh_t *mesh, const rig_t *rig, const bone_t *standing, char error[CHARACTER_ERROR]) {
+	mesh_pose(mesh, rig->bind, w->points, NULL);
+	mesh_pose(mesh, standing, w->standing, NULL);
+	for (int i = 0; i < MESH_VERTICES; i++) w->twin[i] = -1;
+	for (int i = 0; i < mesh->vertices; i++) {
+		const int weld = yoke_weld(mesh, i);
+		if (weld < 0 || weld >= MESH_VERTICES) return character_fail(error, "The base body has a weld out of range");
+		w->place[weld] = w->standing[i];
+	}
+	if (!yoke_side_build(w, mesh, 1, error) || !yoke_side_build(w, mesh, -1, error)) return false;
+	const yoke_side_t *left = &w->side[0], *right = &w->side[1];
+	if (!yoke_torso_chart(w, error)) return false;
+	for (int k = 0; k < left->orders; k++) {
+		const int r = left->order[k];
+		if (!right->has[r]) return yoke_missing(error, YOKE_RING_NAMES[r]);
+		const int n = left->count[r] < right->count[r] ? left->count[r] : right->count[r];
+		for (int j = 0; j < n; j++) w->twin[right->ring[r][j]] = left->ring[r][j];
+	}
+	for (int j = 0; j < left->arms && j < right->arms; j++) w->twin[right->arm[j]] = left->arm[j];
+	if (left->arms < 1) return character_fail(error, "The sleeve has no arm");
+	return yoke_unfold_torso(w, mesh, error) && yoke_unfold_sleeve(w, mesh, left, error);
+}
+
+/* Lays trunk and upper sleeves out again for the fitted body as it stands: `unfold` in yoke.py. */
+static bool yoke_unfold(mesh_t *mesh, const rig_t *rig, char error[CHARACTER_ERROR]) {
+	const bone_t *standing = rig_standing(rig);
+	if (!standing) return character_fail(error, "The body file has no standing pose");
+	yoke_work_t *w = calloc(1, sizeof *w);
+	if (!w) return character_fail(error, "Out of memory");
+	const bool ok = yoke_relay(w, mesh, rig, standing, error);
+	free(w);
+	return ok;
+}
+
 #endif

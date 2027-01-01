@@ -3,6 +3,9 @@
  *     character_body FOLDER NAME BEFORE EXTRA OUT
  * BEFORE is the body before the step, EXTRA holds further input under `in.`, and OUT receives what the step makes.
  * -DPART_<NAME> chooses the step and compiles nothing but what it needs. */
+#if defined(PART_CLOTHES) || defined(PART_FACES) || defined(PART_SWATCHES)
+#define WITH_PAINT
+#endif
 #ifdef PART_ALL
 #include "../../models/character/make.h"
 #else
@@ -12,10 +15,10 @@
 #include "../../models/character/sheet.h"
 #include "../../models/character/drawing.h"
 #include "../../models/character/mesh.h"
-#if defined(PART_PICTURE) || defined(PART_SECTIONS) || defined(PART_LOOPS) || defined(PART_TORSO) || defined(PART_STANCE) || defined(PART_MEASURE) || defined(PART_FOLLOW) || defined(PART_HAIR) || defined(PART_WEAR)
+#if defined(PART_PICTURE) || defined(PART_SECTIONS) || defined(PART_LOOPS) || defined(PART_TORSO) || defined(PART_STANCE) || defined(PART_MEASURE) || defined(PART_FOLLOW) || defined(PART_HAIR) || defined(PART_WEAR) || defined(WITH_PAINT)
 #include "../../models/character/picture.h"
 #endif
-#if defined(PART_SECTIONS) || defined(PART_LOOPS) || defined(PART_TORSO) || defined(PART_STANCE) || defined(PART_MEASURE) || defined(PART_FOLLOW) || defined(PART_WEAR)
+#if defined(PART_SECTIONS) || defined(PART_LOOPS) || defined(PART_TORSO) || defined(PART_STANCE) || defined(PART_MEASURE) || defined(PART_FOLLOW) || defined(PART_WEAR) || defined(PART_CLOTHES)
 #include "../../models/character/sections.h"
 #define WITH_SECTIONS
 #endif
@@ -24,14 +27,16 @@
 #endif
 #if defined(PART_PORTRAIT)
 #include "../../models/character/portrait.h"
+#include "../../models/character/crown.h"
+#include "../../models/character/limbs.h"
 #endif
-#if defined(PART_SKULL) || defined(PART_HAIR) || defined(PART_WEAR)
+#if defined(PART_FACES) || defined(PART_SKULL) || defined(PART_HAIR) || defined(PART_WEAR)
 #include "../../models/character/skull.h"
 #endif
 #if defined(PART_EARS)
 #include "../../models/character/ears.h"
 #endif
-#if defined(PART_SIMPLIFY) || defined(PART_LOOPS) || defined(PART_TORSO) || defined(PART_FOLLOW) || defined(PART_WEAR)
+#if defined(PART_UNFOLD) || defined(PART_SIMPLIFY) || defined(PART_LOOPS) || defined(PART_TORSO) || defined(PART_FOLLOW) || defined(PART_WEAR)
 #include "../../models/character/yoke.h"
 #endif
 #if defined(PART_TORSO) || defined(PART_STANCE) || defined(PART_FOLLOW)
@@ -48,6 +53,22 @@
 #endif
 #if defined(PART_HAIR) || defined(PART_WEAR)
 #include "../../models/character/hair.h"
+#endif
+#if defined(PART_RELAX)
+#include "../../models/character/relax.h"
+#endif
+#if defined(WITH_PAINT) || defined(PART_CANVAS)
+#include "../../models/character/canvas.h"
+#endif
+#if defined(WITH_PAINT)
+#include "../../models/character/stand.h"
+#endif
+#if defined(PART_CLOTHES)
+#include "../../models/character/clothes.h"
+#elif defined(PART_FACES)
+#include "../../models/character/faces.h"
+#elif defined(PART_SWATCHES)
+#include "../../models/character/swatches.h"
 #endif
 #endif
 
@@ -153,6 +174,23 @@ static void put_places(const char *name, const places_t *places) {
 	put(label, "f8", places->place, 3 * places->count);
 }
 
+#if defined(WITH_PAINT) || defined(PART_ALL)
+/* Every painter starts on an atlas of this colour, which shows what it leaves alone. */
+static atlas_t unpainted(int width) {
+	static const uint8_t UNPAINTED[3] = {255, 0, 255};
+	atlas_t atlas = {width, malloc((size_t)width * width * 3)};
+	for (int i = 0; i < width * width; i++) memcpy(atlas.rgb + 3 * i, UNPAINTED, 3);
+	return atlas;
+}
+
+static void put_atlas(atlas_t *atlas) {
+	char name[STORE_NAME];
+	snprintf(name, sizeof name, "atlas.%d", atlas->width);
+	put(name, "u1", atlas->rgb, atlas->width * atlas->width * 3);
+	free(atlas->rgb);
+}
+#endif
+
 #ifndef PART_ALL
 /* What the drawing gives. Only what the part needs is taken. */
 static spec_t spec;
@@ -196,6 +234,14 @@ static void run(const store_t *extra) {
 	}
 	for (size_t i = 0; i < n; i++) light[i] = (uint8_t)((sheet.rgb[3 * i] * 19595u + sheet.rgb[3 * i + 1] * 38470u + sheet.rgb[3 * i + 2] * 7471u + 0x8000) >> 16);
 	if (!picture_blur(light, grey, sheet.width, sheet.height, 1, .8)) exit(1);
+	TRY(picture_behind(&picture, &spec, error));
+	put("picture.behindSeen", "u1", picture.behind_seen, (int)n);
+	double (*look)[4] = malloc(sizeof *look * count / 2);
+	for (int i = 0; i < count / 2; i++) TRY(picture_look(&picture, spots[2 * i], spots[2 * i + 1], true, .9, look[i], &look[i][3]));
+	put("picture.behind", "f8", look, 2 * count);
+	for (int i = 0; i < count / 2; i++) TRY(picture_look(&picture, spots[2 * i], spots[2 * i + 1], false, .27, look[i], &look[i][3]));
+	put("picture.fine", "f8", look, 2 * count);
+	free(look);
 	put("picture.grey", "u1", grey, (int)n);
 	free(rgb), free(grey), free(light), free(some), free(filled);
 }
@@ -253,6 +299,7 @@ static void run(const store_t *extra) {
 
 #if !defined(PART_PICTURE) && !defined(PART_SECTIONS)
 static mesh_t *mesh;
+static char fit[64] = "body";
 static rig_t rig;
 #endif
 
@@ -276,19 +323,24 @@ static void put_wear(const wear_t *parts, int count) {
 #ifdef PART_ALL
 int main(int argc, char **argv) {
 	if (argc != 6) return 2;
-	/* The curls wait for the chart of the finished body, so the comparison ends before them. */
+	/* As body_make, but with both atlases, and painted on a colour that shows what stays empty. */
 	sources_t sources = {0};
 	body_t *body = calloc(1, sizeof *body), *whole = NULL;
-	bool good = body && sources_take(&sources, argv[1], argv[2], argv[3], error) && make_shape(body, &sources, error);
+	atlas_t atlas[2] = {unpainted(256), unpainted(512)}, made = {256, NULL};
+	bool good = body && sources_take(&sources, argv[1], argv[2], argv[3], error) && make_shape(body, &sources, error) && make_sound(body, argv[2], error);
+	for (int i = 0; i < 2; i++) good = good && make_paint(body, &sources, &atlas[i], error);
+	good = good && hair_grow(&body->mesh, &body->rig, &sources.skull, &sources.picture, error);
 	sources_free(&sources);
-	if (good) good = (whole = body_make(argv[1], argv[2], argv[3], error)) != NULL;
+	if (good) good = (whole = body_make(argv[1], argv[2], argv[3], &made, error)) != NULL;
 	body_free(whole);
-	if (!good) body_free(body);
+	free(made.rgb);
+	if (!good) body_free(body), free(atlas[0].rgb), free(atlas[1].rgb);
 	TRY(good);
 	TRY(out_file = fopen(argv[5], "wb"));
 	fwrite(STORE_MAGIC, 1, sizeof STORE_MAGIC, out_file);
 	put_mesh(&body->mesh, &body->rig);
 	put_wear(body->wear, body->worn);
+	put_atlas(&atlas[0]), put_atlas(&atlas[1]);
 	fclose(out_file);
 	body_free(body);
 	return 0;
@@ -306,13 +358,16 @@ static void grow(void) {
 #ifdef PART_CUTS
 static void run(const store_t *extra, const store_t *before) {
 	(void)before;
-	TRY(cuts_cut(mesh, &rig, &spec, *input(extra, "in.hem", NULL), error));
+	TRY(cuts_cut(mesh, &rig, &spec, *input(extra, "in.hem", NULL), NULL, error));
 	put_mesh(mesh, &rig);
 }
 #elif defined(PART_PORTRAIT)
 static void run(const store_t *extra, const store_t *before) {
-	TRY(cuts_cut(mesh, &rig, &spec, *input(extra, "in.hem", NULL), error));
+	static double rows[MESH_VERTICES];
+	TRY(cuts_cut(mesh, &rig, &spec, *input(extra, "in.hem", NULL), rows, error));
+	TRY(limbs_lay(mesh, &rig, before, fit, rows, error));
 	TRY(portrait_fit(mesh, &rig, before, &spec, error));
+	TRY(crown_even(mesh, &rig, error));
 	put_mesh(mesh, &rig);
 }
 #elif defined(PART_SKULL)
@@ -422,6 +477,99 @@ static void run(const store_t *extra, const store_t *before) {
 	TRY(follow_outline(mesh, &rig, &arm, *input(before, "in.hair", NULL), error));
 	put_mesh(mesh, &rig);
 }
+#elif defined(PART_UNFOLD)
+static void run(const store_t *extra, const store_t *before) {
+	(void)extra, (void)before;
+	TRY(yoke_unfold(mesh, &rig, error));
+	put_mesh(mesh, &rig);
+}
+#elif defined(PART_RELAX)
+static void run(const store_t *extra, const store_t *before) {
+	(void)extra, (void)before;
+	static double around[MESH_VERTICES];
+	TRY(relax_body(mesh, &rig, around, error));
+	put_mesh(mesh, &rig);
+	put("around", "f8", around, mesh->vertices);
+}
+#elif defined(PART_CANVAS)
+static plane_t plane_from(const double *values, int width, int height, int channels) {
+	plane_t plane;
+	TRY(plane_make(&plane, width, height, channels, error));
+	for (int i = 0; i < width * height * channels; i++) plane.at[i] = (float)values[i];
+	return plane;
+}
+
+static void put_plane(const char *name, const plane_t *plane) {
+	put(name, "f4", plane->at, plane->width * plane->height * plane->channels);
+}
+
+static void run(const store_t *extra, const store_t *before) {
+	(void)before;
+	enum { FINE = 4, CHANNELS = 4, STEPS = 3 };
+	const box_t box = box_times((box_t){3, 5, 43, 37}, FINE);
+	const int w = box.right - box.left, h = box.bottom - box.top;
+	int count, panels[2 * GROUPS][4];
+	const int32_t *faces = store_get(extra, "in.faces", "i4", &count);
+	const double *colours = input(extra, "in.colours", NULL), *facings = input(extra, "in.facings", NULL);
+	plane_t found, colour[VIEWS], facing[VIEWS], out;
+	uint8_t *mask;
+	TRY(faces && canvas_raster((const double (*)[2])input(extra, "in.uv", NULL), input(extra, "in.values", NULL), CHANNELS, (const int (*)[3])faces, count / 3, box, &found, &mask, error));
+	put_plane("canvas.raster", &found);
+	put("canvas.mask", "u1", mask, w * h);
+	TRY(plane_soften(&found, 2.4, error));
+	put_plane("canvas.soft", &found);
+	for (int v = 0; v < VIEWS; v++) colour[v] = plane_from(colours + 3 * v * w * h, w, h, 3), facing[v] = plane_from(facings + v * w * h, w, h, 1);
+	plane_t gentle = plane_from(input(extra, "in.gentle", NULL), w, h, 1);
+	const plane_t *const colour_at[] = {&colour[0], &colour[1], &colour[2]}, *const facing_at[] = {&facing[0], &facing[1], &facing[2]};
+	TRY(plane_join(colour_at, facing_at, VIEWS, mask, FINE, &gentle, &out, error));
+	put_plane("canvas.mild", &out);
+	plane_free(&out);
+	TRY(plane_join(colour_at, facing_at, VIEWS, mask, FINE, NULL, &out, error));
+	put_plane("canvas.join", &out);
+	TRY(plane_shrink(&out, &mask, FINE, error));
+	put_plane("canvas.small", &out);
+	put("canvas.cover", "u1", mask, out.width * out.height);
+	TRY(plane_spread(&out, mask, STEPS, error));
+	put_plane("canvas.wide", &out);
+	put("canvas.reached", "u1", mask, out.width * out.height);
+	for (int i = 0; i < 2 * GROUPS; i++) {
+		const box_t p = canvas_panel((group_t)(i % GROUPS), i < GROUPS ? 256 : 512);
+		memcpy(panels[i], &p, sizeof p);
+	}
+	put("canvas.panels", "i4", panels, 8 * GROUPS);
+	for (int v = 0; v < VIEWS; v++) plane_free(&colour[v]), plane_free(&facing[v]);
+	plane_free(&gentle), plane_free(&found), plane_free(&out);
+	free(mask);
+}
+#elif defined(WITH_PAINT)
+static void run(const store_t *extra, const store_t *before) {
+	(void)extra, (void)before;
+#ifdef PART_CLOTHES
+	store_t base;
+	TRY(store_read(&base, getenv("CHARACTER_BASE"), error));
+	const double *around = input(before, "around", NULL);
+#elif defined(PART_FACES)
+	skull_t skull;
+	TRY(skull_take(&skull, &sheet, &spec, 1, error));
+#endif
+	for (int width = 256; width <= 512; width *= 2) {
+		atlas_t atlas = unpainted(width);
+#ifdef PART_CLOTHES
+		TRY(clothes_paint(&atlas, mesh, &rig, &arm, &picture, &base, around, error));
+#elif defined(PART_FACES)
+		TRY(faces_paint(&atlas, mesh, &rig, &skull, &drawn, &picture, error));
+#else
+		TRY(swatches_paint(&atlas, mesh, &rig, &spec, &picture, error));
+#endif
+		put_atlas(&atlas);
+		picture_forget(&picture);
+	}
+#ifdef PART_CLOTHES
+	store_free(&base);
+#elif defined(PART_FACES)
+	skull_free(&skull);
+#endif
+}
 #elif defined(PART_HAIR)
 static void run(const store_t *extra, const store_t *before) {
 	(void)extra, (void)before;
@@ -466,7 +614,6 @@ int main(int argc, char **argv) {
 #if defined(PART_PICTURE) || defined(PART_SECTIONS)
 	run(&extra);
 #else
-	char fit[64] = "body";
 	if (!store_get(&before, "body.starts", "i4", &(int){0})) {
 		const json_t *garment = json_get(spec.json, "garment");
 		snprintf(fit, sizeof fit, "%s-%s", json_get(garment, "style")->string, json_get(garment, "hemFit")->string);

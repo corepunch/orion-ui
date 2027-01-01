@@ -5,13 +5,15 @@
     cd BASEMESH; python UI/apps/scener/tests/test_character_body.py PART [NAME...]
     cd BASEMESH; python UI/apps/scener/tests/test_character_body.py damaged       broken specifications and base files, under sanitizers
 
-PART is one of picture sections cuts portrait skull ears simplify loops torso stance measure apply follow hair wear, or `all` for
-the whole way from the base body to the curls. Those depend on the chart, which the plugin does not lay out yet. Every other part starts from what Python had before it. The records lie in basemesh's build/characters.
+PART is one of picture sections cuts portrait skull ears simplify loops torso stance measure apply follow unfold relax canvas clothes
+faces swatches hair wear, or `all` for the whole way from the base body to the curls and the painted atlas. Every other part starts from what Python had before it. The records lie in basemesh's build/characters.
 """
-import json, math, os, random, subprocess, sys, tempfile
+import json, math, os, pickle, random, subprocess, sys, tempfile
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from dataclasses import asdict
 from pathlib import Path
+from threading import Lock
+from unittest import mock
 
 sys.path.insert(0, os.getcwd())
 sys.dont_write_bytecode = True
@@ -21,15 +23,23 @@ from tools.characters import bodyfile as base, specs
 UI = Path(__file__).resolve().parents[3]
 STATES = specs.ROOT/'build'/'characters'/'states'
 WORKERS = 3
+PATCHED = Lock()                         # the checks are threads, and one of them replaces functions of basemesh
 # Scener builds many characters in one process, so nothing may rely on fresh memory being empty.
+os.environ['CHARACTER_BASE'] = str(base.PATH)
 os.environ['ASAN_OPTIONS'] = 'max_malloc_fill_size=2000000000:malloc_fill_byte=190'
 FRAMES = dict(idle=(0, 40), walk=range(38), jump=(0, 30))
 # The step whose result a part starts from, and what it is compared in.
 BEFORE = dict(picture='base', sections='base', cuts='base', portrait='base', skull='portrait', ears='skull', simplify='ears', loops='apply', torso='apply',
-              stance='apply', measure='simplify', apply='simplify', follow='apply', hair='relax', wear='relax', all='base')
+              stance='apply', measure='simplify', apply='simplify', follow='apply', hair='relax', wear='relax', canvas='base', unfold='follow', relax='unfold',
+              clothes='relax', faces='relax', swatches='relax', all='base')
 PLACE, SHARE, TEXEL = 1e-6, 2e-6, 1e-4   # metres, weights and directions, texels
-LOOSE = {'picture.filled': 2e-2, 'mesh.normal': 2e-4, 'mesh.chart': TEXEL, 'wear.normal': 1e-4}
-DOME = .0611                             # metres under the top of the head, see landmarks.crown_uv
+LOOSE = {**{f'canvas.{k}': 2e-3 for k in ('raster', 'soft', 'join', 'mild', 'small', 'wide')}, 'around': TEXEL, 'picture.filled': 2e-2, 'mesh.normal': 2e-4, 'mesh.chart': TEXEL, 'wear.normal': 1e-4}
+SIZES = 256, 512                         # atlases
+LEVELS, STRAY, FAR = 1, 5e-4, 24         # levels a pixel may differ, the share that may differ by more, and by how much
+HAND = 8                                 # levels for hands: Python rounds them twice before it tints them, the plugin not at all
+WORSE, TINT = 1.25, 4.                   # share of more strain, and levels on the average triangle, see finished()
+CURL = 3e-3                              # metres
+UNPAINTED = 255, 0, 255                  # what the painters find on the atlas, to see what they leave alone
 SPOILT = 240
 GROUPS = 'torso', 'trousers', 'service-arm', 'ankle', 'shoe', 'sole', 'cuff', 'hand', 'head', 'neck'
 
@@ -74,6 +84,8 @@ def drawn_parts(name):
     spots = np.random.default_rng(3).uniform((-3, -3), (art.width+3, art.height+3), (400, 2))
     soft = {f'picture.blur.{k}': np.stack([art.sample(x, y, blur=k)[0] for x, y in spots]) for k in range(4)}
     picture = {'picture.covered': art.covered, 'picture.solid': art.solid, 'picture.rgb': art.rgb[::5, ::7].copy(), 'picture.filled': art.filled[::5, ::7].astype('f4'), 'in.spots': spots, **soft}
+    x, y = spots.T
+    picture.update({'picture.behind': np.column_stack(art.sample(x, y, behind=True, blur=.9)), 'picture.behindSeen': art.behind_seen, 'picture.fine': np.column_stack(art.sample(x, y, blur=.27))})
     from PIL import Image, ImageFilter
     grey = art.image.convert('L').filter(ImageFilter.GaussianBlur(.8))
     picture['picture.grey'] = np.asarray(grey)
@@ -96,9 +108,52 @@ def drawn_parts(name):
     return picture, lines, drawn
 
 
+def painted(name, folder, baked, skin, groups, anchors, save):
+    """What each painter leaves on an empty atlas, and all of them one after the other."""
+    from PIL import Image
+    from tools.characters import accessories, garments, heads, sheets
+    painters = dict(clothes=lambda image: garments.paint(name, skin, groups, image), faces=lambda image: heads.paint(name, skin, groups, image, anchors['chin']),
+                    swatches=lambda image: accessories.paint(name, skin, groups, image, folder))
+    found = {part: {} for part in (*painters, 'atlas')}
+    for size in SIZES:
+        empty, hand = Image.new('RGB', (size, size), UNPAINTED), tuple(map(int, sheets.panel('hand', size)))
+        # Only the hands keep something of what was there before.
+        empty.paste(baked[size].crop(hand), hand)
+        whole = empty.copy()
+        for part, paint in painters.items():
+            image = empty.copy() if part == 'clothes' else Image.new('RGB', (size, size), UNPAINTED)
+            paint(image)
+            found[part][f'atlas.{size}'] = np.asarray(image)
+            paint(whole)
+        found['atlas'][f'atlas.{size}'] = np.asarray(whole)
+    for part, values in found.items():
+        save(part, values)
+
+
+def canvas():
+    """The helpers of sheets.py on charts of chance."""
+    from tools.characters import sheets
+    rng = np.random.default_rng(5)
+    box, fine = np.array([3, 5, 43, 37]), 4
+    uv = rng.uniform((0, 0), (190, 160), (40, 2))
+    faces, values = np.array([rng.choice(40, 3, replace=False) for _ in range(26)]), rng.normal(0, 90, (40, 4))
+    found, mask = sheets.raster(uv, faces, values, box*fine)
+    h, w = mask.shape
+    hills = lambda n: sheets.soften(rng.uniform(0, 1, (h, w, n)), 9)*14-6.5
+    colours, facings, gentle = [hills(3)*120+120 for _ in range(3)], [hills(1)[..., 0] for _ in range(3)], np.clip(hills(1), 0, 1)
+    joined, mild = sheets.join(colours, facings, mask, fine), sheets.join(colours, facings, mask, fine, gentle)
+    small, cover = sheets.shrink(joined, mask, fine)
+    wide, reached = sheets.spread(small, cover, 3)
+    given = {'in.uv': uv, 'in.faces': faces.astype('i4'), 'in.values': values, 'in.colours': np.stack(colours), 'in.facings': np.stack(facings), 'in.gentle': gentle}
+    return {**given, 'canvas.raster': found, 'canvas.mask': mask.astype('u1'), 'canvas.soft': sheets.soften(found, 2.4), 'canvas.join': joined, 'canvas.mild': mild,
+            'canvas.small': small, 'canvas.cover': cover.astype('u1'), 'canvas.wide': wide, 'canvas.reached': reached.astype('u1'),
+            'canvas.panels': np.array([sheets.panel(k, size) for size in SIZES for k in GROUPS]).astype('i4')}
+
+
 def record(name, out=STATES):
     """Run basemesh's own steps and save what each leaves behind."""
     import contextlib, io
+    from PIL import Image
     from dataclasses import replace
     from src.harbor_district import pipeline
     from src.harbor_district.wardrobe import Wardrobe
@@ -109,6 +164,7 @@ def record(name, out=STATES):
     def save(step, values):
         base.write(folder/f'{step}.bin', values)
     spec = specs.load(name)
+    save('canvas', canvas())
     for part, values in zip(('picture', 'sections', 'drawn'), drawn_parts(name)):
         save(part, values)
     for module, function in ((yoke, 'holds'), (yoke, 'rings'), (torso, 'rings'), (torso, 'sleeve'), (torso, 'stance')):
@@ -119,7 +175,8 @@ def record(name, out=STATES):
         character = base._prepared(Wardrobe(work, joined_hands=True), tracks, spec['garment'])
         character.material.skin = cuts.cut(character.skin, tracks, name)
         face = heads.portrait(name, work, character.panels)
-        skin, _, weld, groups, chart = character.pixels(256, master=work/'Source.png', work=work, portrait=face)
+        skin, _, weld, groups, chart = character.pixels(256, master=work/'Source.png', work=work, portrait=face, masters=work/'masters')
+        baked = {size: Image.open(path).convert('RGB') for size, path in zip(SIZES, (work/'pixels.png', work/'masters'/'Atlas-512.png'))}
     skin, anchors = landmarks.depth(character, skin, face, spec['head']['side']['ear'][0], {})
     skin, weld, chart = landmarks.close_lips(skin, tracks, groups, weld, chart, anchors)
     skin, weld, chart = landmarks.crease_edges(skin, tracks, groups, weld, chart, anchors)
@@ -158,8 +215,11 @@ def record(name, out=STATES):
     save('apply', applied)
     save('follow', now())
     chart = yoke.unfold(skin, groups, weld, chart)
+    save('unfold', now())
     skin, chart = chart_relax.body(skin, tracks, groups, chart, anchors['chin'])
-    save('relax', now())
+    save('relax', now(**{'around': np.asarray(skin.around, float)}))
+    (folder/'python.pickle').write_bytes(pickle.dumps((skin, groups, weld, chart, anchors)))
+    painted(name, folder, baked, skin, groups, anchors, save)
     props = accessories.parts(skin, name, anchors['chin'])
     worn = {'wear.count': [len(props)]}
     for i, p in enumerate(props):
@@ -186,8 +246,9 @@ def program(part, out, checked=True):
 
 
 EXPECTED = dict(picture='picture', sections='sections', cuts='portrait', portrait='portrait', skull='skull', ears='ears', simplify='simplify', loops='apply', torso='apply',
-                stance='apply', measure='simplify', apply='apply', follow='follow', hair='hair', wear='wear', all='relax')
-KEYS = dict(picture=('picture.',), sections=('trunk.', 'arm.'), loops=('loops.', 'holds.'), torso=('torso.', 'sleeve.'), stance=('stance.',), measure=('build',), wear=('wear.',))
+                stance='apply', measure='simplify', apply='apply', follow='follow', hair='hair', wear='wear', canvas='canvas', unfold='unfold', relax='relax', clothes='clothes', faces='faces', swatches='swatches', all='hair')
+KEYS = dict(picture=('picture.',), sections=('trunk.', 'arm.'), loops=('loops.', 'holds.'), torso=('torso.', 'sleeve.'), stance=('stance.',), measure=('build',), wear=('wear.',), canvas=('canvas.',),
+            clothes=('atlas.',), faces=('atlas.',), swatches=('atlas.',))
 
 
 def far(key, want, got, part):
@@ -197,7 +258,7 @@ def far(key, want, got, part):
         return math.inf
     if not want.size:
         return 0.
-    exact = key.startswith(('faces.', 'section.', 'anchor.', 'mesh.weld', 'picture.solid', 'picture.covered', 'picture.grey', 'ears.', 'trunk.moved')) or key.endswith(('.at', '.count', '.joint', '.face'))
+    exact = key.startswith(('faces.', 'section.', 'anchor.', 'mesh.weld', 'picture.solid', 'picture.covered', 'picture.grey', 'ears.', 'trunk.moved', 'canvas.mask', 'canvas.cover', 'canvas.reached', 'canvas.panels', 'picture.behindSeen')) or key.endswith(('.at', '.count', '.joint', '.face'))
     usual = SHARE if key in ('body.weight', 'mesh.shade', 'build', 'holds.shares') else 1e-3 if key.startswith('picture') else 1e-7 if key.startswith(('trunk', 'arm', 'skull')) else PLACE
     allowed = 0 if exact else LOOSE.get(key.replace('normals', 'normal'), LOOSE.get(key[:5]+key[6:] if key[:5] == 'wear.' else key, usual))
     if key.startswith('wear.') and key.endswith('normal'):
@@ -206,40 +267,112 @@ def far(key, want, got, part):
     return 0. if apart <= allowed else apart/max(allowed, 1e-300) if allowed else math.inf
 
 
-def compare(part, want, got):
+def compare(part, want, got, name=''):
     """Lines about everything that differs, and how many numbers were compared."""
-    prefixes = KEYS.get(part, ('mesh.', 'faces.', 'section.', 'anchor.', 'rig.', 'body.starts', 'body.joint', 'body.weight', *(('skull.',) if part == 'skull' else ()), *(('wear.', ) if part == 'all' else ())))
+    prefixes = KEYS.get(part, ('mesh.', 'faces.', 'section.', 'anchor.', 'rig.', 'body.starts', 'body.joint', 'body.weight', *(('skull.',) if part == 'skull' else ()), *(('wear.', 'atlas.') if part == 'all' else ()), *(('around',) if part == 'relax' else ())))
     bad, seen = [], 0
     worn = None
     if part in ('cuts', 'portrait'):
-        head = np.unique(np.concatenate([want['faces.head'], want['faces.neck']]))
-        worn = np.setdiff1d(np.arange(len(want['mesh.weld'])), head)
-        # Python also evens out the chart of the dome here. In the plugin that belongs to the charts of the whole body.
-        height = want['mesh.points'].reshape(-1, 3)[:, 1]
-        low = head[height[head] < height.max()-DOME]
+        worn = np.setdiff1d(np.arange(len(want['mesh.weld'])), np.concatenate([want['faces.head'], want['faces.neck']]))
     for key in sorted(k for k in want if k.startswith(prefixes)):
         if key not in got:
             bad.append(f'{key} is missing')
             continue
         a, b = want[key], got[key]
         # Only the body is finished by the cuts. The head gets its normals from the skull, and the clothes their chart later on.
-        if worn is not None and key in ('mesh.points', 'mesh.normals', 'mesh.chart') and a.size == b.size:
-            rows = worn if part == 'cuts' or key == 'mesh.normals' else low if key == 'mesh.chart' else np.arange(len(want['mesh.weld']))
-            a, b = a.reshape(len(want['mesh.weld']), -1)[rows], b.reshape(len(want['mesh.weld']), -1)[rows]
+        if worn is not None and (key == 'mesh.normals' or part == 'cuts' and key == 'mesh.points') and a.size == b.size:
+            a, b = a.reshape(len(want['mesh.weld']), -1)[worn], b.reshape(len(want['mesh.weld']), -1)[worn]
+        # The trunk is laid out once more when the body is fitted. Until then only the side of every point counts.
+        if part == 'portrait' and key == 'mesh.chart':
+            rows = np.setdiff1d(np.arange(len(a)//2), want['faces.torso'])
+            a, b = a.reshape(-1, 2)[rows], b.reshape(-1, 2)[rows]
         # The records keep a few frames of every take.
         take = key.removeprefix('rig.take.')
         if BEFORE[part] == 'base' and take in FRAMES:
             frames = np.asarray(FRAMES[take])
             b = b.reshape(-1, a.size//len(frames))[frames].ravel()
-        if part == 'cuts' and key == 'mesh.chart' or part == 'all' and key in ('mesh.chart', 'mesh.weld'):
+        if part == 'cuts' and key == 'mesh.chart':
             continue
         seen += a.size
+        # Curls rise from places on the chart of the head, see finished(). They come last.
+        if part == 'all' and key in ('mesh.points', 'mesh.normals') and a.size == b.size:
+            body = 3*len(base.read(STATES/name/'relax.bin')['mesh.weld'])
+            if key == 'mesh.points' and np.abs(a[body:]-b[body:]).max(initial=0) > CURL:
+                bad.append(f'a curl lies {np.abs(a[body:]-b[body:]).max()*1000:.1f} mm away')
+            a, b = a[:body], b[:body]
+        if part == 'all' and key == 'mesh.chart' or key.startswith('atlas.') and part == 'all':
+            continue
+        if key.startswith('atlas.'):
+            bad += painting(key, a, b)
+            continue
         apart = far(key, a, b, part)
         if apart > 0:
             where = int(np.nanargmax(np.abs(np.asarray(a, float)-np.asarray(b, float)))) if a.shape == b.shape else None
             detail = f'sizes {a.size} and {b.size}' if where is None else f'at {where} of {a.size}: Python {np.ravel(a)[where]:.9g}, C {np.ravel(b)[where]:.9g}, {int((np.abs(np.asarray(a, float)-np.asarray(b, float)) > 1e-5).sum())} by more than 1e-5'
             bad.append(f'{key}: {detail}')
     return bad, seen
+
+
+def painting(key, want, got):
+    """Python cuts colours off to whole levels, so one level is rounding. A few pixels may fall on the other side of a cut."""
+    if want.size != got.size:
+        return [f'{key}: sizes {want.size} and {got.size}']
+    size = int(key.partition('.')[2])
+    a, b = (v.reshape(size, size, 3).astype(int) for v in (want, got))
+    empty = [(v == UNPAINTED).all(-1) for v in (a, b)]
+    apart = np.abs(a-b).max(-1)
+    from tools.characters import sheets
+    l, t, r, low = sheets.panel('hand', size)
+    hand = apart[t:low, l:r]
+    hand[hand <= HAND] = 0
+    # The edge of the trousers spills into the first column of the hand, and how far depends on their fit. The base file has one fit.
+    hand[:, 0] = 0
+    off, lost = apart > LEVELS, (empty[0] != empty[1]).sum()
+    if not lost and off.sum() <= STRAY*size*size and apart.max() <= FAR:
+        return []
+    y, x = np.unravel_index(apart.argmax(), apart.shape)
+    panels = {k: int(off[t:b, l:r].sum()) for k in GROUPS for l, t, r, b in [sheets.panel(k, size)] if off[t:b, l:r].any()}
+    return [f'{key}: {off.sum()} pixels differ by more than {LEVELS}, most by {apart.max()} at column {x}, row {y}: Python {a[y, x]}, C {b[y, x]}. By panel {panels}. {lost} painted by one only']
+
+
+def worn(chart, atlas, faces):
+    """Mean colour of every triangle, read from the atlas between its corners."""
+    size = atlas.shape[0]
+    shares = np.array([(a, b, 6-a-b) for a in range(1, 5) for b in range(1, 6-a)])/6
+    spots = np.einsum('sc,fck->fsk', shares, chart[faces])*size/256
+    column, row = np.moveaxis(np.clip(spots.astype(int), 0, size-1), -1, 0)
+    return atlas[row, column].astype(float).mean(1)
+
+
+def strain(name, chart):
+    """What the relaxation makes smaller, for every panel it may change."""
+    from tools.characters import chart_relax
+    skin, groups, _, _, anchors = pickle.loads((STATES/name/'python.pickle').read_bytes())
+    found = []
+    with PATCHED, mock.patch.object(chart_relax, '_descend', lambda cost, xy, free, **_: (found.append(cost(xy)[0]), xy)[1]), \
+            mock.patch.object(chart_relax.ring_mesh, 'pack', lambda *_: None):
+        for panel in chart_relax.FREE:
+            wish = chart_relax._wish(np.asarray(skin.pose('bind')[0]), groups[panel], anchors['chin']) if panel == 'head' else 1.
+            chart_relax.relax(skin, None, groups[panel], chart, panel, wish)
+    return dict(zip(chart_relax.FREE, found[1::2]))
+
+
+def finished(name, want, got):
+    """The painted body as it is seen. The relaxation ends in a flat valley, where a ten-thousandth of a millimetre on the body
+    moves Python's own chart by many texels. So colours are compared on the surface, and charts by their strain."""
+    bad = []
+    charts = [v['mesh.chart'].reshape(-1, 2) for v in (want, got)]
+    before = len(base.read(STATES/name/'relax.bin')['mesh.weld'])
+    ours, python = strain(name, charts[1][:before]), strain(name, charts[0][:before])
+    bad += [f'chart of {k}: strain {ours[k]:.4g}, Python {python[k]:.4g}' for k in ours if not ours[k] <= python[k]*WORSE]
+    for size in SIZES:
+        images = [v[f'atlas.{size}'].reshape(size, size, 3) for v in (want, got)]
+        for group in GROUPS:
+            faces = want['faces.'+group].reshape(-1, 3)
+            apart = np.abs(worn(charts[0], images[0], faces)-worn(charts[1], images[1], faces)).max(-1)
+            if apart.mean() > TINT or os.environ.get('SHOW'):
+                bad.append(f'atlas.{size} on {group}: {apart.mean():.2f} levels apart on average, {np.percentile(apart, 95):.1f} at the 95th percentile, most {apart.max():.0f}')
+    return bad
 
 
 def check(job):
@@ -255,6 +388,10 @@ def check(job):
         want.update(base.read(extra))
     if part == 'all':
         want.update(base.read(STATES/name/'wear.bin'))
+        want.update(base.read(STATES/name/'atlas.bin'))
+        got = base.read(out)
+        bad, seen = compare(part, want, got, name)
+        return name, bad if any(line.startswith('faces') for line in bad) else bad+finished(name, want, got), seen
     return name, *compare(part, want, base.read(out))
 
 

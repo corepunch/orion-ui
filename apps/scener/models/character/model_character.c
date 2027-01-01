@@ -1,11 +1,10 @@
-/* A character of basemesh from its specification and its turnaround drawing, in one clay colour until the paint is ported.
-   <model plugin="character" characters="../characters" character="NAME"/>
+/* A character of basemesh from its specification and its turnaround drawing.
+   <model plugin="character" characters="../characters" character="NAME" atlas="256"/>
    `characters` is the folder of the specifications, `body` the file that `python -m tools.characters base` writes. */
 #include "../../model_plugin.h"
 #include "make.h"
 
-#define CLAY 0.42f, 0.33f, 0.27f
-#define CLAY_ROUGHNESS 0.9f
+#define ROUGHNESS 1.0f
 #define PATH_SIZE 2048
 
 /* scener wants the rest pose from the parent and the way back from the bound pose. */
@@ -49,11 +48,24 @@ static scener_model_vertex_t corner(vec_t point, vec_t normal, double u, double 
 }
 
 /* Two-sided, for sleeves, hems and the cards of a key ring show their backs. */
-static void add_part(const scener_model_builder_t *b, const scener_model_vertex_t *vertices, int nvertices, const uint32_t *triangles, int ntriangles) {
-	b->part(b->context, &(scener_model_part_t){vertices, triangles, nvertices, ntriangles, -1, {CLAY}, CLAY_ROUGHNESS, 0, false, true});
+static void add_part(const scener_model_builder_t *b, const scener_model_vertex_t *vertices, int nvertices, const uint32_t *triangles, int ntriangles, int image) {
+	b->part(b->context, &(scener_model_part_t){vertices, triangles, nvertices, ntriangles, image, {1, 1, 1}, ROUGHNESS, 0, false, true});
 }
 
-static bool add_parts(const scener_model_builder_t *b, const body_t *body) {
+static int add_atlas(const scener_model_builder_t *b, const atlas_t *atlas) {
+	const int count = atlas->width * atlas->width;
+	uint8_t *pixels = malloc(4 * (size_t)count);
+	if (!pixels) return -1;
+	for (int i = 0; i < count; i++) {
+		memcpy(pixels + 4 * i, atlas->rgb + 3 * i, 3);
+		pixels[4 * i + 3] = 255;
+	}
+	const int image = b->image(b->context, &(scener_model_image_t){pixels, atlas->width, atlas->width, false, false});
+	free(pixels);
+	return image;
+}
+
+static bool add_parts(const scener_model_builder_t *b, const body_t *body, int image) {
 	const mesh_t *mesh = &body->mesh;
 	scener_model_vertex_t *vertices = malloc(sizeof *vertices * MESH_VERTICES);
 	uint32_t *triangles = malloc(sizeof *triangles * GROUPS * MESH_GROUP_FACES * 3);
@@ -63,7 +75,7 @@ static bool add_parts(const scener_model_builder_t *b, const body_t *body) {
 	mesh_pose(mesh, body->rig.bind, points, normals);
 	for (int i = 0; good && i < mesh->vertices; i++) {
 		const vertex_t *v = &mesh->vertex[i];
-		vertices[i] = corner(points[i], normals[i], 0, 0, v->shade);
+		vertices[i] = corner(points[i], normals[i], v->chart[0] / ATLAS_TEXELS, v->chart[1] / ATLAS_TEXELS, v->shade);
 		for (int k = 0; k < v->holds; k++) {
 			vertices[i].joint[k] = (uint16_t)v->hold[k].joint;
 			vertices[i].weight[k] = v->hold[k].weight;
@@ -72,16 +84,16 @@ static bool add_parts(const scener_model_builder_t *b, const body_t *body) {
 	for (int g = 0; good && g < GROUPS; g++)
 		for (int f = 0; f < mesh->faces[g]; f++)
 			for (int k = 0; k < 3; k++) triangles[count++] = (uint32_t)mesh->face[g][f][k];
-	if (good) add_part(b, vertices, mesh->vertices, triangles, count / 3);
+	if (good) add_part(b, vertices, mesh->vertices, triangles, count / 3, image);
 	for (int w = 0; good && w < body->worn; w++) {
 		const wear_t *wear = &body->wear[w];
 		for (int i = 0; i < wear->points; i++) {
-			vertices[i] = corner(wear->point[i], wear->normal[i], 0, 0, 1);
+			vertices[i] = corner(wear->point[i], wear->normal[i], wear->tex[i][0], wear->tex[i][1], 1);
 			vertices[i].joint[0] = (uint16_t)wear->joint;
 			vertices[i].weight[0] = 1;
 		}
 		for (int i = 0; i < 3 * wear->faces; i++) triangles[i] = (uint32_t)wear->face[i / 3][i % 3];
-		add_part(b, vertices, wear->points, triangles, wear->faces);
+		add_part(b, vertices, wear->points, triangles, wear->faces, image);
 	}
 	free(vertices);
 	free(triangles);
@@ -101,10 +113,15 @@ static const char *build(const scener_model_builder_t *b) {
 	place(folder, b->folder, characters);
 	if (file[0]) place(base, b->folder, file);
 	else if (snprintf(base, sizeof base, "%s/../build/characters/base.bin", folder) >= PATH_SIZE) return "characters is too long a path";
-	body_t *body = body_make(folder, name, base, error);
+	const char *width = b->attribute(b->context, "atlas", "256");
+	if (strcmp(width, "256") && strcmp(width, "512")) return "atlas is 256 or 512";
+	atlas_t atlas = {!strcmp(width, "512") ? 512 : 256, NULL};
+	body_t *body = body_make(folder, name, base, &atlas, error);
 	if (!body) return error;
 	add_joints(b, &body->rig);
-	bool good = add_parts(b, body);
+	const int image = add_atlas(b, &atlas);
+	free(atlas.rgb);
+	bool good = image >= 0 && add_parts(b, body, image);
 	body_free(body);
 	return good ? NULL : "Out of memory";
 }

@@ -101,20 +101,29 @@ static vec_t turn_solve(const turn_t *m, vec_t v);               /* numpy.linalg
 static vec_t bone_place(const bone_t *bone, vec_t v);            /* turn v + move */
 static vec_t bone_local(const bone_t *bone, vec_t v);            /* transposed turn (v - move) */
 
-/* picture.h. Colours of the drawing without paper, covers and the lines around them: the rest of Python's Sheet. */
+/* picture.h */
+#define PICTURE_SOFTS 12
+/* Colours of the drawing without paper, covers and the lines around them: the rest of Python's Sheet. */
 typedef struct {
 	const sheet_t *sheet;
 	uint8_t *rgb;              /* with the stated colour of covers that have one */
 	uint8_t *covered, *solid;  /* masks */
 	float *filled;             /* three per pixel, gaps filled from all sides */
-	uint8_t *soft[4];          /* `filled` as bytes, blurred by 1, 2 and 3. Made when first asked for */
+	float *behind;             /* the same with the arm of the profile taken out. NULL until picture_behind */
+	uint8_t *behind_seen;      /* pixels that `behind` takes from the drawing */
+	struct { double blur; bool behind; uint8_t *rgb; } soft[PICTURE_SOFTS]; /* as bytes, blurred. Made when first asked for */
 } picture_t;
 static bool picture_take(picture_t *picture, const sheet_t *sheet, const spec_t *spec, char error[CHARACTER_ERROR]);
 static void picture_free(picture_t *picture);
 /* Pillow's GaussianBlur, byte for byte. `channels` interleaved bytes per pixel. */
 static bool picture_blur(const uint8_t *from, uint8_t *to, int width, int height, int channels, double radius);
-/* Sheet.sample(x, y, blur=blur)[0] with blur 0, 1, 2 or 3. */
-static bool picture_sample(picture_t *picture, double x, double y, int blur, double rgb[3]);
+/* Sheet.sample(x, y, blur=blur)[0] with the radius `blur`, or 0. */
+static bool picture_sample(picture_t *picture, double x, double y, double blur, double rgb[3]);
+/* Makes the copy of the drawing without the hanging arm: Sheet.behind in Python. */
+static bool picture_behind(picture_t *picture, const spec_t *spec, char error[CHARACTER_ERROR]);
+/* Both results of Sheet.sample. `behind` needs picture_behind first. */
+static bool picture_look(picture_t *picture, double x, double y, bool behind, double blur, double rgb[3], double *seen);
+static void picture_forget(picture_t *picture); /* the blurred copies, when they will not be asked for again */
 
 /* sections.h. Cross-sections of the drawn body: Sections and Arm in Python. They borrow what they are made from. */
 typedef struct {
@@ -149,8 +158,11 @@ static void arm_hem_reach(const arm_t *arm, double *low, double *high);
 /* Median, then mean, over `reach` rows to each side: `smooth` in Python. In place. */
 static bool rows_smooth(double *values, int count, int reach);
 
-/* cuts.h. `hem` is arm_hem. Also numbers the welds as Python does after this step. */
-static bool cuts_cut(mesh_t *mesh, const rig_t *rig, const spec_t *spec, double hem, char error[CHARACTER_ERROR]);
+/* cuts.h. `hem` is arm_hem. Also numbers the welds as Python does after this step. `rows`, when given, receives the row of the
+ * 512-pixel master to which each vertex of a sleeve moved, and NAN for all others. */
+static bool cuts_cut(mesh_t *mesh, const rig_t *rig, const spec_t *spec, double hem, double rows[MESH_VERTICES], char error[CHARACTER_ERROR]);
+/* limbs.h. First charts of sleeves, trousers, ankles and shoes after the cut: these panels of pixel_uv.layout in Python. */
+static bool limbs_lay(mesh_t *mesh, const rig_t *rig, const store_t *base, const char *fit, const double rows[MESH_VERTICES], char error[CHARACTER_ERROR]);
 /* portrait.h. Lays the marked face on the base head: register, depth and crease_edges in Python. Moves the chart of the head as well. */
 static bool portrait_fit(mesh_t *mesh, const rig_t *rig, const store_t *base, const spec_t *spec, char error[CHARACTER_ERROR]);
 
@@ -234,4 +246,46 @@ static bool hair_tresses(wear_t *wear, const mesh_t *mesh, const rig_t *rig, con
 /* numpy.linalg.lstsq of [x y z 1] against a point: rows 0 to 2 turn, row 3 moves. */
 static bool affine_fit(const vec_t *from, const vec_t *to, int count, double map[4][3]);
 static vec_t affine_apply(const double map[4][3], vec_t v);
+
+/* The charts. vertex.chart is in texels of the 256-pixel atlas. */
+#define ATLAS_TEXELS 256
+/* crown.h. landmarks.crown_uv in Python, after portrait_fit. */
+static bool crown_even(mesh_t *mesh, const rig_t *rig, char error[CHARACTER_ERROR]);
+/* yoke.h. Lays out the trunk and the upper sleeves of the fitted body. */
+static bool yoke_unfold(mesh_t *mesh, const rig_t *rig, char error[CHARACTER_ERROR]);
+/* relax.h. chart_relax.body in Python. `around` receives the column of every vertex from before. */
+static bool relax_body(mesh_t *mesh, const rig_t *rig, double around[MESH_VERTICES], char error[CHARACTER_ERROR]);
+
+/* canvas.h. Painting on a chart. A plane holds `channels` interleaved values per sample, a mask is one byte per sample. */
+typedef struct { int width; uint8_t *rgb; } atlas_t; /* square. 256 or 512 */
+typedef struct { int width, height, channels; float *at; } plane_t;
+static bool plane_make(plane_t *plane, int width, int height, int channels, char error[CHARACTER_ERROR]); /* zeros */
+static void plane_free(plane_t *plane);
+static box_t canvas_panel(group_t group, int width); /* sheets.panel. Times `fine` for samples */
+static box_t box_times(box_t box, int fine);
+/* sheets.raster: `uv` in samples and `values` are per vertex, `channels` values each. Makes `out` and `mask`. */
+static bool canvas_raster(const double (*uv)[2], const double *values, int channels, const int (*faces)[3], int count, box_t box, plane_t *out, uint8_t **mask,
+                          char error[CHARACTER_ERROR]);
+static bool plane_soften(plane_t *plane, double reach, char error[CHARACTER_ERROR]);                   /* in place */
+/* sheets.join. `facings` have one channel. `gentle` may be NULL. `out` is made. */
+static bool plane_join(const plane_t *const *colours, const plane_t *const *facings, int views, const uint8_t *mask, int fine, const plane_t *gentle, plane_t *out,
+                       char error[CHARACTER_ERROR]);
+/* sheets.shrink, then sheets.spread. `colour` and `mask` are replaced by the smaller ones. */
+static bool plane_shrink(plane_t *colour, uint8_t **mask, int fine, char error[CHARACTER_ERROR]);
+static bool plane_spread(plane_t *colour, uint8_t *mask, int steps, char error[CHARACTER_ERROR]);
+/* numpy.uint8(colour.clip(0, 255)) at the corner of `box`. Everywhere without a mask. */
+static void canvas_paste(atlas_t *atlas, box_t box, const plane_t *colour, const uint8_t *mask);
+
+/* stand.h. Where the standing body meets the drawing: the values and lengths of Projection in Python. */
+typedef struct {
+	vec_t point[MESH_VERTICES], normal[MESH_VERTICES]; /* from the middle between the hips and between the soles */
+	double armpit, toe;        /* height of the left armpit. Column of the profile at depth 0 */
+} stand_t;
+static bool stand_take(stand_t *stand, const mesh_t *mesh, const rig_t *rig, const drawing_t *drawn, char error[CHARACTER_ERROR]);
+
+/* clothes.h, faces.h and swatches.h: `paint` of garments.py, heads.py and accessories.py. They touch only their own panels. */
+static bool clothes_paint(atlas_t *atlas, const mesh_t *mesh, const rig_t *rig, const arm_t *arm, picture_t *picture, const store_t *base,
+                          const double around[MESH_VERTICES], char error[CHARACTER_ERROR]);
+static bool faces_paint(atlas_t *atlas, const mesh_t *mesh, const rig_t *rig, const skull_t *skull, const drawing_t *drawn, picture_t *picture, char error[CHARACTER_ERROR]);
+static bool swatches_paint(atlas_t *atlas, const mesh_t *mesh, const rig_t *rig, const spec_t *spec, picture_t *picture, char error[CHARACTER_ERROR]);
 #endif
