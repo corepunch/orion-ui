@@ -218,10 +218,12 @@ void destroy_world(game_t *game) {
 #ifdef DOOM_ED_LUA
   free_residents(game);
   game_script_free(game->script);
+  game_script_free(game->item_script);
 #endif
   free_map_data(&game->map);
   if (game->state.vao) R_GpuDeleteVertexArrays(1, &game->state.vao);
   if (game->state.vbo) R_GpuDeleteBuffers(1, &game->state.vbo);
+  free(game->inventory_source);
   free(game->world_path);
   free(game);
 }

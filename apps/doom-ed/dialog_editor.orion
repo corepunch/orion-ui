@@ -3,8 +3,8 @@
   <forms>
     <form name="resident" title="Resident dialogue" width="600" height="424" padding="8" spacing="6">
       <Label text="Lua script" />
-      <MultiEdit name="source" flags="vscroll,flexspace" tooltip="Edit the talk(choice) function" />
-      <Label text="talk(0) opens the dialogue. Use harvest(3) on an apple tree and exchange(&quot;apple&quot;, 3, &quot;pie&quot;, 1) in a reply." color="text-secondary" />
+      <MultiEdit name="source" flags="vscroll,flexspace" tooltip="Edit the Lua script" />
+      <Label name="hint" text="talk(0) opens the dialogue. Use harvest(3) on an apple tree and exchange(&quot;apple&quot;, 3, &quot;pie&quot;, 1) in a reply." color="text-secondary" />
       <StackView orientation="horizontal" spacing="4">
         <Button name="load" text="Open Lua…" />
         <Button name="export" text="Export Lua…" />
@@ -12,7 +12,7 @@
         <Button name="orchard" text="Orchard" tooltip="Plant trees and bake a pie" />
         <Button name="harvest" text="Harvest" tooltip="Collect apples from this tree" />
         <Space />
-        <Button name="ok" text="Apply" tooltip="Attach to this character, then save the world" flags="BUTTON_DEFAULT" />
+        <Button name="ok" text="Apply" tooltip="Apply the script, then save the world" flags="BUTTON_DEFAULT" />
         <Button name="cancel" text="Cancel" />
       </StackView>
     </form>

@@ -1,4 +1,5 @@
 #include <mapview/game_script.h>
+#include <editor/resident.h>
 #include <mapview/world_file.h>
 #include <mapview/map.h>
 #include <mapview/sprites.h>
@@ -126,6 +127,9 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
 }
 
 void gem_shutdown(void) {
+#ifdef DOOM_ED_LUA
+  cleanup_inventory();
+#endif
   cleanup_things();
   cleanup_sprites();
   if (project_db) {

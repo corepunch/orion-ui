@@ -288,6 +288,7 @@ static inline bool apple_tree(int type) {
 
 typedef struct {
   uint16_t apples, pies;
+  uint8_t selected, fullness;
 } inventory_t;
 
 uint16_t add_thing(map_data_t *map, mapthing_t thing);
@@ -364,10 +365,14 @@ typedef struct {
   player_t spawn;
   inventory_t inventory;
   char *world_path;
+  char *inventory_source;
   editor_state_t state;
   R_SceneDepth depth;
 #ifdef DOOM_ED_LUA
-  struct game_script_s *script;
+  struct game_script_s *script, *item_script;
+  uint32_t notice_until;
+  char notice[128];
+  bool using_item;
   int script_sector;
   struct resident_s *residents;
   bool talking, target_valid;

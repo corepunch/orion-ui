@@ -82,6 +82,6 @@ $(BUILD_DIR)/doom-ed/editor/windows/things.o: $(GENERATED_DIR)/apps/doom-ed/thin
 $(BUILD_DIR)/doom-ed/editor/windows/dialog_editor.o: $(GENERATED_DIR)/apps/doom-ed/dialog_editor.h $(GENERATED_DIR)/apps/doom-ed/resident.h
 $(BUILD_DIR)/doom-ed/editor/windows/conversation.o: $(GENERATED_DIR)/apps/doom-ed/conversation.h
 
-$(GENERATED_DIR)/apps/doom-ed/resident.h: $(DOOM_ED_DIR)/scripts/resident.lua $(DOOM_ED_DIR)/scripts/orchard.lua $(DOOM_ED_DIR)/scripts/harvest.lua
+$(GENERATED_DIR)/apps/doom-ed/resident.h: $(DOOM_ED_DIR)/scripts/resident.lua $(DOOM_ED_DIR)/scripts/orchard.lua $(DOOM_ED_DIR)/scripts/harvest.lua $(DOOM_ED_DIR)/scripts/inventory.lua
 	@mkdir -p $(@D)
 	@python3 -c 'import json,pathlib,sys; [print("static const char " + p.stem + "_lua[] = " + json.dumps(p.read_text(encoding="utf-8"),ensure_ascii=False) + ";") for p in map(pathlib.Path,sys.argv[1:])]' $^ > $@
