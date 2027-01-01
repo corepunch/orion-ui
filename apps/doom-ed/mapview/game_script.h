@@ -27,6 +27,11 @@ typedef struct {
 
 bool dialog_step(game_script_t *script, int choice, dialog_page_t *page, const dialog_world_t *world);
 
+typedef struct {
+  uint32_t hunger_ms, regrow_ms;
+} world_intervals_t;
+
+world_intervals_t inventory_intervals(const game_script_t *script);
 game_script_t *inventory_compile(const char *source, size_t length, char *error, size_t cap);
 bool inventory_use(game_script_t *script, inventory_t *bag, char *message, size_t cap);
 

@@ -105,6 +105,11 @@ static bool validate_inventory(window_t *win, const char *source, size_t length,
   char error[256] = {0}, report[512] = {0};
   game_script_t *script = inventory_compile(source, length, error, sizeof(error));
   bool valid = script != NULL;
+  if (valid) {
+    world_intervals_t times = inventory_intervals(script);
+    snprintf(report, sizeof(report), "hunger_seconds = %u    regrow_seconds = %u\n",
+             (unsigned)(times.hunger_ms / 1000), (unsigned)(times.regrow_ms / 1000));
+  }
   for (int i = 0; valid && i < 2; i++) {
     inventory_t bag = {.apples=1, .pies=1, .selected=i};
     char message[128];
@@ -128,7 +133,7 @@ static result_t script_proc(window_t *win, uint32_t msg, uint32_t wparam, void *
       show_window(get_window_item(win, ID_RESIDENT_ORCHARD), false);
       show_window(get_window_item(win, ID_RESIDENT_HARVEST), false);
       set_window_item_text(win, ID_RESIDENT_TEST, "Test items");
-      set_window_item_text(win, ID_RESIDENT_HINT, "Return 1–10 and a message to eat one item. Return 0 to keep it. Test items uses a sample bag.");
+      set_window_item_text(win, ID_RESIDENT_HINT, "Set hunger_seconds and regrow_seconds in seconds. Use 0 to pause either timer.");
     }
     window_t *edit = get_window_item(win, ID_RESIDENT_SOURCE);
     if (!source || !edit || !send_message(edit, edSetText, 0, (void *)(*source ? *source : initial)))
@@ -197,14 +202,23 @@ void edit_inventory_script(game_t *game) {
   }
 }
 
+void prepare_inventory(game_t *game) {
+  if (game->item_script) return;
+  const char *source = game->inventory_source ? game->inventory_source : inventory_lua;
+  game->item_script = inventory_compile(source, strlen(source), NULL, 0);
+  if (!game->item_script) {
+    strcpy(game->notice, "Ошибка Lua. Проверьте Inventory Lua.");
+    game->notice_until = (uint32_t)axGetMilliseconds() + 3000;
+  }
+}
+
 void use_inventory_item(game_t *game) {
   inventory_t *bag = &game->inventory;
-  const char *source = game->inventory_source ? game->inventory_source : inventory_lua;
+  uint8_t before = bag->fullness;
   if (!(bag->selected ? bag->pies : bag->apples)) {
     strcpy(game->notice, "Ячейка пуста");
   } else {
-    if (!game->item_script)
-      game->item_script = inventory_compile(source, strlen(source), NULL, 0);
+    prepare_inventory(game);
     edit_begin(game);
     bool used = inventory_use(game->item_script, bag, game->notice, sizeof(game->notice));
     edit_commit(game, 0);
@@ -214,6 +228,7 @@ void use_inventory_item(game_t *game) {
       strcpy(game->notice, "Ошибка Lua. Проверьте Inventory Lua.");
     }
   }
+  if (bag->fullness > before) game->hunger_elapsed_ms = 0;
   game->notice_until = (uint32_t)axGetMilliseconds() + 2400;
 }
 #endif

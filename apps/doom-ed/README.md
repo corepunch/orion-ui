@@ -82,6 +82,7 @@ The [default script](scripts/resident.lua) is embedded at build time.
 
 Press **1** or **2** to select food and **F** to eat. Edit the per-world
 `use(item, fullness)` callback in **Project → Inventory Lua…**.
+Set `hunger_seconds` (default 60) and `regrow_seconds` (default 120) in the same script. Zero pauses the corresponding timer. Saving a world preserves elapsed play time.
 See the [inventory tutorial](docs/worlds/inventory.md).
 
 ## Gameplay Lua

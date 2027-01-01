@@ -17,6 +17,7 @@ struct game_script_s {
   const dialog_world_t *world;
   mapthing_t pending;
   inventory_t inventory;
+  world_intervals_t intervals;
   bool fruit, picked, attempted;
 };
 
@@ -137,6 +138,25 @@ static int exchange(lua_State *L) {
   return 1;
 }
 
+// Read settings once inside the protected Lua call. Older worlds omit both globals.
+static const world_intervals_t defaults = {60000, 120000};
+
+world_intervals_t inventory_intervals(const game_script_t *script) {
+  return script ? script->intervals : defaults;
+}
+
+static uint32_t interval_ms(lua_State *L, const char *name, uint32_t fallback) {
+  lua_getglobal(L, name);
+  if (!lua_isnil(L, -1)) {
+    lua_Integer seconds = lua_tointeger(L, -1);
+    if (!lua_isinteger(L, -1) || seconds < 0 || seconds > MAX_INTERVAL_SECONDS)
+      luaL_error(L, "%s must be an integer from 0 to %d", name, MAX_INTERVAL_SECONDS);
+    fallback = (uint32_t)seconds * 1000;
+  }
+  lua_pop(L, 1);
+  return fallback;
+}
+
 // No Lua libraries are opened. Resolve the callback inside the protected call
 // so initialization can fail safely even at the heap limit.
 static int initialize(lua_State *L) {
@@ -158,6 +178,8 @@ static int initialize(lua_State *L) {
   if (!lua_isfunction(L, -1)) return luaL_error(L, "missing function %s", entry);
   // Intern both item names inside the protected initialization call.
   if (script->kind == INVENTORY) {
+    script->intervals.hunger_ms = interval_ms(L, "hunger_seconds", defaults.hunger_ms);
+    script->intervals.regrow_ms = interval_ms(L, "regrow_seconds", defaults.regrow_ms);
     lua_pushliteral(L, "apple");
     lua_pushliteral(L, "pie");
     return 3;

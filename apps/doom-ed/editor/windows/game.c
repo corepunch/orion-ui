@@ -109,6 +109,8 @@ void start_preview(game_t *game) {
 #ifdef DOOM_ED_LUA
   game->target_valid = false;
   game->using_item = false;
+  prepare_inventory(game);
+  refresh_growth(game);
 #endif
   game->last_time = (uint32_t)axGetMilliseconds();
   win->proc = win_game;
@@ -489,6 +491,8 @@ result_t win_game(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
       return true;
     case evActivate:
     case evSetFocus:
+      game->last_time = (uint32_t)axGetMilliseconds();
+      return win_editor(win, msg, wparam, lparam);
     case evDestroy:
       return win_editor(win, msg, wparam, lparam);
     case evPaint: {
@@ -502,7 +506,7 @@ result_t win_game(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
       R_GpuEnable(GL_CULL_FACE);
       R_GpuCullFace(GL_BACK);
 #ifdef DOOM_ED_LUA
-      if (!game->talking)
+      if (!game->talking && g_ui_runtime.focused == win)
 #endif
         game_tick(game);
       draw_dungeon(win, moved);
@@ -526,6 +530,14 @@ result_t win_game(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
         int type = game->map.things[game->target->index].type;
         const char *hint = type == THING_APPLE_TREE ? "E   Собрать яблоки" :
                            type == THING_PICKED_TREE ? "E   Осмотреть яблоню" : "E   Поговорить";
+        char countdown[96];
+        if (type == THING_PICKED_TREE) {
+          uint32_t left = growth_remaining(game, game->target);
+          if (left) {
+            snprintf(countdown, sizeof(countdown), "Яблоки созреют через %u с", (unsigned)((left + 999) / 1000));
+            hint = countdown;
+          }
+        }
         draw_hint(win, hint, false);
         busy = true;
       }

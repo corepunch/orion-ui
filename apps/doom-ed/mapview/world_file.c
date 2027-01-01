@@ -11,7 +11,7 @@
 #include <orion/user/file.h>
 #include <math.h>
 
-enum { VERSION = 3, SOURCE_LIMIT = 32768, ALL_SOURCES_LIMIT = 4 * 1024 * 1024 };
+enum { VERSION = 4, SOURCE_LIMIT = 32768, ALL_SOURCES_LIMIT = 4 * 1024 * 1024 };
 _Static_assert(sizeof(float) == 4, "World coordinates require binary32");
 
 // All versions use little-endian fields and a trailing FNV-1a checksum.
@@ -20,7 +20,7 @@ typedef struct {
   FILE *file;
   uint32_t hash;
   bool reading, failed;
-  uint16_t script_size;
+  uint16_t script_size, version;
 } stream_t;
 
 static void bytes(stream_t *s, void *data, size_t n) {
@@ -62,9 +62,7 @@ static bool known_profile(const char *name) {
 static bool header(stream_t *s, game_t *game, char name[8], uint16_t *residents) {
   map_data_t *map = &game->map;
   char magic[8] = "ORWORLD";
-  // Keep the original format for worlds without player progress.
-  uint16_t version = game->inventory.apples || game->inventory.pies ? 2 : 1;
-  if (game->inventory_source || game->inventory.fullness || game->inventory.selected) version = VERSION;
+  uint16_t version = s->version;
   uint8_t format = map->format, length = (uint8_t)strlen(name);
   if (map->format != MAP_FORMAT_DOOM && map->format != MAP_FORMAT_HEXEN) return false;
   bytes(s, magic, 8);
@@ -73,6 +71,7 @@ static bool header(stream_t *s, game_t *game, char name[8], uint16_t *residents)
   bytes(s, &length, 1);
   if (s->failed || memcmp(magic, "ORWORLD", 8) || (version < 1 || version > VERSION) ||
       format > MAP_FORMAT_HEXEN || !length || length > 7) return false;
+  s->version = version;
   map->format = (map_format_t)format;
   int *counts[] = {&map->num_vertices, &map->num_linedefs, &map->num_sidedefs,
                    &map->num_sectors, &map->num_things};
@@ -100,6 +99,10 @@ static bool header(stream_t *s, game_t *game, char name[8], uint16_t *residents)
     bytes(s, &game->inventory.fullness, 1);
     if (s->script_size > SOURCE_LIMIT || game->inventory.selected > 1 || game->inventory.fullness > 10)
       return false;
+  }
+  if (version >= 4) {
+    dword(s, &game->hunger_elapsed_ms);
+    if (game->hunger_elapsed_ms > MAX_INTERVAL_SECONDS * 1000u) return false;
   }
   return !s->failed && *residents <= map->num_things && length == strlen(name) &&
          known_profile(name) && isfinite(game->player.angle) &&
@@ -165,7 +168,7 @@ static bool body(stream_t *s, game_t *game, uint16_t count) {
     if (offset < 0 || fseek(s->file, 0, SEEK_END)) return false;
     long length = ftell(s->file);
     if (length < offset || length - offset < required + count ||
-        length - offset > required + ALL_SOURCES_LIMIT || fseek(s->file, offset, SEEK_SET)) return false;
+        length - offset > required + ALL_SOURCES_LIMIT + (s->version >= 4 ? 4L * count : 0) || fseek(s->file, offset, SEEK_SET)) return false;
   }
   if (s->script_size) {
 #ifndef DOOM_ED_LUA
@@ -200,6 +203,13 @@ static bool body(stream_t *s, game_t *game, uint16_t count) {
       r->source = calloc(length + 1, 1);
       if (!r->source) break;
     }
+    if (s->version >= 4 && game->map.things[index].type == THING_PICKED_TREE) {
+      // Only elapsed play time goes on disk. A newly loaded clock starts at zero.
+      uint32_t age = game->growth_clock_ms - r->picked_at_ms;
+      dword(s, &age);
+      if (s->failed || age > MAX_INTERVAL_SECONDS * 1000u) break;
+      if (s->reading) r->picked_at_ms = game->growth_clock_ms - age;
+    }
     bytes(s, r->source, length);
     if (s->failed || memchr(r->source, 0, length)) break;
     next = &r->next;
@@ -223,7 +233,7 @@ static bool failure(char *error, size_t cap, const char *message) {
 bool world_profile(const char *path, char *out, size_t cap) {
   if (!path || !out || !cap) return false;
   out[0] = 0;
-  stream_t s = {fopen(path, "rb"), UINT32_C(2166136261), true, false, 0};
+  stream_t s = {fopen(path, "rb"), UINT32_C(2166136261), true, false, 0, 0};
   if (!s.file) return false;
   game_t game = {0};
   uint16_t count = 0;
@@ -237,7 +247,7 @@ bool world_profile(const char *path, char *out, size_t cap) {
 bool world_load(const char *path, const char *profile, game_t *empty, char *error, size_t cap) {
   if (error && cap) *error = 0;
   if (!path || !empty || !known_profile(profile)) return failure(error, cap, "Invalid project profile");
-  stream_t s = {fopen(path, "rb"), UINT32_C(2166136261), true, false, 0};
+  stream_t s = {fopen(path, "rb"), UINT32_C(2166136261), true, false, 0, 0};
   if (!s.file) return failure(error, cap, "Cannot open project");
   game_t game = {0};
   char name[8] = {0};
@@ -267,10 +277,17 @@ bool world_load(const char *path, const char *profile, game_t *empty, char *erro
 bool world_save(const char *path, const char *profile, const game_t *game, char *error, size_t cap) {
   if (error && cap) *error = 0;
   if (!path || !*path || !game || !known_profile(profile)) return failure(error, cap, "Invalid project path or profile");
+  // Keep the original format for worlds without player progress.
+  uint16_t version = game->inventory.apples || game->inventory.pies ? 2 : 1;
+  if (game->inventory_source || game->inventory.fullness || game->inventory.selected) version = 3;
+  if (game->hunger_elapsed_ms) version = VERSION;
   uint16_t count = 0;
 #ifdef DOOM_ED_LUA
   for (const resident_t *r = game->residents; r; r = r->next) {
     if (count >= game->map.num_things || count == UINT16_MAX) return failure(error, cap, "Invalid resident list");
+    if (r->index >= 0 && r->index < game->map.num_things && game->map.things &&
+        game->map.things[r->index].type == THING_PICKED_TREE && r->picked_at_ms != game->growth_clock_ms)
+      version = VERSION;
     count++;
   }
 #endif
@@ -289,7 +306,7 @@ bool world_save(const char *path, const char *profile, const game_t *game, char 
   bool ok = false;
   if (file) {
     game_t copy = *game;
-    stream_t s = {file, UINT32_C(2166136261), false, false, 0};
+    stream_t s = {file, UINT32_C(2166136261), false, false, 0, version};
     char name[8];
     strcpy(name, profile);
     ok = header(&s, &copy, name, &count) && body(&s, &copy, count) && !fflush(file);

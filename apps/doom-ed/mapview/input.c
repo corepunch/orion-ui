@@ -3,6 +3,7 @@
 #include <platform/platform.h>
 #include <mapview/map.h>
 #include <editor/editor.h>
+#include <editor/resident.h>
 
 extern bool running;
 extern bool mode;
@@ -89,7 +90,11 @@ void handle_scroll(int wheel[], map_data_t *map) {
 
 void game_tick(game_t *game) {
   uint32_t current_time = (uint32_t)axGetMilliseconds();
-  float delta_time = MIN((current_time - game->last_time) / 1000.0f, 0.1f);
+  uint32_t elapsed_ms = current_time - game->last_time;
+#ifdef DOOM_ED_LUA
+  advance_world_time(game, elapsed_ms);
+#endif
+  float delta_time = MIN(elapsed_ms / 1000.0f, 0.1f);
   game->last_time = current_time;
 
   player_t *player = &game->player;

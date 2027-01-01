@@ -291,6 +291,8 @@ typedef struct {
   uint8_t selected, fullness;
 } inventory_t;
 
+enum { MAX_INTERVAL_SECONDS = 86400 };
+
 uint16_t add_thing(map_data_t *map, mapthing_t thing);
 
 typedef struct {
@@ -368,6 +370,7 @@ typedef struct {
   player_t player;
   player_t spawn;
   inventory_t inventory;
+  uint32_t hunger_elapsed_ms;
   char *world_path;
   char *inventory_source;
   editor_state_t state;
@@ -379,6 +382,7 @@ typedef struct {
   struct door_s *doors;
 #ifdef DOOM_ED_LUA
   struct game_script_s *script, *item_script;
+  uint32_t growth_clock_ms, growth_wait_ms;
   uint32_t notice_until;
   char notice[128];
   bool using_item;

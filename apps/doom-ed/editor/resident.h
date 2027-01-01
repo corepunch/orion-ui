@@ -4,11 +4,16 @@
 
 typedef struct resident_s {
   int index;
+  uint32_t picked_at_ms;
   char *source;
   game_script_t *script;
   struct resident_s *next;
 } resident_t;
 
+void prepare_inventory(game_t *game);
+void refresh_growth(game_t *game);
+void advance_world_time(game_t *game, uint32_t elapsed_ms);
+uint32_t growth_remaining(const game_t *game, const resident_t *tree);
 bool install_harvest(game_t *game, int first);
 void edit_inventory_script(game_t *game);
 void draw_inventory(game_t *game, irect16_t client);
