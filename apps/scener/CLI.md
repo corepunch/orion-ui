@@ -186,7 +186,7 @@ adds the poster frame to a video run. `--sheet FILE.png [--columns N]
 for reviewing a whole reel at once. `-no-shadows` applies to scene layers.
 Warnings such as an unreachable IK target print once per joint, not once per
 frame. Reels render about 3× faster from an optimised build:
-`make clean && make scener OPT=-O2`. `unsupported option: --reel` means the
+`make scener SCENER_RELEASE=1`. `unsupported option: --reel` means the
 binary predates reels; rebuild it.
 
 ## GPU access and shadow validation
