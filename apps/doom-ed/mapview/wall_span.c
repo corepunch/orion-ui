@@ -30,6 +30,8 @@ int build_wall_span(const map_data_t *map, int index, wall_span_t *span,
     for (int j = 0; j < 3; j++) {
       int bottom = heights[j], top = heights[j + 1];
       if (bottom == top) continue;
+      // Adjacent outdoor sectors share a continuous sky above the opening.
+      if (kinds[j] == PIXEL_TOP && sky_ceiling(room) && sky_ceiling(other)) continue;
       const mapside_texture_t *texture = get_texture(names[j]);
       if (!texture && kinds[j] == PIXEL_MID) continue;
       span->faces[faces] = (wall_face_t){texture, start + faces * 4 + 1, id | kinds[j]};

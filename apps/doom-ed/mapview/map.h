@@ -214,6 +214,10 @@ typedef struct {
   int16_t tag;               // Tag number
 } mapsector_t;
 
+static inline bool sky_ceiling(const mapsector_t *sector) {
+  return !memcmp(sector->ceilingpic, "F_SKY", 5);
+}
+
 // A linedef can have two middle textures, one upper and one lower step.
 // Sidedefs may be shared by unrelated lines, so spans belong to the line.
 typedef struct {
