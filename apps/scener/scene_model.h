@@ -2,6 +2,8 @@
    per primitive, in metres with Y up, in its rest pose or moved by one of its clips.
    Included by scene.c. */
 
+#include "walker_proxy.h"
+
 static const char *model_attribute(void *context, void *node, const char *key) {
     Scene *s = context;
     for (int i = 0; i < s->nmodelPreviews; i++) {
@@ -126,7 +128,7 @@ static void parse_model(Scene *s,XmlNode *n,mat4 M,mat4 R,mat4 parentM,vec3 pos,
 	if(model->warning[0]) scene_issue(s,SCENE_ISSUE_WARNING,"model",file,n->line,"%s: %s",label,model->warning);
 	for(int i=0;i<n->nkids;i++) if(strcmp(n->kids[i]->tag,"gradient")&&strcmp(n->kids[i]->tag,"map"))
 		scene_issue(s,SCENE_ISSUE_WARNING,"model",file,n->kids[i]->line,"<model> ignores <%s>; only <gradient> and <map> apply",n->kids[i]->tag);
-	const char *clipName=xml_attr(n,"clip",NULL);
+	const char *clipName=xml_attr(n,"clip",NULL),*proxyMode=xml_attr(n,"shadowProxy",NULL);
 	model_play_t play={model,-1,xml_attr_i(n,"loop",1),xml_attr_f(n,"speed",1),xml_attr_f(n,"offset",0)};
 	if(clipName&&*clipName&&(play.clip=model_clip(model,clipName))<0){
 		char names[256]="";
@@ -146,11 +148,32 @@ static void parse_model(Scene *s,XmlNode *n,mat4 M,mat4 R,mat4 parentM,vec3 pos,
 		model_pose(model,play.clip,model_play_time(&play,baked?scene_clock(s):s->time));
 		if(!baked) DA_PUSH(s->modelPlays,s->nmodelPlays,s->cmodelPlays,play);
 	}
+	int proxyRequested=proxyMode&&!strcmp(proxyMode,"walker")&&castsShadow;
+	SceneShadowProxy *proxy=NULL;
+	if(proxyMode&&strcmp(proxyMode,"walker"))
+		scene_issue(s,SCENE_ISSUE_ERROR,"model",file,n->line,"<model> shadowProxy must be 'walker'");
+	if(proxyRequested&&model->walkerProxySupported){
+		if(play.clip<0) model_pose(model,-1,0); /* Another instance may have posed the shared file. */
+		proxy=calloc(1,sizeof(*proxy));
+		Mesh *proxyMesh=proxy?&proxy->mesh:NULL;
+		if(!proxyMesh||!walker_proxy_build(proxyMesh)||!walker_proxy_pose(model,model->walkerProxyJoint,proxyMesh)){
+			if(proxy){mesh_free(&proxy->mesh);free(proxy);proxy=NULL;}
+			scene_issue(s,SCENE_ISSUE_WARNING,"model",file,n->line,"<model> walker shadow proxy could not be built; using model-part shadows");
+		} else {
+			if(s->wrapRadius!=0) mesh_wrap(proxyMesh,mat4_mul(s->wrapInv,M),s->wrapRadius,s->wrapStep);
+			mesh_compute_face_normals(proxyMesh);
+			mesh_build_edges(proxyMesh);
+			proxyMesh->refs=1; proxyMesh->serial=mesh_next_serial();
+			proxyMesh->moving=play.clip>=0&&!baked;
+		}
+	} else if(proxyRequested)
+		scene_issue(s,SCENE_ISSUE_WARNING,"model",file,n->line,"<model> walker shadow proxy needs one skinned rig with all 24 named joints; using model-part shadows");
+	int useProxy=proxy!=NULL;
 	int tinted=material||xml_attr(n,"color",NULL)||(s->prefabTintActive&&xml_attr_i(n,"tint",0));
 	float specular=s->activeSpecular,metallic=s->activeMetallic;
 	for(int i=0;i<model->nparts;i++){
 		model_part_t *part=&model->parts[i];
-		int shadow=castsShadow;
+		int shadow=castsShadow&&!useProxy;
 		if(shadow&&part->openEdges){
 			scene_issue(s,SCENE_ISSUE_WARNING,"model",file,n->line,"%s: part %d has %d open edges and casts no shadow",label,i,part->openEdges);
 			shadow=0;
@@ -173,6 +196,7 @@ static void parse_model(Scene *s,XmlNode *n,mat4 M,mat4 R,mat4 parentM,vec3 pos,
 			scene_add_obj(s,mesh,M,R,c,shine,shadow,renderable,flat);
 		}
 		SceneObj *o=&s->objs[s->nobjs-1];
+		if(i==0&&useProxy){ o->shadowProxy=proxy; proxy=NULL; o->castsShadow=1; scene_obj_update_bounds(o); }
 		if(posed){ o->play=s->nmodelPlays; o->playPart=i; }
 		o->image=part->image>=0?&model->images[part->image]:NULL;
 		if(part->shaded&&!o->gradient.on){   /* a grey vertex colour is a black to white gradient over Vertex.g */
@@ -180,6 +204,7 @@ static void parse_model(Scene *s,XmlNode *n,mat4 M,mat4 R,mat4 parentM,vec3 pos,
 			o->gradient.on=1; o->gradient.from=v3(0,0,0); o->gradient.to=v3(1,1,1);
 		}
 	}
+	if(proxy){mesh_free(&proxy->mesh);free(proxy);}
 	s->activeSpecular=specular; s->activeMetallic=metallic;
 }
 
@@ -193,6 +218,7 @@ static void models_set_time(Scene *s){
 		if(posed!=o->play){ model_pose(play->file,play->clip,model_play_time(play,s->time)); posed=o->play; }   /* a model's parts follow each other */
 		model_deform(play->file,&play->file->parts[o->playPart],o->mesh);
 		mesh_compute_face_normals(o->mesh);
+		if(o->shadowProxy&&walker_proxy_pose(play->file,play->file->walkerProxyJoint,&o->shadowProxy->mesh)) mesh_compute_face_normals(&o->shadowProxy->mesh);
 		scene_obj_update_bounds(o);
 	}
 	if(posed) s->poseRev++;

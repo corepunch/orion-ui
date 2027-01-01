@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "model.h"
+#include "walker_proxy.h"
 #include "../../vendor/cgltf/cgltf.h"
 
 #define MODEL_MAX_VERTICES 1048576
@@ -459,7 +460,24 @@ static int model_read(model_file_t *f, cgltf_data *data) {
 		for (size_t k = 0; k < sizeof(model_extensions) / sizeof(model_extensions[0]); k++) known |= !strcmp(data->extensions_required[i], model_extensions[k]);
 		if (!known) return model_fail(f, "required extension %s is not supported", data->extensions_required[i]);
 	}
-	if (!model_read_nodes(f, data) || !model_read_skins(f, data) || !model_read_clips(f, data)) return 0;
+	if (!model_read_nodes(f, data) || !model_read_skins(f, data)) return 0;
+	for (int skin = 0; skin < f->nskins; skin++) {
+		int joints[WALKER_PROXY_JOINTS];
+		for (int i = 0; i < WALKER_PROXY_JOINTS; i++) joints[i] = -1;
+		for (int k = 0; k < f->skins[skin].count; k++) {
+			int node = f->skins[skin].nodes[k];
+			if (node < 0 || node >= f->nnodes) continue;
+			int slot = walker_proxy_joint_slot(data->nodes[node].name);
+			if (slot >= 0) joints[slot] = joints[slot] == -1 ? node : -2;
+		}
+		int complete = 1;
+		for (int i = 0; i < WALKER_PROXY_JOINTS; i++) if (joints[i] < 0) complete = 0;
+		if (!complete) continue;
+		if (f->walkerProxySupported) { f->walkerProxySupported = 0; break; }
+		memcpy(f->walkerProxyJoint, joints, sizeof(joints));
+		f->walkerProxySupported = 1;
+	}
+	if (!model_read_clips(f, data)) return 0;
 	model_pose(f, -1, 0);
 	for (cgltf_size i = 0; i < data->nodes_count; i++) {
 		const cgltf_node *node = &data->nodes[i];

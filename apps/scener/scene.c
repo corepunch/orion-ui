@@ -748,6 +748,7 @@ static Mesh *scene_share_mesh(Scene *s,Mesh *mesh,int castsShadow){
 
 void scene_obj_release(SceneObj *o){
 	if(o->mesh && --o->mesh->refs<=0){ mesh_free(o->mesh); free(o->mesh); }
+	if(o->shadowProxy){ mesh_free(&o->shadowProxy->mesh); free(o->shadowProxy); o->shadowProxy=NULL; }
 	o->mesh=NULL;
 }
 

@@ -219,7 +219,8 @@ typedef struct { float x,y,z,w; } ShadowVertex;
 typedef struct { ShadowVertex *verts; int nverts,cverts; int *obj,*first,*count; int nranges; } ShadowVolume;
 /* An object is a model shared with every object of the same geometry, placed by its own matrix, as a Doom 3
    entity places a render model; bmin/bmax are its world bounds. */
-typedef struct { Mesh *mesh; mat4 model,normalM; int mirrored; vec3 bmin,bmax; vec3 color; float shininess,specular,metallic; /* specular: Blender-style level, F0 = 0.08 * specular (0.5 gives 4%); metallic 0..1 tints the reflection with the colour and drops the diffuse */ int ramp; gradient_t gradient; /* colour multipliers from..to by Vertex.g, when on */ int castsShadow,renderable,unlit,sanityIgnore,sanityFloor,sanityCheck; void *editNode,*sourceNode; int record; mat4 editMatrix; ShadowVolume *shadowParts; int nshadowParts; struct model_image_s *image; /* base colour by Vertex.u,v; NULL for none */ int play,playPart; /* Scene.modelPlays index + 1 when a clip moves it, and its part of the file */ int screenTexture; int mapFirst,mapCount; /* its maps: Scene.maps[mapFirst..] */ int decal,decalMode; float decalOpacity; /* <decal>: image index + 1 (0 = not a decal), DECAL_MULTIPLY or DECAL_OVER, alpha scale */ } SceneObj;
+typedef struct { Mesh mesh; vec3 bmin,bmax; } SceneShadowProxy;
+typedef struct { Mesh *mesh; SceneShadowProxy *shadowProxy; mat4 model,normalM; int mirrored; vec3 bmin,bmax; vec3 color; float shininess,specular,metallic; /* specular: Blender-style level, F0 = 0.08 * specular (0.5 gives 4%); metallic 0..1 tints the reflection with the colour and drops the diffuse */ int ramp; gradient_t gradient; /* colour multipliers from..to by Vertex.g, when on */ int castsShadow,renderable,unlit,sanityIgnore,sanityFloor,sanityCheck; void *editNode,*sourceNode; int record; mat4 editMatrix; ShadowVolume *shadowParts; int nshadowParts; struct model_image_s *image; /* base colour by Vertex.u,v; NULL for none */ int play,playPart; /* Scene.modelPlays index + 1 when a clip moves it, and its part of the file */ int screenTexture; int mapFirst,mapCount; /* its maps: Scene.maps[mapFirst..] */ int decal,decalMode; float decalOpacity; /* <decal>: image index + 1 (0 = not a decal), DECAL_MULTIPLY or DECAL_OVER, alpha scale */ } SceneObj;
 enum { DECAL_MULTIPLY, DECAL_OVER };
 typedef struct model_image_s model_image_t;
 struct Scene;
@@ -361,7 +362,7 @@ void scene_free(Scene *s);
 bool scene_export_file(Scene *s,const char *path,const char *exporter_id,const char *const *keys,const char *const *values,int nopts,float time);
 void export_list(FILE *f);
 void scene_select_camera(Scene *s,const char *name);
-int light_reaches_obj(const Light *L,const SceneObj *o); /* false when o lies beyond a point light's range */
+int light_reaches_bounds(const Light *L,vec3 lo,vec3 hi);
 void scene_obj_update_bounds(SceneObj *o);
 void scene_obj_world_mesh(const SceneObj *o,Mesh *out); /* a world-space copy (checks, export); free with mesh_free */
 void scene_obj_release(SceneObj *o);                      /* drops its reference to the shared model */
