@@ -280,6 +280,18 @@ typedef struct {
   } floors;
 } map_data_t;
 
+// Orion objects use reserved editor numbers outside the bundled game catalogs.
+enum { THING_APPLE_TREE = 31001, THING_CHERRY_TREE = 31002, THING_PICKED_TREE = 31003, TREE_HEIGHT = 80 };
+static inline bool apple_tree(int type) {
+  return type == THING_APPLE_TREE || type == THING_PICKED_TREE;
+}
+
+typedef struct {
+  uint16_t apples, pies;
+} inventory_t;
+
+uint16_t add_thing(map_data_t *map, mapthing_t thing);
+
 typedef struct {
   mat4 mvp;
   vec4 frustum[6];
@@ -350,6 +362,7 @@ typedef struct {
   map_data_t map;
   player_t player;
   player_t spawn;
+  inventory_t inventory;
   char *world_path;
   editor_state_t state;
   R_SceneDepth depth;
@@ -362,6 +375,10 @@ typedef struct {
   struct resident_s *target;
 #endif
 } game_t;
+
+#ifdef DOOM_ED_LUA
+bool prepare_tree(const game_t *game, int speaker, int type, int dx, int dy, mapthing_t *tree);
+#endif
 
 
 #define LABEL_WIDTH 54

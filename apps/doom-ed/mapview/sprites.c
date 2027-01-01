@@ -4,6 +4,7 @@
 #include <ctype.h>
 #include <mapview/map.h>
 #include <mapview/sprites.h>
+#include "tree_sprite.h"
 
 #define MAX_SPRITES 10000
 
@@ -165,7 +166,24 @@ GLuint load_sprite_texture(void *data, int* width, int* height, int* offsetx, in
 }
 
 // Helper function to find sprite in cache
+static sprite_t trees[] = {
+  {.name="Apple tree", .width=64, .height=TREE_HEIGHT, .offsetx=32, .offsety=TREE_HEIGHT},
+  {.name="Cherry tree", .width=64, .height=TREE_HEIGHT, .offsetx=32, .offsety=TREE_HEIGHT},
+  {.name="Picked tree", .width=64, .height=TREE_HEIGHT, .offsetx=32, .offsety=TREE_HEIGHT}
+};
+
+// Creating the texture requires a current graphics context. Hit tests only need dimensions.
+GLuint sprite_texture(sprite_t *sprite) {
+  if (!sprite->texture) {
+    for (size_t i = 0; i < ARRAY_LEN(trees); i++)
+      if (sprite == &trees[i]) upload_tree(sprite, i == 1, i == 2);
+  }
+  return sprite->texture;
+}
+
 sprite_t* find_sprite(const char* name) {
+  for (size_t i = 0; i < ARRAY_LEN(trees); i++)
+    if (!strcmp(name, trees[i].name)) return &trees[i];
   sprite_system_t* sys = &g_sprite_system;
   
   for (int i = 0; i < sys->num_sprites; i++) {
@@ -268,34 +286,10 @@ void draw_sprite(const char* name, float x, float y, float scale, float alpha) {
     return;
   }
   
-  // Enable blending for transparency
-  R_GpuEnable(GL_BLEND);
-  R_GpuBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-  
-  // Disable depth testing for UI elements
-  R_GpuDisable(GL_DEPTH_TEST);
-  
-  // Use sprite shader program
-  R_GpuUseProgram(get_sprite_prog());
-  
-  // Set uniforms
-//  R_GpuUniformMatrix4fv(R_GpuGetUniformLocation(sys->program, "projection"), 1, GL_FALSE, (const float*)sys->projection);
-  R_GpuUniform2f(R_GpuGetUniformLocation(get_sprite_prog(), "offset"), x-sprite->offsetx*scale, y-sprite->offsety*scale);
-  R_GpuUniform2f(R_GpuGetUniformLocation(get_sprite_prog(), "scale"), sprite->width * scale, sprite->height * scale);
-  R_GpuUniform1f(R_GpuGetUniformLocation(get_sprite_prog(), "alpha"), alpha);
-  
-  // Bind sprite texture
-  R_GpuActiveTexture(GL_TEXTURE0);
-  R_GpuBindTexture(GL_TEXTURE_2D, sprite->texture);
-  R_GpuUniform1i(R_GpuGetUniformLocation(get_sprite_prog(), "tex0"), 0);
-  
-  // Bind VAO and draw
-  R_GpuBindVertexArray(get_sprite_vao());
-  R_GpuDrawArrays(GL_TRIANGLE_FAN, 0, 4);
-  
-  // Reset state
-  R_GpuEnable(GL_DEPTH_TEST);
-  R_GpuDisable(GL_BLEND);
+  // Keep the shared Orion sprite shader and its cached uniforms in sync.
+  irect16_t rect = R(lroundf(x - sprite->offsetx * scale), lroundf(y - sprite->offsety * scale),
+                     lroundf(sprite->width * scale), lroundf(sprite->height * scale));
+  draw_rect_ex(sprite_texture(sprite), rect, 0, alpha);
 }
 
 void get_weapon_wobble_offset(int* offset_x, int* offset_y, float speed) {
@@ -433,6 +427,10 @@ void draw_crosshair(float k) {
 
 // Clean up sprite system resources
 void cleanup_sprites(void) {
+  for (size_t i = 0; i < ARRAY_LEN(trees); i++) {
+    if (trees[i].texture) R_GpuDeleteTextures(1, &trees[i].texture);
+    trees[i].texture = 0;
+  }
   sprite_system_t* sys = &g_sprite_system;
   
   // Delete textures

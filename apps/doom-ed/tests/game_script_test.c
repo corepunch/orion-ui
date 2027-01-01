@@ -17,6 +17,12 @@ static void proximity_tests(void) {
   assert(!nearby_resident(&game)); // wall blocks the farther resident
   line.sidenum[1] = 1;
   assert(nearby_resident(&game) == &far);
+  things[0].x = 64;
+  things[0].y = 24;
+  assert(nearby_resident(&game) == &far);
+  things[0].y = 0;
+  assert(nearby_resident(&game) == &near);
+  things[0].x = -20;
   rooms[1].floorheight = 64;
   assert(!nearby_resident(&game));
   rooms[1].floorheight = 0;
@@ -51,22 +57,22 @@ static void dialog_tests(const char *path) {
   game_script_t *script = dialog_compile(source, size, error, sizeof(error));
   assert(script && !*error);
   dialog_page_t page = {0};
-  assert(!dialog_step(script, 1, &page));
-  assert(dialog_step(script, 0, &page) && page.count == 3);
+  assert(!dialog_step(script, 1, &page, NULL));
+  assert(dialog_step(script, 0, &page, NULL) && page.count == 3);
   assert(strstr(page.text, "Миша") && !strcmp(page.answers[1], "Тебе помочь?"));
-  assert(!dialog_step(script, 4, &page));
-  assert(dialog_step(script, 2, &page) && page.count == 2);
-  assert(dialog_step(script, 2, &page) && !page.count && strstr(page.text, "скамейку"));
-  assert(!dialog_step(script, 1, &page));
-  assert(dialog_step(script, 0, &page) && strstr(page.text, "снова"));
-  assert(dialog_step(script, 1, &page) && !page.count && strstr(page.text, "площадь"));
+  assert(!dialog_step(script, 4, &page, NULL));
+  assert(dialog_step(script, 2, &page, NULL) && page.count == 2);
+  assert(dialog_step(script, 2, &page, NULL) && !page.count && strstr(page.text, "скамейку"));
+  assert(!dialog_step(script, 1, &page, NULL));
+  assert(dialog_step(script, 0, &page, NULL) && strstr(page.text, "снова"));
+  assert(dialog_step(script, 1, &page, NULL) && !page.count && strstr(page.text, "площадь"));
   game_script_free(script);
 
   assert(!dialog_compile("x =", 3, error, sizeof(error)) && *error);
   assert(!dialog_compile("return", 6, error, sizeof(error)) && strstr(error, "talk"));
   const char *valid = "function talk(i) return '🌱','1','2','3','4' end";
   script = dialog_compile(valid, strlen(valid), NULL, 0);
-  assert(script && dialog_step(script, 0, &page) && page.count == 4);
+  assert(script && dialog_step(script, 0, &page, NULL) && page.count == 4);
   assert(!strcmp(page.text, "🌱") && !strcmp(page.answers[3], "4"));
   game_script_free(script);
 
@@ -84,7 +90,7 @@ static void dialog_tests(const char *path) {
   };
   for (size_t i = 0; i < ARRAY_LEN(bad); i++) {
     script = dialog_compile(bad[i], strlen(bad[i]), NULL, 0);
-    assert(script && !dialog_step(script, 0, &page));
+    assert(script && !dialog_step(script, 0, &page, NULL));
     assert(!strcmp(page.text, "🌱") && page.count == 4);
     game_script_free(script);
   }

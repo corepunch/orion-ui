@@ -48,18 +48,6 @@ uint16_t add_vertex(map_data_t *map, mapvertex_t vertex) {
   return index;
 }
 
-// Add a new thing to the map
-uint16_t add_thing(map_data_t *map, mapthing_t thing) {
-  CHECK_CAPACITY(mapthing_t, things);
-  RESIZE_ARRAY(mapthing_t, things, map->num_things + 1);
-  
-  uint16_t index = map->num_things;
-  map->things[index] = thing;
-  map->num_things++;
-  
-  return index;
-}
-
 static int64_t orient(mapvertex_t a, mapvertex_t b, mapvertex_t c) {
   return (int64_t)(b.x - a.x) * (c.y - a.y) -
          (int64_t)(b.y - a.y) * (c.x - a.x);

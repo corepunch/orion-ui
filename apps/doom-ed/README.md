@@ -55,7 +55,9 @@ See the [world-building handbook](docs/worlds/index.md) and
 [step-by-step Lua dialogue tutorial](docs/worlds/dialogue.md) in Russian.
 Choose **Things → Place resident**, click the map, then use **Inspector → Dialogue…**.
 Test the opening and apply it. Press Tab, approach the character and press E.
-Pick a reply by number or click. Export the script before closing the map.
+Pick a reply by number or click. Use **Orchard** to edit the
+[orchard script](scripts/orchard.lua). A successful reply plants a map object.
+Use **Harvest** on an apple tree to customize its yield. Save the world to keep the scripts, trees and inventory. See the [pie quest](docs/worlds/pie.md).
 The [default script](scripts/resident.lua) is embedded at build time.
 
 ## Gameplay Lua

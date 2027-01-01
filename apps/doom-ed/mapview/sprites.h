@@ -41,6 +41,7 @@ int find_lump_from_file(FILE* wad_file, const char* name);
 
 int load_sprite(const char *name);
 sprite_t* find_sprite(const char* name);
+GLuint sprite_texture(sprite_t *sprite);
 void set_projection(int x, int y, int w, int h);
 
 // things

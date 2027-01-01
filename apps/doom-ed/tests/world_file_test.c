@@ -72,9 +72,9 @@ static void check_roundtrip(void) {
   game_script_t *script = dialog_compile(saved->source, strlen(saved->source), error, sizeof(error));
   dialog_page_t page = {0};
   assert(script);
-  assert(dialog_step(script, 0, &page) && page.count == 1);
+  assert(dialog_step(script, 0, &page, NULL) && page.count == 1);
   assert(strcmp(page.text, "Привет!") == 0 && strcmp(page.answers[0], "Продолжить") == 0);
-  assert(dialog_step(script, 1, &page) && page.count == 0);
+  assert(dialog_step(script, 1, &page, NULL) && page.count == 0);
   assert(strcmp(page.text, "До встречи!") == 0);
   game_script_free(script);
 }
@@ -88,6 +88,108 @@ static void clear_loaded(void) {
   free(loaded.map.sectors);
   free(loaded.map.things);
   memset(&loaded, 0, sizeof(loaded));
+}
+
+static void check_planting(const char *path) {
+  dialog_world_t world = {&loaded, 1};
+  dialog_page_t page = {0};
+  loaded.map.things[1].sector_index = 0;
+  const char *bad[] = {
+    "plant_tree('apple',32,-48); return 42",
+    "plant_tree('apple',32,-48); return 'ok', false",
+    "plant_tree('apple',32,-48); missing()",
+    "plant_tree('apple',32,-48); plant_tree('cherry',32,48); return 'ok'",
+    "plant_tree('pine',32,-48); return 'ok'",
+    "plant_tree('apple',1.5,32); return 'ok'",
+    "plant_tree('apple',257,32); return 'ok'",
+  };
+  char code[256];
+  for (size_t i = 0; i < ARRAY_LEN(bad); i++) {
+    snprintf(code, sizeof(code), "function talk(i) if i==0 then return 'hi','yes' end %s end", bad[i]);
+    game_script_t *script = dialog_compile(code, strlen(code), NULL, 0);
+    assert(script && dialog_step(script, 0, &page, &world));
+    assert(!dialog_step(script, 1, &page, &world));
+    assert(loaded.map.num_things == 2);
+    game_script_free(script);
+  }
+  const char *opening = "function talk(i) plant_tree('apple',32,-48); return 'hi' end";
+  game_script_t *script = dialog_compile(opening, strlen(opening), NULL, 0);
+  assert(script && !dialog_step(script, 0, &page, &world) && loaded.map.num_things == 2);
+  game_script_free(script);
+
+  mapthing_t candidate;
+  assert(!prepare_tree(&loaded, 1, THING_APPLE_TREE, 0, 0, &candidate));
+  assert(!prepare_tree(&loaded, 1, THING_APPLE_TREE, 100, 0, &candidate));
+  loaded.map.sectors[0].ceilingheight = 40;
+  assert(!prepare_tree(&loaded, 1, THING_APPLE_TREE, 32, -48, &candidate));
+  loaded.map.sectors[0].ceilingheight = 144;
+
+  FILE *example = fopen("apps/doom-ed/scripts/orchard.lua", "rb");
+  assert(example);
+  char text[2048];
+  size_t n = fread(text, 1, sizeof(text), example);
+  assert(feof(example) && !ferror(example));
+  fclose(example);
+  script = dialog_compile(text, n, NULL, 0);
+  assert(script && dialog_step(script, 0, &page, &world) && page.count == 3);
+  assert(dialog_step(script, 1, &page, &world) && loaded.map.num_things == 3);
+  assert(loaded.map.things[2].sector_index == 0);
+  assert(dialog_step(script, 0, &page, &world));
+  assert(dialog_step(script, 1, &page, &world) && loaded.map.num_things == 3);
+  assert(dialog_step(script, 0, &page, &world));
+  assert(dialog_step(script, 2, &page, &world) && loaded.map.num_things == 4);
+  game_script_free(script);
+  assert(world_save(path, profile, &loaded, NULL, 0));
+  clear_loaded();
+  assert(world_load(path, profile, &loaded, NULL, 0));
+  assert(loaded.map.num_things == 4 && loaded.residents->index == 1);
+  assert(loaded.map.things[2].type == THING_APPLE_TREE && loaded.map.things[2].x == 80 &&
+         loaded.map.things[2].y == -52 && loaded.map.things[3].type == THING_CHERRY_TREE);
+  puts("Doom Ed Lua planting and persistence: OK");
+  assert(!loaded.inventory.apples && !loaded.inventory.pies);
+  dialog_world_t tree = {&loaded, 2};
+  game_script_t *baker = dialog_compile(text, n, NULL, 0);
+  assert(baker && dialog_step(baker, 0, &page, &world));
+  assert(dialog_step(baker, 3, &page, &world) && !loaded.inventory.pies);
+  const char *invalid[] = {
+    "harvest(3); return false",
+    "harvest(3); missing()",
+    "harvest(-1); return 'bad'",
+    "harvest(3); exchange('apple',3,'pie',1); return 'ok', false",
+    "exchange('apple',0,'pie',1); return 'bad'",
+    "exchange('apple',1,'unknown',1); return 'bad'",
+  };
+  for (size_t i = 0; i < ARRAY_LEN(invalid); i++) {
+    snprintf(code, sizeof(code), "function talk(i) if i==0 then return 'hi','yes' end %s end", invalid[i]);
+    script = dialog_compile(code, strlen(code), NULL, 0);
+    assert(script && dialog_step(script, 0, &page, &tree));
+    assert(!dialog_step(script, 1, &page, &tree));
+    assert(!loaded.inventory.apples && !loaded.inventory.pies);
+    assert(loaded.map.things[2].type == THING_APPLE_TREE);
+    game_script_free(script);
+  }
+  example = fopen("apps/doom-ed/scripts/harvest.lua", "rb");
+  assert(example);
+  n = fread(text, 1, sizeof(text), example);
+  assert(feof(example) && !ferror(example));
+  fclose(example);
+  script = dialog_compile(text, n, NULL, 0);
+  assert(script && dialog_step(script, 0, &page, &tree) && page.count == 1);
+  assert(dialog_step(script, 1, &page, &tree));
+  assert(loaded.inventory.apples == 3 && loaded.map.things[2].type == THING_PICKED_TREE);
+  assert(world_save(path, profile, &loaded, NULL, 0));
+  clear_loaded();
+  assert(world_load(path, profile, &loaded, NULL, 0));
+  assert(dialog_step(script, 0, &page, &tree) && !page.count);
+  assert(loaded.inventory.apples == 3 && loaded.map.things[2].type == THING_PICKED_TREE);
+  assert(dialog_step(baker, 0, &page, &world) && strstr(page.answers[2], "3/3"));
+  assert(dialog_step(baker, 3, &page, &world));
+  assert(!loaded.inventory.apples && loaded.inventory.pies == 1);
+  assert(dialog_step(baker, 0, &page, &world) && dialog_step(baker, 3, &page, &world));
+  assert(!loaded.inventory.apples && loaded.inventory.pies == 1);
+  game_script_free(script);
+  game_script_free(baker);
+  puts("Doom Ed harvest, inventory and pie exchange: OK");
 }
 
 static void reject_world(const char *path, const char *profile_id) {
@@ -119,9 +221,11 @@ static void check_malformed(const char *path) {
   write_world_bytes(path, bytes, size);
   reject_world(path, profile);
 
-  // Recompute the v1 checksum after corrupting the first linedef's vertex reference.
+  // Recompute the checksum after corrupting the first linedef's vertex reference.
   enum { HEADER_BYTES = 36, VERTEX_BYTES = 4 };
-  size_t first_line = HEADER_BYTES + strlen(profile) + original.map.num_vertices * VERTEX_BYTES;
+  assert(bytes[8] == 1 || bytes[8] == 2);
+  size_t inventory_bytes = bytes[8] == 2 ? 4 : 0;
+  size_t first_line = HEADER_BYTES + strlen(profile) + inventory_bytes + original.map.num_vertices * VERTEX_BYTES;
   bytes[first_line] = bytes[first_line + 1] = UINT8_MAX;
   uint32_t checksum = UINT32_C(2166136261);
   for (size_t i = 0; i < size - 4; i++) checksum = (checksum ^ bytes[i]) * UINT32_C(16777619);
@@ -164,7 +268,10 @@ int main(void) {
   assert(strcmp(saved_profile, profile) == 0);
   assert(world_load(path, profile, &loaded, error, sizeof(error)));
   check_roundtrip();
+  check_planting(path);
   clear_loaded();
+  check_malformed(path);
+  assert(world_save(path, profile, &original, error, sizeof(error)));
   check_malformed(path);
   assert(remove(path) == 0);
   puts("Doom Ed world files: OK");

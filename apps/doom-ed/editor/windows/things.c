@@ -83,6 +83,9 @@ typedef struct {
 irect16_t fit_sprite(const sprite_t *sprite, const irect16_t *target);
 
 const char *thing_sprite_name(uint16_t type) {
+  if (type == THING_APPLE_TREE) return "Apple tree";
+  if (type == THING_PICKED_TREE) return "Picked tree";
+  if (type == THING_CHERRY_TREE) return "Cherry tree";
   int lo = 0, hi = catalog->count;
   while (lo < hi) {
     int mid = lo + (hi - lo) / 2;

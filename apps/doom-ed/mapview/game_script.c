@@ -12,6 +12,10 @@ struct game_script_s {
   int sector, light;
   bool dialog;
   int choices;
+  const dialog_world_t *world;
+  mapthing_t pending;
+  inventory_t inventory;
+  bool fruit, picked, attempted;
 };
 
 static void *script_alloc(void *context, void *ptr, size_t old, size_t size) {
@@ -47,6 +51,90 @@ static int set_sector_light(lua_State *L) {
   return 0;
 }
 
+static int plant_tree(lua_State *L) {
+  void *context;
+  lua_getallocf(L, &context);
+  game_script_t *script = context;
+  if (!script->world || script->attempted) return luaL_error(L, "plant_tree is available once per player reply");
+  if (lua_gettop(L) != 3 || lua_type(L, 1) != LUA_TSTRING ||
+      !lua_isinteger(L, 2) || !lua_isinteger(L, 3))
+    return luaL_error(L, "expected plant_tree(species, dx, dy)");
+  size_t len;
+  const char *name = lua_tolstring(L, 1, &len);
+  int type = len == 5 && !memcmp(name, "apple", 5) ? THING_APPLE_TREE :
+             len == 6 && !memcmp(name, "cherry", 6) ? THING_CHERRY_TREE : 0;
+  if (!type) return luaL_error(L, "expected apple or cherry");
+  lua_Integer dx = lua_tointeger(L, 2), dy = lua_tointeger(L, 3);
+  if (dx < -256 || dx > 256 || dy < -256 || dy > 256)
+    return luaL_error(L, "tree offsets must be within -256..256");
+  const dialog_world_t *world = script->world;
+  script->attempted = true; // Bound native map queries even on failed placements.
+  bool ok = prepare_tree(world->game, world->speaker, type, (int)dx, (int)dy, &script->pending);
+  lua_pushboolean(L, ok);
+  return 1;
+}
+
+static game_script_t *dialog_context(lua_State *L) {
+  void *context;
+  lua_getallocf(L, &context);
+  return context;
+}
+
+static uint16_t *item(lua_State *L, int index) {
+  inventory_t *bag = &dialog_context(L)->inventory;
+  size_t n;
+  const char *name = luaL_checklstring(L, index, &n);
+  if (n == 5 && !memcmp(name, "apple", n)) return &bag->apples;
+  if (n == 3 && !memcmp(name, "pie", n)) return &bag->pies;
+  luaL_error(L, "expected apple or pie");
+  return NULL;
+}
+
+static int amount(lua_State *L, int index) {
+  lua_Integer value = lua_tointeger(L, index);
+  if (!lua_isinteger(L, index) || value <= 0 || value > UINT16_MAX)
+    return luaL_error(L, "expected a quantity in 1..65535");
+  return (int)value;
+}
+
+static int item_count(lua_State *L) {
+  lua_pushinteger(L, *item(L, 1));
+  return 1;
+}
+
+static int has_fruit(lua_State *L) {
+  game_script_t *s = dialog_context(L);
+  lua_pushboolean(L, s->fruit && !s->picked);
+  return 1;
+}
+
+static int harvest(lua_State *L) {
+  game_script_t *s = dialog_context(L);
+  if (!s->world || lua_gettop(L) != 1) return luaL_error(L, "use harvest(count) in a reply");
+  int count = amount(L, 1);
+  bool ok = s->fruit && !s->picked && count <= UINT16_MAX - s->inventory.apples;
+  if (ok) {
+    s->inventory.apples += count;
+    s->picked = true;
+  }
+  lua_pushboolean(L, ok);
+  return 1;
+}
+
+static int exchange(lua_State *L) {
+  if (!dialog_context(L)->world || lua_gettop(L) != 4)
+    return luaL_error(L, "use exchange(item, cost, reward, quantity) in a reply");
+  uint16_t *from = item(L, 1), *to = item(L, 3);
+  int cost = amount(L, 2), reward = amount(L, 4);
+  bool ok = from != to && *from >= cost && reward <= UINT16_MAX - *to;
+  if (ok) {
+    *from -= cost;
+    *to += reward;
+  }
+  lua_pushboolean(L, ok);
+  return 1;
+}
+
 // No Lua libraries are opened. Resolve the callback inside the protected call
 // so initialization can fail safely even at the heap limit.
 static int initialize(lua_State *L) {
@@ -54,7 +142,13 @@ static int initialize(lua_State *L) {
   lua_getallocf(L, &context);
   game_script_t *script = context;
   const char *entry = script->dialog ? "talk" : "enter_sector";
-  if (!script->dialog) lua_register(L, "set_sector_light", set_sector_light);
+  if (script->dialog) {
+    lua_register(L, "plant_tree", plant_tree);
+    lua_register(L, "item_count", item_count);
+    lua_register(L, "has_fruit", has_fruit);
+    lua_register(L, "harvest", harvest);
+    lua_register(L, "exchange", exchange);
+  } else lua_register(L, "set_sector_light", set_sector_light);
   lua_call(L, 0, 0);
   lua_getglobal(L, entry);
   if (!lua_isfunction(L, -1)) return luaL_error(L, "missing function %s", entry);
@@ -123,18 +217,33 @@ static bool dialog_string(lua_State *L, int pos, char *dst, size_t cap) {
   return true;
 }
 
-bool dialog_step(game_script_t *script, int choice, dialog_page_t *page) {
+bool dialog_step(game_script_t *script, int choice, dialog_page_t *page, const dialog_world_t *world) {
   if (!script || !script->dialog || !page || choice < 0 || choice > script->choices) return false;
   lua_State *L = script->state;
   lua_sethook(L, stop_event, LUA_MASKCOUNT, INSTRUCTION_LIMIT);
   lua_pushvalue(L, 1);
   lua_pushinteger(L, choice);
+  game_t *game = world ? world->game : NULL;
+  script->inventory = game ? game->inventory : (inventory_t){0};
+  script->fruit = !world || (game && world->speaker >= 0 && world->speaker < game->map.num_things &&
+                  game->map.things[world->speaker].type == THING_APPLE_TREE);
+  script->picked = script->attempted = false;
+  script->world = choice && game ? world : NULL;
+  script->pending.type = 0;
   bool ok = lua_pcall(L, 1, LUA_MULTRET, 0) == LUA_OK;
+  script->world = NULL;
   dialog_page_t next = {.count = lua_gettop(L) - 2};
   ok = ok && next.count >= 0 && next.count <= 4 && dialog_string(L, 2, next.text, sizeof(next.text));
   for (int i = 0; ok && i < next.count; i++)
     ok = dialog_string(L, 3 + i, next.answers[i], sizeof(next.answers[i]));
   lua_settop(L, 1);
+  // Publish only after Lua and every returned string have passed validation.
+  if (ok && script->pending.type)
+    ok = add_thing(&world->game->map, script->pending) != UINT16_MAX;
+  if (ok && game && choice) {
+    game->inventory = script->inventory;
+    if (script->picked) game->map.things[world->speaker].type = THING_PICKED_TREE;
+  }
   script->choices = ok ? next.count : 0;
   if (ok) *page = next;
   return ok;

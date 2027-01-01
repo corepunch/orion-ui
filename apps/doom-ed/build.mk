@@ -29,12 +29,13 @@ DOOM_ED_TEST_NAMES := triangulate bbox bsp collision wad walls player
 DOOM_ED_GEOMETRY_TESTS := $(addprefix $(BIN_DIR)/test_,$(addsuffix _test$(EXE_EXT),sector_geometry sector_bsp room_edit))
 DOOM_ED_TEST_BINS := $(addprefix $(BUILD_DIR)/doom-ed/tests/,$(DOOM_ED_TEST_NAMES)) $(DOOM_ED_GEOMETRY_TESTS)
 ifeq ($(DOOM_ED_LUA),1)
+DOOM_ED_SCRIPT_TEST_SUPPORT := $(BUILD_DIR)/doom-ed/mapview/objects.o $(BUILD_DIR)/doom-ed/mapview/bsp.o $(DOOM_ED_DIR)/tests/support/script_render.c
 DOOM_ED_TEST_BINS += $(BIN_DIR)/test_game_script_test$(EXE_EXT) $(BIN_DIR)/test_world_file_test$(EXE_EXT)
-$(BIN_DIR)/test_world_file_test$(EXE_EXT): $(DOOM_ED_DIR)/tests/world_file_test.c $(BUILD_DIR)/doom-ed/mapview/world_file.o $(BUILD_DIR)/doom-ed/mapview/game_script.o orion/user/file.c
+$(BIN_DIR)/test_world_file_test$(EXE_EXT): $(DOOM_ED_DIR)/tests/world_file_test.c $(BUILD_DIR)/doom-ed/mapview/world_file.o $(BUILD_DIR)/doom-ed/mapview/game_script.o $(DOOM_ED_SCRIPT_TEST_SUPPORT) orion/user/file.c
 	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) $(DOOM_ED_INCLUDES) $^ $(LUA_LIBS) -o $@
 
-$(BIN_DIR)/test_game_script_test$(EXE_EXT): $(DOOM_ED_DIR)/tests/game_script_test.c $(BUILD_DIR)/doom-ed/mapview/game_script.o $(BUILD_DIR)/doom-ed/editor/resident.o
+$(BIN_DIR)/test_game_script_test$(EXE_EXT): $(DOOM_ED_DIR)/tests/game_script_test.c $(BUILD_DIR)/doom-ed/mapview/game_script.o $(DOOM_ED_SCRIPT_TEST_SUPPORT) $(BUILD_DIR)/doom-ed/editor/resident.o
 	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) $(DOOM_ED_INCLUDES) $^ $(LUA_LIBS) -lm -o $@
 endif
@@ -81,6 +82,6 @@ $(BUILD_DIR)/doom-ed/editor/windows/things.o: $(GENERATED_DIR)/apps/doom-ed/thin
 $(BUILD_DIR)/doom-ed/editor/windows/dialog_editor.o: $(GENERATED_DIR)/apps/doom-ed/dialog_editor.h $(GENERATED_DIR)/apps/doom-ed/resident.h
 $(BUILD_DIR)/doom-ed/editor/windows/conversation.o: $(GENERATED_DIR)/apps/doom-ed/conversation.h
 
-$(GENERATED_DIR)/apps/doom-ed/resident.h: $(DOOM_ED_DIR)/scripts/resident.lua
+$(GENERATED_DIR)/apps/doom-ed/resident.h: $(DOOM_ED_DIR)/scripts/resident.lua $(DOOM_ED_DIR)/scripts/orchard.lua $(DOOM_ED_DIR)/scripts/harvest.lua
 	@mkdir -p $(@D)
-	@python3 -c 'import json,pathlib,sys; print("static const char resident_lua[] = " + json.dumps(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"),ensure_ascii=False) + ";")' $< > $@
+	@python3 -c 'import json,pathlib,sys; [print("static const char " + p.stem + "_lua[] = " + json.dumps(p.read_text(encoding="utf-8"),ensure_ascii=False) + ";") for p in map(pathlib.Path,sys.argv[1:])]' $^ > $@

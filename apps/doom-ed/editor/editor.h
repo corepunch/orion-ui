@@ -67,7 +67,6 @@ float closest_point_on_line(float point_x, float point_y,
                             float *t_param);
 
 
-uint16_t add_thing(map_data_t *map, mapthing_t thing);
 uint16_t add_vertex(map_data_t *map, mapvertex_t vertex);
 bool draw_room_edge(map_data_t *map, uint16_t start, uint16_t end, bool *closed);
 

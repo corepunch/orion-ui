@@ -11,10 +11,10 @@
 #include <orion/user/file.h>
 #include <math.h>
 
-enum { VERSION = 1, SOURCE_LIMIT = 32768, ALL_SOURCES_LIMIT = 4 * 1024 * 1024 };
+enum { VERSION = 2, SOURCE_LIMIT = 32768, ALL_SOURCES_LIMIT = 4 * 1024 * 1024 };
 _Static_assert(sizeof(float) == 4, "World coordinates require binary32");
 
-// Version 1 uses little-endian fields and a trailing FNV-1a checksum.
+// Both versions use little-endian fields and a trailing FNV-1a checksum.
 // Keep a single streaming codec for both directions, without structure padding.
 typedef struct {
   FILE *file;
@@ -61,14 +61,15 @@ static bool known_profile(const char *name) {
 static bool header(stream_t *s, game_t *game, char name[8], uint16_t *residents) {
   map_data_t *map = &game->map;
   char magic[8] = "ORWORLD";
-  uint16_t version = VERSION;
+  // Keep the original format for worlds without player progress.
+  uint16_t version = game->inventory.apples || game->inventory.pies ? VERSION : 1;
   uint8_t format = map->format, length = (uint8_t)strlen(name);
   if (map->format != MAP_FORMAT_DOOM && map->format != MAP_FORMAT_HEXEN) return false;
   bytes(s, magic, 8);
   word(s, &version);
   bytes(s, &format, 1);
   bytes(s, &length, 1);
-  if (s->failed || memcmp(magic, "ORWORLD", 8) || version != VERSION ||
+  if (s->failed || memcmp(magic, "ORWORLD", 8) || (version != 1 && version != VERSION) ||
       format > MAP_FORMAT_HEXEN || !length || length > 7) return false;
   map->format = (map_format_t)format;
   int *counts[] = {&map->num_vertices, &map->num_linedefs, &map->num_sidedefs,
@@ -84,6 +85,10 @@ static bool header(stream_t *s, game_t *game, char name[8], uint16_t *residents)
   dword(s, &game->player.y);
   dword(s, &game->player.angle);
   bytes(s, name, length);
+  if (version >= 2) {
+    word(s, &game->inventory.apples);
+    word(s, &game->inventory.pies);
+  }
   return !s->failed && *residents <= map->num_things && length == strlen(name) &&
          known_profile(name) && isfinite(game->player.angle) &&
          game->player.x >= INT16_MIN && game->player.x <= INT16_MAX &&
