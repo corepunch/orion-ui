@@ -33,7 +33,7 @@ DOOM_ED_SCRIPT_TEST_SUPPORT := $(BUILD_DIR)/doom-ed/mapview/objects.o $(BUILD_DI
 DOOM_ED_TEST_BINS += $(BIN_DIR)/test_game_script_test$(EXE_EXT) $(BIN_DIR)/test_world_file_test$(EXE_EXT)
 $(BIN_DIR)/test_world_file_test$(EXE_EXT): $(DOOM_ED_DIR)/tests/world_file_test.c $(BUILD_DIR)/doom-ed/editor/resident.o $(BUILD_DIR)/doom-ed/mapview/world_file.o $(BUILD_DIR)/doom-ed/mapview/game_script.o $(DOOM_ED_SCRIPT_TEST_SUPPORT) orion/user/file.c
 	@mkdir -p $(@D)
-	$(CC) $(CFLAGS) $(DOOM_ED_INCLUDES) $^ $(LUA_LIBS) -o $@
+	$(CC) $(CFLAGS) $(DOOM_ED_INCLUDES) $^ $(LUA_LIBS) -lm -o $@
 
 $(BIN_DIR)/test_game_script_test$(EXE_EXT): $(DOOM_ED_DIR)/tests/game_script_test.c $(BUILD_DIR)/doom-ed/mapview/game_script.o $(DOOM_ED_SCRIPT_TEST_SUPPORT) $(BUILD_DIR)/doom-ed/editor/resident.o
 	@mkdir -p $(@D)
