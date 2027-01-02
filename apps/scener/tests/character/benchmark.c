@@ -2,7 +2,7 @@
 #ifndef __APPLE__
 #define _POSIX_C_SOURCE 200809L
 #endif
-#include "../../models/character/make.h"
+#include "../../plugins/models/character/make.h"
 #include <sys/resource.h>
 #include <time.h>
 

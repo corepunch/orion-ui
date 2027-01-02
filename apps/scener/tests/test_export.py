@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Exercise `scener --export` through the OBJ and glB exporter plugins.
 
-usage: test_export.py SCENER EXPORTER_DIR [SCENE]
+usage: test_export.py SCENER PLUGIN_DIR [SCENE]
 Run from the Orion root with the library path set (see CLI.md).
 """
 import json
@@ -15,7 +15,7 @@ from pathlib import Path
 
 scener, exporters = sys.argv[1], Path(sys.argv[2]).resolve()
 scene = sys.argv[3] if len(sys.argv) > 3 else 'apps/scener/scenes/sample_room.blks'
-env = dict(os.environ, SCENER_EXPORTER_PATH=str(exporters))
+env = dict(os.environ, SCENER_PLUGIN_PATH=str(exporters))
 
 
 def run(*args, expect=0):
@@ -153,7 +153,7 @@ with tempfile.TemporaryDirectory() as tmp:
     bad.mkdir()
     (bad / 'junk.dylib').write_bytes(b'not a library')
     (bad / 'junk.so').write_bytes(b'not a library')
-    broken = dict(env, SCENER_EXPORTER_PATH=f'{bad}{os.pathsep}{exporters}')
+    broken = dict(env, SCENER_PLUGIN_PATH=f'{bad}{os.pathsep}{exporters}')
     p = subprocess.run([scener, '--list-exporters'], capture_output=True, text=True, env=broken)
     assert p.returncode == 0 and 'obj\t.obj' in p.stdout and 'cannot load' in p.stderr, p.stderr
 

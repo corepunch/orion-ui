@@ -2,12 +2,85 @@
 
 Made from the headers in `sdk/include/scener` by `make scener-docs`. Do not edit.
 
+## Plugin libraries
+
+`#include <scener/plugin.h>`
+
+Every plugin library exports one function, `scener_get_library`, which lists the plugins inside: one or several, of any kind. It is
+Scener's LibClassDesc. A tool can so keep its model and its page together:
+
+```c
+static const scener_model_plugin_t model = {SCENER_MODEL_ABI, "plant", build, &plant};
+static scener_panel_t panel = {SCENER_PANEL_ABI, "plant", "Plant", NULL, SCENER_PANEL_UI, create, changed};
+
+SCENER_LIBRARY({SCENER_MODEL, &model}, {SCENER_PANEL, &panel})
+```
+
+### scener_kind_t
+
+What a plugin is, and with it the struct that describes it: `scener_exporter_t`, `scener_generator_t`, `scener_model_plugin_t` or
+`scener_panel_t`.
+
+```c
+typedef enum { SCENER_EXPORTER, SCENER_GENERATOR, SCENER_MODEL, SCENER_PANEL, SCENER_KINDS } scener_kind_t;
+```
+
+### scener_plugin_t
+
+How the struct of every kind starts. Each kind has a version of its own, so that a change to one leaves the others working.
+
+```c
+typedef struct {
+	uint32_t abi;              /* SCENER_..._ABI of its kind */
+	const char *id;            /* unique within its kind */
+} scener_plugin_t;
+```
+
+### scener_class_t
+
+One plugin of a library.
+
+```c
+typedef struct {
+	scener_kind_t kind;
+	const void *plugin;
+} scener_class_t;
+```
+
+### scener_library_t
+
+What `scener_get_library` returns.
+
+```c
+typedef struct {
+	uint32_t abi;              /* SCENER_LIBRARY_ABI */
+	uint32_t count;
+	const scener_class_t *classes;
+} scener_library_t;
+```
+
+### SCENER_LIBRARY
+
+Defines `scener_get_library`. The arguments are the library's `scener_class_t`s. Use it once, without a semicolon.
+
+```c
+SCENER_LIBRARY(...)
+```
+
+### scener_get_library
+
+The one function a library exports.
+
+```c
+SCENER_EXPORT const scener_library_t *scener_get_library(void);
+```
+
 ## Model plugins
 
 `#include <scener/model.h>`
 
-A plugin that builds a skinned, textured and animated model for `<model plugin="ID" .../>`. It is a shared library
-exporting `scener_get_model_plugin` and depends on nothing in Scener but this SDK.
+A plugin that builds a skinned, textured and animated model for `<model plugin="ID" .../>`. Its library lists it as
+`SCENER_MODEL`. It depends on nothing in Scener but this SDK.
 
 ### scener_model_joint_t
 
@@ -97,7 +170,7 @@ typedef struct {
 
 ### scener_model_plugin_t
 
-The plugin, as its entry point returns it.
+The plugin, as its library lists it.
 
 ```c
 typedef struct {
@@ -486,7 +559,7 @@ void scener_schema_describe(const scener_schema_t *schema, FILE *out);
 
 `#include <scener/panel.h>`
 
-A plugin that adds a page to Scener's command panel. It is a shared library exporting `scener_get_panel`, built with
+A plugin that adds a page to Scener's command panel. Its library lists it as `SCENER_PANEL` and is built with
 Orion for its controls. Everything about the scene goes through `scener_panel_host_t`. All calls are on the UI thread.
 A model plugin with a schema needs none: the Parameters page serves it.
 
@@ -530,13 +603,14 @@ typedef enum {
 
 ### scener_panel_t
 
-The page, as its entry point returns it.
+The page, as its library lists it.
 
 ```c
 typedef struct {
-	uint32_t abi, ui;          /* SCENER_PANEL_ABI, SCENER_PANEL_UI */
+	uint32_t abi;              /* SCENER_PANEL_ABI */
 	const char *id, *title;
 	const char *icon;          /* an Orion icon name, or NULL */
+	uint32_t ui;               /* SCENER_PANEL_UI */
 	/* Makes the page as a child of tabs and returns it, or NULL. The host outlives the page. Button, slider and combo
 	   box commands of the page's controls arrive at the page as evCommand, with the control in lparam. Free its data at evDestroy. */
 	window_t *(*create)(window_t *tabs, const scener_panel_host_t *host);
@@ -548,8 +622,8 @@ typedef struct {
 
 `#include <scener/generator.h>`
 
-A plugin that supplies the mesh of a `<generator plugin="ID" .../>` element. It is a shared library exporting
-`scener_get_generator`.
+A plugin that supplies the mesh of a `<generator plugin="ID" .../>` element. Its library lists it as
+`SCENER_GENERATOR`.
 
 ### scener_builder_t
 
@@ -567,7 +641,7 @@ typedef struct {
 
 ### scener_generator_t
 
-The generator, as its entry point returns it.
+The generator, as its library lists it.
 
 ```c
 typedef struct {
@@ -582,11 +656,7 @@ typedef struct {
 `#include <scener/exporter.h>`
 
 
-An exporter is a shared library (.dylib, .so or .dll) that exports one symbol:
-
-  SCENER_EXPORTER_API const scener_exporter_t *scener_get_exporter(void);
-
-Like a 3ds Max SceneExport plugin it declares its file extensions, descriptions
+A plugin that writes the scene to a file, listed as `SCENER_EXPORTER`. Like a 3ds Max SceneExport plugin it declares its file extensions, descriptions
 and options, and writes the file itself. It depends on nothing in Scener or Orion:
 the scene is handed over as plain read-only arrays that stay valid only during
 export_scene(). Geometry is in metres, Y up, counter-clockwise front faces.
@@ -650,7 +720,7 @@ typedef struct {
 
 ### scener_exporter_t
 
-The exporter, as its entry point returns it.
+The exporter, as its library lists it.
 
 ```c
 typedef struct {

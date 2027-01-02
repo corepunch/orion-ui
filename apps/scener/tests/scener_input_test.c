@@ -2170,8 +2170,7 @@ static void test_mocap_retarget(void){
 
 int main(void) {
   TEST_START("scener input and command state");
-  setenv("SCENER_PANEL_PATH", "build/panels", 1);
-  setenv("SCENER_MODEL_PATH", "build/models", 1);
+  setenv("SCENER_PLUGIN_PATH", "build/scener-plugins", 1);
   test_tool_commands_share_document_state();
   test_command_panel_properties_follow_editor_state();
   test_plugin_page_edits_models();

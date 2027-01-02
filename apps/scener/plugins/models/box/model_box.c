@@ -58,7 +58,6 @@ static const char *build(const scener_model_builder_t *b) {
 	return NULL;
 }
 
-SCENER_MODEL_API const scener_model_plugin_t *scener_get_model_plugin(void) {
-	static const scener_model_plugin_t plugin = {SCENER_MODEL_ABI, "box", build};
-	return &plugin;
-}
+static const scener_model_plugin_t plugin = {SCENER_MODEL_ABI, "box", build};
+
+SCENER_LIBRARY({SCENER_MODEL, &plugin})

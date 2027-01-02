@@ -73,8 +73,7 @@ def main():
             "SCENER_CHARACTER_TEST_BODY": str(BODY),
             "SCENER_CHARACTER_TEST_POINT_X": str(point_x),
             "SCENER_CHARACTER_TEST_POINT_Y": str(point_y),
-            "SCENER_MODEL_PATH": os.environ.get("SCENER_MODEL_BUILD", str(Path("build/models").resolve())),
-            "SCENER_PANEL_PATH": os.environ.get("SCENER_PANEL_BUILD", str(Path("build/panels").resolve())),
+            "SCENER_PLUGIN_PATH": os.environ.get("SCENER_PLUGIN_BUILD", str(Path("build/scener-plugins").resolve())),
         })
         result = subprocess.run([str(TEST_BIN)], env=env, text=True, capture_output=True)
         if result.returncode:

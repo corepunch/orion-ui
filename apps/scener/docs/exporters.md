@@ -5,8 +5,8 @@ plugin, the way a 3ds Max `SceneExport` plugin writes a file: the plugin
 declares its extensions, descriptions and options, and writes the file itself.
 
 ```sh
-make exporters                       # build/exporters/export_*.dylib|.so|.dll
-export SCENER_EXPORTER_PATH=$PWD/build/exporters
+make scener-plugins                  # build/scener-plugins/export_*.dylib|.so|.dll
+export SCENER_PLUGIN_PATH=$PWD/build/scener-plugins
 scener --list-exporters
 scener --export room.obj apps/scener/scenes/sample_room.blks
 scener --export room.glb apps/scener/scenes/sample_room.blks --opt merge=1
@@ -54,19 +54,19 @@ declared choices is rejected with exit status 1.
 
 At startup of `--export` and `--list-exporters` Scener scans, in order:
 
-1. each directory in `SCENER_EXPORTER_PATH` (`:` separated, `;` on Windows),
-2. `<library directory>/exporters`,
-3. `<settings directory>/exporters`.
+1. each directory in `SCENER_PLUGIN_PATH` (`:` separated, `;` on Windows),
+2. `<library directory>/plugins`,
+3. `<settings directory>/plugins`.
 
 Every `.dylib`, `.so` or `.dll` found is opened and asked for
-`scener_get_exporter`. A file that cannot be opened, lacks the symbol, was built
+`scener_get_library`. A file that cannot be opened, lacks the symbol, was built
 for another ABI version or repeats an id already registered is reported on
 stderr and skipped; it never prevents the others from loading.
 
 ## Writing an exporter
 
 Include [`scener/exporter.h`](../sdk/include/scener/exporter.h) only. It has no dependency on Scener or
-Orion. Fill a `scener_exporter_t` and export one function:
+Orion. Fill a `scener_exporter_t` and list it with `SCENER_LIBRARY`:
 
 ```c
 #include <scener/exporter.h>
@@ -85,11 +85,12 @@ static const scener_exporter_t exporter = {
   SCENER_EXPORTER_ABI, "ply", "Stanford PLY", "Triangles with normals",
   extensions, options, 1, export_scene,
 };
-SCENER_EXPORTER_API const scener_exporter_t *scener_get_exporter(void) { return &exporter; }
+
+SCENER_LIBRARY({SCENER_EXPORTER, &exporter})
 ```
 
-Put it in `apps/scener/exporters/<id>/export_<id>.c`; the Makefile builds every
-such file into `build/exporters/export_<id>.<ext>`. The scene arrays are
+Put it in `apps/scener/plugins/exporters/<id>/export_<id>.c`; the Makefile builds every
+such file into `build/scener-plugins/export_<id>.<ext>`. The scene arrays are
 read-only and valid only during `export_scene`; report problems through
 `scene->log(message)`. A change to `scener_export_scene_t` or
 `scener_exporter_t` that is not backward compatible raises
@@ -102,7 +103,7 @@ on/off flag), so an editor Export dialog can be generated from them.
 
 ```sh
 make scener
-DYLD_LIBRARY_PATH="$PWD/build/lib" python3 apps/scener/tests/test_export.py build/bin/scener build/exporters
+DYLD_LIBRARY_PATH="$PWD/build/lib" python3 apps/scener/tests/test_export.py build/bin/scener build/scener-plugins
 ```
 
 The test exports the sample room through both plugins and checks index ranges,

@@ -156,7 +156,7 @@ static int model_build_track(void *context, const scener_model_track_t *from) {
 }
 
 static void model_build(model_file_t *f, const model_source_t *from) {
-	const scener_model_plugin_t *plugin = model_plugin_find(from->plugin);
+	const scener_model_plugin_t *plugin = plugin_find(SCENER_MODEL, from->plugin);
 	if (!plugin) { model_fail(f, "no model plugin '%.60s' is installed", from->plugin); return; }
 	f->skins = calloc(1, sizeof(model_skin_t));
 	if (!f->skins) { model_fail(f, "out of memory"); return; }

@@ -12,8 +12,8 @@
 #include <limits.h>
 #include <unistd.h>
 #include "origin_map.h"
-#include "../../models/character/hand_relief.h"
-#include "../../models/character/make.h"
+#include "../../plugins/models/character/hand_relief.h"
+#include "../../plugins/models/character/make.h"
 
 typedef struct {
 	uint8_t *data;

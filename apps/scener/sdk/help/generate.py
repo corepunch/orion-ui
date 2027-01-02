@@ -7,7 +7,7 @@ import re, sys
 from pathlib import Path
 
 HEADERS = Path(__file__).resolve().parent.parent / 'include/scener'
-ORDER = ('model', 'mesh', 'schema', 'panel', 'generator', 'exporter')
+ORDER = ('plugin', 'model', 'mesh', 'schema', 'panel', 'generator', 'exporter')
 
 
 def declaration(text):

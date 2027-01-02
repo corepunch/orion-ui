@@ -3,15 +3,12 @@
 
 /** # Exporter plugins
  *
- * An exporter is a shared library (.dylib, .so or .dll) that exports one symbol:
- *
- *   SCENER_EXPORTER_API const scener_exporter_t *scener_get_exporter(void);
- *
- * Like a 3ds Max SceneExport plugin it declares its file extensions, descriptions
+ * A plugin that writes the scene to a file, listed as `SCENER_EXPORTER`. Like a 3ds Max SceneExport plugin it declares its file extensions, descriptions
  * and options, and writes the file itself. It depends on nothing in Scener or Orion:
  * the scene is handed over as plain read-only arrays that stay valid only during
  * export_scene(). Geometry is in metres, Y up, counter-clockwise front faces. */
 
+#include <scener/plugin.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -19,11 +16,6 @@
 
 #define SCENER_EXPORTER_ABI 1
 
-#if defined(_WIN32)
-#  define SCENER_EXPORTER_API __declspec(dllexport)
-#else
-#  define SCENER_EXPORTER_API __attribute__((visibility("default")))
-#endif
 
 /** One object of the scene. */
 typedef struct {
@@ -62,7 +54,7 @@ typedef struct {
   const char *const *keys, *const *values;
 } scener_export_options_t;
 
-/** The exporter, as its entry point returns it. */
+/** The exporter, as its library lists it. */
 typedef struct {
   uint32_t abi;                     /* SCENER_EXPORTER_ABI the plugin was built against */
   const char *id;                   /* "obj" */
@@ -81,6 +73,5 @@ static inline const char *scener_option(const scener_export_options_t *o, const 
   return fallback;
 }
 
-typedef const scener_exporter_t *(*scener_get_exporter_fn)(void);
 
 #endif

@@ -4,7 +4,7 @@
 #include <sys/stat.h>
 #include <dirent.h>
 #include <limits.h>
-#include "../../models/character/spec.h"
+#include "../../plugins/models/character/spec.h"
 #include "../../../../vendor/cgltf/cgltf.h"
 
 

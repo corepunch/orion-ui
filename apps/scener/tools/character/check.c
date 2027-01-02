@@ -3,8 +3,8 @@
  * Exit 0: reports passed/read successfully; 1: usage/name error; 2: build, report or review failure. */
 #include <sys/stat.h>
 #include <errno.h>
-#include "../../models/character/make.h"
-#include "../../models/character/checks.h"
+#include "../../plugins/models/character/make.h"
+#include "../../plugins/models/character/checks.h"
 
 static bool directory(const char *path) {
 	struct stat info;

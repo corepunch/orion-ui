@@ -4,7 +4,7 @@
 /* scener --export: hands the built scene to an exporter plugin as plain arrays.
    Geometry leaves in metres, Y up; a <scene up="z"> scene is turned upright first. */
 
-#include "exporter_registry.h"
+#include "plugin_registry.h"
 
 static void export_log(const char *message){ fprintf(stderr,"export: %s\n",message); }
 
@@ -53,10 +53,9 @@ static bool export_snapshot_build(Scene *s,export_snapshot_t *x,scener_export_sc
 }
 
 void export_list(FILE *f){
-  exporter_registry_load();
-  if(!exporter_registry_count()){ fprintf(f,"no exporters found (searched SCENER_EXPORTER_PATH, the library and settings exporters directories)\n"); return; }
-  for(int i=0;i<exporter_registry_count();i++){
-    const char *path=""; const scener_exporter_t *x=exporter_registry_at(i,&path);
+  const char *path; const scener_exporter_t *x;
+  if(!plugin_at(SCENER_EXPORTER,0,NULL)){ fprintf(f,"no exporters found (searched SCENER_PLUGIN_PATH, the library and settings plugins directories)\n"); return; }
+  for(int i=0;(x=plugin_at(SCENER_EXPORTER,i,&path));i++){
     fprintf(f,"%s\t",x->id); for(const char *const *e=x->extensions;*e;e++) fprintf(f,"%s%s",e==x->extensions?"":",",*e);
     fprintf(f,"\t%s\t%s\n",x->short_desc,path);
     for(size_t o=0;o<x->noptions;o++) fprintf(f,"  --opt %s=%s\t%s (default %s)\n",x->options[o].id,x->options[o].choices?x->options[o].choices:"0|1",x->options[o].label,x->options[o].default_value?x->options[o].default_value:"");
@@ -65,8 +64,7 @@ void export_list(FILE *f){
 
 /* keys/values are --opt pairs; every key must be declared by the exporter. */
 bool scene_export_file(Scene *s,const char *path,const char *id,const char *const *keys,const char *const *values,int nopts,float time){
-  exporter_registry_load();
-  const scener_exporter_t *x=id&&*id?exporter_registry_find(id):exporter_registry_for_file(path);
+  const scener_exporter_t *x=id&&*id?plugin_find(SCENER_EXPORTER,id):plugin_exporter_for(path);
   if(!x){ if(id&&*id) fprintf(stderr,"export: no exporter \"%s\"; run --list-exporters\n",id); else fprintf(stderr,"export: no exporter handles %s; run --list-exporters\n",path); return false; }
   for(int i=0;i<nopts;i++){
     size_t o=0; while(o<x->noptions&&strcmp(x->options[o].id,keys[i])) o++;

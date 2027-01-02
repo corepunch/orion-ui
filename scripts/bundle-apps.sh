@@ -83,7 +83,7 @@ stage_tree() {
   done
   if [ "$app" = scener ]; then
     mkdir -p "$dir/lib/scener"
-    cp -R "$prefix/lib/scener/exporters" "$dir/lib/scener/"
+    cp -R "$prefix/lib/scener/plugins" "$dir/lib/scener/"
   fi
 }
 
@@ -131,7 +131,7 @@ bundle_macos() {
   bundle="$stage/out/$name.app"
   set --
   if [ "$app" = scener ]; then
-    set -- --plugins "$prefix/lib/scener/exporters"
+    set -- --plugins "$prefix/lib/scener/plugins"
   fi
   python3 packaging/macos/bundle.py --app "$app" --source "$src" --bundle "$bundle" \
     --binary "$prefix/bin/$app" --runtime-libs "$prefix/lib" --share "$share" \

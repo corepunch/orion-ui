@@ -1,4 +1,4 @@
-#include "../../models/character/hand_relief.h"
+#include "../../plugins/models/character/hand_relief.h"
 #include <stdio.h>
 
 int main(void) {

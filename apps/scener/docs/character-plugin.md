@@ -1,6 +1,6 @@
 # The character plugin
 
-`models/character` is Scener's native character builder. It reads an XML specification and its JPEG drawing, builds the body, clothes, head and accessories, and paints one RGB atlas shared by the body and accessories. The native tools also create and check specifications, build the shared body, and export GLB files; the retired Python tools are used only by the pinned regression runner.
+`plugins/models/character` is Scener's native character builder. It reads an XML specification and its JPEG drawing, builds the body, clothes, head and accessories, and paints one RGB atlas shared by the body and accessories. The native tools also create and check specifications, build the shared body, and export GLB files; the retired Python tools are used only by the pinned regression runner.
 The plugin supplies a skinned character with idle, walk, run, jump and jump-running clips. Each clip carries timed
 translation and rotation tracks for every joint, using the full pose sequence authored by Harbor District.
 

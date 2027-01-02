@@ -1,6 +1,5 @@
 #include "scener.h"
 #include "reel.h"
-#include "exporter_registry.h"
 #include <errno.h>
 #include <sys/stat.h>
 #include <orion/gem.h>
@@ -88,7 +87,7 @@ static void cli_usage(void) {
 	     "scener --query SCENE [--camera NAME] [--time SECONDS]  JSON: cameras, lights, prefabs, every node with world bounds and attach points\n"
 	     "scener --export FILE.ext SCENE [--exporter ID] [--opt KEY=VALUE]... [--camera NAME] [--time SECONDS]\n"
 	     "                                            write the built scene through an exporter plugin chosen by extension\n"
-	     "scener --list-exporters                    installed exporter plugins and their options (SCENER_EXPORTER_PATH adds directories)\n"
+	     "scener --list-exporters                    installed exporter plugins and their options (SCENER_PLUGIN_PATH adds directories)\n"
 	     "scener --prefab-info SOURCE|FILE.blk        JSON for one prefab: bounds, attach points, up, front, description\n"
 	     "scener --reel REEL (--output FILE.mp4|FILE.png | --output-dir DIR) [--time SECONDS] [--poster FILE.png] [--ssao]\n"
 	     "scener --reel REEL --check\n"

@@ -5,17 +5,17 @@
  *     character_measurements same FOLDER NAME...      without the sheet, which all of them share with the first
  * PART_SPEC and PART_SHEET leave out the pieces after them. */
 #ifndef PART_SHEET
-#include "../../models/character/json.h"
-#include "../../models/character/spec.h"
+#include "../../plugins/models/character/json.h"
+#include "../../plugins/models/character/spec.h"
 #endif
 #ifndef PART_SPEC
-#include "../../models/character/jpeg.h"
-#include "../../models/character/sheet.h"
+#include "../../plugins/models/character/jpeg.h"
+#include "../../plugins/models/character/sheet.h"
 #endif
 #if !defined(PART_SPEC) && !defined(PART_SHEET)
-#include "../../models/character/drawing.h"
+#include "../../plugins/models/character/drawing.h"
 #ifndef PART_DRAWING
-#include "../../models/character/outline.h"
+#include "../../plugins/models/character/outline.h"
 #endif
 #endif
 

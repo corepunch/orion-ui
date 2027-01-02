@@ -112,4 +112,4 @@ static const scener_exporter_t exporter = {
   extensions, options, sizeof(options) / sizeof(options[0]), export_scene,
 };
 
-SCENER_EXPORTER_API const scener_exporter_t *scener_get_exporter(void) { return &exporter; }
+SCENER_LIBRARY({SCENER_EXPORTER, &exporter})

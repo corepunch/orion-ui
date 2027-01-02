@@ -8,7 +8,7 @@
 #include <dirent.h>
 #include <scener/model.h>
 #include <orion/user/image.h>
-#include "../../models/character/make.h"
+#include "../../plugins/models/character/make.h"
 
 #define EXPORT_JOINTS RIG_JOINTS
 #define EXPORT_PARTS (GROUPS + 2)
@@ -77,8 +77,6 @@ typedef struct {
 
 enum {
 TYPE_UBYTE = 5121, TYPE_FLOAT = 5126, TYPE_SCALAR = 5126, TYPE_USHORT = 5123, TYPE_UINT = 5125};
-
-extern const	scener_model_plugin_t *scener_get_model_plugin(void);
 
 static bool
 bytes_reserve(bytes_t * b, size_t add)
@@ -824,8 +822,8 @@ main(int argc, char **argv)
     fprintf(stderr, "%s: invalid character name\n", argv[k]); return 1;
   }
   if (!directory(out)) { fprintf(stderr, "cannot create output directory: %s\n", out); return 2; }
-  const		  scener_model_plugin_t *plugin = scener_get_model_plugin();
-  if (!plugin || plugin->abi != SCENER_MODEL_ABI) {
+  const		  scener_model_plugin_t *plugin = scener_get_library()->classes[0].plugin;
+  if (plugin->abi != SCENER_MODEL_ABI) {
     fprintf(stderr, "character model plugin ABI mismatch\n");
     return 1;
   }

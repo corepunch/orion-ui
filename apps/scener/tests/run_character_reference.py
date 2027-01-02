@@ -131,8 +131,7 @@ def main() -> int:
 		elif args.suite == "panel":
 			env["SCENER_BASE_BODY"] = str(root / "build/characters/base.bin")
 			env["SCENER_TEST_BIN"] = str(UI / "build/bin/test_scener_input_test")
-			env["SCENER_MODEL_BUILD"] = str(UI / "build/models")
-			env["SCENER_PANEL_BUILD"] = str(UI / "build/panels")
+			env["SCENER_PLUGIN_BUILD"] = str(UI / "build/scener-plugins")
 			command = [*python, str(UI / "apps/scener/tests/test_character_panel.py"), str(root), *args.args]
 		else:
 			command = [*python, str(UI / "apps/scener/tests/benchmark_character.py"), *args.args]

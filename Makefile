@@ -328,7 +328,7 @@ $(CGLTF_OBJ): vendor/cgltf/cgltf.h Makefile
 	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) -fPIC -DCGLTF_IMPLEMENTATION -x c -c $< -o $@
 
-.PHONY: all install tools platform share library apps plugins gems scener exporters test clean help groove groove-demo mac-deploy $(PHONY_APP_NAMES)
+.PHONY: all install tools platform share library apps plugins gems scener test clean help groove groove-demo mac-deploy $(PHONY_APP_NAMES)
 
 all: library apps tools $(if $(IS_WIN),,gems)
 
@@ -648,42 +648,26 @@ $(SCENER_SDK_LIB): $(SCENER_SDK_OBJS)
 	@printf '%-8s%s\n' SDK "$@"
 	@$(AR) rcs $@ $^
 
-# Scener exporter plugins: one shared library per apps/scener/exporters/<id>/export_<id>.c.
-SCENER_EXPORTER_DIR  = $(BUILD_DIR)/exporters
-SCENER_EXPORTER_LIBS = $(foreach s,$(wildcard $(APPS)/scener/exporters/*/export_*.c),$(SCENER_EXPORTER_DIR)/$(basename $(notdir $(s))).$(LIB_EXT))
+# Scener's plugins: apps/scener/plugins/<category>/<id>/<file>.c makes build/scener-plugins/<file>. Panels use Orion, the others only the SDK.
+SCENER_PLUGIN_DIR = $(BUILD_DIR)/scener-plugins
+SCENER_PLUGIN_SRC = $(APPS)/scener/plugins
+SCENER_PLUGIN_LIBS = $(patsubst %.c,$(SCENER_PLUGIN_DIR)/%.$(LIB_EXT),$(notdir $(wildcard $(SCENER_PLUGIN_SRC)/*/*/*.c)))
 
 .SECONDEXPANSION:
-$(SCENER_EXPORTER_DIR)/%.$(LIB_EXT): $$(wildcard $(APPS)/scener/exporters/*/%.c) $(SCENER_SDK_HEADERS)
+$(SCENER_PLUGIN_DIR)/panel_%.$(LIB_EXT): $$(wildcard $(SCENER_PLUGIN_SRC)/panels/*/panel_%.c) $(SCENER_SDK_HEADERS) $(SCENER_SDK_LIB) $(wildcard orion/*.h orion/*/*.h) $(CORE_LIBS)
 	@mkdir -p $(@D)
-	@printf '%-8s%s\n' EXPORT "$@"
-	@$(CC) $(CFLAGS) $(LIB_FLAGS) -o $@ $< -lm
+	@printf '%-8s%s\n' PLUGIN "$@"
+	@$(CC) $(CFLAGS) $(LIB_FLAGS) -o $@ $< $(SCENER_SDK_LIB) $(LDFLAGS) $(CORE_LDLIBS) $(PLATFORM_LDFLAGS) $(RPATH_FLAGS) $(LIBS)
 
-exporters: $(SCENER_EXPORTER_LIBS)
-
-SCENER_GENERATOR_DIR = $(BUILD_DIR)/generators
-SCENER_GENERATOR_LIBS = $(foreach s,$(wildcard $(APPS)/scener/generators/*/generate_*.c),$(SCENER_GENERATOR_DIR)/$(basename $(notdir $(s))).$(LIB_EXT))
-
-$(SCENER_GENERATOR_DIR)/generate_foliage.$(LIB_EXT): orion/math/math3d.h
-$(SCENER_GENERATOR_DIR)/%.$(LIB_EXT): $$(wildcard $(APPS)/scener/generators/*/%.c) $(SCENER_SDK_HEADERS)
+$(SCENER_PLUGIN_DIR)/%.$(LIB_EXT): $$(wildcard $(SCENER_PLUGIN_SRC)/*/*/%.c) $$(wildcard $$(dir $$(wildcard $(SCENER_PLUGIN_SRC)/*/*/$$*.c))*.h) $(SCENER_SDK_HEADERS) $(SCENER_SDK_LIB)
 	@mkdir -p $(@D)
-	@printf '%-8s%s\n' GENERATE "$@"
-	@$(CC) $(CFLAGS) $(LIB_FLAGS) -o $@ $< -lm
-
-.PHONY: generators
-generators: $(SCENER_GENERATOR_LIBS)
-
-# Model plugins: apps/scener/models/<id>/model_<id>.c, free of Orion. Panels: apps/scener/panels/<id>/panel_<id>.c, which use it.
-SCENER_MODEL_DIR  = $(BUILD_DIR)/models
-SCENER_MODEL_LIBS = $(foreach s,$(wildcard $(APPS)/scener/models/*/model_*.c),$(SCENER_MODEL_DIR)/$(basename $(notdir $(s))).$(LIB_EXT))
-SCENER_PANEL_DIR  = $(BUILD_DIR)/panels
-SCENER_PANEL_LIBS = $(foreach s,$(wildcard $(APPS)/scener/panels/*/panel_*.c),$(SCENER_PANEL_DIR)/$(basename $(notdir $(s))).$(LIB_EXT))
-
-$(SCENER_MODEL_DIR)/%.$(LIB_EXT): $$(wildcard $(APPS)/scener/models/*/%.c) $$(wildcard $(APPS)/scener/models/$$(patsubst model_%,%,$$*)/*.h) $(SCENER_SDK_HEADERS) $(SCENER_SDK_LIB)
-	@mkdir -p $(@D)
-	@printf '%-8s%s\n' MODEL "$@"
+	@printf '%-8s%s\n' PLUGIN "$@"
 	@$(CC) $(CFLAGS) $(LIB_FLAGS) -o $@ $< $(SCENER_SDK_LIB) -lm $(LIBXML_LIBS)
 
-$(BIN_DIR)/humanoid$(EXE_EXT): $(APPS)/scener/tools/humanoid.c $(wildcard $(APPS)/scener/models/humanoid/*) $(SCENER_SDK_HEADERS) $(SCENER_SDK_LIB)
+.PHONY: scener-plugins
+scener-plugins: $(SCENER_PLUGIN_LIBS)
+
+$(BIN_DIR)/humanoid$(EXE_EXT): $(APPS)/scener/tools/humanoid.c $(wildcard $(SCENER_PLUGIN_SRC)/models/humanoid/*) $(SCENER_SDK_HEADERS) $(SCENER_SDK_LIB)
 	@mkdir -p $(@D)
 	@printf '%-8s%s\n' BIN "$@"
 	@$(CC) $(CFLAGS) -o $@ $< $(SCENER_SDK_LIB) -lm $(LIBXML_LIBS)
@@ -707,37 +691,37 @@ humanoid: $(BIN_DIR)/humanoid$(EXE_EXT)
 # The character reads JPEG drawings with the library's own sources, so it stays free of Orion too.
 # Optimised in every build, for it measures the whole drawing.
 CHARACTER_JPEG = $(JPEG_COMPONENTS:%=$(BUILD_DIR)/image-deps/jpeg/%.o)
-$(SCENER_MODEL_DIR)/model_character.$(LIB_EXT): $(wildcard $(APPS)/scener/models/character/*) $(SCENER_SDK_HEADERS) $(CHARACTER_JPEG)
+$(SCENER_PLUGIN_DIR)/model_character.$(LIB_EXT): $(wildcard $(SCENER_PLUGIN_SRC)/models/character/*) $(SCENER_SDK_HEADERS) $(CHARACTER_JPEG)
 	@mkdir -p $(@D)
 	@printf '%-8s%s\n' MODEL "$@"
-	@$(CC) $(CFLAGS) -O2 $(LIB_FLAGS) -o $@ $(APPS)/scener/models/character/model_character.c $(CHARACTER_JPEG) -lm $(LIBXML_LIBS)
+	@$(CC) $(CFLAGS) -O2 $(LIB_FLAGS) -o $@ $(SCENER_PLUGIN_SRC)/models/character/model_character.c $(CHARACTER_JPEG) -lm $(LIBXML_LIBS)
 
-$(BIN_DIR)/character_check$(EXE_EXT): $(APPS)/scener/tools/character/check.c $(wildcard $(APPS)/scener/models/character/*) $(CHARACTER_JPEG) orion/user/image.c $(IMAGE_LIB)
+$(BIN_DIR)/character_check$(EXE_EXT): $(APPS)/scener/tools/character/check.c $(wildcard $(SCENER_PLUGIN_SRC)/models/character/*) $(CHARACTER_JPEG) orion/user/image.c $(IMAGE_LIB)
 	@mkdir -p $(@D)
 	@printf '%-8s%s\n' CHECK "$@"
 	@$(CC) $(CFLAGS) -O2 -o $@ $(APPS)/scener/tools/character/check.c orion/user/image.c $(CHARACTER_JPEG) $(IMAGE_LIB) -lm $(LIBXML_LIBS)
 
-$(BIN_DIR)/character_measurements$(EXE_EXT): $(APPS)/scener/tests/character/measurements.c $(wildcard $(APPS)/scener/models/character/*) $(CHARACTER_JPEG) $(IMAGE_LIB)
+$(BIN_DIR)/character_measurements$(EXE_EXT): $(APPS)/scener/tests/character/measurements.c $(wildcard $(SCENER_PLUGIN_SRC)/models/character/*) $(CHARACTER_JPEG) $(IMAGE_LIB)
 	@mkdir -p $(@D)
 	@printf '%-8s%s\n' MEASURE "$@"
 	@$(CC) $(CFLAGS) -O2 -o $@ $< $(CHARACTER_JPEG) $(IMAGE_LIB) -lm $(LIBXML_LIBS)
 
-$(BIN_DIR)/character_workflow$(EXE_EXT): $(APPS)/scener/tools/character/workflow.c $(wildcard $(APPS)/scener/models/character/*) $(CGLTF_OBJ)
+$(BIN_DIR)/character_workflow$(EXE_EXT): $(APPS)/scener/tools/character/workflow.c $(wildcard $(SCENER_PLUGIN_SRC)/models/character/*) $(CGLTF_OBJ)
 	@mkdir -p $(@D)
 	@printf '%-8s%s\n' WORKFLOW "$@"
 	@$(CC) $(CFLAGS) -Wno-unused-function -O2 -o $@ $< $(CGLTF_OBJ) $(LIBXML_LIBS)
 
-$(BIN_DIR)/character_export$(EXE_EXT): $(APPS)/scener/tools/character/export.c $(APPS)/scener/models/character/model_character.c $(wildcard $(APPS)/scener/models/character/*) $(SCENER_SDK_HEADERS) $(CHARACTER_JPEG) orion/user/image.c $(IMAGE_LIB)
+$(BIN_DIR)/character_export$(EXE_EXT): $(APPS)/scener/tools/character/export.c $(SCENER_PLUGIN_SRC)/models/character/model_character.c $(wildcard $(SCENER_PLUGIN_SRC)/models/character/*) $(SCENER_SDK_HEADERS) $(CHARACTER_JPEG) orion/user/image.c $(IMAGE_LIB)
 	@mkdir -p $(@D)
 	@printf '%-8s%s\n' EXPORT "$@"
-	@$(CC) $(CFLAGS) -O2 -o $@ $(APPS)/scener/tools/character/export.c $(APPS)/scener/models/character/model_character.c orion/user/image.c $(CHARACTER_JPEG) $(IMAGE_LIB) -lm $(LIBXML_LIBS)
+	@$(CC) $(CFLAGS) -O2 -o $@ $(APPS)/scener/tools/character/export.c $(SCENER_PLUGIN_SRC)/models/character/model_character.c orion/user/image.c $(CHARACTER_JPEG) $(IMAGE_LIB) -lm $(LIBXML_LIBS)
 
-$(BIN_DIR)/character_draft$(EXE_EXT): $(APPS)/scener/tools/character/draft.c $(wildcard $(APPS)/scener/models/character/*) $(CHARACTER_JPEG) orion/user/image.c $(IMAGE_LIB)
+$(BIN_DIR)/character_draft$(EXE_EXT): $(APPS)/scener/tools/character/draft.c $(wildcard $(SCENER_PLUGIN_SRC)/models/character/*) $(CHARACTER_JPEG) orion/user/image.c $(IMAGE_LIB)
 	@mkdir -p $(@D)
 	@printf '%-8s%s\n' DRAFT "$@"
 	@$(CC) $(CFLAGS) -O2 -o $@ $< orion/user/image.c $(CHARACTER_JPEG) $(IMAGE_LIB) -lm $(LIBXML_LIBS)
 
-$(BIN_DIR)/character_rig$(EXE_EXT): $(APPS)/scener/tools/character/rig_base.c $(APPS)/scener/tools/character/origin_map.h $(APPS)/scener/models/character/hand_relief.h $(APPS)/scener/models/character/make.h $(APPS)/scener/models/character/portrait.h $(APPS)/scener/models/character/mesh.h $(APPS)/scener/models/character/spec.h $(APPS)/scener/models/character/spec_xml.h
+$(BIN_DIR)/character_rig$(EXE_EXT): $(APPS)/scener/tools/character/rig_base.c $(APPS)/scener/tools/character/origin_map.h $(SCENER_PLUGIN_SRC)/models/character/hand_relief.h $(SCENER_PLUGIN_SRC)/models/character/make.h $(SCENER_PLUGIN_SRC)/models/character/portrait.h $(SCENER_PLUGIN_SRC)/models/character/mesh.h $(SCENER_PLUGIN_SRC)/models/character/spec.h $(SCENER_PLUGIN_SRC)/models/character/spec_xml.h
 	@mkdir -p $(@D)
 	@printf '%-8s%s\n' RIG "$@"
 	@$(CC) $(CFLAGS) -O2 -o $@ $< -framework CoreFoundation -lm $(LIBXML_LIBS)
@@ -750,16 +734,9 @@ $(BIN_DIR)/character_validate$(EXE_EXT): $(APPS)/scener/tools/character/validate
 CHARACTER_RIG_OUT ?= $(BUILD_DIR)/characters/rig.bin
 CHARACTER_BASE_OUT ?= $(BUILD_DIR)/characters/base-native.bin
 
-$(SCENER_PANEL_DIR)/panel_character.$(LIB_EXT): $(APPS)/scener/models/character/spec_xml_write.h $(APPS)/scener/models/character/spec_xml.h
+$(SCENER_PLUGIN_DIR)/panel_character.$(LIB_EXT): $(SCENER_PLUGIN_SRC)/models/character/spec_xml_write.h $(SCENER_PLUGIN_SRC)/models/character/spec_xml.h
 
-$(SCENER_PANEL_DIR)/%.$(LIB_EXT): $$(wildcard $(APPS)/scener/panels/*/%.c) $(SCENER_SDK_HEADERS) $(wildcard orion/*.h orion/*/*.h) $(CORE_LIBS)
-	@mkdir -p $(@D)
-	@printf '%-8s%s\n' PANEL "$@"
-	@$(CC) $(CFLAGS) $(LIB_FLAGS) -o $@ $< $(LDFLAGS) $(CORE_LDLIBS) $(PLATFORM_LDFLAGS) $(RPATH_FLAGS) $(LIBS)
-
-.PHONY: models panels character-meshes character-export character-draft character-rig character-rig-check character-base character-base-check character-measurements character-origin-map-test
-models: $(SCENER_MODEL_LIBS)
-panels: $(SCENER_PANEL_LIBS)
+.PHONY: character-meshes character-export character-draft character-rig character-rig-check character-base character-base-check character-measurements character-origin-map-test
 character-export: $(BIN_DIR)/character_export$(EXE_EXT)
 character-draft: $(BIN_DIR)/character_draft$(EXE_EXT)
 character-rig: $(BIN_DIR)/character_rig$(EXE_EXT)
@@ -796,7 +773,7 @@ character-origin-map-test:
 	@mkdir -p $(BIN_DIR)
 	@$(CC) $(CFLAGS) -O2 -o $(BIN_DIR)/character_origin_map_test$(EXE_EXT) $(APPS)/scener/tools/character/origin_map_test.c
 	@$(BIN_DIR)/character_origin_map_test$(EXE_EXT)
-scener: $(BIN_DIR)/scener$(EXE_EXT) exporters generators models panels humanoid
+scener: $(BIN_DIR)/scener$(EXE_EXT) scener-plugins humanoid
 
 # Launch localized Ledger demos: make run-ledger-ru / make run-ledger-de.
 # A fresh infobase loads and posts the configuration's original demo documents.
@@ -811,7 +788,7 @@ INSTALL_BINS = $(EXAMPLE_BINS) $(PHONY_APP_BINS) $(filter-out $(BIN_DIR)/ledger-
 INSTALL_RUNTIME_LIBS = $(KERNEL_LIB) $(USER_LIB) $(COMMCTL_LIB) $(COMMDLG_LIB) $(SCRIPT_LIB) $(PLATFORM_LIB)
 INSTALL_GEMS = $(if $(IS_WIN),,$(GEM_BINS) $(PHONY_APP_GEMS))
 
-install: all exporters generators models panels
+install: all scener-plugins
 	@echo "INSTALL $(DESTDIR)$(PREFIX)"
 	@$(INSTALL) -d "$(DESTDIR)$(PREFIX)/bin" "$(DESTDIR)$(PREFIX)/lib" \
 	    "$(DESTDIR)$(PREFIX)/include/vendor/gl_shader" "$(DESTDIR)$(PREFIX)/include/orion" "$(DESTDIR)$(PREFIX)/include/platform" \
@@ -819,13 +796,8 @@ install: all exporters generators models panels
 	    "$(DESTDIR)$(PREFIX)/share/doc/orion"
 	@$(INSTALL) -m 755 $(INSTALL_BINS) "$(DESTDIR)$(PREFIX)/bin/"
 	@$(INSTALL) -m 755 $(INSTALL_RUNTIME_LIBS) $(COMPONENT_PLUGIN_BINS) "$(DESTDIR)$(PREFIX)/lib/"
-	@$(INSTALL) -d "$(DESTDIR)$(PREFIX)/lib/scener/generators"
-	@$(INSTALL) -m 755 $(SCENER_GENERATOR_LIBS) "$(DESTDIR)$(PREFIX)/lib/scener/generators/"
-	@$(INSTALL) -d "$(DESTDIR)$(PREFIX)/lib/scener/models" "$(DESTDIR)$(PREFIX)/lib/scener/panels"
-	@$(INSTALL) -m 755 $(SCENER_MODEL_LIBS) "$(DESTDIR)$(PREFIX)/lib/scener/models/"
-	@$(INSTALL) -m 755 $(SCENER_PANEL_LIBS) "$(DESTDIR)$(PREFIX)/lib/scener/panels/"
-	@$(INSTALL) -d "$(DESTDIR)$(PREFIX)/lib/scener/exporters"
-	@$(INSTALL) -m 755 $(SCENER_EXPORTER_LIBS) "$(DESTDIR)$(PREFIX)/lib/scener/exporters/"
+	@$(INSTALL) -d "$(DESTDIR)$(PREFIX)/lib/scener/plugins"
+	@$(INSTALL) -m 755 $(SCENER_PLUGIN_LIBS) "$(DESTDIR)$(PREFIX)/lib/scener/plugins/"
 	@find orion -type f -name '*.h' | while IFS= read -r file; do \
 	  dest="$(DESTDIR)$(PREFIX)/include/$$file"; \
 	  $(INSTALL) -d "$$(dirname "$$dest")"; \
@@ -958,7 +930,7 @@ test: share $(TEST_BINS) lua-docs-check scener-docs-check launch-check
 	done
 	@echo "All tests passed!"
 
-$(BIN_DIR)/test_scener_input_test$(EXE_EXT): | $(SCENER_MODEL_LIBS) $(SCENER_PANEL_LIBS)
+$(BIN_DIR)/test_scener_input_test$(EXE_EXT): | $(SCENER_PLUGIN_LIBS)
 $(BIN_DIR)/scener$(EXE_EXT) $(GEM_DIR)/scener.gem $(filter $(BIN_DIR)/test_scener_%,$(TEST_BINS)) $(BIN_DIR)/test_math3d_test$(EXE_EXT): $(wildcard orion/math/*.h)
 
 $(filter-out $(DOOM_ED_TEST_BINS),$(TEST_BINS)): $(BIN_DIR)/test_%$(EXE_EXT): tools/app_sources.mk $(TEST_SRCS) $(wildcard $(TEST_DIR)/*.h) $(TEST_DIR)/test_env.c $(GENERATED_HEADERS) $(CORE_LIBS) $(COMPONENT_PLUGIN_BINS) | $(BIN_DIR) share

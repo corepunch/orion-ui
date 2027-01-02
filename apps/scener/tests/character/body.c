@@ -7,68 +7,68 @@
 #define WITH_PAINT
 #endif
 #ifdef PART_ALL
-#include "../../models/character/make.h"
+#include "../../plugins/models/character/make.h"
 #else
-#include "../../models/character/json.h"
-#include "../../models/character/spec.h"
-#include "../../models/character/jpeg.h"
-#include "../../models/character/sheet.h"
-#include "../../models/character/drawing.h"
-#include "../../models/character/mesh.h"
+#include "../../plugins/models/character/json.h"
+#include "../../plugins/models/character/spec.h"
+#include "../../plugins/models/character/jpeg.h"
+#include "../../plugins/models/character/sheet.h"
+#include "../../plugins/models/character/drawing.h"
+#include "../../plugins/models/character/mesh.h"
 #if defined(PART_PICTURE) || defined(PART_SECTIONS) || defined(PART_LOOPS) || defined(PART_TORSO) || defined(PART_STANCE) || defined(PART_MEASURE) || defined(PART_FOLLOW) || defined(PART_HAIR) || defined(PART_WEAR) || defined(WITH_PAINT)
-#include "../../models/character/picture.h"
+#include "../../plugins/models/character/picture.h"
 #endif
 #if defined(PART_SECTIONS) || defined(PART_LOOPS) || defined(PART_TORSO) || defined(PART_STANCE) || defined(PART_MEASURE) || defined(PART_FOLLOW) || defined(PART_WEAR) || defined(PART_CLOTHES)
-#include "../../models/character/sections.h"
+#include "../../plugins/models/character/sections.h"
 #define WITH_SECTIONS
 #endif
 #if defined(PART_CUTS) || defined(PART_PORTRAIT)
-#include "../../models/character/cuts.h"
+#include "../../plugins/models/character/cuts.h"
 #endif
 #if defined(PART_PORTRAIT)
-#include "../../models/character/portrait.h"
-#include "../../models/character/crown.h"
-#include "../../models/character/limbs.h"
+#include "../../plugins/models/character/portrait.h"
+#include "../../plugins/models/character/crown.h"
+#include "../../plugins/models/character/limbs.h"
 #endif
 #if defined(PART_FACES) || defined(PART_SKULL) || defined(PART_HAIR) || defined(PART_WEAR)
-#include "../../models/character/skull.h"
+#include "../../plugins/models/character/skull.h"
 #endif
 #if defined(PART_EARS)
-#include "../../models/character/ears.h"
+#include "../../plugins/models/character/ears.h"
 #endif
 #if defined(PART_UNFOLD) || defined(PART_SIMPLIFY) || defined(PART_LOOPS) || defined(PART_TORSO) || defined(PART_FOLLOW) || defined(PART_WEAR)
-#include "../../models/character/yoke.h"
+#include "../../plugins/models/character/yoke.h"
 #endif
 #if defined(PART_TORSO) || defined(PART_STANCE) || defined(PART_FOLLOW)
-#include "../../models/character/torso.h"
+#include "../../plugins/models/character/torso.h"
 #endif
 #if defined(PART_MEASURE) || defined(PART_APPLY)
-#include "../../models/character/fitting.h"
+#include "../../plugins/models/character/fitting.h"
 #endif
 #if defined(PART_FOLLOW)
-#include "../../models/character/follow.h"
+#include "../../plugins/models/character/follow.h"
 #endif
 #if defined(PART_WEAR)
-#include "../../models/character/wear.h"
+#include "../../plugins/models/character/wear.h"
 #endif
 #if defined(PART_HAIR) || defined(PART_WEAR)
-#include "../../models/character/hair.h"
+#include "../../plugins/models/character/hair.h"
 #endif
 #if defined(PART_RELAX)
-#include "../../models/character/relax.h"
+#include "../../plugins/models/character/relax.h"
 #endif
 #if defined(WITH_PAINT) || defined(PART_CANVAS)
-#include "../../models/character/canvas.h"
+#include "../../plugins/models/character/canvas.h"
 #endif
 #if defined(WITH_PAINT)
-#include "../../models/character/stand.h"
+#include "../../plugins/models/character/stand.h"
 #endif
 #if defined(PART_CLOTHES)
-#include "../../models/character/clothes.h"
+#include "../../plugins/models/character/clothes.h"
 #elif defined(PART_FACES)
-#include "../../models/character/faces.h"
+#include "../../plugins/models/character/faces.h"
 #elif defined(PART_SWATCHES)
-#include "../../models/character/swatches.h"
+#include "../../plugins/models/character/swatches.h"
 #endif
 #endif
 

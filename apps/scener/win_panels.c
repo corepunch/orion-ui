@@ -97,7 +97,7 @@ static const char *panel_model_folder(void *context, int model) {
 static const struct scener_schema *panel_model_schema(void *context, int model) {
 	(void)context;
 	const char *id = scene_node_attr(panel_model(model), "plugin");
-	const scener_model_plugin_t *plugin = id ? model_plugin_find(id) : NULL;
+	const scener_model_plugin_t *plugin = id ? plugin_find(SCENER_MODEL, id) : NULL;
 	return plugin ? plugin->schema : NULL;
 }
 
@@ -140,7 +140,7 @@ void scener_panels_create(window_t *tabs) {
 	npanel_pages = 0;
 	panel_scene_doc=g_app?g_app->active_doc:NULL;
 	const scener_panel_t *plugin;
-	for (int i = 0; npanel_pages < PANEL_PAGES_MAX && (plugin = panel_plugin_at(i)); i++) {
+	for (int i = 0; npanel_pages < PANEL_PAGES_MAX && (plugin = plugin_at(SCENER_PANEL, i, NULL)); i++) {
 		int before = (int)send_message(tabs, tcGetCount, 0, NULL);
 		window_t *page = plugin->create(tabs, &panel_host);
 		if (!page || page->parent != tabs) {

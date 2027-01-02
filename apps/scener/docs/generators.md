@@ -1,9 +1,9 @@
 # Mesh generator plugins
 
-Run `make scener` to build the host, generators and exporters. Run `make generators`
-to rebuild just the generator libraries. A scene selects a registered ID.
-Install only trusted native plugins. Scener searches `SCENER_GENERATOR_PATH`,
-the installed generators directory and the user's settings. The macOS deployment
+Run `make scener` to build the host, generators and exporters. Run `make scener-plugins`
+to rebuild just the plugins. A scene selects a registered ID.
+Install only trusted native plugins. Scener searches `SCENER_PLUGIN_PATH`,
+the installed plugins directory and the user's settings. The macOS deployment
 helper bundles the plugins. Restart Scener after replacing a loaded library.
 
 ## Foliage
@@ -41,9 +41,10 @@ the bent midrib. Preserve these normals when importing.
 
 ## Add a generator
 
-Create `generators/NAME/generate_NAME.c` under `apps/scener`. Include
-[`scener/generator.h`](../sdk/include/scener/generator.h) and export `scener_get_generator` returning
-a static descriptor with the current ABI, a unique ID and a build function.
+Create `plugins/generators/NAME/generate_NAME.c` under `apps/scener`. Include
+[`scener/generator.h`](../sdk/include/scener/generator.h) and describe it in a static
+`scener_generator_t` with the current ABI, a unique ID and a build function.
+End the file with `SCENER_LIBRARY({SCENER_GENERATOR, &plugin})`.
 Read resolved XML attributes through `attribute` so unused parameters still
 report errors. Emit local positions in metres, normals and UVs using
 `vertex`. Use the returned zero-based indices for counterclockwise

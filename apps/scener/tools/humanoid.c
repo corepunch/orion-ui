@@ -1,6 +1,6 @@
 /* humanoid CHARACTER.xml OUT.glb: the body of the humanoid plugin as a skinned glTF file.
    humanoid --format: the reference of CHARACTER.xml as Markdown. */
-#include "../models/humanoid/model_humanoid.c"
+#include "../plugins/models/humanoid/model_humanoid.c"
 #include <stdio.h>
 
 #define COUNT(a) ((int)(sizeof(a) / sizeof *(a)))

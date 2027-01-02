@@ -1,24 +1,20 @@
 #ifndef SCENER_MODEL_H
 #define SCENER_MODEL_H
+#include <scener/plugin.h>
 #include <stdbool.h>
 #include <stdint.h>
 
 struct scener_schema; /* schema.h */
 
 /** # Model plugins
- * A plugin that builds a skinned, textured and animated model for `<model plugin="ID" .../>`. It is a shared library
- * exporting `scener_get_model_plugin` and depends on nothing in Scener but this SDK. */
+ * A plugin that builds a skinned, textured and animated model for `<model plugin="ID" .../>`. Its library lists it as
+ * `SCENER_MODEL`. It depends on nothing in Scener but this SDK. */
 
 /* Local metres, Y up, front +Z; seconds; counterclockwise triangles. Scener copies everything it is given. The add
    functions return the new index, or -1 once the model is invalid; the first mistake becomes the scene's error, so a
    plugin may ignore them and return. */
 
 #define SCENER_MODEL_ABI 2
-#ifdef _WIN32
-#define SCENER_MODEL_API __declspec(dllexport)
-#else
-#define SCENER_MODEL_API __attribute__((visibility("default")))
-#endif
 
 /** A joint. Add parents before their children, and joints before parts. */
 typedef struct {
@@ -78,7 +74,7 @@ typedef struct {
 	void (*warn)(void *context, const char *message);
 } scener_model_builder_t;
 
-/** The plugin, as its entry point returns it. */
+/** The plugin, as its library lists it. */
 typedef struct {
 	uint32_t abi;              /* SCENER_MODEL_ABI */
 	const char *id;
@@ -90,5 +86,4 @@ typedef struct {
  * otherwise an error message to return from `build`. In the SDK's library. */
 const char *scener_model_read(const scener_model_builder_t *builder, const struct scener_schema *schema, void *out);
 
-typedef const scener_model_plugin_t *(*scener_get_model_plugin_fn)(void);
 #endif

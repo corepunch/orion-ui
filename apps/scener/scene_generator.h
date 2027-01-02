@@ -1,4 +1,4 @@
-#include "generator_registry.h"
+#include "plugin_registry.h"
 
 #define GENERATOR_VERTEX_LIMIT 262144
 #define GENERATOR_FACE_LIMIT 524288
@@ -42,7 +42,7 @@ static void generator_triangle(void *context,int i,int j,int k){
 static void parse_generator(Scene *s,XmlNode *n,mat4 M,mat4 R,mat4 parentM,vec3 pos,vec3 rot,vec3 color,float shin,int castsShadow,int renderable,int unlit){
 	(void)parentM; (void)pos; (void)rot;
 	const char *id=xml_attr(n,"plugin","");
-	const scener_generator_t *g=generator_registry_find(id);
+	const scener_generator_t *g=plugin_find(SCENER_GENERATOR,id);
 	GeneratorBuild b={.node=n};
 	scener_builder_t api={&b,generator_attr,generator_vertex,generator_triangle};
 	const char *why=g?g->build(&api):"unknown generator plugin";

@@ -5,16 +5,17 @@ Two kinds of plugin let a tool live inside Scener, the way a 3ds Max plugin does
 - a **model plugin** builds a skinned, textured and animated model for a `<model>` element;
 - a **panel plugin** adds a page to the editor's command panel.
 
-They are separate libraries. A tool that needs both, such as a character editor, ships one of each. They meet in the
+One library can hold both, or several of each. They meet in the
 scene: the page changes the element's attributes, and Scener runs the model plugin again.
 
-`make scener` builds them with the host; `make models` and `make panels` build only them. Scener looks in
-`SCENER_MODEL_PATH` and `SCENER_PANEL_PATH` (`:` separated, `;` on Windows), then in `models` and `panels` beside its
-libraries and in the user's settings. Restart it after replacing a library. Install only plugins you trust: they run
+`make scener` builds them with the host; `make scener-plugins` builds only them. Every
+`plugins/CATEGORY/NAME/FILE.c` becomes `build/scener-plugins/FILE`. Scener looks in `SCENER_PLUGIN_PATH` (`:` separated, `;` on
+Windows), then in `plugins` beside its libraries and in the user's settings. Restart it after replacing a library. Install only plugins you trust: they run
 as part of Scener, so a crash inside one is a crash of Scener.
 
 A library that cannot be loaded, was built for another interface version or repeats an id is named on stderr and
-skipped. Everything else still works. The C interfaces are [`scener/model.h`](../sdk/include/scener/model.h) (`SCENER_MODEL_ABI`) and [`scener/panel.h`](../sdk/include/scener/panel.h) (`SCENER_PANEL_ABI`, plus `SCENER_PANEL_UI` for Orion headers).
+skipped. Everything else still works, other plugins in the same library included. A library exports one function, which
+`SCENER_LIBRARY` from [`scener/plugin.h`](../sdk/include/scener/plugin.h) defines. The C interfaces are [`scener/model.h`](../sdk/include/scener/model.h) (`SCENER_MODEL_ABI`) and [`scener/panel.h`](../sdk/include/scener/panel.h) (`SCENER_PANEL_ABI`, plus `SCENER_PANEL_UI` for Orion headers).
 
 ## Model plugins
 
@@ -22,8 +23,8 @@ skipped. Everything else still works. The C interfaces are [`scener/model.h`](..
 <model name="sign" plugin="box" size="60 180 40" clip="bend"/>
 ```
 
-Create `models/NAME/model_NAME.c`, include [`scener/model.h`](../sdk/include/scener/model.h), and export
-`scener_get_model_plugin`. [`models/box`](../models/box/model_box.c) is the smallest complete one: two joints, an
+Create `plugins/models/NAME/model_NAME.c`, include [`scener/model.h`](../sdk/include/scener/model.h), and end it with
+`SCENER_LIBRARY({SCENER_MODEL, &plugin})`. [`models/box`](../plugins/models/box/model_box.c) is the smallest complete one: two joints, an
 image, a part and two clips.
 [`models/humanoid`](humanoid-plugin.md) builds a body from cross-sections in an XML file.
 
@@ -41,8 +42,9 @@ image, a part and two clips.
 
 A model plugin whose file has a [schema](../sdk/README.md) needs no page of its own: the bundled `parameters` page edits it.
 
-Create `panels/NAME/panel_NAME.c`, include [`scener/panel.h`](../sdk/include/scener/panel.h), and export `scener_get_panel`.
-[`panels/clips`](../panels/clips/panel_clips.c) chooses a model's clip, scrubs through it and sets its speed.
+Create `plugins/panels/NAME/panel_NAME.c`, include [`scener/panel.h`](../sdk/include/scener/panel.h), and end it with
+`SCENER_LIBRARY({SCENER_PANEL, &panel})`. The `panel_` prefix makes the build link Orion.
+[`panels/clips`](../plugins/panels/clips/panel_clips.c) chooses a model's clip, scrubs through it and sets its speed.
 `scener SCENE --panel clips` opens the editor there, and `--ui-shot FILE.png` takes a picture of it.
 
 - The page is an ordinary Orion window. Orion has no stable binary interface, so `SCENER_PANEL_UI` refuses a page
@@ -61,7 +63,7 @@ Create `panels/NAME/panel_NAME.c`, include [`scener/panel.h`](../sdk/include/sce
 ## Tests
 
 ```sh
-DYLD_LIBRARY_PATH="$PWD/build/lib" python3 apps/scener/tests/test_plugins.py build/bin/scener build/models build/panels
+DYLD_LIBRARY_PATH="$PWD/build/lib" python3 apps/scener/tests/test_plugins.py build/bin/scener build/scener-plugins
 ```
 
 The native character workflow uses `character_draft`, `character_check`, `character_rig` and `character_export`; see [the character plugin guide](character-plugin.md) for commands and fixture-backed regression coverage. `character_export` writes native skinned GLBs, and its review/read-back step checks the GLB structure, skin budget and clip tracks.

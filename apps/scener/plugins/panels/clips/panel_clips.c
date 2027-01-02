@@ -174,7 +174,6 @@ static void page_changed(window_t *page, scener_panel_event_t event) {
 	if (event == SCENER_PANEL_TIME) page_show_time(p); else page_show_scene(p);
 }
 
-SCENER_PANEL_API const scener_panel_t *scener_get_panel(void) {
-	static scener_panel_t panel = {SCENER_PANEL_ABI, SCENER_PANEL_UI, "clips", "Clips", "scener-play-pause", page_create, page_changed};
-	return &panel;
-}
+static scener_panel_t panel = {SCENER_PANEL_ABI, "clips", "Clips", "scener-play-pause", SCENER_PANEL_UI, page_create, page_changed};
+
+SCENER_LIBRARY({SCENER_PANEL, &panel})

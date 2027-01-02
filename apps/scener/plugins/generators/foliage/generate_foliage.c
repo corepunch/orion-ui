@@ -206,7 +206,5 @@ static const char *build(const scener_builder_t *b){
 	return NULL;
 }
 
-SCENER_GENERATOR_API const scener_generator_t *scener_get_generator(void){
-	static const scener_generator_t plugin={SCENER_GENERATOR_ABI,"foliage",build};
-	return &plugin;
-}
+static const scener_generator_t plugin={SCENER_GENERATOR_ABI,"foliage",build};
+SCENER_LIBRARY({SCENER_GENERATOR,&plugin})

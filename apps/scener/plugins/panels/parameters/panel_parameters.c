@@ -260,7 +260,6 @@ static void page_changed(window_t *page, scener_panel_event_t event) {
 	show_text(p->status, "Save or revert the other model first");
 }
 
-SCENER_PANEL_API const scener_panel_t *scener_get_panel(void) {
-	static scener_panel_t panel = {SCENER_PANEL_ABI, SCENER_PANEL_UI, "parameters", "Parameters", "scener-user", page_create, page_changed};
-	return &panel;
-}
+static scener_panel_t panel = {SCENER_PANEL_ABI, "parameters", "Parameters", "scener-user", SCENER_PANEL_UI, page_create, page_changed};
+
+SCENER_LIBRARY({SCENER_PANEL, &panel})

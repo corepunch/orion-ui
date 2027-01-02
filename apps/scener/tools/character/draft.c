@@ -1,8 +1,8 @@
 /* Character draft inspection and acceptance. All writes stay in --characters and use replace-after-check. */
-#include "../../models/character/make.h"
-#include "../../models/character/json_write.h"
-#include "../../models/character/spec_xml_write.h"
-#include "../../models/character/image_rgba.h"
+#include "../../plugins/models/character/make.h"
+#include "../../plugins/models/character/json_write.h"
+#include "../../plugins/models/character/spec_xml_write.h"
+#include "../../plugins/models/character/image_rgba.h"
 #include <ctype.h>
 #include <dirent.h>
 #include <errno.h>

@@ -222,7 +222,6 @@ static const char *build(const scener_model_builder_t *b) {
 	return good ? NULL : "out of memory";
 }
 
-SCENER_MODEL_API const scener_model_plugin_t *scener_get_model_plugin(void) {
-	static const scener_model_plugin_t plugin = {SCENER_MODEL_ABI, "humanoid", build, &human};
-	return &plugin;
-}
+static const scener_model_plugin_t plugin = {SCENER_MODEL_ABI, "humanoid", build, &human};
+
+SCENER_LIBRARY({SCENER_MODEL, &plugin})

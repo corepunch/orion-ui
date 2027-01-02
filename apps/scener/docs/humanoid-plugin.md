@@ -1,6 +1,6 @@
 # The humanoid plugin
 
-`models/humanoid` lofts a closed, skinned body through the cross-sections of one XML file and puts the head of basemesh
+`plugins/models/humanoid` lofts a closed, skinned body through the cross-sections of one XML file and puts the head of basemesh
 on top. It reads no drawing and no generated file. It has no clothes, textures or clips.
 
 ```xml
