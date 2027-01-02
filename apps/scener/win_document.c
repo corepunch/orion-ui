@@ -1,5 +1,26 @@
 #include "scener.h"
 
+bool scener_add_character(window_t *parent, const char *source, const char *name) {
+  scene_doc_t *doc = g_app ? g_app->active_doc : NULL;
+  if (!doc || !source || !name || !*name) {
+    if (parent) message_box(parent, "Open a scene and choose a character.", "Add Character", MB_OK);
+    return false;
+  }
+  if (!scene_add_character(&doc->scene, source, name)) {
+    if (parent) message_box(parent, "The character could not be added to this scene.", "Add Character", MB_OK);
+    return false;
+  }
+  doc->scene.createMode = 0;
+  doc->scene.selectedRigInstance = NULL;
+  doc->scene.selectedRigJoint = NULL;
+  doc->modified = true;
+  scener_sync_tool_ui();
+  doc_update_title(doc);
+  property_browser_refresh();
+  if (doc->viewport_win) invalidate_window(doc->viewport_win);
+  return true;
+}
+
 #define PREFAB_FRAME_MIN_RADIUS 0.5f
 #define PREFAB_FRAME_OFFSET_X   1.2f
 #define PREFAB_FRAME_OFFSET_Y   0.7f
@@ -47,16 +68,6 @@ result_t doc_win_proc(window_t *win, uint32_t msg,
     case evResize:
       doc_win_resize_children(doc);
       return false;
-
-    case evKeyDown:
-      if (ui_get_mod_state() & (AX_MOD_SHIFT | AX_MOD_CTRL | AX_MOD_ALT | AX_MOD_CMD)) return false;
-      switch ((int)wparam) {
-        case AX_KEY_Q: handle_menu_command(ID_TOOL_SELECT); return true;
-        case AX_KEY_W: handle_menu_command(ID_TOOL_MOVE);   return true;
-        case AX_KEY_E: handle_menu_command(ID_TOOL_ROTATE); return true;
-        case AX_KEY_R: handle_menu_command(ID_TOOL_SCALE);  return true;
-        default: return false;
-      }
 
     case evDestroy:
       if (g_app && g_app->active_doc == doc)

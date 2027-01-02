@@ -52,20 +52,6 @@ typedef struct {
 app_state_t *g_app = NULL;
 static scener_cli_t g_cli;
 
-// Navigation uses a reduced context-specific table while the viewport is
-// being dragged. The default command accelerators are generated from the
-// menu declarations in scener.orion below.
-static const accel_t kNavigationAccelEntries[] = {
-  { FCONTROL|FVIRTKEY, AX_KEY_Z, ID_EDIT_UNDO },
-  { FCONTROL|FVIRTKEY, AX_KEY_Y, ID_EDIT_REDO },
-  { FCONTROL|FVIRTKEY, AX_KEY_N, ID_FILE_NEW  },
-  { FCONTROL|FVIRTKEY, AX_KEY_O, ID_FILE_OPEN },
-  { FCONTROL|FVIRTKEY, AX_KEY_S, ID_FILE_SAVE },
-  { FCONTROL|FVIRTKEY, AX_KEY_W, ID_FILE_CLOSE},
-  { FCONTROL|FVIRTKEY, AX_KEY_D, ID_EDIT_DUPLICATE },
-};
-#define kNavigationAccelCount (int)(sizeof(kNavigationAccelEntries)/sizeof(kNavigationAccelEntries[0]))
-
 accel_table_t *scener_active_accelerators(void) {
   if (!g_app) return NULL;
   return g_app->viewport_navigating ? g_app->navigation_accel : g_app->accel;
@@ -562,6 +548,8 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
 
   g_app->hinstance   = hinstance;
   g_app->debug_flags  = g_cli.debug_flags;
+  if (!g_cli.screenshot_mode && !g_cli.batch && !g_cli.layout)
+    scener_navigation_bindings_init();
 
 #ifndef BUILD_AS_GEM
   ui_register_open_file_handler(scener_open_file_handler);
@@ -589,10 +577,7 @@ bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
   if (!g_cli.screenshot_mode)
     create_app_windows(hinstance);
 
-  g_app->accel = load_accelerators(scener_default_accels, scener_default_accel_count);
-  g_app->navigation_accel = load_accelerators(kNavigationAccelEntries, kNavigationAccelCount);
-  if (g_app->menubar_win)
-    send_message(g_app->menubar_win, kMenuBarMessageSetAccelerators, 0, g_app->accel);
+  if (!scener_install_shortcuts()) return false;
 
   scene_doc_t *doc = create_document_ex(g_cli.scene_path[0] ? g_cli.scene_path : NULL,
                                         !g_cli.screenshot_mode);

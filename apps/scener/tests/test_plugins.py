@@ -70,17 +70,27 @@ if (Path(PLUGINS) / f'model_character{EXT}').exists():
                        'atlas is 256 or 512': 'character="nobody" atlas="256px"'}.items():
         rc, out = run('--check', scene('nobody', f'<model name="a" plugin="character" {body}/>'))
         assert rc == 1 and text in out, f'{text}: {out}'
+    for invalid in ('../escape/1', 'cast/0', 'cast/1/extra', 'cast', '/1'):
+        rc, out = run('--check', scene('badpack', f'<model name="a" plugin="character" characters="pack:{invalid}" character="a"/>'))
+        assert rc == 1 and 'Invalid character folder' in out, out
     if os.environ.get('BASEMESH'):
         from xml.sax.saxutils import quoteattr
         characters = Path(os.environ['BASEMESH']).resolve() / 'characters'
+        sys.path.insert(0, str(APP / 'tools/character'))
+        import pack
+        archive = ROOT / 'cast.scenerpack'
+        pack.build(characters.parent, 'cast', 1, archive)
+        os.environ['SCENER_ASSET_ROOT'] = str(ROOT / 'asset library')
+        installed = pack.unpack(archive, Path(os.environ['SCENER_ASSET_ROOT']))
         specs = sorted(characters.glob('*.xml'))
-        assert specs, characters
-        for width in (256, 512):
-            cast = ''.join(f'<model name="c{i}" plugin="character" pos="{300*i} 0 0" '
-                           f'characters={quoteattr(str(characters))} character={quoteattr(spec.stem)} atlas="{width}"/>'
-                           for i, spec in enumerate(specs))
-            rc, out = run('--check', scene('cast', cast))
-            assert rc == 0, out
+        assert specs and all((installed / 'characters' / spec.name).read_bytes() == spec.read_bytes() for spec in specs)
+        for source in (str(characters), 'pack:cast/1'):
+            for width in (256, 512):
+                cast = ''.join(f'<model name="c{i}" plugin="character" pos="{300*i} 0 0" '
+                               f'characters={quoteattr(source)} character={quoteattr(spec.stem)} atlas="{width}"/>'
+                               for i, spec in enumerate(specs))
+                rc, out = run('--check', scene('cast', cast))
+                assert rc == 0, out
 
 # Plugins that cannot be used are named and skipped; the good one beside them still works.
 bad = ROOT / 'models'

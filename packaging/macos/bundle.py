@@ -109,8 +109,14 @@ def external_dependencies(executable, frameworks, runtime_libs, plugins):
     for path in queue[1:]:
         origins[path] = runtime_libs / path.name
     if plugins:
-        for origin in plugins.iterdir():
-            path = executable.parent.parent / 'PlugIns' / origin.name
+        directory = executable.parent.parent / 'PlugIns'
+        directory.mkdir(parents=True, exist_ok=True)
+        libraries = sorted(plugins.glob('*.dylib'))
+        if not libraries:
+            raise SystemExit(f'Missing Scener plugins in {plugins}')
+        for origin in libraries:
+            path = directory / origin.name
+            shutil.copy2(origin, path)
             run(['install_name_tool', '-id', f'@rpath/{path.name}', str(path)], capture=True)
             origins[path] = origin
             queue.append(path)
@@ -230,10 +236,13 @@ def main():
     parser.add_argument('--source', required=True)
     parser.add_argument('--bundle', type=Path, required=True)
     parser.add_argument('--binary', type=Path, required=True)
+    parser.add_argument('--auxiliary', type=Path, action='append', default=[],
+                        help='Additional executable to install beside the main executable')
     parser.add_argument('--runtime-libs', type=Path, required=True)
     parser.add_argument('--share', type=Path, required=True)
     parser.add_argument('--icon', type=Path, required=True)
-    parser.add_argument('--plugins', type=Path)
+    parser.add_argument('--plugins', type=Path,
+                        help='Folder of plugin libraries')
     parser.add_argument('--bundle-id', required=True)
     parser.add_argument('--version', default='1.0')
     parser.add_argument('--ledger-sandbox-smoke', action='store_true',
@@ -253,6 +262,9 @@ def make_bundle(args):
         raise SystemExit('Bundle destination must end in .app')
     if not args.binary.is_file() or not args.icon.is_file():
         raise SystemExit('Expected both the built executable and app icon PNG')
+    for auxiliary in getattr(args, 'auxiliary', ()):
+        if not auxiliary.is_file():
+            raise SystemExit(f'Missing auxiliary executable: {auxiliary}')
     if not (args.share / 'orion').is_dir():
         raise SystemExit(f'Missing built framework resources: {args.share / "orion"}')
     if args.source == 'comics':
@@ -277,6 +289,8 @@ def make_bundle(args):
 
     executable = macos / args.app
     shutil.copy2(args.binary, executable)
+    for auxiliary in getattr(args, 'auxiliary', ()):
+        shutil.copy2(auxiliary, macos / auxiliary.name)
     share_root = resources / 'share'
     shutil.copytree(args.share / 'orion', share_root / 'orion', copy_function=copy_resource)
     copy_app_resources(args.share / args.source, share_root / args.source, ledger_smoke=args.ledger_sandbox_smoke)
@@ -284,11 +298,14 @@ def make_bundle(args):
     (contents / 'share').symlink_to(Path('Resources') / 'share')
 
     for library in args.runtime_libs.iterdir():
+        if args.app == 'scener' and library.name.endswith('_components.dylib'):
+            continue
         if is_macho(library):
             shutil.copy2(library, frameworks / library.name)
-    if args.plugins:
-        shutil.copytree(args.plugins, contents / 'PlugIns')
     external_dependencies(executable, frameworks, args.runtime_libs, args.plugins)
+    for auxiliary in getattr(args, 'auxiliary', ()):
+        if any(not dep.startswith(SYSTEM_PREFIXES) for dep in dependencies(auxiliary)):
+            external_dependencies(macos / auxiliary.name, frameworks, args.runtime_libs, None)
     make_icon(args.icon, resources, args.app)
 
     name = display_name(args.app)

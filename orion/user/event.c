@@ -882,6 +882,8 @@ void dispatch_message(ui_event_t *msg) {
       break;
 
     case kEventModifiersChanged:
+      if (g_ui_runtime.focused)
+        send_message(g_ui_runtime.focused, evModifiersChanged, ui_get_mod_state(), NULL);
       break;
 
     case kEventJoyAxisMotion:

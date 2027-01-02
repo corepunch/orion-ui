@@ -3801,6 +3801,31 @@ static int scene_create_insert(Scene *s,const char *tag,const char *preset,vec3 
 	return 1;
 }
 
+int scene_add_character(Scene *s,const char *source,const char *name){
+	if(!s||!source||strncmp(source,"pack:",5)||!name||!*name) return 0;
+	XmlNode *root=(XmlNode*)s->editRoot;
+	void *previous=s->selectedNode;
+	char unique[128]; if(snprintf(unique,sizeof(unique),"%s",name)>=(int)sizeof(unique)) return 0;
+	for(int suffix=2;;suffix++){
+		int found=0;
+		for(int i=0;root&&i<root->nkids;i++) if(!strcmp(root->kids[i]->tag,"model") && !strcmp(xml_attr(root->kids[i],"name",""),unique)){ found=1; break; }
+		if(!found) break;
+		if(snprintf(unique,sizeof(unique),"%s %d",name,suffix)>=(int)sizeof(unique)) return 0;
+	}
+	XmlNode *node=xml_new("model"); if(!node) return 0;
+	xml_set_attr(node,"plugin","character"); xml_set_attr(node,"characters",source);
+	xml_set_attr(node,"character",name); xml_set_attr(node,"name",unique);
+	if(!scene_insert_source_node(s,node)){ xml_free(node); return 0; }
+	if(s->assetError){
+		root=(XmlNode*)s->editRoot;
+		for(int i=0;root&&i<root->nkids;i++) if(root->kids[i]==node){
+			memmove(root->kids+i,root->kids+i+1,(size_t)(root->nkids-i-1)*sizeof(*root->kids)); root->nkids--; break;
+		}
+		s->selectedNode=previous; scene_rebuild_view(s); xml_free(node); return 0;
+	}
+	return 1;
+}
+
 int scene_create_promo_shape(Scene *s,const char *tag,vec3 ground){
 	int screen=!strcmp(tag,"screen");
 	const struct { const char *tag,*size,*radius,*outer,*inner,*points,*depth,*bevel; float lift; } presets[]={

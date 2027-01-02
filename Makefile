@@ -693,7 +693,7 @@ humanoid: $(BIN_DIR)/humanoid$(EXE_EXT)
 CHARACTER_JPEG = $(JPEG_COMPONENTS:%=$(BUILD_DIR)/image-deps/jpeg/%.o)
 $(SCENER_PLUGIN_DIR)/model_character.$(LIB_EXT): $(wildcard $(SCENER_PLUGIN_SRC)/models/character/*) $(SCENER_SDK_HEADERS) $(CHARACTER_JPEG)
 	@mkdir -p $(@D)
-	@printf '%-8s%s\n' MODEL "$@"
+	@printf '%-8s%s\n' PLUGIN "$@"
 	@$(CC) $(CFLAGS) -O2 $(LIB_FLAGS) -o $@ $(SCENER_PLUGIN_SRC)/models/character/model_character.c $(CHARACTER_JPEG) -lm $(LIBXML_LIBS)
 
 $(BIN_DIR)/character_check$(EXE_EXT): $(APPS)/scener/tools/character/check.c $(wildcard $(SCENER_PLUGIN_SRC)/models/character/*) $(CHARACTER_JPEG) orion/user/image.c $(IMAGE_LIB)
@@ -734,7 +734,7 @@ $(BIN_DIR)/character_validate$(EXE_EXT): $(APPS)/scener/tools/character/validate
 CHARACTER_RIG_OUT ?= $(BUILD_DIR)/characters/rig.bin
 CHARACTER_BASE_OUT ?= $(BUILD_DIR)/characters/base-native.bin
 
-$(SCENER_PLUGIN_DIR)/panel_character.$(LIB_EXT): $(SCENER_PLUGIN_SRC)/models/character/spec_xml_write.h $(SCENER_PLUGIN_SRC)/models/character/spec_xml.h
+$(SCENER_PLUGIN_DIR)/panel_character.$(LIB_EXT): $(SCENER_PLUGIN_SRC)/models/character/paths.h $(SCENER_PLUGIN_SRC)/models/character/spec_xml_write.h $(SCENER_PLUGIN_SRC)/models/character/spec_xml.h
 
 .PHONY: character-meshes character-export character-draft character-rig character-rig-check character-base character-base-check character-measurements character-origin-map-test
 character-export: $(BIN_DIR)/character_export$(EXE_EXT)
@@ -773,6 +773,13 @@ character-origin-map-test:
 	@mkdir -p $(BIN_DIR)
 	@$(CC) $(CFLAGS) -O2 -o $(BIN_DIR)/character_origin_map_test$(EXE_EXT) $(APPS)/scener/tools/character/origin_map_test.c
 	@$(BIN_DIR)/character_origin_map_test$(EXE_EXT)
+SCENER_PACK_SRC = $(APPS)/scener/tools/character/pack.c orion/user/zip.c orion/user/image.c
+$(BIN_DIR)/scener$(EXE_EXT): | $(BIN_DIR)/scener-pack$(EXE_EXT)
+$(BIN_DIR)/scener-pack$(EXE_EXT): $(SCENER_PACK_SRC) $(APPS)/scener/tools/character/pack_catalog.h $(SCENER_PLUGIN_SRC)/models/character/json.h $(SCENER_PLUGIN_SRC)/models/character/spec_xml.h $(SCENER_PLUGIN_SRC)/models/character/character.h $(IMAGE_LIB)
+	@mkdir -p $(@D)
+	@printf '%-8s%s\n' PACK "$@"
+	@$(CC) $(TOOLS_CFLAGS) -Os -o $@ $(SCENER_PACK_SRC) $(IMAGE_LIB) -lcurl $(if $(filter Darwin,$(UNAME_S)),-Xlinker -dead_strip,-lcrypto) -lm $(LIBXML_LIBS)
+
 scener: $(BIN_DIR)/scener$(EXE_EXT) scener-plugins humanoid
 
 # Launch localized Ledger demos: make run-ledger-ru / make run-ledger-de.
@@ -784,7 +791,7 @@ run-ledger-ru run-ledger-de: run-ledger-%: $(BIN_DIR)/ledger-qa$(EXE_EXT) share
 	  printf 'Ledger demo data: %s\n' "$$sample_dir"; \
 	  "$(BIN_DIR)/ledger-qa$(EXE_EXT)" --config $*-2026 --lang $* --data "$$sample_dir"
 
-INSTALL_BINS = $(EXAMPLE_BINS) $(PHONY_APP_BINS) $(filter-out $(BIN_DIR)/ledger-fixture-check$(EXE_EXT),$(TOOLS_BINS))
+INSTALL_BINS = $(BIN_DIR)/scener-pack$(EXE_EXT) $(EXAMPLE_BINS) $(PHONY_APP_BINS) $(filter-out $(BIN_DIR)/ledger-fixture-check$(EXE_EXT),$(TOOLS_BINS))
 INSTALL_RUNTIME_LIBS = $(KERNEL_LIB) $(USER_LIB) $(COMMCTL_LIB) $(COMMDLG_LIB) $(SCRIPT_LIB) $(PLATFORM_LIB)
 INSTALL_GEMS = $(if $(IS_WIN),,$(GEM_BINS) $(PHONY_APP_GEMS))
 
@@ -930,7 +937,7 @@ test: share $(TEST_BINS) lua-docs-check scener-docs-check launch-check
 	done
 	@echo "All tests passed!"
 
-$(BIN_DIR)/test_scener_input_test$(EXE_EXT): | $(SCENER_PLUGIN_LIBS)
+$(BIN_DIR)/test_scener_input_test$(EXE_EXT): | $(BIN_DIR)/scener-pack$(EXE_EXT) $(SCENER_PLUGIN_LIBS)
 $(BIN_DIR)/scener$(EXE_EXT) $(GEM_DIR)/scener.gem $(filter $(BIN_DIR)/test_scener_%,$(TEST_BINS)) $(BIN_DIR)/test_math3d_test$(EXE_EXT): $(wildcard orion/math/*.h)
 
 $(filter-out $(DOOM_ED_TEST_BINS),$(TEST_BINS)): $(BIN_DIR)/test_%$(EXE_EXT): tools/app_sources.mk $(TEST_SRCS) $(wildcard $(TEST_DIR)/*.h) $(TEST_DIR)/test_env.c $(GENERATED_HEADERS) $(CORE_LIBS) $(COMPONENT_PLUGIN_BINS) | $(BIN_DIR) share

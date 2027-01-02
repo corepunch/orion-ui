@@ -1,5 +1,6 @@
 #include "scener.h"
 #include <orion/user/draw.h>
+#include <orion/user/config.h>
 #include <orion/user/gl_compat.h>
 
 #ifndef SCENER_DEBUG
@@ -45,7 +46,8 @@ typedef struct {
 	render_texture_t target;
 	float cam_yaw, cam_pitch;
 	vec3 world_up;
-	int last_mouse_x, last_mouse_y, orbiting, left_down;
+	int last_mouse_x, last_mouse_y, navigation, left_down;
+	uint32_t release_message;
 	uint32_t navigation_timer, playback_timer;
 	longTime_t last_move_time, last_play_time;
 } viewport_state_t;
@@ -84,7 +86,7 @@ static vec3 vp_snap_ground_point(vec3 point, vec3 up) {
 
 static void vp_stop_navigation(window_t *win, viewport_state_t *vp, bool restore_focus) {
 	if (!vp) return;
-	vp->orbiting = 0;
+	vp->navigation = 0;
 	if (vp->navigation_timer) axCancelTimer(vp->navigation_timer);
 	vp->navigation_timer = 0;
 	if (g_app) g_app->viewport_navigating = false;
@@ -98,16 +100,17 @@ static bool vp_move_camera(viewport_state_t *vp, scene_doc_t *doc) {
 	vp->last_move_time = now;
 	if (dt <= 0 || dt > MOVE_DT_CAP) dt = MOVE_DT_FALLBACK;
 	vec3 look = vp_camera_dir(vp), right = vnorm(vcross(look, vp->world_up)), move = v3(0, 0, 0);
-	if (ui_is_key_down(AX_KEY_W)) move = vadd(move, look);
-	if (ui_is_key_down(AX_KEY_S)) move = vsub(move, look);
-	if (ui_is_key_down(AX_KEY_D)) move = vadd(move, right);
-	if (ui_is_key_down(AX_KEY_A)) move = vsub(move, right);
-	if (ui_is_key_down(AX_KEY_E)) move = vadd(move, vp->world_up);
-	if (ui_is_key_down(AX_KEY_Q)) move = vsub(move, vp->world_up);
+	if (ui_is_key_down(scener_fly_key(FLY_FORWARD))) move = vadd(move, look);
+	if (ui_is_key_down(scener_fly_key(FLY_BACK))) move = vsub(move, look);
+	if (ui_is_key_down(scener_fly_key(FLY_RIGHT))) move = vadd(move, right);
+	if (ui_is_key_down(scener_fly_key(FLY_LEFT))) move = vsub(move, right);
+	if (ui_is_key_down(scener_fly_key(FLY_UP))) move = vadd(move, vp->world_up);
+	if (ui_is_key_down(scener_fly_key(FLY_DOWN))) move = vsub(move, vp->world_up);
 	if (vlen(move) <= 1e-6f) return false;
-	float speed = ui_is_key_down(AX_KEY_SHIFT) ? MOVE_SPEED_FAST : MOVE_SPEED_NORMAL;
-	doc->scene.camPos = vadd(doc->scene.camPos, vscale(vnorm(move), speed * dt));
-	doc->scene.camLook = vadd(doc->scene.camPos, look);
+	float speed = ui_is_key_down(scener_fly_key(FLY_FAST)) ? MOVE_SPEED_FAST : MOVE_SPEED_NORMAL;
+	vec3 delta = vscale(vnorm(move), speed * dt);
+	doc->scene.camPos = vadd(doc->scene.camPos, delta);
+	doc->scene.camLook = vadd(doc->scene.camLook, delta);
 	return true;
 }
 
@@ -237,7 +240,6 @@ static void vp_render(viewport_state_t *vp, scene_doc_t *doc) {
 	render_texture_t *target = &vp->target;
 	Scene *scene = &doc->scene;
 	vec3 dir = vp_camera_dir(vp);
-	scene->camLook = vadd(scene->camPos, dir);
 	mat4 proj = mat4_perspective(scene->camFov > 0 ? scene->camFov : DEFAULT_FOV,
 		(float)target->width / target->height, PERSP_NEAR, PERSP_FAR);
 	mat4 view = mat4_lookat(scene->camPos, scene->camLook, scene->worldUp);
@@ -271,9 +273,61 @@ void scener_sync_viewport_camera(scene_doc_t *doc) {
 	post_message(doc->viewport_win, evPaint, 0, NULL);
 }
 
+static void vp_drag_camera(viewport_state_t *vp, Scene *scene, int dx, int dy, int height) {
+	float distance = fmaxf(vlen(vsub(scene->camLook, scene->camPos)), DIR_EPSILON);
+	float scale = height > 0 ? ORBIT_REF_HEIGHT / height : 1.0f;
+	if (vp->navigation == NAV_ZOOM) {
+		scener_scale_view(scene, expf(-dy * scale * 0.008f));
+	} else if (vp->navigation == NAV_PAN) {
+		vec3 dir = vp_camera_dir(vp), right = vnorm(vcross(dir, vp->world_up));
+		vec3 up = vcross(right, dir);
+		float fov = scene->camFov > 0 ? scene->camFov : DEFAULT_FOV;
+		float units = 2 * distance * tanf(fov * M_PIf / 360) * scale / ORBIT_REF_HEIGHT;
+		vec3 delta = vscale(vsub(vscale(up, dy), vscale(right, dx)), units);
+		scene->camPos = vadd(scene->camPos, delta);
+		scene->camLook = vadd(scene->camLook, delta);
+	} else {
+		vp->cam_yaw += dx * ORBIT_SENSITIVITY * scale;
+		vp->cam_pitch -= dy * ORBIT_SENSITIVITY * scale;
+		vp->cam_pitch = fminf(ORBIT_MAX_PITCH, fmaxf(-ORBIT_MAX_PITCH, vp->cam_pitch));
+		vec3 offset = vscale(vp_camera_dir(vp), distance);
+		if (vp->navigation == NAV_ORBIT) scene->camPos = vsub(scene->camLook, offset);
+		else scene->camLook = vadd(scene->camPos, offset);
+	}
+}
+
 result_t win_viewport(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
 	viewport_state_t *vp = (viewport_state_t *)win->userdata;
 	scene_doc_t *doc = (scene_doc_t *)win->userdata2;
+	if (vp && vp->navigation && msg == vp->release_message) {
+		vp_stop_navigation(win, vp, true);
+		return true;
+	}
+	if (vp && doc && (msg == evMiddleButtonDown || msg == evRightButtonDown || msg == evLeftButtonDown)) {
+		if (vp->navigation || vp->left_down) return true;
+		if (msg == evRightButtonDown && doc->scene.createMode) {
+			doc->scene.createMode = 0;
+			scener_sync_tool_ui();
+			return true;
+		}
+		int gesture = scener_navigation_gesture(msg, ui_get_mod_state());
+		if (gesture >= 0) {
+			vp->navigation = scener_navigation_binding(gesture);
+			if (!vp->navigation) return false;
+			vp->release_message = msg == evMiddleButtonDown ? evMiddleButtonUp :
+				msg == evRightButtonDown ? evRightButtonUp : evLeftButtonUp;
+			vp->last_mouse_x = (int16_t)LOWORD(wparam);
+			vp->last_mouse_y = (int16_t)HIWORD(wparam);
+			if (g_app) g_app->viewport_navigating = true;
+			set_focus(win);
+			set_capture(win);
+			if (vp->navigation == NAV_FLY) {
+				vp->last_move_time = axGetMilliseconds();
+				vp->navigation_timer = axSetTimer(win, TIMER_INTERVAL_MS, NULL, true);
+			}
+			return true;
+		}
+	}
 	switch (msg) {
 		case evCreate:
 			vp = calloc(1, sizeof(*vp));
@@ -332,6 +386,7 @@ result_t win_viewport(window_t *win, uint32_t msg, uint32_t wparam, void *lparam
 			}
 			return true;
 		case evLeftButtonDoubleClick:
+			if (vp && (vp->navigation || (ui_get_mod_state() & AX_MOD_ALT))) return true;
 			if(vp&&doc){
 				irect16_t cr=get_client_rect(win);
 				if(cr.w>0&&cr.h>0){
@@ -349,32 +404,35 @@ result_t win_viewport(window_t *win, uint32_t msg, uint32_t wparam, void *lparam
 			}
 			return true;
 		case evLeftButtonUp:
+			if (vp && vp->navigation) return true;
 			if (vp) vp->left_down = 0;
 			if (doc) doc->scene.draggingHandle = GIZMO_NONE;
 			set_capture(NULL);
 			return true;
-		case evRightButtonDown:
-			if (vp) {
-				if (doc && doc->scene.createMode) {
-					doc->scene.createMode = 0;
-					scener_sync_tool_ui();
-					return true;
-				}
-				vp->orbiting = 1;
-				vp->last_mouse_x = (int16_t)LOWORD(wparam);
-				vp->last_mouse_y = (int16_t)HIWORD(wparam);
-				g_app->viewport_navigating = true;
-				set_focus(win);
-				set_capture(win);
-				vp->last_move_time = axGetMilliseconds();
-				if (!vp->navigation_timer) vp->navigation_timer = axSetTimer(win, TIMER_INTERVAL_MS, NULL, true);
-			}
+		case evWheel:
+		case evMouseZoom: {
+			if (!vp || !doc || vp->left_down) return false;
+			int dy = (int16_t)HIWORD((uintptr_t)lparam);
+			if (msg == evWheel && !dy) return false;
+			float factor = msg == evWheel ? powf(1.2f, -dy / (4.0f * SCROLL_SENSITIVITY)) :
+				(lparam ? 1.0f / *(float *)lparam : 0);
+			if (!isfinite(factor) || factor <= 0) return false;
+			scener_scale_view(&doc->scene, factor);
+			invalidate_window(win);
 			return true;
-		case evRightButtonUp:
-			vp_stop_navigation(win, vp, true);
+		}
+		case evPointerCancel:
+			if (vp && vp->left_down) {
+				vp->left_down = 0;
+				if (doc) doc->scene.draggingHandle = GIZMO_NONE;
+				set_capture(NULL);
+				return true;
+			}
+			if (!vp || !vp->navigation) return false;
+			vp_stop_navigation(win, vp, false);
 			return true;
 		case evKillFocus:
-			if (vp && vp->orbiting) vp_stop_navigation(win, vp, false);
+			if (vp && vp->navigation) vp_stop_navigation(win, vp, false);
 			return false;
 		case evMouseMove: {
 			if (!vp) return false;
@@ -383,13 +441,9 @@ result_t win_viewport(window_t *win, uint32_t msg, uint32_t wparam, void *lparam
 			int dy = lparam ? (int16_t)HIWORD((uintptr_t)lparam) : my - vp->last_mouse_y;
 			vp->last_mouse_x = mx;
 			vp->last_mouse_y = my;
-			if (vp->orbiting && doc) {
+			if (vp->navigation && doc) {
 				irect16_t cr = get_client_rect(win);
-				float scale = cr.h > 0 ? ORBIT_REF_HEIGHT / (float)cr.h : 1.0f;
-				vp->cam_yaw += dx * ORBIT_SENSITIVITY * scale;
-				vp->cam_pitch -= dy * ORBIT_SENSITIVITY * scale;
-				if (vp->cam_pitch > ORBIT_MAX_PITCH) vp->cam_pitch = ORBIT_MAX_PITCH;
-				if (vp->cam_pitch < -ORBIT_MAX_PITCH) vp->cam_pitch = -ORBIT_MAX_PITCH;
+				vp_drag_camera(vp, &doc->scene, dx, dy, cr.h);
 				invalidate_window(win);
 			} else if (doc) {
 				irect16_t cr = get_client_rect(win);
@@ -412,9 +466,11 @@ result_t win_viewport(window_t *win, uint32_t msg, uint32_t wparam, void *lparam
 		}
 		case evKeyDown:
 		case evKeyUp:
-			if (!vp || !vp->orbiting) return false;
-			return wparam == AX_KEY_W || wparam == AX_KEY_S || wparam == AX_KEY_A ||
-				wparam == AX_KEY_D || wparam == AX_KEY_E || wparam == AX_KEY_Q || wparam == AX_KEY_SHIFT;
+			if (!vp || vp->navigation != NAV_FLY) return false;
+			return wparam == scener_fly_key(FLY_FORWARD) || wparam == scener_fly_key(FLY_BACK) ||
+				wparam == scener_fly_key(FLY_LEFT) || wparam == scener_fly_key(FLY_RIGHT) ||
+				wparam == scener_fly_key(FLY_UP) || wparam == scener_fly_key(FLY_DOWN) ||
+				wparam == scener_fly_key(FLY_FAST);
 		case kViewportTogglePlayback:
 			if (!vp || !doc) return false;
 			if (vp->playback_timer) axCancelTimer(vp->playback_timer);
@@ -434,12 +490,12 @@ result_t win_viewport(window_t *win, uint32_t msg, uint32_t wparam, void *lparam
 				invalidate_window(win);
 				return true;
 			}
-			if (wparam != vp->navigation_timer) return false;
+			if (!vp->navigation_timer || wparam != vp->navigation_timer) return false;
 			if (vp_move_camera(vp, doc)) invalidate_window(win);
 			return true;
 		case evDestroy:
 			if (vp) {
-				if (vp->orbiting) vp_stop_navigation(win, vp, false);
+				if (vp->navigation) vp_stop_navigation(win, vp, false);
 				if (vp->playback_timer) axCancelTimer(vp->playback_timer);
 				if (doc) doc->playing = false;
 				render_texture_free(&vp->target);

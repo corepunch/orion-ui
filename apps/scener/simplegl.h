@@ -384,6 +384,7 @@ int scene_save_all(Scene *s);
 int scene_create_window(Scene *s,const char *preset,vec3 ground);
 int scene_create_door(Scene *s,const char *preset,vec3 ground);
 int scene_create_promo_shape(Scene *s,const char *tag,vec3 ground);
+int scene_add_character(Scene *s,const char *source,const char *name);
 int scene_is_prefab_mode(Scene *s);
 const char *scene_node_tag(const void *node);
 const char *scene_node_attr(const void *node,const char *name);

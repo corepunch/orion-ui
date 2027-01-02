@@ -67,6 +67,29 @@ class NativeNotarizationTest(unittest.TestCase):
             self.assertTrue(all('--timestamp' in args and 'runtime' in args
                                 for args in commands if '--sign' in args))
 
+    def test_cloud_archive_hardens_pack_worker_before_scener(self):
+        with tempfile.TemporaryDirectory() as work:
+            app = Path(work) / 'Scener.app'
+            worker = app / 'Contents/MacOS/scener-pack'
+            worker.parent.mkdir(parents=True)
+            worker.write_bytes(bytes.fromhex('cffaedfe'))
+            with patch.object(notarize, 'command') as command:
+                notarize.sign_bundle(app, '-')
+            signs = [call.args for call in command.call_args_list if '--sign' in call.args]
+            self.assertEqual([cmd[-1] for cmd in signs], [str(worker), str(app)])
+            self.assertTrue(all('runtime' in cmd and '--timestamp=none' in cmd for cmd in signs))
+
+    def test_cloud_export_retries_only_pending_status(self):
+        pending = notarize.subprocess.CompletedProcess([], 1, '', 'Processing and not ready for distribution')
+        done = notarize.subprocess.CompletedProcess([], 0, '', '')
+        with patch.object(notarize.subprocess, 'run', side_effect=[pending, done]), \
+             patch.object(notarize.time, 'sleep') as sleep:
+            notarize.notarized_export(Path('scener.xcarchive'), Path('out'))
+            sleep.assert_called_once_with(20)
+        rejected = notarize.subprocess.CompletedProcess([], 1, '', 'Rejected')
+        with patch.object(notarize.subprocess, 'run', return_value=rejected), self.assertRaisesRegex(SystemExit, 'Rejected'):
+            notarize.notarized_export(Path('scener.xcarchive'), Path('out'))
+
     def test_wait_retries_pending_and_rejects_failure(self):
         with patch.object(notarize, 'notary_info', side_effect=[{'status': 'In Progress'}, {'status': 'Accepted'}]), \
              patch.object(notarize.time, 'sleep') as sleep:

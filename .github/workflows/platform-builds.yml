@@ -192,6 +192,8 @@ jobs:
           cd "$target"
           scene=scener/share/scener/scenes/sample_room.blks
           ./scener/bin/scener --list-exporters > exporters.txt
+          SCENER_ASSET_ROOT="$PWD/empty-library" ./scener/bin/scener-pack catalog > catalog.tsv
+          grep -q '^pack:harbor-district/1[[:space:]]Nico[[:space:]]0' catalog.tsv
           grep -q '^obj[[:space:]]' exporters.txt
           grep -q '^glb[[:space:]]' exporters.txt
           xvfb-run -a ./scener/bin/scener "$scene" --ui-shot "$target/scener.jpg"
@@ -219,6 +221,8 @@ jobs:
           test -f gitclient/lib/terminal_components.dll
           cmp ../apps/scener/characters/villager-slim/prefabs/character.blk scener/share/scener/prefabs/characters/presets/biped.blk
           ./scener/bin/scener.exe --list-exporters > exporters.txt
+          SCENER_ASSET_ROOT="$PWD/empty-library" ./scener/bin/scener-pack.exe catalog > catalog.tsv
+          grep -q '^pack:harbor-district/1[[:space:]]Nico[[:space:]]0' catalog.tsv
           grep -q '^obj[[:space:]]' exporters.txt
           grep -q '^glb[[:space:]]' exporters.txt
           python -I -B ledger/share/ledger/tools/inspect_1cd.py --help
@@ -244,6 +248,8 @@ jobs:
           cd "$RUNNER_TEMP/try-macos"
           codesign --verify --deep --strict Scener.app
           Scener.app/Contents/MacOS/scener --list-exporters > exporters.txt
+          SCENER_ASSET_ROOT="$PWD/empty-library" Scener.app/Contents/MacOS/scener-pack catalog > catalog.tsv
+          grep -q '^pack:harbor-district/1[[:space:]]Nico[[:space:]]0' catalog.tsv
           grep -q '^obj[[:space:]]' exporters.txt
           grep -q '^glb[[:space:]]' exporters.txt
           python3 -I -B "$RUNNER_TEMP/try-macos/Ledger.app/Contents/Resources/share/ledger/tools/inspect_1cd.py" --help

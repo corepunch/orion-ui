@@ -209,6 +209,21 @@ calls it with the version in `VERSION`, collects the artifacts and stages a draf
 4. For a preflight build, use Platform Builds on the candidate branch. The
    release itself runs the desktop matrix automatically.
 
+### Sign a standalone Scener candidate
+
+Use the same Xcode cloud signing and verification steps for a single macOS
+candidate without publishing the full Orion release. Supply the release ZIP
+containing `Scener.app` and its matching version.
+
+```sh
+python3 packaging/macos/notarize.py sign-scener --candidate dist/scener-macos-arm64.zip --version 1.0.16
+```
+
+The signed ZIP is under `build/macos-notarized/scener/<candidate digest>/`.
+Repeat with the same input to resume an outstanding submission. Verification
+checks the notarization ticket, Gatekeeper, signed exporters and the native
+Asset Browser catalog with no installed packs or Python on PATH.
+
 ### Sign and publish a release
 
 1. Push the release changes and a new `VERSION` to `main`. Release Packages
@@ -216,14 +231,12 @@ calls it with the version in `VERSION`, collects the artifacts and stages a draf
    Record the successful build run ID. If the triggering run was lost, the
    workflow also accepts a manual dispatch with the same version and an empty
    `publish_run`.
-2. On a Mac with Apple command-line tools, a local Developer ID Application
-   certificate and private key, and `gh` authenticated for the repository,
-   create a `notarytool` keychain profile with `xcrun notarytool store-credentials`.
-   Set `MAC_NOTARY_PROFILE` to that profile and `MAC_NOTARY_IDENTITY` to the
-   certificate identity (or its SHA-1 fingerprint), then run `make mac-notarize MAC_RELEASE_RUN=<build-run-id>`
-   from the release checkout. It downloads the signing inputs from that exact
-   run, signs with the local Developer ID identity, submits using the keychain
-   profile, waits for Apple's tickets and
+2. On a Mac with the Apple Developer team configured in Xcode and `gh`
+   authenticated for the repository, run `make mac-notarize MAC_RELEASE_RUN=<build-run-id>`
+   from the release checkout. Leave `MAC_NOTARY_IDENTITY` and `MAC_NOTARY_PROFILE`
+   unset for Xcode cloud signing. For local signing, set both to a Developer ID
+   Application identity and a `notarytool` keychain profile. The command downloads
+   the signing inputs from that exact run, waits for Apple's tickets,
    uploads the verified ZIPs to the draft and automatically starts the publish
    job with the original build run ID. It keeps its output under
    `build/macos-notarized/<build-run-id>/` and reuses completed submissions on retry.

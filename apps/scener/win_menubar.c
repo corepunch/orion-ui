@@ -1,5 +1,8 @@
 #include "scener.h"
 #include <orion/user/draw.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 static scene_doc_t *current_doc(void);
 
@@ -314,6 +317,10 @@ void handle_menu_command(uint16_t id) {
       }
       break;
 
+    case ID_TOOL_ASSETS:
+      scener_asset_browser(doc ? doc->win : g_app->chrome_win);
+      break;
+
     case ID_TOOL_SELECT_BY_NAME:
       if (doc) scener_select_by_name(doc);
       break;
@@ -335,6 +342,10 @@ void handle_menu_command(uint16_t id) {
     case ID_VIEW_ZOOM_IN:
     case ID_VIEW_ZOOM_OUT:
       if (doc) scener_zoom_view(doc, id == ID_VIEW_ZOOM_IN);
+      break;
+
+    case ID_VIEW_NAVIGATION_BINDINGS:
+      scener_show_navigation();
       break;
 
     case ID_ANIMATION_PLAY:

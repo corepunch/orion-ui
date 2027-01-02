@@ -12,12 +12,68 @@ The **Character** command panel opens the specification and its JPEG drawing. Fr
 
 | Attribute | |
 |---|---|
-| `characters` | folder of `NAME.xml` and `NAME.jpg`, `characters` beside the scene by default |
+| `characters` | `pack:ID/VERSION` or folder of `NAME.xml` and `NAME.jpg`, `characters` beside the scene by default |
 | `character` | `NAME` |
 | `atlas` | square texture width in pixels, `256` (default) or `512` |
 | `body` | the common body, `../build/characters/base.bin` beside that folder by default |
 
-The common body file holds the bare garments, skeleton, takes and generic profile data. The default `body` path is resolved from the scene as `build/characters/base.bin`; `characters` defaults to a `characters` folder beside the scene. The native base builder writes this file. Generated body files are private and stay out of git.
+## Installed character packs
+
+Open **Tools → Asset Browser**. Select a character and choose **Install from Drive**
+to download [Harbor District v1](https://drive.google.com/file/d/1PULgjnKwWUdhOtQGdR7kafbWezM5HsHt/view).
+Anyone with the link can download this archive. No Google account or API key
+is required. Select an installed character to preview its turnaround drawing.
+With a scene open, double-click the row or choose **Add to Scene**. The character
+is selected at the origin. Move it as needed and save the scene normally.
+
+The standalone Mac app includes the native `scener-pack` executable beside Scener.
+The Asset Browser needs no Python installation or shell tools. It checks `SCENER_PACK_INBOX`
+and then Downloads for the named archive before downloading it. The SHA-256
+pinned in the helper applies to all three sources. The equivalent CLI command is
+
+```sh
+build/bin/scener-pack fetch pack:harbor-district/1
+```
+
+For another trusted local pack, run `build/bin/scener-pack install FILE`
+and choose **Refresh**. The browser discovers installed packs by manifest.
+Only Harbor District v1 is in the downloadable catalog. A saved model uses a
+versioned reference, so other users need that version installed.
+
+```xml
+<model name="guard" plugin="character" characters="pack:harbor-district/1" character="Nico"/>
+```
+
+The model and Character panel resolve this to
+`~/Library/Application Support/Scener/Assets/harbor-district/1/characters`.
+Set `SCENER_ASSET_ROOT` to an absolute library directory to override the root
+for both installation and Scener. The pack works offline. Versions are positive
+integers and install side by side. Installation refuses to overwrite an existing
+version. **Save edits the installed XML for every scene using that version.**
+For independent edits use a separate working library. Drive keeps the published
+archive unchanged.
+
+### Publishing
+
+The authoring script uses Python and validates its output with `build/bin/scener-pack` from `make scener`. It stays outside the distributed app.
+After the [native character build](native-character-base.md), run from Orion UI
+with `BASEMESH` set to the external authoring checkout. Pick a fresh version
+and output filename for each release.
+
+```sh
+python3 apps/scener/tools/character/pack.py build "$BASEMESH" harbor-district 1 "$HOME/Downloads/harbor-district-1.scenerpack"
+```
+
+The ZIP includes only top-level character XML/JPEG pairs, the shared
+`build/characters/base.bin` and a format 1 manifest with SHA-256 hashes.
+Keep the archive and source art outside Orion UI. Share only approved release archives.
+Verify the remote checksum and record the version with the consuming project.
+The pack contains editable drawings, specifications and animation data. Anyone
+with public download access receives all of these files.
+
+## Native layout
+
+The common body file holds the bare garments, skeleton, takes and generic profile data. The default `body` path is resolved from the scene as `build/characters/base.bin`; `characters` defaults to a `characters` folder beside the scene. The native base builder writes this file. Generated body files stay outside Git.
 
 | File | Holds | In basemesh's `tools/characters` |
 |---|---|---|

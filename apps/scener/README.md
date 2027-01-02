@@ -104,8 +104,28 @@ This keeps Orion and its platform implementation private to the installed
 suite; downstream projects do not need either repository as a submodule. A
 Homebrew formula can call the same target with `PREFIX=#{prefix}`.
 
-**Controls:** mouse looks around, `W A S D` move, `Q`/`E` move down/up,
-`Shift` moves faster, and `Esc` quits. Rendering diagnostics are selected from
+**Viewport controls** — Press `F` to frame the selection or the whole scene
+when nothing is selected. Drag the middle mouse button to orbit that point.
+Hold `Shift` while dragging to pan or `Ctrl` to zoom. The wheel also zooms.
+Without a middle button, use `Alt` + left drag with the same modifiers.
+
+Hold the right mouse button to look around and fly with `W A S D`,
+`Q` / `E` for down / up, and `Shift` for faster movement. Right-click
+cancels object creation first. Open **View → Viewport Navigation** to change bindings.
+On the **Mouse** tab, click an action, then drag with the middle button,
+right button, or Alt + left button. Hold Shift or Ctrl when starting the drag
+to include them. Release to assign, or press Esc to cancel. If another action
+owns the gesture, the two bindings swap. **Add Gesture** gives the selected
+action another binding, taking it from its previous owner if needed.
+**Remove Gesture** clears just the selected binding.
+
+On the **Keyboard** tab, click a row or select it and press Enter. Press the
+new shortcut, or press Esc to cancel. If another action uses that shortcut,
+try a different combination. Ctrl shortcuts use Command on macOS.
+Fly movement keys are separate from editor shortcuts. **Reset Defaults**
+restores both mouse and keyboard bindings. Closing the panel saves changes.
+
+Rendering diagnostics are selected from
 the View menu. Shadow-volume and stencil diagnostics are rendered as red
 overlays; they are not the normal camera view.
 

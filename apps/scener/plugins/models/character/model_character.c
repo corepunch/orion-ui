@@ -4,6 +4,7 @@
 #include <scener/model.h>
 #include "make.h"
 #include "clips.h"
+#include "paths.h"
 
 #define ROUGHNESS 1.0f
 #define PATH_SIZE 2048
@@ -104,7 +105,7 @@ static const char *build(const scener_model_builder_t *b) {
 	const char *name = b->attribute(b->context, "character", ""), *characters = b->attribute(b->context, "characters", "characters");
 	const char *file = b->attribute(b->context, "body", "");
 	if (!name[0] || strpbrk(name, "/\\")) return "character needs the name of a specification, without a path";
-	place(folder, b->folder, characters);
+	if (!character_folder(folder, sizeof folder, b->folder, characters)) return "Invalid character folder or pack (expected pack:id/version)";
 	if (file[0]) place(base, b->folder, file);
 	else if (snprintf(base, sizeof base, "%s/../build/characters/base.bin", folder) >= PATH_SIZE) return "characters is too long a path";
 	const char *width = b->attribute(b->context, "atlas", "256");

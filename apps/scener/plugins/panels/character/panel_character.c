@@ -3,10 +3,11 @@
  * builds from a private temporary spec. Save validates first, then atomically replaces the specification.
  */
 #include <scener/panel.h>
+#include "../../models/character/paths.h"
 #pragma GCC diagnostic ignored "-Wunused-function"
 #include "../../models/character/spec.h"
-#include <orion/user/gdi.h>
 #include "../../models/character/spec_xml_write.h"
+#include <orion/user/gdi.h>
 #include <orion/commctl/commctl.h>
 #include <errno.h>
 #include <math.h>
@@ -215,9 +216,7 @@ setup_model(character_page_t * p, int model)
     if (strchr(name, '/') || strchr(name, '\\') || strlen(name) >= sizeof(p->name))
         return false;
     snprintf(p->name, sizeof(p->name), "%s", name);
-    if (chars && chars[0] == '/')
-        snprintf(p->folder, sizeof(p->folder), "%s", chars);
-    else if (snprintf(p->folder, sizeof(p->folder), "%s%s%s", base, chars ? chars : "characters", chars && *chars ? "" : "") >= (int)sizeof(p->folder))
+    if (!character_folder(p->folder, sizeof(p->folder), base, chars))
         return false;
     char folder_resolved[PATH_MAXIMUM];
     if (realpath(p->folder, folder_resolved))
@@ -333,10 +332,8 @@ page_model_matches(character_page_t * p)
     if (!plugin || !name || strcmp(plugin, "character") || strcmp(name, p->name) || !base)
         return false;
     char folder[PATH_MAXIMUM], body_path[PATH_MAXIMUM], resolved[PATH_MAXIMUM];
-    if (characters && characters[0] == '/')
-        snprintf(folder, sizeof(folder), "%s", characters);
-    else
-        snprintf(folder, sizeof(folder), "%s%s", base, characters ? characters : "characters");
+    if (!character_folder(folder, sizeof(folder), base, characters))
+        return false;
     if (realpath(folder, resolved))
         snprintf(folder, sizeof(folder), "%s", resolved);
     if (strcmp(folder, p->folder))

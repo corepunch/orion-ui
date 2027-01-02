@@ -19,6 +19,7 @@ endif
 APP_ICON ?= $(firstword $(wildcard apps/$(APP_SOURCE)/share/icon.png) images/logo.png)
 
 APP_BINARY := $(BUILD_DIR)/bin/$(APP)
+APP_AUXILIARIES := $(if $(filter scener,$(APP)),$(BUILD_DIR)/bin/scener-pack)
 SHARE_DIR := $(BUILD_DIR)/share
 BUNDLE := $(abspath $(BUILD_DIR)/macos/$(APP).app)
 
@@ -35,12 +36,13 @@ ledger-sandbox-smoke:
 
 
 deploy:
-	$(MAKE) --no-print-directory -f Makefile $(APP_BINARY) share
+	$(MAKE) --no-print-directory -f Makefile $(if $(filter scener,$(APP)),scener,$(APP_BINARY)) share
 	python3 packaging/macos/bundle.py \
 		--app "$(APP)" \
 		--source "$(APP_SOURCE)" \
 		--bundle "$(BUNDLE)" \
 		--binary "$(APP_BINARY)" \
+		$(foreach aux,$(APP_AUXILIARIES),--auxiliary "$(aux)" --plugins "$(BUILD_DIR)/scener-plugins") \
 		--runtime-libs "$(BUILD_DIR)/lib" \
 		--share "$(SHARE_DIR)" \
 		--icon "$(APP_ICON)" \

@@ -58,7 +58,8 @@ while IFS="$(printf '\t')" read -r app description dependencies || [ -n "$app" ]
   done
   if [ "$app" = scener ]; then
     mkdir -p "$payload/lib/scener"
-    cp -R "$prefix/lib/scener/exporters" "$payload/lib/scener/"
+    cp "$prefix/bin/scener-pack" "$payload/bin/"
+    cp -R "$prefix/lib/scener/." "$payload/lib/scener/"
   fi
   [ -d "$prefix/share/$app" ] && { mkdir -p "$payload/share"; cp -R "$prefix/share/$app" "$payload/share/"; }
   [ -d "$prefix/share/doc/orion/apps/$app" ] && cp -R "$prefix/share/doc/orion/apps/$app" "$payload/share/doc/orion/apps/"

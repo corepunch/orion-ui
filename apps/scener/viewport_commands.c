@@ -53,9 +53,7 @@ void scener_frame_selection(scene_doc_t *doc) {
   scener_sync_viewport_camera(doc);
 }
 
-void scener_zoom_view(scene_doc_t *doc, bool zoom_in) {
-  if (!doc) return;
-  Scene *scene = &doc->scene;
+void scener_scale_view(Scene *scene, float factor) {
   vec3 look = scene->camLook;
   vec3 offset = vsub(scene->camPos, look);
   float distance = vlen(offset);
@@ -64,8 +62,13 @@ void scener_zoom_view(scene_doc_t *doc, bool zoom_in) {
     offset = vscale(dir, -1.0f);
     distance = 1.0f;
   }
-  float factor = zoom_in ? 1.0f / VIEWPORT_ZOOM_FACTOR : VIEWPORT_ZOOM_FACTOR;
   distance = fmaxf(VIEWPORT_MIN_DISTANCE, fminf(VIEWPORT_MAX_DISTANCE, distance * factor));
   scene->camPos = vadd(look, vscale(vnorm(offset), distance));
+}
+
+void scener_zoom_view(scene_doc_t *doc, bool zoom_in) {
+  if (!doc) return;
+  float factor = zoom_in ? 1.0f / VIEWPORT_ZOOM_FACTOR : VIEWPORT_ZOOM_FACTOR;
+  scener_scale_view(&doc->scene, factor);
   scener_sync_viewport_camera(doc);
 }

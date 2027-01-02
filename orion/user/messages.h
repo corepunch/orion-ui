@@ -143,6 +143,7 @@ enum {
   // index). Return true after narrowing anchor->rect (client coordinates) or setting anchor->window
   // to the descendant that is the step's anchor->part, e.g. the selected item.
   evGetTutorialAnchor,
+  evModifiersChanged, // Focused control receives the current AX_MOD_* mask in wparam.
   evUser = 1000
 };
 

@@ -61,6 +61,7 @@ stage_tree() {
   dir=$1
   mkdir -p "$dir/bin" "$dir/share"
   cp "$prefix/bin/$app$exe" "$dir/bin/"
+  if [ "$app" = scener ]; then cp "$prefix/bin/scener-pack$exe" "$dir/bin/"; fi
   cp -R "$prefix/share/orion" "$dir/share/"
   for s in $src $deps; do
     [ -d "$prefix/share/$s" ] && cp -R "$prefix/share/$s" "$dir/share/"
@@ -83,6 +84,7 @@ stage_tree() {
   done
   if [ "$app" = scener ]; then
     mkdir -p "$dir/lib/scener"
+    [ -d "$prefix/lib/scener/plugins" ] || { echo "Missing Scener plugins" >&2; exit 1; }
     cp -R "$prefix/lib/scener/plugins" "$dir/lib/scener/"
   fi
 }
@@ -112,6 +114,13 @@ bundle_windows() {
       [ -f "$plugin" ] || continue
       ldd "$plugin"
     done
+    if [ "$app" = scener ]; then
+      ldd "$dir/bin/scener-pack.exe"
+      for plugin in "$dir/lib/scener/"*/*; do
+        [ -f "$plugin" ] || continue
+        ldd "$plugin"
+      done
+    fi
   ) | awk -v prefix="$MINGW_PREFIX/" 'index($3, prefix) == 1 { print $3 }' | sort -u | while read -r l; do
     cp "$l" "$dir/bin/"
   done
@@ -131,7 +140,7 @@ bundle_macos() {
   bundle="$stage/out/$name.app"
   set --
   if [ "$app" = scener ]; then
-    set -- --plugins "$prefix/lib/scener/plugins"
+    set -- --plugins "$prefix/lib/scener/plugins" --auxiliary "$prefix/bin/scener-pack"
   fi
   python3 packaging/macos/bundle.py --app "$app" --source "$src" --bundle "$bundle" \
     --binary "$prefix/bin/$app" --runtime-libs "$prefix/lib" --share "$share" \

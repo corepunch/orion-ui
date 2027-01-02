@@ -59,6 +59,7 @@ def main():
                 queue.append((resolved, destination))
             elif copied[name] != resolved:
                 raise RuntimeError(f'conflicting dylib basename: {name}')
+    shutil.copy2(source.with_name('scener-pack'), deployed.parent / 'scener-pack')
     for name in ('orion', 'scener'):
         shutil.copytree(ui / 'build/share' / name, bundle / 'share' / name)
     for name in ('scenes', 'prefabs', 'mocap'):
