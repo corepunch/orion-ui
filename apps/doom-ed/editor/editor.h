@@ -27,12 +27,16 @@ void activate_map(game_t *game);
 bool show_world(game_t *game, const char *title);
 void destroy_world(game_t *game);
 bool open_world(const char *path, char *error, size_t cap);
-void save_world_dialog(window_t *owner, bool save_as);
+// Returns false when nothing was saved.
+bool save_world_dialog(game_t *game, bool save_as);
 void open_world_dialog(window_t *owner);
+void open_map_dialog(window_t *owner);
+// Asks about unsaved changes. Returns false when the world stays open.
+bool close_world(game_t *game);
+bool is_world_window(const window_t *win);
 void show_build(game_t *game);
 void show_plan(game_t *game);
 void show_map(game_t *game);
-void show_menu(game_t *game);
 bool free_mouse(game_t *game);
 void grab_mouse(game_t *game, bool captured);
 void start_play(game_t *game);
@@ -56,9 +60,8 @@ void keep_gathered(game_t *game);
 void free_history(game_t *game);
 void rebuild_map(game_t *game);
 
-typedef enum { CommandUndo, CommandRedo, CommandDelete, CommandPlay } editor_command_t;
+typedef enum { CommandUndo, CommandRedo, CommandDelete, CommandPlay, CommandStart, CommandGrid } editor_command_t;
 void editor_command(game_t *game, editor_command_t command);
-bool editor_shortcut(game_t *game, uint32_t key);
 
 // Play starts inside a room and restores the map and player at the end. It can keep things and inventory.
 bool begin_play(game_t *game);
@@ -83,7 +86,7 @@ void clear_selection(editor_state_t *editor);
 void place_door(game_t *game, int line, float x, float y);
 uint16_t place_thing(game_t *game, float x, float y, uint16_t type);
 void delete_selection(game_t *game);
-// Edit the selected object in a popup. One visit is one undo step.
+// Show the selected object in the Inspector, or in a popup when it is closed. One visit to the popup is one undo step.
 void open_settings(game_t *game);
 
 // The Build view works on whatever is under the crosshair.
@@ -94,7 +97,6 @@ char *surface_texture(map_data_t *map, uint32_t surface);
 void move_surface(map_data_t *map, uint32_t surface, int x, int y);
 void draw_aim(const game_t *game, const mat4 *mvp);
 void draw_overview(window_t *win, const game_t *game);
-void update_overview(const game_t *game);
 
 const char *select_thing_catalog(void);
 const char *thing_catalog_name(void);

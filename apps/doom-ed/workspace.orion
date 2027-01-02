@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<orion version="1" name="workspace" title="Doom Ed" root="apps/doom-ed">
+  <menus var="kMenus" count="kNumMenus">
+    <menu name="file" label="File">
+      <item name="new" label="New World" shortcut="Ctrl+N" />
+      <item name="open" label="Open World…" shortcut="Ctrl+O" />
+      <item name="open_map" label="Open Game Map…" shortcut="Ctrl+Shift+O" />
+      <Separator />
+      <item name="save" label="Save" shortcut="Ctrl+S" />
+      <item name="save_as" label="Save As…" shortcut="Ctrl+Shift+S" />
+      <Separator />
+      <item name="close" label="Close World" shortcut="Ctrl+W" />
+      <item name="quit" label="Quit" shortcut="Ctrl+Q" />
+    </menu>
+    <menu name="edit" label="Edit">
+      <item name="undo" label="Undo" shortcut="Ctrl+Z" />
+      <item name="redo" label="Redo" shortcut="Ctrl+Shift+Z;Ctrl+Y" />
+      <Separator />
+      <item name="delete" label="Delete" shortcut="Delete;Backspace" />
+    </menu>
+    <menu name="item" label="Item">
+      <item name="all" label="All Items…" shortcut="E" />
+      <Separator />
+      <item name="slot_1" label="Slot 1" shortcut="1" />
+      <item name="slot_2" label="Slot 2" shortcut="2" />
+      <item name="slot_3" label="Slot 3" shortcut="3" />
+      <item name="slot_4" label="Slot 4" shortcut="4" />
+      <item name="slot_5" label="Slot 5" shortcut="5" />
+      <item name="slot_6" label="Slot 6" shortcut="6" />
+      <item name="slot_7" label="Slot 7" shortcut="7" />
+      <item name="slot_8" label="Slot 8" shortcut="8" />
+      <item name="slot_9" label="Slot 9" shortcut="9" />
+    </menu>
+    <menu name="world" label="World">
+      <item name="play" label="Play or Stop" shortcut="F5" />
+      <item name="start" label="Put Player at Pointer" shortcut="Space" />
+      <Separator />
+      <item name="inventory" label="Inventory Lua…" if="defined(DOOM_ED_LUA)" />
+    </menu>
+    <menu name="view" label="View">
+      <item name="switch" label="Switch Build and Plan" shortcut="Tab" />
+      <item name="grid" label="Next Grid Size" shortcut="G" />
+      <Separator />
+      <item name="items" label="[x] Item List in Plan" />
+      <item name="inspector" label="[x] Inspector in Plan" />
+      <item name="overview" label="[x] Floor Plan in Build" />
+    </menu>
+    <menu name="window" label="Window" dynamic="true">
+      <item name="restore" label="Restore or Maximize" />
+      <Separator />
+    </menu>
+  </menus>
+
+  <toolbar presentation="normal">
+    <Button command="file.new" icon="phosphor-file-plus" tooltip="New World" />
+    <Button command="file.open" icon="phosphor-folder-open" tooltip="Open World" />
+    <Button command="file.save" icon="phosphor-floppy-disk" tooltip="Save World" />
+    <Separator />
+    <Button command="edit.undo" icon="undo" tooltip="Undo" />
+    <Button command="edit.redo" icon="redo" tooltip="Redo" />
+    <Separator />
+    <Title w="230" />
+    <Spacer flags="TOOLBAR_ITEM_FLAG_FLEXSPACE" />
+    <SegmentedControl name="mode" text="Build|Plan|Play" w="240" flags="TOOLBAR_ITEM_FLAG_CENTER" tooltip="Build and Plan: Tab. Play: F5." />
+    <Spacer flags="TOOLBAR_ITEM_FLAG_FLEXSPACE" />
+    <Button command="view.items" icon="phosphor-squares-four" checked-icon="phosphor-squares-four-fill" flags="TBSTYLE_CHECK" tooltip="Item list, in Plan" />
+    <Button command="view.inspector" icon="phosphor-sliders-horizontal" checked-icon="phosphor-sliders-horizontal-fill" flags="TBSTYLE_CHECK" tooltip="Inspector, in Plan" />
+  </toolbar>
+
+  <forms>
+    <form name="hotbar" title="Items" width="632" height="88" padding="6" spacing="4" flags="WINDOW_NOTITLE | WINDOW_NORESIZE | WINDOW_HIDDEN | WINDOW_NOACTIVATE">
+      <Label name="held" />
+      <StackView name="slots_row" orientation="horizontal" spacing="8" flags="WINDOW_FLEXSPACE">
+        <win_hotbar name="slots" width="504" flags="WINDOW_NOFOCUS" />
+        <Button name="all" text="All items (E)" v-align="center" />
+      </StackView>
+    </form>
+
+    <form name="overview" title="Floor plan" width="236" height="200" padding="4" spacing="4" flags="WINDOW_NOTITLE | WINDOW_NORESIZE | WINDOW_NODRAG | WINDOW_NOACTIVATE | WINDOW_NOFOCUS">
+      <win_overview name="plan" flags="WINDOW_FLEXSPACE | WINDOW_NOFOCUS" />
+      <Label name="help" text="Floor plan. Press Tab to draw." />
+    </form>
+  </forms>
+</orion>

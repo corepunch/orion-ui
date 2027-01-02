@@ -41,10 +41,8 @@ typedef enum { PickAny, PickThing, PickPicture } pick_t;
 bool choose_item(window_t *owner, pick_t pick, item_t *item);
 void show_all_items(game_t *game);
 
-void create_hud(hinstance_t instance);
-// The controls stay above the world that owns them and below its dialogs.
-void attach_hud(game_t *game);
-void sync_hud(game_t *game);
-irect16_t map_frame(void);
+// A square texture from rows of color letters. Any other letter is transparent.
+uint32_t create_pixel_picture(const char *const *rows, int size, const char *colors, const uint32_t *palette);
+void cleanup_items(void);
 
 #endif

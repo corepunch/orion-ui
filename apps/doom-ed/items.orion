@@ -4,6 +4,7 @@
     <form name="all" title="All items" width="800" height="446" padding="10" spacing="8">
       <TextBox name="search" placeholder="Try zombie, door or grass" />
       <SegmentedControl name="category" text="Everything" />
+      <ComboBox name="group" />
       <win_item_grid name="grid" flags="WINDOW_VSCROLL | WINDOW_FLEXSPACE" />
       <StackView name="footer" orientation="horizontal" spacing="8">
         <Label name="about" flags="WINDOW_FLEXSPACE" v-align="center" />

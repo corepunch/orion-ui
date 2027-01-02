@@ -79,7 +79,7 @@ $(BIN_DIR)/doom-ed$(EXE_EXT): $(DOOM_ED_OBJS) $(CORE_LIBS) $(PLATFORM_LIB) | $(B
 $(BUILD_DIR)/doom-ed/editor/windows/project.o: $(GENERATED_DIR)/apps/doom-ed/project.h
 $(BUILD_DIR)/doom-ed/editor/windows/settings.o: $(GENERATED_DIR)/apps/doom-ed/settings.h
 $(BUILD_DIR)/doom-ed/editor/windows/items.o: $(GENERATED_DIR)/apps/doom-ed/items.h
-$(BUILD_DIR)/doom-ed/editor/windows/hud.o: $(GENERATED_DIR)/apps/doom-ed/hud.h
+$(BUILD_DIR)/doom-ed/editor/windows/workspace.o: $(GENERATED_DIR)/apps/doom-ed/workspace.h
 
 $(BUILD_DIR)/doom-ed/editor/windows/dialog_editor.o: $(GENERATED_DIR)/apps/doom-ed/dialog_editor.h $(GENERATED_DIR)/apps/doom-ed/resident.h
 $(BUILD_DIR)/doom-ed/editor/windows/conversation.o: $(GENERATED_DIR)/apps/doom-ed/conversation.h

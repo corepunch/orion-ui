@@ -1,5 +1,5 @@
 #include <editor/editor.h>
-#include <editor/resident.h>
+#include <editor/workspace.h>
 #include <apps/doom-ed/project.h>
 #include <mapview/world_file.h>
 #include <orion/commdlg/commdlg.h>
@@ -49,35 +49,31 @@ void open_world_dialog(window_t *owner) {
     message_box(owner, error, "Open world", MB_OK);
 }
 
-void save_world_dialog(window_t *owner, bool save_as) {
-  game_t *game = g_game;
-  if (!game) {
-    message_box(owner, "Create or open a world first.", "Save world", MB_OK);
-    return;
-  }
+bool save_world_dialog(game_t *game, bool save_as) {
+  window_t *owner = game->state.window;
   if (game->playing) stop_play(game);
   char path[1024] = "World.orworld", error[256] = {0};
   bool choose = save_as || !game->world_path;
   if (choose) {
-    if (!choose_world(owner, path, sizeof(path), true)) return;
+    if (!choose_world(owner, path, sizeof(path), true)) return false;
     const char *name = world_title(path);
     if (!strchr(name, '.') && strlen(path) + sizeof(".orworld") <= sizeof(path)) {
       strcat(path, ".orworld");
       if (axPathExists(path) &&
           message_box(owner, "Replace the existing .orworld file?", "Save world", MB_YESNO) != IDYES)
-        return;
+        return false;
     }
     const char *ext = strrchr(name, '.');
     if (!ext || strcmp(ext, ".orworld")) {
       message_box(owner, "Choose a filename ending in .orworld.", "Save world", MB_OK);
-      return;
+      return false;
     }
   }
   char *destination = choose ? strdup(path) : game->world_path;
   if (!destination || !world_save(destination, thing_catalog_name(), game, error, sizeof(error))) {
     if (choose) free(destination);
     message_box(owner, *error ? error : "Could not save this world.", "Save world", MB_OK);
-    return;
+    return false;
   }
   if (choose) {
     free(game->world_path);
@@ -85,10 +81,9 @@ void save_world_dialog(window_t *owner, bool save_as) {
   }
   mark_saved(game);
   set_window_title(game->state.window, world_title(destination));
-  invalidate_window(game->state.window);
-  set_focus(game->state.window);
+  sync_workspace();
+  return true;
 }
-
 
 static void collect_map(const char *name, void *context) {
   db_map_t map = {0};
@@ -96,58 +91,32 @@ static void collect_map(const char *name, void *context) {
   send_db_message(context, dbInsert, TABLE_MAPS, &map);
 }
 
-typedef struct {
-  game_t *world;
-  char map[9];
-} menu_choice_t;
-
-static bool is_map_window(const window_t *win) {
+bool is_world_window(const window_t *win) {
   return win->proc == win_editor || win->proc == win_game;
 }
 
-static result_t win_menu(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
-  menu_choice_t *choice = win->userdata;
-  window_t *worlds = get_window_item(win, ID_MENU_WORLDS);
+static result_t win_maps(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
   if (msg == evCreate) {
     win->userdata = lparam;
-    int count = 0, current = 0;
-    for (window_t *w = g_ui_runtime.windows; w; w = w->next) {
-      if (!is_map_window(w)) continue;
-      if (w->userdata == g_game) current = count;
-      send_message(worlds, cbAddString, 0, w->title);
-      count++;
-    }
-    send_message(worlds, cbSetCurrentSelection, current, NULL);
-    show_window(worlds, count > 1);
-#ifndef DOOM_ED_LUA
-    show_window(get_window_item(win, ID_MENU_INVENTORY), false);
-#endif
     return true;
   }
   if (msg != evCommand) return false;
   if (HIWORD(wparam) == RVN_DBLCLK) {
-    window_t *table = get_window_item(win, ID_MENU_MAPS);
+    window_t *table = get_window_item(win, ID_GAME_MAPS_MAPS);
     const db_map_t *map = (const db_map_t *)send_message(table, tvGetRecord, LOWORD(wparam), NULL);
     if (!map) return true;
-    snprintf(choice->map, sizeof(choice->map), "%s", map->marker);
-    end_dialog(win, ID_MENU_MAPS);
-    return true;
+    snprintf(win->userdata, sizeof(map->marker), "%s", map->marker);
+    end_dialog(win, 1);
+  } else if (wparam == MAKEDWORD(ID_GAME_MAPS_CLOSE, btnClicked)) {
+    end_dialog(win, 0);
   }
-  if (wparam == MAKEDWORD(ID_MENU_WORLDS, cbSelectionChange)) {
-    int index = send_message(worlds, cbGetCurrentSelection, 0, NULL);
-    for (window_t *w = g_ui_runtime.windows; w; w = w->next)
-      if (is_map_window(w) && !index--) choice->world = w->userdata;
-    end_dialog(win, ID_MENU_WORLDS);
-    return true;
-  }
-  if (HIWORD(wparam) == btnClicked) end_dialog(win, LOWORD(wparam));
   return true;
 }
 
 // Reopening a map that is still open returns to it, with its changes.
 static void open_or_show(const char *name) {
   for (window_t *w = g_ui_runtime.windows; w; w = w->next) {
-    game_t *game = is_map_window(w) ? w->userdata : NULL;
+    game_t *game = is_world_window(w) ? w->userdata : NULL;
     if (!game || game->world_path || strcmp(w->title, name)) continue;
     show_map(game);
     return;
@@ -155,23 +124,10 @@ static void open_or_show(const char *name) {
   open_map(name);
 }
 
-void show_menu(game_t *game) {
-  window_t *owner = game->state.window;
-  menu_choice_t choice = {0};
-  if (game->playing) stop_play(game);
-  free_mouse(game);
-  switch (show_dialog_from_form_ex(&project_menu_form, NULL, owner, WINDOW_DIALOG | WINDOW_NOTRAYBUTTON, win_menu, &choice)) {
-#ifdef DOOM_ED_LUA
-    case ID_MENU_INVENTORY: edit_inventory_script(game); break;
-#endif
-    case ID_MENU_NEW_WORLD: new_map(); break;
-    case ID_MENU_OPEN_WORLD: open_world_dialog(owner); break;
-    case ID_MENU_SAVE_WORLD: save_world_dialog(owner, false); break;
-    case ID_MENU_SAVE_AS: save_world_dialog(owner, true); break;
-    case ID_MENU_MAPS: open_or_show(choice.map); break;
-    case ID_MENU_WORLDS: if (choice.world) show_map(choice.world); break;
-    default: break;
-  }
+void open_map_dialog(window_t *owner) {
+  char name[sizeof(((db_map_t *)0)->marker)] = "";
+  if (show_dialog_from_form_ex(&project_game_maps_form, NULL, owner, WINDOW_DIALOG | WINDOW_NOTRAYBUTTON, win_maps, name) == 1)
+    open_or_show(name);
 }
 
 database_t *create_project(void) {

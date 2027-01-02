@@ -8,8 +8,10 @@
 #include <mapview/console.h>
 #include <editor/editor.h>
 #include <editor/items.h>
+#include <editor/workspace.h>
 #include <orion/user/user.h>
 #include <orion/user/draw.h>
+#include <orion/user/dock.h>
 
 game_t *g_game = NULL;
 
@@ -54,25 +56,32 @@ bool show_world(game_t *game, const char *title) {
 #endif
   init_editor(&game->state);
   set_editor_camera(&game->state, game->player.x, game->player.y);
-  irect16_t frame = map_frame();
-  window_t *win = create_window(title, WINDOW_NOTITLE | WINDOW_NORESIZE | WINDOW_NOTRAYBUTTON, &frame, NULL, win_editor, 0, game);
+  // A new world fills the workspace unless the current one shares it with others.
+  bool maximized = !g_game || window_is_maximized(g_game->state.window);
+  irect16_t area = dock_content_rect(workspace_frame());
+  static int step;
+  int shift = step++ % 6 * 24;   // Restored worlds open one below the other.
+  area = R(area.x + shift, area.y + shift, area.w * 3 / 4, area.h * 3 / 4);
+  window_t *win = create_window(title, WINDOW_NOTRAYBUTTON | WINDOW_MAXIMIZEBOX, &area, NULL, win_editor, 0, game);
   if (!win) {
     destroy_world(game);
     return false;
   }
+  window_set_owner(win, workspace_frame());
+  create_overview(win);
+  if (maximized) maximize_window(win);
   show_map(game);
   if (find_player_sector(&game->map, game->player.x, game->player.y)) show_build(game);
   else if (!game->map.num_sectors) hold_slot(game, 0);
   return true;
 }
 
-// Every open world has a full-size window. Only the current one is visible.
+// Bring an open world to the front.
 void show_map(game_t *game) {
   window_t *win = game->state.window;
   show_window(win, true);
+  move_to_top(win);
   activate_map(game);
-  for (window_t *w = g_ui_runtime.windows; w; w = w->next)
-    if (w != win && (w->proc == win_editor || w->proc == win_game) && window_is_visible(w)) show_window(w, false);
   apply_item(game);
   set_focus(win);
 }
@@ -129,6 +138,7 @@ void show_build(game_t *game) {
   win->proc = win_game;
   free_mouse(game);
   grab_mouse(game, false);
+  sync_workspace();
 }
 
 void show_plan(game_t *game) {
@@ -139,6 +149,7 @@ void show_plan(game_t *game) {
   win->proc = win_editor;
   set_editor_camera(&game->state, game->player.x, game->player.y);
   grab_mouse(game, false);
+  sync_workspace();
 }
 
 void start_play(game_t *game) {
@@ -152,6 +163,7 @@ void start_play(game_t *game) {
   refresh_growth(game);
 #endif
   grab_mouse(game, true);
+  sync_workspace();
 }
 
 void stop_play(game_t *game) {
@@ -161,6 +173,7 @@ void stop_play(game_t *game) {
   end_play(game, keep);
   if (!game->play_from_3d) show_plan(game);
   else grab_mouse(game, captured);
+  sync_workspace();
 }
 
 //#define ISOMETRIC
@@ -326,14 +339,14 @@ static void draw_dungeon(window_t const *win) {
 //    draw_rect(tex2->texture, win->frame.w-w-8, 8, w, h);
 //  }
 
-  if (mode) draw_minimap(map, get_editor(), player);
+  if (mode && game->playing) draw_minimap(map, get_editor(), player);
 }
 
 void game_tick(game_t *game);
 
 static void draw_hint(window_t *win, const char *text, bool top) {
   irect16_t client = get_client_rect(win);
-  int width = text_strwidth("Text", text) + 24, x = (client.w - width) / 2, y = top ? 12 : client.h - 109;
+  int width = text_strwidth("Text", text) + 24, x = (client.w - width) / 2, y = top ? 12 : client.h - 40;
   fill_rect(get_sys_color(brControlBg), R(x, y, width, 28));
   draw_text("Text", text, x + 12, y + 6, get_sys_color(brTextNormal));
 }
@@ -370,7 +383,7 @@ static int describe_aim(const game_t *game, char tips[][TIP_LENGTH]) {
     case ItemFloor: TIP(ui_tr(flat ? "Click: cover with %s" : "Point at a floor or ceiling to use %s"), name); break;
     default: TIP("%s", ui_tr("Click: change its settings")); break;
   }
-  TIP("%s", ui_tr(flat ? "Scroll: raise or lower" : "Scroll: slide the picture"));
+  TIP("%s", ui_tr(flat ? "Scroll: raise or lower" : "Scroll: slide the picture, with Shift sideways"));
   if (item->kind != ItemNone) TIP("%s", ui_tr("Right click: settings"));
   TIP("%s", ui_tr("Middle click: copy"));
 #undef TIP
@@ -438,10 +451,17 @@ static void copy_item(game_t *game) {
 }
 
 // Turning the wheel over one surface is one undo step until it rests.
-static void scroll_item(game_t *game, int direction) {
+// Wall pictures also slide sideways, with a horizontal wheel or with Shift.
+static void scroll_item(game_t *game, int across, int along) {
   enum { STEP = 8, TURN = 45, PACE = 40, REST = 1000 };
   const aim_t *aim = &game->aim;
   uint32_t now = (uint32_t)axGetMilliseconds(), elapsed = now - game->scrolled;
+  if (!across && (ui_get_mod_state() & AX_MOD_SHIFT)) {
+    across = along;
+    along = 0;
+  }
+  bool sideways = abs(across) > abs(along);
+  int direction = sideways ? across : along;
   if (!direction || elapsed < PACE) return;
   if (elapsed > REST) edit_end_merge(game);
   game->scrolled = now;
@@ -452,14 +472,10 @@ static void scroll_item(game_t *game, int direction) {
     edit_commit(game, (uint32_t)PIXEL_MASK | (aim->thing + 1));
     return;
   }
-  move_surface(&game->map, aim->surface, 0, direction > 0 ? STEP : -STEP);
+  int step = direction > 0 ? STEP : -STEP;
+  move_surface(&game->map, aim->surface, sideways ? step : 0, sideways ? 0 : step);
   edit_commit(game, aim->surface + 1);
   rebuild_map(game);
-}
-
-static void leave_view(game_t *game) {
-  if (game->playing) stop_play(game);
-  else show_plan(game);
 }
 
 static void talk_or_open(window_t *win, game_t *game) {
@@ -484,7 +500,6 @@ static void talk_or_open(window_t *win, game_t *game) {
 
 static bool press_key(window_t *win, game_t *game, uint32_t key) {
   player_t *player = &game->player;
-  if (editor_shortcut(game, key)) return true;
   switch (key) {
     case AX_KEY_W:
     case AX_KEY_UPARROW: player->forward_move = 1; return true;
@@ -495,15 +510,8 @@ static bool press_key(window_t *win, game_t *game, uint32_t key) {
     case AX_KEY_A:
     case AX_KEY_LEFTARROW: player->strafe_move = -1; return true;
     case AX_KEY_SHIFT: mode = true; return true;
-    case AX_KEY_TAB: leave_view(game); return true;
+    case AX_KEY_TAB: if (game->playing) stop_play(game); return true;
     case AX_KEY_ESCAPE: if (!game->playing) hold_slot(game, -1); return true;
-    case AX_KEY_DEL:
-    case AX_KEY_BACKSPACE:
-      if (!game->playing && game->aim.thing >= 0) {
-        select_object(&game->state, ObjTypeThing, game->aim.thing);
-        editor_command(game, CommandDelete);
-      }
-      return true;
     case AX_KEY_E: if (game->playing) talk_or_open(win, game); return true;
 #ifdef DOOM_ED_LUA
     case AX_KEY_1:
@@ -586,7 +594,7 @@ result_t win_game(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
       game->last_time = (uint32_t)axGetMilliseconds();
       return win_editor(win, msg, wparam, lparam);
     case evDestroy:
-    case evDisplayChange:
+    case evClose:
       return win_editor(win, msg, wparam, lparam);
     case evKillFocus:
       game->player.forward_move = game->player.strafe_move = 0;
@@ -616,11 +624,10 @@ result_t win_game(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
         if (captured) draw_tips(win, game);
         draw_hint(win, ui_tr(captured ? "W, A, S, D: walk.   Tab: floor plan.   Esc: free the mouse." :
                              "Click here to look around."), true);
-        update_overview(game);
       }
-      sync_hud(game);
+      post_workspace_sync();
       if (g_ui_runtime.focused == win) post_message(win, evPaint, wparam, lparam);
-      return true;
+      return false;   // The small floor plan paints over the view.
     }
     case evKeyDown: return !talking && press_key(win, game, wparam);
     case evKeyUp: release_key(game, wparam); return true;
@@ -642,7 +649,7 @@ result_t win_game(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
       if (captured && !game->playing) copy_item(game);
       return true;
     case evWheel:
-      if (captured && !game->playing) scroll_item(game, (int16_t)HIWORD((uintptr_t)lparam));
+      if (captured && !game->playing) scroll_item(game, (int16_t)LOWORD((uintptr_t)lparam), (int16_t)HIWORD((uintptr_t)lparam));
       return true;
     case evMouseMove:
       if (!captured) return true;
