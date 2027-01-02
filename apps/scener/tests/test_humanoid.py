@@ -62,9 +62,12 @@ moved = [v for v, w in zip(vertices, wide) if abs(v[0] - w[0]) > 1e-5]
 assert moved and all(1.05 < v[1] < 1.1 for v in moved)
 
 for text, xml in {
-    'as XML': '<character', 'needs a <character>': '<a/>', 'needs <leg>': SOURCE.replace('leg>', 'log>'), 'needs width': SOURCE.replace('width="27"', ''),
-    'out of order': SOURCE.replace('y="89"', 'y="70"'), 'above 0': SOURCE.replace('width="27"', 'width="-1"'), 'armpit and shoulders': SOURCE.replace('"armpit"', '"pit"'),
-    'hips with 3 numbers': SOURCE.replace('hips="0 94 -1"', 'hips="0 94"'), '#rrggbb': SOURCE.replace('#c99a7c', 'pink'), 'depth with 1 number': SOURCE.replace('depth="18.5"', 'depth="nan"'),
+    'as XML': '<character', 'should be <character>': '<a/>', '<log> does not belong in <character>': SOURCE.replace('leg>', 'log>'), 'needs <leg>': re.sub(r'<leg>.*</leg>', '', SOURCE, flags=re.S),
+    'needs width': SOURCE.replace('width="27"', ''), 'no attribute widht': SOURCE.replace('width="27"', 'widht="27"'), 'out of order: y rises': SOURCE.replace('y="89"', 'y="70"'),
+    'out of order: y falls': SOURCE.replace('y="3"', 'y="7"'), 'width from 0.5 to 80': SOURCE.replace('width="27"', 'width="-1"'), 'armpit and shoulders': SOURCE.replace('"armpit"', '"pit"'),
+    'three numbers for hips': SOURCE.replace('hips="0 94 -1"', 'hips="0 94"'), '#rrggbb': SOURCE.replace('#c99a7c', 'pink'), 'number for depth': SOURCE.replace('depth="18.5"', 'depth="nan"'),
+    'is there twice': SOURCE.replace('<head ', '<head y="150"/><head '), 'needs 2 <section>': re.sub(r'<section id="(instep|sides)".*', '', SOURCE), 'above each other': SOURCE.replace('spine="0 105 -1"', 'spine="0 90 -1"'),
+    'one too many': re.sub(r'(?s)(<leg>.*?/>).*?</leg>', lambda m: m[1] + ''.join(f'<section at="{i / 20}" width="9" depth="9"/>' for i in range(30)) + '</leg>', SOURCE),
 }.items():
     code, message = run(xml)
     assert code == 1 and text in message, f'{text}: {message}'

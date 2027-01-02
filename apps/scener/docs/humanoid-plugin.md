@@ -7,7 +7,7 @@ on top. It reads no drawing and no generated file. It has no clothes, textures o
 <model name="human" plugin="humanoid" src="human.xml"/>
 ```
 
-Start from [`human.xml`](../characters/humanoid/human.xml), which explains its own format.
+Start from [`human.xml`](../characters/humanoid/human.xml). [The format](../sdk/help/humanoid-format.md) is generated from the plugin's schema.
 [`study.blks`](../characters/humanoid/study.blks) shows it from four sides.
 
 - Add a `<section>` wherever the body needs more shape. Sections of a foot go down, all others go up or outwards.
@@ -15,7 +15,7 @@ Start from [`human.xml`](../characters/humanoid/human.xml), which explains its o
 - `height` scales the whole figure. Without it the figure is as tall as its sections make it.
 - Skin passes from bone to bone by itself, near each joint. The 21 joints have the names of Mixamo's rig.
 
-**In Scener**, the Humanoid page of the command panel edits the selected humanoid's file. Changes show at once; only
+**In Scener**, the Parameters page of the command panel edits the selected humanoid's file. Changes show at once; only
 Save writes them. Comments stay, but the spacing between attributes does not.
 
 **On the command line**, the same file becomes a rigged glTF file:

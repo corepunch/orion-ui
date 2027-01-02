@@ -2,9 +2,13 @@
 #define SCENER_PANEL_H
 #include <orion/ui.h>
 
-/* A plugin that adds a page to Scener's command panel. It is a shared library exporting scener_get_panel, built with
-   Orion for its controls. Everything about the scene goes through scener_panel_host_t. All calls are on the UI thread. */
-#define SCENER_PANEL_ABI 3
+struct scener_schema; /* schema.h */
+
+/** # Panel plugins
+ * A plugin that adds a page to Scener's command panel. It is a shared library exporting `scener_get_panel`, built with
+ * Orion for its controls. Everything about the scene goes through `scener_panel_host_t`. All calls are on the UI thread.
+ * A model plugin with a schema needs none: the Parameters page serves it. */
+#define SCENER_PANEL_ABI 4
 /* Orion has no stable binary interface, so a page must be built with the headers Scener was built with. */
 #define SCENER_PANEL_UI ((uint32_t)sizeof(window_t) << 16 | (uint32_t)tcSetPageGlyph)
 #ifdef _WIN32
@@ -13,7 +17,7 @@
 #define SCENER_PANEL_API __attribute__((visibility("default")))
 #endif
 
-/* Models are the scene's <model> elements, 0 to model_count - 1 in document order. An index holds until the next
+/** What a page may ask of Scener. Models are the scene's <model> elements, 0 to model_count - 1 in document order. An index holds until the next
    SCENER_PANEL_SCENE. Strings hold until the next call that changes the scene. */
 typedef struct {
 	void *context;
@@ -32,13 +36,16 @@ typedef struct {
 	const char *(*model_folder)(void *context, int model); /* directory containing the scene, resolved by Scener */
 	bool (*preview_attributes)(void *context, int model, const char *const *keys, const char *const *values, int count); /* transient plugin inputs; zero clears */
 	const void *(*document_token)(void *context); /* stable identity while a document is open */
+	const struct scener_schema *(*model_schema)(void *context, int model); /* of its plugin; NULL when that has none */
 } scener_panel_host_t;
 
+/** What changed. */
 typedef enum {
 	SCENER_PANEL_SCENE, /* another document, another selection or an edit: read everything again */
 	SCENER_PANEL_TIME   /* only the time moved; many times a second while playing */
 } scener_panel_event_t;
 
+/** The page, as its entry point returns it. */
 typedef struct {
 	uint32_t abi, ui;          /* SCENER_PANEL_ABI, SCENER_PANEL_UI */
 	const char *id, *title;

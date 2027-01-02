@@ -1,7 +1,7 @@
 #ifndef __EXPORTER_REGISTRY_H__
 #define __EXPORTER_REGISTRY_H__
 
-#include "exporter.h"
+#include <scener/exporter.h>
 
 void exporter_registry_load(void);
 int exporter_registry_count(void);

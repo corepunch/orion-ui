@@ -14,7 +14,7 @@ libraries and in the user's settings. Restart it after replacing a library. Inst
 as part of Scener, so a crash inside one is a crash of Scener.
 
 A library that cannot be loaded, was built for another interface version or repeats an id is named on stderr and
-skipped. Everything else still works. The C interfaces are [`model_plugin.h`](../model_plugin.h) (`SCENER_MODEL_ABI`) and [`panel.h`](../panel.h) (`SCENER_PANEL_ABI`, plus `SCENER_PANEL_UI` for Orion headers).
+skipped. Everything else still works. The C interfaces are [`scener/model.h`](../sdk/include/scener/model.h) (`SCENER_MODEL_ABI`) and [`scener/panel.h`](../sdk/include/scener/panel.h) (`SCENER_PANEL_ABI`, plus `SCENER_PANEL_UI` for Orion headers).
 
 ## Model plugins
 
@@ -22,12 +22,12 @@ skipped. Everything else still works. The C interfaces are [`model_plugin.h`](..
 <model name="sign" plugin="box" size="60 180 40" clip="bend"/>
 ```
 
-Create `models/NAME/model_NAME.c`, include [`model_plugin.h`](../model_plugin.h), and export
+Create `models/NAME/model_NAME.c`, include [`scener/model.h`](../sdk/include/scener/model.h), and export
 `scener_get_model_plugin`. [`models/box`](../models/box/model_box.c) is the smallest complete one: two joints, an
 image, a part and two clips.
 [`models/humanoid`](humanoid-plugin.md) builds a body from cross-sections in an XML file.
 
-- It uses nothing of Scener or Orion. Shadows, textures, posing and `--export` work as for a glTF file.
+- It uses nothing of Scener but the [SDK](../sdk/README.md), which has meshes and schemas. Shadows, textures, posing and `--export` work as for a glTF file.
 - Read settings with `attribute`. An attribute nobody reads is reported as a mistake in the scene.
 - The model is built once for all elements whose attributes agree on everything the plugin read, and kept until it is
   reloaded. A file the plugin reads is therefore not watched: the page asks for a reload.
@@ -39,7 +39,9 @@ image, a part and two clips.
 
 ## Panel plugins
 
-Create `panels/NAME/panel_NAME.c`, include [`panel.h`](../panel.h), and export `scener_get_panel`.
+A model plugin whose file has a [schema](../sdk/README.md) needs no page of its own: the bundled `parameters` page edits it.
+
+Create `panels/NAME/panel_NAME.c`, include [`scener/panel.h`](../sdk/include/scener/panel.h), and export `scener_get_panel`.
 [`panels/clips`](../panels/clips/panel_clips.c) chooses a model's clip, scrubs through it and sets its speed.
 `scener SCENE --panel clips` opens the editor there, and `--ui-shot FILE.png` takes a picture of it.
 

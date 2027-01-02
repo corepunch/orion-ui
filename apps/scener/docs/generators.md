@@ -42,7 +42,7 @@ the bent midrib. Preserve these normals when importing.
 ## Add a generator
 
 Create `generators/NAME/generate_NAME.c` under `apps/scener`. Include
-[`generator.h`](../generator.h) and export `scener_get_generator` returning
+[`scener/generator.h`](../sdk/include/scener/generator.h) and export `scener_get_generator` returning
 a static descriptor with the current ABI, a unique ID and a build function.
 Read resolved XML attributes through `attribute` so unused parameters still
 report errors. Emit local positions in metres, normals and UVs using

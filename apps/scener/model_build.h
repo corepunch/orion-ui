@@ -1,4 +1,4 @@
-/* Fills a model_file_t from a plugin's callbacks (model_plugin.h). Included by model.c. */
+/* Fills a model_file_t from a plugin's callbacks (scener/model.h). Included by model.c. */
 #include "plugin_registry.h"
 
 typedef struct { model_file_t *file; const model_source_t *from; int cnodes, cclips, cimages; } model_build_t;

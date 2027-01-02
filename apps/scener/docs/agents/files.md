@@ -7,9 +7,10 @@
 | `math.c` | Camera projection using [Orion 3D math](../../../../orion/math/math3d.h) and shared [geometry](../../../../orion/math/geometry.h) |
 | `mesh.c` | `Mesh` (verts, tris, edges), primitive generators, **modifiers** (taper, twist, bend, stretch, skew) |
 | `model.c`, `model.h`, `scene_model.h` | glTF/GLB loading through `vendor/cgltf`, base colour images, joints, clips and posing, and the `<model>` element |
-| `model_plugin.h`, `model_build.h`, `models/` | Model plugins: interface, the builder behind it, the bundled `box` |
+| [`sdk/`](../../sdk/README.md) | What plugins include and link: interfaces, meshes, schemas, generated reference |
+| `model_build.h`, `models/` | Model plugins: the builder behind the interface, the bundled `box` and `humanoid` |
 | `models/character/` | The [character plugin](../character-plugin.md), body, clothes, head and weights; no texture or clips yet |
-| `panel.h`, `win_panels.c`, `panels/` | Command panel plugins: interface, host and pages, the bundled `clips` |
+| `win_panels.c`, `panels/` | Command panel plugins: host and pages, the bundled `clips` and `parameters` |
 | `exporter_registry.c`, `plugin_registry.h` | Discovery of exporter, generator, model and panel libraries |
 | `motion.c` | Pose blending and gait curves using [Orion quaternions](../../../../orion/math/quaternion.h) |
 | `mocap.c` | BVH motion capture loading and forward kinematics |

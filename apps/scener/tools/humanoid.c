@@ -1,6 +1,9 @@
-/* humanoid CHARACTER.xml OUT.glb: the body of the humanoid plugin as a skinned glTF file. */
+/* humanoid CHARACTER.xml OUT.glb: the body of the humanoid plugin as a skinned glTF file.
+   humanoid --format: the reference of CHARACTER.xml as Markdown. */
 #include "../models/humanoid/model_humanoid.c"
-#include <stddef.h>
+#include <stdio.h>
+
+#define COUNT(a) ((int)(sizeof(a) / sizeof *(a)))
 
 #define JSON_SIZE 16384
 #define VERTEX_SIZE sizeof(scener_model_vertex_t)
@@ -31,8 +34,8 @@ static int glb_joint(void *context, const scener_model_joint_t *j) {
 
 static void add_nodes(glb_t *g) {
 	for (int j = 0; j < g->joints; j++) {
-		const int from = j < JOINTS - SIDE_JOINTS ? j : j - SIDE_JOINTS;
-		ADD("{\"name\":\"%s%s\",\"translation\":[%g,%g,%g]", j < LEFT ? "" : j == from ? "Left" : "Right", joint_info[from].name, g->move[j][0], g->move[j][1], g->move[j][2]);
+		const int from = j < WRITTEN_JOINTS ? j : j - SIDE_JOINTS;
+		ADD("{\"name\":\"%s%s\",\"translation\":[%g,%g,%g]", j < LEFT ? "" : j == from ? "Left" : "Right", rig[from].name, g->move[j][0], g->move[j][1], g->move[j][2]);
 		const char *separator = ",\"children\":[";
 		for (int c = j + 1; c < g->joints; c++) if (g->parent[c] == j) { ADD("%s%d", separator, c); separator = ","; }
 		ADD("%s},", *separator == ',' && !separator[1] ? "]" : "");
@@ -79,7 +82,12 @@ static int glb_part(void *context, const scener_model_part_t *p) {
 }
 
 int main(int argc, char **argv) {
-	if (argc != 3) { fprintf(stderr, "usage: humanoid CHARACTER.xml OUT.glb\n"); return 2; }
+	if (argc == 2 && !strcmp(argv[1], "--format")) {
+		printf("# The humanoid file\n\nMade from the plugin's schema by `make scener-docs`. Do not edit.\n");
+		scener_schema_describe(&human, stdout);
+		return 0;
+	}
+	if (argc != 3) { fprintf(stderr, "usage: humanoid CHARACTER.xml OUT.glb | humanoid --format\n"); return 2; }
 	static glb_t glb;
 	glb.src = argv[1]; glb.out = argv[2];
 	const char *problem = build(&(scener_model_builder_t){.context = &glb, .folder = "", .attribute = glb_attribute, .joint = glb_joint, .part = glb_part});

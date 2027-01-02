@@ -1,7 +1,7 @@
 /* A character of basemesh from its specification and its turnaround drawing.
    <model plugin="character" characters="../characters" character="NAME" atlas="256"/>
    `characters` is the folder of the specifications, `body` the shared file written by the native character-base target. */
-#include "../../model_plugin.h"
+#include <scener/model.h>
 #include "make.h"
 #include "clips.h"
 

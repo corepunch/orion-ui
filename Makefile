@@ -105,7 +105,7 @@ endif
 LIBXML_CFLAGS := $(shell $(PKG_CONFIG) --cflags libxml-2.0 2>/dev/null)
 LIBXML_LIBS   := $(shell $(PKG_CONFIG) --libs libxml-2.0 2>/dev/null)
 
-CFLAGS += $(LUA_CFLAGS) $(LIBXML_CFLAGS) -DHAVE_LUA
+CFLAGS += $(LUA_CFLAGS) $(LIBXML_CFLAGS) -DHAVE_LUA -I$(APPS)/scener/sdk/include
 LIBS   += $(filter-out -lm,$(LUA_LIBS) $(LIBXML_LIBS)) -lm
 
 # Bundled FreeType, built from source for the selected platform.
@@ -637,12 +637,23 @@ REFRESH_GOALS    = $(filter-out $(NO_REFRESH_GOALS) $(NO_REFRESH_FILES),$(MAKECM
 refresh-built-apps: $(BUILT_APP_BINS)
 $(REFRESH_GOALS): | refresh-built-apps
 
+# Scener's SDK: what plugins include and the library they link. See apps/scener/sdk/README.md.
+SCENER_SDK_HEADERS = $(wildcard $(APPS)/scener/sdk/include/scener/*.h) orion/math/math3d.h
+SCENER_SDK_OBJS = $(patsubst $(APPS)/scener/sdk/lib/%.c,$(BUILD_DIR)/scener-sdk/%.o,$(wildcard $(APPS)/scener/sdk/lib/*.c))
+SCENER_SDK_LIB = $(BUILD_DIR)/scener-sdk/libscenersdk.a
+$(BUILD_DIR)/scener-sdk/%.o: $(APPS)/scener/sdk/lib/%.c $(SCENER_SDK_HEADERS)
+	@mkdir -p $(@D)
+	@$(CC) $(CFLAGS) -fPIC -fvisibility=hidden -c $< -o $@
+$(SCENER_SDK_LIB): $(SCENER_SDK_OBJS)
+	@printf '%-8s%s\n' SDK "$@"
+	@$(AR) rcs $@ $^
+
 # Scener exporter plugins: one shared library per apps/scener/exporters/<id>/export_<id>.c.
 SCENER_EXPORTER_DIR  = $(BUILD_DIR)/exporters
 SCENER_EXPORTER_LIBS = $(foreach s,$(wildcard $(APPS)/scener/exporters/*/export_*.c),$(SCENER_EXPORTER_DIR)/$(basename $(notdir $(s))).$(LIB_EXT))
 
 .SECONDEXPANSION:
-$(SCENER_EXPORTER_DIR)/%.$(LIB_EXT): $$(wildcard $(APPS)/scener/exporters/*/%.c) $(APPS)/scener/exporter.h
+$(SCENER_EXPORTER_DIR)/%.$(LIB_EXT): $$(wildcard $(APPS)/scener/exporters/*/%.c) $(SCENER_SDK_HEADERS)
 	@mkdir -p $(@D)
 	@printf '%-8s%s\n' EXPORT "$@"
 	@$(CC) $(CFLAGS) $(LIB_FLAGS) -o $@ $< -lm
@@ -653,7 +664,7 @@ SCENER_GENERATOR_DIR = $(BUILD_DIR)/generators
 SCENER_GENERATOR_LIBS = $(foreach s,$(wildcard $(APPS)/scener/generators/*/generate_*.c),$(SCENER_GENERATOR_DIR)/$(basename $(notdir $(s))).$(LIB_EXT))
 
 $(SCENER_GENERATOR_DIR)/generate_foliage.$(LIB_EXT): orion/math/math3d.h
-$(SCENER_GENERATOR_DIR)/%.$(LIB_EXT): $$(wildcard $(APPS)/scener/generators/*/%.c) $(APPS)/scener/generator.h
+$(SCENER_GENERATOR_DIR)/%.$(LIB_EXT): $$(wildcard $(APPS)/scener/generators/*/%.c) $(SCENER_SDK_HEADERS)
 	@mkdir -p $(@D)
 	@printf '%-8s%s\n' GENERATE "$@"
 	@$(CC) $(CFLAGS) $(LIB_FLAGS) -o $@ $< -lm
@@ -667,20 +678,28 @@ SCENER_MODEL_LIBS = $(foreach s,$(wildcard $(APPS)/scener/models/*/model_*.c),$(
 SCENER_PANEL_DIR  = $(BUILD_DIR)/panels
 SCENER_PANEL_LIBS = $(foreach s,$(wildcard $(APPS)/scener/panels/*/panel_*.c),$(SCENER_PANEL_DIR)/$(basename $(notdir $(s))).$(LIB_EXT))
 
-$(SCENER_MODEL_DIR)/%.$(LIB_EXT): $$(wildcard $(APPS)/scener/models/*/%.c) $(APPS)/scener/model_plugin.h
+$(SCENER_MODEL_DIR)/%.$(LIB_EXT): $$(wildcard $(APPS)/scener/models/*/%.c) $$(wildcard $(APPS)/scener/models/$$(patsubst model_%,%,$$*)/*.h) $(SCENER_SDK_HEADERS) $(SCENER_SDK_LIB)
 	@mkdir -p $(@D)
 	@printf '%-8s%s\n' MODEL "$@"
-	@$(CC) $(CFLAGS) $(LIB_FLAGS) -o $@ $< -lm
+	@$(CC) $(CFLAGS) $(LIB_FLAGS) -o $@ $< $(SCENER_SDK_LIB) -lm $(LIBXML_LIBS)
 
-$(SCENER_MODEL_DIR)/model_humanoid.$(LIB_EXT): $(APPS)/scener/models/humanoid/model_humanoid.c $(APPS)/scener/models/humanoid/head.h $(APPS)/scener/model_plugin.h orion/math/math3d.h
-	@mkdir -p $(@D)
-	@printf '%-8s%s\n' MODEL "$@"
-	@$(CC) $(CFLAGS) $(LIB_FLAGS) -o $@ $< -lm $(LIBXML_LIBS)
-
-$(BIN_DIR)/humanoid$(EXE_EXT): $(APPS)/scener/tools/humanoid.c $(wildcard $(APPS)/scener/models/humanoid/*) $(APPS)/scener/model_plugin.h orion/math/math3d.h
+$(BIN_DIR)/humanoid$(EXE_EXT): $(APPS)/scener/tools/humanoid.c $(wildcard $(APPS)/scener/models/humanoid/*) $(SCENER_SDK_HEADERS) $(SCENER_SDK_LIB)
 	@mkdir -p $(@D)
 	@printf '%-8s%s\n' BIN "$@"
-	@$(CC) $(CFLAGS) -o $@ $< -lm $(LIBXML_LIBS)
+	@$(CC) $(CFLAGS) -o $@ $< $(SCENER_SDK_LIB) -lm $(LIBXML_LIBS)
+
+# Generated references: the SDK from its headers, the humanoid file from its schema.
+define scener_docs
+	@python3 $(APPS)/scener/sdk/help/generate.py $(1)
+	@$(BIN_DIR)/humanoid$(EXE_EXT) --format > $(1)/humanoid-format.md
+endef
+.PHONY: scener-docs scener-docs-check
+scener-docs: $(BIN_DIR)/humanoid$(EXE_EXT)
+	$(call scener_docs,$(APPS)/scener/sdk/help)
+scener-docs-check: $(BIN_DIR)/humanoid$(EXE_EXT)
+	@mkdir -p $(BUILD_DIR)/scener-docs
+	$(call scener_docs,$(BUILD_DIR)/scener-docs)
+	@for f in $(BUILD_DIR)/scener-docs/*.md; do cmp -s $$f $(APPS)/scener/sdk/help/$$(basename $$f) || { echo "FAIL $$(basename $$f) is out of date: run make scener-docs"; exit 1; }; done
 
 .PHONY: humanoid
 humanoid: $(BIN_DIR)/humanoid$(EXE_EXT)
@@ -688,7 +707,7 @@ humanoid: $(BIN_DIR)/humanoid$(EXE_EXT)
 # The character reads JPEG drawings with the library's own sources, so it stays free of Orion too.
 # Optimised in every build, for it measures the whole drawing.
 CHARACTER_JPEG = $(JPEG_COMPONENTS:%=$(BUILD_DIR)/image-deps/jpeg/%.o)
-$(SCENER_MODEL_DIR)/model_character.$(LIB_EXT): $(wildcard $(APPS)/scener/models/character/*) $(APPS)/scener/model_plugin.h $(CHARACTER_JPEG)
+$(SCENER_MODEL_DIR)/model_character.$(LIB_EXT): $(wildcard $(APPS)/scener/models/character/*) $(SCENER_SDK_HEADERS) $(CHARACTER_JPEG)
 	@mkdir -p $(@D)
 	@printf '%-8s%s\n' MODEL "$@"
 	@$(CC) $(CFLAGS) -O2 $(LIB_FLAGS) -o $@ $(APPS)/scener/models/character/model_character.c $(CHARACTER_JPEG) -lm $(LIBXML_LIBS)
@@ -708,7 +727,7 @@ $(BIN_DIR)/character_workflow$(EXE_EXT): $(APPS)/scener/tools/character/workflow
 	@printf '%-8s%s\n' WORKFLOW "$@"
 	@$(CC) $(CFLAGS) -Wno-unused-function -O2 -o $@ $< $(CGLTF_OBJ) $(LIBXML_LIBS)
 
-$(BIN_DIR)/character_export$(EXE_EXT): $(APPS)/scener/tools/character/export.c $(APPS)/scener/models/character/model_character.c $(wildcard $(APPS)/scener/models/character/*) $(APPS)/scener/model_plugin.h $(CHARACTER_JPEG) orion/user/image.c $(IMAGE_LIB)
+$(BIN_DIR)/character_export$(EXE_EXT): $(APPS)/scener/tools/character/export.c $(APPS)/scener/models/character/model_character.c $(wildcard $(APPS)/scener/models/character/*) $(SCENER_SDK_HEADERS) $(CHARACTER_JPEG) orion/user/image.c $(IMAGE_LIB)
 	@mkdir -p $(@D)
 	@printf '%-8s%s\n' EXPORT "$@"
 	@$(CC) $(CFLAGS) -O2 -o $@ $(APPS)/scener/tools/character/export.c $(APPS)/scener/models/character/model_character.c orion/user/image.c $(CHARACTER_JPEG) $(IMAGE_LIB) -lm $(LIBXML_LIBS)
@@ -733,7 +752,7 @@ CHARACTER_BASE_OUT ?= $(BUILD_DIR)/characters/base-native.bin
 
 $(SCENER_PANEL_DIR)/panel_character.$(LIB_EXT): $(APPS)/scener/models/character/spec_xml_write.h $(APPS)/scener/models/character/spec_xml.h
 
-$(SCENER_PANEL_DIR)/%.$(LIB_EXT): $$(wildcard $(APPS)/scener/panels/*/%.c) $(APPS)/scener/panel.h $(wildcard orion/*.h orion/*/*.h) $(CORE_LIBS)
+$(SCENER_PANEL_DIR)/%.$(LIB_EXT): $$(wildcard $(APPS)/scener/panels/*/%.c) $(SCENER_SDK_HEADERS) $(wildcard orion/*.h orion/*/*.h) $(CORE_LIBS)
 	@mkdir -p $(@D)
 	@printf '%-8s%s\n' PANEL "$@"
 	@$(CC) $(CFLAGS) $(LIB_FLAGS) -o $@ $< $(LDFLAGS) $(CORE_LDLIBS) $(PLATFORM_LDFLAGS) $(RPATH_FLAGS) $(LIBS)
@@ -920,7 +939,7 @@ $(GEM_BINS) $(PHONY_APP_GEMS): $(GEM_DIR)/%.gem: tools/app_sources.mk $(CORE_LIB
 # ── Tests ────────────────────────────────────────────────────────────────
 include apps/doom-ed/build.mk
 
-test: share $(TEST_BINS) lua-docs-check launch-check
+test: share $(TEST_BINS) lua-docs-check scener-docs-check launch-check
 	@python3 -B tools/test_app_sources.py
 	@python3 -B -m unittest discover -s packaging/macos -p 'test_*.py'
 	@python3 -B -m unittest discover -s tools/ipad -p 'test_*.py'

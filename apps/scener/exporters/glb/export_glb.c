@@ -1,5 +1,5 @@
 /* Binary glTF 2.0 exporter plugin: one .glb with PBR base-colour materials. */
-#include "../../exporter.h"
+#include <scener/exporter.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdarg.h>

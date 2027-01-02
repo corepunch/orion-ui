@@ -1,6 +1,6 @@
 /* A striped box that bends at its middle: the smallest model with two joints, an image and a clip.
    <model plugin="box" size="60 180 40" clip="bend"/> */
-#include "../../model_plugin.h"
+#include <scener/model.h>
 #include <math.h>
 #include <stdio.h>
 

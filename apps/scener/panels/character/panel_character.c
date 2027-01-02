@@ -2,7 +2,7 @@
  * Edit the calibrated points over the character's own turnaround drawing. Edits stay in memory while dragging; Preview
  * builds from a private temporary spec. Save validates first, then atomically replaces the specification.
  */
-#include "../../panel.h"
+#include <scener/panel.h>
 #pragma GCC diagnostic ignored "-Wunused-function"
 #include "../../models/character/spec.h"
 #include <orion/user/gdi.h>

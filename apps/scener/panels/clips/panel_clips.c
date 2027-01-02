@@ -1,5 +1,5 @@
 /* A command panel page that chooses a model's clip, scrubs through it and sets its speed. */
-#include "../../panel.h"
+#include <scener/panel.h>
 #include <orion/commctl/commctl.h>
 #include <math.h>
 #include <stdio.h>

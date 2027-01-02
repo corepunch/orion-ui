@@ -1,4 +1,4 @@
-#include "../../generator.h"
+#include <scener/generator.h>
 #include <orion/math/math3d.h>
 #include <stdbool.h>
 #include <stdlib.h>

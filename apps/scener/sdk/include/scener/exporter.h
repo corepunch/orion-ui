@@ -1,7 +1,7 @@
 #ifndef __SCENER_EXPORTER_H__
 #define __SCENER_EXPORTER_H__
 
-/* Scener exporter plugin ABI, version 1.
+/** # Exporter plugins
  *
  * An exporter is a shared library (.dylib, .so or .dll) that exports one symbol:
  *
@@ -25,6 +25,7 @@
 #  define SCENER_EXPORTER_API __attribute__((visibility("default")))
 #endif
 
+/** One object of the scene. */
 typedef struct {
   const char *name;                 /* authored node name, unique within the scene */
   float color[3], shininess;        /* RGB 0..1 as authored (display values); shininess as authored */
@@ -35,6 +36,7 @@ typedef struct {
   const uint32_t *indices;          /* 3 per triangle */
 } scener_export_object_t;
 
+/** The scene, posed at one time. */
 typedef struct {
   uint32_t abi;                     /* SCENER_EXPORTER_ABI of the host */
   const char *source;               /* path of the exported scene */
@@ -46,6 +48,7 @@ typedef struct {
   void (*log)(const char *message); /* diagnostics to the host's stderr */
 } scener_export_scene_t;
 
+/** An option the exporter offers. */
 typedef struct {
   const char *id;                   /* option key, e.g. "up" */
   const char *label;                /* shown in an export dialog */
@@ -53,11 +56,13 @@ typedef struct {
   const char *default_value;        /* one of choices, or "0"/"1" */
 } scener_option_t;
 
+/** The options the user chose. */
 typedef struct {
   size_t n;
   const char *const *keys, *const *values;
 } scener_export_options_t;
 
+/** The exporter, as its entry point returns it. */
 typedef struct {
   uint32_t abi;                     /* SCENER_EXPORTER_ABI the plugin was built against */
   const char *id;                   /* "obj" */
@@ -70,7 +75,7 @@ typedef struct {
                        const scener_export_options_t *options);
 } scener_exporter_t;
 
-/* Option value for key, or fallback; plugins call this instead of parsing the table. */
+/** Option value for key, or fallback; plugins call this instead of parsing the table. */
 static inline const char *scener_option(const scener_export_options_t *o, const char *key, const char *fallback) {
   for (size_t i = 0; o && i < o->n; i++) if (!strcmp(o->keys[i], key)) return o->values[i];
   return fallback;

@@ -2,7 +2,7 @@
 #define CHARACTER_CLIPS_H
 /* Fitted motion takes as local, timed animation tracks for the model builder. */
 #include "body.h"
-#include "../../model_plugin.h"
+#include <scener/model.h>
 
 static void clips_quaternion(const turn_t *turn, float q[4]) {
 	const double (*m)[3] = turn->at;

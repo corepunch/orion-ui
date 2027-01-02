@@ -6,7 +6,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <dirent.h>
-#include "../../model_plugin.h"
+#include <scener/model.h>
 #include <orion/user/image.h>
 #include "../../models/character/make.h"
 

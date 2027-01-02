@@ -65,11 +65,11 @@ stderr and skipped; it never prevents the others from loading.
 
 ## Writing an exporter
 
-Include [`exporter.h`](../exporter.h) only. It has no dependency on Scener or
+Include [`scener/exporter.h`](../sdk/include/scener/exporter.h) only. It has no dependency on Scener or
 Orion. Fill a `scener_exporter_t` and export one function:
 
 ```c
-#include "exporter.h"
+#include <scener/exporter.h>
 
 static const char *const extensions[] = { ".ply", NULL };
 static const scener_option_t options[] = { { "binary", "Binary file", NULL, "1" } };

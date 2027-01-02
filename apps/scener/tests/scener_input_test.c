@@ -401,14 +401,15 @@ static void test_character_preview_uses_temporary_spec(void) {
   PASS();
 }
 
-static window_t *humanoid_control(window_t *page, int index) {
-  window_t *c = page->children;
-  while (c && index--) c = c->next;
-  return c;
+/* A control of the Parameters page: the slider whose label starts with a name, or the button with that title. */
+static window_t *parameter_control(window_t *page, const char *name) {
+  for (window_t *c = page->children; c; c = c->next)
+    if (window_has_state(c, WINDOW_STATE_VISIBLE) && !strncmp(c->title, name, strlen(name))) return !strcmp(c->title, name) ? c : c->next;
+  return NULL;
 }
 
-static void test_humanoid_page_edits_sections(void) {
-  TEST("scener humanoid page: a slider previews one section, Revert restores it and only Save writes the file");
+static void test_parameters_page_follows_the_schema(void) {
+  TEST("scener parameters page: a schema makes the sliders, one previews a section, Revert restores it and only Save writes the file");
   char path[] = "/tmp/scener-humanoid-XXXXXX", scene[256], text[16384] = "", saved[16384] = "";
   int fd = mkstemp(path);
   ASSERT_TRUE(fd >= 0);
@@ -426,12 +427,12 @@ static void test_humanoid_page_edits_sections(void) {
   snprintf(scene, sizeof(scene), "<scene><sun dir='0 -1 0'/><model name='a' plugin='humanoid' src='%s'/></scene>", path);
   ASSERT_TRUE(window_test_load(&doc.scene, scene));
   app.command_panel_win = create_command_panel_window();
-  ASSERT_TRUE(scener_panels_select("humanoid"));
+  ASSERT_TRUE(scener_panels_select("parameters"));
   window_t *tabs = get_window_item(app.command_panel_win, ID_COMMAND_PANEL_COMMAND_TABS);
   window_t *page = (window_t *)send_message(tabs, tcGetPage, (uint32_t)send_message(tabs, tcGetSelection, 0, NULL), NULL);
-  window_t *section = humanoid_control(page, 5), *width = humanoid_control(page, 9), *save = humanoid_control(page, 16), *revert = humanoid_control(page, 17);
-  ASSERT_STR_EQUAL(save->title, "Save");
-  ASSERT_STR_EQUAL(revert->title, "Revert");
+  window_t *section = page->children->next, *width = parameter_control(page, "width"), *save = parameter_control(page, "Save"), *revert = parameter_control(page, "Revert");
+  ASSERT_TRUE(width && save && revert && parameter_control(page, "height") && parameter_control(page, "y"));
+  ASSERT_TRUE(parameter_control(page, "length") == NULL);   /* of the hand, another part */
   send_message(section, evKeyDown, AX_KEY_DOWNARROW, NULL);
   ASSERT_EQUAL(send_message(width, slGetPos, 0, NULL), 355);   /* hips, in millimetres */
   void *node = scene_model_node(&doc.scene, 0);
@@ -2175,7 +2176,7 @@ int main(void) {
   test_command_panel_properties_follow_editor_state();
   test_plugin_page_edits_models();
   test_character_preview_uses_temporary_spec();
-  test_humanoid_page_edits_sections();
+  test_parameters_page_follows_the_schema();
   test_prefab_files_open_as_documents();
   test_device_screen_geometry_and_assets();
   test_cone_normals_follow_slope();

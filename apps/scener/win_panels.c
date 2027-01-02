@@ -94,6 +94,13 @@ static const char *panel_model_folder(void *context, int model) {
 	(void)context; return scene_model_folder(panel_scene(), panel_model(model));
 }
 
+static const struct scener_schema *panel_model_schema(void *context, int model) {
+	(void)context;
+	const char *id = scene_node_attr(panel_model(model), "plugin");
+	const scener_model_plugin_t *plugin = id ? model_plugin_find(id) : NULL;
+	return plugin ? plugin->schema : NULL;
+}
+
 static const void *panel_document_token(void *context) {
 	(void)context; return g_app ? g_app->active_doc : NULL;
 }
@@ -112,7 +119,7 @@ static bool panel_preview_attributes(void *context, int model, const char *const
 static const scener_panel_host_t panel_host = {
 	NULL, panel_model_count, panel_selected_model, panel_select_model, panel_attribute, panel_set_attribute, panel_reload_model,
 	panel_clip_count, panel_clip_name, panel_clip_length, panel_time, panel_set_time, panel_log, panel_model_folder, panel_preview_attributes,
-	panel_document_token,
+	panel_document_token, panel_model_schema,
 };
 
 static bool panel_holds(const window_t *page, const window_t *control) {

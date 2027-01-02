@@ -1,5 +1,5 @@
 /* Wavefront OBJ exporter plugin: FILE.obj plus FILE.mtl, one object group per authored node. */
-#include "../../exporter.h"
+#include <scener/exporter.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>

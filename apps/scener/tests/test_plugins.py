@@ -26,11 +26,11 @@ def library(where, name, source, *flags):
     where.mkdir(exist_ok=True)
     c = where / f'{name}.c'
     c.write_text(source)
-    subprocess.run(['cc', '-std=c11', '-fPIC', '-dynamiclib' if sys.platform == 'darwin' else '-shared', f'-I{APP}', *flags, str(c), '-o', str(where / (name + EXT))], check=True)
+    subprocess.run(['cc', '-std=c11', '-fPIC', '-dynamiclib' if sys.platform == 'darwin' else '-shared', f'-I{APP}/sdk/include', *flags, str(c), '-o', str(where / (name + EXT))], check=True)
 
 
 def model_source(body, ident='t', abi='SCENER_MODEL_ABI', build='build'):
-    return (f'#include "model_plugin.h"\n#include <math.h>\nstatic const char *build(const scener_model_builder_t *b){{(void)b;{body} return 0;}}\n'
+    return (f'#include <scener/model.h>\n#include <math.h>\nstatic const char *build(const scener_model_builder_t *b){{(void)b;{body} return 0;}}\n'
             f'SCENER_MODEL_API const scener_model_plugin_t *scener_get_model_plugin(void){{static const scener_model_plugin_t p={{{abi},{ident},{build}}};return &p;}}\n')
 
 
@@ -88,7 +88,7 @@ library(bad, 'a_good', model_source(GOOD, '"good"'))
 library(bad, 'b_old', model_source(GOOD, '"old"', abi='0'))
 library(bad, 'c_new', model_source(GOOD, '"new"', abi='SCENER_MODEL_ABI+1'))
 library(bad, 'd_empty', 'int nothing;')
-library(bad, 'e_null', '#include "model_plugin.h"\nSCENER_MODEL_API const scener_model_plugin_t *scener_get_model_plugin(void){return 0;}')
+library(bad, 'e_null', '#include <scener/model.h>\nSCENER_MODEL_API const scener_model_plugin_t *scener_get_model_plugin(void){return 0;}')
 library(bad, 'f_nameless', model_source(GOOD, '0'))
 library(bad, 'g_buildless', model_source(GOOD, '"less"', build='0'))
 library(bad, 'h_twice', model_source(GOOD, '"good"'))
@@ -133,7 +133,7 @@ assert rc == 0 and 'build 2' in out and 'build 3' not in out, out
 
 if RENDER:
     panels = ROOT / 'panels'
-    page = ('#include "panel.h"\nstatic window_t *create(window_t *tabs,const scener_panel_host_t *host){(void)tabs;(void)host;return 0;}\n'
+    page = ('#include <scener/panel.h>\nstatic window_t *create(window_t *tabs,const scener_panel_host_t *host){(void)tabs;(void)host;return 0;}\n'
             'SCENER_PANEL_API const scener_panel_t *scener_get_panel(void){static scener_panel_t p={%s,%s,%s,"T",0,create,0};return &p;}\n')
     include = f'-I{APP.parent.parent}'
     for name, source in dict(a_null=page % ('SCENER_PANEL_ABI', 'SCENER_PANEL_UI', '"null"'), b_old=page % ('SCENER_PANEL_ABI+1', 'SCENER_PANEL_UI', '"old"'),
@@ -144,7 +144,7 @@ if RENDER:
     shot = ROOT / 'ui.png'
     rc, out = run(box, '--ui-shot', shot, '--panel', 'clips', '--size', '1000x600', panels=both)
     assert rc == 0 and shot.is_file(), out   # the good page still opens, and not one place further on
-    for name, text in dict(b_old='was built for ABI 4', c_orion='another Orion', d_nameless='no id', e_empty='exports no', f_text='cannot load').items():
+    for name, text in dict(b_old='was built for ABI 5', c_orion='another Orion', d_nameless='no id', e_empty='exports no', f_text='cannot load').items():
         assert any(name in line and text in line for line in out.splitlines()), f'{name}: {text}\n{out}'
     assert 'null made no page' in out, out
     rc, out = run(box, '--ui-shot', shot, '--panel', 'null', panels=both)
