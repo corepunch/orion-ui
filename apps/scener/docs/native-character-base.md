@@ -6,32 +6,28 @@ the selected character specification. The first published character, Nico
 (order 0), supplies the specimen frame used by the shared base. No Python base
 store is an input to generation.
 
-Prepare the generic inputs from the BaseMesh checkout with its cached Python
-environment:
+Run these commands from BaseMesh with the macOS Swift and C toolchain and a
+matching UI checkout selected by `SCENER_UI_ROOT`.
 
 ```sh
-uv run --offline --no-project --python 3.14 --with-requirements requirements.txt \
-  python -B -m src.harbor_district.build --out build/harbor-district \
-  --character-fit-inputs
+make scener-character-base
+make scener-character-build-all
+make -j2 scener-character-test
 ```
 
-The exporter reads the first published character's configured garment profile,
-style and hem fit and emits layouts for every configured garment profile. It
-writes `character-fit-inputs/male/poses.plist`, fit models and profile inputs.
-Keep each profile layout's face list in the original skin-part order; hand
-relief baking depends on that raster order.
+The test builds in a temporary directory with Python and uv blocked on PATH.
+It checks each published GLB, the rig against the imported FBX motion data and
+the structure of the shared base.
 
-From the UI checkout, build the shared base with the explicit source paths:
-
-```sh
-make character-base \
-  CHARACTER_POSES=/path/to/build/harbor-district/male/poses.plist \
-  CHARACTER_FIT_INPUTS=/path/to/build/harbor-district/character-fit-inputs \
-  CHARACTER_PORTRAIT=/path/to/build/harbor-district/character-fit-inputs/profiles/suit-blue/portrait.plist \
-  CHARACTER_LAYOUT=/path/to/build/harbor-district/character-fit-inputs/profiles/suit-blue/layout.plist \
-  CHARACTER_DIR=/path/to/characters CHARACTER_NAME=Nico \
-  CHARACTER_BASE_OUT=build/characters/base-native-generated.bin
-```
+Keep the private artwork under BaseMesh's `.local/harbor-district/` outside Git.
+Restore `animations/male/mixamo` or run `make scener-motions ARCHIVE=/path/to/motions.zip`.
+Restore `scener-patterns-<profile>.plist` for each primary profile. These masters
+contain garment fits, UV layouts in skin-part order and portrait calibration.
+They are independent of character drawings and motion tracks. To import a new
+master from an existing wardrobe export, run
+`make scener-patterns-import FITS=/path/to/character-fit-inputs SCENER_FIT_PROFILE=suit-blue`.
+The importer refuses to overwrite an existing master. Creating new patterns from
+Harbor District recipes still requires the separate Python wardrobe pipeline.
 
 The generated store has 244 arrays. Compared with the retained Python reference,
 243 arrays are byte-identical, including all clips, fit records, topology,

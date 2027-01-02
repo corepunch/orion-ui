@@ -537,3 +537,13 @@ read and draw framebuffers, renderbuffer, viewport, scissor, write masks,
 blend factors, depth range and function, face winding and culling. The pair
 also preserves stencil-test and polygon-offset enablement. Restore any
 additional state the scene changes before returning to UI painting.
+
+Window targets normally store only color. For a 3D viewport keep a zero-initialized
+`R_SceneDepth` per view. Immediately after `R_GpuBeginScene(&scene)`, call
+`R_AttachSceneDepth(&depth, &scene)` on the bound window target. On success
+enable depth writes and testing, clear depth, draw, and call
+`R_DetachSceneDepth()` before switching framebuffers. The renderbuffer is
+reused across frames and resized with the viewport. An existing attachment
+is left intact and causes the attach call to fail. Always call
+`R_GpuEndScene(&scene)`. Release storage with `R_DestroySceneDepth(&depth)`
+when leaving 3D or destroying the view.
