@@ -40,7 +40,7 @@ and loops without a duplicated frame.
 
 Only layers that are on screen are posed: a `<scene>` (or `<shot>`) outside its
 `from`/`to` window is skipped unless an anchor reads it. Build with
-`make clean && make scener OPT=-O2` for about 3× faster rendering than the
+`make scener SCENER_RELEASE=1` for about 3× faster rendering than the
 default unoptimised build. Measured on an Apple M1 with an `-O2` build, the 1600×1000 IK/FK reel
 (two rigged characters, shadowed and 2× supersampled, about 60 text and
 vector elements) samples its 145 check frames in 0.7 s and renders plus

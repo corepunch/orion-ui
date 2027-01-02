@@ -72,7 +72,7 @@ typedef struct {
 typedef struct {
 	uint32_t abi;              /* SCENER_MODEL_ABI */
 	const char *id;
-	const char *(*build)(const scener_model_builder_t *builder); /* NULL, or what went wrong; static text */
+	const char *(*build)(const scener_model_builder_t *builder); /* NULL on success, otherwise an error message */
 } scener_model_plugin_t;
 
 typedef const scener_model_plugin_t *(*scener_get_model_plugin_fn)(void);

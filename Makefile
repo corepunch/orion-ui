@@ -710,6 +710,11 @@ $(BIN_DIR)/character_rig$(EXE_EXT): $(APPS)/scener/tools/character/rig_base.c $(
 	@printf '%-8s%s\n' RIG "$@"
 	@$(CC) $(CFLAGS) -O2 -o $@ $< -framework CoreFoundation -lm
 
+$(BIN_DIR)/character_validate$(EXE_EXT): $(APPS)/scener/tools/character/validate.swift
+	@mkdir -p $(@D)
+	@printf '%-8s%s\n' VALIDATE "$@"
+	@swiftc -module-cache-path $(BUILD_DIR)/swift-module-cache -O $< -o $@
+
 CHARACTER_RIG_OUT ?= $(BUILD_DIR)/characters/rig.bin
 CHARACTER_BASE_OUT ?= $(BUILD_DIR)/characters/base-native.bin
 
@@ -725,14 +730,16 @@ character-export: $(BIN_DIR)/character_export$(EXE_EXT)
 character-draft: $(BIN_DIR)/character_draft$(EXE_EXT)
 character-rig: $(BIN_DIR)/character_rig$(EXE_EXT)
 	@test -n "$(CHARACTER_POSES)" || { echo 'set CHARACTER_POSES to Harbor District poses.plist' >&2; exit 2; }
+	@mkdir -p "$(dir $(CHARACTER_RIG_OUT))"
 	@$(BIN_DIR)/character_rig$(EXE_EXT) --poses "$(CHARACTER_POSES)" --out "$(CHARACTER_RIG_OUT)"
-character-rig-check: character-rig
-	@python3 $(APPS)/scener/tools/character/rig_check.py "$(CHARACTER_RIG_OUT)" "$(CHARACTER_POSES)"
+character-rig-check: character-rig $(BIN_DIR)/character_validate$(EXE_EXT)
+	@$(BIN_DIR)/character_validate$(EXE_EXT) rig "$(CHARACTER_RIG_OUT)" "$(CHARACTER_POSES)"
 character-base: $(BIN_DIR)/character_rig$(EXE_EXT)
 	@test -n "$(CHARACTER_POSES)" -a -n "$(CHARACTER_FIT_INPUTS)" -a -n "$(CHARACTER_PORTRAIT)" -a -n "$(CHARACTER_LAYOUT)" -a -n "$(CHARACTER_DIR)" -a -n "$(CHARACTER_NAME)" || { echo 'set CHARACTER_POSES, CHARACTER_FIT_INPUTS, CHARACTER_PORTRAIT, CHARACTER_LAYOUT, CHARACTER_DIR and CHARACTER_NAME' >&2; exit 2; }
+	@mkdir -p "$(dir $(CHARACTER_BASE_OUT))"
 	@$(BIN_DIR)/character_rig$(EXE_EXT) --poses "$(CHARACTER_POSES)" --fits "$(CHARACTER_FIT_INPUTS)" --portrait "$(CHARACTER_PORTRAIT)" --layout "$(CHARACTER_LAYOUT)" --characters "$(CHARACTER_DIR)" --character "$(CHARACTER_NAME)" --out "$(CHARACTER_BASE_OUT)"
-character-base-check: character-base
-	@python3 $(APPS)/scener/tools/character/base_check.py "$(CHARACTER_BASE_OUT)"
+character-base-check: character-base $(BIN_DIR)/character_validate$(EXE_EXT)
+	@$(BIN_DIR)/character_validate$(EXE_EXT) base "$(CHARACTER_BASE_OUT)"
 
 character-measurements: $(BIN_DIR)/character_measurements$(EXE_EXT)
 character-origin-map-test:

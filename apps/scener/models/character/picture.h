@@ -156,11 +156,19 @@ static bool picture_covers(picture_t *picture, const sheet_t *sheet, const spec_
 }
 
 /* Paper that is glimpsed between loose strands close to a head's outline. `light` is the darkest channel of the drawing. */
-static bool picture_fringe(const picture_t *picture, const sheet_t *sheet, const uint8_t *light, uint8_t *out, char error[CHARACTER_ERROR]) {
+static bool picture_fringe(const picture_t *picture, const sheet_t *sheet, const spec_t *spec, const uint8_t *light, uint8_t *out, char error[CHARACTER_ERROR]) {
 	const int w = sheet->width, h = sheet->height;
 	int top = h;
 	for (int v = 0; v < VIEWS; v++)
 		if (sheet->heads[v].top < top) top = sheet->heads[v].top;
+	/* A solid hat crown has no gaps between strands. Keep its pale cloth inside the figure. */
+	const json_t *brim = json_get(json_get(json_get(spec->json, "head"), "hatBrim"), "side");
+	int first_hair = top;
+	const json_t *front = json_at(json_at(brim, 0), 1), *back = json_at(json_at(brim, 1), 1);
+	if (front && back && front->kind == JSON_NUMBER && back->kind == JSON_NUMBER) {
+		double height = fmin(front->number, back->number) - sheet->heads[VIEW_SIDE].top;
+		if (height > 0 && height < h - top) first_hair += (int)height;
+	}
 	const int rows = h - top, padded_w = w + 2 * PICTURE_CURLS, padded_h = rows + 2 * PICTURE_CURLS;
 	const size_t n = (size_t)w * h, big = (size_t)padded_w * padded_h, band = (size_t)rows * w;
 	uint8_t *region = calloc(big, 1), *scratch = malloc(big), *near = malloc(band), *mixed = malloc(band);
@@ -176,7 +184,7 @@ static bool picture_fringe(const picture_t *picture, const sheet_t *sheet, const
 	for (int y = 0; y < rows; y++)
 		for (int x = 0; x < w; x++) {
 			size_t p = (size_t)(y + top) * w + x, q = (size_t)y * w + x;
-			bool inside = sheet->figure[p] && !region[(size_t)(y + PICTURE_CURLS) * padded_w + x + PICTURE_CURLS];
+			bool inside = y + top >= first_hair && sheet->figure[p] && !region[(size_t)(y + PICTURE_CURLS) * padded_w + x + PICTURE_CURLS];
 			near[q] = inside;
 			const uint8_t *s = picture->rgb + 3 * p;
 			int hi = s[0] > s[1] ? s[0] : s[1], lo = s[0] < s[1] ? s[0] : s[1];
@@ -361,7 +369,7 @@ static bool picture_take(picture_t *picture, const sheet_t *sheet, const spec_t 
 		light[p] = lo < s[2] ? lo : s[2];
 	}
 	memcpy(picture->rgb, sheet->rgb, 3 * n);
-	bool ok = picture_covers(picture, sheet, spec, mask, error) && picture_fringe(picture, sheet, light, fringe, error);
+	bool ok = picture_covers(picture, sheet, spec, mask, error) && picture_fringe(picture, sheet, spec, light, fringe, error);
 	if (ok) {
 		memcpy(eroded, sheet->figure, n);
 		sheet_erode(eroded, scratch, w, h, PICTURE_SOLID_STEPS);

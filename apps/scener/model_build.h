@@ -51,8 +51,7 @@ static int model_build_joint(void *context, const scener_model_joint_t *j) {
 	f->world[k] = j->parent < 0 ? model_node_matrix(&node) : mat4_mul(f->world[j->parent], model_node_matrix(&node));
 	if (j->inverse_bind) memcpy(skin->bind[k].m, j->inverse_bind, sizeof(skin->bind[k].m));
 	else {
-		const float *m = f->world[k].m;
-		float volume = vdot(vcross(v3(m[0], m[1], m[2]), v3(m[4], m[5], m[6])), v3(m[8], m[9], m[10]));
+		float volume = mat4_linear_determinant(f->world[k]);
 		skin->bind[k] = mat4_affine_inverse(f->world[k]);
 		if (volume == 0 || !model_all_finite(skin->bind[k].m, 16)) return model_build_fail(f, "the plugin adds a joint with no size and no inverse_bind");
 	}
