@@ -73,7 +73,7 @@ def fit_arrays(folder, origins, head):
                 out_starts.append(out_starts[-1] + 1)
             elif 0 <= origin < count:
                 a, b = starts[origin:origin + 2]
-                if not 1 <= b - a <= 3:
+                if not 1 <= b - a <= 4:
                     raise ValueError(f'{model_path}: invalid influence count at source vertex {origin}')
                 for row in range(a, b):
                     raw = records[row * 32:(row + 1) * 32]

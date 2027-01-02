@@ -1,6 +1,7 @@
 /* Character draft inspection and acceptance. All writes stay in --characters and use replace-after-check. */
 #include "../../models/character/make.h"
 #include "../../models/character/json_write.h"
+#include "../../models/character/spec_xml_write.h"
 #include "../../models/character/image_rgba.h"
 #include <ctype.h>
 #include <dirent.h>
@@ -191,14 +192,14 @@ static int draft_count(const char *folder) {
 	struct dirent *entry;
 	while ((entry = readdir(dir))) {
 		size_t length = strlen(entry->d_name);
-		if (length <= 5 || strcmp(entry->d_name + length - 5, ".json"))
+		if (length <= 4 || strcmp(entry->d_name + length - 4, ".xml"))
 			continue;
 		char path[4096], error[CHARACTER_ERROR] = {0};
 		uint8_t *bytes = NULL;
 		size_t size = 0;
 		if (snprintf(path, sizeof path, "%s/%s", folder, entry->d_name) >= (int)sizeof path || !read_file(path, &bytes, &size))
 			continue;
-		json_t *root = json_parse((const char *)bytes, size, error);
+		json_t *root = spec_xml_parse((const char *)bytes, size, error);
 		free(bytes);
 		const json_t *order = json_get(root, "order");
 		if (order && order->kind != JSON_NULL)
@@ -218,20 +219,20 @@ static bool draft_first_name(const char *folder, char *name, size_t capacity) {
 	struct dirent *entry;
 	while ((entry = readdir(dir))) {
 		size_t length = strlen(entry->d_name);
-		if (length <= 5 || strcmp(entry->d_name + length - 5, ".json") || length - 5 >= capacity)
+		if (length <= 4 || strcmp(entry->d_name + length - 4, ".xml") || length - 4 >= capacity)
 			continue;
 		char path[4096], error[CHARACTER_ERROR] = {0};
 		uint8_t *bytes = NULL;
 		size_t size = 0;
 		if (snprintf(path, sizeof path, "%s/%s", folder, entry->d_name) >= (int)sizeof path || !read_file(path, &bytes, &size))
 			continue;
-		json_t *root = json_parse((const char *)bytes, size, error);
+		json_t *root = spec_xml_parse((const char *)bytes, size, error);
 		free(bytes);
 		const json_t *order = json_get(root, "order");
 		if (order && order->kind == JSON_NUMBER && (int)order->number < first_order) {
 			first_order = (int)order->number;
-			memcpy(name, entry->d_name, length - 5);
-			name[length - 5] = 0;
+			memcpy(name, entry->d_name, length - 4);
+			name[length - 4] = 0;
 			found = true;
 		}
 		json_free(root);
@@ -371,13 +372,13 @@ static json_t *draft_sources_median(const char *folder, const sheet_t *target, c
 	struct dirent *entry;
 	while ((entry = readdir(dir))) {
 		size_t n = strlen(entry->d_name);
-		if (n <= 5 || strcmp(entry->d_name + n - 5, ".json"))
+		if (n <= 4 || strcmp(entry->d_name + n - 4, ".xml"))
 			continue;
 		char name[256];
-		if (n - 5 >= sizeof name)
+		if (n - 4 >= sizeof name)
 			continue;
-		memcpy(name, entry->d_name, n - 5);
-		name[n - 5] = 0;
+		memcpy(name, entry->d_name, n - 4);
+		name[n - 4] = 0;
 		spec_t spec = {0};
 		problems_t problems = {0};
 		sheet_t sheet = {0};
@@ -501,19 +502,19 @@ static json_t *draft_sources_median(const char *folder, const sheet_t *target, c
 
 static int draft_accept(const char *folder, const char *name) {
 	char error[CHARACTER_ERROR] = {0};
-	char *json_path = join_path(folder, name, ".json"), *drawing_path = join_path(folder, name, ".jpg");
+	char *spec_path = join_path(folder, name, ".xml"), *drawing_path = join_path(folder, name, ".jpg");
 	struct stat info;
 	uint8_t *drawing = NULL;
 	size_t drawing_size = 0;
 	spec_t spec = {0};
 	problems_t problems = {0};
-	if (!json_path || !drawing_path || !draft_name(name) || !spec_read(&spec, folder, name, error) ||
-	    !(problems = spec_problems(&spec), problems.count == 0) || stat(json_path, &info) || !read_file(drawing_path, &drawing, &drawing_size)) {
+	if (!spec_path || !drawing_path || !draft_name(name) || !spec_read(&spec, folder, name, error) ||
+	    !(problems = spec_problems(&spec), problems.count == 0) || stat(spec_path, &info) || !read_file(drawing_path, &drawing, &drawing_size)) {
 		fprintf(stderr, "%s: %s\n", name, error[0] ? error : problems.count ? problems.items[0] : "cannot read draft and drawing");
 		problems_free(&problems);
 		spec_free(&spec);
 		free(drawing);
-		free(json_path);
+		free(spec_path);
 		free(drawing_path);
 		return 2;
 	}
@@ -535,9 +536,9 @@ static int draft_accept(const char *folder, const char *name) {
 		goto fail;
 	}
 	size_t written = 0;
-	char *serialized = character_json_write(spec.json, &written);
-	if (!serialized || !draft_write(json_path, (const uint8_t *)serialized, written, info.st_mode)) {
-		fprintf(stderr, "%s: cannot safely replace %s\n", name, json_path);
+	char *serialized = spec_xml_write(spec.json, &written);
+	if (!serialized || !draft_write(spec_path, (const uint8_t *)serialized, written, info.st_mode)) {
+		fprintf(stderr, "%s: cannot safely replace %s\n", name, spec_path);
 		free(serialized);
 		goto fail;
 	}
@@ -546,14 +547,14 @@ static int draft_accept(const char *folder, const char *name) {
 	problems_free(&problems);
 	spec_free(&spec);
 	free(drawing);
-	free(json_path);
+	free(spec_path);
 	free(drawing_path);
 	return 0;
 fail:
 	problems_free(&problems);
 	spec_free(&spec);
 	free(drawing);
-	free(json_path);
+	free(spec_path);
 	free(drawing_path);
 	return 2;
 }
@@ -1682,9 +1683,9 @@ static int draft_fill(const char *folder, const char *name) {
 	trunk_t trunk = {0};
 	picture_t picture = {0};
 	arm_t arm = {0};
-	char *json_path = join_path(folder, name, ".json"), *drawing_path = join_path(folder, name, ".jpg");
+	char *spec_path = join_path(folder, name, ".xml"), *drawing_path = join_path(folder, name, ".jpg");
 	struct stat info;
-	if (!json_path || !drawing_path || stat(json_path, &info) || !spec_read(&spec, folder, name, error) || !sheet_read(&sheet, drawing_path, error) ||
+	if (!spec_path || !drawing_path || stat(spec_path, &info) || !spec_read(&spec, folder, name, error) || !sheet_read(&sheet, drawing_path, error) ||
 	    !drawing_take(&drawn, &sheet, &spec, error) || !trunk_take(&trunk, &drawn, error) || !picture_take(&picture, &sheet, &spec, error) ||
 	    !arm_take(&arm, &trunk, &picture, error)) {
 		fprintf(stderr, "%s: %s\n", name, error[0] ? error : "could not read draft drawing");
@@ -1694,7 +1695,7 @@ static int draft_fill(const char *folder, const char *name) {
 		drawing_free(&drawn);
 		sheet_free(&sheet);
 		spec_free(&spec);
-		free(json_path);
+		free(spec_path);
 		free(drawing_path);
 		return 2;
 	}
@@ -1798,9 +1799,9 @@ static int draft_fill(const char *folder, const char *name) {
 			goto failed;
 	}
 	size_t written = 0;
-	char *serialized = character_json_write(spec.json, &written);
-	if (!serialized || !draft_write(json_path, (const uint8_t *)serialized, written, info.st_mode)) {
-		fprintf(stderr, "%s: cannot safely replace %s\n", name, json_path);
+	char *serialized = spec_xml_write(spec.json, &written);
+	if (!serialized || !draft_write(spec_path, (const uint8_t *)serialized, written, info.st_mode)) {
+		fprintf(stderr, "%s: cannot safely replace %s\n", name, spec_path);
 		free(serialized);
 		goto fail;
 	}
@@ -1812,7 +1813,7 @@ static int draft_fill(const char *folder, const char *name) {
 	drawing_free(&drawn);
 	sheet_free(&sheet);
 	spec_free(&spec);
-	free(json_path);
+	free(spec_path);
 	free(drawing_path);
 	return 0;
 failed:
@@ -1824,7 +1825,7 @@ fail:
 	drawing_free(&drawn);
 	sheet_free(&sheet);
 	spec_free(&spec);
-	free(json_path);
+	free(spec_path);
 	free(drawing_path);
 	return 2;
 }
@@ -1853,11 +1854,11 @@ static int draft_new(const char *folder, const char *name, const char *drawing, 
 		fprintf(stderr, "new needs a valid name, finite positive height and --like NAME\n");
 		return 1;
 	}
-	char *json_path = join_path(folder, name, ".json"), *drawing_path = join_path(folder, name, ".jpg"), *like_path = join_path(folder, like_name, ".json");
+	char *spec_path = join_path(folder, name, ".xml"), *drawing_path = join_path(folder, name, ".jpg"), *like_path = join_path(folder, like_name, ".xml");
 	struct stat info;
-	if (!json_path || !drawing_path || !like_path || !lstat(json_path, &info) || !lstat(drawing_path, &info)) {
+	if (!spec_path || !drawing_path || !like_path || !lstat(spec_path, &info) || !lstat(drawing_path, &info)) {
 		fprintf(stderr, "%s already exists or its path is too long\n", name);
-		free(json_path);
+		free(spec_path);
 		free(drawing_path);
 		free(like_path);
 		return 2;
@@ -1943,8 +1944,8 @@ static int draft_new(const char *folder, const char *name, const char *drawing, 
 		goto fail;
 	}
 	size_t serialized_size = 0;
-	char *serialized = character_json_write(root, &serialized_size);
-	if (!serialized || !draft_write(json_path, (const uint8_t *)serialized, serialized_size, 0644)) {
+	char *serialized = spec_xml_write(root, &serialized_size);
+	if (!serialized || !draft_write(spec_path, (const uint8_t *)serialized, serialized_size, 0644)) {
 		fprintf(stderr, "%s: cannot safely write draft specification\n", name);
 		free(serialized);
 		json_free(root);
@@ -1965,32 +1966,32 @@ static int draft_new(const char *folder, const char *name, const char *drawing, 
 	char proof_parent[4096], proof_folder[4096];
 	if (snprintf(proof_parent, sizeof proof_parent, "%s/proofs", folder) >= (int)sizeof proof_parent ||
 	    snprintf(proof_folder, sizeof proof_folder, "%s/%s", proof_parent, name) >= (int)sizeof proof_folder) {
-		free(json_path);
+		free(spec_path);
 		free(drawing_path);
 		free(like_path);
 		return 2;
 	}
 	if (mkdir(proof_parent, 0777) && errno != EEXIST) {
 		fprintf(stderr, "cannot create %s\n", proof_parent);
-		free(json_path);
+		free(spec_path);
 		free(drawing_path);
 		free(like_path);
 		return 2;
 	}
 	if (draft_proof(folder, name, proof_folder)) {
-		free(json_path);
+		free(spec_path);
 		free(drawing_path);
 		free(like_path);
 		return 2;
 	}
 	printf("Proof: %s\n", proof_folder);
-	free(json_path);
+	free(spec_path);
 	free(drawing_path);
 	free(like_path);
 	return 0;
 fail:
 	spec_free(&like);
-	free(json_path);
+	free(spec_path);
 	free(drawing_path);
 	free(like_path);
 	return 2;

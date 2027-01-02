@@ -323,7 +323,7 @@ static void test_character_preview_uses_temporary_spec(void) {
   g_app = &app;
   ui_update_screen_size(1024 * UI_WINDOW_SCALE, 768 * UI_WINDOW_SCALE);
   ASSERT_TRUE(window_test_load(&doc.scene, one_model));
-  snprintf(spec_path, sizeof(spec_path), "%s/%s.json", base, name);
+  snprintf(spec_path, sizeof(spec_path), "%s/%s.xml", base, name);
   snprintf(drawing_path, sizeof(drawing_path), "%s/%s.jpg", base, name);
   uint8_t *before = NULL;
   size_t before_size = 0;

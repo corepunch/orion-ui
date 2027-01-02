@@ -65,7 +65,7 @@ typedef struct {
 
 typedef struct { char **items; int count; } problems_t;
 
-/* Reads FOLDER/NAME.json. Judges nothing, for drafts and proofs; fails only on a file that is missing or no JSON object. */
+/* Reads FOLDER/NAME.xml. Judges nothing, for drafts and proofs; fails only on a file that is missing or invalid XML. */
 static bool spec_read(spec_t *spec, const char *folder, const char *name, char error[CHARACTER_ERROR]);
 /* Reasons why it cannot describe a correct character, without looking at the drawing. */
 static problems_t spec_problems(const spec_t *spec);

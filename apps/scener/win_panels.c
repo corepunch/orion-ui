@@ -104,7 +104,8 @@ static bool panel_preview_attributes(void *context, int model, const char *const
 	if(model<0&&count==0) return true;
 	if(!node) return false;
 	bool ok=scene_model_preview_attributes(s,node,keys,values,count)!=0;
-	property_browser_refresh(); panel_redraw();
+	/* Preview changes the displayed rig without changing the document. */
+	scener_rig_panel_refresh(); panel_redraw();
 	return ok;
 }
 

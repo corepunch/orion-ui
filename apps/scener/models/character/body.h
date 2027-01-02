@@ -9,7 +9,7 @@
 #define RIG_TAKES 8
 #define MESH_VERTICES 1600
 #define MESH_GROUP_FACES 640
-#define MESH_HOLDS 3             /* bones that move one vertex */
+#define MESH_HOLDS 4             /* bones that move one vertex */
 #define MESH_LISTS 96
 #define MESH_LIST 32
 #define BODY_TRIANGLES 1500      /* budget of the finished character */

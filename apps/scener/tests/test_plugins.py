@@ -66,14 +66,14 @@ assert rc == 1 and 'is installed' in out, out
 
 # The character needs basemesh's files. Without them it says what is missing.
 if (Path(MODELS) / f'model_character{EXT}').exists():
-    for text, body in {'character needs the name': '', 'nobody.json': 'character="nobody"', 'without a path': 'character="../nobody"',
+    for text, body in {'character needs the name': '', 'nobody.xml': 'character="nobody"', 'without a path': 'character="../nobody"',
                        'atlas is 256 or 512': 'character="nobody" atlas="256px"'}.items():
         rc, out = run('--check', scene('nobody', f'<model name="a" plugin="character" {body}/>'))
         assert rc == 1 and text in out, f'{text}: {out}'
     if os.environ.get('BASEMESH'):
         from xml.sax.saxutils import quoteattr
         characters = Path(os.environ['BASEMESH']).resolve() / 'characters'
-        specs = sorted(characters.glob('*.json'))
+        specs = sorted(characters.glob('*.xml'))
         assert specs, characters
         for width in (256, 512):
             cast = ''.join(f'<model name="c{i}" plugin="character" pos="{300*i} 0 0" '

@@ -6,6 +6,7 @@
 #pragma GCC diagnostic ignored "-Wunused-function"
 #include "../../models/character/spec.h"
 #include <orion/user/gdi.h>
+#include "../../models/character/spec_xml_write.h"
 #include <orion/commctl/commctl.h>
 #include <errno.h>
 #include <math.h>
@@ -34,7 +35,7 @@ typedef struct {
     int             model_index, side, scope_index, selected, dragging, drag_changed, dirty, preview_ok;
     const void     *doc_token;
     char            name[PNAME_MAX], folder[PATH_MAXIMUM], spec_path[PATH_MAXIMUM], drawing_path[PATH_MAXIMUM];
-    char            temp_dir[PATH_MAXIMUM], temp_json[PATH_MAXIMUM], temp_drawing[PATH_MAXIMUM], preview_body[PATH_MAXIMUM];
+    char            temp_dir[PATH_MAXIMUM], temp_xml[PATH_MAXIMUM], temp_drawing[PATH_MAXIMUM], preview_body[PATH_MAXIMUM];
     uint8_t        *original;
     size_t          original_size;
     json_t         *root;
@@ -102,79 +103,6 @@ add_axis_point(character_page_t * p, int view, const char *label, json_t * value
 }
 
 static bool
-editor_append(char **out, size_t * used, size_t * cap, const char *s, size_t n)
-{
-    if (*used + n + 1 > *cap) {
-        size_t          c = *cap ? *cap : 1024;
-        while (c < *used + n + 1)
-            c *= 2;
-        char           *v = realloc(*out, c);
-        if (!v)
-            return false;
-        *out = v;
-        *cap = c;
-    }
-    memcpy(*out + *used, s, n);
-    *used += n;
-    (*out)[*used] = 0;
-    return true;
-}
-static bool
-json_write_value(const json_t * v, char **out, size_t * used, size_t * cap)
-{
-    char            b[64];
-    if (!v)
-        return editor_append(out, used, cap, "null", 4);
-    switch (v->kind) {
-    case JSON_NULL:
-        return editor_append(out, used, cap, "null", 4);
-    case JSON_BOOL:
-        return editor_append(out, used, cap, v->number ? "true" : "false", v->number ? 4 : 5);
-    case JSON_NUMBER:{
-            int             n = snprintf(b, sizeof(b), "%.17g", v->number);
-            return n > 0 && editor_append(out, used, cap, b, (size_t) n);
-        }
-    case JSON_STRING:
-        if (!editor_append(out, used, cap, "\"", 1))
-            return false;
-        for (const unsigned char *s = (const unsigned char *)v->string; *s; s++) {
-            if (*s == '"' || *s == '\\') {
-                char            e[2] = {'\\', (char)*s};
-                if (!editor_append(out, used, cap, e, 2))
-                    return false;
-            } else if (*s < 0x20) {
-                int             n = snprintf(b, sizeof(b), "\\u%04x", *s);
-                if (!editor_append(out, used, cap, b, (size_t) n))
-                    return false;
-            } else if (!editor_append(out, used, cap, (const char *)s, 1))
-                return false;
-        }
-        return editor_append(out, used, cap, "\"", 1);
-    case JSON_ARRAY:
-    case JSON_OBJECT:{
-            bool            obj = v->kind == JSON_OBJECT;
-            char            open = obj ? '{' : '[', close = obj ? '}' : ']';
-            if (!editor_append(out, used, cap, &open, 1))
-                return false;
-            int             i = 0;
-            for (const json_t * c = v->first; c; c = c->next, i++) {
-                if (i && !editor_append(out, used, cap, ",", 1))
-                    return false;
-                if (obj) {
-                    json_t          key = {.kind = JSON_STRING,.string = c->key};
-                    if (!json_write_value(&key, out, used, cap) || !editor_append(out, used, cap, ":", 1))
-                        return false;
-                }
-                if (!json_write_value(c, out, used, cap))
-                    return false;
-            }
-            return editor_append(out, used, cap, &close, 1);
-        }
-    }
-    return false;
-}
-
-static bool
 atomic_spec_write(const char *folder, const char *name, const uint8_t * bytes, size_t size, mode_t mode)
 {
     char            path[PATH_MAXIMUM];
@@ -199,7 +127,7 @@ atomic_spec_write(const char *folder, const char *name, const uint8_t * bytes, s
     if (close(fd))
         good = false;
     char            full[PATH_MAXIMUM];
-    if (snprintf(full, sizeof(full), "%s/%s.json", folder, name) >= (int)sizeof(full))
+    if (snprintf(full, sizeof(full), "%s/%s.xml", folder, name) >= (int)sizeof(full))
         good = false;
     if (good && rename(path, full))
         good = false;
@@ -219,10 +147,10 @@ static void
 free_preview(character_page_t * p)
 {
     if (p->temp_dir[0]) {
-        unlink(p->temp_json);
+        unlink(p->temp_xml);
         unlink(p->temp_drawing);
         rmdir(p->temp_dir);
-        p->temp_dir[0] = p->temp_json[0] = p->temp_drawing[0] = 0;
+        p->temp_dir[0] = p->temp_xml[0] = p->temp_drawing[0] = 0;
     }
 }
 static bool     page_model_matches(character_page_t * p);
@@ -232,21 +160,18 @@ preview(character_page_t * p)
 {
     if (p->model_index < 0 || !p->root)
         return false;
-    char           *json = NULL;
-    size_t          used = 0, cap = 0;
-    if (!json_write_value(p->root, &json, &used, &cap)) {
-        free(json);
-        return false;
-    }
-    FILE           *f = fopen(p->temp_json, "wb");
+    size_t used = 0;
+    char *xml = spec_xml_write(p->root, &used);
+    if (!xml) return false;
+    FILE           *f = fopen(p->temp_xml, "wb");
     if (!f) {
-        free(json);
+        free(xml);
         return false;
     }
-    bool            good = fwrite(json, 1, used, f) == used && fflush(f) == 0;
+    bool            good = fwrite(xml, 1, used, f) == used && fflush(f) == 0;
     if (fclose(f))
         good = false;
-    free(json);
+    free(xml);
     if (!good)
         return false;
     const char     *attrs[] = {"characters", "character", "body"};
@@ -297,7 +222,7 @@ setup_model(character_page_t * p, int model)
     char folder_resolved[PATH_MAXIMUM];
     if (realpath(p->folder, folder_resolved))
         snprintf(p->folder, sizeof(p->folder), "%s", folder_resolved);
-    if (snprintf(p->spec_path, sizeof(p->spec_path), "%s/%s.json", p->folder, p->name) >= (int)sizeof(p->spec_path) ||
+    if (snprintf(p->spec_path, sizeof(p->spec_path), "%s/%s.xml", p->folder, p->name) >= (int)sizeof(p->spec_path) ||
         snprintf(p->drawing_path, sizeof(p->drawing_path), "%s/%s.jpg", p->folder, p->name) >= (int)sizeof(p->drawing_path))
         return false;
     char            error[CHARACTER_ERROR];
@@ -365,7 +290,7 @@ setup_model(character_page_t * p, int model)
         return false;
     }
     snprintf(p->temp_dir, sizeof(p->temp_dir), "%s", dir);
-    snprintf(p->temp_json, sizeof(p->temp_json), "%s/%s.json", dir, p->name);
+    snprintf(p->temp_xml, sizeof(p->temp_xml), "%s/%s.xml", dir, p->name);
     snprintf(p->temp_drawing, sizeof(p->temp_drawing), "%s/%s.jpg", dir, p->name);
     if (symlink(p->drawing_path, p->temp_drawing)) {
         free_preview(p);
@@ -581,12 +506,9 @@ save_spec(character_page_t * p)
         return false;
     }
     problems_free(&problems);
-    char           *data = NULL;
-    size_t          used = 0, cap = 0;
-    if (!json_write_value(p->root, &data, &used, &cap)) {
-        free(data);
-        return false;
-    }
+    size_t used = 0;
+    char *data = spec_xml_write(p->root, &used);
+    if (!data) return false;
     struct stat     st;
     if (stat(p->spec_path, &st)) {
         free(data);
@@ -691,7 +613,8 @@ drag_point(character_page_t * p, int x, int y)
 }
 
 static result_t canvas_proc(window_t * win, uint32_t msg, uint32_t wp, void *lp){
-    character_page_t *p = win->userdata;
+    character_page_t *p = win->parent ? win->parent->userdata : NULL;
+    if (!p) return false;
     (void)lp;
     if (msg == evPaint) {
         canvas_paint(win, p);
