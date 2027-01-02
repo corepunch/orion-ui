@@ -249,7 +249,7 @@ int allocate_mapside_textures(void) {
   }
   
   const char *wall = strife ? "BRKBRN02" : !strcmp(thing_catalog_name(), "Hexen") ? "CASTLE07" : "ASHWALL2";
-  if (get_texture(wall)) set_selected_texture(wall);
+  if (find_texture(texture_cache, wall)) set_selected_texture(wall);
 
   return texture_cache->num_textures;
 }
@@ -411,7 +411,7 @@ int allocate_flat_textures(void) {
   
   
   if (flat_cache->num_textures) {
-    const mapside_texture_t *wood = get_flat_texture("F_WOOD01");
+    const mapside_texture_t *wood = find_texture(flat_cache, "F_WOOD01");
     set_selected_flat_texture(wood ? wood->name : flat_cache->textures->name);
   }
   
