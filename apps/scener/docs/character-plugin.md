@@ -43,6 +43,19 @@ The common body file holds the bare garments, skeleton, takes and generic profil
 
 Specifications and drawings stay in basemesh. No name or size of a character belongs in this code.
 
+## Working folder
+
+The Harbor District cast lives outside Git in `~/Documents/HarborCharacters`. Nothing there has history, so back it up yourself.
+
+| Folder | Holds |
+|---|---|
+| `characters/` | sources: `NAME.json`, `NAME.jpg`, prompts and studies |
+| `build/characters/base.bin` | the common body, where the plugin looks for it by default |
+| `build/meshes/NAME/` | `NAME.glb` with its review pages and build stamp |
+| `build/packs/` | animated packs that the Harbor District build picks up |
+
+`make -j4 character-meshes` rebuilds the meshes whose specification, drawing, common body or tools changed. Set `CHARACTER_HOME` to use another folder; its path may not contain spaces. Scenes can set `characters` to the absolute path of `characters/`.
+
 ## Native authoring and exports
 
 Build the native tools with the Make targets `character-draft`, `character-rig`, `character-export`, and `character-measurements`. The draft CLI is:
