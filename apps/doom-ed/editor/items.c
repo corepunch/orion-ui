@@ -1,5 +1,6 @@
 #include <editor/editor.h>
 #include <editor/items.h>
+#include <editor/tool_art.h>
 #include <mapview/sprites.h>
 #include <orion/user/svg_icon_loader.h>
 #include <ctype.h>
@@ -101,10 +102,36 @@ static void draw_picture(int texture, int width, int height, irect16_t box) {
   draw_rect(texture, R(box.x + (box.w - w) / 2, box.y + (box.h - h) / 2, w, h));
 }
 
+uint32_t create_pixel_picture(const char *const *rows, int size, const char *colors, const uint32_t *palette) {
+  uint8_t rgba[32 * 32][4] = {0};
+  if (size > 32) return 0;
+  for (int i = 0; i < size * size; i++) {
+    char letter = rows[i / size][i % size];
+    const char *color = letter ? strchr(colors, letter) : NULL;
+    if (!color) continue;
+    uint32_t c = palette[color - colors];
+    rgba[i][0] = c >> 16;
+    rgba[i][1] = c >> 8;
+    rgba[i][2] = c;
+    rgba[i][3] = 255;
+  }
+  GLuint texture;
+  R_GpuGenTextures(1, &texture);
+  R_GpuBindTexture(GL_TEXTURE_2D, texture);
+  R_GpuTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+  R_GpuTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+  R_GpuTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, size, size, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+  return texture;
+}
+
+static GLuint tool_textures[ARRAY_LEN(tool_art)];
+
+void cleanup_items(void) {
+  R_GpuDeleteTextures(ARRAY_LEN(tool_textures), tool_textures);
+  memset(tool_textures, 0, sizeof(tool_textures));
+}
+
 void draw_item(const item_t *item, irect16_t box, uint32_t ink) {
-  static const char *const icons[] = {
-    [ItemRoom] = "square", [ItemDoor] = "log-in", [ItemCorners] = "design-pencil", [ItemThing] = "cube"
-  };
   const char *name = item->kind == ItemThing ? thing_sprite_name(item->type) : NULL;
   sprite_t *sprite = name ? find_sprite(name) : NULL;
   const mapside_texture_t *picture = item->kind == ItemWall ? get_texture(item->name) :
@@ -113,9 +140,13 @@ void draw_item(const item_t *item, irect16_t box, uint32_t ink) {
     draw_picture(sprite_texture(sprite), sprite->width, sprite->height, box);
   } else if (picture) {
     draw_picture(picture->texture, picture->width, picture->height, box);
-  } else if (item->kind < ARRAY_LEN(icons) && icons[item->kind]) {
+  } else if (item->kind >= ItemRoom && item->kind <= ItemCorners) {
+    GLuint *texture = &tool_textures[item->kind];
+    if (!*texture) *texture = create_pixel_picture(tool_art[item->kind], TOOL_ART_SIZE, tool_colors, tool_palette);
+    draw_picture(*texture, TOOL_ART_SIZE, TOOL_ART_SIZE, box);
+  } else if (item->kind == ItemThing) {   // An object without a sprite
     sysicon_resolved_t icon;
-    if (sysicon_resolve_size(icons[item->kind], 24, &icon))
+    if (sysicon_resolve_size("cube", 24, &icon))
       draw_sprite_region(icon.tex, R(box.x + (box.w - 24) / 2, box.y + (box.h - 24) / 2, 24, 24),
                          UV_RECT(icon.u0, icon.v0, icon.u1, icon.v1), ink, 0);
   }

@@ -4,6 +4,7 @@
 
 #include <editor/editor.h>
 #include <editor/items.h>
+#include <editor/workspace.h>
 #include <mapview/sprites.h>
 
 #define SNAP_SIZE 10
@@ -88,7 +89,7 @@ void set_selection_mode(editor_state_t *editor, int mode) {
 void activate_map(game_t *game) {
   if (g_game == game) return;
   g_game = game;
-  attach_hud(game);
+  sync_workspace();
 }
 
 static void editor_reset_input(game_t *game) {
@@ -193,43 +194,50 @@ void delete_selection(game_t *game) {
   clear_selection(editor);
 }
 
+// The player starts where the mouse points in Plan.
+static void put_player(game_t *game) {
+  editor_state_t *editor = &game->state;
+  vec2 world;
+  get_mouse_position(editor->window, editor->cursor, get_editor_mvp(editor), world);
+  game->player.x = world[0];
+  game->player.y = world[1];
+}
+
+// Undo and redo keep the selection while it still names the same object.
+static void step_history(game_t *game, bool (*step)(game_t *)) {
+  const map_data_t *map = &game->map;
+  editor_selection_t selected = game->state.selected;
+  int counts[] = {map->num_vertices, map->num_linedefs, map->num_sectors, map->num_things};
+  if (!step(game)) return;
+  if (counts[0] == map->num_vertices && counts[1] == map->num_linedefs &&
+      counts[2] == map->num_sectors && counts[3] == map->num_things) game->state.selected = selected;
+}
+
 void editor_command(game_t *game, editor_command_t command) {
   if (!game) return;
+  bool plan = game->state.window->proc == win_editor;
   if (command == CommandPlay) {
-    if (game->state.window->proc == win_editor) editor_reset_input(game);
+    if (plan) editor_reset_input(game);
     if (game->playing) stop_play(game);
     else start_play(game);
     return;
   }
   if (game->playing) return;
-  if (game->state.window->proc == win_editor) editor_reset_input(game);
+  if (plan) editor_reset_input(game);
   switch (command) {
-    case CommandUndo: if (undo_edit(game)) clear_selection(&game->state); break;
-    case CommandRedo: if (redo_edit(game)) clear_selection(&game->state); break;
-    case CommandDelete: delete_selection(game); break;
+    case CommandUndo: step_history(game, undo_edit); break;
+    case CommandRedo: step_history(game, redo_edit); break;
+    case CommandDelete:
+      // Build deletes the object under the crosshair.
+      if (!plan && game->aim.thing < 0) break;
+      if (!plan) select_object(&game->state, ObjTypeThing, game->aim.thing);
+      delete_selection(game);
+      break;
+    case CommandStart: if (plan) put_player(game); break;
+    case CommandGrid: if (plan) game->state.grid_size = game->state.grid_size >= 128 ? 8 : game->state.grid_size * 2; break;
     default: break;
   }
   invalidate_window(game->state.window);
-}
-
-// Keys that work in both views. While playing, only Play itself and the files answer.
-bool editor_shortcut(game_t *game, uint32_t key) {
-  bool shift = (ui_get_mod_state() & AX_MOD_SHIFT) != 0;
-  if (ui_get_mod_state() & (AX_MOD_CTRL | AX_MOD_CMD)) {
-    switch (key) {
-      case AX_KEY_Z: editor_command(game, shift ? CommandRedo : CommandUndo); return true;
-      case AX_KEY_Y: editor_command(game, CommandRedo); return true;
-      case AX_KEY_S: free_mouse(game); save_world_dialog(game->state.window, shift); return true;
-      case AX_KEY_O: free_mouse(game); open_world_dialog(game->state.window); return true;
-      case AX_KEY_N: free_mouse(game); new_map(); return true;
-      default: return false;
-    }
-  }
-  if (key == AX_KEY_F5) { editor_command(game, CommandPlay); return true; }
-  if (game->playing) return false;
-  if (key >= AX_KEY_1 && key <= AX_KEY_9) { hold_slot(game, key - AX_KEY_1); return true; }
-  if (key == AX_KEY_E) { show_all_items(game); return true; }
-  return false;
 }
 
 static void hover_sector(game_t *const *game, editor_selection_t *hover, float *world_1) {
@@ -323,12 +331,12 @@ void destroy_world(game_t *game) {
 
 static void draw_plan_hint(window_t *win, const editor_state_t *editor) {
   static const char *const hints[EditModeCount] = {
-    [EditModeSelect] = "Click: select.   Drag an object to move it.   Right click: settings.   Scroll: zoom.",
-    [EditModeRoom] = "Drag to draw a room.   Right click: settings.   Scroll: zoom.",
+    [EditModeSelect] = "Click: select.   Drag: move an object.   Space: player start.   Scroll: zoom.",
+    [EditModeRoom] = "Drag to draw a room.   G: grid size.   Ctrl+drag: move the view.",
     [EditModeDoor] = "Click a wall between two rooms to make a door.",
-    [EditModeVertices] = "Click to draw walls from corner to corner.   Drag a corner with the right button to move it.",
+    [EditModeVertices] = "Click from corner to corner.   Right drag: move a corner.",
     [EditModeFloors] = "Click a room to cover its floor.   Right click: settings.",
-    [EditModeThings] = "Click to put the object here.   Drag an object to move it.   Right click: settings.",
+    [EditModeThings] = "Click: put it here.   Drag: move an object.   Right click: settings.",
   };
   const char *text = ui_tr(held_item()->kind == ItemWall ? "Click a room to cover its walls.   Right click: settings." : hints[editor->sel_mode]);
   int width = text_strwidth("Text", text) + 24, x = (get_client_rect(win).w - width) / 2;
@@ -385,17 +393,16 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
       // Fall through when the map is activated by its title bar.
     case evSetFocus:
       activate_map(game);
+      edit_end_merge(game);
       return true;
-    case evDisplayChange: {
-      irect16_t frame = map_frame();
-      resize_window(win, frame.w, frame.h);
+    case evClose:
+      close_world(game);
       return true;
-    }
     case evDestroy:
       if (g_game == game) {
         game_t *next = NULL;
         for (window_t *w = g_ui_runtime.windows; w; w = w->next) {
-          if (w != win && (w->proc == win_editor || w->proc == win_game)) next = w->userdata;
+          if (w != win && is_world_window(w)) next = w->userdata;
         }
         activate_map(next);
       }
@@ -408,7 +415,7 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
       draw_editor(win, &game->map, editor, &game->player);
       R_GpuEndScene(&scene);
       draw_plan_hint(win, editor);
-      sync_hud(game);
+      post_workspace_sync();
       return true;
     }
     case evMouseMove:
@@ -638,7 +645,6 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
       editor_reset_input(game);
       return true;
     case evKeyDown:
-      if (editor_shortcut(game, wparam)) return true;
       switch (wparam) {
         case AX_KEY_W:
         case AX_KEY_UPARROW:
@@ -673,33 +679,10 @@ result_t win_editor(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) 
           }
           invalidate_window(win);
           return true;
-        case AX_KEY_DEL:
-        case AX_KEY_BACKSPACE:
-          editor_command(game, CommandDelete);
-          return true;
-        case AX_KEY_G:
-          // Toggle grid size (8, 16, 32, 64, 128)
-          editor->grid_size *= 2;
-          if (editor->grid_size > 128) editor->grid_size = 8;
-          invalidate_window(win);
-          return true;
-        case AX_KEY_SPACE: {
-          mat4 mvp = get_editor_mvp(editor);
-          vec2 world;
-          get_mouse_position(win, editor->cursor, mvp, world);
-          game->player.x = world[0];
-          game->player.y = world[1];
-          invalidate_window(win);
-          return true;
-        }
         case AX_KEY_CTRL:
           // Hold Ctrl to enable camera pan mode (replaces former Command/Super key;
           // platform API has no AX_KEY_CMD key code — CMD is modifier-only)
           editor->move_camera = 1;
-          return true;
-        case AX_KEY_TAB:
-          editor_reset_input(game);
-          show_build(game);
           return true;
       }
       break;

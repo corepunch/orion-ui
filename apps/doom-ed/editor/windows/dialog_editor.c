@@ -199,6 +199,7 @@ void edit_inventory_script(game_t *game) {
       WINDOW_DIALOG | WINDOW_NOTRAYBUTTON, script_proc, &editor) == 1) {
     game_script_free(game->item_script);
     game->item_script = NULL;
+    game->inventory_changed = true;
   }
 }
 

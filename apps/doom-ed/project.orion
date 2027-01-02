@@ -8,18 +8,8 @@
     </database>
   </databases>
   <forms>
-    <form name="menu" title="Menu" width="300" height="440" padding="10" spacing="6">
-      <ComboBox name="worlds" tooltip="Worlds that are open now" />
-      <StackView orientation="horizontal" spacing="6">
-        <Button name="new_world" text="New" tooltip="Draw a new world (Ctrl+N)" flags="WINDOW_FLEXSPACE" />
-        <Button name="open_world" text="Open…" tooltip="Open a saved world (Ctrl+O)" flags="WINDOW_FLEXSPACE" />
-      </StackView>
-      <StackView orientation="horizontal" spacing="6">
-        <Button name="save_world" text="Save" tooltip="Save this world (Ctrl+S)" flags="WINDOW_FLEXSPACE" />
-        <Button name="save_as" text="Save as…" tooltip="Save a separate copy (Ctrl+Shift+S)" flags="WINDOW_FLEXSPACE" />
-      </StackView>
-      <Button name="inventory" text="Inventory Lua…" tooltip="Edit what happens when the player uses food" />
-      <Label name="about" text="Start from a map in the game:" />
+    <form name="game_maps" title="Open Game Map" width="300" height="400" padding="10" spacing="6">
+      <Label name="about" text="Click a map to open it." />
       <TableView name="maps" source="wad.maps" activate="click" column-titles="false" flags="notitle,vscroll,flexspace">
         <Column field="marker" title="Map" width="0"/>
       </TableView>

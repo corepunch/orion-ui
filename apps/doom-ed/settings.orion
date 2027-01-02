@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <orion version="1" name="settings" title="Doom Ed Settings" root="apps/doom-ed">
   <forms>
+    <form name="nothing" title="Inspector" width="320" padding="8" spacing="6">
+      <Label name="title" font="heading" text="Nothing selected" />
+      <Label name="select" text="Click a room, a wall, a corner or an object." />
+      <Label name="hand" text="Press Esc first when an item is in hand." />
+    </form>
+
     <form name="corner" title="Corner" width="300" padding="8" spacing="6">
+      <Label name="heading" font="heading" text="Corner" />
       <GridView name="gridview_1" padding="0" spacing="4">
         <Column name="column_1" width="auto">
           <Label name="label_1" text="Vertex:" />
@@ -22,6 +29,7 @@
     </form>
 
     <form name="room" title="Room" width="300" padding="8" spacing="6">
+      <Label name="heading" font="heading" text="Room" />
       <GridView name="gridview_2" padding="0" spacing="4">
         <Column name="column_2" width="auto">
           <Label name="label_5" text="Brightness (0 to 255):" />
@@ -46,6 +54,7 @@
     </form>
 
     <form name="thing" title="Object" width="320" padding="6" spacing="3">
+      <Label name="heading" font="heading" text="Object" />
       <GridView name="gridview_3" padding="0" spacing="4">
         <Column name="column_3" width="auto">
           <Label name="label_8" text="Type:" />
@@ -91,6 +100,7 @@
     </form>
 
     <form name="wall" title="Wall" width="320" padding="6" spacing="3">
+      <Label name="heading" font="heading" text="Wall" />
       <GridView name="gridview_4" padding="0" spacing="4">
         <Column name="column_4" width="auto">
           <Label name="label_12" text="Line:" />

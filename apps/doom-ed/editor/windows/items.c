@@ -1,9 +1,11 @@
 #include <editor/editor.h>
 #include <editor/items.h>
+#include <editor/workspace.h>
 #include <apps/doom-ed/items.h>
+#include <orion/user/dock.h>
 #include <ctype.h>
 
-enum { TILE_WIDTH = 92, TILE_PICTURE = 56, TILE_LABEL = 30, TILE_HEIGHT = TILE_PICTURE + TILE_LABEL + 4, MAX_ITEMS = 4096 };
+enum { TILE_WIDTH = 92, TILE_PICTURE = 56, TILE_LABEL = 30, TILE_HEIGHT = TILE_PICTURE + TILE_LABEL + 4, MAX_ITEMS = 4096, ITEM_LIST_WIDTH = 236 };
 
 // Groups of the three game catalogs, in the order a child would look for them.
 static const struct { const char *name, *groups; item_kind_t picture; } categories[] = {
@@ -14,6 +16,7 @@ static const struct { const char *name, *groups; item_kind_t picture; } categori
 
 typedef struct {
   pick_t pick;
+  bool docked;          // The item list of Plan stays open and puts items in the hand
   item_t *chosen;
   item_t *items;        // Everything that fits the filters
   int count, selected;
@@ -62,10 +65,27 @@ static void add_category(picker_t *picker, int index, const char *search) {
   }
 }
 
+static window_t *item_list;
+static result_t win_items(window_t *win, uint32_t msg, uint32_t wparam, void *lparam);
+
+// The form around a grid. A docked one is not the root window.
+static window_t *item_form(window_t *win) {
+  while (win && win->proc != win_items) win = win->parent;
+  return win;
+}
+
+static int find_item(const picker_t *picker, const item_t *item) {
+  for (int i = 0; i < picker->count; i++)
+    if (same_item(&picker->items[i], item)) return i;
+  return -1;
+}
+
 static void describe(window_t *win) {
   const picker_t *picker = win->userdata;
   char label[64] = "", text[96];
-  if (picker->selected < picker->count) {
+  if (picker->count && picker->selected < 0) {
+    snprintf(text, sizeof(text), "%s", ui_tr("Click an item to use it."));
+  } else if (picker->selected < picker->count) {
     const item_t *item = &picker->items[picker->selected];
     item_label(item, label, sizeof(label));
     const char *code = item->kind == ItemThing ? "" : item_code(item);
@@ -81,6 +101,7 @@ static void refill(window_t *win) {
   window_t *grid = get_window_item(win, ID_ALL_GRID);
   picker->count = picker->selected = 0;
   add_category(picker, picker->shown[picker->category], get_window_item(win, ID_ALL_SEARCH)->title);
+  if (picker->docked) picker->selected = find_item(picker, held_item());
   window_set_scroll_content(grid, 0, 0, R(0, 0, 0, 0), R(0, 0, 0, 0));
   send_message(grid, evVScroll, 0, NULL);
   invalidate_window(grid);
@@ -117,24 +138,30 @@ static int tile_at(const picker_t *picker, irect16_t client, uint32_t point) {
 }
 
 static void select_tile(window_t *grid, int index) {
-  picker_t *picker = get_root_window(grid)->userdata;
+  picker_t *picker = item_form(grid)->userdata;
   index = MAX(0, MIN(picker->count - 1, index));
   if (index == picker->selected) return;
   picker->selected = index;
   invalidate_window(grid);
-  describe(get_root_window(grid));
+  describe(item_form(grid));
 }
 
 static result_t choose_tile(window_t *grid) {
-  picker_t *picker = get_root_window(grid)->userdata;
-  if (picker->selected >= picker->count) return false;
+  picker_t *picker = item_form(grid)->userdata;
+  if (picker->selected < 0 || picker->selected >= picker->count) return false;
+  if (picker->docked) {
+    if (!g_game) return false;
+    take_item(g_game, &picker->items[picker->selected]);
+    sync_workspace();
+    return true;
+  }
   *picker->chosen = picker->items[picker->selected];
-  end_dialog(get_root_window(grid), 1);
+  end_dialog(item_form(grid), 1);
   return true;
 }
 
 result_t win_item_grid(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
-  picker_t *picker = get_root_window(win)->userdata;
+  picker_t *picker = item_form(win) ? item_form(win)->userdata : NULL;
   irect16_t client = get_client_rect(win);
   int columns = grid_columns(client.w);
   switch (msg) {
@@ -159,7 +186,7 @@ result_t win_item_grid(window_t *win, uint32_t msg, uint32_t wparam, void *lpara
       }
       return true;
     case evMouseMove: {
-      int index = picker ? tile_at(picker, client, wparam) : -1;
+      int index = picker && !picker->docked ? tile_at(picker, client, wparam) : -1;
       if (index >= 0) select_tile(win, index);
       return true;
     }
@@ -173,7 +200,7 @@ result_t win_item_grid(window_t *win, uint32_t msg, uint32_t wparam, void *lpara
       if (!picker) return false;
       if (wparam >= AX_KEY_1 && wparam <= AX_KEY_9 && picker->pick == PickAny && picker->selected < picker->count) {
         g_hotbar.slots[wparam - AX_KEY_1] = picker->items[picker->selected];
-        sync_hud(g_game);
+        sync_workspace();
         return true;
       }
       switch (wparam) {
@@ -183,7 +210,7 @@ result_t win_item_grid(window_t *win, uint32_t msg, uint32_t wparam, void *lpara
         case AX_KEY_DOWNARROW: select_tile(win, picker->selected + columns); break;
         case AX_KEY_ENTER:
         case AX_KEY_SPACE: return choose_tile(win);
-        case AX_KEY_E: end_dialog(get_root_window(win), 0); return true;
+        case AX_KEY_E: end_dialog(item_form(win), 0); return true;
         default: return false;
       }
       window_ensure_rect_visible(win, tile_rect(picker->selected, columns, client.w), SB_VERT);
@@ -192,11 +219,18 @@ result_t win_item_grid(window_t *win, uint32_t msg, uint32_t wparam, void *lpara
   return false;
 }
 
+static void focus_items(window_t *win) {
+  const picker_t *picker = win->userdata;
+  if (!picker->docked) set_focus(get_window_item(win, ID_ALL_GRID));
+  else if (g_game) set_focus(g_game->state.window);
+}
+
 static result_t win_items(window_t *win, uint32_t msg, uint32_t wparam, void *lparam) {
   picker_t *picker = win->userdata;
   switch (msg) {
     case evCreate: {
       win->userdata = picker = lparam;
+      window_t *group = get_window_item(win, ID_ALL_GROUP);
       char names[256] = "";
       for (int i = 0; i < (int)ARRAY_LEN(categories); i++) {
         picker->count = 0;
@@ -205,24 +239,42 @@ static result_t win_items(window_t *win, uint32_t msg, uint32_t wparam, void *lp
         picker->shown[picker->num_shown++] = i;
         size_t used = strlen(names);
         snprintf(names + used, sizeof(names) - used, used ? "|%s" : "%s", ui_tr(categories[i].name));
+        send_message(group, cbAddString, 0, (void *)ui_tr(categories[i].name));
       }
+      send_message(group, cbSetCurrentSelection, 0, NULL);
+      const uint32_t popup_only[] = {ID_ALL_CATEGORY, ID_ALL_HELP, ID_ALL_CLOSE};
+      if (!picker->docked) show_window(group, false);
+      else for (size_t i = 0; i < ARRAY_LEN(popup_only); i++) show_window(get_window_item(win, popup_only[i]), false);
       send_message(get_window_item(win, ID_ALL_CATEGORY), sgSetSegments, 0, names);
       send_message(get_window_item(win, ID_ALL_CATEGORY), sgSetSelection, 0, NULL);
       if (picker->pick != PickAny)
         set_window_item_text(win, ID_ALL_HELP, "%s", ui_tr("Click to use it."));
       refill(win);
-      set_focus(get_window_item(win, ID_ALL_GRID));
+      if (picker->docked) get_window_item(win, ID_ALL_GRID)->flags |= WINDOW_NOFOCUS;   // The map keeps the keyboard.
+      else set_focus(get_window_item(win, ID_ALL_GRID));
       return true;
     }
+    case evDestroy:
+      if (picker && picker->docked) {
+        free(picker->items);
+        free(picker);
+        win->userdata = NULL;
+      }
+      return false;
     case evCommand:
       switch (wparam) {
         case MAKEDWORD(ID_ALL_CLOSE, btnClicked): end_dialog(win, 0); return true;
         case MAKEDWORD(ID_ALL_SEARCH, ednChange): refill(win); return true;
-        case MAKEDWORD(ID_ALL_SEARCH, edUpdate): set_focus(get_window_item(win, ID_ALL_GRID)); return true;
+        case MAKEDWORD(ID_ALL_SEARCH, edUpdate): focus_items(win); return true;
+        case MAKEDWORD(ID_ALL_GROUP, cbSelectionChange):
+          picker->category = MAX(0, (int)send_message(lparam, cbGetCurrentSelection, 0, NULL));
+          refill(win);
+          focus_items(win);
+          return true;
         case MAKEDWORD(ID_ALL_CATEGORY, sgnSelChange):
           picker->category = MAX(0, (int)send_message(lparam, sgGetSelection, 0, NULL));
           refill(win);
-          set_focus(get_window_item(win, ID_ALL_GRID));
+          focus_items(win);
           return true;
       }
       return false;
@@ -237,6 +289,30 @@ bool choose_item(window_t *owner, pick_t pick, item_t *item) {
                                              win_items, &picker);
   free(picker.items);
   return result == 1;
+}
+
+bool create_palette(window_t *frame) {
+  picker_t *picker = calloc(1, sizeof(*picker));
+  if (!picker || !(picker->items = malloc(MAX_ITEMS * sizeof(item_t)))) {
+    free(picker);
+    return false;
+  }
+  picker->docked = true;
+  form_def_t form = items_all_form;
+  form.width = ITEM_LIST_WIDTH;
+  form.flags |= WINDOW_NOTITLE | WINDOW_NORESIZE | WINDOW_NOACTIVATE | WINDOW_HIDDEN;
+  item_list = create_window_from_form(&form, 0, 0, frame, win_items, frame->hinstance, picker);
+  if (!item_list) return false;
+  show_window(item_list, false);
+  return dock_window(item_list, DOCK_LEFT, DOCK_EDGE(DOCK_LEFT), DOCK_NOFLOAT | DOCK_RESIZABLE, ITEM_LIST_WIDTH, ITEM_LIST_WIDTH);
+}
+
+void sync_palette(bool visible) {
+  if (!is_window(item_list)) return;
+  picker_t *picker = item_list->userdata;
+  picker->selected = find_item(picker, held_item());
+  describe(item_list);
+  if (window_has_state(item_list, WINDOW_STATE_VISIBLE) != visible) show_window(item_list, visible);
 }
 
 void show_all_items(game_t *game) {

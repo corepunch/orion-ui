@@ -34,10 +34,10 @@ sprites or textures. Object IDs were cross-checked against the
 [Strife data](https://github.com/chocolate-doom/chocolate-doom/blob/master/src/strife/info.c)
 and [actor mappings](https://github.com/ZDoom/gzdoom/blob/master/wadsrc/static/mapinfo/strife.txt).
 
-Choose a map in Menu to open it, or New to draw a world. [Build and
-Plan](#build-plan-and-play) edit it, and F5 plays it. Menu → Save stores the map,
+File → Open Game Map… opens a map, and File → New World starts an empty one. [Build and
+Plan](#build-plan-and-play) edit it, and F5 plays it. File → Save stores the map,
 start and resident Lua in an [.orworld project](docs/worlds/project.md). Reopen
-it with Menu → Open using the same game resources. The editor does not
+it with File → Open World… using the same game resources. The editor does not
 write WADs, run ACS, simulate the original games or play Strife conversations.
 
 Keep commercial files out of Git. The disc copies used for verification are
@@ -51,13 +51,14 @@ files from the old checkout (Akbar30Bill/DOOM_wads,
 
 ## Build, Plan and Play
 
-The world fills the window. The bar at the top holds the menu, the three views
-and undo. The [nine slots](editor/items.c) at the bottom hold what a click does.
+Every world is a window of its own. It fills the workspace until Window → Restore
+or Maximize puts worlds side by side. The toolbar holds the three views, and the
+[nine slots](editor/items.c) at the bottom hold what a click does.
 
 | View | Use |
 | --- | --- |
 | Build | Walk through the world and change what the crosshair points at. Click to look around, Esc to free the mouse. |
-| Plan | Draw rooms and doors and move objects from above. Tab switches between Plan and Build. |
+| Plan | Draw rooms and doors and move objects from above. The item list is docked on the left and the Inspector of the selected object on the right. The View menu hides either one. Tab switches between Plan and Build. |
 | Play | Try the world with F5. Walls, steps and doors work. Tab or F5 stops. |
 
 | Key or button | Use |
@@ -65,8 +66,9 @@ and undo. The [nine slots](editor/items.c) at the bottom hold what a click does.
 | 1 to 9 | Take the item in that slot. The same key puts it away. |
 | E | Choose from all items. Press a number over an item to put it in that slot. |
 | Click | Use the item: cover a wall or floor, put an object down, make a door. With an empty hand, open the settings. |
-| Right click | Settings of a room, wall, corner or object. |
-| Scroll in Build | Raise or lower a floor or ceiling, slide a wall picture, turn an object. |
+| Right click | Settings of a room, wall, corner or object: the Inspector in Plan, a popup in Build. |
+| Scroll in Build | Raise or lower a floor or ceiling, slide a wall picture, turn an object. Hold Shift to slide the picture sideways. |
+| Delete | Remove the selected object in Plan, or the one under the crosshair in Build. |
 | Middle click in Build | Take a copy of what the crosshair points at. |
 | Delete, Backspace | Delete the object in Build, or the selection in Plan. A room takes its objects with it. Outside walls and needed corners stay. |
 | Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z | Undo and redo up to 100 steps for each world. |
@@ -94,7 +96,7 @@ Use **Harvest** on an apple tree to customize its yield. Save the world to keep 
 The [default script](scripts/resident.lua) is embedded at build time.
 
 Press **1** or **2** to select food and **F** to eat. Edit the per-world
-`use(item, fullness)` callback in **Menu → Inventory Lua…**.
+`use(item, fullness)` callback in **World → Inventory Lua…**.
 Set `hunger_seconds` (default 60) and `regrow_seconds` (default 120) in the same script. Zero pauses the corresponding timer. Time passes only in Play. Saving a world preserves elapsed play time.
 See the [inventory tutorial](docs/worlds/inventory.md).
 
@@ -126,14 +128,19 @@ square corners. Use `make doom-ed THEME_doom-ed=modern` for the standard
 application theme. Run `make doom-ed` to return to Classic.
 
 
-[Menu](project.orion) binds a TableView to the transient `wad.maps` table.
-The WAD directory supplies the marker names. Worlds stay open with their own
-camera, selection and history, and Menu switches between them.
+[workspace.orion](workspace.orion) defines the menus, their shortcuts, the toolbar, the
+slots and the small floor plan. [workspace.c](editor/windows/workspace.c) creates the
+application chrome, docks the panes and runs the commands. The chrome owns every world
+window, so a dialog blocks all of them and Quit asks about each unsaved world. Worlds
+keep their own camera, selection and history.
 
-[hud.orion](hud.orion) defines the bar, the slots and the small floor plan, and
-[settings.orion](settings.orion) the settings of a room, wall, corner and object.
-In settings, press Enter or Tab to apply a number. [items.orion](items.orion) is the
-list of all items. It also picks one picture or object type for the settings.
+[settings.orion](settings.orion) holds the settings of a room, wall, corner and object.
+The same forms are docked as the Inspector and open as popups. A number applies while it
+is typed, once it is complete and in range. Enter or Tab brings it into range. Esc in a
+popup cancels its changes. [items.orion](items.orion) is the list of all items, docked in
+Plan or opened with E. It also picks one picture or object type for the settings.
+[tool_art.h](editor/tool_art.h) draws Room, Door and Corners in the style of the sprites.
+[project.orion](project.orion) lists the maps of the WAD from the transient `wad.maps` table.
 [aim.c](editor/aim.c) finds what the crosshair points at from the map geometry.
 
 ## Verification
@@ -172,10 +179,11 @@ references. Backend GPU calls live in Orion's renderer; scene code uses its
    outline and the hint follow the crosshair over floors, walls and objects.
 2. Cover a floor and a wall, scroll the floor, put down an object, copy it with
    the middle button and delete it. Undo every step.
-3. Press Tab. Right-click a room, a line, a corner and an object. Change a number
-   and a picture in each. Check the arguments of a line with a special.
-4. Choose New in Menu. Draw two rooms that touch, add a door, press F5 and walk
-   through it. Open MAP02 from Menu, then return to the new world.
+3. Press Tab. Select a room, a line, a corner and an object. Change a number
+   and a picture of each in the Inspector, then undo. Check the arguments of a line with a special.
+4. Choose File → New World. Draw two rooms that touch, add a door, press F5 and walk
+   through it. Open MAP02, then return to the new world from the Window menu.
+5. Quit and check that it asks about the unsaved world.
 
 ## Removing the old repository
 

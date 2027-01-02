@@ -6,6 +6,8 @@
 #include <mapview/console.h>
 #include <editor/editor.h>
 #include <editor/items.h>
+#include <editor/workspace.h>
+#include <orion/user/svg_icon_loader.h>
 #include <mapview/gamefont.h>
 #include <orion/kernel/kernel.h>
 #include <orion/gem.h>
@@ -52,9 +54,11 @@ static bool init_windows(hinstance_t hinstance) {
   }
   project_db = create_project();
   if (!project_db) return false;
+  char icons[4096];
+  int length = snprintf(icons, sizeof(icons), "%s/../share/doom-ed/icons", ui_get_exe_dir());
+  if (length > 0 && (size_t)length < sizeof(icons)) svg_add_icons_dir(hinstance, icons);
   init_hotbar();
-  create_hud(hinstance);
-  return true;
+  return create_workspace(hinstance);
 }
 
 bool gem_init(int argc, char *argv[], hinstance_t hinstance) {
@@ -136,6 +140,7 @@ void gem_shutdown(void) {
 #ifdef DOOM_ED_LUA
   cleanup_inventory();
 #endif
+  cleanup_items();
   cleanup_things();
   cleanup_sprites();
   if (project_db) {
@@ -150,7 +155,7 @@ void gem_shutdown(void) {
 static int doom_ed_graphics_flags = UI_INIT_DESKTOP;
 #define main doom_ed_graphics_main
 GEM_STANDALONE_MAIN("Doom Editor", doom_ed_graphics_flags,
-                    SCREEN_WIDTH, SCREEN_HEIGHT, NULL, NULL)
+                    SCREEN_WIDTH, SCREEN_HEIGHT, workspace_menubar(), workspace_accelerators())
 
 #undef main
 #ifndef BUILD_AS_GEM

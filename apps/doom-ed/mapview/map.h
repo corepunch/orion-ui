@@ -378,6 +378,8 @@ typedef struct {
   uint32_t hunger_elapsed_ms;
   char *world_path;
   char *inventory_source;
+  bool inventory_changed;   // The script differs from the saved one
+  struct window_s *overview;
   editor_state_t state;
   R_SceneDepth depth;
   struct history_s *history;

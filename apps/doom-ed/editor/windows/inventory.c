@@ -1,5 +1,6 @@
 #ifdef DOOM_ED_LUA
 #include <editor/resident.h>
+#include <editor/items.h>
 #include <mapview/gl_compat.h>
 #include <orion/user/draw.h>
 
@@ -7,7 +8,7 @@ enum { CELL = 62, GAP = 5, ACTION = 138 };
 static GLuint icons[2];
 
 // 16 x 16 pixel art, uploaded once for both the empty and occupied states.
-static const char food[2][16][17] = {
+static const char *const food[2][16] = {
   {
     "        #   ##",
     "       #b##gg#",
@@ -47,30 +48,11 @@ static const char food[2][16][17] = {
 };
 
 static GLuint food_icon(int slot) {
-  if (icons[slot]) return icons[slot];
-  const char *keys = "#bgGrpwodyYa";
   static const uint32_t palette[] = {
     0x271724, 0x824020, 0xa2df42, 0x499135, 0xff4d32, 0xff9281,
     0xffefc6, 0xe22528, 0x981532, 0xffbe55, 0xffe590, 0xd17a31
   };
-  uint8_t rgba[16][16][4] = {0};
-  for (int y = 0; y < 16; y++) {
-    for (int x = 0; x < 16 && food[slot][y][x]; x++) {
-      const char *key = strchr(keys, food[slot][y][x]);
-      if (!key) continue;
-      uint32_t c = palette[key - keys];
-      uint8_t *pixel = rgba[y][x];
-      pixel[0] = c >> 16;
-      pixel[1] = c >> 8;
-      pixel[2] = c;
-      pixel[3] = 255;
-    }
-  }
-  R_GpuGenTextures(1, &icons[slot]);
-  R_GpuBindTexture(GL_TEXTURE_2D, icons[slot]);
-  R_GpuTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-  R_GpuTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-  R_GpuTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 16, 16, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+  if (!icons[slot]) icons[slot] = create_pixel_picture(food[slot], 16, "#bgGrpwodyYa", palette);
   return icons[slot];
 }
 

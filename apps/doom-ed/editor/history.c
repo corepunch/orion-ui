@@ -221,8 +221,14 @@ void keep_gathered(game_t *game) {
   rebuild_map(game);
 }
 
-bool world_changed(const game_t *game) { return game->history && game->history->saved != game->history->undo; }
-void mark_saved(game_t *game) { if (game->history) game->history->saved = game->history->undo; }
+bool world_changed(const game_t *game) {
+  return game->inventory_changed || (game->history && game->history->saved != game->history->undo);
+}
+
+void mark_saved(game_t *game) {
+  game->inventory_changed = false;
+  if (game->history) game->history->saved = game->history->undo;
+}
 
 void edit_end_merge(game_t *game) {
   if (game->history) game->history->tag = 0;
