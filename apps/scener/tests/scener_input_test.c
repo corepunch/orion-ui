@@ -86,7 +86,7 @@ static void test_command_panel_properties_follow_editor_state(void) {
   ASSERT_NOT_NULL(draft);
   ASSERT_NOT_NULL(selection);
   ASSERT_NOT_NULL(box);
-  ASSERT_EQUAL(send_message(tabs, tcGetCount, 0, NULL), 9);   /* the seven built in and two example plugin pages */
+  ASSERT_EQUAL(send_message(tabs, tcGetCount, 0, NULL), 10);   /* the seven built in and three plugin pages */
   ASSERT_EQUAL(send_message(tabs, tcGetSelection, 0, NULL), SCENER_TAB_CREATE);
   ASSERT_FALSE(window_has_state(draft, WINDOW_STATE_VISIBLE));
   ASSERT_FALSE(window_has_state(selection, WINDOW_STATE_VISIBLE));
@@ -398,6 +398,64 @@ static void test_character_preview_uses_temporary_spec(void) {
   scene_free(&doc.scene);
   destroy_window(app.chrome_win);
   test_env_shutdown();
+  PASS();
+}
+
+static window_t *humanoid_control(window_t *page, int index) {
+  window_t *c = page->children;
+  while (c && index--) c = c->next;
+  return c;
+}
+
+static void test_humanoid_page_edits_sections(void) {
+  TEST("scener humanoid page: a slider previews one section, Revert restores it and only Save writes the file");
+  char path[] = "/tmp/scener-humanoid-XXXXXX", scene[256], text[16384] = "", saved[16384] = "";
+  int fd = mkstemp(path);
+  ASSERT_TRUE(fd >= 0);
+  FILE *in = fopen("apps/scener/characters/humanoid/human.xml", "rb"), *out = fdopen(fd, "wb");
+  ASSERT_TRUE(in && out);
+  fwrite(text, 1, fread(text, 1, sizeof(text) - 1, in), out);
+  fclose(in); fclose(out);
+  test_env_init();
+  ui_update_screen_size(1024 * UI_WINDOW_SCALE, 768 * UI_WINDOW_SCALE);
+  scene_doc_t doc = {0};
+  app_state_t app = { .docs = &doc, .active_doc = &doc };
+  g_app = &app;
+  app.chrome_win = create_application_chrome("Scener Test", scener_menubar_proc,
+      kMenus, kNumMenus, scener_toolbar_proc, &scener_application_toolbar, 0);
+  snprintf(scene, sizeof(scene), "<scene><sun dir='0 -1 0'/><model name='a' plugin='humanoid' src='%s'/></scene>", path);
+  ASSERT_TRUE(window_test_load(&doc.scene, scene));
+  app.command_panel_win = create_command_panel_window();
+  ASSERT_TRUE(scener_panels_select("humanoid"));
+  window_t *tabs = get_window_item(app.command_panel_win, ID_COMMAND_PANEL_COMMAND_TABS);
+  window_t *page = (window_t *)send_message(tabs, tcGetPage, (uint32_t)send_message(tabs, tcGetSelection, 0, NULL), NULL);
+  window_t *section = humanoid_control(page, 5), *width = humanoid_control(page, 9), *save = humanoid_control(page, 16), *revert = humanoid_control(page, 17);
+  ASSERT_STR_EQUAL(save->title, "Save");
+  ASSERT_STR_EQUAL(revert->title, "Revert");
+  send_message(section, evKeyDown, AX_KEY_DOWNARROW, NULL);
+  ASSERT_EQUAL(send_message(width, slGetPos, 0, NULL), 355);   /* hips, in millimetres */
+  void *node = scene_model_node(&doc.scene, 0);
+  double before = test_character_mesh_signature(scene_model_content(&doc.scene, node));
+  for (int pass = 0; pass < 2; pass++) {
+    send_message(width, slSetPos, 0, (void *)(intptr_t)480);
+    send_message(page, evCommand, MAKEDWORD(width->id, sliderValueChanged), width);
+    ASSERT_TRUE(fabs(test_character_mesh_signature(scene_model_content(&doc.scene, node)) - before) > 0.001);
+    ASSERT_FALSE(doc.modified);
+    window_t *button = pass ? save : revert;
+    send_message(page, evCommand, MAKEDWORD(button->id, btnClicked), button);
+    in = fopen(path, "rb");
+    saved[fread(saved, 1, sizeof(saved) - 1, in)] = 0;
+    fclose(in);
+    ASSERT_TRUE((strstr(saved, "width=\"48\"") != NULL) == (pass == 1));
+    ASSERT_TRUE((fabs(test_character_mesh_signature(scene_model_content(&doc.scene, node)) - before) > 0.001) == (pass == 1));
+    if (!pass) send_message(section, evKeyDown, AX_KEY_DOWNARROW, NULL);   /* a reload starts at the first section */
+  }
+  ASSERT_TRUE(strstr(saved, "<!-- Centimetres") != NULL);
+  destroy_window(app.command_panel_win); app.command_panel_win = NULL;
+  scene_free(&doc.scene);
+  test_env_shutdown();
+  g_app = NULL;
+  remove(path);
   PASS();
 }
 
@@ -2117,6 +2175,7 @@ int main(void) {
   test_command_panel_properties_follow_editor_state();
   test_plugin_page_edits_models();
   test_character_preview_uses_temporary_spec();
+  test_humanoid_page_edits_sections();
   test_prefab_files_open_as_documents();
   test_device_screen_geometry_and_assets();
   test_cone_normals_follow_slope();

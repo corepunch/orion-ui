@@ -144,7 +144,7 @@ if RENDER:
     shot = ROOT / 'ui.png'
     rc, out = run(box, '--ui-shot', shot, '--panel', 'clips', '--size', '1000x600', panels=both)
     assert rc == 0 and shot.is_file(), out   # the good page still opens, and not one place further on
-    for name, text in dict(b_old='was built for ABI 2', c_orion='another Orion', d_nameless='no id', e_empty='exports no', f_text='cannot load').items():
+    for name, text in dict(b_old='was built for ABI 4', c_orion='another Orion', d_nameless='no id', e_empty='exports no', f_text='cannot load').items():
         assert any(name in line and text in line for line in out.splitlines()), f'{name}: {text}\n{out}'
     assert 'null made no page' in out, out
     rc, out = run(box, '--ui-shot', shot, '--panel', 'null', panels=both)

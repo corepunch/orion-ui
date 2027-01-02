@@ -1,0 +1,9 @@
+<scene ambient="0.22 0.22 0.26" background="0.10 0.11 0.13">
+  <camera name="Three" pos="230 130 420" look="0 88 0" fov="26"/>
+  <camera name="Front" pos="0 90 480" look="0 88 0" fov="24"/>
+  <camera name="Side" pos="480 90 0" look="0 88 0" fov="24"/>
+  <camera name="Back" pos="-180 120 -440" look="0 88 0" fov="26"/>
+  <sun dir="-0.5 -1 -0.8"/>
+  <light pos="-250 180 -350" color="0.7 0.75 0.9"/>
+  <model name="human" plugin="humanoid" src="human.xml"/>
+</scene>

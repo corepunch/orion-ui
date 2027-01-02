@@ -672,6 +672,19 @@ $(SCENER_MODEL_DIR)/%.$(LIB_EXT): $$(wildcard $(APPS)/scener/models/*/%.c) $(APP
 	@printf '%-8s%s\n' MODEL "$@"
 	@$(CC) $(CFLAGS) $(LIB_FLAGS) -o $@ $< -lm
 
+$(SCENER_MODEL_DIR)/model_humanoid.$(LIB_EXT): $(APPS)/scener/models/humanoid/model_humanoid.c $(APPS)/scener/models/humanoid/head.h $(APPS)/scener/model_plugin.h orion/math/math3d.h
+	@mkdir -p $(@D)
+	@printf '%-8s%s\n' MODEL "$@"
+	@$(CC) $(CFLAGS) $(LIB_FLAGS) -o $@ $< -lm $(LIBXML_LIBS)
+
+$(BIN_DIR)/humanoid$(EXE_EXT): $(APPS)/scener/tools/humanoid.c $(wildcard $(APPS)/scener/models/humanoid/*) $(APPS)/scener/model_plugin.h orion/math/math3d.h
+	@mkdir -p $(@D)
+	@printf '%-8s%s\n' BIN "$@"
+	@$(CC) $(CFLAGS) -o $@ $< -lm $(LIBXML_LIBS)
+
+.PHONY: humanoid
+humanoid: $(BIN_DIR)/humanoid$(EXE_EXT)
+
 # The character reads JPEG drawings with the library's own sources, so it stays free of Orion too.
 # Optimised in every build, for it measures the whole drawing.
 CHARACTER_JPEG = $(JPEG_COMPONENTS:%=$(BUILD_DIR)/image-deps/jpeg/%.o)
@@ -764,7 +777,7 @@ character-origin-map-test:
 	@mkdir -p $(BIN_DIR)
 	@$(CC) $(CFLAGS) -O2 -o $(BIN_DIR)/character_origin_map_test$(EXE_EXT) $(APPS)/scener/tools/character/origin_map_test.c
 	@$(BIN_DIR)/character_origin_map_test$(EXE_EXT)
-scener: $(BIN_DIR)/scener$(EXE_EXT) exporters generators models panels
+scener: $(BIN_DIR)/scener$(EXE_EXT) exporters generators models panels humanoid
 
 # Launch localized Ledger demos: make run-ledger-ru / make run-ledger-de.
 # A fresh infobase loads and posts the configuration's original demo documents.

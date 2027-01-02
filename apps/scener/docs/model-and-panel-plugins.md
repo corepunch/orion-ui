@@ -25,6 +25,7 @@ skipped. Everything else still works. The C interfaces are [`model_plugin.h`](..
 Create `models/NAME/model_NAME.c`, include [`model_plugin.h`](../model_plugin.h), and export
 `scener_get_model_plugin`. [`models/box`](../models/box/model_box.c) is the smallest complete one: two joints, an
 image, a part and two clips.
+[`models/humanoid`](humanoid-plugin.md) builds a body from cross-sections in an XML file.
 
 - It uses nothing of Scener or Orion. Shadows, textures, posing and `--export` work as for a glTF file.
 - Read settings with `attribute`. An attribute nobody reads is reported as a mistake in the scene.
