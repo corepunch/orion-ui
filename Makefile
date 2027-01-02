@@ -723,7 +723,7 @@ $(SCENER_PANEL_DIR)/%.$(LIB_EXT): $$(wildcard $(APPS)/scener/panels/*/%.c) $(APP
 	@printf '%-8s%s\n' PANEL "$@"
 	@$(CC) $(CFLAGS) $(LIB_FLAGS) -o $@ $< $(LDFLAGS) $(CORE_LDLIBS) $(PLATFORM_LDFLAGS) $(RPATH_FLAGS) $(LIBS)
 
-.PHONY: models panels character-export character-draft character-rig character-rig-check character-base character-base-check character-measurements character-origin-map-test
+.PHONY: models panels character-meshes character-export character-draft character-rig character-rig-check character-base character-base-check character-measurements character-origin-map-test
 models: $(SCENER_MODEL_LIBS)
 panels: $(SCENER_PANEL_LIBS)
 character-export: $(BIN_DIR)/character_export$(EXE_EXT)
@@ -740,6 +740,22 @@ character-base: $(BIN_DIR)/character_rig$(EXE_EXT)
 	@$(BIN_DIR)/character_rig$(EXE_EXT) --poses "$(CHARACTER_POSES)" --fits "$(CHARACTER_FIT_INPUTS)" --portrait "$(CHARACTER_PORTRAIT)" --layout "$(CHARACTER_LAYOUT)" --characters "$(CHARACTER_DIR)" --character "$(CHARACTER_NAME)" --out "$(CHARACTER_BASE_OUT)"
 character-base-check: character-base $(BIN_DIR)/character_validate$(EXE_EXT)
 	@$(BIN_DIR)/character_validate$(EXE_EXT) base "$(CHARACTER_BASE_OUT)"
+
+# Meshes of the cast, kept outside Git: drawings and specifications in characters/, everything built in build/.
+CHARACTER_HOME ?= $(HOME)/Documents/HarborCharacters
+CHARACTER_MESHES = $(CHARACTER_HOME)/build/meshes
+CHARACTER_BODY = $(CHARACTER_HOME)/build/characters/base.bin
+CHARACTER_MESH_TOOLS = $(addprefix $(BIN_DIR)/character_,$(addsuffix $(EXE_EXT),check export workflow))
+character-meshes: $(CHARACTER_MESH_TOOLS)
+	@names=$$($(BIN_DIR)/character_workflow$(EXE_EXT) list --characters "$(CHARACTER_HOME)/characters") || exit; \
+	$(MAKE) --no-print-directory $$(printf '$(CHARACTER_MESHES)/%s/Build.sha256 ' $$names)
+$(CHARACTER_MESHES)/%/Build.sha256: $(CHARACTER_HOME)/characters/%.json $(CHARACTER_HOME)/characters/%.jpg $(CHARACTER_BODY) $(CHARACTER_MESH_TOOLS)
+	@mkdir -p $(@D)
+	@printf '%-8s%s\n' MESH "$*"
+	@$(BIN_DIR)/character_check$(EXE_EXT) --characters $(CHARACTER_HOME)/characters --body $(CHARACTER_BODY) --out $(CHARACTER_MESHES) $*
+	@$(BIN_DIR)/character_export$(EXE_EXT) --characters $(CHARACTER_HOME)/characters --body $(CHARACTER_BODY) --out $(@D) $*
+	@$(BIN_DIR)/character_workflow$(EXE_EXT) stamp --characters $(CHARACTER_HOME)/characters --body $(CHARACTER_BODY) --out $(CHARACTER_MESHES) $*
+	@$(BIN_DIR)/character_workflow$(EXE_EXT) review --characters $(CHARACTER_HOME)/characters --body $(CHARACTER_BODY) --out $(CHARACTER_MESHES) $*
 
 character-measurements: $(BIN_DIR)/character_measurements$(EXE_EXT)
 character-origin-map-test:
