@@ -60,6 +60,21 @@ static void test_z_order(void) {
   destroy_window(frame); destroy_window(other);
   PASS();
 }
+static void test_sibling_order(void) {
+  TEST("owned windows: raising a document lifts it over its siblings under an always-on-top owner");
+  window_t *frame = owned_test_window("Chrome", WINDOW_ALWAYSONTOP);
+  window_t *first = owned_test_window("First", 0);
+  window_t *second = owned_test_window("Second", 0);
+  ASSERT_TRUE(window_set_owner(first, frame));
+  ASSERT_TRUE(window_set_owner(second, frame));
+  move_to_top(first);
+  ASSERT(z_index(second) < z_index(first), "the first document is raised");
+  move_to_top(second);
+  ASSERT(z_index(first) < z_index(second), "the second document is raised");
+  ASSERT(z_index(frame) < z_index(first), "both stay above their owner");
+  destroy_window(frame);
+  PASS();
+}
 static void test_modal_scope(void) {
   TEST("owner modality: document and assistant input blocked, other applications and nested dialog allowed");
   window_t *frame = owned_test_window("Frame", 0);
@@ -192,6 +207,6 @@ static void test_mdi_tabs(void) {
 }
 int main(void) {
   TEST_START("Owned windows"); test_env_init();
-  test_ownership(); test_z_order(); test_modal_scope(); test_mdi_documents(); test_mdi_placement(); test_mdi_tabs();
+  test_ownership(); test_z_order(); test_sibling_order(); test_modal_scope(); test_mdi_documents(); test_mdi_placement(); test_mdi_tabs();
   test_env_shutdown(); TEST_END();
 }

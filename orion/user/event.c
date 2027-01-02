@@ -344,9 +344,11 @@ void move_to_top(window_t* _win) {
       return;
     }
 
-    if (win->flags & (WINDOW_ALWAYSONTOP | WINDOW_DIALOG)) {
+    if (lifetime_parent || (win->flags & (WINDOW_ALWAYSONTOP | WINDOW_DIALOG))) {
       // Append to absolute tail — globally on top of everything. Standalone
       // apps use hinstance 0, so dialogs must also sort after their palettes.
+      // An owned window goes last among its siblings, even when its owner is
+      // always on top. window_order_owned then puts it back above that owner.
       window_t *tail = *head;
       while (tail->next)
         tail = tail->next;
