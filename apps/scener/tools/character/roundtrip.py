@@ -47,17 +47,21 @@ def check(path):
         for primitive in mesh['primitives']:
             attrs = primitive['attributes']
             positions = doc['accessors'][attrs['POSITION']]['count']
+            if any(name.startswith(('JOINTS_', 'WEIGHTS_')) and name not in ('JOINTS_0', 'WEIGHTS_0') for name in attrs):
+                fail(path, 'skin uses multiple joint or weight streams')
+            for name in ('JOINTS_0', 'WEIGHTS_0'):
+                accessor = doc['accessors'][attrs[name]]
+                if (accessor['type'] != 'VEC4' or accessor['componentType'] != 5121
+                        or accessor.get('normalized', False) is not (name == 'WEIGHTS_0')):
+                    fail(path, f'{name} has invalid skin accessor format')
             joints = read(doc, binary, attrs['JOINTS_0'])
             weights = read(doc, binary, attrs['WEIGHTS_0'])
             if len(joints) != positions or len(weights) != positions:
                 fail(path, 'skin streams do not match POSITION')
             for ids, values in zip(joints, weights):
-                active = [weight for weight in values if weight > 1e-7]
-                if len(active) > 3 or any(not math.isfinite(w) or w < 0 for w in values):
-                    fail(path, 'vertex exceeds three valid influences')
-                if active and abs(sum(active) - 1) > 1e-4:
-                    fail(path, 'skin weights are not normalized')
-                if any(weight > 1e-7 and joint >= joint_count for joint, weight in zip(ids, values)):
+                if sum(values) != 255:
+                    fail(path, 'skin weights do not sum to 255')
+                if any(weight and joint >= joint_count for joint, weight in zip(ids, values)):
                     fail(path, 'active joint index exceeds skin')
             index_count = doc['accessors'][primitive['indices']]['count']
             if index_count % 3:

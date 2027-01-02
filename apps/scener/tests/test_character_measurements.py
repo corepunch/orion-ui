@@ -5,9 +5,11 @@
 
 Needs a C compiler and basemesh's requirements (numpy, Pillow). Runs for every character of basemesh.
 """
-import copy, json, math, os, random, subprocess, sys, tempfile, types, zlib
+import copy, math, os, random, subprocess, sys, tempfile, types, zlib
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from pathlib import Path
+
+from character_spec_xml import write_spec
 
 sys.path.insert(0, os.getcwd())
 sys.dont_write_bytecode = True
@@ -34,7 +36,7 @@ def build(out):
         with ThreadPoolExecutor(4) as pool:
             jpeg = list(pool.map(one, parts))
     define = {'spec': ['-DPART_SPEC'], 'sheet': ['-DPART_SHEET'], 'drawing': ['-DPART_DRAWING']}.get(PART, [])
-    subprocess.run(['cc', '-Wall', '-Wextra', '-Werror', '-Wno-unused-function', *flags, *define, source, *jpeg, '-o', str(out), '-lm'], check=True)
+    subprocess.run(['cc', '-Wall', '-Wextra', '-Werror', '-Wno-unused-function', *flags, *define, source, *jpeg, '-o', str(out), '-lm', *subprocess.check_output(['pkg-config', '--cflags', '--libs', 'libxml-2.0'], text=True).split()], check=True)
 
 
 def flat(*values):
@@ -110,7 +112,7 @@ def varied(folder, names):
         for view in spec['body']['axes']:
             spec['body']['axes'][view] += rng.uniform(-2, 2)
         spec['garment']['shorts'] = {} if i % 3 == 0 else {'varied': 1}
-        (folder/f'{name}Varied.json').write_text(json.dumps(spec))
+        write_spec(folder/f'{name}Varied.xml', spec)
         (folder/f'{name}Varied.jpg').symlink_to(specs.drawing(name))
         out.append(f'{name}Varied')
     return out
@@ -123,7 +125,7 @@ def damaged(tool, folder, names):
     groups = {name: [] for name in names[::5]}
     def keep(source, spec):
         name = f'damaged{sum(map(len, groups.values()))}'
-        (folder/f'{name}.json').write_text(json.dumps(spec))
+        write_spec(folder/f'{name}.xml', spec)
         (folder/f'{name}.jpg').symlink_to(specs.drawing(source))
         groups[source].append(name)
     def places(at, way=()):
@@ -247,7 +249,7 @@ def check_specs(tool, folder):
         specs.FOLDER = folder
         for new in broken(spec):
             name, count = f'broken{count}', count+1
-            (folder/f'{name}.json').write_text(json.dumps(new))
+            write_spec(folder/f'{name}.xml', new)
             (folder/f'{name}.jpg').symlink_to(here/f'{source}.jpg')
             try:
                 specs.load.__wrapped__(name)
@@ -261,8 +263,15 @@ def check_specs(tool, folder):
     for name in want:
         if got.get(name) != want[name]:
             bad.append(f'{name}:\n  Python {want[name]}\n  C      {got.get(name)}')
-    for text in ('', '{', '[1]', '{"a": 1,}', '{"a": "\\u00"}', '['*100000, '{"name": tru}', '"x', '{"a":1} x', '{"head": 5, "body": [], "paint": "x"}'):
-        (folder/'junk.json').write_text(text)
+    malformed = (
+        '', '<', '<array/>', '<character><a></character>',
+        '<character><a type="number">oops</a></character>',
+        '<character>' + '<a>' * 100000,
+        '<character><name type="bool">maybe</name></character>',
+        '<character/> trailing', '<character><paint type="string">x</paint></character>',
+    )
+    for text in malformed:
+        (folder/'junk.xml').write_text(text)
         found = ours(folder, ['junk'])['junk']
         if not found:
             bad.append(f'no message for {text[:20]!r}')

@@ -3,13 +3,15 @@
 
     python3 apps/scener/tests/test_character_panel.py /path/to/basemesh
 """
-import json
+from copy import deepcopy
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+from character_spec_xml import read_spec, write_spec
 
 
 BASEMESH = Path(sys.argv[1]).resolve()
@@ -27,7 +29,7 @@ def point_pair(spec):
 
 def write_fixture(directory, name, spec):
     directory.mkdir()
-    (directory / f"{name}.json").write_text(json.dumps(spec, indent=2) + "\n")
+    write_spec(directory / f"{name}.xml", spec)
     shutil.copyfile(CHARACTERS / f"{name}.jpg", directory / f"{name}.jpg")
 
 
@@ -37,27 +39,27 @@ def main():
     if not TEST_BIN.is_file():
         raise SystemExit(f"missing {TEST_BIN}; build the Scener input test target first")
 
-    name = next((path.stem for path in sorted(CHARACTERS.glob("*.json")) if (CHARACTERS / f"{path.stem}.jpg").is_file()), None)
+    name = next((path.stem for path in sorted(CHARACTERS.glob("*.xml")) if (CHARACTERS / f"{path.stem}.jpg").is_file()), None)
     if not name:
-        raise SystemExit(f"no character JSON and drawing pair under {CHARACTERS}")
-    source = json.loads((CHARACTERS / f"{name}.json").read_text())
+        raise SystemExit(f"no character XML and drawing pair under {CHARACTERS}")
+    source = read_spec(CHARACTERS / f"{name}.xml")
     point_x, point_y = point_pair(source)
     with tempfile.TemporaryDirectory(prefix="scener-character-panel-") as temporary:
         root = Path(temporary)
         base, draft, draft2, invalid = (root / part for part in ("base", "draft", "draft2", "invalid"))
         write_fixture(base, name, source)
 
-        first = json.loads(json.dumps(source))
+        first = deepcopy(source)
         first_pair = point_pair(first)
         first_pair[0] += 12 if first_pair[0] <= 1500 else -12
         write_fixture(draft, name, first)
 
-        second = json.loads(json.dumps(source))
+        second = deepcopy(source)
         second_pair = point_pair(second)
         second_pair[0] += 14 if second_pair[0] <= 1520 else -14
         write_fixture(draft2, name, second)
 
-        rejected = json.loads(json.dumps(source))
+        rejected = deepcopy(source)
         point_pair(rejected)[0] = -1
         write_fixture(invalid, name, rejected)
 

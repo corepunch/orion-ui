@@ -142,7 +142,7 @@ func validateBase(_ path: String) {
               weights.count == joints.count else { fail("\(fit): invalid influence table offsets") }
         for vertex in 0..<vertices {
             let begin = Int(starts[vertex]), end = Int(starts[vertex + 1])
-            guard begin >= 0, end >= begin, end <= weights.count, (1...3).contains(end - begin) else { fail("\(fit): vertex \(vertex) has invalid influence count") }
+            guard begin >= 0, end >= begin, end <= weights.count, (1...4).contains(end - begin) else { fail("\(fit): vertex \(vertex) has invalid influence count") }
             guard joints[begin..<end].allSatisfy({ $0 >= 0 && $0 < jointCount }) else { fail("\(fit): vertex \(vertex) references an invalid joint") }
             let sum = weights[begin..<end].reduce(0.0) { $0 + Double($1) }
             guard abs(sum - 1) <= 2e-6 else { fail("\(fit): vertex \(vertex) weights are not normalized") }

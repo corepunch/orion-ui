@@ -78,7 +78,7 @@ def validate(path: Path) -> int:
         if len(starts) != vertices + 1 or not starts or starts[0] != 0 or starts[-1] != len(weights) or len(weights) != len(influence_joints):
             fail(f'{fit}: invalid influence table offsets')
         for v, (begin, end) in enumerate(zip(starts, starts[1:])):
-            if not 1 <= end - begin <= 3:
+            if not 1 <= end - begin <= 4:
                 fail(f'{fit}: vertex {v} has {end - begin} influences')
             if any(j < 0 or j >= joints for j in influence_joints[begin:end]):
                 fail(f'{fit}: vertex {v} references an invalid joint')

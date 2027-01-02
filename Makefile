@@ -678,37 +678,37 @@ CHARACTER_JPEG = $(JPEG_COMPONENTS:%=$(BUILD_DIR)/image-deps/jpeg/%.o)
 $(SCENER_MODEL_DIR)/model_character.$(LIB_EXT): $(wildcard $(APPS)/scener/models/character/*) $(APPS)/scener/model_plugin.h $(CHARACTER_JPEG)
 	@mkdir -p $(@D)
 	@printf '%-8s%s\n' MODEL "$@"
-	@$(CC) $(CFLAGS) -O2 $(LIB_FLAGS) -o $@ $(APPS)/scener/models/character/model_character.c $(CHARACTER_JPEG) -lm
+	@$(CC) $(CFLAGS) -O2 $(LIB_FLAGS) -o $@ $(APPS)/scener/models/character/model_character.c $(CHARACTER_JPEG) -lm $(LIBXML_LIBS)
 
 $(BIN_DIR)/character_check$(EXE_EXT): $(APPS)/scener/tools/character/check.c $(wildcard $(APPS)/scener/models/character/*) $(CHARACTER_JPEG) orion/user/image.c $(IMAGE_LIB)
 	@mkdir -p $(@D)
 	@printf '%-8s%s\n' CHECK "$@"
-	@$(CC) $(CFLAGS) -O2 -o $@ $(APPS)/scener/tools/character/check.c orion/user/image.c $(CHARACTER_JPEG) $(IMAGE_LIB) -lm
+	@$(CC) $(CFLAGS) -O2 -o $@ $(APPS)/scener/tools/character/check.c orion/user/image.c $(CHARACTER_JPEG) $(IMAGE_LIB) -lm $(LIBXML_LIBS)
 
 $(BIN_DIR)/character_measurements$(EXE_EXT): $(APPS)/scener/tests/character/measurements.c $(wildcard $(APPS)/scener/models/character/*) $(CHARACTER_JPEG) $(IMAGE_LIB)
 	@mkdir -p $(@D)
 	@printf '%-8s%s\n' MEASURE "$@"
-	@$(CC) $(CFLAGS) -O2 -o $@ $< $(CHARACTER_JPEG) $(IMAGE_LIB) -lm
+	@$(CC) $(CFLAGS) -O2 -o $@ $< $(CHARACTER_JPEG) $(IMAGE_LIB) -lm $(LIBXML_LIBS)
 
 $(BIN_DIR)/character_workflow$(EXE_EXT): $(APPS)/scener/tools/character/workflow.c $(wildcard $(APPS)/scener/models/character/*) $(CGLTF_OBJ)
 	@mkdir -p $(@D)
 	@printf '%-8s%s\n' WORKFLOW "$@"
-	@$(CC) $(CFLAGS) -Wno-unused-function -O2 -o $@ $< $(CGLTF_OBJ)
+	@$(CC) $(CFLAGS) -Wno-unused-function -O2 -o $@ $< $(CGLTF_OBJ) $(LIBXML_LIBS)
 
 $(BIN_DIR)/character_export$(EXE_EXT): $(APPS)/scener/tools/character/export.c $(APPS)/scener/models/character/model_character.c $(wildcard $(APPS)/scener/models/character/*) $(APPS)/scener/model_plugin.h $(CHARACTER_JPEG) orion/user/image.c $(IMAGE_LIB)
 	@mkdir -p $(@D)
 	@printf '%-8s%s\n' EXPORT "$@"
-	@$(CC) $(CFLAGS) -O2 -o $@ $(APPS)/scener/tools/character/export.c $(APPS)/scener/models/character/model_character.c orion/user/image.c $(CHARACTER_JPEG) $(IMAGE_LIB) -lm
+	@$(CC) $(CFLAGS) -O2 -o $@ $(APPS)/scener/tools/character/export.c $(APPS)/scener/models/character/model_character.c orion/user/image.c $(CHARACTER_JPEG) $(IMAGE_LIB) -lm $(LIBXML_LIBS)
 
 $(BIN_DIR)/character_draft$(EXE_EXT): $(APPS)/scener/tools/character/draft.c $(wildcard $(APPS)/scener/models/character/*) $(CHARACTER_JPEG) orion/user/image.c $(IMAGE_LIB)
 	@mkdir -p $(@D)
 	@printf '%-8s%s\n' DRAFT "$@"
-	@$(CC) $(CFLAGS) -O2 -o $@ $< orion/user/image.c $(CHARACTER_JPEG) $(IMAGE_LIB) -lm
+	@$(CC) $(CFLAGS) -O2 -o $@ $< orion/user/image.c $(CHARACTER_JPEG) $(IMAGE_LIB) -lm $(LIBXML_LIBS)
 
-$(BIN_DIR)/character_rig$(EXE_EXT): $(APPS)/scener/tools/character/rig_base.c $(APPS)/scener/tools/character/origin_map.h $(APPS)/scener/models/character/hand_relief.h $(APPS)/scener/models/character/make.h $(APPS)/scener/models/character/portrait.h $(APPS)/scener/models/character/mesh.h $(APPS)/scener/models/character/spec.h
+$(BIN_DIR)/character_rig$(EXE_EXT): $(APPS)/scener/tools/character/rig_base.c $(APPS)/scener/tools/character/origin_map.h $(APPS)/scener/models/character/hand_relief.h $(APPS)/scener/models/character/make.h $(APPS)/scener/models/character/portrait.h $(APPS)/scener/models/character/mesh.h $(APPS)/scener/models/character/spec.h $(APPS)/scener/models/character/spec_xml.h
 	@mkdir -p $(@D)
 	@printf '%-8s%s\n' RIG "$@"
-	@$(CC) $(CFLAGS) -O2 -o $@ $< -framework CoreFoundation -lm
+	@$(CC) $(CFLAGS) -O2 -o $@ $< -framework CoreFoundation -lm $(LIBXML_LIBS)
 
 $(BIN_DIR)/character_validate$(EXE_EXT): $(APPS)/scener/tools/character/validate.swift
 	@mkdir -p $(@D)
@@ -717,6 +717,8 @@ $(BIN_DIR)/character_validate$(EXE_EXT): $(APPS)/scener/tools/character/validate
 
 CHARACTER_RIG_OUT ?= $(BUILD_DIR)/characters/rig.bin
 CHARACTER_BASE_OUT ?= $(BUILD_DIR)/characters/base-native.bin
+
+$(SCENER_PANEL_DIR)/panel_character.$(LIB_EXT): $(APPS)/scener/models/character/spec_xml_write.h $(APPS)/scener/models/character/spec_xml.h
 
 $(SCENER_PANEL_DIR)/%.$(LIB_EXT): $$(wildcard $(APPS)/scener/panels/*/%.c) $(APPS)/scener/panel.h $(wildcard orion/*.h orion/*/*.h) $(CORE_LIBS)
 	@mkdir -p $(@D)
@@ -749,7 +751,7 @@ CHARACTER_MESH_TOOLS = $(addprefix $(BIN_DIR)/character_,$(addsuffix $(EXE_EXT),
 character-meshes: $(CHARACTER_MESH_TOOLS)
 	@names=$$($(BIN_DIR)/character_workflow$(EXE_EXT) list --characters "$(CHARACTER_HOME)/characters") || exit; \
 	$(MAKE) --no-print-directory $$(printf '$(CHARACTER_MESHES)/%s/Build.sha256 ' $$names)
-$(CHARACTER_MESHES)/%/Build.sha256: $(CHARACTER_HOME)/characters/%.json $(CHARACTER_HOME)/characters/%.jpg $(CHARACTER_BODY) $(CHARACTER_MESH_TOOLS)
+$(CHARACTER_MESHES)/%/Build.sha256: $(CHARACTER_HOME)/characters/%.xml $(CHARACTER_HOME)/characters/%.jpg $(CHARACTER_BODY) $(CHARACTER_MESH_TOOLS)
 	@mkdir -p $(@D)
 	@printf '%-8s%s\n' MESH "$*"
 	@$(BIN_DIR)/character_check$(EXE_EXT) --characters $(CHARACTER_HOME)/characters --body $(CHARACTER_BODY) --out $(CHARACTER_MESHES) $*

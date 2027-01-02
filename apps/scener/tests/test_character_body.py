@@ -8,12 +8,14 @@
 PART is one of picture sections cuts portrait skull ears simplify loops torso stance measure apply follow unfold relax canvas clothes
 faces swatches hair wear, or `all` for the whole way from the base body to the curls and the painted atlas. Every other part starts from what Python had before it. The records lie in basemesh's build/characters.
 """
-import json, math, os, pickle, random, subprocess, sys, tempfile
+import math, os, pickle, random, subprocess, sys, tempfile
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from dataclasses import asdict
 from pathlib import Path
 from threading import Lock
 from unittest import mock
+
+from character_spec_xml import write_spec
 
 sys.path.insert(0, os.getcwd())
 sys.dont_write_bytecode = True
@@ -242,7 +244,7 @@ def program(part, out, checked=True):
         jpeg = list(pool.map(one, jpeg))
     care = ['-fsanitize=address,undefined,float-cast-overflow', '-fno-sanitize-recover=all', '-ftrivial-auto-var-init=pattern'] if checked else []
     subprocess.run(['cc', '-std=c11', '-O2', '-g', '-Wall', '-Wextra', '-Werror', '-Wno-unused-function', '-Wno-undefined-internal', *care, *include, f'-DPART_{part.upper()}',
-                    str(UI/'apps/scener/tests/character/body.c'), *jpeg, '-o', str(out), '-lm'], check=True)
+                    str(UI/'apps/scener/tests/character/body.c'), *jpeg, '-o', str(out), '-lm', *subprocess.check_output(['pkg-config', '--cflags', '--libs', 'libxml-2.0'], text=True).split()], check=True)
 
 
 EXPECTED = dict(picture='picture', sections='sections', cuts='portrait', portrait='portrait', skull='skull', ears='ears', simplify='simplify', loops='apply', torso='apply',
@@ -418,7 +420,7 @@ def junk_specs(folder, names):
                     at[key] = rng.choice(junk)
                 break
         name = f'spoilt{k}'
-        (folder/f'{name}.json').write_text(json.dumps(spec))
+        write_spec(folder/f'{name}.xml', spec)
         (folder/f'{name}.jpg').symlink_to(specs.drawing(source))
         yield folder, name, base.PATH
 

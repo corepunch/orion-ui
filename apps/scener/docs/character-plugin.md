@@ -1,10 +1,10 @@
 # The character plugin
 
-`models/character` is Scener's native character builder. It reads a JSON specification and its JPEG drawing, builds the body, clothes, head and accessories, and paints one RGB atlas shared by the body and accessories. The native tools also create and check specifications, build the shared body, and export GLB files; the retired Python tools are used only by the pinned regression runner.
+`models/character` is Scener's native character builder. It reads an XML specification and its JPEG drawing, builds the body, clothes, head and accessories, and paints one RGB atlas shared by the body and accessories. The native tools also create and check specifications, build the shared body, and export GLB files; the retired Python tools are used only by the pinned regression runner.
 The plugin supplies a skinned character with idle, walk, run, jump and jump-running clips. Each clip carries timed
 translation and rotation tracks for every joint, using the full pose sequence authored by Harbor District.
 
-The **Character** command panel opens the specification and its JPEG drawing. Front, side and back head/body points, arm stations and single-axis guides can be dragged on the drawing. A drag changes only the in-memory draft. On release the panel rebuilds a live preview through a transient host override; it does not write the XML or copy the drawing. **Save** checks that the original file is unchanged, validates the complete specification and atomically replaces the JSON. If the rebuild fails, it restores the prior bytes. **Discard** reloads the file. Unsaved points remain visible when focus or selection changes, and the panel asks before changing documents or models. Preview overrides are tied to the exact model and cleared on discard, save, document switch or page destruction.
+The **Character** command panel opens the specification and its JPEG drawing. Front, side and back head/body points, arm stations and single-axis guides can be dragged on the drawing. A drag changes only the in-memory draft. On release the panel rebuilds a live preview through a transient host override; it does not write the XML or copy the drawing. **Save** checks that the original file is unchanged, validates the complete specification and atomically replaces the XML. If the rebuild fails, it restores the prior bytes. **Discard** reloads the file. Unsaved points remain visible when focus or selection changes, and the panel asks before changing documents or models. Preview overrides are tied to the exact model and cleared on discard, save, document switch or page destruction.
 
 ```xml
 <model name="guard" plugin="character" characters="../characters" character="NAME"/>
@@ -12,7 +12,7 @@ The **Character** command panel opens the specification and its JPEG drawing. Fr
 
 | Attribute | |
 |---|---|
-| `characters` | folder of `NAME.json` and `NAME.jpg`, `characters` beside the scene by default |
+| `characters` | folder of `NAME.xml` and `NAME.jpg`, `characters` beside the scene by default |
 | `character` | `NAME` |
 | `atlas` | square texture width in pixels, `256` (default) or `512` |
 | `body` | the common body, `../build/characters/base.bin` beside that folder by default |
@@ -22,7 +22,7 @@ The common body file holds the bare garments, skeleton, takes and generic profil
 | File | Holds | In basemesh's `tools/characters` |
 |---|---|---|
 | `character.h` | the types and functions of all pieces | |
-| `json.h`, `spec.h` | the specification `NAME.json` and everything that can be wrong with it | `specs.py` |
+| `spec_xml.h`, `spec.h` | the specification `NAME.xml` and everything that can be wrong with it | `specs.py` |
 | `jpeg.h`, `sheet.h` | the drawing `NAME.jpg`, its figures and heads, without the paper | `sheets.py`, without colours |
 | `drawing.h` | lengths and widths of the drawn figure | `measurements.py` |
 | `outline.h` | what the drawing shows at one height | the drawn half of `silhouettes.py` |
@@ -41,7 +41,7 @@ The common body file holds the bare garments, skeleton, takes and generic profil
 | `make.h` | all steps in order | `export.py` |
 | `model_character.c` | the plugin: joints and parts for Scener | |
 
-Specifications and drawings stay in basemesh. No name or size of a character belongs in this code.
+Specifications and drawings live in the local character folder. No name or size of a character belongs in this code.
 
 ## Working folder
 
@@ -49,12 +49,16 @@ The Harbor District cast lives outside Git in `~/Documents/HarborCharacters`. No
 
 | Folder | Holds |
 |---|---|
-| `characters/` | sources: `NAME.json`, `NAME.jpg`, prompts and studies |
+| `characters/` | sources: `NAME.xml`, `NAME.jpg`, prompts and studies |
 | `build/characters/base.bin` | the common body, where the plugin looks for it by default |
 | `build/meshes/NAME/` | `NAME.glb` with its review pages and build stamp |
 | `build/packs/` | animated packs that the Harbor District build picks up |
 
 `make -j4 character-meshes` rebuilds the meshes whose specification, drawing, common body or tools changed. Set `CHARACTER_HOME` to use another folder; its path may not contain spaces. Scenes can set `characters` to the absolute path of `characters/`.
+
+The root element is `<character>`. Named child elements represent fields. An element without a type holds an object. Scalar types are `string`, `number`, `bool` and `null`. A `vector` holds space-separated numbers. An `array` holds ordered `item` elements. The native editor and draft tools write the same format. Review reports remain JSON.
+
+Use one influence on rigid parts and up to four per vertex across the entire character. GLBs store joint indices and weights as four unsigned bytes each. Only the weights are normalized. The exporter distributes rounding remainders so the four bytes sum to 255. The review command verifies these fields on the exported mesh.
 
 ## Native authoring and exports
 

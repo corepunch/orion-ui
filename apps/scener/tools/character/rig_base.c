@@ -229,7 +229,7 @@ static bool append_fit(buffer_t *out, const char *directory, const char *style, 
 			memcpy(&a, starts + 4 * (size_t)source, 4);
 			memcpy(&b, starts + 4 * (size_t)(source + 1), 4);
 			a = OSSwapLittleToHostInt32(a); b = OSSwapLittleToHostInt32(b);
-			if (a >= b || b > records_size / 32 || b - a > 3 || row_count > UINT32_MAX - (b - a)) goto fail;
+			if (a >= b || b > records_size / 32 || b - a > MESH_HOLDS || row_count > UINT32_MAX - (b - a)) goto fail;
 			for (uint32_t r = a; r < b; r++) {
 				const uint8_t *row = records + 32 * (size_t)r;
 				if (!append(&joint, row, 4) || !append(&weight, row + 4, 4) ||

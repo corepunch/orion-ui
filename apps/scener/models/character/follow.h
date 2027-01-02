@@ -990,6 +990,20 @@ static bool follow_hips(const mesh_t *mesh, const rig_t *rig, follow_work_t *w, 
 			const double xs[2] = {FOLLOW_SETTLE, 1.}, ys[2] = {0., 1.};
 			const double climb = drawing_interp((w->pose[i].y - low) / (top - low), xs, ys, 2);
 			const double fresh = own + climb * follow_max2(0., FOLLOW_PELVIS - own);
+			if (count == MESH_HOLDS) {
+				if (fresh == 0.) {
+					if (!follow_groups_set(&w->hips, i, parts, count, error)) return false;
+					continue;
+				}
+				/* Reserve the pelvis share and discard the weakest remaining joint. */
+				int weakest = 0;
+				for (int q = 1; q < count; q++)
+					if (parts[q].weight < parts[weakest].weight ||
+					    (parts[q].weight == parts[weakest].weight && parts[q].joint > parts[weakest].joint))
+						weakest = q;
+				for (int q = weakest; q + 1 < count; q++) parts[q] = parts[q + 1];
+				count--;
+			}
 			double rest = 0;
 			for (int q = 0; q < count; q++) rest += parts[q].weight;
 			share_t shares[MESH_HOLDS];

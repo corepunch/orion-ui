@@ -66,7 +66,7 @@ typedef struct {
   int		  view, type, count, components;
   const char	 *shape;
   float		  low[4], high[4];
-  bool		  bounds;
+  bool		  bounds, normalized;
 } export_accessor_t;
 typedef struct {
   int		  pos, normal, uv, color, joints, weights, indices;
@@ -76,7 +76,7 @@ typedef struct {
 } animation_channel_t;
 
 enum {
-TYPE_FLOAT = 5126, TYPE_SCALAR = 5126, TYPE_USHORT = 5123, TYPE_UINT = 5125};
+TYPE_UBYTE = 5121, TYPE_FLOAT = 5126, TYPE_SCALAR = 5126, TYPE_USHORT = 5123, TYPE_UINT = 5125};
 
 extern const	scener_model_plugin_t *scener_get_model_plugin(void);
 
@@ -241,7 +241,7 @@ static int build_part(void *context, const scener_model_part_t *from) {
       }
       total += x->weight[k];
     }
-    if (influences < 1 || influences > 3 || fabsf(total - 1.f) > 1e-5f) return -1;
+    if (influences < 1 || influences > MESH_HOLDS || fabsf(total - 1.f) > 1e-5f) return -1;
   }
   for (int k = 0; k < from->ntriangles * 3; k++)
     if (from->triangles[k] >= (uint32_t)from->nvertices) return -1;
@@ -397,6 +397,28 @@ static void	glb_u32(uint8_t * p, uint32_t n) {
   p[2] = (uint8_t) (n >> 16);
   p[3] = (uint8_t) (n >> 24);
 }
+/* Distribute the remainder by fractional weight so the stored bytes sum to 255. */
+static void
+pack_weights(const float weight[4], uint8_t packed[4])
+{
+  double total = (double)weight[0] + weight[1] + weight[2] + weight[3];
+  double remainder[4];
+  int unassigned = UINT8_MAX;
+  for (int k = 0; k < 4; k++) {
+    double scaled = UINT8_MAX * (double)weight[k] / total;
+    packed[k] = (uint8_t)scaled;
+    remainder[k] = scaled - packed[k];
+    unassigned -= packed[k];
+  }
+  while (unassigned > 0) {
+    int largest = 0;
+    for (int k = 1; k < 4; k++)
+      if (remainder[k] > remainder[largest]) largest = k;
+    packed[largest]++;
+    remainder[largest] = -1;
+    unassigned--;
+  }
+}
 static bool
 write_glb(const char *path, character_export_t * b)
 {
@@ -433,8 +455,8 @@ write_glb(const char *path, character_export_t * b)
     part_t	   *p = &b->part[i];
     size_t	    nv = (size_t) p->nvertices, ni = (size_t) p->ntriangles * 3;
     float	   *pos = malloc(sizeof(float) * nv * 3), *normal = malloc(sizeof(float) * nv * 3), *uv = malloc(sizeof(float) * nv * 2),
-                   *color = malloc(sizeof(float) * nv * 4), *weights = malloc(sizeof(float) * nv * 4);
-    uint16_t	   *joints = malloc(sizeof(uint16_t) * nv * 4);
+                   *color = malloc(sizeof(float) * nv * 4);
+    uint8_t *weights = malloc(nv * 4), *joints = malloc(nv * 4);
     float	    low[3] = {INFINITY, INFINITY, INFINITY}, high[3] = {-INFINITY, -INFINITY, -INFINITY};
     if (!pos || !normal || !uv || !color || !weights || !joints) {
       free(pos);
@@ -457,10 +479,10 @@ write_glb(const char *path, character_export_t * b)
 	  high[k] = x->position[k];
       } uv[v * 2] = x->uv[0];
       uv[v * 2 + 1] = x->uv[1];
-      for (int k = 0; k < 4; k++) {
-	joints[v * 4 + k] = x->joint[k];
-	weights[v * 4 + k] = x->weight[k];
-      } color[v * 4] = color[v * 4 + 1] = color[v * 4 + 2] = x->shade;
+      pack_weights(x->weight, weights + v * 4);
+      for (int k = 0; k < 4; k++)
+        joints[v * 4 + k] = weights[v * 4 + k] ? (uint8_t)x->joint[k] : 0;
+      color[v * 4] = color[v * 4 + 1] = color[v * 4 + 2] = x->shade;
       color[v * 4 + 3] = 1.f;
     }
     export_part_accessors_t *a = &pa[i];
@@ -468,33 +490,9 @@ write_glb(const char *path, character_export_t * b)
     a->normal = add_accessor(&bin, &views, &nviews, &cviews, &accessors, &naccessors, &caccessors, normal, sizeof(float) * nv * 3, 34962, TYPE_FLOAT, (int)nv, 3, "VEC3", NULL, NULL);
     a->uv = add_accessor(&bin, &views, &nviews, &cviews, &accessors, &naccessors, &caccessors, uv, sizeof(float) * nv * 2, 34962, TYPE_FLOAT, (int)nv, 2, "VEC2", NULL, NULL);
     a->color = add_accessor(&bin, &views, &nviews, &cviews, &accessors, &naccessors, &caccessors, color, sizeof(float) * nv * 4, 34962, TYPE_FLOAT, (int)nv, 4, "VEC4", NULL, NULL);
-    {
-      uint8_t	     *packed = malloc(nv * 4);
-      if (!packed) {
-	free(pos);
-	free(normal);
-	free(uv);
-	free(color);
-	free(weights);
-	free(joints);
-	ok = false;
-	goto done;
-      } for (size_t k = 0; k < nv * 4; k++) {
-	if (joints[k] > UINT8_MAX) {
-	  free(packed);
-	  free(pos);
-	  free(normal);
-	  free(uv);
-	  free(color);
-	  free(weights);
-	  free(joints);
-	  ok = false;
-	  goto done;
-	} packed[k] = (uint8_t) joints[k];
-      } a->joints = add_accessor(&bin, &views, &nviews, &cviews, &accessors, &naccessors, &caccessors, packed, nv * 4, 34962, 5121, (int)nv, 4, "VEC4", NULL, NULL);
-      free(packed);
-    }
-    a->weights = add_accessor(&bin, &views, &nviews, &cviews, &accessors, &naccessors, &caccessors, weights, sizeof(float) * nv * 4, 34962, TYPE_FLOAT, (int)nv, 4, "VEC4", NULL, NULL);
+    a->joints = add_accessor(&bin, &views, &nviews, &cviews, &accessors, &naccessors, &caccessors, joints, nv * 4, 34962, TYPE_UBYTE, (int)nv, 4, "VEC4", NULL, NULL);
+    a->weights = add_accessor(&bin, &views, &nviews, &cviews, &accessors, &naccessors, &caccessors, weights, nv * 4, 34962, TYPE_UBYTE, (int)nv, 4, "VEC4", NULL, NULL);
+    if (a->weights >= 0) accessors[a->weights].normalized = true;
     {
       uint16_t	     *packed = malloc(sizeof(uint16_t) * ni);
       if (!packed) {
@@ -663,6 +661,7 @@ write_glb(const char *path, character_export_t * b)
     if (i)
       export_text_add(&js, ",");
     export_text_add(&js, "{\"bufferView\":%d,\"componentType\":%d,\"count\":%d,\"type\":\"%s\"", a->view, a->type, a->count, a->shape);
+    if (a->normalized) export_text_add(&js, ",\"normalized\":true");
     if (a->bounds) {
       export_text_add(&js, ",\"min\":[");
       for (int k = 0; k < a->components; k++)

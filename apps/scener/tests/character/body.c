@@ -423,7 +423,8 @@ static void run(const store_t *extra, const store_t *before) {
 	static grip_t grips[YOKE_GRIPS];
 	static places_t places;
 	int n, at[YOKE_GRIPS];
-	double levels[4], shares[YOKE_GRIPS][6];
+	enum { YOKE_SHARE_JOINTS = 3 };
+	double levels[4], shares[YOKE_GRIPS][2 * YOKE_SHARE_JOINTS];
 	yoke_levels(&trunk, &arm, &levels[0], &levels[1], &levels[2], &levels[3]);
 	put("loops.levels", "f8", levels, 4);
 	const double *collar = input(extra, "in.collar", &n);
@@ -433,13 +434,13 @@ static void run(const store_t *extra, const store_t *before) {
 	TRY(n > 0);
 	for (int i = 0; i < n; i++) {
 		at[i] = grips[i].vertex;
-		for (int k = 0; k < MESH_HOLDS; k++) {
+		for (int k = 0; k < YOKE_SHARE_JOINTS; k++) {
 			shares[i][2 * k] = k < grips[i].count ? grips[i].share[k].joint : -1;
 			shares[i][2 * k + 1] = k < grips[i].count ? grips[i].share[k].weight : 0;
 		}
 	}
 	put("holds.at", "i4", at, n);
-	put("holds.shares", "f8", shares, 6 * n);
+	put("holds.shares", "f8", shares, 2 * YOKE_SHARE_JOINTS * n);
 }
 #elif defined(PART_TORSO)
 static void run(const store_t *extra, const store_t *before) {

@@ -4,7 +4,7 @@
  * The messages are Python's, word for word, and come in Python's order. */
 #include <stdarg.h>
 #include <sys/stat.h>
-#include "json.h"
+#include "spec_xml.h"
 
 #define SPEC_COUNT(array) ((int)(sizeof(array) / sizeof *(array)))
 
@@ -773,7 +773,7 @@ static void problems_free(problems_t *problems) {
 }
 
 static bool spec_read(spec_t *spec, const char *folder, const char *name, char error[CHARACTER_ERROR]) {
-	char *file = join_path(folder, name, ".json");
+	char *file = join_path(folder, name, ".xml");
 	uint8_t *text = NULL;
 	size_t size = 0;
 	json_t *root;
@@ -784,7 +784,7 @@ static bool spec_read(spec_t *spec, const char *folder, const char *name, char e
 		free(file);
 		return false;
 	}
-	root = json_parse((const char *)text, size, error);
+	root = spec_xml_parse((const char *)text, size, error);
 	free(text);
 	if (!root) {
 		free(file);
@@ -792,7 +792,7 @@ static bool spec_read(spec_t *spec, const char *folder, const char *name, char e
 	}
 	if (root->kind != JSON_OBJECT) {
 		json_free(root);
-		snprintf(error, CHARACTER_ERROR, "%.400s holds no JSON object", file);
+		snprintf(error, CHARACTER_ERROR, "%.400s holds no character element", file);
 		free(file);
 		return false;
 	}
